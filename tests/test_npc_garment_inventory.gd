@@ -32,6 +32,13 @@ func _test_gender_restrictions_apply_only_to_npc_allocation() -> void:
 	_check(String(male_bottom.get("wear_category", "")) in ["male", "unisex"], "Male NPC allocator must obey garment wear category")
 
 func _test_npc_garments_are_equipped_item_instances() -> void:
+	var old_save_npc := CharacterState.new("old_save_npc", "Old Save NPC")
+	old_save_npc.gender_presentation = "Feminine"
+	var old_save := WorldSimulation.new()
+	old_save.load_dict({"characters": {"old_save_npc": old_save_npc.to_dict()}})
+	var restored_npc := old_save.get_character("old_save_npc")
+	_check(restored_npc.equipped_item_data.has("underBottom"), "Loading an old save should equip underwear on an NPC")
+	_check(restored_npc.equipped_item_data.has("underTop"), "Loading an old save should equip a bra on a female NPC")
 	var state := CharacterState.new("npc_inventory_test", "NPC Inventory Test")
 	NpcGarmentAllocator.apply_to_state(state, {"params": {"gender": 1}, "role": "villager"})
 	_check(state.equipped_item_data.has("underBottom"), "NPC underwear should be equipped in the normal slot")
