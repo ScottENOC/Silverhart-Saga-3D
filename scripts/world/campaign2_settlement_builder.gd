@@ -235,6 +235,10 @@ func _create_streamed_npc_state(character: Dictionary, character_id: String, wor
 	var profile := {
 		"progression": progression,
 		"extra_inventory": equipment,
+		"params": {
+			"gender": 1 if str(character.get("gender", "male")).to_lower() in ["male", "masculine", "man"] else 0
+		},
+		"role": str(character.get("role", "villager")),
 		"party": {"starts_in_party": false}
 	}
 	var spawn_hex := _resolve_npc_spawn_hex(world_hex, character_id)
