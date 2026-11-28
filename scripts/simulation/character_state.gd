@@ -218,6 +218,7 @@ func equip_inventory_item(instance_id: String) -> bool:
 		equipment[slot] = item_id
 		equipped_item_data[slot] = item.duplicate(true)
 		inventory.remove_at(index)
+		equipment_changed.emit()
 		return true
 	return false
 
