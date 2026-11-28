@@ -47,16 +47,16 @@ if (faceSizes.length !== surface.faceCount || faceVerts.length !== faceSizes.red
   throw new Error("Wren body surface polygon topology is inconsistent");
 const body = makeBody(coords, normals, regions, {}, faceSizes, faceVerts, surface.jointPositions);
 
-const generatedTextures = new Map<string, Uint8Array>();
+const generatedTextures = new Map<string, { alpha: boolean }>();
 const diagnostics: Record<string, unknown> = {};
 const g: GCtx = {
   body, faceVerts: body.faceVerts, piercingFaces: new Set<number>(surface.piercingFaceIndices ?? []),
   diagnostics, layered: { top: false, bottom: false }, underwear: false, outfits: {},
   texture(key, make) {
     const existing = generatedTextures.get(key);
-    if (existing) return { map: key + ".png", alpha: false };
+    if (existing) return { map: key + ".png", alpha: existing.alpha };
     const tex = make();
-    generatedTextures.set(key, tex.color);
+    generatedTextures.set(key, { alpha: tex.alpha });
     writeFileSync(join(outDir, key + ".png"), tex.color);
     if (tex.normal) writeFileSync(join(outDir, key + "_n.png"), tex.normal);
     return { map: key + ".png", normalMap: tex.normal ? key + "_n.png" : undefined, alpha: tex.alpha };
