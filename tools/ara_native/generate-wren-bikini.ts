@@ -30,8 +30,10 @@ const selectedAccent = arg("--accent", "#17171C");
 const openworkArg = args.includes("--openwork") ? arg("--openwork") as "lace" | "fishnet" : undefined;
 const openwork = openworkArg ?? (selectedPattern === "fishnet" ? "fishnet" : undefined);
 const gussetPattern = args.includes("--gusset-material") ? arg("--gusset-material") as Pattern : undefined;
+const bottomCut = args.includes("--bottom-cut") ? arg("--bottom-cut") as "brief" | "string" : undefined;
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
 if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
+if (bottomCut && !["brief", "string"].includes(bottomCut)) throw new Error("Unsupported bikini bottom cut: " + bottomCut);
 if (!PATTERNS.includes(selectedPattern)) throw new Error("Unsupported fabric material: " + selectedPattern);
 mkdirSync(outDir, { recursive: true });
 const profile = JSON.parse(readFileSync(profilePath, "utf8"));
@@ -69,7 +71,7 @@ const g: GCtx = {
   },
 };
 const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork };
-const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern };
+const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut };
 const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
