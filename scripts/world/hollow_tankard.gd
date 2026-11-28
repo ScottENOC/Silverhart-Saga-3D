@@ -916,6 +916,7 @@ func _create_hud() -> void:
 	location_label = campaign_hud.location_label
 	resource_status_label = campaign_hud.resource_status_label
 	party_switch_button = campaign_hud.party_switch_button
+	group_movement_button = campaign_hud.group_movement_button
 	camp_button = campaign_hud.camp_button
 	camp_sleep_button = campaign_hud.camp_sleep_button
 	camp_status_label = campaign_hud.camp_status_label
@@ -930,6 +931,7 @@ func _create_hud() -> void:
 	campaign_hud.menu_item_selected.connect(_on_game_menu_selected)
 	campaign_hud.gather_requested.connect(_gather_at_player)
 	campaign_hud.party_switch_requested.connect(_switch_party_member)
+	campaign_hud.group_movement_toggle_requested.connect(_toggle_group_movement)
 	campaign_hud.character_panel_requested.connect(_open_character_panel)
 	campaign_hud.inventory_requested.connect(_open_inventory_panel)
 	campaign_hud.world_map_toggle_requested.connect(_toggle_world_map)
