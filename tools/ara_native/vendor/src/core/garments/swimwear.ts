@@ -46,44 +46,45 @@ function sampleGarmentGrid(grid: Vec3[][], row: number, col: number): Vec3 {
 function openLaceGrid(grid: Vec3[][]): PolyMesh {
   const rows = grid.length, cols = grid[0]?.length ?? 0;
   const strands: PolyMesh[] = [];
-  const pitch = 6.0;
-  const radius = cm(0.115);
+  // Micro-scale embroidery: much finer than fishnet, with hair-thin thread and tiny floral eyelets.
+  const pitch = 3.2;
+  const radius = cm(0.035);
   const loop = (cr: number, cc: number, rr: number, rc: number, phase = 0) => {
     const path: Vec3[] = [];
-    for (let n = 0; n <= 32; n++) {
-      const t = n / 32 * Math.PI * 2;
+    for (let n = 0; n <= 24; n++) {
+      const t = n / 24 * Math.PI * 2;
       path.push(sampleGarmentGrid(grid, cr + Math.sin(t + phase) * rr, cc + Math.cos(t + phase) * rc));
     }
-    strands.push(cord(path, radius, true, 5));
+    strands.push(cord(path, radius, true, 4));
   };
-  for (let cr = 2.5; cr < rows - 1; cr += pitch) {
-    for (let cc = 2.5; cc < cols - 1; cc += pitch) {
-      // Scalloped outer medallion.
+  for (let cr = 1.8; cr < rows - 1; cr += pitch) {
+    for (let cc = 1.8; cc < cols - 1; cc += pitch) {
+      // A very small scalloped flower outline, not a diamond net.
       const border: Vec3[] = [];
-      for (let n = 0; n <= 72; n++) {
-        const t = n / 72 * Math.PI * 2;
-        const scallop = 2.15 + 0.28 * Math.cos(6 * t);
+      for (let n = 0; n <= 48; n++) {
+        const t = n / 48 * Math.PI * 2;
+        const scallop = 1.18 + 0.12 * Math.cos(6 * t);
         border.push(sampleGarmentGrid(grid, cr + Math.sin(t) * scallop, cc + Math.cos(t) * scallop));
       }
-      strands.push(cord(border, radius * 1.12, true, 5));
-      // Six open petals around a central eyelet.
+      strands.push(cord(border, radius * 1.08, true, 4));
+      // Six fine open petals and a pin-sized centre eyelet.
       for (let petal = 0; petal < 6; petal++) {
         const t = petal / 6 * Math.PI * 2;
-        loop(cr + Math.sin(t) * 1.05, cc + Math.cos(t) * 1.05, 0.92, 0.62, t);
+        loop(cr + Math.sin(t) * 0.52, cc + Math.cos(t) * 0.52, 0.43, 0.29, t);
       }
-      loop(cr, cc, 0.34, 0.34);
+      loop(cr, cc, 0.16, 0.16);
     }
   }
-  // A fine connecting stem between neighbouring medallions, not a diamond mesh.
-  for (let cr = 2.5; cr < rows - 1; cr += pitch) {
-    for (let cc = 2.5; cc < cols - 1; cc += pitch) {
+  // Delicate connecting stems; the open spaces remain dominant.
+  for (let cr = 1.8; cr < rows - 1; cr += pitch) {
+    for (let cc = 1.8; cc < cols - 1; cc += pitch) {
       if (cc + pitch < cols - 1) {
-        const stem = [sampleGarmentGrid(grid, cr, cc + 2.15), sampleGarmentGrid(grid, cr, cc + pitch - 2.15)];
-        strands.push(cord(stem, radius * 0.85, false, 5));
+        const stem = [sampleGarmentGrid(grid, cr, cc + 1.3), sampleGarmentGrid(grid, cr, cc + pitch - 1.3)];
+        strands.push(cord(stem, radius * 0.7, false, 4));
       }
       if (cr + pitch < rows - 1) {
-        const stem = [sampleGarmentGrid(grid, cr + 2.15, cc), sampleGarmentGrid(grid, cr + pitch - 2.15, cc)];
-        strands.push(cord(stem, radius * 0.85, false, 5));
+        const stem = [sampleGarmentGrid(grid, cr + 1.3, cc), sampleGarmentGrid(grid, cr + pitch - 1.3, cc)];
+        strands.push(cord(stem, radius * 0.7, false, 4));
       }
     }
   }
@@ -112,10 +113,22 @@ function openworkGrid(grid: Vec3[][], mode: 'lace' | 'fishnet'): PolyMesh {
 }
 
 function openworkMaterial(st: GarmentStyle, mode: 'lace' | 'fishnet'): Material {
-  return mat(mode === 'lace' ? 'Open halter lace' : 'Coarse open fishnet', null, {
+  return mat(mode === 'lace' ? 'Fine embroidered lace threads' : 'Coarse open fishnet', null, {
     color: mode === 'lace' ? st.color2 : st.color,
-    roughness: mode === 'lace' ? 0.62 : 0.78,
+    roughness: mode === 'lace' ? 0.72 : 0.78,
     metalness: 0,
+  });
+}
+
+/** A nearly transparent sheer ground, visible mainly through its subtle light-catching tint. */
+function sheerLaceMaterial(st: GarmentStyle): Material {
+  return mat('Sheer lace voile', null, {
+    color: st.color2,
+    roughness: 0.9,
+    metalness: 0,
+    opacity: 0.14,
+    alpha: 'blend',
+    doubleSided: true,
   });
 }
 
@@ -427,9 +440,12 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const cupMeshes = lifted.filter((x): x is Vec3[][] => !!x);
   if (cupMeshes.length) {
     if (st.openwork) {
-      // Reuse the earlier halter-lace method: crossing cords only, with true gaps and no backing.
+      if (st.openwork === 'lace') {
+        // A barely-there voile underlay gives the lace a sheer, skin-visible appearance.
+        parts.push({ mesh: merge(cupMeshes.map((gr) => gridMesh(gr, 0.08)))!, material: sheerLaceMaterial(st) });
+      }
       parts.push({ mesh: merge(cupMeshes.map((gr) => openworkGrid(gr, st.openwork!)))!, material: openworkMaterial(st, st.openwork) });
-      parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.08))), cm(0.12), true, 5)))!, material: stringMat(st) });
+      parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.08))), cm(0.07), true, 5)))!, material: stringMat(st) });
     } else {
       parts.push({ mesh: merge(cupMeshes.map((gr) => gridMesh(gr, 0.12)))!, material: { ...m, doubleSided: true }, hides });
       // Piping along the cups' edges, on the fabric.
@@ -604,12 +620,19 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const frontPanel = lifted.slice(0, front.length);
         const gussetPanel = lifted.slice(front.length - 1, front.length + gusset.length - 1);
         const backPanel = lifted.slice(front.length + gusset.length - 2);
+        if (st.openwork === 'lace') {
+          parts.push({ mesh: gridMesh(frontPanel, 0.08), material: sheerLaceMaterial(st) });
+          parts.push({ mesh: gridMesh(backPanel, 0.08), material: sheerLaceMaterial(st) });
+        }
         parts.push({ mesh: openworkGrid(frontPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
         const gussetStyle: GarmentStyle = { pattern: st.gussetPattern, color: st.color, color2: st.color2 };
         parts.push({ mesh: gridMesh(gussetPanel, 0.12), material: { ...swimMat(g, 'Bikini gusset', gussetStyle), doubleSided: true } });
         parts.push({ mesh: openworkGrid(backPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
       } else {
-        // Full openwork variant, including the gusset: no filled panel underneath.
+        // Full openwork variant, including the gusset. Lace gets a near-transparent voile;
+        // fishnet remains true cords with completely empty cells.
+        if (st.openwork === 'lace')
+          parts.push({ mesh: gridMesh(lifted, 0.08), material: sheerLaceMaterial(st) });
         parts.push({ mesh: openworkGrid(lifted, st.openwork), material: openworkMaterial(st, st.openwork) });
       }
     } else {
