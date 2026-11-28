@@ -756,20 +756,20 @@ func _drop_all_character_items(state: CharacterState) -> void:
 	if state == null:
 		return
 	var owned_items: Array[Dictionary] = []
-	for item in state.inventory:
-		if item is Dictionary:
-			owned_items.append(item.duplicate(true))
+	for carried_item in state.inventory:
+		if carried_item is Dictionary:
+			owned_items.append(carried_item.duplicate(true))
 	for slot_value in state.equipped_item_data:
-		var item: Variant = state.equipped_item_data[slot_value]
-		if item is Dictionary:
-			owned_items.append(item.duplicate(true))
+		var equipped_value: Variant = state.equipped_item_data[slot_value]
+		if equipped_value is Dictionary:
+			owned_items.append(equipped_value.duplicate(true))
 	if owned_items.is_empty():
 		return
-	for item in owned_items:
-		var instance_id := String(item.get("instance_id", ""))
+	for dropped_item in owned_items:
+		var instance_id := String(dropped_item.get("instance_id", ""))
 		if instance_id.is_empty():
 			instance_id = "%s_item_%03d" % [state.id, dropped_world_items.size()]
-			item["instance_id"] = instance_id
+			dropped_item["instance_id"] = instance_id
 		var drop_id := "%s:%s" % [state.id, instance_id]
 		var already_dropped := false
 		for existing in dropped_world_items:
@@ -789,7 +789,6 @@ func _drop_all_character_items(state: CharacterState) -> void:
 	state.inventory.clear()
 	state.equipped_item_data.clear()
 	state.equipment.clear()
-
 
 func get_dropped_items_at(hex: Vector2i) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
