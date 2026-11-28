@@ -946,6 +946,9 @@ func _create_hud() -> void:
 	combat_controller.configure(simulation, combat_hud)
 	combat_controller.resolution_check_requested.connect(_check_encounter_resolution)
 	_create_dialogue_panel()
+	_refresh_tavern_floor_presentation()
+
+
 func _on_game_menu_selected(item_id: int) -> void:
 	match item_id:
 		0:
