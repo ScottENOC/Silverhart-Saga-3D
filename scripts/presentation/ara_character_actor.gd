@@ -19,6 +19,7 @@ var portrait_renderer: CharacterPortraitRenderer
 var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
+var bound_character_state: CharacterState = null
 var equipment_attachments: Dictionary = {}
 var body_variant: String = "female"
 var appearance_details: AraCharacterDetails
@@ -260,6 +261,25 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 	hidden.albedo_color.a = 0.0
 	hidden.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mesh_instance.set_surface_override_material(surface, hidden)
+
+
+## Bind presentation to the authoritative inventory/equipment owner.
+## Any later equip, unequip or death-drop immediately refreshes the visible model.
+func bind_character_state(state: CharacterState) -> void:
+	if bound_character_state != null and is_instance_valid(bound_character_state):
+		if bound_character_state.equipment_changed.is_connected(_on_bound_equipment_changed):
+			bound_character_state.equipment_changed.disconnect(_on_bound_equipment_changed)
+	bound_character_state = state
+	if bound_character_state == null:
+		return
+	if not bound_character_state.equipment_changed.is_connected(_on_bound_equipment_changed):
+		bound_character_state.equipment_changed.connect(_on_bound_equipment_changed)
+	apply_equipment_visuals(bound_character_state.equipped_item_data)
+
+
+func _on_bound_equipment_changed() -> void:
+	if bound_character_state != null and is_instance_valid(bound_character_state):
+		apply_equipment_visuals(bound_character_state.equipped_item_data)
 
 
 ## Render the actual equipped item instances from CharacterState.
