@@ -29,8 +29,14 @@ func _run() -> void:
 	stage.add_child(character)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(character, meshes)
-	if meshes.size() < 3:
-		push_error("Expected Aldric body and garment meshes; found %d" % meshes.size())
+	# The frozen accepted build 125 exports its complete body as one MeshInstance3D
+	# with multiple material surfaces. Count surfaces, not nodes: a single skinned
+	# mesh is the expected representation, not a malformed/empty character.
+	var surface_count := 0
+	for mesh_instance in meshes:
+		surface_count += mesh_instance.mesh.get_surface_count()
+	if meshes.is_empty() or surface_count < 5:
+		push_error("Expected the accepted Aldric body and garment surfaces; meshes=%d surfaces=%d" % [meshes.size(), surface_count])
 		quit(1)
 		return
 	_create_lighting(stage)
@@ -62,7 +68,7 @@ func _run() -> void:
 			push_error("Could not save %s (error %d)" % [view_name, save_error])
 			quit(1)
 			return
-	var report := {"character": "Ser Aldric Thorne", "variant": variant, "mesh_count": meshes.size(), "views": ["front", "threequarter", "side", "chest", "pelvis"]}
+	var report := {"character": "Ser Aldric Thorne", "accepted_body_build": 125, "accepted_body_sha256": "8b395bc6d7061ff9f4ce4d3b84f3537c926f0a3ee56e32161e36503592d7c22b", "variant": variant, "mesh_count": meshes.size(), "surface_count": surface_count, "views": ["front", "threequarter", "side", "chest", "pelvis"]}
 	var report_file := FileAccess.open(output_dir.path_join("render-report.json"), FileAccess.WRITE)
 	if report_file == null:
 		push_error("Could not write preview report")
