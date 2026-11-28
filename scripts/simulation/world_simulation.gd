@@ -782,10 +782,10 @@ func _drop_all_character_items(state: CharacterState) -> void:
 			"drop_id": drop_id,
 			"source_character_id": state.id,
 			"hex": [state.axial.x, state.axial.y],
-			"item": item.duplicate(true)
+			"item": dropped_item.duplicate(true)
 		}
 		dropped_world_items.append(record)
-		world_item_dropped.emit(drop_id, item.duplicate(true), state.axial)
+		world_item_dropped.emit(drop_id, dropped_item.duplicate(true), state.axial)
 	state.inventory.clear()
 	state.equipped_item_data.clear()
 	state.equipment.clear()
