@@ -88,6 +88,8 @@ export interface FittedOutfit {
 
 export interface GCtx {
   body: Body;
+  /** Anatomical presentation used to select an appropriate garment projection strategy. */
+  bodyVariant?: "male" | "female";
   faceVerts: Uint32Array;
   /** Original body-face indices belonging to piercing meshes; garments must clear these surfaces. */
   piercingFaces?: ReadonlySet<number>;
