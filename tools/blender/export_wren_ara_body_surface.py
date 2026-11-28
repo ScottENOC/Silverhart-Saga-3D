@@ -253,8 +253,8 @@ def main():
         "neck01____head": ("Neck", False),
     }
     joints = {key: bone_world(armature, bone, tail) for key, (bone, tail) in joint_map.items()}
-    joints["breast.L____tail"] = left_nipple
-    joints["breast.R____tail"] = right_nipple
+    joints["chest.L____tail"] = left_nipple
+    joints["chest.R____tail"] = right_nipple
 
     unknown = sum(1 for r in regions[:skin_count] if r == 255)
     if unknown / max(1, skin_count) > 0.08:
