@@ -1,0 +1,274 @@
+class_name CampaignHUD
+extends Node
+## Shared campaign interface composition. It owns presentation nodes only;
+## world actions and campaign decisions are emitted to the active world adapter.
+
+signal menu_item_selected(item_id: int)
+signal gather_requested
+signal party_switch_requested
+signal character_panel_requested
+signal inventory_requested
+signal world_map_toggle_requested
+signal camp_toggle_requested
+signal camp_sleep_requested
+signal rotate_requested(direction: int)
+signal zoom_step_requested(amount: float)
+signal zoom_value_changed(value: float)
+signal combat_attack_requested
+signal combat_end_turn_requested
+signal initiative_character_selected(character_id: String)
+signal character_equipment_changed(character_id: String)
+signal nearby_person_selected(character_id: String)
+signal nearby_location_selected(site_id: String)
+signal reaction_choice_selected(choice_id: String, request_id: int)
+
+const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
+const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
+const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
+
+var location_label: Label
+var resource_status_label: Label
+var party_switch_button: Button
+var gather_button: Button
+var zoom_slider: HSlider
+var rotate_left_button: Button
+var rotate_right_button: Button
+var camp_button: Button
+var camp_sleep_button: Button
+var camp_status_label: Label
+var game_menu: PopupMenu
+var controls_dialog: AcceptDialog
+
+var save_load_menu: CanvasLayer
+var reaction_prompt: CanvasLayer
+var initiative_timeline: CombatInitiativeTimeline
+var character_panel: CharacterPanel
+var world_map_panel: CanvasLayer
+var combat_hud: CampaignCombatHud
+var dialogue_panel: CampaignDialoguePanel
+var nearby_interaction_panel: NearbyInteractionPanel
+
+var _configured: bool = false
+
+
+func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> Dictionary:
+	if _configured:
+		return {"ok": false, "reason": "campaign_hud_already_configured"}
+	if simulation == null or camera_rig == null:
+		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
+	_create_interface(simulation, camera_rig, active_character_id)
+	_configured = true
+	return {"ok": true}
+
+
+func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "CampaignInterfaceLayer"
+	add_child(layer)
+
+	location_label = Label.new()
+	location_label.position = Vector2(22.0, 68.0)
+	location_label.text = "LOCATION  /  CAMPAIGN"
+	location_label.add_theme_font_size_override("font_size", 20)
+	location_label.add_theme_color_override("font_color", Color(0.94, 0.84, 0.62))
+	layer.add_child(location_label)
+
+	var menu_button := Button.new()
+	menu_button.text = "Menu"
+	menu_button.position = Vector2(22.0, 18.0)
+	menu_button.custom_minimum_size = Vector2(112.0, 40.0)
+	layer.add_child(menu_button)
+	game_menu = PopupMenu.new()
+	game_menu.name = "GameMenu"
+	game_menu.add_item("Controls", 0)
+	game_menu.add_separator()
+	game_menu.add_item("Settings — coming later", 1)
+	game_menu.add_item("Save game…", 2)
+	game_menu.add_item("Load game…", 3)
+	game_menu.add_separator()
+	game_menu.add_item("Quick save  [F5]", 5)
+	game_menu.add_item("Quick load  [F9]", 6)
+	game_menu.add_item("Return to main menu — coming later", 4)
+	for menu_index in [1, 4]:
+		game_menu.set_item_disabled(game_menu.get_item_index(menu_index), true)
+	game_menu.id_pressed.connect(func(item_id: int): menu_item_selected.emit(item_id))
+	layer.add_child(game_menu)
+	menu_button.pressed.connect(func():
+		game_menu.position = Vector2i(22, 62)
+		game_menu.popup()
+	)
+
+	controls_dialog = AcceptDialog.new()
+	controls_dialog.name = "ControlsDialog"
+	controls_dialog.title = "Silverhart Saga — Controls"
+	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
+	controls_dialog.min_size = Vector2i(420, 430)
+	layer.add_child(controls_dialog)
+	game_menu.set_meta("controls_dialog", controls_dialog)
+
+	resource_status_label = Label.new()
+	resource_status_label.position = Vector2(22.0, 112.0)
+	resource_status_label.custom_minimum_size = Vector2(420.0, 36.0)
+	resource_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	resource_status_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.64))
+	layer.add_child(resource_status_label)
+
+	gather_button = Button.new()
+	gather_button.text = "Gather [G]"
+	gather_button.position = Vector2(840.0, 18.0)
+	gather_button.custom_minimum_size = Vector2(145.0, 42.0)
+	gather_button.pressed.connect(func(): gather_requested.emit())
+	layer.add_child(gather_button)
+
+	party_switch_button = Button.new()
+	party_switch_button.text = "Active: You  [Tab] Switch"
+	party_switch_button.position = Vector2(145.0, 18.0)
+	party_switch_button.custom_minimum_size = Vector2(230.0, 42.0)
+	party_switch_button.pressed.connect(func(): party_switch_requested.emit())
+	layer.add_child(party_switch_button)
+
+	var character_button := Button.new()
+	character_button.text = "Character  [C]"
+	character_button.position = Vector2(385.0, 18.0)
+	character_button.custom_minimum_size = Vector2(145.0, 42.0)
+	character_button.pressed.connect(func(): character_panel_requested.emit())
+	layer.add_child(character_button)
+
+	var inventory_button := Button.new()
+	inventory_button.text = "Inventory  [I]"
+	inventory_button.position = Vector2(540.0, 18.0)
+	inventory_button.custom_minimum_size = Vector2(140.0, 42.0)
+	inventory_button.pressed.connect(func(): inventory_requested.emit())
+	layer.add_child(inventory_button)
+
+	var world_map_button := Button.new()
+	world_map_button.text = "World Map"
+	world_map_button.position = Vector2(690.0, 18.0)
+	world_map_button.custom_minimum_size = Vector2(140.0, 42.0)
+	world_map_button.pressed.connect(func(): world_map_toggle_requested.emit())
+	layer.add_child(world_map_button)
+
+	camp_button = Button.new()
+	camp_button.text = "Camp [B]"
+	camp_button.position = Vector2(990.0, 18.0)
+	camp_button.custom_minimum_size = Vector2(125.0, 42.0)
+	camp_button.pressed.connect(func(): camp_toggle_requested.emit())
+	layer.add_child(camp_button)
+
+	camp_sleep_button = Button.new()
+	camp_sleep_button.text = "Sleep until morning"
+	camp_sleep_button.position = Vector2(990.0, 66.0)
+	camp_sleep_button.custom_minimum_size = Vector2(190.0, 40.0)
+	camp_sleep_button.visible = false
+	camp_sleep_button.pressed.connect(func(): camp_sleep_requested.emit())
+	layer.add_child(camp_sleep_button)
+
+	camp_status_label = Label.new()
+	camp_status_label.position = Vector2(990.0, 112.0)
+	camp_status_label.custom_minimum_size = Vector2(300.0, 72.0)
+	camp_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	camp_status_label.add_theme_color_override("font_color", Color("#f0dfbd"))
+	layer.add_child(camp_status_label)
+
+	combat_hud = CampaignCombatHud.new()
+	combat_hud.name = "CampaignCombatHud"
+	layer.add_child(combat_hud)
+	combat_hud.attack_requested.connect(func(): combat_attack_requested.emit())
+	combat_hud.end_turn_requested.connect(func(): combat_end_turn_requested.emit())
+
+	var facing_panel := HBoxContainer.new()
+	facing_panel.position = Vector2(22.0, 194.0)
+	facing_panel.add_theme_constant_override("separation", 6)
+	layer.add_child(facing_panel)
+
+	rotate_left_button = Button.new()
+	rotate_left_button.text = "↶ 60°"
+	rotate_left_button.tooltip_text = "Turn active character 60 degrees left"
+	rotate_left_button.pressed.connect(func(): rotate_requested.emit(-1))
+	facing_panel.add_child(rotate_left_button)
+
+	rotate_right_button = Button.new()
+	rotate_right_button.text = "↷ 60°"
+	rotate_right_button.tooltip_text = "Turn active character 60 degrees right"
+	rotate_right_button.pressed.connect(func(): rotate_requested.emit(1))
+	facing_panel.add_child(rotate_right_button)
+
+	var zoom_panel := HBoxContainer.new()
+	zoom_panel.anchor_left = 1.0
+	zoom_panel.anchor_right = 1.0
+	zoom_panel.offset_left = -292.0
+	zoom_panel.offset_top = 18.0
+	zoom_panel.offset_right = -18.0
+	zoom_panel.offset_bottom = 62.0
+	zoom_panel.add_theme_constant_override("separation", 6)
+	layer.add_child(zoom_panel)
+
+	var zoom_label := Label.new()
+	zoom_label.text = "Zoom"
+	zoom_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	zoom_panel.add_child(zoom_label)
+
+	var zoom_out_button := Button.new()
+	zoom_out_button.text = "−"
+	zoom_out_button.tooltip_text = "Zoom in"
+	zoom_out_button.custom_minimum_size = Vector2(42.0, 40.0)
+	zoom_out_button.pressed.connect(func(): zoom_step_requested.emit(-1.5))
+	zoom_panel.add_child(zoom_out_button)
+
+	zoom_slider = HSlider.new()
+	zoom_slider.custom_minimum_size = Vector2(130.0, 40.0)
+	zoom_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zoom_slider.min_value = camera_rig.min_zoom
+	zoom_slider.max_value = camera_rig.max_zoom
+	zoom_slider.step = 0.25
+	zoom_slider.value = camera_rig.zoom_distance
+	zoom_slider.tooltip_text = "Camera distance"
+	zoom_slider.value_changed.connect(func(value: float): zoom_value_changed.emit(value))
+	zoom_panel.add_child(zoom_slider)
+	camera_rig.zoom_changed.connect(set_zoom_value)
+
+	var zoom_in_button := Button.new()
+	zoom_in_button.text = "+"
+	zoom_in_button.tooltip_text = "Zoom out"
+	zoom_in_button.custom_minimum_size = Vector2(42.0, 40.0)
+	zoom_in_button.pressed.connect(func(): zoom_step_requested.emit(1.5))
+	zoom_panel.add_child(zoom_in_button)
+
+	save_load_menu = SAVE_LOAD_MENU_SCRIPT.new() as CanvasLayer
+	save_load_menu.name = "SaveLoadMenu"
+	add_child(save_load_menu)
+
+	initiative_timeline = CombatInitiativeTimeline.new()
+	initiative_timeline.configure(simulation)
+	initiative_timeline.character_selected.connect(func(id: String): initiative_character_selected.emit(id))
+	layer.add_child(initiative_timeline)
+
+	character_panel = CharacterPanel.new()
+	character_panel.name = "CharacterPanel"
+	layer.add_child(character_panel)
+	character_panel.configure(simulation, active_character_id)
+	character_panel.equipment_changed.connect(func(id: String): character_equipment_changed.emit(id))
+
+	dialogue_panel = CampaignDialoguePanel.new()
+	dialogue_panel.name = "CampaignDialoguePanel"
+	layer.add_child(dialogue_panel)
+
+	nearby_interaction_panel = NearbyInteractionPanel.new()
+	nearby_interaction_panel.name = "NearbyInteractions"
+	nearby_interaction_panel.person_selected.connect(func(id: String): nearby_person_selected.emit(id))
+	nearby_interaction_panel.location_selected.connect(func(id: String): nearby_location_selected.emit(id))
+	layer.add_child(nearby_interaction_panel)
+
+	world_map_panel = WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
+	world_map_panel.name = "MainCampaignWorldMap"
+	add_child(world_map_panel)
+
+	reaction_prompt = REACTION_PROMPT_SCRIPT.new() as CanvasLayer
+	reaction_prompt.name = "ReactionPrompt"
+	reaction_prompt.choice_selected.connect(func(choice_id: String, request_id: int): reaction_choice_selected.emit(choice_id, request_id))
+	add_child(reaction_prompt)
+
+
+func set_zoom_value(value: float) -> void:
+	if is_instance_valid(zoom_slider):
+		zoom_slider.set_value_no_signal(value)

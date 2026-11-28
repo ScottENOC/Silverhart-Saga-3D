@@ -3,9 +3,11 @@ extends Node3D
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const STARTING_LOCATION = preload("res://data/world/locations/hollowmere.gd")
 const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_creator.gd")
+const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
 const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
 
 var simulation: WorldSimulation
+var campaign_hud: CampaignHUD
 var campaign_coordinator: CampaignCoordinator
 var settlement_presentation: Node3D
 var tavern: Node3D
@@ -142,13 +144,17 @@ func _on_character_created(profile: Dictionary) -> void:
 	simulation.name = "WorldSimulation"
 	add_child(simulation)
 	_initialize_campaign_simulation(profile)
+	campaign_hud = CAMPAIGN_HUD_SCRIPT.new() as CampaignHUD
+	campaign_hud.name = "CampaignHUD"
+	add_child(campaign_hud)
 
 	var location_result: Dictionary = LOCATION_LOADER.load_location(
 		self,
 		starting_location_definition,
 		simulation,
 		profile,
-		pending_save_data
+		pending_save_data,
+		campaign_hud
 	)
 	if not bool(location_result.get("ok", false)):
 		push_error("Could not load Campaign 2 location %s: %s" % [starting_location_id, location_result])

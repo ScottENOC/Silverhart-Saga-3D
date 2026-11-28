@@ -1,11 +1,6 @@
 class_name HollowTankard
 extends Node3D
 
-const NEARBY_INTERACTION_PANEL_SCRIPT = preload("res://scripts/ui/nearby_interaction_panel.gd")
-const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
-const INITIATIVE_TIMELINE_SCRIPT = preload("res://scripts/ui/combat_initiative_timeline.gd")
-const CHARACTER_PANEL_SCRIPT = preload("res://scripts/ui/character_panel.gd")
-const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
 const AMBIENT_CHATTER_SCRIPT = preload("res://scripts/simulation/ambient_chatter.gd")
 const HOLLOWMERE_OPENING_SEQUENCE_SCRIPT = preload("res://scripts/simulation/hollowmere_opening_sequence_controller.gd")
 const WORLD_VEGETATION_SCRIPT = preload("res://scripts/world/world_vegetation_generator.gd")
@@ -54,7 +49,6 @@ const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interio
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
-const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const CAMPAIGN_CHARACTER_SAVE_DIFFS = preload("res://scripts/campaign/campaign_character_save_diffs.gd")
@@ -78,6 +72,7 @@ const TAVERN_STAIR_UPPER_HEX: Vector2i = HOLLOW_TANKARD_LAYOUT.STAIR_UPPER_HEX
 const TAVERN_STAIR_TRAVERSAL_DURATION := 1.4
 const UPPER_BED_HEXES: Array[Vector2i] = HOLLOW_TANKARD_LAYOUT.UPPER_BED_HEXES
 
+var campaign_hud: CampaignHUD
 var location_label: Label
 var upper_shell_group: Node3D
 var upper_floor_group: Node3D
@@ -116,9 +111,6 @@ var player_profile: Dictionary = {}
 var active_party_index: int = 0
 var active_character_id: String = "player"
 var party_switch_button: Button
-var zoom_slider: HSlider
-var rotate_left_button: Button
-var rotate_right_button: Button
 var tile_mesh: ArrayMesh
 var path_material: StandardMaterial3D
 var movement_controller: Variant
@@ -302,6 +294,9 @@ func configure_campaign(campaign_simulation: WorldSimulation, profile: Dictionar
 	simulation = campaign_simulation
 	player_profile = profile.duplicate(true)
 	pending_save_data = save_data.duplicate(true)
+
+func configure_campaign_ui(shared_hud: CampaignHUD) -> void:
+	campaign_hud = shared_hud
 
 func _configure_location_simulation() -> void:
 	# Register this location's map, building, floor and presentation hooks.
@@ -909,219 +904,58 @@ func _sleep_or_pack_camp() -> void:
 		await camp_lifecycle_controller.sleep_or_pack()
 
 func _create_hud() -> void:
-	var layer := CanvasLayer.new()
-	location_label = Label.new()
-	location_label.position = Vector2(22.0, 68.0)
-	location_label.text = "LOCATION  /  HOLLOW TANKARD"
-	location_label.add_theme_font_size_override("font_size", 20)
-	location_label.add_theme_color_override("font_color", Color(0.94, 0.84, 0.62))
-	layer.add_child(location_label)
+	if campaign_hud == null:
+		push_error("WorldRoot did not provide the shared CampaignHUD.")
+		return
+	var configured := campaign_hud.configure(simulation, camera_rig, active_character_id)
+	if not bool(configured.get("ok", false)):
+		push_error("Shared CampaignHUD could not be configured: %s" % configured)
+		return
 
-	var menu_button := Button.new()
-	menu_button.text = "Menu"
-	menu_button.position = Vector2(22.0, 18.0)
-	menu_button.custom_minimum_size = Vector2(112.0, 40.0)
-	layer.add_child(menu_button)
-	var game_menu := PopupMenu.new()
-	game_menu.name = "GameMenu"
-	game_menu.add_item("Controls", 0)
-	game_menu.add_separator()
-	game_menu.add_item("Settings — coming later", 1)
-	game_menu.add_item("Save game…", 2)
-	game_menu.add_item("Load game…", 3)
-	game_menu.add_separator()
-	game_menu.add_item("Quick save  [F5]", 5)
-	game_menu.add_item("Quick load  [F9]", 6)
-	game_menu.add_item("Return to main menu — coming later", 4)
-	for menu_index in [1, 4]:
-		game_menu.set_item_disabled(game_menu.get_item_index(menu_index), true)
-	game_menu.id_pressed.connect(_on_game_menu_selected)
-	layer.add_child(game_menu)
-	menu_button.pressed.connect(func():
-		game_menu.position = Vector2i(22, 62)
-		game_menu.popup()
-	)
+	location_label = campaign_hud.location_label
+	resource_status_label = campaign_hud.resource_status_label
+	party_switch_button = campaign_hud.party_switch_button
+	camp_button = campaign_hud.camp_button
+	camp_sleep_button = campaign_hud.camp_sleep_button
+	camp_status_label = campaign_hud.camp_status_label
+	save_load_menu = campaign_hud.save_load_menu
+	reaction_prompt = campaign_hud.reaction_prompt
+	initiative_timeline = campaign_hud.initiative_timeline
+	character_panel = campaign_hud.character_panel
+	world_map_panel = campaign_hud.world_map_panel
+	combat_hud = campaign_hud.combat_hud
+	nearby_interaction_panel = campaign_hud.nearby_interaction_panel
 
-	var controls_dialog := AcceptDialog.new()
-	controls_dialog.name = "ControlsDialog"
-	controls_dialog.title = "Hollow Tankard — Controls"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character\n\nINTERACT\nF — use nearby door/stairs or talk to nearest person\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nK — skill trees and skill points\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nV — toggle roof"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle roof"
-	controls_dialog.min_size = Vector2i(420, 430)
-	layer.add_child(controls_dialog)
-	game_menu.set_meta("controls_dialog", controls_dialog)
+	campaign_hud.menu_item_selected.connect(_on_game_menu_selected)
+	campaign_hud.gather_requested.connect(_gather_at_player)
+	campaign_hud.party_switch_requested.connect(_switch_party_member)
+	campaign_hud.character_panel_requested.connect(_open_character_panel)
+	campaign_hud.inventory_requested.connect(_open_inventory_panel)
+	campaign_hud.world_map_toggle_requested.connect(_toggle_world_map)
+	campaign_hud.camp_toggle_requested.connect(_toggle_camp_site_selection)
+	campaign_hud.camp_sleep_requested.connect(_sleep_or_pack_camp)
+	campaign_hud.rotate_requested.connect(_rotate_active_character)
+	campaign_hud.zoom_step_requested.connect(_on_zoom_step_requested)
+	campaign_hud.zoom_value_changed.connect(_on_zoom_slider_changed)
+	campaign_hud.combat_attack_requested.connect(_attack_active_character)
+	campaign_hud.combat_end_turn_requested.connect(_end_active_turn)
+	campaign_hud.initiative_character_selected.connect(_on_initiative_character_selected)
+	campaign_hud.character_equipment_changed.connect(_on_character_equipment_changed)
+	campaign_hud.nearby_person_selected.connect(_on_nearby_interaction_pressed)
+	campaign_hud.nearby_location_selected.connect(_on_nearby_dwelling_site_pressed)
+	campaign_hud.reaction_choice_selected.connect(_on_reaction_choice_selected)
 
-	resource_status_label = Label.new()
-	resource_status_label.position = Vector2(22.0, 112.0)
-	resource_status_label.custom_minimum_size = Vector2(420.0, 36.0)
-	resource_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	resource_status_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.64))
-	layer.add_child(resource_status_label)
-
-	var gather_button := Button.new()
-	gather_button.text = "Gather [G]"
-	gather_button.position = Vector2(840.0, 18.0)
-	gather_button.custom_minimum_size = Vector2(145.0, 42.0)
-	gather_button.pressed.connect(_gather_at_player)
-	layer.add_child(gather_button)
-
-	party_switch_button = Button.new()
-	party_switch_button.text = "Active: You  [Tab] Switch"
-	party_switch_button.position = Vector2(145.0, 18.0)
-	party_switch_button.custom_minimum_size = Vector2(230.0, 42.0)
-	party_switch_button.pressed.connect(_switch_party_member)
-	layer.add_child(party_switch_button)
-
-	var character_panel_button := Button.new()
-	character_panel_button.text = "Character  [C]"
-	character_panel_button.position = Vector2(385.0, 18.0)
-	character_panel_button.custom_minimum_size = Vector2(145.0, 42.0)
-	character_panel_button.pressed.connect(_open_character_panel)
-	layer.add_child(character_panel_button)
-
-	var inventory_panel_button := Button.new()
-	inventory_panel_button.text = "Inventory  [I]"
-	inventory_panel_button.position = Vector2(540.0, 18.0)
-	inventory_panel_button.custom_minimum_size = Vector2(140.0, 42.0)
-	inventory_panel_button.pressed.connect(_open_inventory_panel)
-	layer.add_child(inventory_panel_button)
-
-	var world_map_button := Button.new()
-	world_map_button.text = "World Map"
-	world_map_button.position = Vector2(690.0, 18.0)
-	world_map_button.custom_minimum_size = Vector2(140.0, 42.0)
-	world_map_button.pressed.connect(_toggle_world_map)
-	layer.add_child(world_map_button)
-
-	camp_button = Button.new()
-	camp_button.text = "Camp [B]"
-	camp_button.position = Vector2(990.0, 18.0)
-	camp_button.custom_minimum_size = Vector2(125.0, 42.0)
-	camp_button.pressed.connect(_toggle_camp_site_selection)
-	layer.add_child(camp_button)
-
-	camp_sleep_button = Button.new()
-	camp_sleep_button.text = "Sleep until morning"
-	camp_sleep_button.position = Vector2(990.0, 66.0)
-	camp_sleep_button.custom_minimum_size = Vector2(190.0, 40.0)
-	camp_sleep_button.visible = false
-	camp_sleep_button.pressed.connect(_sleep_or_pack_camp)
-	layer.add_child(camp_sleep_button)
-
-	camp_status_label = Label.new()
-	camp_status_label.position = Vector2(990.0, 112.0)
-	camp_status_label.custom_minimum_size = Vector2(300.0, 72.0)
-	camp_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	camp_status_label.add_theme_color_override("font_color", Color("#f0dfbd"))
-	layer.add_child(camp_status_label)
-
-	combat_hud = CampaignCombatHud.new()
-	combat_hud.name = "CampaignCombatHud"
-	layer.add_child(combat_hud)
 	combat_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
 	combat_controller.configure(simulation, combat_hud)
 	combat_controller.resolution_check_requested.connect(_check_encounter_resolution)
-	combat_hud.attack_requested.connect(_attack_active_character)
-	combat_hud.end_turn_requested.connect(_end_active_turn)
-
-	var facing_panel := HBoxContainer.new()
-	facing_panel.position = Vector2(22.0, 194.0)
-	facing_panel.add_theme_constant_override("separation", 6)
-	layer.add_child(facing_panel)
-
-	rotate_left_button = Button.new()
-	rotate_left_button.text = "↶ 60°"
-	rotate_left_button.tooltip_text = "Turn active character 60 degrees left"
-	rotate_left_button.pressed.connect(func(): _rotate_active_character(-1))
-	facing_panel.add_child(rotate_left_button)
-
-	rotate_right_button = Button.new()
-	rotate_right_button.text = "↷ 60°"
-	rotate_right_button.tooltip_text = "Turn active character 60 degrees right"
-	rotate_right_button.pressed.connect(func(): _rotate_active_character(1))
-	facing_panel.add_child(rotate_right_button)
-
-	# Dedicated zoom controls for laptops and trackpads without a wheel.
-	var zoom_panel := HBoxContainer.new()
-	zoom_panel.anchor_left = 1.0
-	zoom_panel.anchor_right = 1.0
-	zoom_panel.offset_left = -292.0
-	zoom_panel.offset_top = 18.0
-	zoom_panel.offset_right = -18.0
-	zoom_panel.offset_bottom = 62.0
-	zoom_panel.add_theme_constant_override("separation", 6)
-	layer.add_child(zoom_panel)
-
-	var zoom_label := Label.new()
-	zoom_label.text = "Zoom"
-	zoom_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	zoom_panel.add_child(zoom_label)
-
-	var zoom_out_button := Button.new()
-	zoom_out_button.text = "−"
-	zoom_out_button.tooltip_text = "Zoom in"
-	zoom_out_button.custom_minimum_size = Vector2(42.0, 40.0)
-	zoom_out_button.pressed.connect(func(): camera_rig.zoom_by(-1.5))
-	zoom_panel.add_child(zoom_out_button)
-
-	zoom_slider = HSlider.new()
-	zoom_slider.custom_minimum_size = Vector2(130.0, 40.0)
-	zoom_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	zoom_slider.min_value = camera_rig.min_zoom
-	zoom_slider.max_value = camera_rig.max_zoom
-	zoom_slider.step = 0.25
-	zoom_slider.value = camera_rig.zoom_distance
-	zoom_slider.tooltip_text = "Camera distance"
-	zoom_slider.value_changed.connect(_on_zoom_slider_changed)
-	zoom_panel.add_child(zoom_slider)
-	camera_rig.zoom_changed.connect(_on_camera_zoom_changed)
-
-	var zoom_in_button := Button.new()
-	zoom_in_button.text = "+"
-	zoom_in_button.tooltip_text = "Zoom out"
-	zoom_in_button.custom_minimum_size = Vector2(42.0, 40.0)
-	zoom_in_button.pressed.connect(func(): camera_rig.zoom_by(1.5))
-	zoom_panel.add_child(zoom_in_button)
-
-	add_child(layer)
-	save_load_menu = SAVE_LOAD_MENU_SCRIPT.new() as CanvasLayer
-	save_load_menu.name = "SaveLoadMenu"
-	add_child(save_load_menu)
-
-	initiative_timeline = INITIATIVE_TIMELINE_SCRIPT.new() as CombatInitiativeTimeline
-	initiative_timeline.configure(simulation)
-	initiative_timeline.character_selected.connect(_on_initiative_character_selected)
-	layer.add_child(initiative_timeline)
-
-	character_panel = CHARACTER_PANEL_SCRIPT.new() as CharacterPanel
-	character_panel.name = "CharacterPanel"
-	layer.add_child(character_panel)
-	character_panel.configure(simulation, active_character_id)
-	character_panel.equipment_changed.connect(_on_character_equipment_changed)
-	_create_dialogue_panel(layer)
-	nearby_interaction_panel = NEARBY_INTERACTION_PANEL_SCRIPT.new() as NearbyInteractionPanel
-	nearby_interaction_panel.name = "NearbyInteractions"
-	nearby_interaction_panel.person_selected.connect(_on_nearby_interaction_pressed)
-	nearby_interaction_panel.location_selected.connect(_on_nearby_dwelling_site_pressed)
-	layer.add_child(nearby_interaction_panel)
-
-	world_map_panel = WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
-	world_map_panel.name = "MainCampaignWorldMap"
-	add_child(world_map_panel)
-
-	# Reactions are requested by the simulation and displayed here. The UI
-	# never decides eligibility or spends TP; it returns a choice ID only.
-	reaction_prompt = REACTION_PROMPT_SCRIPT.new()
-	reaction_prompt.name = "ReactionPrompt"
-	reaction_prompt.choice_selected.connect(_on_reaction_choice_selected)
-	add_child(reaction_prompt)
+	_create_dialogue_panel()
 	_refresh_tavern_floor_presentation()
 
 
 func _on_game_menu_selected(item_id: int) -> void:
 	match item_id:
 		0:
-			var menu := get_tree().root.find_child("GameMenu", true, false) as PopupMenu
+			var menu := campaign_hud.game_menu if campaign_hud != null else null
 			if menu != null:
 				var dialog := menu.get_meta("controls_dialog") as AcceptDialog
 				if dialog != null:
@@ -1302,10 +1136,8 @@ func _apply_save_data(data: Dictionary) -> void:
 	_refresh_resource_visuals()
 
 
-func _create_dialogue_panel(layer: CanvasLayer) -> void:
-	dialogue_panel = CampaignDialoguePanel.new()
-	dialogue_panel.name = "CampaignDialoguePanel"
-	layer.add_child(dialogue_panel)
+func _create_dialogue_panel() -> void:
+	dialogue_panel = campaign_hud.dialogue_panel
 
 	conversation_controller = CampaignConversationController.new()
 	conversation_controller.name = "CampaignConversationController"
@@ -2632,9 +2464,9 @@ func _on_movement_reaction_resolved(_mover_id: String, halted: bool) -> void:
 func _on_zoom_slider_changed(value: float) -> void:
 	camera_rig.set_zoom(value)
 
-func _on_camera_zoom_changed(value: float) -> void:
-	if is_instance_valid(zoom_slider):
-		zoom_slider.set_value_no_signal(value)
+func _on_zoom_step_requested(amount: float) -> void:
+	if camera_rig != null:
+		camera_rig.zoom_by(amount)
 
 func _switch_party_member() -> void:
 	var party_ids := simulation.get_party_member_ids()

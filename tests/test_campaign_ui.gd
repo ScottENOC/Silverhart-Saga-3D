@@ -4,6 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame
 	_test_combat_hud_presentation_and_actions()
+	_test_campaign_hud_composition_and_actions()
 	_test_nearby_interaction_panel_presentation_and_signals()
 	_test_dialogue_panel_presentation_and_choice_signal()
 	_test_character_portrait_renderer()
@@ -46,6 +47,45 @@ func _test_combat_hud_presentation_and_actions() -> void:
 	hud.present(false, false, false, "")
 	assert(not hud.visible)
 	hud.free()
+
+
+func _test_campaign_hud_composition_and_actions() -> void:
+	var simulation := WorldSimulation.new()
+	var camera_rig := OrbitCameraRig.new()
+	root.add_child(simulation)
+	root.add_child(camera_rig)
+	var hud := CampaignHUD.new()
+	root.add_child(hud)
+	var configured := hud.configure(simulation, camera_rig, "player")
+	assert(bool(configured.get("ok", false)))
+	assert(hud.location_label != null)
+	assert(hud.resource_status_label != null)
+	assert(hud.combat_hud != null)
+	assert(hud.dialogue_panel != null)
+	assert(hud.nearby_interaction_panel != null)
+	assert(hud.character_panel != null)
+	assert(hud.initiative_timeline != null)
+	assert(hud.save_load_menu != null)
+	assert(hud.world_map_panel != null)
+	assert(hud.reaction_prompt != null)
+
+	var gather_requested := false
+	var menu_selection := -1
+	hud.gather_requested.connect(func(): gather_requested = true)
+	hud.menu_item_selected.connect(func(item_id: int): menu_selection = item_id)
+	hud.gather_button.emit_signal("pressed")
+	hud.menu_item_selected.emit(5)
+	assert(gather_requested)
+	assert(menu_selection == 5)
+	hud.set_zoom_value(31.5)
+	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
+
+	var duplicate := hud.configure(simulation, camera_rig, "player")
+	assert(not bool(duplicate.get("ok", true)), "Campaign HUD must not construct duplicate control trees")
+	hud.queue_free()
+	camera_rig.queue_free()
+	simulation.queue_free()
+	await process_frame
 
 
 func _test_dialogue_panel_presentation_and_choice_signal() -> void:
