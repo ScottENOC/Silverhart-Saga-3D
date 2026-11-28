@@ -4,6 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame
 	_test_combat_hud_presentation_and_actions()
+	_test_nearby_interaction_panel_presentation_and_signals()
 	_test_dialogue_panel_presentation_and_choice_signal()
 	_test_character_portrait_renderer()
 	_test_campaign_conversation_controller()
@@ -81,6 +82,44 @@ func _test_dialogue_panel_presentation_and_choice_signal() -> void:
 	panel.dismiss()
 	assert(not panel.visible)
 	assert(not panel.portrait_frame.visible)
+	panel.free()
+
+
+func _test_nearby_interaction_panel_presentation_and_signals() -> void:
+	var panel := NearbyInteractionPanel.new()
+	root.add_child(panel)
+	assert(not panel.visible)
+	assert(panel.content_box != null)
+
+	var selected_person := ""
+	var selected_location := ""
+	panel.person_selected.connect(func(character_id: String): selected_person = character_id)
+	panel.location_selected.connect(func(site_id: String): selected_location = site_id)
+
+	var people: Array[Dictionary] = [
+		{"id":"wren_talbot","name":"Wren Talbot","hostile":false},
+		{"id":"old_mac","name":"Old Mac","hostile":true}
+	]
+	var locations: Array[Dictionary] = [
+		{"id":"abandoned_house","name":"Abandoned roadside house"}
+	]
+	panel.present(people, locations)
+	assert(panel.visible)
+	assert(panel.content_box.get_child_count() == 5)
+	assert((panel.content_box.get_child(0) as Label).text == "NEARBY PEOPLE")
+	assert((panel.content_box.get_child(1) as Button).text == "Talk · Wren Talbot")
+	assert((panel.content_box.get_child(2) as Button).text == "Engage · Old Mac")
+	assert((panel.content_box.get_child(3) as Label).text == "NEARBY LOCATIONS")
+	assert((panel.content_box.get_child(4) as Button).text == "Inspect · Abandoned roadside house")
+
+	(panel.content_box.get_child(1) as Button).emit_signal("pressed")
+	(panel.content_box.get_child(4) as Button).emit_signal("pressed")
+	assert(selected_person == "wren_talbot")
+	assert(selected_location == "abandoned_house")
+
+	panel.present([], [])
+	assert(not panel.visible)
+	assert(panel.content_box.get_child_count() == 0)
 	panel.free()
 
 
