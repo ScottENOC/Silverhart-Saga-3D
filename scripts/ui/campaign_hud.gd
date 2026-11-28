@@ -6,6 +6,7 @@ extends Node
 signal menu_item_selected(item_id: int)
 signal gather_requested
 signal party_switch_requested
+signal group_movement_toggle_requested
 signal character_panel_requested
 signal inventory_requested
 signal world_map_toggle_requested
@@ -29,6 +30,7 @@ const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 var location_label: Label
 var resource_status_label: Label
 var party_switch_button: Button
+var group_movement_button: Button
 var gather_button: Button
 var zoom_slider: HSlider
 var rotate_left_button: Button
@@ -101,7 +103,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	controls_dialog = AcceptDialog.new()
 	controls_dialog.name = "ControlsDialog"
 	controls_dialog.title = "Silverhart Saga — Controls"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
+	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
 	controls_dialog.min_size = Vector2i(420, 430)
 	layer.add_child(controls_dialog)
 	game_menu.set_meta("controls_dialog", controls_dialog)
@@ -126,6 +128,14 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	party_switch_button.custom_minimum_size = Vector2(230.0, 42.0)
 	party_switch_button.pressed.connect(func(): party_switch_requested.emit())
 	layer.add_child(party_switch_button)
+
+	group_movement_button = Button.new()
+	group_movement_button.text = "Group Move: OFF"
+	group_movement_button.tooltip_text = "When enabled, travelling companions follow the active character during exploration."
+	group_movement_button.position = Vector2(390.0, 66.0)
+	group_movement_button.custom_minimum_size = Vector2(180.0, 38.0)
+	group_movement_button.pressed.connect(func(): group_movement_toggle_requested.emit())
+	layer.add_child(group_movement_button)
 
 	var character_button := Button.new()
 	character_button.text = "Character  [C]"
