@@ -372,7 +372,7 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       const bulge = cm(0.8) * Math.sin(Math.PI * v) * (u - 0.5) * 2;
       const x = c.side * (bx + (c.apex[0] - bx) * v + bulge), y = by + (c.apex[1] - by) * v;
       const direction = v3.norm([x - o[0], y - o[1], anchorZ - o[2]]);
-      // Female chests need radial projection to wrap the curved chest sides. On a male chest,
+      // Bust-shaped chest surfaces use radial projection to wrap their curved sides. On male pectorals,
       // the female-style radial cup ray can graze across the shallow pectoral surface and place
       // the panel behind it. Project each male cup sample directly from the front instead.
       const h = frontProjection ? frontProjection.hit(x, y) : cast.hit(o, direction);
