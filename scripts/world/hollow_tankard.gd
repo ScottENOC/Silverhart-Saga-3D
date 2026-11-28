@@ -1,6 +1,7 @@
 class_name HollowTankard
 extends Node3D
 
+const NEARBY_INTERACTION_PANEL_SCRIPT = preload("res://scripts/ui/nearby_interaction_panel.gd")
 const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 const INITIATIVE_TIMELINE_SCRIPT = preload("res://scripts/ui/combat_initiative_timeline.gd")
 const CHARACTER_PANEL_SCRIPT = preload("res://scripts/ui/character_panel.gd")
@@ -155,8 +156,7 @@ var resource_visuals_by_hex: Dictionary = {}
 var encounter_active: bool = false
 var active_combat_session: Dictionary = {}
 var active_encounter_resolver: Callable
-var nearby_interaction_panel: PanelContainer
-var nearby_interaction_box: VBoxContainer
+var nearby_interaction_panel: NearbyInteractionPanel
 var nearby_interaction_refresh: float = 0.0
 var farm_wolves_spawned: bool = false
 var farm_wolves_retry_armed: bool = false
@@ -1096,14 +1096,10 @@ func _create_hud() -> void:
 	character_panel.configure(simulation, active_character_id)
 	character_panel.equipment_changed.connect(_on_character_equipment_changed)
 	_create_dialogue_panel(layer)
-	nearby_interaction_panel = PanelContainer.new()
-	nearby_interaction_panel.name = "NearbyNPCInteractions"
-	nearby_interaction_panel.position = Vector2(22.0, 244.0)
-	nearby_interaction_panel.custom_minimum_size = Vector2(250.0, 0.0)
-	nearby_interaction_panel.visible = false
-	nearby_interaction_box = VBoxContainer.new()
-	nearby_interaction_box.add_theme_constant_override("separation", 4)
-	nearby_interaction_panel.add_child(nearby_interaction_box)
+	nearby_interaction_panel = NEARBY_INTERACTION_PANEL_SCRIPT.new() as NearbyInteractionPanel
+	nearby_interaction_panel.name = "NearbyInteractions"
+	nearby_interaction_panel.person_selected.connect(_on_nearby_interaction_pressed)
+	nearby_interaction_panel.location_selected.connect(_on_nearby_dwelling_site_pressed)
 	layer.add_child(nearby_interaction_panel)
 
 	world_map_panel = WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
@@ -1711,14 +1707,14 @@ func _interact_with_character(character_id: String) -> void:
 	_show_dialogue(String(conversation.get("speaker", target_state.display_name)), String(conversation.get("text", "")), choices)
 
 func _refresh_nearby_interactions() -> void:
-	if nearby_interaction_panel == null or nearby_interaction_box == null or simulation == null:
+	if nearby_interaction_panel == null or simulation == null:
 		return
 	if dialogue_open or encounter_active or simulation.is_in_combat:
-		nearby_interaction_panel.visible = false
+		nearby_interaction_panel.hide_panel()
 		return
 	var active_state := simulation.get_character(active_character_id)
 	if active_state == null:
-		nearby_interaction_panel.visible = false
+		nearby_interaction_panel.hide_panel()
 		return
 	var nearby: Array[Dictionary] = NPC_INTERACTION_SERVICE.nearby_entries(
 		simulation,
@@ -1732,8 +1728,6 @@ func _refresh_nearby_interactions() -> void:
 	for index in range(nearby.size() - 1, -1, -1):
 		if bool(nearby[index].get("hostile", false)) and String(nearby[index].get("id", "")) not in [FARMSTEAD_DIRE_WOLF_SCRIPT.DIRE_WOLF_ID, TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_ID]:
 			nearby.remove_at(index)
-	for child in nearby_interaction_box.get_children():
-		child.free()
 	# Party members are normally excluded from the NPC interaction service.
 	# Keep nearby companion conversations reachable without switching control.
 	for party_id_value in simulation.get_party_member_ids():
@@ -1753,35 +1747,7 @@ func _refresh_nearby_interactions() -> void:
 		if not already_listed:
 			nearby.push_front({"id":party_id,"name":party_state.display_name,"hostile":false})
 	var nearby_sites := DWELLING_WORLD_SERVICE.nearby_sites(active_state.axial, 3)
-	if nearby.is_empty() and nearby_sites.is_empty():
-		nearby_interaction_panel.visible = false
-		return
-	if not nearby.is_empty():
-		var heading := Label.new()
-		heading.text = "NEARBY PEOPLE"
-		heading.add_theme_color_override("font_color", Color(0.94, 0.84, 0.62))
-		nearby_interaction_box.add_child(heading)
-		for index in range(mini(nearby.size(), 6)):
-			var entry: Dictionary = nearby[index]
-			var target_id := String(entry.id)
-			var talk_button := Button.new()
-			talk_button.text = ("Engage · " if bool(entry.hostile) else "Talk · ") + String(entry.name)
-			talk_button.custom_minimum_size = Vector2(225.0, 34.0)
-			talk_button.pressed.connect(_on_nearby_interaction_pressed.bind(target_id))
-			nearby_interaction_box.add_child(talk_button)
-	if not nearby_sites.is_empty():
-		var property_heading := Label.new()
-		property_heading.text = "NEARBY LOCATIONS"
-		property_heading.add_theme_color_override("font_color", Color(0.94, 0.84, 0.62))
-		nearby_interaction_box.add_child(property_heading)
-		for site in nearby_sites:
-			var site_id := String(site.get("id", ""))
-			var inspect_button := Button.new()
-			inspect_button.text = "Inspect · " + String(site.get("name", "Property"))
-			inspect_button.custom_minimum_size = Vector2(225.0, 34.0)
-			inspect_button.pressed.connect(_on_nearby_dwelling_site_pressed.bind(site_id))
-			nearby_interaction_box.add_child(inspect_button)
-	nearby_interaction_panel.visible = true
+	nearby_interaction_panel.present(nearby, nearby_sites)
 
 
 func _on_nearby_interaction_pressed(character_id: String) -> void:
