@@ -50,6 +50,8 @@ def ara_normal(n):
 
 def region_for_bone(name):
     n = name.lower().split(":")[-1].replace("_", "")
+    # Ara's male anatomy sub-rig is part of the pelvis/trunk for garment fitting.
+    if n.startswith("anatomy"): return REGION["hips"]
     if n in ("hips", "pelvis", "root"): return REGION["hips"]
     if n.startswith(("spine", "chest", "breast", "clavicle")): return REGION["torso"]
     if n.startswith("neck"): return REGION["neck"]
