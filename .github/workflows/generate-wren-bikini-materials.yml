@@ -238,6 +238,57 @@ jobs:
           print("ALDRIC_ACCEPTED_BODY_BIKINI_PREVIEWS_OK")
           PY
 
+      - name: Assemble isolated Aldric visual-review project
+        run: |
+          set -euo pipefail
+          preview=build/aldric-preview-project
+          mkdir -p "$preview/build/aldric-preview" "$preview/tools/review"
+          cp build/aldric-bikini/black_jersey/Aldric_Ara_Bikini_black_jersey.glb "$preview/build/aldric-preview/"
+          cp build/aldric-bikini/fine_sheer_lace/Aldric_Ara_Bikini_fine_sheer_lace.glb "$preview/build/aldric-preview/"
+          cp tools/review/aldric_bikini_preview.gd "$preview/tools/review/aldric_bikini_preview.gd"
+          cat > "$preview/project.godot" <<'EOF'
+          ; Isolated Aldric bikini review project.
+          config_version=5
+          [application]
+          config/name="Aldric Ara Bikini Preview"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          renderer/rendering_method.web="gl_compatibility"
+          EOF
+
+      - name: Install Godot 4.7.2 for visual review
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Import both Aldric bikini GLBs into Godot
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path build/aldric-preview-project --quit
+
+      - name: Render black jersey and fine sheer lace on Aldric
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          for variant in black_jersey fine_sheer_lace; do
+            ALDRIC_VARIANT="$variant" xvfb-run -a -s "-screen 0 1280x1024x24" \
+              godot --path build/aldric-preview-project \
+              --rendering-method gl_compatibility \
+              --rendering-driver opengl3 \
+              --script res://tools/review/aldric_bikini_preview.gd
+            for view in front threequarter side chest pelvis; do
+              test -s "build/aldric-preview-project/build/aldric-preview/$variant/$view.png"
+            done
+          done
+
       - name: Upload full-character Aldric bikini previews
         uses: actions/upload-artifact@v7
         with:
@@ -247,5 +298,6 @@ jobs:
             build/aldric-bikini/*/preview-report.json
             build/aldric-bikini/*/generation-report.json
             build/aldric-bikini/body/body-surface-report.json
+            build/aldric-preview-project/build/aldric-preview/
           if-no-files-found: error
           retention-days: 30
