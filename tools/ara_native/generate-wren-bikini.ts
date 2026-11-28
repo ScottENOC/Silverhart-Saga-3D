@@ -74,7 +74,7 @@ const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
 const parts = [
-  ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, material: { ...p.material, opacity: Math.min(p.material.opacity ?? 1, 0.5), alpha: "blend" as const }, sourceGarment: "bikini_top" })),
+  ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
   ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
 ];
 if (parts.length < 3) throw new Error("Ara returned too few garment parts; expected top, panels, gusset and strings");
