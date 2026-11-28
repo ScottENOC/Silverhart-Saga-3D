@@ -4,6 +4,8 @@ extends Node3D
 const ARA_CHARACTER_DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
 const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person_benchmark.glb"
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
+const GARMENT_CATALOG = preload("res://scripts/characters/garment_catalog.gd")
+const GARMENT_APPEARANCE = preload("res://scripts/characters/garment_appearance.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -164,7 +166,8 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 ## Clothing eligibility is body-agnostic. The body variant selects a fitted asset;
 ## it never decides whether the character is allowed to equip the item.
 func _garment_asset_path(garment_id: String) -> String:
-	return GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
+	var catalog_path := GARMENT_CATALOG.get_asset_path(garment_id, body_variant)
+	return catalog_path if not catalog_path.is_empty() else GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 
 
 func _load_garment_attachment(garment_id: String) -> bool:
@@ -262,6 +265,7 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var visible_garments: Array[String] = []
+	var garment_appearances: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -272,8 +276,12 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			continue
 		var item_id := String(item.get("id", ""))
 		var garment_visual := String(item.get("garment_visual", ""))
-		if not garment_visual.is_empty() and not visible_garments.has(garment_visual):
-			visible_garments.append(garment_visual)
+		if garment_visual.is_empty() and String(item.get("type", "")) == "clothing":
+			garment_visual = GARMENT_CATALOG.legacy_visual_id(item_id, slot, body_variant)
+		if not garment_visual.is_empty():
+			if not visible_garments.has(garment_visual):
+				visible_garments.append(garment_visual)
+			garment_appearances[garment_visual] = item.get("garment_appearance", {})
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
@@ -285,10 +293,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			"helmet":
 				helmet_id = item_id
 
-	# Shared Ara runtime bases use modular equipment. Native companion and
-	# Hollowmere GLBs may contain authored outfits; keep those baked surfaces
-	# visible because no complete male/female garment pack is installed yet.
-	if model_root != null and not loaded_asset_path.contains("/hollowmere/") and not loaded_asset_path.contains("/companions/"):
+	# Every human uses the same modular clothing path. Hide any legacy clothing
+	# baked into companion/Hollowmere/generated NPC GLBs as well as shared bases.
+	if model_root != null:
 		var character_meshes: Array[MeshInstance3D] = []
 		_collect_meshes(model_root, character_meshes)
 		for mesh_instance in character_meshes:
@@ -304,7 +311,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(String(garment_id), false)
 	for garment_visual in visible_garments:
-		_set_garment_attachment_visible(_garment_asset_id(garment_visual), true)
+		var garment_id := _garment_asset_id(garment_visual)
+		_set_garment_attachment_visible(garment_id, true)
+		var appearance: Dictionary = garment_appearances.get(garment_visual, {})
+		if not appearance.is_empty() and garment_attachments.has(garment_id):
+			GARMENT_APPEARANCE.apply_to(garment_attachments[garment_id], appearance)
 
 	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
 	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ( "kite_shield" if offhand_id == "bulwark_shield" else "")
@@ -321,11 +332,14 @@ func _garment_asset_id(value: String) -> String:
 		"bra":
 			return "halter_bra_lace"
 		"briefs":
-			return "lace_briefs"
+			return "briefs" if body_variant == "male" else "lace_briefs"
 		_:
 			return normalized
 
 func _is_known_garment_surface(label: String) -> bool:
+	for garment_id in GARMENT_CATALOG.get_all_ids() + GARMENT_CATALOG.get_legacy_visual_ids():
+		if _garment_label_matches(label, garment_id):
+			return true
 	for garment_id in GARMENT_VISUALS:
 		if _garment_label_matches(label, garment_id):
 			return true
