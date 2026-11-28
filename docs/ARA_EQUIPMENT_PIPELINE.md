@@ -38,6 +38,21 @@ The other shield and helmet assets are additional visual variants for future cat
 See [ARA_HAIR_PIPELINE.md](ARA_HAIR_PIPELINE.md). Hair is extracted from Ara's material groups with its skin weights preserved, exported as standalone skinned GLBs, and selected in the player creator. Hair colour is applied as a runtime material tint. The manual/branch-triggered build workflow validates the generated meshes before committing them to the feature branch.
 
 
+## Body-agnostic clothing eligibility
+
+A character may equip any clothing item regardless of body variant or gender presentation.
+The runtime must not use gender/body-variant checks as clothing eligibility rules.
+
+The renderer selects a fitted mesh by body variant using the asset naming convention
+`female_<garment-id>.glb` or `male_<garment-id>.glb`. This is a fit/asset lookup,
+not a permission check. If a fitted asset is not yet installed, the item remains
+equipped in game state and the renderer reports the missing visual; it must not
+silently reject the item or prevent the character from wearing that category.
+
+Generate and validate body-specific fits against the accepted character surface.
+Never reshape an accepted character to fit a garment, and never use a female fit
+as an automatic substitute for a male body (or vice versa) when it clips.
+
 ## Selected standalone Ara garments (existing generated exports only)
 
 The runtime does not need the full MakeHuman/Ara clothing catalogue. Extract only the
