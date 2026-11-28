@@ -25,7 +25,7 @@ func _test_catalogue_loads_both_source_formats() -> void:
 	var goblin_camp: Dictionary = registry.get_definition("skarn_tooth_camp")
 	var orc_hold: Dictionary = registry.get_definition("skarnaks_hold")
 	_check(not hollowmere.is_empty() and not millbrook.is_empty() and not silverhart.is_empty() and not goblin_camp.is_empty() and not orc_hold.is_empty(), "All canonical definitions should be retrievable")
-	_check(hollowmere.get("layout", {}).get("buildings", []).size() == 7, "Hollowmere canonical definition should include all buildings")
+	_check(hollowmere.get("layout", {}).get("buildings", []).size() == 8, "Hollowmere canonical definition should include all buildings")
 	_check(millbrook.get("layout", {}).get("buildings", []).size() == 1, "Millbrook canonical definition should include its authored house")
 	_check(millbrook.get("placements", {}).get("characters", []).size() == 2, "Millbrook canonical definition should expose placements only")
 	_check(silverhart.get("layout", {}).get("buildings", []).size() == 40, "Silverhart canonical definition should expose the current palace, districts, middle ring and Warrens building set")
