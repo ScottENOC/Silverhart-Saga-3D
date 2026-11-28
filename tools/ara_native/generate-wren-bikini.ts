@@ -141,6 +141,7 @@ const report = {
   selectedAccent,
   openwork: openwork ?? null,
   gussetPattern: gussetPattern ?? null,
+  bottomCut: bottomCut ?? 'string',
   diagnostics,
   bodySkinPreserved: true,
   piercingGeometryUsedDuringGeneration: (surface.piercingObjects ?? []).length > 0,
