@@ -133,6 +133,41 @@ jobs:
           grep -q "BAKED_PIERCING Piercing_SOCKET_Nipple_L" build/wren-native/character-details-build.log
           mv build/wren-native/Wren-details.glb build/wren-native/Wren.glb
 
+      # Publish the newly generated GLB before optional Godot preview work.
+      # A preview/import/render failure must not discard the verified model build.
+      - name: Package the rebuilt Wren GLB independently of preview validation
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          root = Path("build/wren-native")
+          bundle = root / "Wren_native_Ara_model_only.zip"
+          with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
+              archive.write(root / "Wren.glb", "Wren.glb")
+              archive.write(root / "character-details-build.log", "character-details-build.log")
+              archive.write(Path("character-preview/wren-ara.json"), "wren-ara.json")
+              archive.writestr(
+                  "README.txt",
+                  "Fresh native Ara Wren GLB. The left nipple piercing was baked by "
+                  "tools/blender/add_character_details.py. This model-only bundle is "
+                  "uploaded before Godot preview validation so preview failures do "
+                  "not prevent delivery of the rebuilt GLB.\n",
+              )
+          PY
+          test -s build/wren-native/Wren_native_Ara_model_only.zip
+
+      - name: Upload rebuilt Wren GLB even if Godot preview later fails
+        uses: actions/upload-artifact@v7
+        with:
+          name: wren-native-ara-model-${{ github.run_number }}
+          path: |
+            build/wren-native/Wren.glb
+            build/wren-native/Wren_native_Ara_model_only.zip
+            build/wren-native/character-details-build.log
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Assemble an isolated Godot preview project
         run: |
           set -euo pipefail
