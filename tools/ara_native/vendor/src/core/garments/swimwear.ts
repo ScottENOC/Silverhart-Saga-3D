@@ -119,7 +119,7 @@ function openworkMaterial(st: GarmentStyle, mode: 'lace' | 'fishnet'): Material 
     color: mode === 'lace' ? st.color2 : st.color,
     roughness: mode === 'lace' ? 0.72 : 0.78,
     metalness: 0,
-    ...(mode === 'lace' ? { opacity: 0.24, alpha: 'blend' as const } : {}),
+    ...(mode === 'lace' ? { opacity: 0.42, alpha: 'blend' as const } : {}),
   });
 }
 
@@ -129,7 +129,7 @@ function sheerLaceMaterial(st: GarmentStyle): Material {
     color: st.color2,
     roughness: 0.9,
     metalness: 0,
-    opacity: 0.065,
+    opacity: 0.1,
     alpha: 'blend',
     doubleSided: true,
   });
@@ -550,8 +550,8 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   const yLow = crotch + cm(maleBody ? 2 : 3);
   const ySide = hip + cm(st.bottomCut === 'brief' ? 10.5 : 13), yFront = hip + cm(7.5), yBack = hip + cm(9.5);
   // Half-widths up each panel (v: 0 at the gusset, 1 at the top): a front triangle and a cheeky back.
-  const hwFront = (v: number) => cm(maleBody ? 3.0 : 1.8) + cm(maleBody ? 9.5 : 9.5) * v ** 1.25;
-  const hwBack = (v: number) => cm(2) + cm(11) * v ** 0.7;
+  const hwFront = (v: number) => cm(maleBody ? 3.8 : 1.8) + cm(maleBody ? 8.7 : 9.5) * v ** 0.85;
+  const hwBack = (v: number) => cm(maleBody ? 3.5 : 2) + cm(maleBody ? 9.5 : 11) * v ** 0.7;
   const topFront = (u: number) => yFront + cm(1.2) * u * u, topBack = (u: number) => yBack + cm(1.8) * u * u;
   const offsets = faceOffsets(b.faceSizes);
   const keep = (f: number) => {
