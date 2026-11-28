@@ -77,3 +77,14 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	if wren_arc_data is Dictionary:
 		wren_arc.from_dict(wren_arc_data)
 	return true
+
+
+## Apply authored Wren consequences and keep her character arc in sync.
+static func apply_wren_authored_event(simulation: WorldSimulation, event_key: String) -> Dictionary:
+	var relationships := relationship_state_for(simulation)
+	var character_arc := wren_arc_state_for(simulation)
+	if relationships == null or character_arc == null:
+		return {"ok": false, "reason": "missing_companion_runtime"}
+	var result := relationships.apply_wren_authored_event(event_key)
+	character_arc.sync_story_events(relationships)
+	return result

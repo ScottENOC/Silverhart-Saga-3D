@@ -9,6 +9,7 @@ var _failures: int = 0
 func _initialize() -> void:
 	_test_runtime_registration_and_save_restore()
 	_test_wren_gender_presentation_and_authored_events()
+	_test_wren_authored_event_runtime_store()
 	_test_wren_character_development_and_persistence()
 	_test_wren_personal_conversation_topics()
 	_test_companion_chapter_dialogue_flow()
@@ -159,3 +160,18 @@ func _test_companion_chapter_dialogue_flow() -> void:
 	_check(bool(resolved.get("ok", false)), "A companion chapter resolution completes through the authored state machine")
 	_check(String(simulation.campaign_journal.quest_state("aldric_weight_of_command").get("status", "")) == "completed", "The chapter completion is recorded in the campaign journal")
 	_check(float(RUNTIME_STORE.relationship_state_for(simulation).snapshot("ser_aldric_thorne").get("trust", 0.0)) > 0.0, "The authored chapter resolution updates companion trust")
+
+
+func _test_wren_authored_event_runtime_store() -> void:
+	var simulation := WorldSimulation.new()
+	var applied := RUNTIME_STORE.apply_wren_authored_event(simulation, "hollowmere_shakedown:fight")
+	_check(bool(applied.get("ok", false)) and bool(applied.get("changed", false)), "The runtime store applies Wren's authored relationship event")
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
+	_check(relationships.states.get("wren_talbot", {}).get("known_event_keys", []).has("hollowmere_shakedown:fight"), "The runtime store records the authored relationship event")
+	_check(arc.known_event_keys.has("story:hollowmere_shakedown:fight"), "The runtime store synchronises the corresponding Wren character-arc consequence")
+	var repeated := RUNTIME_STORE.apply_wren_authored_event(simulation, "hollowmere_shakedown:fight")
+	_check(bool(repeated.get("ok", false)) and not bool(repeated.get("changed", true)), "Repeated runtime-store application does not award the relationship event twice")
+	_check(arc.known_event_keys.count("story:hollowmere_shakedown:fight") == 1, "Repeated application does not duplicate the Wren character-arc consequence")
+	var unknown := RUNTIME_STORE.apply_wren_authored_event(simulation, "not_a_wren_event")
+	_check(not bool(unknown.get("ok", true)) and String(unknown.get("reason", "")) == "unknown_wren_event", "Unknown Wren events remain safely rejected")
