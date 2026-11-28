@@ -77,28 +77,43 @@ def vertex_regions(obj):
 def has_material(obj, wanted):
     return any(slot.material and slot.material.name.lower() in wanted for slot in obj.material_slots)
 
-def add_mesh(obj, coords, normals, regions, face_sizes, face_verts, forced_region=None, nearest_tree=None, nearest_regions=None):
+def add_mesh(obj, coords, normals, regions, face_sizes, face_verts, forced_region=None, nearest_tree=None, nearest_regions=None, allowed_materials=None):
     mesh = obj.data
     mesh.update()
+    polygons = [
+        poly for poly in mesh.polygons
+        if allowed_materials is None
+        or (
+            poly.material_index < len(obj.material_slots)
+            and obj.material_slots[poly.material_index].material is not None
+            and obj.material_slots[poly.material_index].material.name.lower() in allowed_materials
+        )
+    ]
+    if not polygons:
+        return
     offset = len(coords) // 3
     local_regions = vertex_regions(obj)
-    for i, vertex in enumerate(mesh.vertices):
+    used_vertices = sorted({int(v) for poly in polygons for v in poly.vertices})
+    remap = {}
+    for original_index in used_vertices:
+        vertex = mesh.vertices[original_index]
         world = obj.matrix_world @ vertex.co
         coords.extend(ara_point(world))
         normal = obj.matrix_world.to_3x3() @ vertex.normal
         normals.extend(ara_normal(normal))
-        region = forced_region if forced_region is not None else local_regions[i]
+        region = forced_region if forced_region is not None else local_regions[original_index]
         if region == 255 and nearest_tree is not None:
             q = Vector(ara_point(world))
             _co, nearest, _dist = nearest_tree.find(q)
             if nearest is not None:
                 region = nearest_regions[nearest]
+        remap[original_index] = offset + len(remap)
         regions.append(region)
-    for poly in mesh.polygons:
+    for poly in polygons:
         if len(poly.vertices) < 3 or len(poly.vertices) > 255:
             raise RuntimeError("Unsupported polygon size %d in %s" % (len(poly.vertices), obj.name))
         face_sizes.append(len(poly.vertices))
-        face_verts.extend(offset + int(v) for v in poly.vertices)
+        face_verts.extend(remap[int(v)] for v in poly.vertices)
 
 def bone_world(armature, bone_name, tail=False):
     bone = armature.data.bones.get(bone_name)
@@ -119,9 +134,9 @@ def main():
 
     skin_objects = [
         o for o in objects if o.type == "MESH"
-        and has_material(o, {"skin_anatomy", "skin details"})
+        and has_material(o, {"skin_anatomy", "skin", "skin details"})
     ]
-    anatomy_objects = [o for o in skin_objects if has_material(o, {"skin_anatomy"})]
+    anatomy_objects = [o for o in skin_objects if has_material(o, {"skin_anatomy", "skin"})]
     if not anatomy_objects:
         raise RuntimeError("Accepted Wren GLB has no Skin_Anatomy surface")
     piercing_objects = [
@@ -135,7 +150,8 @@ def main():
     coords, normals, regions, face_sizes, face_verts = [], [], [], [], []
     skin_names = []
     for obj in anatomy_objects:
-        add_mesh(obj, coords, normals, regions, face_sizes, face_verts)
+        add_mesh(obj, coords, normals, regions, face_sizes, face_verts,
+                 allowed_materials={"skin_anatomy", "skin", "skin details"})
         skin_names.append(obj.name)
     anatomy_count = len(coords) // 3
     if anatomy_count == 0:
@@ -151,7 +167,8 @@ def main():
     detail_objects = [o for o in skin_objects if o not in anatomy_objects]
     for obj in detail_objects:
         add_mesh(obj, coords, normals, regions, face_sizes, face_verts,
-                 nearest_tree=tree, nearest_regions=anatomy_regions)
+                 nearest_tree=tree, nearest_regions=anatomy_regions,
+                 allowed_materials={"skin details"})
         skin_names.append(obj.name)
     skin_count = len(coords) // 3
     skin_regions = list(regions)
