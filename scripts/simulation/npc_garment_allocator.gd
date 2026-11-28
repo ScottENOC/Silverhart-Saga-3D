@@ -9,7 +9,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary) -> vo
 	if state == null:
 		return
 	var params: Dictionary = npc_profile.get("params", {})
-	var gender := int(params.get("gender", 0))
+	var default_gender := 1 if state.gender_presentation.to_lower() in ["masculine", "male", "man"] else 0
+	var gender := int(params.get("gender", default_gender))
 	var wearer_category := "male" if gender == 1 else "female"
 	var outfit := build_visual_loadout(state.id, wearer_category, wearer_category, String(npc_profile.get("role", "villager")))
 	for slot in outfit:
