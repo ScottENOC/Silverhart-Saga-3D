@@ -168,7 +168,7 @@ func _test_wren_authored_event_runtime_store() -> void:
 	_check(bool(applied.get("ok", false)) and bool(applied.get("changed", false)), "The runtime store applies Wren's authored relationship event")
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
-	_check(relationships.snapshot("wren_talbot").get("known_event_keys", []).has("hollowmere_shakedown:fight"), "The runtime store records the authored relationship event")
+	_check(relationships.states.get("wren_talbot", {}).get("known_event_keys", []).has("hollowmere_shakedown:fight"), "The runtime store records the authored relationship event")
 	_check(arc.known_event_keys.has("story:hollowmere_shakedown:fight"), "The runtime store synchronises the corresponding Wren character-arc consequence")
 	var repeated := RUNTIME_STORE.apply_wren_authored_event(simulation, "hollowmere_shakedown:fight")
 	_check(bool(repeated.get("ok", false)) and not bool(repeated.get("changed", true)), "Repeated runtime-store application does not award the relationship event twice")
