@@ -32,6 +32,7 @@ on:
       - "tools/blender/prepare_wren_cloth_colliders.py"
       - "tools/blender/extract_wren_garment_surfaces.py"
       - "tools/blender/simulate_wren_garment_contact.py"
+      - "tools/blender/add_character_details.py"
   workflow_dispatch:
 
 permissions:
