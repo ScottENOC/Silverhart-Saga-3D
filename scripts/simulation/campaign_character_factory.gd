@@ -2,6 +2,7 @@ class_name CampaignCharacterFactory
 extends RefCounted
 
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 
 static func load_starting_loadouts() -> Dictionary:
@@ -32,7 +33,7 @@ static func create_npc_state(
 ) -> CharacterState:
     var state := CharacterState.new(character_id, display_name, spawn_hex)
     _apply_starting_loadout(state, starting_loadouts)
-    _apply_npc_clothing_loadout(state, npc_profile)
+    NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc_profile)
 
     var progression: Dictionary = npc_profile.get("progression", {})
     if not progression.is_empty():
@@ -86,27 +87,3 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
             continue
         if not state.equip_inventory_item(instance_id):
             push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
-
-
-static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
-    var params: Dictionary = npc_profile.get("params", {})
-    var clothing_parameters := [
-        {"parameter": "underTop", "slot": "underTop"},
-        {"parameter": "underBottom", "slot": "underBottom"},
-        {"parameter": "top", "slot": "shirt"},
-        {"parameter": "bottom", "slot": "pants"},
-        {"parameter": "shoes", "slot": "shoes"}
-    ]
-    for entry in clothing_parameters:
-        var garment_id := String(params.get(entry.parameter, "none"))
-        if garment_id.is_empty() or garment_id == "none":
-            continue
-        var item := ItemCatalog.create_instance(garment_id, "start_%s_clothing_%s" % [state.id, entry.slot])
-        if item.is_empty():
-            push_warning("NPC %s has Ara garment '%s' without an inventory definition." % [state.id, garment_id])
-            continue
-        if not state.add_inventory_item(item):
-            push_error("Could not add NPC clothing '%s' to %s." % [garment_id, state.id])
-            continue
-        if not state.equip_inventory_item(String(item.instance_id)):
-            push_error("Could not equip NPC clothing '%s' on %s." % [garment_id, state.id])
