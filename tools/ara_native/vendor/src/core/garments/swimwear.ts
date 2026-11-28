@@ -117,6 +117,7 @@ function openworkMaterial(st: GarmentStyle, mode: 'lace' | 'fishnet'): Material 
     color: mode === 'lace' ? st.color2 : st.color,
     roughness: mode === 'lace' ? 0.72 : 0.78,
     metalness: 0,
+    ...(mode === 'lace' ? { opacity: 0.55, alpha: 'blend' as const } : {}),
   });
 }
 
