@@ -16,12 +16,13 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary) -> vo
 		# Authored equipment always wins; automatic clothing only fills empty slots.
 		if state.equipped_item_data.has(slot):
 			continue
-		var already_carried := false
+		var carried_instance_id := ""
 		for carried in state.inventory:
 			if String(carried.get("equipment_slot", "")) == slot:
-				already_carried = true
+				carried_instance_id = String(carried.get("instance_id", ""))
 				break
-		if already_carried:
+		if not carried_instance_id.is_empty():
+			state.equip_inventory_item(carried_instance_id)
 			continue
 		var item_data: Dictionary = outfit[slot]
 		var item := ItemCatalog.create_instance(String(item_data.get("id", "")), "npc_%s_garment_%s" % [state.id, slot])
