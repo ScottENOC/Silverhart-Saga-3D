@@ -66,6 +66,7 @@ static func create_actor(
 	)
 	var ara_model := _get_ara_actor(actor) if actor != null else null
 	if ara_model != null:
+		ara_model.bind_character_state(state)
 		state.portrait_texture = ara_model.get_portrait_texture()
 	return actor
 
