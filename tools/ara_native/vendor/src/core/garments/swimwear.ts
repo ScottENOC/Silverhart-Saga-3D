@@ -246,7 +246,7 @@ interface Cup {
 
 function cups(b: Body): Cup[] {
   return [1, -1].map((s) => {
-    const n = b.joint(`breast${s > 0 ? '.L' : '.R'}____tail`);
+    const n = b.joint(`chest${s > 0 ? '.L' : '.R'}____tail`);
     const nx = Math.abs(n[0]), ny = n[1];
     return {
       side: s,
