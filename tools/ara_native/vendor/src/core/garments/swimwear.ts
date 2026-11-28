@@ -46,11 +46,11 @@ function sampleGarmentGrid(grid: Vec3[][], row: number, col: number): Vec3 {
 function openLaceGrid(grid: Vec3[][]): PolyMesh {
   const rows = grid.length, cols = grid[0]?.length ?? 0;
   const strands: PolyMesh[] = [];
-  // Micro-scale embroidery: much finer than fishnet, with hair-thin thread and tiny floral eyelets.
-  const pitch = 2.6;
-  // 0.10 mm thread radius: the embroidery should read as a fine textile pattern,
+  // Micro-scale embroidery: much finer than fishnet, with near-invisible micro-thread and tightly repeated floral eyelets.
+  const pitch = 2.2;
+  // 0.025 mm thread radius: the embroidery should read as a fine textile pattern,
   // not as raised cords or fishnet at ordinary viewing distance.
-  const radius = cm(0.01);
+  const radius = cm(0.0025);
   const loop = (cr: number, cc: number, rr: number, rc: number, phase = 0) => {
     const path: Vec3[] = [];
     for (let n = 0; n <= 24; n++) {
@@ -321,6 +321,21 @@ function fitCup(cast: Caster, c: Cup): void {
 }
 
 /**
+ * Size a men's triangle panel to the pectoral area, not to a breast mound.
+ * The chest landmark is only a vertical/lateral anchor; width and height come from
+ * a restrained flat-panel proportion. Surface projection then follows the actual
+ * accepted torso, including muscle shape, without inventing a breast volume.
+ */
+function fitMaleCup(c: Cup): void {
+  const [nx, ny] = c.nipple;
+  const halfWidth = cm(6.5);
+  const baseY = ny - cm(4.5);
+  c.inner = [Math.max(cm(1.2), nx - halfWidth), baseY];
+  c.outer = [nx + halfWidth, baseY];
+  c.apex = [nx - cm(0.4), ny + cm(7.5)];
+}
+
+/**
  * A cup laid onto the bust: rows from the base (along the underbust) up to a narrow top at the
  * apex. Each point of the front-view triangle is projected radially from a point inside the chest
  * behind the nipple, so the cup wraps round the breast's side without notches.
@@ -406,7 +421,10 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const cast = new Caster(b, g.faceVerts, chestFaces(g), 'front', b.faceSizes);
   // Fit each cup to the breast under it: march out from the nipple to where the breast's side turns
   // away (the outer edge) and in to the cleavage, then size the triangle around those.
-  for (const c of cs) fitCup(cast, c);
+  for (const c of cs) {
+    if (g.bodyVariant === 'male') fitMaleCup(c);
+    else fitCup(cast, c);
+  }
   const radial = new RadialCaster(b, g.faceVerts, chestFaces(g), b.faceSizes);
   const piercingRadial = g.piercingFaces?.size
     ? new RadialCaster(b, g.faceVerts, (f) => g.piercingFaces!.has(f), b.faceSizes)
