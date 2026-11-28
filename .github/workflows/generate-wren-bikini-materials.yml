@@ -213,13 +213,18 @@ jobs:
             out="../../build/aldric-bikini/$variant"
             mkdir -p "$out"
             extra=()
+            colour="#09090B"
+            accent="#29252A"
             if [ "$variant" = "fine_sheer_lace" ]; then
               extra+=(--openwork lace --gusset-material jersey)
+              # Match the deep navy reference brief; the jersey comparison remains black.
+              colour="#162D68"
+              accent="#294A91"
             fi
             npx tsx generate-wren-bikini.ts \
               --profile ../../character-preview/aldric-ara.json \
               --body-surface ../../build/aldric-bikini/body/aldric-ara-body-surface.json.gz \
-              --out "$out" --material jersey --bottom-cut brief --color "#09090B" --accent "#29252A" "${extra[@]}"
+              --out "$out" --material jersey --bottom-cut brief --color "$colour" --accent "$accent" "${extra[@]}"
             blender --background --python-exit-code 1 \
               --python ../blender/attach_wren_ara_bikini.py -- \
               --input-glb ../../build/accepted-aldric/Aldric.glb \
