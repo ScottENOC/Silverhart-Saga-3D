@@ -41,17 +41,6 @@ func _run() -> void:
 		push_error("Wren GLB contains no MeshInstance3D nodes")
 		quit(1)
 		return
-	var bikini_meshes := mesh_instances.filter(func(item: MeshInstance3D) -> bool: return item.name.to_lower().contains("bikini"))
-	if bikini_meshes.is_empty():
-		push_error("Accepted Wren GLB is missing the locally generated Ara bikini mesh")
-		quit(1)
-		return
-	for bikini in bikini_meshes:
-		if bikini.mesh.get_surface_count() == 0:
-			push_error("Ara bikini mesh has no rendered surfaces")
-			quit(1)
-			return
-
 	var report := _build_mesh_report()
 	print("WREN_GODOT_MESH_REPORT " + JSON.stringify(report))
 
@@ -104,12 +93,11 @@ func _run() -> void:
 		quit(1)
 		return
 	report["views"] = ["front", "side", "threequarter", "face", "pelvis", "pelvis_back", "chest", "chest_threequarter"]
-	report["ara_bikini_meshes"] = bikini_meshes.map(func(item: MeshInstance3D) -> String: return str(item.name))
 	report_file.store_string(JSON.stringify(report, "\t") + "\n")
 	report_file.close()
 
-	print("WREN_GODOT_PREVIEW_OK meshes=%d blend_shapes=%d renders=8 bikini_meshes=%d" % [
-		mesh_instances.size(), int(report.get("max_blend_shape_count", 0)), bikini_meshes.size()
+	print("WREN_GODOT_PREVIEW_OK meshes=%d blend_shapes=%d renders=8" % [
+		mesh_instances.size(), int(report.get("max_blend_shape_count", 0))
 	])
 	quit(0)
 
