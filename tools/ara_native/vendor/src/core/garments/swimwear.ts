@@ -48,9 +48,9 @@ function openLaceGrid(grid: Vec3[][]): PolyMesh {
   const strands: PolyMesh[] = [];
   // Micro-scale embroidery: much finer than fishnet, with near-invisible micro-thread and tightly repeated floral eyelets.
   const pitch = 2.2;
-  // 0.025 mm thread radius: the embroidery should read as a fine textile pattern,
+  // 0.12 mm thread radius: fine enough that individual cords do not dominate the floral pattern,
   // not as raised cords or fishnet at ordinary viewing distance.
-  const radius = cm(0.0025);
+  const radius = cm(0.012);
   const loop = (cr: number, cc: number, rr: number, rc: number, phase = 0) => {
     const path: Vec3[] = [];
     for (let n = 0; n <= 24; n++) {
