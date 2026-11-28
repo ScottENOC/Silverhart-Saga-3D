@@ -29,12 +29,74 @@ function swimMat(g: GCtx, name: string, st: GarmentStyle): Material {
 
 const stringMat = (st: GarmentStyle): Material => mat('Bikini strings', null, { color: st.color, roughness: st.pattern === 'foil' ? 0.38 : 0.78, metalness: st.pattern === 'foil' ? 0.6 : 0 });
 
-/** Crossing 3D cords with real apertures: deliberately no fabric backing grid. */
-function openworkGrid(grid: Vec3[][], mode: 'lace' | 'fishnet'): PolyMesh {
+/** Sample a fitted surface grid in normalized row/column coordinates. */
+function sampleGarmentGrid(grid: Vec3[][], row: number, col: number): Vec3 {
+  const r = clamp(row, 0, grid.length - 1), c = clamp(col, 0, grid[0].length - 1);
+  const r0 = Math.floor(r), c0 = Math.floor(c);
+  const r1 = Math.min(grid.length - 1, r0 + 1), c1 = Math.min(grid[0].length - 1, c0 + 1);
+  const a = v3.lerp(grid[r0][c0], grid[r0][c1], c - c0);
+  const b = v3.lerp(grid[r1][c0], grid[r1][c1], c - c0);
+  return v3.lerp(a, b, r - r0);
+}
+
+/**
+ * Floral open lace: repeated scalloped medallions, six looped petals and a small centre eyelet.
+ * Every element is a separate cord swept over the fitted surface; there is no backing fabric.
+ */
+function openLaceGrid(grid: Vec3[][]): PolyMesh {
   const rows = grid.length, cols = grid[0]?.length ?? 0;
   const strands: PolyMesh[] = [];
-  const step = mode === 'fishnet' ? 5 : 4;
-  const radius = cm(mode === 'fishnet' ? 0.24 : 0.16);
+  const pitch = 6.0;
+  const radius = cm(0.115);
+  const loop = (cr: number, cc: number, rr: number, rc: number, phase = 0) => {
+    const path: Vec3[] = [];
+    for (let n = 0; n <= 32; n++) {
+      const t = n / 32 * Math.PI * 2;
+      path.push(sampleGarmentGrid(grid, cr + Math.sin(t + phase) * rr, cc + Math.cos(t + phase) * rc));
+    }
+    strands.push(cord(path, radius, true, 5));
+  };
+  for (let cr = 2.5; cr < rows - 1; cr += pitch) {
+    for (let cc = 2.5; cc < cols - 1; cc += pitch) {
+      // Scalloped outer medallion.
+      const border: Vec3[] = [];
+      for (let n = 0; n <= 72; n++) {
+        const t = n / 72 * Math.PI * 2;
+        const scallop = 2.15 + 0.28 * Math.cos(6 * t);
+        border.push(sampleGarmentGrid(grid, cr + Math.sin(t) * scallop, cc + Math.cos(t) * scallop));
+      }
+      strands.push(cord(border, radius * 1.12, true, 5));
+      // Six open petals around a central eyelet.
+      for (let petal = 0; petal < 6; petal++) {
+        const t = petal / 6 * Math.PI * 2;
+        loop(cr + Math.sin(t) * 1.05, cc + Math.cos(t) * 1.05, 0.92, 0.62, t);
+      }
+      loop(cr, cc, 0.34, 0.34);
+    }
+  }
+  // A fine connecting stem between neighbouring medallions, not a diamond mesh.
+  for (let cr = 2.5; cr < rows - 1; cr += pitch) {
+    for (let cc = 2.5; cc < cols - 1; cc += pitch) {
+      if (cc + pitch < cols - 1) {
+        const stem = [sampleGarmentGrid(grid, cr, cc + 2.15), sampleGarmentGrid(grid, cr, cc + pitch - 2.15)];
+        strands.push(cord(stem, radius * 0.85, false, 5));
+      }
+      if (cr + pitch < rows - 1) {
+        const stem = [sampleGarmentGrid(grid, cr + 2.15, cc), sampleGarmentGrid(grid, cr + pitch - 2.15, cc)];
+        strands.push(cord(stem, radius * 0.85, false, 5));
+      }
+    }
+  }
+  return merge(strands)!;
+}
+
+/** Fishnet remains a coarse, open diamond net with no filler material. */
+function openworkGrid(grid: Vec3[][], mode: 'lace' | 'fishnet'): PolyMesh {
+  if (mode === 'lace') return openLaceGrid(grid);
+  const rows = grid.length, cols = grid[0]?.length ?? 0;
+  const strands: PolyMesh[] = [];
+  const step = 5;
+  const radius = cm(0.24);
   for (let k = -rows; k < cols; k += step) {
     const down: Vec3[] = [], up: Vec3[] = [];
     for (let i = 0; i < rows; i++) {
