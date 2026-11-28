@@ -62,14 +62,14 @@ static func _can_pass_through(mover: CharacterState, occupant: CharacterState, _
 	return true
 
 static func _is_traversable(map_data: HexMapData, hex: Vector2i, doors: Dictionary) -> bool:
-	if map_data.is_walkable(hex):
-		return true
 	var door := _door_at(doors, hex)
-	if door == null or door.is_passable() or door.locked:
-		return false
-	if not map_data.has_cell(hex):
-		return false
-	return bool(map_data.cells[hex].get("door_base_walkable", false))
+	if door != null:
+		if door.is_passable():
+			return true
+		if door.locked or not map_data.has_cell(hex):
+			return false
+		return bool(map_data.cells[hex].get("door_base_walkable", false))
+	return map_data.is_walkable(hex)
 
 static func _door_at(doors: Dictionary, hex: Vector2i) -> BuildingDoorState:
 	for value in doors.values():
