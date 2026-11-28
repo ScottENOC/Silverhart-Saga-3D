@@ -580,6 +580,53 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
     return true
 
 
+## Atomically reposition a group across a connected floor transition.
+## Destinations must be unique, walkable, and either empty or occupied by
+## another character included in the same batch. Signals emit only after the
+## complete occupancy map and every CharacterState have been updated.
+func relocate_characters(destinations: Dictionary) -> bool:
+    if destinations.is_empty():
+        return false
+    var moving_ids: Dictionary = {}
+    var target_hexes: Dictionary = {}
+    var origins: Dictionary = {}
+    for character_id_variant in destinations:
+        var character_id := String(character_id_variant).strip_edges()
+        var state := get_character(character_id)
+        var destination_variant: Variant = destinations[character_id_variant]
+        if character_id.is_empty() or state == null or not destination_variant is Vector2i:
+            return false
+        if not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
+            return false
+        var destination: Vector2i = destination_variant
+        if not map_data.is_walkable(destination) or target_hexes.has(destination):
+            return false
+        var occupant_id := String(occupied_hexes.get(destination, ""))
+        if not occupant_id.is_empty() and not destinations.has(occupant_id):
+            return false
+        moving_ids[character_id] = true
+        target_hexes[destination] = character_id
+        origins[character_id] = state.axial
+    for character_id_variant in moving_ids:
+        var character_id := String(character_id_variant)
+        var origin: Vector2i = origins[character_id]
+        if String(occupied_hexes.get(origin, "")) == character_id:
+            occupied_hexes.erase(origin)
+    for character_id_variant in moving_ids:
+        var character_id := String(character_id_variant)
+        var state := get_character(character_id)
+        var destination: Vector2i = destinations[character_id]
+        state.axial = destination
+        occupied_hexes[destination] = character_id
+    for character_id_variant in moving_ids:
+        var character_id := String(character_id_variant)
+        var origin: Vector2i = origins[character_id]
+        var destination: Vector2i = destinations[character_id]
+        if origin != destination:
+            character_moved.emit(character_id, origin, destination)
+    return true
+
+
 ## Player and recruited companion points remain unspent; ordinary NPCs auto-allocate.
 func grant_character_level(character_id: String, class_id: String, grant_id: String) -> Dictionary:
     var state := get_character(character_id)
