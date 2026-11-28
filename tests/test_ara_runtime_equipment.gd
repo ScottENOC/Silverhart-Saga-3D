@@ -96,8 +96,12 @@ func _run() -> void:
     root.add_child(male_actor)
     assert(male_actor.configure(MALE_BODY_PATH), "Could not configure male Ara base body")
     male_actor.apply_player_profile({"body_variant": "male"})
-    male_actor.apply_equipment_visuals({"shirt": {"id": "lace_shirt", "garment_visual": "lace_shirt"}})
-    assert((male_actor.get("garment_attachments") as Dictionary).is_empty(), "Female garment asset was incorrectly attached to male body")
+    assert(male_actor._garment_asset_path("lace_shirt") == GARMENT_ROOT + "male_lace_shirt.glb", "Male body did not resolve its own fitted garment asset")
+    var male_garment_probe := MeshInstance3D.new()
+    male_actor.garment_attachments["test_gender_agnostic_garment"] = [male_garment_probe]
+    male_actor._set_garment_attachment_visible("test_gender_agnostic_garment", true)
+    assert(male_garment_probe.visible, "Garment visibility was incorrectly blocked for a male body")
+    male_garment_probe.free()
 
     actor.apply_equipment_visuals({
         "weapon": {"id": "sword"},
