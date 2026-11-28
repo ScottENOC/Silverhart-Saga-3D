@@ -127,28 +127,6 @@
       ]
     },
     {
-      "id": "briefs",
-      "name": "Cotton briefs",
-      "item_id": "briefs",
-      "garment_type": "briefs",
-      "slot": "underBottom",
-      "wear_category": "unisex",
-      "assets": {
-        "female": "female_briefs.glb",
-        "male": "male_briefs.glb"
-      },
-      "default_appearance": {
-        "material": "cotton",
-        "parts": {
-          "default": {
-            "colour": "#777777",
-            "opacity": 1
-          }
-        }
-      },
-      "npc_weight": 4
-    },
-    {
       "id": "long_tunic",
       "name": "Long tunic",
       "item_id": "long_tunic",
