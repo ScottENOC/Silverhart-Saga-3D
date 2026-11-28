@@ -14,6 +14,7 @@ signal reaction_resolved(reactor_id: String, choice_id: String, request_id: int,
 signal movement_reaction_resolved(mover_id: String, halted: bool)
 signal weather_changed(conditions: Dictionary)
 signal camp_night_encounter_resolved(result: Dictionary)
+signal world_item_dropped(drop_id: String, item: Dictionary, hex: Vector2i)
 
 var campaign_journal: CampaignJournal = CampaignJournal.new()
 var map_data: HexMapData = HexMapData.new()
@@ -21,6 +22,8 @@ var building_registry: BuildingRegistry = BuildingRegistry.new()
 var world_cell_loader: Campaign2WorldCellLoader = Campaign2WorldCellLoader.new()
 var wilderness_resources: WildernessResourceSystem = WildernessResourceSystem.new()
 var characters: Dictionary = {}
+## Persistent ground loot created when a character dies.
+var dropped_world_items: Array[Dictionary] = []
 var occupied_hexes: Dictionary = {}
 var player_character_id: String = "player"
 var party_member_ids: Array[String] = []
@@ -747,10 +750,82 @@ func _detach_character_lifecycle(state: CharacterState) -> void:
     if state != null and state.lifecycle_changed.is_connected(_on_character_lifecycle_changed):
         state.lifecycle_changed.disconnect(_on_character_lifecycle_changed)
 
+## Move every carried and equipped item into persistent ground loot exactly once.
+## Equipped items live outside inventory, so both ownership collections are drained.
+func _drop_all_character_items(state: CharacterState) -> void:
+    if state == null:
+        return
+    var owned_items: Array[Dictionary] = []
+    for item in state.inventory:
+        if item is Dictionary:
+            owned_items.append(item.duplicate(true))
+    for slot_value in state.equipped_item_data:
+        var item: Variant = state.equipped_item_data[slot_value]
+        if item is Dictionary:
+            owned_items.append(item.duplicate(true))
+    if owned_items.is_empty():
+        return
+    for item in owned_items:
+        var instance_id := String(item.get("instance_id", ""))
+        if instance_id.is_empty():
+            instance_id = "%s_item_%03d" % [state.id, dropped_world_items.size()]
+            item["instance_id"] = instance_id
+        var drop_id := "%s:%s" % [state.id, instance_id]
+        var already_dropped := false
+        for existing in dropped_world_items:
+            if String(existing.get("drop_id", "")) == drop_id:
+                already_dropped = true
+                break
+        if already_dropped:
+            continue
+        var record := {
+            "drop_id": drop_id,
+            "source_character_id": state.id,
+            "hex": state.axial,
+            "item": item.duplicate(true)
+        }
+        dropped_world_items.append(record)
+        world_item_dropped.emit(drop_id, item.duplicate(true), state.axial)
+    state.inventory.clear()
+    state.equipped_item_data.clear()
+    state.equipment.clear()
+
+
+func get_dropped_items_at(hex: Vector2i) -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    for record in dropped_world_items:
+        if record.get("hex", Vector2i(999999, 999999)) == hex:
+            result.append(record.duplicate(true))
+    return result
+
+
+func pick_up_dropped_item(drop_id: String, character_id: String) -> bool:
+    var state := get_character(character_id)
+    if state == null or not state.alive or drop_id.is_empty():
+        return false
+    for index in range(dropped_world_items.size()):
+        var record: Dictionary = dropped_world_items[index]
+        if String(record.get("drop_id", "")) != drop_id:
+            continue
+        var item: Dictionary = record.get("item", {}).duplicate(true)
+        if not state.add_inventory_item(item):
+            return false
+        dropped_world_items.remove_at(index)
+        action_committed.emit(SimulationEvent.new("world_item_picked_up", character_id, String(record.get("source_character_id", "")), {
+            "drop_id": drop_id,
+            "item_id": String(item.get("id", "")),
+            "hex": record.get("hex", Vector2i.ZERO)
+        }))
+        return true
+    return false
+
+
 func _on_character_lifecycle_changed(character_id: String, transition: String) -> void:
     var state := get_character(character_id)
     if state == null:
         return
+    if transition.begins_with("died"):
+        _drop_all_character_items(state)
     if not state.can_act():
         if not state.mounted_animal_id.is_empty():
             _force_dismount_pair(state, get_character(state.mounted_animal_id), transition)
@@ -1978,6 +2053,7 @@ func to_dict() -> Dictionary:
         "player_character_id": player_character_id,
         "party_member_ids": party_member_ids.duplicate(),
         "characters": character_data,
+        "dropped_world_items": dropped_world_items.duplicate(true),
         "wilderness_resources": wilderness_resources.to_dict(),
         "buildings": building_registry.to_dict(),
         "camp_simulation": camp_simulation.to_dict(),
@@ -1992,6 +2068,7 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         _detach_character_lifecycle(value as CharacterState)
     characters.clear()
+    dropped_world_items.clear()
     occupied_hexes.clear()
     party_member_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
@@ -2027,6 +2104,11 @@ func load_dict(data: Dictionary) -> void:
     for door_id_value in building_registry.doors.keys():
         sync_door_map_state(String(door_id_value))
     is_in_combat = bool(data.get("is_in_combat", false))
+    var saved_drops: Variant = data.get("dropped_world_items", [])
+    if saved_drops is Array:
+        for record in saved_drops:
+            if record is Dictionary and not String(record.get("drop_id", "")).is_empty() and record.get("item", {}) is Dictionary:
+                dropped_world_items.append(record.duplicate(true))
     var saved_characters: Dictionary = data.get("characters", {})
     for character_id in saved_characters:
         var state := CharacterState.from_dict(saved_characters[character_id])
