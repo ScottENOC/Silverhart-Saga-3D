@@ -146,7 +146,7 @@ def main():
     body_meshes = [o for o in body_objects if o.type == "MESH"]
     armatures = [o for o in body_objects if o.type == "ARMATURE"]
     if not body_meshes or not armatures:
-        raise RuntimeError("Accepted Wren GLB must contain both body meshes and its original armature")
+        raise RuntimeError("Accepted character GLB must contain both body meshes and its original armature")
     original_mesh_vertices = sum(len(o.data.vertices) for o in body_meshes)
     original_armature_names = sorted(o.name for o in armatures)
 
@@ -177,10 +177,11 @@ def main():
     # Do not extend, project or deform it here: that would reintroduce post-generation repair.
     with open(opt.generation_report, "r", encoding="utf-8") as f:
         generation = json.load(f)
-    if generation.get("bodySource") != "accepted Wren GLB geometry":
-        raise RuntimeError("Garment was not generated against the accepted Wren body")
-    if generation.get("piercingGeometryUsedDuringGeneration") is not True:
-        raise RuntimeError("Garment generation did not include piercing collision geometry")
+    expected_source = "accepted %s GLB geometry" % generation.get("characterName", "")
+    if generation.get("bodySource") != expected_source:
+        raise RuntimeError("Garment was not generated against the named accepted character body")
+    if generation.get("includedPiercingObjects") and generation.get("piercingGeometryUsedDuringGeneration") is not True:
+        raise RuntimeError("Available piercing geometry was not included in garment fitting")
     if generation.get("bodySurfaceSha256") != sha256(body_path):
         raise RuntimeError("Garment fitting surface does not match the accepted Wren GLB")
     piercing_objects = sorted(
@@ -190,10 +191,8 @@ def main():
             or any(slot.material and "piercing" in slot.material.name.lower() for slot in o.material_slots)
         )
     )
-    if not piercing_objects:
-        raise RuntimeError("Accepted Wren GLB contains no preserved piercing objects")
     if sorted(generation.get("includedPiercingObjects", [])) != piercing_objects:
-        raise RuntimeError("The fitted surface piercing list does not match the preserved GLB piercing meshes")
+        raise RuntimeError("The fitted surface piercing list does not match the preserved character GLB piercing meshes")
     bpy.ops.object.select_all(action="DESELECT")
     for obj in body_objects + [garment]:
         obj.select_set(True)
@@ -206,8 +205,9 @@ def main():
     if not os.path.isfile(out_path) or os.path.getsize(out_path) < 1000:
         raise RuntimeError("GLB export failed or was unexpectedly small")
     report = {
-        "accepted_wren_input": body_path,
-        "accepted_wren_sha256": sha256(body_path),
+        "accepted_character": generation.get("characterName"),
+        "accepted_character_input": body_path,
+        "accepted_character_sha256": sha256(body_path),
         "output_glb": out_path,
         "garment_obj": obj_path,
         "garment_sha256": sha256(obj_path),
@@ -220,7 +220,7 @@ def main():
         "garment_face_count": len(faces),
         "garment_materials": sorted(mats),
         "garment_generated_against_accepted_body": True,
-        "piercing_geometry_used_during_generation": True,
+        "piercing_geometry_used_during_generation": generation.get("piercingGeometryUsedDuringGeneration", False),
         "post_generation_vertex_corrections": 0,
         "body_meshes_modified": False,
         "body_meshes_hidden_or_deleted": False,
