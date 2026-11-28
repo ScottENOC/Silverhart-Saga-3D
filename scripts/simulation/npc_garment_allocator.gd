@@ -3,8 +3,6 @@ extends RefCounted
 ## Stable, data-driven NPC outfit selection. Wear categories constrain NPC
 ## auto-assignment only; player equipment is deliberately not filtered here.
 
-const PALETTE := ["#243B72", "#55445F", "#7A343B", "#315A4B", "#A18A62", "#34313B", "#6B604B", "#8B6843"]
-
 static func apply_to_state(state: CharacterState, npc_profile: Dictionary) -> void:
 	if state == null:
 		return
@@ -58,14 +56,17 @@ static func _add_selected(result: Dictionary, slot: String, wearer_category: Str
 	var selected := _weighted_choice(candidates, rng)
 	if selected.is_empty():
 		return
-	var appearance: Dictionary = selected.get("default_appearance", {}).duplicate(true)
-	var parts: Dictionary = appearance.get("parts", {}).duplicate(true)
-	var colour := PALETTE[rng.randi_range(0, PALETTE.size() - 1)]
-	for part_name in parts:
-		var part: Dictionary = parts[part_name]
-		part["colour"] = colour
-		parts[part_name] = part
-	appearance["parts"] = parts
+	# Each style owns its material and per-part colour/opacity recipe. Pick
+	# one authored recipe rather than flattening every panel to one random tint.
+	var variants: Array = selected.get("appearance_variants", [])
+	var appearance: Dictionary
+	if not variants.is_empty():
+		var variant: Variant = variants[rng.randi_range(0, variants.size() - 1)]
+		appearance = variant.duplicate(true) if variant is Dictionary else {}
+	else:
+		appearance = selected.get("default_appearance", {}).duplicate(true)
+	if appearance.is_empty():
+		appearance = selected.get("default_appearance", {}).duplicate(true)
 	result[slot] = {
 		"id": String(selected.get("item_id", "")),
 		"garment_visual": String(selected.get("id", "")),
