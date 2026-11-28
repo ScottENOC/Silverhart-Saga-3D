@@ -49,7 +49,6 @@ var dialogue_panel: CampaignDialoguePanel
 var nearby_interaction_panel: NearbyInteractionPanel
 
 var _configured: bool = false
-var _camera_rig: OrbitCameraRig
 
 
 func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> Dictionary:
@@ -57,7 +56,6 @@ func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_c
 		return {"ok": false, "reason": "campaign_hud_already_configured"}
 	if simulation == null or camera_rig == null:
 		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
-	_camera_rig = camera_rig
 	_create_interface(simulation, active_character_id)
 	_configured = true
 	return {"ok": true}
