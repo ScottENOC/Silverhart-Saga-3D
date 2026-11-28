@@ -10,7 +10,7 @@
       "role": "companion",
       "dialogue_id": "",
       "detail": "high",
-      "model": "wren_talbot.glb",
+      "model": "",
       "params": {
         "seed": 218,
         "gender": 0,
@@ -986,7 +986,7 @@
       "role": "companion",
       "dialogue_id": "ser_aldric_captive",
       "detail": "runtime",
-      "model": "ser_aldric_thorne.glb",
+      "model": "",
       "params": {
         "seed": 1777517940,
         "gender": 1,
