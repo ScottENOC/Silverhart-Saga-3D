@@ -1,0 +1,75 @@
+class_name NpcGarmentAllocator
+extends RefCounted
+## Stable, data-driven NPC outfit selection. Wear categories constrain NPC
+## auto-assignment only; player equipment is deliberately not filtered here.
+
+const PALETTE := ["#243B72", "#55445F", "#7A343B", "#315A4B", "#A18A62", "#34313B", "#6B604B", "#8B6843"]
+
+static func apply_to_state(state: CharacterState, npc_profile: Dictionary) -> void:
+	if state == null:
+		return
+	var params: Dictionary = npc_profile.get("params", {})
+	var gender := int(params.get("gender", 0))
+	var wearer_category := "male" if gender == 1 else "female"
+	var outfit := build_visual_loadout(state.id, wearer_category, wearer_category, String(npc_profile.get("role", "villager")))
+	for slot in outfit:
+		var item_data: Dictionary = outfit[slot]
+		var item := ItemCatalog.create_instance(String(item_data.get("id", "")), "npc_%s_garment_%s" % [state.id, slot])
+		if item.is_empty():
+			push_warning("NPC %s has no item definition for garment %s." % [state.id, item_data.get("garment_visual", "")])
+			continue
+		item["garment_visual"] = item_data.get("garment_visual", "")
+		item["garment_appearance"] = item_data.get("garment_appearance", {}).duplicate(true)
+		item["garment_category"] = item_data.get("garment_category", "unisex")
+		if not state.add_inventory_item(item):
+			push_error("Could not add NPC garment %s to %s." % [item.id, state.id])
+			continue
+		if not state.equip_inventory_item(String(item.instance_id)):
+			push_error("Could not equip NPC garment %s on %s." % [item.id, state.id])
+
+static func build_visual_loadout(character_id: String, wearer_category: String, body_variant: String, role: String = "villager") -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = abs(hash(character_id))
+	var result: Dictionary = {}
+	_add_selected(result, "underBottom", wearer_category, body_variant, rng)
+	if wearer_category == "female":
+		_add_selected(result, "underTop", wearer_category, body_variant, rng)
+	_add_selected(result, "shirt", wearer_category, body_variant, rng, role)
+	_add_selected(result, "pants", wearer_category, body_variant, rng)
+	_add_selected(result, "shoes", wearer_category, body_variant, rng)
+	return result
+
+static func _add_selected(result: Dictionary, slot: String, wearer_category: String, body_variant: String, rng: RandomNumberGenerator, role: String = "") -> void:
+	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
+	if candidates.is_empty():
+		return
+	var selected := _weighted_choice(candidates, rng)
+	if selected.is_empty():
+		return
+	var appearance: Dictionary = selected.get("default_appearance", {}).duplicate(true)
+	var parts: Dictionary = appearance.get("parts", {}).duplicate(true)
+	var colour := PALETTE[rng.randi_range(0, PALETTE.size() - 1)]
+	for part_name in parts:
+		var part: Dictionary = parts[part_name]
+		part["colour"] = colour
+		parts[part_name] = part
+	appearance["parts"] = parts
+	result[slot] = {
+		"id": String(selected.get("item_id", "")),
+		"garment_visual": String(selected.get("id", "")),
+		"garment_appearance": appearance,
+		"garment_category": String(selected.get("wear_category", "unisex"))
+	}
+
+static func _weighted_choice(candidates: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:
+	var total := 0
+	for candidate in candidates:
+		total += maxi(1, int(candidate.get("npc_weight", 1)))
+	if total <= 0:
+		return {}
+	var roll := rng.randi_range(1, total)
+	for candidate in candidates:
+		roll -= maxi(1, int(candidate.get("npc_weight", 1)))
+		if roll <= 0:
+			return candidate
+	return candidates.back()
