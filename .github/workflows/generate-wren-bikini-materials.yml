@@ -76,17 +76,17 @@ jobs:
             count=$((count + 1))
           done
           echo "ARA_MATERIAL_GLB_COUNT=$count"
-          test "$count" -eq 31
+          test "$count" -eq 32
           printf '%s\n' $materials > ../../build/wren-materials/material-list.txt
 
-      - name: Validate the 31 standalone GLBs
+      - name: Validate the 32 standalone GLBs
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
           root = Path("build/wren-materials")
           materials = [x.strip() for x in (root / "material-list.txt").read_text().splitlines() if x.strip()]
-          assert len(materials) == 31, materials
+          assert len(materials) == 32, materials
           for material in materials:
               folder = root / material
               glb = folder / f"Wren_Ara_Bikini_{material}.glb"
@@ -100,10 +100,10 @@ jobs:
               assert generation["selectedMaterial"] == material, generation
               assert generation["bodySkinPreserved"] is True, generation
               assert generation["piercingGeometryUsedDuringGeneration"] is True, generation
-          print("ARA_ALL_31_STANDALONE_MATERIAL_GLB_OK", materials)
+          print("ARA_ALL_32_STANDALONE_MATERIAL_GLB_OK", materials)
           PY
 
-      - name: Upload the 31 material GLBs and reports
+      - name: Upload the 32 material GLBs and reports
         uses: actions/upload-artifact@v7
         with:
           name: wren-ara-bikini-all-materials-${{ github.run_number }}
