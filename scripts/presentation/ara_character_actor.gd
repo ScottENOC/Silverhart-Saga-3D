@@ -22,7 +22,7 @@ var body_variant: String = "female"
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["bra", "briefs", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor"]
+const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor"]
 var current_hair_colour: Color = Color("#49372a")
 
 func configure(glb_path: String) -> bool:
@@ -151,7 +151,7 @@ func _clear_garment_attachments() -> void:
 
 
 func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
-	if garment_id.is_empty() or body_variant != "female":
+	if garment_id.is_empty():
 		return
 	if not garment_attachments.has(garment_id):
 		if not visible or not _load_garment_attachment(garment_id):
@@ -161,10 +161,16 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 			instance.visible = visible
 
 
+## Clothing eligibility is body-agnostic. The body variant selects a fitted asset;
+## it never decides whether the character is allowed to equip the item.
+func _garment_asset_path(garment_id: String) -> String:
+	return GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
+
+
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
-	var path := GARMENT_ASSET_ROOT + "female_" + garment_id + ".glb"
+	var path := _garment_asset_path(garment_id)
 	if not ResourceLoader.exists(path):
 		push_warning("Ara garment '%s' is not installed at %s" % [garment_id, path])
 		return false
