@@ -793,6 +793,7 @@ func _drop_all_character_items(state: CharacterState) -> void:
     state.inventory.clear()
     state.equipped_item_data.clear()
     state.equipment.clear()
+    state.equipment_changed.emit()
 
 func get_dropped_items_at(hex: Vector2i) -> Array[Dictionary]:
     var result: Array[Dictionary] = []
