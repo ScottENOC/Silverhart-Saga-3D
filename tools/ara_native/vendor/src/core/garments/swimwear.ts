@@ -47,8 +47,10 @@ function openLaceGrid(grid: Vec3[][]): PolyMesh {
   const rows = grid.length, cols = grid[0]?.length ?? 0;
   const strands: PolyMesh[] = [];
   // Micro-scale embroidery: much finer than fishnet, with hair-thin thread and tiny floral eyelets.
-  const pitch = 3.2;
-  const radius = cm(0.035);
+  const pitch = 2.6;
+  // 0.10 mm thread radius: the embroidery should read as a fine textile pattern,
+  // not as raised cords or fishnet at ordinary viewing distance.
+  const radius = cm(0.01);
   const loop = (cr: number, cc: number, rr: number, rc: number, phase = 0) => {
     const path: Vec3[] = [];
     for (let n = 0; n <= 24; n++) {
@@ -117,7 +119,7 @@ function openworkMaterial(st: GarmentStyle, mode: 'lace' | 'fishnet'): Material 
     color: mode === 'lace' ? st.color2 : st.color,
     roughness: mode === 'lace' ? 0.72 : 0.78,
     metalness: 0,
-    ...(mode === 'lace' ? { opacity: 0.55, alpha: 'blend' as const } : {}),
+    ...(mode === 'lace' ? { opacity: 0.24, alpha: 'blend' as const } : {}),
   });
 }
 
@@ -127,7 +129,7 @@ function sheerLaceMaterial(st: GarmentStyle): Material {
     color: st.color2,
     roughness: 0.9,
     metalness: 0,
-    opacity: 0.14,
+    opacity: 0.065,
     alpha: 'blend',
     doubleSided: true,
   });
@@ -446,7 +448,7 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
         parts.push({ mesh: merge(cupMeshes.map((gr) => gridMesh(gr, 0.08)))!, material: sheerLaceMaterial(st) });
       }
       parts.push({ mesh: merge(cupMeshes.map((gr) => openworkGrid(gr, st.openwork!)))!, material: openworkMaterial(st, st.openwork) });
-      const edgeRadius = st.openwork === 'lace' ? cm(0.04) : cm(0.12);
+      const edgeRadius = st.openwork === 'lace' ? cm(0.015) : cm(0.12);
       const edgeMaterial = st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st);
       parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.08))), edgeRadius, true, 5)))!, material: edgeMaterial });
     } else {
@@ -646,7 +648,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const panelEdge = (gr: Vec3[][], out: Vec3) => {
       const R = gr.length, C = gr[0].length;
       const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
-      return cord(edge.map((p) => v3.madd(p, out, cm(0.06))), st.openwork === 'lace' ? cm(0.04) : cm(0.1), false, 5);
+      return cord(edge.map((p) => v3.madd(p, out, cm(0.06))), st.openwork === 'lace' ? cm(0.015) : cm(0.1), false, 5);
     };
     const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
     const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
