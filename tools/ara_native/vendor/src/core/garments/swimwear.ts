@@ -445,7 +445,9 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
         parts.push({ mesh: merge(cupMeshes.map((gr) => gridMesh(gr, 0.08)))!, material: sheerLaceMaterial(st) });
       }
       parts.push({ mesh: merge(cupMeshes.map((gr) => openworkGrid(gr, st.openwork!)))!, material: openworkMaterial(st, st.openwork) });
-      parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.08))), cm(0.07), true, 5)))!, material: stringMat(st) });
+      const edgeRadius = st.openwork === 'lace' ? cm(0.04) : cm(0.12);
+      const edgeMaterial = st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st);
+      parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.08))), edgeRadius, true, 5)))!, material: edgeMaterial });
     } else {
       parts.push({ mesh: merge(cupMeshes.map((gr) => gridMesh(gr, 0.12)))!, material: { ...m, doubleSided: true }, hides });
       // Piping along the cups' edges, on the fabric.
@@ -643,11 +645,11 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const panelEdge = (gr: Vec3[][], out: Vec3) => {
       const R = gr.length, C = gr[0].length;
       const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
-      return cord(edge.map((p) => v3.madd(p, out, cm(0.06))), cm(0.1), false, 5);
+      return cord(edge.map((p) => v3.madd(p, out, cm(0.06))), st.openwork === 'lace' ? cm(0.04) : cm(0.1), false, 5);
     };
     const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
     const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
-    parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: stringMat(st) });
+    parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
     // Side strings: from each front top corner over the hip bone to the back top corner, with a bow.
     const pts = points(b, isTrunk);
     const hipSkin = skinOf(b, isTrunk);
