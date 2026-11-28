@@ -781,7 +781,7 @@ func _drop_all_character_items(state: CharacterState) -> void:
         var record := {
             "drop_id": drop_id,
             "source_character_id": state.id,
-            "hex": state.axial,
+            "hex": [state.axial.x, state.axial.y],
             "item": item.duplicate(true)
         }
         dropped_world_items.append(record)
@@ -794,8 +794,10 @@ func _drop_all_character_items(state: CharacterState) -> void:
 func get_dropped_items_at(hex: Vector2i) -> Array[Dictionary]:
     var result: Array[Dictionary] = []
     for record in dropped_world_items:
-        if record.get("hex", Vector2i(999999, 999999)) == hex:
-            result.append(record.duplicate(true))
+        var saved_hex: Variant = record.get("hex", [])
+        if saved_hex is Array and saved_hex.size() >= 2:
+            if Vector2i(int(saved_hex[0]), int(saved_hex[1])) == hex:
+                result.append(record.duplicate(true))
     return result
 
 
@@ -814,7 +816,7 @@ func pick_up_dropped_item(drop_id: String, character_id: String) -> bool:
         action_committed.emit(SimulationEvent.new("world_item_picked_up", character_id, String(record.get("source_character_id", "")), {
             "drop_id": drop_id,
             "item_id": String(item.get("id", "")),
-            "hex": record.get("hex", Vector2i.ZERO)
+            "hex": record.get("hex", [0, 0])
         }))
         return true
     return false
