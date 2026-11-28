@@ -39,7 +39,7 @@ if (profile.kind !== "ara-character" || typeof profile.params?.name !== "string"
 const characterName = profile.params.name;
 const surface = JSON.parse(gunzipSync(readFileSync(surfacePath)).toString("utf8"));
 if (surface.schema !== 1 || surface.coordinate_system !== "Ara XYZ, decimetres") throw new Error("Unsupported Wren Ara body surface schema");
-if (!surface.jointPositions?.["breast.L____tail"] || !surface.jointPositions?.["breast.R____tail"])
+if (!surface.jointPositions?.["chest.L____tail"] || !surface.jointPositions?.["chest.R____tail"])
   throw new Error("Accepted body surface is missing body-derived chest fitting landmarks");
 
 const coords = Float32Array.from(surface.coords);
@@ -56,7 +56,7 @@ const body = makeBody(coords, normals, regions, {}, faceSizes, faceVerts, surfac
 const generatedTextures = new Map<string, { alpha: boolean }>();
 const diagnostics: Record<string, unknown> = {};
 const g: GCtx = {
-  body, faceVerts: body.faceVerts, piercingFaces: new Set<number>(surface.piercingFaceIndices ?? []),
+  body, bodyVariant: Number(profile.params.gender) === 1 ? "male" : "female", faceVerts: body.faceVerts, piercingFaces: new Set<number>(surface.piercingFaceIndices ?? []),
   diagnostics, layered: { top: false, bottom: false }, underwear: false, outfits: {},
   texture(key, make) {
     const existing = generatedTextures.get(key);
