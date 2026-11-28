@@ -35,6 +35,98 @@
   },
   "garments": [
     {
+      "id": "bra",
+      "name": "Cotton bra",
+      "item_id": "bra",
+      "garment_type": "bra",
+      "slot": "underTop",
+      "wear_category": "female",
+      "assets": {
+        "female": "female_bra.glb"
+      },
+      "default_appearance": {
+        "material": "cotton",
+        "parts": {
+          "default": {
+            "colour": "#55445F",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 3,
+      "appearance_variants": [
+        {
+          "material": "cotton",
+          "parts": {
+            "default": {
+              "colour": "#55445F",
+              "opacity": 1
+            }
+          }
+        },
+        {
+          "material": "silk",
+          "parts": {
+            "default": {
+              "colour": "#243B72",
+              "opacity": 0.94
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "briefs",
+      "name": "Cotton briefs",
+      "item_id": "briefs",
+      "garment_type": "briefs",
+      "slot": "underBottom",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_briefs.glb",
+        "male": "male_briefs.glb"
+      },
+      "default_appearance": {
+        "material": "cotton",
+        "parts": {
+          "default": {
+            "colour": "#777777",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 4,
+      "appearance_variants": [
+        {
+          "material": "cotton",
+          "parts": {
+            "default": {
+              "colour": "#243B72",
+              "opacity": 1
+            }
+          }
+        },
+        {
+          "material": "silk",
+          "parts": {
+            "default": {
+              "colour": "#55445F",
+              "opacity": 0.92
+            }
+          }
+        },
+        {
+          "material": "cotton",
+          "parts": {
+            "default": {
+              "colour": "#7A343B",
+              "opacity": 1
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "briefs",
       "name": "Cotton briefs",
       "item_id": "briefs",
@@ -57,110 +149,6 @@
       "npc_weight": 4
     },
     {
-      "id": "lace_briefs",
-      "name": "Lace briefs",
-      "item_id": "briefs",
-      "garment_type": "briefs",
-      "slot": "underBottom",
-      "wear_category": "female",
-      "assets": {
-        "female": "female_lace_briefs.glb",
-        "male": "male_lace_briefs.glb"
-      },
-      "default_appearance": {
-        "material": "lace",
-        "parts": {
-          "lace": {
-            "colour": "#55445F",
-            "opacity": 0.82
-          },
-          "gusset": {
-            "colour": "#55445F",
-            "opacity": 1
-          }
-        }
-      },
-      "npc_weight": 3
-    },
-    {
-      "id": "fishnet_briefs",
-      "name": "Fishnet briefs",
-      "item_id": "briefs",
-      "garment_type": "briefs",
-      "slot": "underBottom",
-      "wear_category": "female",
-      "assets": {
-        "female": "female_fishnet_briefs.glb",
-        "male": "male_fishnet_briefs.glb"
-      },
-      "default_appearance": {
-        "material": "fishnet",
-        "parts": {
-          "net": {
-            "colour": "#34313B",
-            "opacity": 0.58
-          },
-          "gusset": {
-            "colour": "#34313B",
-            "opacity": 1
-          }
-        }
-      },
-      "npc_weight": 1
-    },
-    {
-      "id": "halter_bra_lace",
-      "name": "Lace halter bra",
-      "item_id": "bra",
-      "garment_type": "halter_bra",
-      "slot": "underTop",
-      "wear_category": "female",
-      "assets": {
-        "female": "female_halter_bra_lace.glb",
-        "male": "male_halter_bra_lace.glb"
-      },
-      "default_appearance": {
-        "material": "lace",
-        "parts": {
-          "lace": {
-            "colour": "#55445F",
-            "opacity": 0.82
-          },
-          "lining": {
-            "colour": "#55445F",
-            "opacity": 0.92
-          }
-        }
-      },
-      "npc_weight": 3
-    },
-    {
-      "id": "halter_bra_fishnet",
-      "name": "Fishnet halter bra",
-      "item_id": "bra",
-      "garment_type": "halter_bra",
-      "slot": "underTop",
-      "wear_category": "female",
-      "assets": {
-        "female": "female_halter_bra_fishnet.glb",
-        "male": "male_halter_bra_fishnet.glb"
-      },
-      "default_appearance": {
-        "material": "fishnet",
-        "parts": {
-          "net": {
-            "colour": "#34313B",
-            "opacity": 0.58
-          },
-          "lining": {
-            "colour": "#34313B",
-            "opacity": 0.92
-          }
-        }
-      },
-      "npc_weight": 1
-    },
-    {
       "id": "long_tunic",
       "name": "Long tunic",
       "item_id": "long_tunic",
@@ -168,8 +156,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_long_tunic.glb",
-        "male": "male_long_tunic.glb"
+        "female": "female_long_tunic.glb"
       },
       "default_appearance": {
         "material": "linen",
@@ -190,8 +177,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_tunic.glb",
-        "male": "male_tunic.glb"
+        "female": "female_tunic.glb"
       },
       "default_appearance": {
         "material": "linen",
@@ -212,8 +198,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_tattered_shirt.glb",
-        "male": "male_tattered_shirt.glb"
+        "female": "female_tattered_shirt.glb"
       },
       "default_appearance": {
         "material": "cotton",
@@ -234,8 +219,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_fatigue_shirt.glb",
-        "male": "male_fatigue_shirt.glb"
+        "female": "female_fatigue_shirt.glb"
       },
       "default_appearance": {
         "material": "cotton",
@@ -256,8 +240,7 @@
       "slot": "shirt",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_uniform_shirt.glb",
-        "male": "male_uniform_shirt.glb"
+        "female": "female_uniform_shirt.glb"
       },
       "default_appearance": {
         "material": "cotton",
@@ -278,8 +261,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_trousers.glb",
-        "male": "male_trousers.glb"
+        "female": "female_trousers.glb"
       },
       "default_appearance": {
         "material": "linen",
@@ -300,8 +282,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_wrapper_long.glb",
-        "male": "male_wrapper_long.glb"
+        "female": "female_wrapper_long.glb"
       },
       "default_appearance": {
         "material": "linen",
@@ -322,8 +303,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_wrapper_knee.glb",
-        "male": "male_wrapper_knee.glb"
+        "female": "female_wrapper_knee.glb"
       },
       "default_appearance": {
         "material": "linen",
@@ -344,8 +324,7 @@
       "slot": "pants",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_fatigue_pants.glb",
-        "male": "male_fatigue_pants.glb"
+        "female": "female_fatigue_pants.glb"
       },
       "default_appearance": {
         "material": "cotton",
@@ -366,8 +345,7 @@
       "slot": "shoes",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_sandals.glb",
-        "male": "male_sandals.glb"
+        "female": "female_sandals.glb"
       },
       "default_appearance": {
         "material": "leather",
@@ -388,8 +366,7 @@
       "slot": "shoes",
       "wear_category": "unisex",
       "assets": {
-        "female": "female_combat_boots.glb",
-        "male": "male_combat_boots.glb"
+        "female": "female_combat_boots.glb"
       },
       "default_appearance": {
         "material": "leather",
