@@ -219,7 +219,7 @@ jobs:
             npx tsx generate-wren-bikini.ts \
               --profile ../../character-preview/aldric-ara.json \
               --body-surface ../../build/aldric-bikini/body/aldric-ara-body-surface.json.gz \
-              --out "$out" --material jersey --color "#09090B" --accent "#29252A" "${extra[@]}"
+              --out "$out" --material jersey --bottom-cut brief --color "#09090B" --accent "#29252A" "${extra[@]}"
             blender --background --python-exit-code 1 \
               --python ../blender/attach_wren_ara_bikini.py -- \
               --input-glb ../../build/accepted-aldric/Aldric.glb \
@@ -249,6 +249,7 @@ jobs:
               assert report["original_armature_preserved"] is True, report
               assert generation["bodySkinPreserved"] is True, generation
               assert generation["characterName"] == "Ser Aldric Thorne", generation
+              assert generation["bottomCut"] == "brief", generation
               assert any(x["garment"] == "bikini_top" for x in generation["garments"]), generation
               assert any(x["garment"] == "bikini_bottom" for x in generation["garments"]), generation
               if variant == "fine_sheer_lace":
