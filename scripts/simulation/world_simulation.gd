@@ -1,6 +1,8 @@
 class_name WorldSimulation
 extends Node
 
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
 
 signal character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i)
@@ -208,6 +210,8 @@ func register_character(state: CharacterState) -> void:
     if occupied_hexes.has(state.axial):
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
+    if state.id != player_character_id and state.race != "animal" and state.alive:
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state, {})
     state.sync_skill_effects()
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
@@ -2123,6 +2127,12 @@ func load_dict(data: Dictionary) -> void:
                 characters.erase(state.id)
                 continue
             occupied_hexes[state.axial] = state.id
+    # Upgrade living saved NPCs created before the shared garment system.
+    # Only empty slots are filled; dead characters keep their dropped inventory.
+    for value in characters.values():
+        var saved_state := value as CharacterState
+        if saved_state != null and saved_state.id != player_character_id and saved_state.race != "animal" and saved_state.alive:
+            NPC_GARMENT_ALLOCATOR.apply_to_state(saved_state, {})
     # Validate reciprocal links after every character has been restored.
     for value in characters.values():
         var state := value as CharacterState
