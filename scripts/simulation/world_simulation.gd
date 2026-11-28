@@ -813,6 +813,11 @@ func pick_up_dropped_item(drop_id: String, character_id: String) -> bool:
         var record: Dictionary = dropped_world_items[index]
         if String(record.get("drop_id", "")) != drop_id:
             continue
+        var saved_hex: Variant = record.get("hex", [])
+        if not saved_hex is Array or saved_hex.size() < 2:
+            return false
+        if Vector2i(int(saved_hex[0]), int(saved_hex[1])) != state.axial:
+            return false
         var item: Dictionary = record.get("item", {}).duplicate(true)
         if not state.add_inventory_item(item):
             return false
