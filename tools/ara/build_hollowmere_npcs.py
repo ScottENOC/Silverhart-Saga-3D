@@ -158,9 +158,14 @@ def main() -> None:
             # The runtime factory resolves these identities to their one canonical
             # companion asset. Remove any legacy Hollowmere copies so they cannot
             # drift into a second, visually different version of the same character.
-            for suffix in (".glb", ".params.json"):
-                legacy = args.out / f"{character_id}{suffix}"
-                if legacy.exists():
+            legacy_assets = [
+                args.out / f"{character_id}.glb",
+                args.out / f"{character_id}.glb.import",
+                args.out / f"{character_id}.params.json",
+                *args.out.glob(f"{character_id}_*"),
+            ]
+            for legacy in legacy_assets:
+                if legacy.is_file():
                     legacy.unlink()
             character_record = {
                 "id": character_id,
