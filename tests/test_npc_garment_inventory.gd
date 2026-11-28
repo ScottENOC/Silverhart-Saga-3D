@@ -47,5 +47,8 @@ func _test_npc_garments_are_equipped_item_instances() -> void:
 	var equipped: Dictionary = state.equipped_item_data.get("underBottom", {})
 	_check(not String(equipped.get("instance_id", "")).is_empty(), "Equipped underwear must have a stable item instance ID")
 	_check(not String(equipped.get("garment_visual", "")).is_empty(), "Equipped underwear must reference its catalogue garment style")
+	var appearance: Dictionary = equipped.get("garment_appearance", {})
+	_check(not String(appearance.get("material", "")).is_empty(), "NPC clothing should retain its selected material preset")
+	_check(appearance.get("parts", {}) is Dictionary and not appearance.get("parts", {}).is_empty(), "NPC clothing should retain per-part appearance settings")
 	var restored := CharacterState.from_dict(state.to_dict())
 	_check(restored.equipped_item_data.has("underBottom"), "NPC garment equipment should survive save/load")
