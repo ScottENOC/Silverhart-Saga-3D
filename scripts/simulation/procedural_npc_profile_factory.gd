@@ -36,14 +36,6 @@ static func create_profile(character_id: String, display_name: String, context: 
         piercings.append("nipple_left")
     if age >= 0.34375 and rng.randf() < 0.001:
         piercings.append("clit")
-    var top_options := ["long_tunic", "tunic", "tattered_shirt", "fatigue_shirt"]
-    if context in ["guard", "soldier"]:
-        top_options.append("uniform_shirt")
-    var bottom_options := ["trousers", "wrapper_long", "wrapper_knee", "fatigue_pants"]
-    var top: String = top_options[rng.randi_range(0, top_options.size() - 1)]
-    var bottom: String = bottom_options[rng.randi_range(0, bottom_options.size() - 1)]
-    var top_colour := _earth_tone(rng)
-    var bottom_colour := _earth_tone(rng)
     var hair_styles := ["afro01", "bob01", "bob02", "braid01", "short01", "short02", "short03", "short04", "long01", "ponytail01", "buzz", "cornrows", "box_braids", "mohawk"]
     var params := {
         "seed": int(hash(character_id)),
@@ -65,21 +57,18 @@ static func create_profile(character_id: String, display_name: String, context: 
         "piercings": piercings,
         "tattoo_ink": "#3b3028",
         "outfit": "none",
-        "top": top,
-        "underTop": "bra" if gender == 0 else "none",
-        "underBottom": "briefs",
+        "top": "none",
+        "underTop": "none",
+        "underBottom": "none",
         "jacket": "none",
-        "bottom": bottom,
-        "underwear": true,
-        "shoes": "sandals",
+        "bottom": "none",
+        "underwear": false,
+        "shoes": "none",
         "hat": "none",
         "weapon": "none",
         "carry": "none",
         "accessories": [],
-        "garmentStyles": {
-            top: {"pattern": "solid", "color": top_colour, "color2": top_colour},
-            bottom: {"pattern": "solid", "color": bottom_colour, "color2": bottom_colour}
-        },
+        "garmentStyles": {},
         "legs": float(authored_appearance.get("legs", rng.randf_range(0.30, 0.72))),
         "breasts": float(authored_appearance.get("breasts", rng.randf_range(0.20, 0.78) if gender == 0 else 0.0)),
         "skinTint": String(authored_appearance.get("skin_colour", SKIN_TINTS[rng.randi_range(0, SKIN_TINTS.size() - 1)]))
