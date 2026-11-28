@@ -22,6 +22,7 @@ on:
     paths:
       - "character-preview/wren-ara.json"
       - "tools/review/add_aldric_body_hair.py"
+      - "tools/blender/add_character_details.py"
       - ".github/workflows/build-wren-native-ara.yml"
       - ".github/workflows/test-wren-ara-bikini-fit.yml"
       - "tools/ara/assemble_modular_glb.py"
