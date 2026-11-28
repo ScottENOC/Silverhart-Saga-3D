@@ -491,3 +491,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# CI trigger: keep the shared character-detail builder in the native Ara build path.
