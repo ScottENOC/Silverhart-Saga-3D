@@ -137,6 +137,7 @@ func _test_wren_personal_conversation_topics() -> void:
 
 func _test_companion_conversation_packaging() -> void:
 	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
 	var wren_conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, "wren_talbot")
 	_check(String(wren_conversation.get("speaker", "")) == "Wren Talbot", "Wren's personal conversation is packaged by the companion dialogue service")
 	_check(String(wren_conversation.get("text", "")).contains("What's on your mind?"), "Wren's personal conversation retains its authored prompt")
