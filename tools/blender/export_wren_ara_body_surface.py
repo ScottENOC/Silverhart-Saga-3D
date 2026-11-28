@@ -151,7 +151,7 @@ def main():
     skin_names = []
     for obj in anatomy_objects:
         add_mesh(obj, coords, normals, regions, face_sizes, face_verts,
-                 allowed_materials={"skin_anatomy", "skin", "skin details"})
+                 allowed_materials={"skin_anatomy", "skin"})
         skin_names.append(obj.name)
     anatomy_count = len(coords) // 3
     if anatomy_count == 0:
@@ -164,7 +164,7 @@ def main():
         tree.insert(Vector((coords[i * 3], coords[i * 3 + 1], coords[i * 3 + 2])), i)
     tree.balance()
     anatomy_regions = list(regions)
-    detail_objects = [o for o in skin_objects if o not in anatomy_objects]
+    detail_objects = [o for o in skin_objects if has_material(o, {"skin details"})]
     for obj in detail_objects:
         add_mesh(obj, coords, normals, regions, face_sizes, face_verts,
                  nearest_tree=tree, nearest_regions=anatomy_regions,
