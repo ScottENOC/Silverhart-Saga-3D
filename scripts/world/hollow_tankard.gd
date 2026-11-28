@@ -110,9 +110,6 @@ var player_profile: Dictionary = {}
 var active_party_index: int = 0
 var active_character_id: String = "player"
 var party_switch_button: Button
-var zoom_slider: HSlider
-var rotate_left_button: Button
-var rotate_right_button: Button
 var tile_mesh: ArrayMesh
 var path_material: StandardMaterial3D
 var movement_controller: Variant
@@ -915,10 +912,7 @@ func _create_hud() -> void:
 	location_label = campaign_hud.location_label
 	resource_status_label = campaign_hud.resource_status_label
 	party_switch_button = campaign_hud.party_switch_button
-	zoom_slider = campaign_hud.zoom_slider
-	rotate_left_button = campaign_hud.rotate_left_button
-	rotate_right_button = campaign_hud.rotate_right_button
-	camp_button = campaign_hud.camp_button
+				camp_button = campaign_hud.camp_button
 	camp_sleep_button = campaign_hud.camp_sleep_button
 	camp_status_label = campaign_hud.camp_status_label
 	save_load_menu = campaign_hud.save_load_menu
@@ -2467,10 +2461,6 @@ func _on_zoom_slider_changed(value: float) -> void:
 func _on_zoom_step_requested(amount: float) -> void:
 	if camera_rig != null:
 		camera_rig.zoom_by(amount)
-
-func _on_camera_zoom_changed(value: float) -> void:
-	if campaign_hud != null:
-		campaign_hud.set_zoom_value(value)
 
 func _switch_party_member() -> void:
 	var party_ids := simulation.get_party_member_ids()
