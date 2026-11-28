@@ -236,8 +236,8 @@ function bow(p: Vec3, out: Vec3, r: number): PolyMesh {
 
 interface Cup {
   side: number;
-  /** Front-view nipple position (x as a distance from the midline). */
-  nipple: [number, number];
+  /** Front-view body-derived chest anchor (x as a distance from the midline). */
+  anchor: [number, number];
   /** Front-view triangle (x, y): inner base, outer base, apex. */
   inner: [number, number];
   outer: [number, number];
@@ -250,7 +250,7 @@ function cups(b: Body): Cup[] {
     const nx = Math.abs(n[0]), ny = n[1];
     return {
       side: s,
-      nipple: [nx, ny],
+      anchor: [nx, ny],
       inner: [Math.max(cm(1.2), nx - cm(10)), ny - cm(7.5)],
       outer: [nx + cm(7.5), ny - cm(6.5)],
       apex: [nx - cm(1.5), ny + cm(11)],
@@ -276,11 +276,11 @@ const chestFaces = (g: GCtx) => {
 };
 
 /**
- * Size a cup's triangle to its breast. Rays are cast from the front along the nipple's height:
- * outward until the surface faces sideways (the breast's outer side), inward to the cleavage.
+ * Size a cup's triangle to its breast. Rays are cast from the front along the chest anchor's height:
+ * outward until the surface faces sideways (the chest's outer side), inward to the cleavage.
  */
 function fitCup(cast: Caster, c: Cup): void {
-  const [nx, ny] = c.nipple;
+  const [nx, ny] = c.anchor;
   const s = c.side;
   const nip = cast.hit(s * nx, ny);
   if (!nip) return;
@@ -299,9 +299,9 @@ function fitCup(cast: Caster, c: Cup): void {
       inner = x;
     }
   }
-  // Half-width: the breast's reach from the nipple, outward or to the cleavage.
+  // Half-width: the chest's reach from the chest anchor, outward or to the cleavage.
   const half = clamp(Math.max(outer - nx, nx - inner), cm(6), cm(11));
-  // The base runs under the breast from the cleavage to its outer side; the apex sits above the nipple.
+  // The base runs under the chest from the cleavage to its outer side; the apex sits above the chest anchor.
   c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), ny - half * 0.75];
   // The outer corner must still land on the front of the body at the base's height (lower down,
   // under the breast, the side turns away sooner).
@@ -309,25 +309,25 @@ function fitCup(cast: Caster, c: Cup): void {
   let reach = nx;
   for (let x = nx; x < nx + half; x += cm(0.4)) {
     const h = cast.hit(s * x, baseY);
-    // Stop where the surface turns sideways (under a full breast it faces down, which is fine).
+    // Stop where the surface turns sideways (under a full chest it faces down, which is fine).
     if (!h || Math.abs(h.n[0]) > 0.8) break;
     reach = x;
   }
   // Stay within the last valid front-facing chest sample. Forcing a minimum width here
-  // pushes the cup past the breast's side on broad/side-facing anatomy and causes clipping.
+  // pushes the cup past the chest's side on broad/side-facing anatomy and causes clipping.
   c.outer = [Math.max(nx + cm(0.5), Math.min(outer, nx + half, reach)), baseY];
-  // Apex straight above the nipple: the outer side then stays well outside it.
+  // Apex straight above the anchor: the outer side then stays well outside it.
   c.apex = [nx - half * 0.05, ny + half * 1.25];
 }
 
 /**
- * Size a men's triangle panel to the pectoral area, not to a breast mound.
+ * Size a men's triangle panel to the pectoral area, not to a chest mound.
  * The chest landmark is only a vertical/lateral anchor; width and height come from
  * a restrained flat-panel proportion. Surface projection then follows the actual
- * accepted torso, including muscle shape, without inventing a breast volume.
+ * accepted torso, including muscle shape, without inventing a chest volume.
  */
 function fitMaleCup(c: Cup): void {
-  const [nx, ny] = c.nipple;
+  const [nx, ny] = c.anchor;
   const halfWidth = cm(6.5);
   const baseY = ny - cm(4.5);
   c.inner = [Math.max(cm(1.2), nx - halfWidth), baseY];
@@ -336,12 +336,12 @@ function fitMaleCup(c: Cup): void {
 }
 
 /**
- * A cup laid onto the bust: rows from the base (along the underbust) up to a narrow top at the
+ * A cup laid onto the chest: rows from the base (along the underchest) up to a narrow top at the
  * apex. Each point of the front-view triangle is projected radially from a point inside the chest
- * behind the nipple, so the cup wraps round the breast's side without notches.
+ * behind the chest anchor, so the cup wraps round the chest's side without notches.
  */
-/** Where a cup's rays start: inside the chest, behind and a little inward of the nipple. */
-const cupOrigin = (c: Cup, centreZ: number): Vec3 => [c.side * c.nipple[0] * 0.7, c.nipple[1] - cm(1), centreZ];
+/** Where a cup's rays start: inside the chest, behind and a little inward of the chest anchor. */
+const cupOrigin = (c: Cup, centreZ: number): Vec3 => [c.side * c.anchor[0] * 0.7, c.anchor[1] - cm(1), centreZ];
 
 /** Inside a cup's front-view triangle by at least `margin`. */
 function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
@@ -358,7 +358,7 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, nipZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
   const grid: Vec3[][] = [];
   for (let i = 0; i < rows; i++) {
@@ -371,8 +371,8 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, nipZ: number, unde
       // Slightly convex sides (a cup, not a flat triangle).
       const bulge = cm(0.8) * Math.sin(Math.PI * v) * (u - 0.5) * 2;
       const x = c.side * (bx + (c.apex[0] - bx) * v + bulge), y = by + (c.apex[1] - by) * v;
-      const direction = v3.norm([x - o[0], y - o[1], nipZ - o[2]]);
-      // Female busts need radial projection to wrap the curved breast sides. On a male chest,
+      const direction = v3.norm([x - o[0], y - o[1], anchorZ - o[2]]);
+      // Female chests need radial projection to wrap the curved chest sides. On a male chest,
       // the female-style radial cup ray can graze across the shallow pectoral surface and place
       // the panel behind it. Project each male cup sample directly from the front instead.
       const h = frontProjection ? frontProjection.hit(x, y) : cast.hit(o, direction);
@@ -419,7 +419,7 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const m = swimMat(g, 'Bikini top', st);
   const cs = cups(b);
   const cast = new Caster(b, g.faceVerts, chestFaces(g), 'front', b.faceSizes);
-  // Fit each cup to the breast under it: march out from the nipple to where the breast's side turns
+  // Fit each cup to the chest under it: march out from the chest anchor to where the chest's side turns
   // away (the outer edge) and in to the cleavage, then size the triangle around those.
   for (const c of cs) {
     if (g.bodyVariant === 'male') fitMaleCup(c);
@@ -432,8 +432,8 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const piercingDiagnostics = { piercingSamples: 0, maxClearanceCm: 0 };
   const under = new Set<number>();
   const centreZ = b.L.torsoZ - cm(2);
-  const nipZ = cs.map((c) => cast.hit(c.side * c.nipple[0], c.nipple[1])?.p[2]);
-  const grids = cs.map((c, k) => (nipZ[k] !== undefined ? cupGrid(radial, c, centreZ, nipZ[k]!, under, piercingRadial, piercingDiagnostics, g.bodyVariant === 'male' ? cast : null) : null));
+  const anchorZ = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1])?.p[2]);
+  const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, g.bodyVariant === 'male' ? cast : null) : null));
   if (g.diagnostics) g.diagnostics.piercingClearance = {
     adjustedCupVertices: piercingDiagnostics.piercingSamples,
     maxOutwardAdjustmentCm: piercingDiagnostics.maxClearanceCm,
@@ -444,9 +444,9 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   // project (radially, as the cup was cast) to 1.2 cm or more inside its triangle.
   const insideCup = (p: Vec3) =>
     cs.some((c, k) => {
-      if (nipZ[k] === undefined || Math.sign(p[0]) !== c.side) return false;
+      if (anchorZ[k] === undefined || Math.sign(p[0]) !== c.side) return false;
       const o = cupOrigin(c, centreZ);
-      const t = (nipZ[k]! - o[2]) / (p[2] - o[2] || 1e-9);
+      const t = (anchorZ[k]! - o[2]) / (p[2] - o[2] || 1e-9);
       if (t <= 0) return false;
       const x = Math.abs(o[0] + (p[0] - o[0]) * t), y = o[1] + (p[1] - o[1]) * t;
       return inTriangle(c, x, y, cm(1.2));
