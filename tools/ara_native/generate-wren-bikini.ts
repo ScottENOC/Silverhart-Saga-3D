@@ -35,11 +35,12 @@ if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsuppo
 if (!PATTERNS.includes(selectedPattern)) throw new Error("Unsupported fabric material: " + selectedPattern);
 mkdirSync(outDir, { recursive: true });
 const profile = JSON.parse(readFileSync(profilePath, "utf8"));
-if (profile.kind !== "ara-character" || profile.params?.name !== "Wren") throw new Error("Expected Wren Ara profile");
+if (profile.kind !== "ara-character" || typeof profile.params?.name !== "string") throw new Error("Expected an Ara character profile");
+const characterName = profile.params.name;
 const surface = JSON.parse(gunzipSync(readFileSync(surfacePath)).toString("utf8"));
 if (surface.schema !== 1 || surface.coordinate_system !== "Ara XYZ, decimetres") throw new Error("Unsupported Wren Ara body surface schema");
-if (!surface.piercingObjects?.length || !surface.piercingLandmarks?.leftNipple || !surface.piercingLandmarks?.rightNipple)
-  throw new Error("Accepted Wren body surface is missing piercing geometry or nipple landmarks");
+if (!surface.jointPositions?.["breast.L____tail"] || !surface.jointPositions?.["breast.R____tail"])
+  throw new Error("Accepted body surface is missing body-derived chest fitting landmarks");
 
 const coords = Float32Array.from(surface.coords);
 const normals = Float32Array.from(surface.normals);
@@ -120,7 +121,8 @@ const report = {
   schema: 2,
   generator: "Ara 3D Gen native swimwear source",
   sourceCommit: "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395",
-  bodySource: "accepted Wren GLB geometry",
+  characterName,
+  bodySource: "accepted " + characterName + " GLB geometry",
   bodySurfaceSha256: surface.source_sha256,
   skinObjects: surface.skinObjects,
   includedPiercingObjects: surface.piercingObjects,
@@ -139,7 +141,7 @@ const report = {
   gussetPattern: gussetPattern ?? null,
   diagnostics,
   bodySkinPreserved: true,
-  piercingGeometryUsedDuringGeneration: true,
+  piercingGeometryUsedDuringGeneration: (surface.piercingObjects ?? []).length > 0,
   araHidesMasksApplied: false,
 };
 if (!partReport.some(x => x.garment === "bikini_bottom") || !partReport.some(x => x.garment === "bikini_top"))
