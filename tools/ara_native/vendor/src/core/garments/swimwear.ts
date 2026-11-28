@@ -530,7 +530,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   // the anatomy instead of terminating above it. This is fitting geometry only; the body is untouched.
   const maleBody = g.bodyVariant === 'male';
   const yLow = crotch + cm(maleBody ? 0.5 : 3);
-  const ySide = hip + cm(13), yFront = hip + cm(7.5), yBack = hip + cm(9.5);
+  const ySide = hip + cm(st.bottomCut === 'brief' ? 10.5 : 13), yFront = hip + cm(7.5), yBack = hip + cm(9.5);
   // Half-widths up each panel (v: 0 at the gusset, 1 at the top): a front triangle and a cheeky back.
   const hwFront = (v: number) => cm(maleBody ? 4.2 : 1.8) + cm(maleBody ? 8.5 : 9.5) * v ** 1.25;
   const hwBack = (v: number) => cm(2) + cm(11) * v ** 0.7;
@@ -660,10 +660,9 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
     const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
     parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
-    // Side strings: from each front top corner over the hip bone to the back top corner, with a bow.
+    // Hip finish: the reference lace brief has broad fitted sides, not string ties.
     const pts = points(b, isTrunk);
     const hipSkin = skinOf(b, isTrunk);
-    const strings: PolyMesh[] = [];
     for (const s of [1, -1]) {
       const fc = front[ROWS - 1][s > 0 ? COLS - 1 : 0], bc = back[ROWS - 1][s > 0 ? COLS - 1 : 0];
       const ring = hullRing(pts, hplane(b, ySide), { slab: cm(1.5), samples: 128, offset: cm(0.3) });
@@ -672,10 +671,26 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         side = ring[0];
         for (const q of ring) if (q[0] * s > side[0] * s) side = q;
       }
-      const path = layOn(hipSkin, spline([fc, v3.lerp(fc, side, 0.55), side, v3.lerp(bc, side, 0.55), bc], 10), cm(0.3));
-      strings.push(cord(path, cm(0.14), false, 6), bow(side, [s, 0, 0.15], cm(1.5)));
+      const path = spline([fc, v3.lerp(fc, side, 0.55), side, v3.lerp(bc, side, 0.55), bc], 10);
+      if (st.bottomCut === 'brief') {
+        // Five fitted rows make a 4 cm lace/fabric side wing. Each point is re-snapped
+        // to the actual hip surface, so the wing follows the body's waist/hip contour.
+        const sideGrid = [-2, -1, 0, 1, 2].map((offset) => path.map((point) => {
+          const target: Vec3 = [point[0], point[1] + cm(offset), point[2]];
+          return layOn(hipSkin, [target, target, target], cm(0.3), 1)[1];
+        }));
+        if (st.openwork === 'lace')
+          parts.push({ mesh: gridMesh(sideGrid, 0.08), material: sheerLaceMaterial(st) });
+        if (st.openwork)
+          parts.push({ mesh: openworkGrid(sideGrid, st.openwork), material: openworkMaterial(st, st.openwork) });
+        else
+          parts.push({ mesh: gridMesh(sideGrid, 0.12), material: m });
+      } else {
+        const laid = layOn(hipSkin, path, cm(0.3));
+        parts.push({ mesh: cord(laid, cm(0.14), false, 6), material: stringMat(st) });
+        parts.push({ mesh: bow(side, [s, 0, 0.15], cm(1.5)), material: stringMat(st) });
+      }
     }
-    parts.push({ mesh: merge(strings)!, material: stringMat(st) });
   }
   return parts;
 }
