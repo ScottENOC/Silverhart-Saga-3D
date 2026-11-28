@@ -115,9 +115,10 @@ export const OUTWARD: Record<CastDir, Vec3> = { front: [0, 0, 1], back: [0, 0, -
  * nothing sinks below the skin) and lift it off the skin along its normals (turned to face
  * `outward`) by `offset`.
  */
-export function liftGrid(grid: Vec3[][], offset: number, outward: Vec3, smooth = 2): Vec3[][] {
+export function liftGrid(grid: Vec3[][], offset: number, outward: Vec3 | ((row: number, col: number) => Vec3), smooth = 2): Vec3[][] {
   const R = grid.length, C = grid[0].length;
   const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const outAt = (i: number, j: number): Vec3 => typeof outward === 'function' ? outward(i, j) : outward;
   let g = grid.map((row) => row.map((p) => [...p] as Vec3));
   // Smooth the outline along itself (rays that stepped round the body's side leave notches).
   if (smooth) {
@@ -143,8 +144,9 @@ export function liftGrid(grid: Vec3[][], offset: number, outward: Vec3, smooth =
         const q = [0, 1, 2].map((k) => g[i][j][k] * 0.5 + (g[i - 1][j][k] + g[i + 1][j][k] + g[i][j - 1][k] + g[i][j + 1][k]) * 0.125) as Vec3;
         // Never below the skin: push back out along the outward axis.
         const o = grid[i][j];
-        const under = dot([o[0] - q[0], o[1] - q[1], o[2] - q[2]], outward);
-        next[i][j] = under > 0 ? [q[0] + outward[0] * under, q[1] + outward[1] * under, q[2] + outward[2] * under] : q;
+        const outwardAtPoint = outAt(i, j);
+        const under = dot([o[0] - q[0], o[1] - q[1], o[2] - q[2]], outwardAtPoint);
+        next[i][j] = under > 0 ? [q[0] + outwardAtPoint[0] * under, q[1] + outwardAtPoint[1] * under, q[2] + outwardAtPoint[2] * under] : q;
       }
     g = next;
   }
@@ -155,13 +157,14 @@ export function liftGrid(grid: Vec3[][], offset: number, outward: Vec3, smooth =
       let n: Vec3 = [du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]];
       const len = Math.hypot(...n);
       // Degenerate spots (a narrow tip, where neighbours nearly coincide) use the outward axis.
-      n = len < 1e-9 ? outward : (() => {
+      const outwardAtPoint = outAt(i, j);
+      n = len < 1e-9 ? outwardAtPoint : (() => {
         const u: Vec3 = [n[0] / len, n[1] / len, n[2] / len];
-        const s = dot(u, outward) < 0 ? -1 : 1;
+        const s = dot(u, outwardAtPoint) < 0 ? -1 : 1;
         return [u[0] * s, u[1] * s, u[2] * s] as Vec3;
       })();
       // Never lift sideways or backward by more than the surface really turns away.
-      if (dot(n, outward) < 0.25) n = (([a, b, c]) => { const l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l] as Vec3; })([n[0] + outward[0], n[1] + outward[1], n[2] + outward[2]]);
+      if (dot(n, outwardAtPoint) < 0.25) n = (([a, b, c]) => { const l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l] as Vec3; })([n[0] + outwardAtPoint[0], n[1] + outwardAtPoint[1], n[2] + outwardAtPoint[2]]);
       return [p[0] + n[0] * offset, p[1] + n[1] * offset, p[2] + n[2] * offset] as Vec3;
     }),
   );

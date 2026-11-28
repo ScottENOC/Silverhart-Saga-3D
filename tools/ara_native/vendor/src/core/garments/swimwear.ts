@@ -207,8 +207,9 @@ function fitCup(cast: Caster, c: Cup): void {
     if (!h || Math.abs(h.n[0]) > 0.8) break;
     reach = x;
   }
-  // Never less than 6.5 cm past the nipple, so it is always covered.
-  c.outer = [Math.max(nx + cm(6.5), Math.min(outer, nx + half, reach)), baseY];
+  // Stay within the last valid front-facing chest sample. Forcing a minimum width here
+  // pushes the cup past the breast's side on broad/side-facing anatomy and causes clipping.
+  c.outer = [Math.max(nx + cm(0.5), Math.min(outer, nx + half, reach)), baseY];
   // Apex straight above the nipple: the outer side then stays well outside it.
   c.apex = [nx - half * 0.05, ny + half * 1.25];
 }
@@ -463,8 +464,31 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         return h ? h.p : [x, fp[1] + (bp[1] - fp[1]) * t, z];
       }));
     }
-    const lf = liftGrid(front, cm(0.3), OUTWARD.front), lb = liftGrid(back, cm(0.3), OUTWARD.back);
-    const meshes = [gridMesh(lf, 0.12), gridMesh(lb, 0.12), gridMesh(liftGrid(gusset, cm(0.3), OUTWARD.below, 2), 0.12)];
+    // Join front panel, underside gusset and back panel before lifting. A single continuous
+    // grid gives the shared boundaries identical vertices and normals, avoiding the hard seam
+    // caused by independently smoothing/lifting three grids with different outward axes.
+    const joined: Vec3[][] = [
+      ...front.slice().reverse(),
+      ...gusset.slice(1),
+      ...back.slice(1),
+    ];
+    const joinedOutward = (row: number): Vec3 => {
+      const frontRows = front.length;
+      const gussetRows = gusset.length - 1;
+      if (row < frontRows) return OUTWARD.front;
+      if (row < frontRows + gussetRows) {
+        const t = (row - frontRows + 1) / (gusset.length - 1);
+        const a = t < 0.5 ? OUTWARD.front : OUTWARD.below;
+        const b = t < 0.5 ? OUTWARD.below : OUTWARD.back;
+        const blend = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+        const q: Vec3 = [a[0] * (1 - blend) + b[0] * blend, a[1] * (1 - blend) + b[1] * blend, a[2] * (1 - blend) + b[2] * blend];
+        const length = Math.hypot(...q) || 1;
+        return [q[0] / length, q[1] / length, q[2] / length];
+      }
+      return OUTWARD.back;
+    };
+    const lifted = liftGrid(joined, cm(0.3), (row) => joinedOutward(row), 2);
+    const meshes = [gridMesh(lifted, 0.12)];
     const inside = (v: VInfo, p: Vec3) => {
       if (!(isTrunk(v) || (v.region === REGION.upperleg && v.t < 0.15))) return false;
       const isBack = p[2] < b.L.torsoZ - cm(1);
@@ -480,9 +504,16 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       smoothingIterations: 2,
     };
     parts.push({ mesh: merge(meshes)!, material: m, hides: fullyCovered(g, inside) });
-    // Piping round the leg openings and the top edges.
-    const pipe = (gr: Vec3[][], out: Vec3) => cord(gridOutline(gr).map((p) => v3.madd(p, out, cm(0.06))), cm(0.1), true, 5);
-    parts.push({ mesh: merge([pipe(lf, OUTWARD.front), pipe(lb, OUTWARD.back)])!, material: stringMat(st) });
+    // Finish the top and leg-opening edges only. The panel-to-gusset joins are now
+    // continuous fabric boundaries, not decorative piping seams.
+    const panelEdge = (gr: Vec3[][], out: Vec3) => {
+      const R = gr.length, C = gr[0].length;
+      const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
+      return cord(edge.map((p) => v3.madd(p, out, cm(0.06))), cm(0.1), false, 5);
+    };
+    const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
+    const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
+    parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: stringMat(st) });
     // Side strings: from each front top corner over the hip bone to the back top corner, with a bow.
     const pts = points(b, isTrunk);
     const hipSkin = skinOf(b, isTrunk);
