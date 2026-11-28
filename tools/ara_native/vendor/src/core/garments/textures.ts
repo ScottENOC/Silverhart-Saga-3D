@@ -216,12 +216,13 @@ const weave = (u: number, v: number, f = 96) => {
 // --- Patterns ------------------------------------------------------------------
 
 export type Pattern =
-  | 'solid' | 'camo' | 'kente' | 'asooke' | 'ankara' | 'shuka' | 'leather' | 'hide' | 'leopard' | 'fur'
+  | 'fishnet' | 'solid' | 'camo' | 'kente' | 'asooke' | 'ankara' | 'shuka' | 'leather' | 'hide' | 'leopard' | 'fur'
   | 'techwear' | 'molle' | 'tattered' | 'beadbands' | 'khaki' | 'adire' | 'adire_panel'
   | 'ankara_floral' | 'ankara_web' | 'lace' | 'damask' | 'pleated' | 'foil' | 'straw' | 'denim' | 'rib' | 'jersey' | 'nappa' | 'workwear'
   | 'tropical' | 'linen' | 'suiting' | 'patent' | 'shemagh' | 'satin' | 'striped';
 
 export const PATTERNS: Pattern[] = [
+  'fishnet',
   'solid', 'khaki', 'camo', 'kente', 'asooke', 'ankara', 'ankara_floral', 'ankara_web', 'adire', 'adire_panel', 'lace', 'damask', 'pleated', 'foil', 'denim', 'jersey', 'workwear', 'tropical', 'linen', 'suiting', 'nappa', 'patent', 'shemagh', 'satin', 'striped',
   'shuka', 'leather', 'hide', 'leopard', 'techwear', 'tattered',
 ];
@@ -569,6 +570,21 @@ export function makePattern(p: Pattern, c1: string, c2: string, seed = 1, repeat
         const c = mixc(A, B, Math.max(0, Math.min(0.5, fade * 0.5 + (slub - 0.5) * 0.18 + (1 - ridge) * 0.1)));
         return { c: mul(c, 0.86 + 0.18 * ridge), h: ridge * 0.8 + slub * 0.3 };
       }, false, 2.2);
+    }
+    case 'fishnet': {
+      // Coarse open fishnet: substantial diagonal cords with transparent diamond apertures.
+      // A low cell count keeps the net visibly open at normal viewing distance.
+      const cells = 14;
+      const threadWidth = 0.095;
+      return render(S, (u, v) => {
+        const a = Math.abs(frac((u + v) * cells) - 0.5);
+        const b = Math.abs(frac((u - v) * cells) - 0.5);
+        const onThread = Math.min(a, b) < threadWidth;
+        const crossing = a < threadWidth && b < threadWidth;
+        const fibre = 0.88 + 0.12 * fbm(u, v, 48, seed, 2);
+        const raised = crossing ? 1.35 : onThread ? 0.8 : 0;
+        return { c: mul(onThread ? mixc(A, B, crossing ? 0.22 : 0.08) : A, fibre), a: onThread ? 1 : 0, h: raised };
+      }, true, 3.2);
     }
     case 'jersey': {
       // Cotton jersey: a very fine knit, nearly flat, with soft mottling.
