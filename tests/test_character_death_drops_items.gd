@@ -22,7 +22,7 @@ func _test_death_drops_carried_and_equipped_items() -> void:
 	var state := CharacterState.new("fallen_guard", "Fallen Guard", Vector2i(3, 4))
 	var sword := ItemCatalog.create_instance("sword", "fallen_sword")
 	var shirt := ItemCatalog.create_instance("tunic", "fallen_tunic")
-	var potion := ItemCatalog.create_instance("healing_potion", "fallen_potion")
+	var potion := ItemCatalog.create_instance("potion_health", "fallen_potion")
 	_check(state.add_inventory_item(sword), "Sword should enter inventory")
 	_check(state.equip_inventory_item("fallen_sword"), "Sword should equip")
 	_check(state.add_inventory_item(shirt), "Tunic should enter inventory")
