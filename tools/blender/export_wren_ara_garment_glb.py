@@ -24,12 +24,13 @@ def main():
     out_path = os.path.abspath(opt.output_glb)
     with open(opt.generation_report, "r", encoding="utf-8") as f:
         generation = json.load(f)
-    if generation.get("bodySource") != "accepted Wren GLB geometry":
-        raise RuntimeError("Garment was not generated against accepted Wren geometry")
+    expected_source = "accepted %s GLB geometry" % generation.get("characterName", "")
+    if generation.get("bodySource") != expected_source:
+        raise RuntimeError("Garment was not generated against the named accepted character geometry")
     if generation.get("bodySurfaceSha256") != sha256(body_path):
         raise RuntimeError("Garment fit does not match the supplied accepted Wren GLB")
-    if generation.get("piercingGeometryUsedDuringGeneration") is not True:
-        raise RuntimeError("Piercing geometry was not included in garment fitting")
+    if generation.get("includedPiercingObjects") and generation.get("piercingGeometryUsedDuringGeneration") is not True:
+        raise RuntimeError("Available piercing geometry was not included in garment fitting")
     clear_scene()
     vertices, uvs, faces, face_uvs, face_materials = parse_obj(obj_path)
     specs = read_mtl(os.path.splitext(obj_path)[0] + ".mtl")
@@ -60,7 +61,8 @@ def main():
         raise RuntimeError("Standalone garment GLB export failed")
     report = {
         "output_glb": out_path,
-        "accepted_wren_sha256": sha256(body_path),
+        "accepted_character": generation.get("characterName"),
+        "accepted_character_sha256": sha256(body_path),
         "body_surface_sha256": generation["bodySurfaceSha256"],
         "selected_material": generation["selectedMaterial"],
         "selected_colour": generation["selectedColour"],
@@ -70,7 +72,7 @@ def main():
         "standalone_garment_only": True,
         "body_mesh_included": False,
         "static_fit_preview_not_skinned": True,
-        "piercing_geometry_used_during_generation": True,
+        "piercing_geometry_used_during_generation": generation.get("piercingGeometryUsedDuringGeneration", False),
     }
     Path(opt.report).parent.mkdir(parents=True, exist_ok=True)
     Path(opt.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
