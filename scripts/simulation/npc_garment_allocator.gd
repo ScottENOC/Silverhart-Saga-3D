@@ -13,6 +13,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary) -> vo
 	var wearer_category := "male" if gender == 1 else "female"
 	var outfit := build_visual_loadout(state.id, wearer_category, wearer_category, String(npc_profile.get("role", "villager")))
 	for slot in outfit:
+		# Authored equipment always wins; automatic clothing only fills empty slots.
+		if state.equipped_item_data.has(slot):
+			continue
 		var item_data: Dictionary = outfit[slot]
 		var item := ItemCatalog.create_instance(String(item_data.get("id", "")), "npc_%s_garment_%s" % [state.id, slot])
 		if item.is_empty():
