@@ -375,12 +375,13 @@ def add_nipple_barbell(socket, material):
     matrix = socket.matrix_world.copy()
     anchor = matrix.translation.copy()
     normal = (matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    # The shaft must visibly enter the nipple surface, not merely sit flush
-    # against it. Keep this as shared geometry logic (not a Wren/profile offset)
-    # so every character using this detail builder gets the same penetration.
+    # The exported nipple socket is positioned on the actual skin surface.
+    # Centre the shaft slightly inside that surface so roughly two-thirds of
+    # its thickness intersects the nipple instead of leaving it perched outside.
+    # This is shared geometry logic, not a Wren/profile-specific adjustment.
     shaft_radius = 0.0018
-    surface_penetration = 0.0012
-    shaft_centre = anchor + normal * (shaft_radius - surface_penetration)
+    shaft_surface_inset = 0.0005
+    shaft_centre = anchor - normal * shaft_surface_inset
     bead_centre = anchor + normal * 0.0012
 
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
