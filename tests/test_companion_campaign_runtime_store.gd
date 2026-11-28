@@ -148,7 +148,7 @@ func _test_companion_conversation_packaging() -> void:
 	var invalid_topic := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_arc_topic:unknown"})
 	_check(bool(invalid_topic.get("handled", false)) and not bool(invalid_topic.get("ok", true)), "Unknown Wren topics are rejected safely")
 
-	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne")
+	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(1, 0))
 	simulation.register_character(aldric)
 	var aldric_offer := DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
 	_check(String(aldric_offer.get("speaker", "")) == "Ser Aldric Thorne", "Named companion recruitment dialogue is packaged by the shared service")
