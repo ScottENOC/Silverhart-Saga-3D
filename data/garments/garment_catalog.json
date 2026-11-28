@@ -1,0 +1,406 @@
+{
+  "schema_version": 1,
+  "description": "Single source of truth for wearable garment styles, fit assets, material presets and NPC auto-assignment categories. Player equipment ignores wear_category; it only constrains automatic NPC outfit selection.",
+  "materials": {
+    "cotton": {
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "linen": {
+      "roughness": 0.92,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "lace": {
+      "roughness": 0.78,
+      "metallic": 0,
+      "default_opacity": 0.82
+    },
+    "fishnet": {
+      "roughness": 0.72,
+      "metallic": 0,
+      "default_opacity": 0.58
+    },
+    "leather": {
+      "roughness": 0.8,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "silk": {
+      "roughness": 0.34,
+      "metallic": 0,
+      "default_opacity": 0.9
+    }
+  },
+  "garments": [
+    {
+      "id": "briefs",
+      "name": "Cotton briefs",
+      "item_id": "briefs",
+      "garment_type": "briefs",
+      "slot": "underBottom",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_briefs.glb",
+        "male": "male_briefs.glb"
+      },
+      "default_appearance": {
+        "material": "cotton",
+        "parts": {
+          "default": {
+            "colour": "#777777",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 4
+    },
+    {
+      "id": "lace_briefs",
+      "name": "Lace briefs",
+      "item_id": "briefs",
+      "garment_type": "briefs",
+      "slot": "underBottom",
+      "wear_category": "female",
+      "assets": {
+        "female": "female_lace_briefs.glb",
+        "male": "male_lace_briefs.glb"
+      },
+      "default_appearance": {
+        "material": "lace",
+        "parts": {
+          "lace": {
+            "colour": "#55445F",
+            "opacity": 0.82
+          },
+          "gusset": {
+            "colour": "#55445F",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 3
+    },
+    {
+      "id": "fishnet_briefs",
+      "name": "Fishnet briefs",
+      "item_id": "briefs",
+      "garment_type": "briefs",
+      "slot": "underBottom",
+      "wear_category": "female",
+      "assets": {
+        "female": "female_fishnet_briefs.glb",
+        "male": "male_fishnet_briefs.glb"
+      },
+      "default_appearance": {
+        "material": "fishnet",
+        "parts": {
+          "net": {
+            "colour": "#34313B",
+            "opacity": 0.58
+          },
+          "gusset": {
+            "colour": "#34313B",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 1
+    },
+    {
+      "id": "halter_bra_lace",
+      "name": "Lace halter bra",
+      "item_id": "bra",
+      "garment_type": "halter_bra",
+      "slot": "underTop",
+      "wear_category": "female",
+      "assets": {
+        "female": "female_halter_bra_lace.glb",
+        "male": "male_halter_bra_lace.glb"
+      },
+      "default_appearance": {
+        "material": "lace",
+        "parts": {
+          "lace": {
+            "colour": "#55445F",
+            "opacity": 0.82
+          },
+          "lining": {
+            "colour": "#55445F",
+            "opacity": 0.92
+          }
+        }
+      },
+      "npc_weight": 3
+    },
+    {
+      "id": "halter_bra_fishnet",
+      "name": "Fishnet halter bra",
+      "item_id": "bra",
+      "garment_type": "halter_bra",
+      "slot": "underTop",
+      "wear_category": "female",
+      "assets": {
+        "female": "female_halter_bra_fishnet.glb",
+        "male": "male_halter_bra_fishnet.glb"
+      },
+      "default_appearance": {
+        "material": "fishnet",
+        "parts": {
+          "net": {
+            "colour": "#34313B",
+            "opacity": 0.58
+          },
+          "lining": {
+            "colour": "#34313B",
+            "opacity": 0.92
+          }
+        }
+      },
+      "npc_weight": 1
+    },
+    {
+      "id": "long_tunic",
+      "name": "Long tunic",
+      "item_id": "long_tunic",
+      "garment_type": "tunic",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_long_tunic.glb",
+        "male": "male_long_tunic.glb"
+      },
+      "default_appearance": {
+        "material": "linen",
+        "parts": {
+          "default": {
+            "colour": "#76624A",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 3
+    },
+    {
+      "id": "tunic",
+      "name": "Tunic",
+      "item_id": "tunic",
+      "garment_type": "tunic",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_tunic.glb",
+        "male": "male_tunic.glb"
+      },
+      "default_appearance": {
+        "material": "linen",
+        "parts": {
+          "default": {
+            "colour": "#76624A",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 2
+    },
+    {
+      "id": "tattered_shirt",
+      "name": "Tattered shirt",
+      "item_id": "tattered_shirt",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_tattered_shirt.glb",
+        "male": "male_tattered_shirt.glb"
+      },
+      "default_appearance": {
+        "material": "cotton",
+        "parts": {
+          "default": {
+            "colour": "#76624A",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 2
+    },
+    {
+      "id": "fatigue_shirt",
+      "name": "Fatigue shirt",
+      "item_id": "fatigue_shirt",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_fatigue_shirt.glb",
+        "male": "male_fatigue_shirt.glb"
+      },
+      "default_appearance": {
+        "material": "cotton",
+        "parts": {
+          "default": {
+            "colour": "#76624A",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 2
+    },
+    {
+      "id": "uniform_shirt",
+      "name": "Uniform shirt",
+      "item_id": "uniform_shirt",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_uniform_shirt.glb",
+        "male": "male_uniform_shirt.glb"
+      },
+      "default_appearance": {
+        "material": "cotton",
+        "parts": {
+          "default": {
+            "colour": "#4A5147",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 1
+    },
+    {
+      "id": "trousers",
+      "name": "Trousers",
+      "item_id": "trousers",
+      "garment_type": "trousers",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_trousers.glb",
+        "male": "male_trousers.glb"
+      },
+      "default_appearance": {
+        "material": "linen",
+        "parts": {
+          "default": {
+            "colour": "#4B4843",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 3
+    },
+    {
+      "id": "wrapper_long",
+      "name": "Long wrapper",
+      "item_id": "wrapper_long",
+      "garment_type": "wrapper",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_wrapper_long.glb",
+        "male": "male_wrapper_long.glb"
+      },
+      "default_appearance": {
+        "material": "linen",
+        "parts": {
+          "default": {
+            "colour": "#4B4843",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 2
+    },
+    {
+      "id": "wrapper_knee",
+      "name": "Knee-length wrapper",
+      "item_id": "wrapper_knee",
+      "garment_type": "wrapper",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_wrapper_knee.glb",
+        "male": "male_wrapper_knee.glb"
+      },
+      "default_appearance": {
+        "material": "linen",
+        "parts": {
+          "default": {
+            "colour": "#4B4843",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 1
+    },
+    {
+      "id": "fatigue_pants",
+      "name": "Fatigue trousers",
+      "item_id": "fatigue_pants",
+      "garment_type": "trousers",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_fatigue_pants.glb",
+        "male": "male_fatigue_pants.glb"
+      },
+      "default_appearance": {
+        "material": "cotton",
+        "parts": {
+          "default": {
+            "colour": "#4B4843",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 2
+    },
+    {
+      "id": "sandals",
+      "name": "Sandals",
+      "item_id": "sandals",
+      "garment_type": "footwear",
+      "slot": "shoes",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_sandals.glb",
+        "male": "male_sandals.glb"
+      },
+      "default_appearance": {
+        "material": "leather",
+        "parts": {
+          "default": {
+            "colour": "#59412E",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 2
+    },
+    {
+      "id": "combat_boots",
+      "name": "Combat boots",
+      "item_id": "combat_boots",
+      "garment_type": "footwear",
+      "slot": "shoes",
+      "wear_category": "unisex",
+      "assets": {
+        "female": "female_combat_boots.glb",
+        "male": "male_combat_boots.glb"
+      },
+      "default_appearance": {
+        "material": "leather",
+        "parts": {
+          "default": {
+            "colour": "#35291F",
+            "opacity": 1
+          }
+        }
+      },
+      "npc_weight": 1
+    }
+  ]
+}
