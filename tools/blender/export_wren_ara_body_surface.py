@@ -200,7 +200,7 @@ def main():
                 if regions[i] == REGION["torso"]
                 and coords[i * 3] * side > shoulder_x * 0.12
                 and abs(coords[i * 3]) < shoulder_x * 0.78
-                and abs(coords[i * 3 + 1] - target_y) < 0.08
+                and abs(coords[i * 3 + 1] - target_y) < 0.8
             ]
             if not candidates:
                 candidates = [
