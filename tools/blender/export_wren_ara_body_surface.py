@@ -183,15 +183,36 @@ def main():
         if len(coords) // 3 <= start:
             raise RuntimeError("Piercing mesh contributed no surface vertices: " + obj.name)
 
-    if not nipple_left_points and not nipple_right_points:
-        raise RuntimeError("No nipple piercing landmark found; cannot anchor Ara's breast cup construction")
     mean = lambda pts: [sum(p[i] for p in pts) / len(pts) for i in range(3)]
     left_nipple = mean(nipple_left_points) if nipple_left_points else None
     right_nipple = mean(nipple_right_points) if nipple_right_points else None
-    if left_nipple is None:
-        left_nipple = [-right_nipple[0], right_nipple[1], right_nipple[2]]
-    if right_nipple is None:
-        right_nipple = [-left_nipple[0], left_nipple[1], left_nipple[2]]
+    landmark_source = "preserved nipple-piercing geometry" if left_nipple or right_nipple else "accepted body chest-surface estimate"
+    if left_nipple is None or right_nipple is None:
+        # Characters without nipple piercings still need body-derived cup anchors.
+        # Estimate the frontmost pectoral/chest point on each side; never morph the accepted body.
+        hip_y = (bone_world(armature, "LeftUpLeg")[1] + bone_world(armature, "RightUpLeg")[1]) * 0.5
+        neck_y = bone_world(armature, "Neck")[1]
+        shoulder_x = (abs(bone_world(armature, "LeftArm")[0]) + abs(bone_world(armature, "RightArm")[0])) * 0.5
+        target_y = hip_y + (neck_y - hip_y) * 0.62
+        def chest_anchor(side):
+            candidates = [
+                i for i in range(anatomy_count)
+                if regions[i] == REGION["torso"]
+                and coords[i * 3] * side > shoulder_x * 0.12
+                and abs(coords[i * 3]) < shoulder_x * 0.78
+                and abs(coords[i * 3 + 1] - target_y) < 0.08
+            ]
+            if not candidates:
+                candidates = [
+                    i for i in range(anatomy_count)
+                    if regions[i] == REGION["torso"] and coords[i * 3] * side > 0
+                ]
+            if not candidates:
+                raise RuntimeError("Could not estimate a chest fitting landmark from accepted skin geometry")
+            i = max(candidates, key=lambda v: coords[v * 3 + 2])
+            return [coords[i * 3], coords[i * 3 + 1], coords[i * 3 + 2]]
+        left_nipple = left_nipple or chest_anchor(1)
+        right_nipple = right_nipple or chest_anchor(-1)
 
     joint_map = {
         "upperleg01.L____head": ("LeftUpLeg", False),
@@ -234,7 +255,8 @@ def main():
         "skinObjects": skin_names,
         "piercingObjects": piercing_names,
         "piercingFaceIndices": piercing_face_indices,
-        "piercingLandmarks": {"leftNipple": left_nipple, "rightNipple": right_nipple},
+        "piercingLandmarks": {"leftNipple": mean(nipple_left_points) if nipple_left_points else None, "rightNipple": mean(nipple_right_points) if nipple_right_points else None},
+        "fittingLandmarks": {"leftChest": left_nipple, "rightChest": right_nipple, "source": landmark_source},
         "skinVertexCount": skin_count,
         "totalSurfaceVertexCount": len(coords) // 3,
         "faceCount": len(face_sizes),
@@ -256,7 +278,7 @@ def main():
         "surface_vertices": len(coords) // 3,
         "faces": len(face_sizes),
         "unknown_skin_regions": unknown,
-        "nipple_landmarks": {"left": left_nipple, "right": right_nipple},
+        "fitting_landmarks": {"left": left_nipple, "right": right_nipple, "source": landmark_source},
         "source_sha256": surface["source_sha256"],
         "surface_gzip_bytes": os.path.getsize(opt.output),
     }))
