@@ -380,10 +380,11 @@ def add_nipple_barbell(socket, material):
     # so every character using this detail builder gets the same penetration.
     shaft_radius = 0.0018
     surface_penetration = 0.0012
-    centre = anchor + normal * (shaft_radius - surface_penetration)
+    shaft_centre = anchor + normal * (shaft_radius - surface_penetration)
+    bead_centre = anchor + normal * 0.0012
 
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
-                                         radius=shaft_radius, location=centre)
+                                         radius=shaft_radius, location=shaft_centre)
     bar = bpy.context.object
     bar.name = "Piercing_SOCKET_Nipple_L_Bar"
     bar.scale = (6.0, 1.0, 1.0)
@@ -395,7 +396,7 @@ def add_nipple_barbell(socket, material):
     for side in (-1.0, 1.0):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10,
                                              radius=0.0035,
-                                             location=centre + Vector((side * 0.0105, 0.0, 0.0)))
+                                             location=bead_centre + Vector((side * 0.0105, 0.0, 0.0)))
         bead = bpy.context.object
         bead.name = "Piercing_SOCKET_Nipple_L_Bead"
         bead.data.materials.append(material)
