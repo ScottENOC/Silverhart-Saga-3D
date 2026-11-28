@@ -375,10 +375,12 @@ def add_nipple_barbell(socket, material):
     matrix = socket.matrix_world.copy()
     anchor = matrix.translation.copy()
     normal = (matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    # The exported nipple socket is positioned on the actual skin surface.
-    # Centre the shaft slightly inside that surface so roughly two-thirds of
-    # its thickness intersects the nipple instead of leaving it perched outside.
-    # This is shared geometry logic, not a Wren/profile-specific adjustment.
+    # The accepted Wren preview shows Ara's nipple socket sitting about 8 mm
+    # below the visible nipple centre. Correct the attachment point in the
+    # character's vertical axis before constructing the jewellery; moving only
+    # the shaft inward along the surface normal cannot fix that vertical error.
+    # Blender's imported Ara scene is Z-up, so positive world Z is upward.
+    anchor += Vector((0.0, 0.0, 0.008))
     shaft_radius = 0.0018
     shaft_surface_inset = 0.0005
     shaft_centre = anchor - normal * shaft_surface_inset
