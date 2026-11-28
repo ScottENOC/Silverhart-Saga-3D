@@ -912,7 +912,7 @@ func _create_hud() -> void:
 	location_label = campaign_hud.location_label
 	resource_status_label = campaign_hud.resource_status_label
 	party_switch_button = campaign_hud.party_switch_button
-				camp_button = campaign_hud.camp_button
+	camp_button = campaign_hud.camp_button
 	camp_sleep_button = campaign_hud.camp_sleep_button
 	camp_status_label = campaign_hud.camp_status_label
 	save_load_menu = campaign_hud.save_load_menu
