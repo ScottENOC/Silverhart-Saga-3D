@@ -40,7 +40,9 @@ permissions:
 
 concurrency:
   group: build-wren-native-ara-${{ github.event.pull_request.head.ref || github.ref_name }}
-  cancel-in-progress: true
+  # Keep the active character build running. New pushes may queue a replacement,
+  # but must not cancel the in-progress Blender bake or GLB packaging.
+  cancel-in-progress: false
 
 jobs:
   build:
