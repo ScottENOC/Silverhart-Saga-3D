@@ -194,9 +194,21 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 			existing_actor.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
 			return
 
-	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
-		character,
-		HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+	var appearance: Dictionary = character.get("appearance", {})
+	var gender_text := str(character.get("gender", appearance.get("gender_presentation", "male"))).to_lower()
+	var gender := 1 if gender_text in ["male", "masculine", "man"] else 0
+	var npc_profile := {
+		"params": {"gender": gender, "hair": str(appearance.get("hair_style", "short02"))},
+		"appearance": appearance
+	}
+	var actor := CHARACTER_ACTOR_FACTORY.create_actor(
+		state,
+		HexGrid.axial_to_world(actor_hex, HEX_RADIUS),
+		false,
+		{},
+		npc_profile,
+		"",
+		""
 	)
 	if actor == null:
 		return
