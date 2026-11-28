@@ -27,6 +27,11 @@ const outDir = resolve(arg("--out", join(root, "build/wren-garments")));
 const selectedPattern = arg("--material", "jersey") as Pattern;
 const selectedColour = arg("--color", "#09090B");
 const selectedAccent = arg("--accent", "#17171C");
+const openworkArg = args.includes("--openwork") ? arg("--openwork") as "lace" | "fishnet" : undefined;
+const openwork = openworkArg ?? (selectedPattern === "fishnet" ? "fishnet" : undefined);
+const gussetPattern = args.includes("--gusset-material") ? arg("--gusset-material") as Pattern : undefined;
+if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
+if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
 if (!PATTERNS.includes(selectedPattern)) throw new Error("Unsupported fabric material: " + selectedPattern);
 mkdirSync(outDir, { recursive: true });
 const profile = JSON.parse(readFileSync(profilePath, "utf8"));
@@ -62,8 +67,8 @@ const g: GCtx = {
     return { map: key + ".png", normalMap: tex.normal ? key + "_n.png" : undefined, alpha: tex.alpha };
   },
 };
-const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent };
-const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent };
+const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork };
+const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern };
 const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
@@ -130,6 +135,8 @@ const report = {
   selectedMaterial: selectedPattern,
   selectedColour,
   selectedAccent,
+  openwork: openwork ?? null,
+  gussetPattern: gussetPattern ?? null,
   diagnostics,
   bodySkinPreserved: true,
   piercingGeometryUsedDuringGeneration: true,

@@ -79,7 +79,30 @@ jobs:
           test "$count" -eq 32
           printf '%s\n' $materials > ../../build/wren-materials/material-list.txt
 
-      - name: Validate the 32 standalone GLBs
+          # Two custom open-lace variants using the earlier real 3D strand construction.
+          for variant in open_lace open_lace_jersey_gusset; do
+            out="../../build/wren-materials/$variant"
+            mkdir -p "$out"
+            extra=()
+            if [ "$variant" = "open_lace_jersey_gusset" ]; then
+              extra+=(--gusset-material jersey)
+            fi
+            npx tsx generate-wren-bikini.ts \
+              --profile ../../character-preview/wren-ara.json \
+              --body-surface ../../build/wren-materials/wren-ara-body-surface.json.gz \
+              --out "$out" --material jersey --openwork lace \
+              --color "#09090B" --accent "#17171C" "${extra[@]}"
+            blender --background --python-exit-code 1 \
+              --python ../blender/export_wren_ara_garment_glb.py -- \
+              --accepted-wren-glb ../../art/characters/companions/wren.glb \
+              --garment-obj "$out/Wren_Ara_Bikini.obj" \
+              --generation-report "$out/generation-report.json" \
+              --output-glb "$out/Wren_Ara_Bikini_$variant.glb" \
+              --report "$out/glb-report.json"
+            test -s "$out/Wren_Ara_Bikini_$variant.glb"
+          done
+
+      - name: Validate the 34 standalone GLBs
         run: |
           python - <<'PY'
           import json
@@ -100,13 +123,25 @@ jobs:
               assert generation["selectedMaterial"] == material, generation
               assert generation["bodySkinPreserved"] is True, generation
               assert generation["piercingGeometryUsedDuringGeneration"] is True, generation
-          print("ARA_ALL_32_STANDALONE_MATERIAL_GLB_OK", materials)
+          for variant in ("open_lace", "open_lace_jersey_gusset"):
+              folder = root / variant
+              glb = folder / f"Wren_Ara_Bikini_{variant}.glb"
+              report = json.loads((folder / "glb-report.json").read_text())
+              generation = json.loads((folder / "generation-report.json").read_text())
+              assert glb.is_file() and glb.stat().st_size > 1000, variant
+              assert report["standalone_garment_only"] is True, report
+              assert report["body_mesh_included"] is False, report
+              assert generation["openwork"] == "lace", generation
+              assert generation["bodySkinPreserved"] is True, generation
+              if variant == "open_lace_jersey_gusset":
+                  assert generation["gussetPattern"] == "jersey", generation
+          print("ARA_ALL_34_STANDALONE_GARMENT_GLB_OK", materials + ["open_lace", "open_lace_jersey_gusset"])
           PY
 
       - name: Upload the 32 material GLBs and reports
         uses: actions/upload-artifact@v7
         with:
-          name: wren-ara-bikini-all-materials-${{ github.run_number }}
+          name: wren-ara-bikini-all-materials-and-open-lace-${{ github.run_number }}
           path: |
             build/wren-materials/*/Wren_Ara_Bikini_*.glb
             build/wren-materials/*/glb-report.json

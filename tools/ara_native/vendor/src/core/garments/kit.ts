@@ -21,6 +21,10 @@ export interface GarmentStyle {
   pattern: Pattern;
   color: string;
   color2: string;
+  /** Build from real openwork cords rather than a filled fabric shell. */
+  openwork?: 'lace' | 'fishnet';
+  /** Optional solid gusset fabric when front/back panels are open lace. */
+  gussetPattern?: Pattern;
 }
 
 export interface GarmentDef {

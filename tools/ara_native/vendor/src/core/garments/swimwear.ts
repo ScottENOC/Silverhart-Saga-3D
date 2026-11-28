@@ -29,6 +29,34 @@ function swimMat(g: GCtx, name: string, st: GarmentStyle): Material {
 
 const stringMat = (st: GarmentStyle): Material => mat('Bikini strings', null, { color: st.color, roughness: st.pattern === 'foil' ? 0.38 : 0.78, metalness: st.pattern === 'foil' ? 0.6 : 0 });
 
+/** Crossing 3D cords with real apertures: deliberately no fabric backing grid. */
+function openworkGrid(grid: Vec3[][], mode: 'lace' | 'fishnet'): PolyMesh {
+  const rows = grid.length, cols = grid[0]?.length ?? 0;
+  const strands: PolyMesh[] = [];
+  const step = mode === 'fishnet' ? 5 : 4;
+  const radius = cm(mode === 'fishnet' ? 0.24 : 0.16);
+  for (let k = -rows; k < cols; k += step) {
+    const down: Vec3[] = [], up: Vec3[] = [];
+    for (let i = 0; i < rows; i++) {
+      const j = i + k;
+      if (j >= 0 && j < cols) down.push(grid[i][j]);
+      const mirror = cols - 1 - j;
+      if (mirror >= 0 && mirror < cols) up.push(grid[i][mirror]);
+    }
+    if (down.length > 1) strands.push(cord(down, radius, false, 5));
+    if (up.length > 1) strands.push(cord(up, radius, false, 5));
+  }
+  return merge(strands)!;
+}
+
+function openworkMaterial(st: GarmentStyle, mode: 'lace' | 'fishnet'): Material {
+  return mat(mode === 'lace' ? 'Open halter lace' : 'Coarse open fishnet', null, {
+    color: mode === 'lace' ? st.color2 : st.color,
+    roughness: mode === 'lace' ? 0.62 : 0.78,
+    metalness: 0,
+  });
+}
+
 /** Trunk and neck vertices with their normals: the skin strings are laid on. */
 interface Skin {
   p: Vec3[];
@@ -336,9 +364,15 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const lifted = grids.map((gr) => (gr ? liftGrid(gr, cm(0.35), OUTWARD.front, 3) : null));
   const cupMeshes = lifted.filter((x): x is Vec3[][] => !!x);
   if (cupMeshes.length) {
-    parts.push({ mesh: merge(cupMeshes.map((gr) => gridMesh(gr, 0.12)))!, material: { ...m, doubleSided: true }, hides });
-    // Piping along the cups' edges, on the fabric.
-    parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.06))), cm(0.1), true, 5)))!, material: stringMat(st) });
+    if (st.openwork) {
+      // Reuse the earlier halter-lace method: crossing cords only, with true gaps and no backing.
+      parts.push({ mesh: merge(cupMeshes.map((gr) => openworkGrid(gr, st.openwork!)))!, material: openworkMaterial(st, st.openwork) });
+      parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.08))), cm(0.12), true, 5)))!, material: stringMat(st) });
+    } else {
+      parts.push({ mesh: merge(cupMeshes.map((gr) => gridMesh(gr, 0.12)))!, material: { ...m, doubleSided: true }, hides });
+      // Piping along the cups' edges, on the fabric.
+      parts.push({ mesh: merge(cupMeshes.map((gr) => cord(gridOutline(gr).map((p) => v3.madd(p, OUTWARD.front, cm(0.06))), cm(0.1), true, 5)))!, material: stringMat(st) });
+    }
   }
   const skin = upperSkin(b);
   const strings: PolyMesh[] = [];
@@ -488,7 +522,6 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       return OUTWARD.back;
     };
     const lifted = liftGrid(joined, cm(0.3), (row) => joinedOutward(row), 2);
-    const meshes = [gridMesh(lifted, 0.12)];
     const inside = (v: VInfo, p: Vec3) => {
       if (!(isTrunk(v) || (v.region === REGION.upperleg && v.t < 0.15))) return false;
       const isBack = p[2] < b.L.torsoZ - cm(1);
@@ -503,7 +536,23 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       undersideWidthBulgeCm: 0.8,
       smoothingIterations: 2,
     };
-    parts.push({ mesh: merge(meshes)!, material: m, hides: fullyCovered(g, inside) });
+    if (st.openwork) {
+      if (st.gussetPattern) {
+        // Lace on front and back; a separate opaque material across the gusset.
+        const frontPanel = lifted.slice(0, front.length);
+        const gussetPanel = lifted.slice(front.length - 1, front.length + gusset.length - 1);
+        const backPanel = lifted.slice(front.length + gusset.length - 2);
+        parts.push({ mesh: openworkGrid(frontPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
+        const gussetStyle: GarmentStyle = { pattern: st.gussetPattern, color: st.color, color2: st.color2 };
+        parts.push({ mesh: gridMesh(gussetPanel, 0.12), material: { ...swimMat(g, 'Bikini gusset', gussetStyle), doubleSided: true } });
+        parts.push({ mesh: openworkGrid(backPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
+      } else {
+        // Full openwork variant, including the gusset: no filled panel underneath.
+        parts.push({ mesh: openworkGrid(lifted, st.openwork), material: openworkMaterial(st, st.openwork) });
+      }
+    } else {
+      parts.push({ mesh: gridMesh(lifted, 0.12), material: m, hides: fullyCovered(g, inside) });
+    }
     // Finish the top and leg-opening edges only. The panel-to-gusset joins are now
     // continuous fabric boundaries, not decorative piping seams.
     const panelEdge = (gr: Vec3[][], out: Vec3) => {
