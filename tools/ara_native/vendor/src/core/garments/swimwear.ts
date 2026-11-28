@@ -343,7 +343,7 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, nipZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, rows = 24, cols = 22): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, nipZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
   const grid: Vec3[][] = [];
   for (let i = 0; i < rows; i++) {
@@ -357,7 +357,10 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, nipZ: number, unde
       const bulge = cm(0.8) * Math.sin(Math.PI * v) * (u - 0.5) * 2;
       const x = c.side * (bx + (c.apex[0] - bx) * v + bulge), y = by + (c.apex[1] - by) * v;
       const direction = v3.norm([x - o[0], y - o[1], nipZ - o[2]]);
-      const h = cast.hit(o, direction);
+      // Female busts need radial projection to wrap the curved breast sides. On a male chest,
+      // the female-style radial cup ray can graze across the shallow pectoral surface and place
+      // the panel behind it. Project each male cup sample directly from the front instead.
+      const h = frontProjection ? frontProjection.hit(x, y) : cast.hit(o, direction);
       if (!h) return null;
       // Explicitly resolve the piercing mesh separately. The main body caster can sample between
       // thin bar/bead triangles; this second pass guarantees a fabric point clears the full bar
@@ -412,7 +415,7 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const under = new Set<number>();
   const centreZ = b.L.torsoZ - cm(2);
   const nipZ = cs.map((c) => cast.hit(c.side * c.nipple[0], c.nipple[1])?.p[2]);
-  const grids = cs.map((c, k) => (nipZ[k] !== undefined ? cupGrid(radial, c, centreZ, nipZ[k]!, under, piercingRadial, piercingDiagnostics) : null));
+  const grids = cs.map((c, k) => (nipZ[k] !== undefined ? cupGrid(radial, c, centreZ, nipZ[k]!, under, piercingRadial, piercingDiagnostics, g.bodyVariant === 'male' ? cast : null) : null));
   if (g.diagnostics) g.diagnostics.piercingClearance = {
     adjustedCupVertices: piercingDiagnostics.piercingSamples,
     maxOutwardAdjustmentCm: piercingDiagnostics.maxClearanceCm,
