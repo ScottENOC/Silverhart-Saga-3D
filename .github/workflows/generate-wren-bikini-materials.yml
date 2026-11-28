@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ara-wren-material-gallery-${{ github.run_id }}
@@ -174,6 +175,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
 
+      - name: Retrieve the frozen accepted Aldric build 125
+        uses: actions/download-artifact@v8
+        with:
+          repository: ${{ github.repository }}
+          run-id: 44641513062
+          github-token: ${{ github.token }}
+          name: aldric-native-ara-125
+          path: build/accepted-aldric
+
+      - name: Verify the accepted Aldric asset identity
+        run: |
+          set -euo pipefail
+          test -s build/accepted-aldric/Aldric.glb
+          actual="$(sha256sum build/accepted-aldric/Aldric.glb | cut -d' ' -f1)"
+          expected="8b395bc6d7061ff9f4ce4d3b84f3537c926f0a3ee56e32161e36503592d7c22b"
+          test "$actual" = "$expected" || { echo "Accepted Aldric build 125 hash mismatch: $actual"; exit 1; }
+          echo "Using frozen accepted Aldric build 125: $actual"
+
       - name: Export immutable accepted Aldric body surface
         run: |
           set -euo pipefail
@@ -181,7 +200,7 @@ jobs:
           python -m py_compile tools/blender/export_wren_ara_body_surface.py tools/blender/attach_wren_ara_bikini.py
           blender --background --python-exit-code 1 \
             --python tools/blender/export_wren_ara_body_surface.py -- \
-            --input-glb art/characters/companions/aldric.glb \
+            --input-glb build/accepted-aldric/Aldric.glb \
             --output build/aldric-bikini/body/aldric-ara-body-surface.json.gz \
             --report build/aldric-bikini/body/body-surface-report.json
           test -s build/aldric-bikini/body/aldric-ara-body-surface.json.gz
@@ -203,7 +222,7 @@ jobs:
               --out "$out" --material jersey --color "#09090B" --accent "#29252A" "${extra[@]}"
             blender --background --python-exit-code 1 \
               --python ../blender/attach_wren_ara_bikini.py -- \
-              --input-glb ../../art/characters/companions/aldric.glb \
+              --input-glb ../../build/accepted-aldric/Aldric.glb \
               --garment-obj "$out/Wren_Ara_Bikini.obj" \
               --generation-report "$out/generation-report.json" \
               --output-glb "$out/Aldric_Ara_Bikini_$variant.glb" \
