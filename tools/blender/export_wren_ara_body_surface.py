@@ -129,8 +129,8 @@ def main():
         and (o.name.lower().startswith("piercing")
              or has_material(o, {"ara_piercing_silver", "piercing"}))
     ]
-    if not piercing_objects:
-        raise RuntimeError("No independent body-piercing meshes found in accepted Wren GLB")
+    # Piercings are optional. When present, they are included in the fit/collision surface;
+    # characters without them use chest landmarks estimated from their accepted skin geometry.
 
     coords, normals, regions, face_sizes, face_verts = [], [], [], [], []
     skin_names = []
