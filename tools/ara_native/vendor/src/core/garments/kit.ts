@@ -25,6 +25,8 @@ export interface GarmentStyle {
   openwork?: 'lace' | 'fishnet';
   /** Optional solid gusset fabric when front/back panels are open lace. */
   gussetPattern?: Pattern;
+  /** Bottom silhouette: narrow string sides or a full brief with fitted hip panels. */
+  bottomCut?: 'brief' | 'string';
 }
 
 export interface GarmentDef {
