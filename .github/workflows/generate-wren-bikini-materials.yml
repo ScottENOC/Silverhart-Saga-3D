@@ -1,0 +1,116 @@
+name: Generate all Ara bikini material GLBs
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/generate-wren-bikini-materials.yml"
+      - "tools/ara_native/**"
+      - "tools/blender/attach_wren_ara_bikini.py"
+      - "tools/blender/export_wren_ara_garment_glb.py"
+      - "tools/blender/export_wren_ara_body_surface.py"
+      - "character-preview/wren-ara.json"
+      - "art/characters/companions/wren.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara-wren-material-gallery-${{ github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  material-gallery:
+    name: Export all Ara bikini material variants
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || 'dev' }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install Ara source runtime
+        working-directory: tools/ara_native
+        run: npm install --no-audit --no-fund
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+
+      - name: Export the accepted Wren fitting surface once
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-materials
+          python -m py_compile tools/blender/export_wren_ara_body_surface.py tools/blender/attach_wren_ara_bikini.py tools/blender/export_wren_ara_garment_glb.py
+          blender --background --python-exit-code 1 --python tools/blender/export_wren_ara_body_surface.py -- --input-glb art/characters/companions/wren.glb --output build/wren-materials/wren-ara-body-surface.json.gz --report build/wren-materials/body-surface-report.json
+          test -s build/wren-materials/wren-ara-body-surface.json.gz
+
+      - name: Generate and export every registered Ara pattern as a separate garment GLB
+        run: |
+          set -euo pipefail
+          cd tools/ara_native
+          materials="$(npx tsx -e 'import { PATTERNS } from "./vendor/src/core/garments/textures.ts"; console.log(PATTERNS.join(" "))')"
+          count=0
+          for material in $materials; do
+            out="../../build/wren-materials/$material"
+            mkdir -p "$out"
+            echo "Generating Ara bikini material: $material"
+            npx tsx generate-wren-bikini.ts \
+              --profile ../../character-preview/wren-ara.json \
+              --body-surface ../../build/wren-materials/wren-ara-body-surface.json.gz \
+              --out "$out" --material "$material" --color "#09090B" --accent "#17171C"
+            blender --background --python-exit-code 1 \
+              --python ../blender/export_wren_ara_garment_glb.py -- \
+              --accepted-wren-glb ../../art/characters/companions/wren.glb \
+              --garment-obj "$out/Wren_Ara_Bikini.obj" \
+              --generation-report "$out/generation-report.json" \
+              --output-glb "$out/Wren_Ara_Bikini_$material.glb" \
+              --report "$out/glb-report.json"
+            test -s "$out/Wren_Ara_Bikini_$material.glb"
+            count=$((count + 1))
+          done
+          echo "ARA_MATERIAL_GLB_COUNT=$count"
+          test "$count" -eq 31
+          printf '%s\n' $materials > ../../build/wren-materials/material-list.txt
+
+      - name: Validate the 31 standalone GLBs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/wren-materials")
+          materials = [x.strip() for x in (root / "material-list.txt").read_text().splitlines() if x.strip()]
+          assert len(materials) == 31, materials
+          for material in materials:
+              folder = root / material
+              glb = folder / f"Wren_Ara_Bikini_{material}.glb"
+              report = json.loads((folder / "glb-report.json").read_text())
+              generation = json.loads((folder / "generation-report.json").read_text())
+              assert glb.is_file() and glb.stat().st_size > 1000, material
+              assert report["standalone_garment_only"] is True, report
+              assert report["body_mesh_included"] is False, report
+              assert report["static_fit_preview_not_skinned"] is True, report
+              assert report["selected_material"] == material, report
+              assert generation["selectedMaterial"] == material, generation
+              assert generation["bodySkinPreserved"] is True, generation
+              assert generation["piercingGeometryUsedDuringGeneration"] is True, generation
+          print("ARA_ALL_31_STANDALONE_MATERIAL_GLB_OK", materials)
+          PY
+
+      - name: Upload the 31 material GLBs and reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: wren-ara-bikini-all-materials-${{ github.run_number }}
+          path: |
+            build/wren-materials/*/Wren_Ara_Bikini_*.glb
+            build/wren-materials/*/glb-report.json
+            build/wren-materials/*/generation-report.json
+            build/wren-materials/material-list.txt
+          if-no-files-found: error
+          retention-days: 30
