@@ -147,14 +147,11 @@ def generate(count: int, seed: int, ara_root: Path) -> dict:
             "hairTint": hair_tint, "hairColor": hair_tint, "facialHair": facial_hair,
             "tattoos": tattoo_list, "tattooInk": "#3b3028", "tattoo_ink": "#3b3028",
             "piercings": piercings,
-            "outfit": "none", "top": top, "underTop": under_top,
-            "underBottom": under_bottom, "jacket": "none", "bottom": bottom,
-            "underwear": True, "shoes": person.choice(["sandals", "combat_boots"]),
+            "outfit": "none", "top": "none", "underTop": "none",
+            "underBottom": "none", "jacket": "none", "bottom": "none",
+            "underwear": False, "shoes": "none",
             "hat": "none", "weapon": "none", "carry": "none", "accessories": accessories,
-            "garmentStyles": {
-                top: {"pattern": "solid", "color": top_colour, "color2": top_colour},
-                bottom: {"pattern": "solid", "color": bottom_colour, "color2": bottom_colour},
-            },
+            "garmentStyles": {},
             "detail": "medium", "rig": "game", "restPose": "A", "animations": True,
             "faceBones": True, "faceShapes": True, "speechShapes": False,
             "expression": "neutral", "legs": round(person.uniform(0.30, 0.72), 3),
@@ -189,7 +186,7 @@ def generate(count: int, seed: int, ara_root: Path) -> dict:
             "non_ear_piercings": 0.004, "additional_clitoral_piercing": 0.001,
             "rare_underwear_bottom": 0.003, "rare_underwear_top": 0.005,
             "transparent_or_open_weave_shirt": 0.005, "transparent_or_open_weave_pants": 0.005,
-            "note": "Rare garment probabilities activate only when those exact IDs exist in the pinned Ara catalogue. Piercing details are carried in the profile for the runtime appearance-details layer; the current Ara export may ignore those Silverhart-only fields."
+            "note": "Clothing is intentionally omitted from generated body GLBs. NPC outfits are assigned at runtime from the shared Silverhart garment catalogue; piercing details remain appearance-layer data."
         },
         "characters": characters,
     }
