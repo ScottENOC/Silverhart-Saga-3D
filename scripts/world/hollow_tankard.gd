@@ -111,6 +111,7 @@ var player_profile: Dictionary = {}
 var active_party_index: int = 0
 var active_character_id: String = "player"
 var party_switch_button: Button
+var group_movement_button: Button
 var tile_mesh: ArrayMesh
 var path_material: StandardMaterial3D
 var movement_controller: Variant
@@ -2508,6 +2509,7 @@ func _process(delta: float) -> void:
 		_refresh_nearby_interactions()
 	if movement_controller != null:
 		movement_controller.process_movement(delta)
+	_refresh_group_movement_button()
 	if camp_activity_director != null:
 		camp_activity_director.process_activity_movement(delta)
 	if household_world_service != null:
@@ -2662,6 +2664,22 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	if not simulation.map_data.has_cell(hex):
 		return INVALID_HEX
 	return hex
+
+func _toggle_group_movement() -> void:
+	if movement_controller == null or simulation == null or simulation.is_in_combat:
+		return
+	movement_controller.set_group_movement_enabled(not movement_controller.is_group_movement_enabled())
+	_refresh_group_movement_button()
+
+
+func _refresh_group_movement_button() -> void:
+	if group_movement_button == null:
+		return
+	var enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
+	group_movement_button.text = "Group Move: ON" if enabled else "Group Move: OFF"
+	group_movement_button.disabled = simulation != null and simulation.is_in_combat
+	group_movement_button.tooltip_text = "Party follows the active character during exploration." if not group_movement_button.disabled else "Group movement is unavailable during turn-based combat."
+
 
 func _set_move_destination(destination: Vector2i) -> void:
 	if movement_controller != null:
