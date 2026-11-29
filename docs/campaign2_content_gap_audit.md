@@ -176,8 +176,6 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `deepholds_infestation`
 - [ ] `deepholds_letter`
 - [ ] `disciple_exposed` (content port in PR #556; pending validation/merge)
-- [ ] `necromancer_hunt` (content port in stacked PR #558; pending validation/merge)
-- [ ] `necromancer_lichdom` (content port in stacked PR #558; pending validation/merge)
 - [ ] `druid_grove`
 - [ ] `elven_gift`
 - [ ] `eyes_on_border`
@@ -192,8 +190,8 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
-- [ ] `necromancer_hunt`
-- [ ] `necromancer_lichdom`
+- [ ] `necromancer_hunt` (content port in stacked PR #558; pending validation/merge)
+- [ ] `necromancer_lichdom` (content port in stacked PR #558; pending validation/merge)
 - [ ] `reddale_missing_watch`
 - [ ] `silver_accord`
 - [ ] `silverleaf_tonic`
