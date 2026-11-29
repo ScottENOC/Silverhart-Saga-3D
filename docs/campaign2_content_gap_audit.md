@@ -175,7 +175,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `crimson_court`
 - [ ] `deepholds_infestation`
 - [ ] `deepholds_letter`
-- [ ] `disciple_exposed`
+- [ ] `disciple_exposed` (content port in PR #556; pending validation/merge)
 - [ ] `druid_grove`
 - [ ] `elven_gift`
 - [ ] `eyes_on_border`
