@@ -3,6 +3,7 @@ extends RefCounted
 ## Reusable runtime behaviour for an authored building interior.
 ## The building supplies layout data; this controller owns presentation state,
 ## door interaction and physical stair traversal without location-specific code.
+## It delegates authoritative movement and door state to WorldSimulation.
 
 signal stair_traversal_finished(building_id: String)
 
