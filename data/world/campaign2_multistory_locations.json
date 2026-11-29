@@ -2399,6 +2399,15 @@
                 "r": -494
               },
               "to_floor": 1
+            },
+            {
+              "id": "barracks_front_door",
+              "type": "door_open",
+              "position": {
+                "q": 18,
+                "r": -494
+              },
+              "source": "Hex-crpg/campaign2World.js:carveFlatRoom(barracksCenter, ..., barracksDoor) creates door_open tile object"
             }
           ],
           "actors": [
