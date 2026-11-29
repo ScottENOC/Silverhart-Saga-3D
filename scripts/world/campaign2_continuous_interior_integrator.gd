@@ -95,11 +95,8 @@ static func apply_boundary_data(simulation: WorldSimulation, boundary_data: Dict
 	var shared_boundary_hexes: Dictionary = boundary_data.get("shared_boundary_hexes", {})
 	for hex_variant in shared_boundary_hexes:
 		var hex: Vector2i = hex_variant
-		if not simulation.map_data.cells.has(hex):
-			continue
-		var existing_cell: Dictionary = simulation.map_data.cells[hex]
-		if not bool(existing_cell.get("walkable", false)):
-			simulation.map_data.cells.erase(hex)
+		simulation.map_data.shared_boundary_hexes[hex] = true
+	simulation.map_data.apply_shared_boundary_cell_resolution()
 
 
 static func integrate_building(
@@ -115,6 +112,8 @@ static func integrate_building(
 	if String(link.get("status", "")) != "linked" or String(link.get("transition_policy", "")) != "physical_continuous_world":
 		return {"ok": false, "reason": "link_not_eligible"}
 	apply_boundary_data(simulation, boundary_data)
+	if simulation.map_data.active_floor != 0:
+		return {"ok": false, "reason": "requires_ground_floor_active"}
 	var building_ids: Array = link.get("building_ids", [])
 	var room_links: Array = link.get("room_links", [])
 	if building_ids.size() != 1:
