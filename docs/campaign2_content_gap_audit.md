@@ -196,7 +196,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `millbrook_dragon`
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
-- [ ] `ore_road_reopened`
+- [ ] `ore_road_reopened` (implementation PR #545 open; world/combat adapter still outstanding)
 - [ ] `oskars_wager`
 - [ ] `reddale_cut`
 - [ ] `reddale_missing_watch`
