@@ -364,7 +364,22 @@ func _on_campaign_world_time_advanced(world_seconds: float) -> void:
 	campaign_faction_simulation.advance_to(simulation.campaign_journal, world_seconds)
 
 func _on_simulation_action_committed(event: SimulationEvent) -> void:
-	if event == null or spell_vfx == null:
+	if event == null:
+		return
+	if event.event_type in [
+		"corvin_lichdom_news_arrived",
+		"necromancer_hunt_completed",
+		"necromancer_lichdom_completed",
+		"lich_boss_unresolved_death"
+	]:
+		var campaign_message := String(event.payload.get(
+			"message",
+			event.payload.get("status_message", "")
+		))
+		if not campaign_message.is_empty() and resource_status_label != null:
+			resource_status_label.text = campaign_message
+		return
+	if spell_vfx == null:
 		return
 	# A selected Counterspell reaction is emitted as spell_countered rather
 	# than spell_cast, but it still needs the same visible counter-pulse.
