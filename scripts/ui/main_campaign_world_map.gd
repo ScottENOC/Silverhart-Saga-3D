@@ -3,7 +3,7 @@ extends CanvasLayer
 ## authoritative campaign simulation; only explicit developer travel acts on it.
 
 const REGIONAL_MAP_SCRIPT = preload("res://scripts/world/campaign2_regional_world_preview.gd")
-const DEVELOPER_TELEPORT_ENABLED := true # Set false before a public/release build.
+var developer_teleport_enabled := OS.has_feature("debug")
 
 var campaign_simulation: WorldSimulation
 var regional_map: Node3D
@@ -93,42 +93,50 @@ func _build_panel() -> void:
 	side_layout.add_theme_constant_override("separation", 10)
 	side_panel.add_child(side_layout)
 
-	var locations_heading := Label.new()
-	locations_heading.text = "DEVELOPER TELEPORT — NOT FOR RELEASE"
-	locations_heading.add_theme_font_size_override("font_size", 15)
-	side_layout.add_child(locations_heading)
+	if developer_teleport_enabled:
+		var locations_heading := Label.new()
+		locations_heading.text = "DEVELOPER TELEPORT — DEBUG BUILDS ONLY"
+		locations_heading.add_theme_font_size_override("font_size", 13)
+		locations_heading.add_theme_color_override("font_color", Color("#d7a66c"))
+		side_layout.add_child(locations_heading)
 
-	location_selector = OptionButton.new()
-	location_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side_layout.add_child(location_selector)
-	location_selector.item_selected.connect(_on_location_selected)
+		location_selector = OptionButton.new()
+		location_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side_layout.add_child(location_selector)
+		location_selector.item_selected.connect(_on_location_selected)
 
-	var help := Label.new()
-	help.text = "Selecting a destination teleports the complete party to the nearest safe exterior arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.add_theme_font_size_override("font_size", 12)
-	help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
-	side_layout.add_child(help)
+		var help := Label.new()
+		help.text = "Selecting a destination teleports the complete party to the nearest safe exterior arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
+		help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		help.add_theme_font_size_override("font_size", 12)
+		help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
+		side_layout.add_child(help)
 
-	if DEVELOPER_TELEPORT_ENABLED:
 		developer_status = Label.new()
 		developer_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		developer_status.add_theme_font_size_override("font_size", 11)
 		developer_status.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
 		side_layout.add_child(developer_status)
+	else:
+		var map_help := Label.new()
+		map_help.text = "Explore the regional terrain and settlements. Location travel is handled through normal campaign play."
+		map_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		map_help.add_theme_font_size_override("font_size", 12)
+		map_help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
+		side_layout.add_child(map_help)
 
 func _on_location_selected(index: int) -> void:
-	if regional_map == null or index < 0 or index >= location_selector.item_count:
+	if regional_map == null or location_selector == null or index < 0 or index >= location_selector.item_count:
 		return
 	var location_id := String(location_selector.get_item_metadata(index))
-	if DEVELOPER_TELEPORT_ENABLED:
+	if developer_teleport_enabled:
 		_teleport_party_to_location(location_id)
 	else:
 		regional_map.call("jump_to_location", location_id)
 
 
 func _teleport_party_to_location(location_id: String) -> void:
-	if not DEVELOPER_TELEPORT_ENABLED or campaign_simulation == null:
+	if not developer_teleport_enabled or campaign_simulation == null:
 		return
 	var location: Dictionary = location_data_by_id.get(location_id, {})
 	if location.is_empty():
@@ -167,16 +175,17 @@ func _create_regional_map_presentation() -> void:
 	regional_map.name = "CampaignRegionalMapPresentation"
 	regional_map.call("configure_map_panel", campaign_simulation)
 	map_viewport.add_child(regional_map)
-	for location in regional_map.call("get_location_entries"):
-		if not location is Dictionary:
-			continue
-		var location_id := String(location.get("id", ""))
-		if location_id.is_empty():
-			continue
-		var location_name := String(location.get("name", location_id))
-		location_data_by_id[location_id] = location.duplicate(true)
-		location_selector.add_item(location_name)
-		location_selector.set_item_metadata(location_selector.item_count - 1, location_id)
+	if developer_teleport_enabled and location_selector != null:
+		for location in regional_map.call("get_location_entries"):
+			if not location is Dictionary:
+				continue
+			var location_id := String(location.get("id", ""))
+			if location_id.is_empty():
+				continue
+			var location_name := String(location.get("name", location_id))
+			location_data_by_id[location_id] = location.duplicate(true)
+			location_selector.add_item(location_name)
+			location_selector.set_item_metadata(location_selector.item_count - 1, location_id)
 
 
 func _focus_party_location() -> void:
@@ -186,6 +195,8 @@ func _focus_party_location() -> void:
 	if player_state == null:
 		return
 	regional_map.call("focus_hex", player_state.axial)
+	if not developer_teleport_enabled or location_selector == null:
+		return
 	var nearest_index := -1
 	var nearest_distance := 2147483647
 	for index in range(location_selector.item_count):
