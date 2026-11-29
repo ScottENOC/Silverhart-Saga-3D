@@ -23,6 +23,7 @@ var floor_hexes: Dictionary = {}
 var floor_maps: Dictionary = {}
 var character_actor_nodes: Dictionary = {}
 var character_actor_floors: Dictionary = {}
+var character_actor_tweens: Dictionary = {}
 var staircase_nodes: Dictionary = {}
 var _pending_stair_traversal: Dictionary = {}
 var _active_floor_cells: Array[Vector2i] = []
@@ -97,6 +98,10 @@ func register_character_actor(character_id: String, actor: Node3D) -> bool:
 func unregister_character_actor(character_id: String) -> void:
 	character_actor_nodes.erase(character_id)
 	character_actor_floors.erase(character_id)
+	var old_tween := character_actor_tweens.get(character_id) as Tween
+	if old_tween != null and old_tween.is_running():
+		old_tween.kill()
+	character_actor_tweens.erase(character_id)
 
 
 func has_character_actor(character_id: String) -> bool:
@@ -123,10 +128,14 @@ func present_character_movement(character_id: String, _from_hex: Vector2i, to_he
 				break
 		(actor as HexActorPresentation).present_move_to(destination, facing)
 	else:
+		var old_tween := character_actor_tweens.get(character_id) as Tween
+		if old_tween != null and old_tween.is_running():
+			old_tween.kill()
 		var tween := actor.create_tween()
 		tween.set_trans(Tween.TRANS_SINE)
 		tween.set_ease(Tween.EASE_IN_OUT)
 		tween.tween_property(actor, "global_position", destination, 0.36)
+		character_actor_tweens[character_id] = tween
 	return true
 
 func _set_actor_location(character_id: String, actor: Node3D, floor_number: int) -> void:
@@ -565,16 +574,21 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 		else:
 			_on_character_stair_traversal_finished(character_id, to_floor)
 	else:
+		var old_tween := character_actor_tweens.get(character_id) as Tween
+		if old_tween != null and old_tween.is_running():
+			old_tween.kill()
 		var tween := actor.create_tween()
 		tween.set_trans(Tween.TRANS_SINE)
 		tween.set_ease(Tween.EASE_IN_OUT)
 		var segment_duration := duration / float(path.size())
 		for waypoint in path:
 			tween.tween_property(actor, "global_position", waypoint, segment_duration)
+		character_actor_tweens[character_id] = tween
 		tween.finished.connect(_on_character_stair_traversal_finished.bind(character_id, to_floor), CONNECT_ONE_SHOT)
 
 
 func _on_character_stair_traversal_finished(character_id: String, destination_floor: int) -> void:
+	character_actor_tweens.erase(character_id)
 	character_actor_floors[character_id] = destination_floor
 	_pending_stair_traversal.clear()
 	_refresh_floor_visibility()
