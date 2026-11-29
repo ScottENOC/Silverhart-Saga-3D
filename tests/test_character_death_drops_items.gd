@@ -23,10 +23,11 @@ func _test_death_drops_carried_and_equipped_items() -> void:
 	state.progression_mode = "npc"
 	state.gender_presentation = "Feminine"
 	state.tags.append("campaign_npc")
-	var expected_ids := ["fallen_sword", "fallen_tunic", "fallen_potion"]
-	var sword := ItemCatalog.create_instance("sword", expected_ids[0])
-	var shirt := ItemCatalog.create_instance("tunic", expected_ids[1])
-	var potion := ItemCatalog.create_instance("potion_health", expected_ids[2])
+	var initial_ids := ["fallen_sword", "fallen_tunic", "fallen_potion"]
+	var expected_ids: Array[String] = []
+	var sword := ItemCatalog.create_instance("sword", initial_ids[0])
+	var shirt := ItemCatalog.create_instance("tunic", initial_ids[1])
+	var potion := ItemCatalog.create_instance("potion_health", initial_ids[2])
 	_check(state.add_inventory_item(sword), "Sword should enter inventory")
 	_check(state.equip_inventory_item(expected_ids[0]), "Sword should equip")
 	_check(state.add_inventory_item(shirt), "Tunic should enter inventory")
