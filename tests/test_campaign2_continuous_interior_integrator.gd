@@ -95,7 +95,7 @@ func _initialize() -> void:
 	_check(regional_simulation.building_registry.set_door_open("silverhart_corvane_embassy_west_door", false), "Corvane's shared exterior door must close")
 	_check(not regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Closing Corvane's door must block the exterior threshold")
 	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Closing Corvane's exterior door must not erase the source interior landing")
-	_check(regional_integrated >= 10, "At least ten ordinary canonical settlement interiors must integrate in the first batch")
+	_check(regional_integrated == 42, "All 42 eligible ordinary canonical settlement interiors must integrate into the regional map")
 	_check(regional_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Old Mac farmhouse must integrate after the regional settlement origin is applied")
 	regional_simulation.free()
 
