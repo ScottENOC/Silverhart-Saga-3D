@@ -9,7 +9,8 @@ static func load_location(
 	simulation: WorldSimulation,
 	profile: Dictionary,
 	save_data: Dictionary,
-	campaign_hud: CampaignHUD = null
+	campaign_hud: CampaignHUD = null,
+	multistory_runtime_host: Campaign2MultiStoryRuntimeHost = null
 ) -> Dictionary:
 	if parent == null or definition.is_empty() or simulation == null:
 		return {"ok": false, "reason": "invalid_parent_location_or_simulation"}
@@ -68,6 +69,8 @@ static func load_location(
 					staged.free()
 				return {"ok": false, "reason": "component_missing_campaign_ui_configuration_%s" % role}
 			node.call("configure_campaign_ui", campaign_hud)
+		if multistory_runtime_host != null and node.has_method("configure_multistory_runtime_host"):
+			node.call("configure_multistory_runtime_host", multistory_runtime_host)
 		staged_nodes.append(node)
 		instances[role] = node
 
