@@ -1264,19 +1264,13 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		return
 	if _handle_ilsa_choice(choice):
 		return
-	if choice_id == "wren_arc_topic:why_stay":
-		_show_wren_arc_topic("why_stay")
-		return
-	if choice_id == "wren_arc_topic:parents_reflection":
-		_show_wren_arc_topic("parents_reflection")
-		return
 	var companion_choice_result := COMPANION_DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, choice)
 	if bool(companion_choice_result.get("handled", false)):
 		var companion_action := String(companion_choice_result.get("action", ""))
 		if companion_action == "show_companion_dialogue":
 			_show_companion_dialogue(String(companion_choice_result.get("companion_id", "")))
 		elif companion_action == "show_wren_dialogue":
-			_show_wren_dialogue()
+			_show_companion_dialogue("wren_talbot")
 		else:
 			var companion_dialogue: Variant = companion_choice_result.get("dialogue", {})
 			if companion_dialogue is Dictionary and not companion_dialogue.is_empty():
@@ -1496,7 +1490,7 @@ func _interact_with_character(character_id: String) -> void:
 				_show_dialogue(String(interaction.get("speaker", target_state.display_name)), String(interaction.get("text", "")), interaction.get("choices", []), String(interaction.get("expression", "")))
 		return
 	if character_id in ["companion_wren_talbot", "wren_talbot"]:
-		_show_wren_dialogue()
+		_show_companion_dialogue("wren_talbot")
 		return
 	var chapter_consultation := COMPANION_DIALOGUE_SERVICE.consult_for_actor(simulation, character_id, target_state.display_name)
 	if bool(chapter_consultation.get("ok", false)):
@@ -1665,70 +1659,17 @@ func _player_has_item(item_id: String) -> bool:
 
 
 func _show_companion_dialogue(character_id: String) -> void:
-	var canonical_id := character_id.trim_prefix("companion_")
-	if canonical_id == "wren_talbot":
-		_show_wren_dialogue()
-		return
-	var player_state := simulation.get_character("player")
-	if player_state == null:
-		return
-	var conversation: Dictionary = COMPANION_CAMPAIGN_SCRIPT.conversation(
-		character_id,
-		simulation.campaign_journal,
-		player_state.inventory,
-		simulation.get_party_member_ids()
+	var conversation: Dictionary = COMPANION_DIALOGUE_SERVICE.conversation_for_companion(
+		simulation,
+		character_id
 	)
 	if conversation.is_empty():
 		return
-	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
-	var relationship_line := ""
-	if relationships != null and relationships.has_profile(canonical_id):
-		var conversation_key := "world_talk:" + str(int(simulation.clock.world_seconds))
-		if canonical_id == "wren_talbot":
-			relationships.note_personal_dialogue(canonical_id, conversation_key)
-		else:
-			relationships.note_conversation(canonical_id, conversation_key, 2.0)
-		relationship_line = String(relationships.interpret_relationship(canonical_id).get("line", ""))
-	var body := String(conversation.get("text", ""))
-	if not relationship_line.is_empty():
-		body += "\n\n" + relationship_line
-	var choices: Array[Dictionary] = []
-	for choice_value in conversation.get("choices", []):
-		var choice: Dictionary = choice_value.duplicate(true)
-		if String(choice.get("id", "")).begins_with("start:"):
-			choice["companion_id"] = character_id
-		choices.append(choice)
-	var chapter_dialogue := COMPANION_DIALOGUE_SERVICE.chapter_dialogue_for_companion(simulation, character_id)
-	if not chapter_dialogue.is_empty():
-		body += String(chapter_dialogue.get("body", ""))
-		for chapter_choice_value in chapter_dialogue.get("choices", []):
-			choices.append(chapter_choice_value.duplicate(true))
-	_show_dialogue(String(conversation.get("speaker", character_id)), body, choices)
-
-
-func _show_wren_dialogue() -> void:
-	var arc := COMPANION_RUNTIME_STORE.wren_arc_state_for(simulation)
-	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
-	if arc == null:
-		return
-	if relationships != null:
-		arc.sync_story_events(relationships)
-		relationships.note_personal_dialogue("wren_talbot", "wren_personal_talk:" + str(int(simulation.clock.world_seconds)))
-	var choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
-	choices.append({"id":"continue","label":"Nothing else for now.","text":""})
-	_show_dialogue("Wren Talbot", "What's on your mind?", choices)
-
-
-func _show_wren_arc_topic(topic_id: String) -> void:
-	var arc := COMPANION_RUNTIME_STORE.wren_arc_state_for(simulation)
-	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
-	if arc == null:
-		return
-	var body := arc.why_stays_line(relationships) if topic_id == "why_stay" else arc.parents_reflection_line()
-	var choices := arc.dialogue_options_for_topic(topic_id)
-	if choices.is_empty():
-		choices.append({"id":"continue","label":"I understand.","text":""})
-	_show_dialogue("Wren Talbot", body, choices)
+	_show_dialogue(
+		String(conversation.get("speaker", character_id)),
+		String(conversation.get("text", "")),
+		conversation.get("choices", [])
+	)
 
 
 func _recruit_staged_companion(character_id: String) -> void:
