@@ -5,9 +5,10 @@ const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_bui
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
+	var simulation := WorldSimulation.new()
 	var parent := Node3D.new()
 	root.add_child(parent)
-	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts)
+	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, simulation)
 	builder.add_settlements_in_chunk(parent, Vector2i(0, -384), 24)
 	if parent.get_node_or_null("millbrook_house") == null:
 		push_error("Canonical Millbrook building was not presented in its owning chunk.")
@@ -19,6 +20,11 @@ func _initialize() -> void:
 		return
 	if parent.get_node_or_null("NPC_petra_hollis") == null:
 		push_error("Petra's actor was not resolved from the character definition registry.")
+		quit(1)
+		return
+	var petra_state := simulation.get_character("petra_hollis")
+	if petra_state == null or not petra_state.equipped_item_data.has("underBottom") or not petra_state.equipped_item_data.has("underTop"):
+		push_error("Streamed settlement NPCs must use persistent inventory-backed underwear.")
 		quit(1)
 		return
 	if parent.get_node_or_null("NPC_border_war_quartermaster") == null:
@@ -126,7 +132,6 @@ func _initialize() -> void:
 
 	# Hollowmere ecology is now chunk-owned. The wilderness deer starts in this
 	# chunk and its gameplay state must survive presentation teardown/rebuild.
-	var simulation := WorldSimulation.new()
 	var ecology_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, simulation)
 	var wilderness_chunk := Node3D.new()
 	root.add_child(wilderness_chunk)
