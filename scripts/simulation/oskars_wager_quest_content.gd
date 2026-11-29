@@ -37,7 +37,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = OSKAR
 	var status := String(state.get("status", ""))
 	if status == "completed":
 		var choices: Array[Dictionary] = [{"id":"continue","label":"We'll see."}]
-		if TAVERN_BRAWL.is_available(journal):
+		if TAVERN_BRAWL.is_available(journal) and not simulation.is_in_combat:
 			choices.insert(0, {"id":"tavern_brawl_start","label":"Fancy a real donnybrook? Whole tavern this time."})
 		return _dialogue("Oskar Vinn", "Good bout, that. I'll get my revenge one of these days.", choices)
 	if status == "active":
@@ -61,6 +61,8 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		"oskar_wager_news":
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Oskar Vinn","Only that the levies keep marching north. Orc raiders on the border, apparently — worse than usual this year. Half tempted to go make a name for myself up there instead of sparring with tavern drunks.",[{"id":"continue","label":"Maybe I'll head that way myself."}])}
 		"oskar_wager_start":
+			if simulation.is_in_combat:
+				return _failure("Finish the current fight before challenging Oskar.")
 			var oskar := simulation.get_character(OSKAR_ID)
 			if oskar == null:
 				return _failure("Oskar isn't here to spar.")
