@@ -2654,8 +2654,9 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	if camera == null:
 		return INVALID_HEX
 	var active_state := simulation.get_character(active_character_id)
-	var upstairs := active_state != null and _is_upper_floor_hex(active_state.axial)
-	var plane_y := UPPER_FLOOR_Y if upstairs else 0.0
+	var multi_story_active := is_instance_valid(active_multistory_runtime)
+	var upstairs := not multi_story_active and active_state != null and _is_upper_floor_hex(active_state.axial)
+	var plane_y := active_multistory_runtime.get_world_floor_plane_y(active_multistory_runtime.get_current_floor()) if multi_story_active else (UPPER_FLOOR_Y if upstairs else 0.0)
 	var ray_origin := camera.project_ray_origin(screen_position)
 	var ray_direction := camera.project_ray_normal(screen_position)
 	if absf(ray_direction.y) < 0.0001:
@@ -2664,7 +2665,7 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	if distance < 0.0:
 		return INVALID_HEX
 	var hit := ray_origin + ray_direction * distance
-	var hex := HexGrid.world_to_axial(hit, HEX_RADIUS)
+	var hex := active_multistory_runtime.world_position_to_location_hex(hit) if multi_story_active else HexGrid.world_to_axial(hit, HEX_RADIUS)
 	if upstairs:
 		hex += UPPER_FLOOR_ORIGIN
 	if not simulation.map_data.has_cell(hex):
