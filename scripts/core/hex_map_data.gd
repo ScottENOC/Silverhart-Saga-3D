@@ -9,6 +9,9 @@ var vertex_heights: Dictionary = {}
 ## Shared wall faces sit between two walkable hexes; they cannot be represented
 ## as a blocked cell without incorrectly removing one room's floor.
 var blocked_edges: Dictionary = {}
+## Edge blockers are floor-scoped so a ground-floor shared wall cannot block
+## an upper-floor corridor at the same axial coordinates.
+var active_floor: int = 0
 
 const TERRAIN_MOVE_MULTIPLIERS := {
     "grass": 1.0, "forest": 1.5, "mountain": 2.0, "sand": 1.5,
@@ -41,29 +44,30 @@ func set_walkable(hex: Vector2i, walkable: bool) -> bool:
 func has_cell(hex: Vector2i) -> bool:
     return cells.has(hex)
 
-func set_edge_blocked(first: Vector2i, second: Vector2i, blocked: bool = true) -> bool:
+func set_edge_blocked(first: Vector2i, second: Vector2i, blocked: bool = true, floor: int = 0) -> bool:
     if HexGrid.distance(first, second) != 1:
         return false
-    var key := _edge_key(first, second)
+    var key := _edge_key(first, second, floor)
     if blocked:
         blocked_edges[key] = true
     else:
         blocked_edges.erase(key)
     return true
 
-func is_edge_blocked(first: Vector2i, second: Vector2i) -> bool:
+func is_edge_blocked(first: Vector2i, second: Vector2i, floor: int = -2147483648) -> bool:
     if HexGrid.distance(first, second) != 1:
         return false
-    return blocked_edges.has(_edge_key(first, second))
+    var resolved_floor := active_floor if floor == -2147483648 else floor
+    return blocked_edges.has(_edge_key(first, second, resolved_floor))
 
-static func _edge_key(first: Vector2i, second: Vector2i) -> String:
+static func _edge_key(first: Vector2i, second: Vector2i, floor: int) -> String:
     var a := first
     var b := second
     if a.x > b.x or (a.x == b.x and a.y > b.y):
         var swap := a
         a = b
         b = swap
-    return "%d,%d|%d,%d" % [a.x, a.y, b.x, b.y]
+    return "%d|%d,%d|%d,%d" % [floor, a.x, a.y, b.x, b.y]
 
 func is_walkable(hex: Vector2i) -> bool:
     return cells.has(hex) and bool(cells[hex].get("walkable", false))
