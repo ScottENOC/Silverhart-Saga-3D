@@ -318,6 +318,8 @@ func _test_necromancer_hunt_source_flow() -> void:
 		assert(String(region_deltas[0].get("stat", "")) == "security")
 		assert(int(region_deltas[0].get("delta", 0)) == NECROMANCER_HUNT_CONTENT.HOLLOWMERE_SECURITY_DELTA)
 	assert(completion_event_found, "Final defeat emits the Hollowmere security consequence for the world adapter.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 10.0),
+		"The final Malachar defeat applies the persistent Hollowmere security +10 effect.")
 	var knowledge_before_boss := 5.0
 	var standing_after_boss_minion_kill := -5.0 + -5.0 * (1.0 - knowledge_before_boss / 100.0 * 0.7)
 	var expected_final_standing := standing_after_boss_minion_kill + NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA * (1.0 - 10.0 / 100.0 * 0.7)
@@ -408,12 +410,19 @@ func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
 	_start_lichdom_quest(simulation)
 	var core_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_world_object(simulation, "lich_phylactery_core")
 	assert(String(core_dialogue.get("choices", [])[0].get("id", "")) == "lich_phylactery_destroy")
+	var boss := _make_corvin(simulation)
+	assert(boss.apply_damage(1000) == "died")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "active",
+		"Killing Corvin while his phylactery is intact must leave the quest active.")
+	assert(simulation.get_character("player").gold == 0)
+	boss.alive = true
+	boss.health = boss.max_health
 	var core_result := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_destroy"})
 	assert(bool(core_result.get("ok", false)))
 	assert(String(simulation.campaign_journal.world_flag("lich_phylactery_state", "")) == "destroyed")
 	assert(int(core_result.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == 5)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 5.0))
 	var cult_before := simulation.campaign_journal.faction_standing("necromancer_cult")
-	var boss := _make_corvin(simulation)
 	assert(boss.apply_damage(1000) == "died")
 	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "completed")
 	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
@@ -427,6 +436,8 @@ func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
 			completion_found = true
 			assert(int(event.payload.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == 15)
 	assert(completion_found, "Defeating Corvin after destroying the core emits the +15 security outcome.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 20.0),
+		"The destroyed-core +5 and final-defeat +15 security consequences both persist.")
 	simulation.free()
 
 
@@ -449,6 +460,7 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "bound")
 	assert(player.gold == NECROMANCER_HUNT_CONTENT.LICH_KILL_GOLD)
 	assert(player.experience == NECROMANCER_HUNT_CONTENT.LICH_KILL_EXPERIENCE)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 15.0))
 	simulation.free()
 
 
@@ -468,6 +480,7 @@ func _test_corvin_lichdom_parley_alliance() -> void:
 	assert(simulation.campaign_journal.faction_standing("necromancer_cult") > cult_before)
 	assert(simulation.campaign_journal.faction_standing("silverhart_kingdom") < kingdom_before)
 	assert(int(parley.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == -10)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), -10.0))
 	simulation.free()
 
 
