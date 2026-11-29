@@ -29,7 +29,8 @@ jobs:
       - name: Validate asset tools
         run: |
           set -euo pipefail
-          python -m py_compile tools/ara/extract_garment_glb.py tools/ara/patch_layering.py tools/blender/add_adult_anatomy.py
+          python -m py_compile tools/ara/extract_garment_glb.py tools/ara/patch_layering.py tools/ara/assemble_modular_glb.py tools/blender/add_adult_anatomy.py tests/test_assemble_modular_glb.py
+          python tests/test_assemble_modular_glb.py
           test -s art/characters/ara_runtime/ara_person_male_body.glb
 
       - name: Install Blender
