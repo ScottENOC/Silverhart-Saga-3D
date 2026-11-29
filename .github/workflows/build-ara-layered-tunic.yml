@@ -61,43 +61,46 @@ jobs:
           # the 280 MB system archive, then downloads unused mocap source zips.
           python - <<'PY'
           from pathlib import Path
+          import re
           p = Path("scripts/setup-assets.ts")
           s = p.read_text()
-          s = s.replace("import { spawnSync } from 'node:child_process';",
-                        "import { spawn } from 'node:child_process';")
-          old_git = """function git(args: string[]) {
-            const r = spawnSync('git', args, { stdio: 'inherit' });
-            if (r.error) throw new Error(\`git is required (\${r.error.message})\`);
-            if (r.status !== 0) throw new Error(\`git \${args.join(' ')} failed with exit code \${r.status}\`);
-          }"""
-          new_git = """async function git(args: string[]) {
+          # Convert the upstream synchronous git helper into an awaitable
+          # child process so MakeHuman cloning can overlap the large asset zip.
+          s = s.replace(
+              "import { spawnSync } from 'node:child_process';",
+              "import { spawn } from 'node:child_process';"
+          )
+          s, n = re.subn(
+              r"function git\(args: string\[\]\) \{.*?\n\}",
+              """async function git(args: string[]) {
             await new Promise<void>((resolve, reject) => {
               const child = spawn('git', args, { stdio: 'inherit' });
               child.on('error', reject);
               child.on('close', (code) => code === 0
                 ? resolve()
-                : reject(new Error(\`git \${args.join(' ')} failed with exit code \${code}\`)));
+                : reject(new Error('git ' + args.join(' ') + ' failed with exit code ' + code)));
             });
-          }"""
-          if old_git not in s:
+          }""",
+              s, count=1, flags=re.S
+          )
+          if n != 1:
               raise SystemExit("Could not locate upstream git helper")
-          s = s.replace(old_git, new_git)
           s = s.replace("function fetchMakeHumanData() {", "async function fetchMakeHumanData() {")
-          s = s.replace("  git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', MH_REPO, dir]);",
-                        "  await git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', MH_REPO, dir]);")
-          s = s.replace("  git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);",
-                        "  await git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);")
-          old_tail = """fetchMakeHumanData();
-          await fetchSystemAssets();
-          await fetchMocap();
-          log('building public/assets…');"""
-          new_tail = """await Promise.all([fetchMakeHumanData(), fetchSystemAssets()]);
-          // Baked mocap data is already committed; source takes are not needed
-          // for garment exports and are only used by the separate build-mocap task.
-          log('building public/assets…');"""
-          if old_tail not in s:
+          s = s.replace(
+              "  git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', MH_REPO, dir]);",
+              "  await git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', MH_REPO, dir]);"
+          )
+          s = s.replace(
+              "  git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);",
+              "  await git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);"
+          )
+          old = "fetchMakeHumanData();\\nawait fetchSystemAssets();\\nawait fetchMocap();"
+          if old not in s:
               raise SystemExit("Could not locate upstream setup sequence")
-          s = s.replace(old_tail, new_tail)
+          s = s.replace(
+              old,
+              "await Promise.all([fetchMakeHumanData(), fetchSystemAssets()]);\\n// Baked mocap data is committed; source takes are only needed by build-mocap."
+          )
           p.write_text(s)
           PY
           grep -F "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/" scripts/setup-assets.ts
