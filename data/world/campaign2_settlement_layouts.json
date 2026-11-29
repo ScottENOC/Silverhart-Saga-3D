@@ -17507,7 +17507,7 @@
       "paths": [],
       "npcs": [],
       "creatures": [],
-      "source_note": "Integration-only building identity. Existing WorldBorderFortPresentation owns the visible exterior fort shell."
+      "source_note": "Integration-only building identity. Existing regional fort terrain features supply the keep floor and wall presentation; this record adds no duplicate building shell."
     },
     {
       "id": "ridgehold_keep_site",
@@ -17688,7 +17688,7 @@
       "paths": [],
       "npcs": [],
       "creatures": [],
-      "source_note": "Integration-only building identity. Existing WorldBorderFortPresentation owns the visible exterior fort shell."
+      "source_note": "Integration-only building identity. Existing regional fort terrain features supply the keep floor and wall presentation; this record adds no duplicate building shell."
     }
   ]
 }
