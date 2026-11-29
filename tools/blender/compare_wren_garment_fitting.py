@@ -110,7 +110,7 @@ def pattern_triangles(verts, faces):
     height = zmax-zmin
     selected = []
     for face in faces:
-        c = sum((verts[i] for i in face), Vector()) / len(face)
+        c = sum((verts[i] for i in face), Vector((0.0, 0.0, 0.0))) / len(face)
         xn = abs(c.x)/max(width, 1e-6)
         zn = (c.z-zmin)/max(height, 1e-6)
         # Waist edge dips slightly at centre; leg openings rise toward the outer hip.
