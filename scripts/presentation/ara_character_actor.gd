@@ -18,6 +18,9 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var equipment_attachments: Dictionary = {}
+## Additive Ara blend-shape changes supplied by equipped foundation garments.
+## Keys are normalized blend-shape names; values are additive to the body profile.
+var equipped_body_morph_deltas: Dictionary = {}
 var body_variant: String = "female"
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
@@ -164,7 +167,9 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
-	var path := GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
+	var path := GarmentCatalog.get_asset_path(garment_id, body_variant)
+	if path.is_empty():
+		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 	if not ResourceLoader.exists(path):
 		push_warning("Ara garment '%s' is not installed at %s" % [garment_id, path])
 		return false
@@ -257,6 +262,7 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var visible_garments: Array[String] = []
 	var garment_appearance_by_id: Dictionary = {}
+	var next_body_morph_deltas: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -273,6 +279,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var appearance_value: Variant = item.get("garment_appearance", {})
 			if appearance_value is Dictionary and not appearance_value.is_empty():
 				garment_appearance_by_id[_garment_asset_id(garment_visual)] = appearance_value.duplicate(true)
+		var fit_profile := _get_item_garment_fit_profile(item)
+		var morph_deltas: Dictionary = fit_profile.get("body_morph_deltas", {})
+		for morph_name in morph_deltas:
+			var normalized_name := _normalize_morph_name(String(morph_name))
+			if normalized_name.is_empty():
+				continue
+			next_body_morph_deltas[normalized_name] = float(next_body_morph_deltas.get(normalized_name, 0.0)) + float(morph_deltas[morph_name])
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
@@ -308,11 +321,34 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if garment_attachments.has(garment_id):
 			GarmentAppearance.apply_to(garment_attachments[garment_id], garment_appearance_by_id.get(garment_id, {}))
 
+	# Recompute the complete fit stack from neutral body-profile values each
+	# time equipment changes. This avoids accumulating lift/compression deltas
+	# when garments are equipped, removed, or restored from a save.
+	equipped_body_morph_deltas = next_body_morph_deltas
+	apply_body_parameters(get_meta("body_parameters", {}))
+
 	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
 	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ( "kite_shield" if offhand_id == "bulwark_shield" else "")
 	_set_equipment_prop("offhand", shield_prop, "WeaponL")
 	_set_equipment_prop("helmet", _helmet_prop_id(helmet_id), "Head")
 	refresh_portrait()
+
+
+func _get_item_garment_fit_profile(item: Dictionary) -> Dictionary:
+	var style_id := String(item.get("garment_style_id", ""))
+	var entry := GarmentCatalog.get_garment(style_id) if not style_id.is_empty() else {}
+	if entry.is_empty():
+		entry = GarmentCatalog.get_garment_for_item(String(item.get("id", "")))
+	var profile: Dictionary = entry.get("fit_profile", {}).duplicate(true)
+	var item_profile: Variant = item.get("garment_fit", {})
+	if item_profile is Dictionary:
+		for key in item_profile:
+			profile[key] = item_profile[key].duplicate(true) if item_profile[key] is Dictionary else item_profile[key]
+	return profile
+
+
+func _normalize_morph_name(value: String) -> String:
+	return value.to_lower().replace("_", "").replace("-", "").replace(" ", "")
 
 
 func _garment_asset_id(value: String) -> String:
@@ -924,26 +960,48 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var applied := 0
 	var applied_parameters: Dictionary = {}
 	var height_morph_applied := false
+	var found_fit_deltas: Dictionary = {}
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh_instance in meshes:
 		if mesh_instance.mesh == null:
 			continue
+		# Store the imported neutral weights once. Every refresh then rebuilds
+		# the final body + garment shape from that baseline instead of repeatedly
+		# adding the same foundation-garment deformation.
+		var base_key := "ara_base_blend_shape_values"
+		var base_values: Array = mesh_instance.get_meta(base_key, [])
+		if base_values.size() != mesh_instance.mesh.get_blend_shape_count():
+			base_values.clear()
+			for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
+				base_values.append(mesh_instance.get_blend_shape_value(shape_index))
+			mesh_instance.set_meta(base_key, base_values)
 		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
-			var shape_name: String = String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower().replace("_", "").replace("-", "").replace(" ", "")
+			var shape_name := _normalize_morph_name(String(mesh_instance.mesh.get_blend_shape_name(shape_index)))
+			var shape_value := float(base_values[shape_index])
 			for parameter in aliases.keys():
 				for alias in aliases[parameter]:
 					if shape_name == alias or shape_name.ends_with(alias):
-						# Body shape keys are authored around the neutral
-						# midpoint (0.5); Godot's relative blend-shape values
-						# therefore run from -0.5 to +0.5.
-						var shape_value: float = float(values[parameter]) - 0.5 if shape_name.begins_with("body") else float(values[parameter])
-						mesh_instance.set_blend_shape_value(shape_index, shape_value)
+						# Ara's body sliders are authored around neutral 0.5.
+						shape_value = float(values[parameter]) - 0.5 if shape_name.begins_with("body") else float(values[parameter])
 						applied += 1
 						applied_parameters[parameter] = true
 						if parameter == "height":
 							height_morph_applied = true
 						break
+			if equipped_body_morph_deltas.has(shape_name):
+				shape_value += float(equipped_body_morph_deltas[shape_name])
+				found_fit_deltas[shape_name] = true
+			mesh_instance.set_blend_shape_value(shape_index, clampf(shape_value, -1.0, 1.0))
+	# Ignore unknown morph keys safely, but report them so a catalogue entry
+	# cannot silently claim to reshape a body that its Ara rig does not support.
+	for morph_name in equipped_body_morph_deltas:
+		if not found_fit_deltas.has(morph_name):
+			var warned: Dictionary = get_meta("ara_unknown_fit_morph_warnings", {})
+			if not warned.has(morph_name):
+				push_warning("Ara garment fit morph '%s' is not present on this body/garment rig." % morph_name)
+				warned[morph_name] = true
+				set_meta("ara_unknown_fit_morph_warnings", warned)
 	# Some Ara exports do not expose a stature blend shape. Preserve the
 	# requested height variation with a modest vertical scale in that case.
 	var base_scale: Vector3 = get_meta("ara_base_model_scale", model_root.scale)
