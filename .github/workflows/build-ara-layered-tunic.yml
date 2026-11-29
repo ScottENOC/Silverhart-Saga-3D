@@ -90,7 +90,7 @@ jobs:
           }
           root = Path("/tmp/ara-layered-tunic-params")
           root.mkdir(parents=True, exist_ok=True)
-          female = dict(base, gender=0, muscle=0.7, weight=0.35, height=0.55, proportions=0.82, breastSize=0.86, underTop="bra", name="Wren-fit Ara tunic over standard bra")
+          female = dict(base, gender=0, muscle=0.7, weight=0.35, height=0.55, proportions=0.82, breastSize=0.86, african=0.12, asian=0.08, caucasian=0.8, skinTint="#AEBB7C", hair="braid01", hairTint="#287BFF", underTop="bra", name="Wren layered tunic review")
           male = dict(base, gender=1, name="Silverhart male unisex tunic")
           (root / "female_tunic_over_bra.json").write_text(json.dumps(female, indent=2) + "\n")
           (root / "male_tunic.json").write_text(json.dumps(male, indent=2) + "\n")
@@ -106,6 +106,10 @@ jobs:
             unzip -p "$source_zip" "$source_entry" > "/tmp/ara-layered-tunic-raw/$variant/source.glb"
             test -s "/tmp/ara-layered-tunic-raw/$variant/source.glb"
           done
+          # Keep the full Ara source export as a review-only Wren character.
+          # Runtime assets below are still extracted as separate skinned meshes.
+          mkdir -p "$GITHUB_WORKSPACE/build/review"
+          cp /tmp/ara-layered-tunic-raw/female_tunic_over_bra/source.glb "$GITHUB_WORKSPACE/build/review/wren_tunic_over_bra_preview.glb"
 
           # Extract the foundation bra from the same Ara export as the tunic,
           # preserving the exact body pose and under-layer fit relationship.
@@ -200,6 +204,7 @@ jobs:
             art/characters/ara_runtime/garments/female_bra.glb
             art/characters/ara_runtime/garments/female_tunic_over_bra.glb
             art/characters/ara_runtime/garments/male_tunic.glb
+            build/review/wren_tunic_over_bra_preview.glb
           if-no-files-found: error
           retention-days: 14
 
