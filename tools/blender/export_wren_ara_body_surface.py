@@ -28,6 +28,7 @@ def args():
     p.add_argument("--input-glb", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--report", required=True)
+    p.add_argument("--exclude-piercings", action="store_true", help="Build a control fitting surface without accessory geometry")
     return p.parse_args(raw)
 
 def sha256(path):
@@ -146,8 +147,10 @@ def main():
         and (o.name.lower().startswith("piercing")
              or has_material(o, {"ara_piercing_silver", "piercing"}))
     ]
-    # Piercings are optional. When present, they are included in the fit/collision surface;
-    # characters without them use chest landmarks estimated from their accepted skin geometry.
+    # Piercings are optional. The A/B control explicitly excludes them while
+    # keeping the accepted skin, rig and all other geometry unchanged.
+    if opt.exclude_piercings:
+        piercing_objects = []
 
     coords, normals, regions, face_sizes, face_verts = [], [], [], [], []
     skin_names = []
