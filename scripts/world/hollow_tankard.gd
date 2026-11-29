@@ -2887,7 +2887,11 @@ func _handle_tunnel_choice(choice_id: String) -> void:
 	source_runtime.set_location_active(false)
 	var target_runtime := _get_or_load_multistory_runtime(target_location_id)
 	if target_runtime == null:
-		source_runtime.set_location_active(true)
+		if multistory_runtime_host != null:
+			multistory_runtime_host.activate_runtime(source_runtime, actor_by_id, simulation.get_party_member_ids())
+		else:
+			source_runtime.set_location_active(true)
+		active_multistory_runtime = source_runtime
 		var prompt: Dictionary = TUNNEL_INTERACTION_CONTENT.destination_load_failed_prompt()
 		_show_dialogue(String(prompt.title), String(prompt.body), prompt.choices)
 		return
@@ -2901,10 +2905,7 @@ func _handle_tunnel_choice(choice_id: String) -> void:
 			result = source_runtime.return_to_surface_passage(active_character_id, target_runtime, node_id)
 	if not bool(result.get("ok", false)):
 		if multistory_runtime_host != null:
-			multistory_runtime_host.activate_runtime(source_runtime)
-			var source_actor := actor_by_id.get(active_character_id) as Node3D
-			if source_actor != null:
-				multistory_runtime_host.register_character_actor(active_character_id, source_actor)
+			multistory_runtime_host.activate_runtime(source_runtime, actor_by_id, simulation.get_party_member_ids())
 		else:
 			source_runtime.set_location_active(true)
 		active_multistory_runtime = source_runtime
