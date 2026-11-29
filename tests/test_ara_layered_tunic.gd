@@ -76,6 +76,26 @@ func _run() -> void:
 		for mesh in attachments["tunic"]:
 			assert(is_instance_valid(mesh) and mesh.visible, "Tunic layer is not visible for %s" % variant)
 		if variant == "female":
+			var body_breast_shapes: Dictionary = {}
+			for body_mesh in base_meshes:
+				if bool(body_mesh.get_meta("ara_external_garment", false)) or body_mesh.mesh == null:
+					continue
+				for shape_index in range(body_mesh.mesh.get_blend_shape_count()):
+					var shape_name := actor._normalize_morph_name(String(body_mesh.mesh.get_blend_shape_name(shape_index)))
+					if shape_name.contains("breast"):
+						body_breast_shapes[shape_name] = true
+			var tunic_breast_shapes: Dictionary = {}
+			for tunic_mesh in attachments["tunic"]:
+				for shape_index in range(tunic_mesh.mesh.get_blend_shape_count()):
+					var shape_name := actor._normalize_morph_name(String(tunic_mesh.mesh.get_blend_shape_name(shape_index)))
+					if shape_name.contains("breast"):
+						tunic_breast_shapes[shape_name] = true
+			var shared_breast_morph := false
+			for shape_name in body_breast_shapes:
+				if tunic_breast_shapes.has(shape_name):
+					shared_breast_morph = true
+			assert(shared_breast_morph, "Wren's tunic must retain the body breast blend shapes so future lift/compression changes propagate through the outer layer")
+		if variant == "female":
 			assert(attachments.has("bra"), "Wren's under-top bra did not attach beneath the tunic")
 			assert(not attachments["bra"].is_empty(), "Ara bra export has no skinned mesh")
 			for mesh in attachments["bra"]:
