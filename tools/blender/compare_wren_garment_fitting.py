@@ -20,6 +20,7 @@ def options():
     p.add_argument("--input-glb", required=True)
     p.add_argument("--output-dir", required=True)
     p.add_argument("--offset-mm", type=float, default=2.5)
+    p.add_argument("--skip-previews", action="store_true")
     return p.parse_args(raw)
 
 
@@ -377,7 +378,8 @@ def main():
     body.hide_viewport = True
     export_objects([a,seam_a], os.path.join(opt.output_dir,"surface_derived_briefs.glb"))
     export_objects([b,seam_b], os.path.join(opt.output_dir,"barycentric_briefs.glb"))
-    render_previews(body, (
+    if not opt.skip_previews:
+        render_previews(body, (
         ("surface_derived", a, seam_a),
         ("barycentric", b, seam_b),
     ), opt.output_dir, extracted)
