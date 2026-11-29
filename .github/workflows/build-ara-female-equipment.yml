@@ -198,7 +198,15 @@ jobs:
           npm run export -- --params /tmp/ara-garment-params/male_tunic.json --detail high --formats glb --out /tmp/ara-garment-raw/male_tunic
           male_tunic_zip="$(find /tmp/ara-garment-raw/male_tunic -maxdepth 1 -type f -name '*.zip' -print -quit)"
           test -n "$male_tunic_zip"
-          male_tunic_entry="$(unzip -Z1 "$male_tunic_zip" | grep -E '\\.glb
+          male_tunic_entry="$(unzip -Z1 "$male_tunic_zip" | grep -E '\.glb$' | head -n 1)"
+          test -n "$male_tunic_entry"
+          unzip -p "$male_tunic_zip" "$male_tunic_entry" > /tmp/ara-garment-raw/male_tunic/source.glb
+          test -s /tmp/ara-garment-raw/male_tunic/source.glb
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" --source /tmp/ara-garment-raw/male_tunic/source.glb --selector "Tunic*" --output /tmp/ara-garment-assembled-male-tunic.glb
+          blender --background --python-exit-code 1 --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- --input /tmp/ara-garment-assembled-male-tunic.glb --output /tmp/ara-garment-fitted-male-tunic.glb --profile none --adult --fit-existing
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" --strip-input /tmp/ara-garment-fitted-male-tunic.glb --keep-material "Tunic" --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_tunic.glb"
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_tunic.glb"
+
 
       - name: Build standalone female leather armour from existing integrated anatomy
         shell: bash
