@@ -196,6 +196,7 @@ func _test_companion_relationship_moments() -> void:
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	var initial := relationships.snapshot("wren_talbot")
 	var conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
+	var familiarity_before_moment := float(relationships.snapshot("wren_talbot").get("familiarity", 0.0))
 	var moment_choice: Dictionary = {}
 	for choice_value in conversation.get("choices", []):
 		if String(choice_value.get("id", "")) == MOMENT_SERVICE.TOPIC_ID:
@@ -208,7 +209,7 @@ func _test_companion_relationship_moments() -> void:
 	_check(MOMENT_CONTENT.POOLS["Wren Talbot"]["early"].has(moment_text), "Wren's first moment uses an authored early-relationship line")
 	var after_first := relationships.snapshot("wren_talbot")
 	_check(int(after_first.get("relationship_moment_uses", 0)) == 1, "The first moment is recorded in persistent relationship memory")
-	_check(float(after_first.get("familiarity", 0.0)) == float(initial.get("familiarity", 0.0)) + 2.0, "A unique personal moment grants the source familiarity gain")
+	_check(float(after_first.get("familiarity", 0.0)) == familiarity_before_moment + 2.0, "A unique personal moment grants the source familiarity gain")
 	_check(float(after_first.get("friendship", 0.0)) == float(initial.get("friendship", 0.0)), "A relationship moment does not directly award friendship")
 	var immediate_repeat := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
 	var repeat_offered := false
