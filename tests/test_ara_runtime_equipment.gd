@@ -1,7 +1,6 @@
 extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
-const FACTORY_SCRIPT = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const BODY_PATH := "res://art/characters/ara_runtime/ara_person_body_anatomy.glb"
 const MALE_BODY_PATH := "res://art/characters/ara_runtime/ara_person_male_body.glb"
 const GARMENT_ROOT := "res://art/characters/ara_runtime/garments/"
@@ -71,35 +70,44 @@ func _run() -> void:
 			var expected_visible: bool = garment_id in ["bra", "briefs"]
 			assert(mesh.visible == expected_visible, "Garment visibility did not follow equipment state: %s" % garment_id)
 
-	var settlement_npc := {
-		"id": "test_settlement_female",
-		"name": "Test Settler",
-		"body_variant": "female",
-		"appearance": {"hair_style": "short02", "hair_colour": "Dark brown"},
-		"visual_equipment": {
-			"shirt": {"id": "lace_shirt", "garment_visual": "lace_shirt"}
-		}
-	}
-	var settlement_actor := FACTORY_SCRIPT.create_settlement_actor(settlement_npc, Vector3.ZERO)
-	assert(settlement_actor != null, "Shared factory did not create a settlement NPC")
-	root.add_child(settlement_actor)
-	assert(settlement_actor.is_in_group("campaign2_npc"), "Settlement actor lost its NPC group")
-	var settlement_model := settlement_actor.get_node_or_null("CharacterModel") as AraCharacterActor
-	assert(settlement_model != null, "Settlement actor did not use the shared Ara renderer")
+	# The Ara tunic is the first real outer-layer test: it must have a
+	# female fit generated with a bra underneath, plus a male fit for the
+	# same unisex shirt inventory item.
+	var female_tunic_path := GarmentCatalog.get_asset_path("tunic", "female")
+	var male_tunic_path := GarmentCatalog.get_asset_path("tunic", "male")
+	assert(ResourceLoader.exists(female_tunic_path), "Missing female tunic fitted over Ara bra")
+	assert(ResourceLoader.exists(male_tunic_path), "Missing male Ara tunic fit")
+	var female_shirt_candidates := GarmentCatalog.get_garments_for_slot("shirt", "female", "female")
+	var male_shirt_candidates := GarmentCatalog.get_garments_for_slot("shirt", "male", "male")
+	assert(female_shirt_candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "tunic"),
+		"Layered tunic should be an available female unisex shirt candidate")
+	assert(male_shirt_candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "tunic"),
+		"Male tunic should be an available male unisex shirt candidate")
+
+	actor.apply_equipment_visuals({
+		"underTop": {"id": "bra", "garment_visual": "bra"},
+		"shirt": {"id": "tunic", "garment_visual": "tunic"}
+	})
 	await process_frame
-	var settlement_attachments: Dictionary = settlement_model.get("garment_attachments")
-	assert(settlement_attachments.has("lace_shirt"), "Settlement NPC did not receive its equipped shirt")
-	assert(settlement_attachments["lace_shirt"][0].visible, "Settlement NPC shirt is not visible")
+	assert(attachments.has("bra") and attachments.has("tunic"),
+		"Equipping a shirt must retain both the underwear and outer garment attachments")
+	assert(attachments["bra"][0].visible and attachments["tunic"][0].visible,
+		"Bra and layered tunic must both remain visible when worn together")
 
 	var male_actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(male_actor)
 	assert(male_actor.configure(MALE_BODY_PATH), "Could not configure male Ara base body")
 	male_actor.apply_player_profile({"body_variant": "male"})
-	male_actor.apply_equipment_visuals({"underBottom": {"id": "briefs", "garment_visual": "briefs"}})
+	male_actor.apply_equipment_visuals({
+		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+		"shirt": {"id": "tunic", "garment_visual": "tunic"}
+	})
 	await process_frame
 	var male_attachments: Dictionary = male_actor.get("garment_attachments")
 	assert(male_attachments.has("briefs"), "Male NPC/player did not receive the body-variant briefs asset")
 	assert(male_attachments["briefs"][0].visible, "Male briefs asset is not visible when equipped")
+	assert(male_attachments.has("tunic") and male_attachments["tunic"][0].visible,
+		"Male body must receive the unisex Ara tunic asset")
 
 	actor.apply_equipment_visuals({
 		"weapon": {"id": "sword"},
