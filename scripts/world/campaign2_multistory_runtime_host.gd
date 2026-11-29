@@ -40,11 +40,13 @@ func activate_location(
 ) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "runtime_not_configured"}
+	var previous_runtime := get_active_runtime()
 	prepare_multistory_location_runtime(location_id)
 	var runtime := get_or_load_location(location_id, save_data)
 	if runtime == null:
-		if is_instance_valid(active_runtime):
-			active_runtime.set_location_active(true)
+		if previous_runtime != null and is_instance_valid(previous_runtime):
+			active_runtime = previous_runtime
+			previous_runtime.set_location_active(true)
 		return {"ok": false, "reason": "could_not_load_multistory_location", "location_id": location_id}
 	return activate_runtime(runtime, actor_by_id, party_member_ids)
 
