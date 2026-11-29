@@ -67,6 +67,9 @@ static func record_wick_visit(journal: CampaignJournal) -> Dictionary:
 	var decisions: Dictionary = state.get("decisions", {})
 	if bool(decisions.get("pitched", false)):
 		return {"ok":true,"pitched":true,"already_recorded":true}
+	var progress := journal.set_objective_progress(QUEST_ID, "wick_pitched", 1.0)
+	if not bool(progress.get("ok", false)):
+		return progress
 	var result := journal.record_decision(QUEST_ID, "pitched", "yes")
 	if not bool(result.get("ok", false)):
 		return result
