@@ -152,6 +152,7 @@ static func integrate_building(
 		door_registrations.append({
 			"id": door_id,
 			"hex": exterior_door,
+			"interior_hex": interior_door,
 			"starts_open": String(door_object.get("type", "")) == "door_open",
 			"starts_locked": String(door_object.get("type", "")) == "door_locked"
 		})
@@ -160,7 +161,7 @@ static func integrate_building(
 		previous_cells[connector_hex] = simulation.map_data.cells.get(connector_hex, null)
 		simulation.map_data.add_cell(
 			connector_hex,
-			floor_map.elevation_at(connector_hex),
+			floor_map.elevation_at(door_registrations[0]["interior_hex"]),
 			true,
 			"wood_floor"
 		)
