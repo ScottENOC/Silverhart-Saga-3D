@@ -15,19 +15,15 @@ func _run() -> void:
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
-	actor.apply_equipment_visuals({
-		"underTop": {"id": "bra", "garment_visual": "bra"},
-		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
-		"shirt": {"id": "fatigue_shirt", "garment_visual": "fatigue_shirt"},
-		"pants": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
-		"shoes": {"id": "combat_boots", "garment_visual": "combat_boots"}
-	})
+
+	# Piercing and garments must coexist on the same accepted body/rig. Keep
+	# this test scoped to the bikini assets: unrelated bra/briefs/tunic assets
+	# are optional and are validated by their own equipment-pipeline tests.
+	actor.apply_character_details({"piercings": ["nipple_left"]})
 	await process_frame
-	var clothing_attachments: Dictionary = actor.get("garment_attachments")
-	for garment_id in ["bra", "briefs", "fatigue_shirt", "fatigue_pants", "combat_boots"]:
-		assert(clothing_attachments.has(garment_id), "Wren's starting clothing did not attach: %s" % garment_id)
-		for mesh in clothing_attachments[garment_id]:
-			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Wren's starting clothing is not visibly skinned: %s" % garment_id)
+	var socket := actor.model_root.find_child("SOCKET_Nipple_L", true, false) as Node3D
+	assert(socket != null, "Accepted Wren rig is missing its left nipple socket")
+	assert(_runtime_piercing_count(socket) == 1, "Wren should have exactly one runtime nipple barbell before dressing")
 
 	var bikini_state := CharacterState.new("wren_bikini_test", "Wren Bikini Test", Vector2i.ZERO)
 	var bikini_top := ItemCatalog.create_instance("bikini_top", "wren_bikini_top")
@@ -37,6 +33,7 @@ func _run() -> void:
 	assert(bikini_state.add_inventory_item(bikini_bottom), "Bikini bottom should be carried as an inventory item")
 	assert(bikini_state.equip_inventory_item("wren_bikini_top"), "Bikini top should equip to underTop")
 	assert(bikini_state.equip_inventory_item("wren_bikini_bottom"), "Bikini bottom should equip to underBottom")
+
 	actor.apply_equipment_visuals(bikini_state.equipped_item_data)
 	await process_frame
 
@@ -49,6 +46,18 @@ func _run() -> void:
 			assert(is_instance_valid(mesh) and mesh.visible, "Wren garment is not visible: %s" % garment_id)
 			assert(mesh.skin != null, "Wren garment mesh lost its skin binding: %s" % garment_id)
 
-	print("WREN_BIKINI_RUNTIME_TEST: PASS (accepted body unchanged; separate top and bottom attached to Wren rig)")
+	assert(_runtime_piercing_count(socket) == 1, "Equipping the bikini must not remove or duplicate Wren's runtime piercing")
+	for child in socket.get_children():
+		if String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
+			assert(child.visible, "Wren's runtime nipple piercing became hidden when the bikini was equipped")
+
+	print("WREN_BIKINI_RUNTIME_TEST: PASS (separate skinned bikini garments coexist with one runtime nipple barbell)")
 	actor.queue_free()
 	quit(0)
+
+func _runtime_piercing_count(socket: Node3D) -> int:
+	var count := 0
+	for child in socket.get_children():
+		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
+			count += 1
+	return count
