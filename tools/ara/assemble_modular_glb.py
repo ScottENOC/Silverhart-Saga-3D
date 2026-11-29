@@ -163,8 +163,6 @@ def add(target,buf,source_path,selector):
     # as the garment primitive. Accessor indices are document-local: they must
     # never be copied verbatim from the source GLB into the destination GLB.
     source_targets=p.get('targets', [])
-    if len(source_targets) != target_count:
-        raise ValueError(f'{selector}: expected {target_count} morph targets, found {len(source_targets)}')
     if len(source_targets) != source_count:
         raise ValueError(f'{selector}: mesh has {len(source_targets)} targets but metadata declares {source_count}')
     remapped_source_targets=[]
@@ -186,9 +184,9 @@ def add(target,buf,source_path,selector):
                 continue
             zero_target={}
             for semantic,old_ai in semantic_templates.items():
-                base_accessor=src['accessors'][p['attributes'].get(semantic, old_ai)] if semantic in p.get('attributes', {}) else src['accessors'][old_ai]
-                component_type=base_accessor['componentType']
-                accessor_type=base_accessor['type']
+                template_accessor=src['accessors'][old_ai]
+                component_type=template_accessor['componentType']
+                accessor_type=template_accessor['type']
                 component_count=COUNT[accessor_type]
                 fmt,component_size=COMP[component_type]
                 zero_data=b'\\0'*(len(vertices)*component_count*component_size)
