@@ -6,11 +6,10 @@ const BODY_PATH := "res://art/characters/ara_runtime/ara_person_body_anatomy.glb
 const MALE_BODY_PATH := "res://art/characters/ara_runtime/ara_person_male_body.glb"
 const GARMENT_ROOT := "res://art/characters/ara_runtime/garments/"
 const REQUIRED_GARMENTS := [
-	"bra", "briefs", "lace_briefs", "fishnet_briefs",
-	"lace_pants", "fishnet_pants",
-	"lace_shirt", "fishnet_shirt",
-	"halter_bra_lace", "halter_bra_fishnet",
-	"leather_armor"
+	# These are the standalone assets built by build-ara-female-equipment.yml.
+	# Openwork lace/fishnet variants remain catalogue entries but are not
+	# NPC/player candidates until their skinned runtime assets are generated.
+	"bra", "briefs", "leather_armor"
 ]
 
 func _initialize() -> void:
