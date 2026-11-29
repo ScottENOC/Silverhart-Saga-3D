@@ -24,11 +24,12 @@ func _run() -> void:
 		"shirt": {"id": "long_tunic", "garment_visual": "long_tunic"},
 		"pants": {"id": "trousers", "garment_visual": "trousers"},
 		"jacket": {"id": "fatigue_shirt", "garment_visual": "fatigue_shirt"},
+		"bottom": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
 		"shoes": {"id": "combat_boots", "garment_visual": "combat_boots"}
 	})
 	await process_frame
 	var female_attachments: Dictionary = female.get("garment_attachments")
-	for garment_id in ["bra", "briefs", "long_tunic", "trousers", "fatigue_shirt", "combat_boots"]:
+	for garment_id in ["bra", "briefs", "long_tunic", "trousers", "fatigue_shirt", "fatigue_pants", "combat_boots"]:
 		assert(female_attachments.has(garment_id), "Equipped female garment did not attach: %s" % garment_id)
 		assert(not female_attachments[garment_id].is_empty(), "Garment has no skinned meshes: %s" % garment_id)
 		for mesh in female_attachments[garment_id]:
