@@ -120,6 +120,7 @@ func register_character_actor(character_id: String, actor: Node3D) -> bool:
 	character_actor_nodes[character_id] = actor
 	character_actor_floors[character_id] = actor_floor
 	_set_actor_location(character_id, actor, actor_floor)
+	_refresh_floor_visibility()
 	return true
 
 func unregister_character_actor(character_id: String) -> void:
@@ -128,6 +129,7 @@ func unregister_character_actor(character_id: String) -> void:
 		(actor as HexActorPresentation).stop_moving()
 	character_actor_nodes.erase(character_id)
 	character_actor_floors.erase(character_id)
+	_refresh_floor_visibility()
 	var old_tween := character_actor_tweens.get(character_id) as Tween
 	if old_tween != null and old_tween.is_running():
 		old_tween.kill()
