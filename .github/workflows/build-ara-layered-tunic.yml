@@ -6,7 +6,10 @@ on:
     paths:
       - ".github/workflows/build-ara-layered-tunic.yml"
       - "tools/ara/extract_garment_glb.py"
+      - "tools/ara/assemble_modular_glb.py"
       - "tools/ara/patch_layering.py"
+      - "tools/ara/patch_medieval_weapons.py"
+      - "tools/blender/add_adult_anatomy.py"
   workflow_dispatch:
 
 permissions:
@@ -46,12 +49,14 @@ jobs:
           test -s art/characters/ara_runtime/ara_person_body_anatomy.glb
 
       - name: Restore MakeHuman assets cache
-        uses: actions/cache@v4
+        id: makehuman-cache
+        uses: actions/cache/restore@v4
         with:
           path: .cache/ara-3d-gen-vendor
           key: ara-makehuman-assets-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-v1
 
       - name: Generate female layered and male tunic exports
+        id: generate-tunics
         shell: bash
         run: |
           set -euo pipefail
@@ -138,6 +143,7 @@ jobs:
           # persists this directory automatically at the end of the job.
           mkdir -p "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor"
           cp -a vendor/sys vendor/mh vendor/dl "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor/"
+          echo "asset_cache_ready=true" >> "$GITHUB_OUTPUT"
 
           python - <<'PY'
           import json
@@ -225,6 +231,15 @@ jobs:
           test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_bra.glb"
           test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_tunic_over_bra.glb"
           test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_tunic.glb"
+
+      # Save the downloaded MakeHuman source data immediately after setup,
+      # even if a later garment export or fitting step fails.
+      - name: Save MakeHuman assets cache
+        if: always() && steps.generate-tunics.outputs.asset_cache_ready == 'true' && steps.makehuman-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/ara-3d-gen-vendor
+          key: ara-makehuman-assets-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-v1
 
       - name: Update Ara runtime manifest
         shell: bash
