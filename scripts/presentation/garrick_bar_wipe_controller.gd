@@ -65,7 +65,13 @@ func _try_attach_modifier() -> void:
 	modifier = BAR_WIPE_MODIFIER.new() as GarrickBarWipeModifier
 	modifier.name = "GarrickBarWipePose"
 	skeleton.add_child(modifier) # Runs after AraAnimationRetargeter.
-	modifier.configure(to_global(BAR_WIPE_START_LOCAL), to_global(BAR_WIPE_END_LOCAL), Vector3.DOWN, 3.2)
+	var scene_root := get_parent() as Node3D
+	if scene_root == null:
+		push_error("Garrick bar wipe: controller must be parented under a Node3D scene root.")
+		modifier.queue_free()
+		modifier = null
+		return
+	modifier.configure(scene_root.to_global(BAR_WIPE_START_LOCAL), scene_root.to_global(BAR_WIPE_END_LOCAL), Vector3.DOWN, 3.2)
 	modifier.active = not _is_interrupted()
 	_ara_actor.play_idle()
 
