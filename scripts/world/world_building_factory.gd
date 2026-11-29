@@ -266,30 +266,59 @@ static func _build_explicit_footprint(root: Node3D, config: Dictionary, definiti
 		var edge_midpoint := (edge_a_world + edge_b_world) * 0.5 - origin_world
 		_add_footprint_wall_face(root, "FootprintSharedWall_%d_%d_%d_%d" % [inside_a.x, inside_a.y, inside_b.x, inside_b.y], edge_midpoint, edge_normal, wall_height, plaster, timber)
 
-	var door_hex := _footprint_hex(geometry.get("door", definition.get("door", {})))
-	if floor_hexes.has(door_hex):
-		var door_side := String(definition.get("door_side", "east")).to_lower()
-		var outward := Vector3.RIGHT
-		var frame_size := Vector3(0.18, 2.75, 1.45)
-		match door_side:
-			"west":
-				outward = Vector3.LEFT
-			"north":
-				outward = Vector3.FORWARD
-				frame_size = Vector3(1.45, 2.75, 0.18)
-			"south":
-				outward = Vector3.BACK
-				frame_size = Vector3(1.45, 2.75, 0.18)
-		var door_local := HexGrid.axial_to_world(door_hex, HEX_RADIUS) - origin_world
-		var door_centre := door_local + outward * (HEX_RADIUS * 0.72) + Vector3.UP * 1.55
-		var door_timber := _material(Color(config.timber_colour))
-		var door_material := _material(Color(config.door_colour))
-		_add_box(root, "FootprintDoorFrame", door_centre, frame_size, door_timber)
-		var leaf_size := frame_size
-		leaf_size.y = 2.42
-		leaf_size.x = 0.10 if frame_size.x < frame_size.z else 1.25
-		leaf_size.z = 1.25 if frame_size.x < frame_size.z else 0.10
-		_add_box(root, "FootprintDoorLeaf", door_centre + outward * 0.12, leaf_size, door_material)
+	var door_records: Variant = geometry.get("doors", [])
+	if door_records is Array and not door_records.is_empty():
+		for index in range(door_records.size()):
+			var door_record: Variant = door_records[index]
+			if not door_record is Dictionary:
+				continue
+			var door_data: Dictionary = door_record
+			var door_hex := _footprint_hex(door_data.get("position", {}))
+			var door_side := String(door_data.get("side", definition.get("door_side", "east"))).to_lower()
+			var node_prefix := "FootprintDoor" if index == 0 else "FootprintDoor_%d" % index
+			_add_explicit_footprint_door(root, node_prefix, door_hex, door_side, origin_world, config)
+	else:
+		var door_hex := _footprint_hex(geometry.get("door", definition.get("door", {})))
+		if floor_hexes.has(door_hex):
+			_add_explicit_footprint_door(
+				root,
+				"FootprintDoor",
+				door_hex,
+				String(definition.get("door_side", "east")).to_lower(),
+				origin_world,
+				config
+			)
+
+
+static func _add_explicit_footprint_door(
+	root: Node3D,
+	node_prefix: String,
+	door_hex: Vector2i,
+	door_side: String,
+	origin_world: Vector3,
+	config: Dictionary
+) -> void:
+	var outward := Vector3.RIGHT
+	var frame_size := Vector3(0.18, 2.75, 1.45)
+	match door_side:
+		"west":
+			outward = Vector3.LEFT
+		"north":
+			outward = Vector3.FORWARD
+			frame_size = Vector3(1.45, 2.75, 0.18)
+		"south":
+			outward = Vector3.BACK
+			frame_size = Vector3(1.45, 2.75, 0.18)
+	var door_local := HexGrid.axial_to_world(door_hex, HEX_RADIUS) - origin_world
+	var door_centre := door_local + outward * (HEX_RADIUS * 0.72) + Vector3.UP * 1.55
+	var door_timber := _material(Color(config.timber_colour))
+	var door_material := _material(Color(config.door_colour))
+	_add_box(root, node_prefix + "Frame", door_centre, frame_size, door_timber)
+	var leaf_size := frame_size
+	leaf_size.y = 2.42
+	leaf_size.x = 0.10 if frame_size.x < frame_size.z else 1.25
+	leaf_size.z = 1.25 if frame_size.x < frame_size.z else 0.10
+	_add_box(root, node_prefix + "Leaf", door_centre + outward * 0.12, leaf_size, door_material)
 
 static func _add_footprint_wall_face(root: Node3D, node_prefix: String, midpoint: Vector3, normal: Vector3, wall_height: float, plaster: Material, timber: Material) -> void:
 	var tangent := Vector3(-normal.z, 0.0, normal.x)
@@ -309,9 +338,30 @@ static func _is_valid_explicit_footprint(value: Variant) -> bool:
 	var wall_values: Variant = value.get("wall_hexes", null)
 	if not floor_values is Array or not wall_values is Array or floor_values.is_empty():
 		return false
-	for hex_value in floor_values + wall_values:
+	var floor_lookup: Dictionary = {}
+	for hex_value in floor_values:
 		var hex := _footprint_hex(hex_value)
 		if hex.x == 2147483647 or hex.y == 2147483647:
+			return false
+		floor_lookup[hex] = true
+	for hex_value in wall_values:
+		var hex := _footprint_hex(hex_value)
+		if hex.x == 2147483647 or hex.y == 2147483647:
+			return false
+	var doors: Variant = value.get("doors", [])
+	if not doors is Array:
+		return false
+	for door_variant in doors:
+		if not door_variant is Dictionary:
+			return false
+		var door_data: Dictionary = door_variant
+		var door_hex := _footprint_hex(door_data.get("position", {}))
+		var door_side := String(door_data.get("side", "")).to_lower()
+		if not floor_lookup.has(door_hex) or door_side not in ["north", "south", "east", "west"]:
+			return false
+	if value.has("door"):
+		var primary_door := _footprint_hex(value.get("door", {}))
+		if not floor_lookup.has(primary_door):
 			return false
 	return true
 
