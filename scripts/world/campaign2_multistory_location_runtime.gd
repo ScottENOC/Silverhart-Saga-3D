@@ -320,7 +320,7 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i, destinati
 			for hex_variant in source_floor_hexes:
 				var candidate: Vector2i = hex_variant
 				var distance_to_stair := HexGrid.distance(candidate, stair_hex)
-				if distance_to_stair < 1 or distance_to_stair > 3 or reserved_approaches.has(candidate):
+				if distance_to_stair < 1 or reserved_approaches.has(candidate):
 					continue
 				if not simulation.map_data.is_walkable(candidate):
 					continue
