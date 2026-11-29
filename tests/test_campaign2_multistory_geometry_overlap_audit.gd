@@ -47,11 +47,15 @@ func _initialize() -> void:
 			# Tunnel endpoint records deliberately include an empty floor-0 host-surface
 			# anchor; the actual one-cell cave endpoint is authored on floor -9.
 			# These placeholders belong to the continuous surface map, not this floor builder.
-			var has_floor_geometry := (
-				not floor_definition.get("rooms", []).is_empty()
-				or not floor_definition.get("corridors", []).is_empty()
-				or not floor_definition.get("floor_hexes", []).is_empty()
-				or not floor_definition.get("tile_objects", []).is_empty()
+			var floor_rooms: Array = floor_definition.get("rooms", [])
+			var floor_corridors: Array = floor_definition.get("corridors", [])
+			var floor_hexes: Array = floor_definition.get("floor_hexes", [])
+			var floor_tile_objects: Array = floor_definition.get("tile_objects", [])
+			var has_floor_geometry: bool = (
+				not floor_rooms.is_empty()
+				or not floor_corridors.is_empty()
+				or not floor_hexes.is_empty()
+				or not floor_tile_objects.is_empty()
 			)
 			if floor_number == 0 and not has_floor_geometry and String(floor_definition.get("name", "")).contains("host location surface"):
 				host_surface_placeholder_count += 1
