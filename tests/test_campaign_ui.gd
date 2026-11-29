@@ -166,8 +166,14 @@ func _test_nearby_interaction_panel_presentation_and_signals() -> void:
 func _test_character_portrait_renderer() -> void:
 	var source := Node3D.new()
 	source.name = "PortraitTestSource"
+	# Ara models face +Z in their asset space and are yaw-corrected to face -Z
+	# by the shared actor wrapper. The portrait camera must therefore sit at -Z.
+	source.rotation.y = PI
 	var mesh := MeshInstance3D.new()
-	mesh.mesh = SphereMesh.new()
+	var portrait_shape := BoxMesh.new()
+	portrait_shape.size = Vector3(0.6, 1.8, 0.4)
+	mesh.mesh = portrait_shape
+	mesh.position.y = 0.9
 	source.add_child(mesh)
 	root.add_child(source)
 
@@ -176,6 +182,11 @@ func _test_character_portrait_renderer() -> void:
 	assert(renderer.configure(source), "Portrait renderer accepts a valid 3D model")
 	assert(renderer.get_texture() != null, "Portrait renderer exposes its SubViewport texture")
 	assert(renderer.get_facial_blend_shape_names().is_empty(), "Portrait renderer safely supports models without facial morphs")
+	var portrait_forward := -renderer._portrait_model.global_basis.z
+	var camera_forward := -renderer._camera.global_basis.z
+	assert(portrait_forward.dot(camera_forward) < -0.99, "Portrait camera must face the character from the model-front side")
+	assert(renderer._camera.position.z < 0.0, "Portrait camera must sit in front of the shared Ara actor orientation")
+	assert(absf(renderer._camera.position.z) < 2.0, "Portrait camera must be close enough for a head-and-shoulders crop")
 	renderer.set_expression("smile")
 	renderer.set_live(true)
 	assert(renderer.is_live(), "Portrait renderer can enable live dialogue animation")

@@ -153,7 +153,7 @@ func _create_viewport() -> void:
 
 	var fill_light := OmniLight3D.new()
 	fill_light.name = "PortraitFillLight"
-	fill_light.position = Vector3(-1.4, 1.2, 1.8)
+	fill_light.position = Vector3(-1.4, 1.2, -1.8)
 	fill_light.light_energy = 0.55
 	fill_light.omni_range = 5.0
 	_stage.add_child(fill_light)
@@ -193,8 +193,13 @@ func _fit_camera_to_model() -> void:
 		bounds = AABB(Vector3(-0.3, 0.0, -0.2), Vector3(0.6, 1.8, 0.4))
 
 	var height := maxf(bounds.size.y, 0.8)
-	var focus := Vector3(bounds.get_center().x, bounds.position.y + height * 0.80, bounds.get_center().z)
-	_camera.position = focus + Vector3(height * 0.10, height * 0.07, height * 1.55)
+	# The shared Ara actor convention faces -Z after its model-forward yaw
+	# correction. Put the portrait camera on that same front side; the old +Z
+	# placement photographed the back of every character.
+	# Focus high on the model and keep the camera close enough for a head-and-
+	# shoulders crop instead of fitting the full-body bounds into the frame.
+	var focus := Vector3(bounds.get_center().x, bounds.position.y + height * 0.82, bounds.get_center().z)
+	_camera.position = focus + Vector3(0.0, height * 0.025, -height * 0.72)
 	_camera.basis = Basis.looking_at(focus - _camera.position, Vector3.UP)
 	_base_rotation = _portrait_model.rotation.y
 
