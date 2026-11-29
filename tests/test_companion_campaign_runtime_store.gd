@@ -4,6 +4,8 @@ const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runti
 const DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const MOMENT_SERVICE = preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const MOMENT_CONTENT = preload("res://scripts/simulation/companion_relationship_moment_content.gd")
+const COMPANION_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const REYNA_RECRUITMENT = preload("res://scripts/simulation/reyna_recruitment_content.gd")
 
 var _failures: int = 0
 
@@ -15,6 +17,7 @@ func _initialize() -> void:
 	_test_wren_character_development_and_persistence()
 	_test_wren_personal_conversation_topics()
 	_test_companion_conversation_packaging()
+	_test_reyna_source_bear_recruitment()
 	_test_shared_party_familiarity_runtime()
 	_test_companion_relationship_moments()
 	_test_companion_chapter_dialogue_flow()
@@ -182,6 +185,65 @@ func _test_companion_conversation_packaging() -> void:
 	simulation.clock.world_seconds += 3600.0
 	DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
 	_check(float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == recruited_familiarity, "Repeating the same personal dialogue cannot farm familiarity")
+
+
+
+func _test_reyna_source_bear_recruitment() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	simulation.register_character(reyna)
+	COMPANION_CONTENT.register_quest_definitions(simulation.campaign_journal)
+	_check(simulation.campaign_journal.quest_definitions.has(REYNA_RECRUITMENT.QUEST_ID), "Reyna's source bear encounter has a persistent campaign quest wrapper")
+	_check(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The separate Tessa/dire-wolf story remains available and is not deleted")
+
+	var party_ids: Array[String] = []
+	var offer := COMPANION_CONTENT.conversation("reyna_fletcher", simulation.campaign_journal, player.inventory, party_ids)
+	_check(String(offer.get("text", "")).contains("bear gone bold"), "Reyna's first-contact dialogue describes the source grain-raiding bear")
+	_check(not String(offer.get("text", "")).contains("Tessa"), "Tessa's target-only story is no longer the recruitment gate")
+	var help_choice_found := false
+	for choice_value in offer.get("choices", []):
+		if String(choice_value.get("id", "")) == "start:" + REYNA_RECRUITMENT.QUEST_ID:
+			help_choice_found = true
+	_check(help_choice_found, "Reyna offers help with the bear through the ordinary companion quest start route")
+	_check(not REYNA_RECRUITMENT.is_recruitment_ready(simulation.campaign_journal), "Reyna is not recruitable while the bear is alive")
+	var blocked := COMPANION_CONTENT.recruit_staged_companion(simulation, reyna.id)
+	_check(not bool(blocked.get("ok", false)) and String(blocked.get("reason", "")) == "reyna_bear_not_defeated", "The recruitment API independently enforces the bear outcome")
+
+	var encounter := REYNA_RECRUITMENT.encounter_definition()
+	_check(String(encounter.get("location_id", "")) == "old_mac_farmstead", "The encounter exposes a stable farmstead anchor without owning map coordinates")
+	_check(String(encounter.get("bear_id", "")) == "grain_raiding_bear", "The bear has a stable actor identity for the world adapter")
+	var begun := REYNA_RECRUITMENT.begin_encounter(simulation.campaign_journal)
+	_check(bool(begun.get("ok", false)), "The bear encounter can be started idempotently by the world layer")
+	simulation.clock.world_seconds = 365.0 * 86400.0
+	var defeated := REYNA_RECRUITMENT.record_bear_defeated(simulation.campaign_journal)
+	_check(bool(defeated.get("ok", false)) and bool(defeated.get("quest_completed", false)), "Defeating the bear completes Reyna's recruitment condition even after a year of game time")
+	_check(REYNA_RECRUITMENT.is_recruitment_ready(simulation.campaign_journal), "The bear outcome makes Reyna recruitable without a deadline")
+	var duplicate_defeat := REYNA_RECRUITMENT.record_bear_defeated(simulation.campaign_journal)
+	_check(bool(duplicate_defeat.get("ok", false)) and bool(duplicate_defeat.get("already_completed", false)), "Repeated bear defeat events do not repeat recruitment state changes")
+
+	var ready_offer := COMPANION_CONTENT.conversation("reyna_fletcher", simulation.campaign_journal, player.inventory, party_ids)
+	_check(String(ready_offer.get("text", "")).contains("Good riddance"), "Reyna acknowledges the bear is dead using the source recruitment response")
+	var join_choice_found := false
+	for choice_value in ready_offer.get("choices", []):
+		if String(choice_value.get("id", "")) == "recruit:reyna_fletcher":
+			join_choice_found = true
+	_check(join_choice_found, "Reyna offers to join after the bear is defeated")
+	_check(simulation.campaign_journal.quest_state("reyna_dire_wolf_hunt").is_empty(), "The separate Tessa quest is not silently started to recruit Reyna")
+
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var restored := WorldSimulation.new()
+	restored.register_character(CharacterState.new("player", "Player"))
+	var restored_reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	restored.register_character(restored_reyna)
+	COMPANION_CONTENT.register_quest_definitions(restored.campaign_journal)
+	restored.campaign_journal.load_dict(saved_journal)
+	var restored_offer := COMPANION_CONTENT.conversation("reyna_fletcher", restored.campaign_journal, restored.get_character("player").inventory, [])
+	_check(REYNA_RECRUITMENT.is_recruitment_ready(restored.campaign_journal), "Reyna's recruitment opportunity survives campaign save/load")
+	_check(String(restored_offer.get("text", "")).contains("Good riddance"), "The saved bear outcome still produces the recruitment dialogue")
+	var recruited := COMPANION_CONTENT.recruit_staged_companion(restored, restored_reyna.id)
+	_check(bool(recruited.get("ok", false)) and restored.is_party_member(restored_reyna.id), "Reyna joins through the shared campaign recruitment API once the bear is defeated")
 
 
 
