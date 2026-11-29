@@ -19,7 +19,7 @@ func _initialize() -> void:
 
 	# Both campaign and preview presentations inherit the shared terrain stream and registry initialiser.
 	# The campaign subclass overrides _ready(), so this specifically protects
-	# its path from skipping the parent preview setup.
+	# its path from skipping the shared renderer setup.
 	assert(stream_registry_contract(), "Campaign terrain stream must be able to initialise the multi-story registry.")
 	assert(TERRAIN_STREAM.get_base_script() == SHARED_STREAM, "Campaign terrain streaming must inherit from the shared renderer, not the standalone preview.")
 
