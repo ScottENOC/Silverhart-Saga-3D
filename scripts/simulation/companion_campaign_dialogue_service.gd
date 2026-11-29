@@ -32,6 +32,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			"text":"What's on your mind?",
 			"choices":wren_choices
 		}
+	if canonical_id == "reyna_fletcher" and _is_party_companion(simulation, "reyna_fletcher"):
+		_ensure_reyna_authored_start(simulation)
 	var player_state := simulation.get_character("player")
 	if player_state == null:
 		return {}
@@ -310,6 +312,30 @@ static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near
 		"character_id": "tamsin_vale"
 	}
 
+
+
+static func _ensure_reyna_authored_start(simulation: WorldSimulation) -> void:
+	if simulation == null:
+		return
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	if relationships == null:
+		return
+	var current := relationships.ensure("reyna_fletcher")
+	if current.is_empty():
+		return
+	var history: Array = current.get("history", [])
+	var untouched_generic := (
+		is_equal_approx(float(current.get("familiarity", 10.0)), 10.0)
+		and is_equal_approx(float(current.get("trust", 10.0)), 10.0)
+		and history.is_empty()
+	)
+	if untouched_generic:
+		relationships.record_event(
+			"reyna_fletcher",
+			"authored_start:reyna_bear_hunt_recruitment",
+			{"familiarity":6,"trust":10,"approval":5},
+			"applied Reyna's authored post-recruitment relationship baseline"
+		)
 
 
 static func _reyna_border_context_ready(simulation: WorldSimulation) -> bool:
