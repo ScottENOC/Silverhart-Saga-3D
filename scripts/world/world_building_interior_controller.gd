@@ -12,6 +12,7 @@ const LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_layout_pres
 var simulation: WorldSimulation
 var definition: Dictionary = {}
 var presentation: Dictionary = {}
+var building_root: Node3D
 var actor_lookup: Callable
 var active_character_provider: Callable
 var hex_world_position: Callable
@@ -52,6 +53,7 @@ func present(
 	if not bool(result.get("ok", false)):
 		return result
 	presentation = result
+	building_root = parent
 	_refresh_door_presentation()
 	refresh_floor()
 	if simulation != null and not simulation.building_registry.door_state_changed.is_connected(_on_door_state_changed):
@@ -78,6 +80,24 @@ func is_interior_hex(hex: Vector2i) -> bool:
 	var r_max := int(floor_definition.get("upper_r_max", 4))
 	var local_hex := hex - origin
 	return local_hex.x >= q_min and local_hex.x <= q_max and local_hex.y >= r_min and local_hex.y <= r_max and simulation != null and simulation.map_data.has_cell(hex)
+
+
+func floor_plane_y_for_character(character_id: String) -> float:
+	var state := simulation.get_character(character_id) if simulation != null else null
+	var floor_definition: Dictionary = definition.get("floor", {})
+	if state != null and is_interior_hex(state.axial):
+		return float(floor_definition.get("upper_elevation", 3.38))
+	return 0.0
+
+
+func world_position_to_hex(world_position: Vector3) -> Vector2i:
+	var local_position := building_root.to_local(world_position) if building_root != null else world_position
+	var hex := HexGrid.world_to_axial(local_position, float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M)))
+	var floor_definition: Dictionary = definition.get("floor", {})
+	var upper_elevation := float(floor_definition.get("upper_elevation", 3.38))
+	if local_position.y > upper_elevation * 0.5:
+		hex += floor_definition.get("upper_origin", Vector2i.ZERO)
+	return hex
 
 
 func world_position_for_hex(hex: Vector2i) -> Vector3:

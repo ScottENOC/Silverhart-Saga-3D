@@ -60,7 +60,6 @@ const HOUSEHOLD_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/campaign_hou
 const ROWAN_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/rowan_fletcher_world_service.gd")
 const CAMP_LIFECYCLE_CONTROLLER_SCRIPT = preload("res://scripts/world/camp_lifecycle_controller.gd")
 const WILDERNESS_CREATURE_SPAWN_SERVICE = preload("res://scripts/world/wilderness_creature_spawn_service.gd")
-const UPPER_FLOOR_Y: float = HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_Y
 
 var campaign_hud: CampaignHUD
 var location_label: Label
@@ -2629,7 +2628,7 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 		return INVALID_HEX
 	var active_state := simulation.get_character(active_character_id)
 	var upstairs := active_state != null and _is_upper_floor_hex(active_state.axial)
-	var plane_y := UPPER_FLOOR_Y if upstairs else 0.0
+	var plane_y := building_interior_controller.floor_plane_y_for_character(active_character_id) if building_interior_controller != null else 0.0
 	var ray_origin := camera.project_ray_origin(screen_position)
 	var ray_direction := camera.project_ray_normal(screen_position)
 	if absf(ray_direction.y) < 0.0001:
@@ -2638,9 +2637,7 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	if distance < 0.0:
 		return INVALID_HEX
 	var hit := ray_origin + ray_direction * distance
-	var hex := HexGrid.world_to_axial(hit, HEX_RADIUS)
-	if upstairs:
-		hex += UPPER_FLOOR_ORIGIN
+	var hex := building_interior_controller.world_position_to_hex(hit) if building_interior_controller != null else HexGrid.world_to_axial(hit, HEX_RADIUS)
 	if not simulation.map_data.has_cell(hex):
 		return INVALID_HEX
 	return hex
