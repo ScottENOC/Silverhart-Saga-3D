@@ -784,13 +784,21 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
         }))
         return
     if bool(necromancer_result.get("quest_completed", false)):
-        action_committed.emit(SimulationEvent.new("necromancer_hunt_completed", character_id, player_character_id, {
-            "quest_id": "necromancer_hunt",
+        var completed_quest_id := "necromancer_lichdom" if state.tags.has("corvin_ashgrave_lich") else "necromancer_hunt"
+        var completion_event_type := "necromancer_lichdom_completed" if completed_quest_id == "necromancer_lichdom" else "necromancer_hunt_completed"
+        action_committed.emit(SimulationEvent.new(completion_event_type, character_id, player_character_id, {
+            "quest_id": completed_quest_id,
+            "resolution": String(necromancer_result.get("resolution", "")),
             "defeated_at": float(necromancer_result.get("defeated_at", clock.world_seconds)),
             "world_effects": necromancer_result.get("world_effects", {}),
             "status_message": String(necromancer_result.get("status_message", ""))
         }))
-    else:
+    elif state.tags.has("corvin_ashgrave_lich") and not String(necromancer_result.get("status_message", "")).is_empty():
+        action_committed.emit(SimulationEvent.new("lich_boss_unresolved_death", character_id, player_character_id, {
+            "quest_id": "necromancer_lichdom",
+            "status_message": String(necromancer_result.get("status_message", ""))
+        }))
+    elif not state.tags.has("corvin_ashgrave_lich") and not state.tags.has(NECROMANCER_HUNT_CONTENT.BOSS_TAG):
         var damage_source_id := _active_damage_source_id
         if damage_source_id.is_empty():
             damage_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
