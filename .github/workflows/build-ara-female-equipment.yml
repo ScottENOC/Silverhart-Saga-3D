@@ -2,7 +2,7 @@ name: Build Separate Ara Female Runtime Equipment
 
 on:
   push:
-    branches: [dev_2]
+    branches: [dev_2, feature/unified-npc-garment-inventory]
     paths:
       - ".github/workflows/build-ara-female-equipment.yml"
       - "tools/ara/extract_garment_glb.py"
@@ -119,9 +119,13 @@ jobs:
               params.update(updates)
               params["name"] = "Ara runtime garment - " + name
               (root / (name + ".json")).write_text(json.dumps(params, indent=2) + "\n")
+          male_briefs = dict(base)
+          male_briefs.update({"gender": 1, "underBottom": "briefs", "underTop": "none", "name": "Ara runtime male classic briefs"})
+          (root / "male_briefs.json").write_text(json.dumps(male_briefs, indent=2) + "\n")
           PY
 
           mkdir -p /tmp/ara-garment-raw
+          mkdir -p art/characters/ara_runtime/garments
           for variant in bra briefs fatigue_shirt fatigue_pants combat_boots tunic long_tunic trousers wrapper_long wrapper_knee uniform_shirt tattered_shirt sandals; do
             mkdir -p "/tmp/ara-garment-raw/$variant"
             npm run export -- --params "/tmp/ara-garment-params/$variant.json" --detail high --formats glb --out "/tmp/ara-garment-raw/$variant"
@@ -170,6 +174,134 @@ jobs:
               --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_$variant.glb" \
               "${keep_args[@]}"
           done
+
+          # The male body uses the same item/equipment contract, with its own
+          # fitted skinned briefs mesh and skeleton binding.
+          mkdir -p /tmp/ara-garment-raw/male_briefs
+          npm run export -- --params "/tmp/ara-garment-params/male_briefs.json" --detail high --formats glb --out "/tmp/ara-garment-raw/male_briefs"
+          male_zip="$(find /tmp/ara-garment-raw/male_briefs -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          test -n "$male_zip"
+          male_entry="$(unzip -Z1 "$male_zip" | grep -E '\\.glb
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --python-exit-code 1 \
+            --python tools/blender/create_full_coverage_armor.py -- \
+            --input art/characters/ara_runtime/ara_person_body_anatomy.glb \
+            --output /tmp/ara-full-coverage-armour.glb
+          python tools/ara/extract_garment_glb.py \
+            --body art/characters/ara_runtime/ara_person_body_anatomy.glb \
+            --source /tmp/ara-full-coverage-armour.glb \
+            --selector "Leather armor" \
+            --output /tmp/ara-full-coverage-armour-assembled.glb
+          python tools/ara/extract_garment_glb.py \
+            --strip-input /tmp/ara-full-coverage-armour-assembled.glb \
+            --keep-material "Leather armor" \
+            --output art/characters/ara_runtime/garments/female_leather_armor.glb
+
+      - name: Build standalone shields and helmets
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --python tools/ara/build_medieval_armor_props.py -- \
+            --output art/characters/ara_runtime/props
+          test "$(find art/characters/ara_runtime/props -name '*.glb' | wc -l)" -eq 7
+
+      - name: Generate separate grip-origin weapon props
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /tmp/ara-3d-gen
+          for weapon in sword knife axe spear bow mace club; do
+            python -c 'import json,sys; w=sys.argv[1]; p={"name":"silverhart_prop","gender":0,"age":0.5,"muscle":0.5,"weight":0.5,"weapon":w,"animations":False,"faceBones":False,"faceShapes":False,"speechShapes":False}; json.dump(p,open("/tmp/silverhart-prop.params.json","w"),indent=2)' "$weapon"
+            rm -rf "/tmp/silverhart-prop-out"
+            mkdir -p "/tmp/silverhart-prop-out"
+            npm run export -- --params /tmp/silverhart-prop.params.json --detail high --formats glb --out /tmp/silverhart-prop-out
+            prop_zip="$(find /tmp/silverhart-prop-out -maxdepth 1 -type f -name '*.zip' -print -quit)"
+            test -n "$prop_zip"
+            prop_entry="$(unzip -Z1 "$prop_zip" | grep -F "silverhart_prop_${weapon}.glb" | head -n 1)"
+            test -n "$prop_entry"
+            unzip -p "$prop_zip" "$prop_entry" > "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/$weapon.glb"
+            test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/$weapon.glb"
+          done
+
+      - name: Update Ara runtime asset manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("art/characters/ara_runtime")
+          manifest_path = root / "manifest.json"
+          manifest = json.loads(manifest_path.read_text())
+          assets = manifest.setdefault("assets", {})
+          anatomy = root / "ara_person_body_anatomy.glb"
+          if anatomy.exists():
+              payload = anatomy.read_bytes()
+              assets[anatomy.name] = {
+                  "size_bytes": len(payload),
+                  "sha256": hashlib.sha256(payload).hexdigest()
+              }
+          for folder in ("garments", "props"):
+              for path in sorted((root / folder).glob("*.glb")):
+                  payload = path.read_bytes()
+                  assets[f"{folder}/{path.name}"] = {
+                      "size_bytes": len(payload),
+                      "sha256": hashlib.sha256(payload).hexdigest()
+                  }
+          version_source = "".join(
+              f"{name}:{entry['sha256']}\n" for name, entry in sorted(assets.items())
+          ).encode()
+          manifest["package_version"] = "local-" + hashlib.sha256(version_source).hexdigest()[:16]
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+          PY
+
+      - name: Import and validate all runtime equipment in Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Godot import and runtime equipment smoke test
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+          godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+          godot --headless --path . --script res://tests/test_ara_equipment_assets.gd
+          godot --headless --path . --script res://tests/test_ara_armour_assets.gd
+
+      - name: Commit generated runtime equipment assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/ara_runtime/garments art/characters/ara_runtime/props art/characters/ara_runtime/manifest.json
+          if git diff --cached --quiet; then
+            echo "Runtime equipment assets are already current."
+            exit 0
+          fi
+          git commit -m "Add separate Ara female runtime garments and armour"
+          git push origin "$GITHUB_REF_NAME"
+ | head -n 1)"
+          test -n "$male_entry"
+          unzip -p "$male_zip" "$male_entry" > /tmp/ara-garment-raw/male_briefs/source.glb
+          test -s /tmp/ara-garment-raw/male_briefs/source.glb
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \\
+            --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" \\
+            --source /tmp/ara-garment-raw/male_briefs/source.glb \\
+            --selector "Briefs" \\
+            --output /tmp/ara-garment-assembled-male-briefs.glb
+          blender --background --python-exit-code 1 \\
+            --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- \\
+            --input /tmp/ara-garment-assembled-male-briefs.glb \\
+            --output /tmp/ara-garment-fitted-male-briefs.glb \\
+            --profile none --adult --fit-existing
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \\
+            --strip-input /tmp/ara-garment-fitted-male-briefs.glb \\
+            --keep-material "Briefs" \\
+            --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_briefs.glb"
 
       - name: Build standalone female leather armour from existing integrated anatomy
         shell: bash
