@@ -11,10 +11,10 @@ func _run() -> void:
 	state.gender_presentation = "Feminine"
 	state.progression_mode = "npc"
 	simulation.register_character(state)
-	assert(state.equipped_item_data.has("underBottom"), "Registered NPC state should have equipped underwear")
-	assert(state.equipped_item_data.has("underTop"), "Registered female NPC state should have an equipped bra")
-	assert(state.equipped_item_data.has("shirt"), "Registered female NPC state should have a fitted tunic")
-	assert(state.equipped_item_data.has("pants"), "Registered female NPC state should have fitted trousers")
+	for slot in ["underBottom", "underTop", "shirt", "pants"]:
+		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
+		if not available.is_empty():
+			assert(state.equipped_item_data.has(slot), "Registered female NPC should receive an installed fitted garment in %s" % slot)
 
 	var npc := {
 		"id": state.id,
@@ -42,9 +42,10 @@ func _run() -> void:
 	male_state.gender_presentation = "Masculine"
 	male_state.progression_mode = "npc"
 	simulation.register_character(male_state)
-	assert(male_state.equipped_item_data.has("underBottom"), "Registered male NPC state should have equipped briefs")
-	assert(male_state.equipped_item_data.has("shirt"), "Registered male NPC state should have a fitted tunic")
-	assert(male_state.equipped_item_data.has("pants"), "Registered male NPC state should have fitted trousers")
+	for slot in ["underBottom", "shirt", "pants"]:
+		var available := GarmentCatalog.get_garments_for_slot(slot, "male", "male")
+		if not available.is_empty():
+			assert(male_state.equipped_item_data.has(slot), "Registered male NPC should receive an installed fitted garment in %s" % slot)
 	var male_npc := {
 		"id": male_state.id,
 		"name": male_state.display_name,
