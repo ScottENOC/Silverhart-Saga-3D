@@ -1117,14 +1117,14 @@
     {
       "location_id": "silverhart_corstane_manor",
       "integration_kind": "building",
-      "status": "geometry_incomplete",
+      "status": "linked",
       "building_ids": [
         "silverhart_corstane_manor"
       ],
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "Stable building identity is exact and the exterior footprint is present, but the interior floor currently has no room geometry."
+        "Stable building identity and the full source-authored interior floor/wall masks now resolve to the same exterior building. This roomless floor is represented by an explicit axial mask rather than a rectangular room record."
       ]
     },
     {
