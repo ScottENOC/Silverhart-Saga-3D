@@ -53,6 +53,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "reddale_cut", "register": Callable(REDDALE_CUT, "register_definition")},
 	{"id": "disciple_exposed", "register": Callable(DISCIPLE_EXPOSED, "register_definition")},
 	{"id": "necromancer_hunt", "register": Callable(NECROMANCER_HUNT, "register_definition")},
+	{"id": "necromancer_lichdom", "register": Callable(NECROMANCER_HUNT, "register_lichdom_definition")},
 ]
 
 
