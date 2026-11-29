@@ -799,7 +799,10 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             "quest_id": "necromancer_lichdom",
             "status_message": String(necromancer_result.get("status_message", ""))
         }))
-    elif not state.tags.has("corvin_ashgrave_lich") and not state.tags.has(NECROMANCER_HUNT_CONTENT.BOSS_TAG):
+    elif not state.tags.has("corvin_ashgrave_lich") and (
+        not state.tags.has(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+        or String(necromancer_result.get("reason", "")) == "quest_not_active"
+    ):
         var damage_source_id := _active_damage_source_id
         if damage_source_id.is_empty():
             damage_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
