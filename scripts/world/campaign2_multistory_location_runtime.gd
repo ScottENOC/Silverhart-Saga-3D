@@ -421,13 +421,13 @@ func _build_party_stair_world_path(entry: Dictionary, from_floor: int, to_floor:
 		path.append(to_global(staircase.position + Vector3(0.0, 0.1, 0.0)))
 		for tread_index in range(tread_count):
 			var angle := TAU * float(tread_index) / float(tread_count)
-			path.append(to_global(staircase.position + Vector3(cos(angle) * orbit_radius, (float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1, sin(angle) * orbit_radius)))
+			path.append(to_global(staircase.position + Vector3(cos(angle) * orbit_radius, (float(tread_index) + 0.5) * FLOOR_HEIGHT / float(tread_count) + 0.165, sin(angle) * orbit_radius)))
 		path.append(to_global(staircase.position + Vector3(0.0, FLOOR_HEIGHT + 0.1, 0.0)))
 	else:
 		path.append(to_global(staircase.position + Vector3(0.0, FLOOR_HEIGHT + 0.1, 0.0)))
 		for tread_index in range(tread_count - 1, -1, -1):
 			var angle := TAU * float(tread_index) / float(tread_count)
-			path.append(to_global(staircase.position + Vector3(cos(angle) * orbit_radius, (float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1, sin(angle) * orbit_radius)))
+			path.append(to_global(staircase.position + Vector3(cos(angle) * orbit_radius, (float(tread_index) + 0.5) * FLOOR_HEIGHT / float(tread_count) + 0.165, sin(angle) * orbit_radius)))
 		path.append(to_global(staircase.position + Vector3(0.0, 0.1, 0.0)))
 	path.append(to_global(HexGrid.axial_to_world(landing_hex - anchor, HEX_RADIUS, float(to_floor) * FLOOR_HEIGHT + 0.1)))
 	return path
@@ -824,7 +824,7 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 			var angle := TAU * float(tread_index) / float(tread_count)
 			var local_point := staircase.position + Vector3(
 				cos(angle) * orbit_radius,
-				(float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1,
+				(float(tread_index) + 0.5) * FLOOR_HEIGHT / float(tread_count) + 0.165,
 				sin(angle) * orbit_radius
 			)
 			path.append(to_global(local_point))
@@ -835,7 +835,7 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 			var angle := TAU * float(tread_index) / float(tread_count)
 			var local_point := staircase.position + Vector3(
 				cos(angle) * orbit_radius,
-				(float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1,
+				(float(tread_index) + 0.5) * FLOOR_HEIGHT / float(tread_count) + 0.165,
 				sin(angle) * orbit_radius
 			)
 			path.append(to_global(local_point))
