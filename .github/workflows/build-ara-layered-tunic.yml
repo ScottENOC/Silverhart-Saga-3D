@@ -56,6 +56,50 @@ jobs:
           corepack enable
           pnpm install --no-frozen-lockfile
           sed -i 's#https://files.makehumancommunity.org/asset_packs/#https://files2.makehumancommunity.org/asset_packs/#' scripts/setup-assets.ts
+          # Run the two required source downloads concurrently. The upstream
+          # script otherwise blocks on the MakeHuman clone before downloading
+          # the 280 MB system archive, then downloads unused mocap source zips.
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("scripts/setup-assets.ts")
+          s = p.read_text()
+          s = s.replace("import { spawnSync } from 'node:child_process';",
+                        "import { spawn } from 'node:child_process';")
+          old_git = """function git(args: string[]) {
+            const r = spawnSync('git', args, { stdio: 'inherit' });
+            if (r.error) throw new Error(\`git is required (\${r.error.message})\`);
+            if (r.status !== 0) throw new Error(\`git \${args.join(' ')} failed with exit code \${r.status}\`);
+          }"""
+          new_git = """async function git(args: string[]) {
+            await new Promise<void>((resolve, reject) => {
+              const child = spawn('git', args, { stdio: 'inherit' });
+              child.on('error', reject);
+              child.on('close', (code) => code === 0
+                ? resolve()
+                : reject(new Error(\`git \${args.join(' ')} failed with exit code \${code}\`)));
+            });
+          }"""
+          if old_git not in s:
+              raise SystemExit("Could not locate upstream git helper")
+          s = s.replace(old_git, new_git)
+          s = s.replace("function fetchMakeHumanData() {", "async function fetchMakeHumanData() {")
+          s = s.replace("  git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', MH_REPO, dir]);",
+                        "  await git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', MH_REPO, dir]);")
+          s = s.replace("  git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);",
+                        "  await git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);")
+          old_tail = """fetchMakeHumanData();
+          await fetchSystemAssets();
+          await fetchMocap();
+          log('building public/assets…');"""
+          new_tail = """await Promise.all([fetchMakeHumanData(), fetchSystemAssets()]);
+          // Baked mocap data is already committed; source takes are not needed
+          // for garment exports and are only used by the separate build-mocap task.
+          log('building public/assets…');"""
+          if old_tail not in s:
+              raise SystemExit("Could not locate upstream setup sequence")
+          s = s.replace(old_tail, new_tail)
+          p.write_text(s)
+          PY
           grep -F "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/" scripts/setup-assets.ts
           setup_ok=false
           for attempt in 1 2 3; do
