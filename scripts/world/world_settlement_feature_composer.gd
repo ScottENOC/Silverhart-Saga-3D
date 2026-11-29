@@ -78,7 +78,11 @@ static func compose_chunk(
 		if _contains_chunk(_read_hex(building.get("center", Vector2i.ZERO)), chunk_min, chunk_size):
 			buildings.append(building)
 	var created_buildings := 0
+	var expected_rendered_buildings := 0
 	for building in buildings:
+		if not bool(building.get("render_shell", true)):
+			continue
+		expected_rendered_buildings += 1
 		if BUILDING_FACTORY.create_building(parent, {"id": settlement_id}, building) != null:
 			created_buildings += 1
 
@@ -151,7 +155,7 @@ static func compose_chunk(
 		props_ok = props_ok and ok
 
 	var ok := (
-		created_buildings == buildings.size()
+		created_buildings == expected_rendered_buildings
 		and route_nodes.size() == route_fragments.size()
 		and bridge_count == _expected_bridge_count(layout.get("bridges", []), origin, chunk_min, chunk_size)
 		and bool(agriculture_result.get("ok", false))
