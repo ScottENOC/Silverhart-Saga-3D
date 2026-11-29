@@ -13,7 +13,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 |---|---:|---:|---|
 | Named NPC roster | 120 named NPCs across three explicit rosters | 72 of those names appear in target character profiles or settlement placements | **48 lack an active profile/placement record** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
-| Quests | 72 explicit source quest IDs | 28 explicit target quest IDs; 20 exact ID matches | **52 source IDs have no exact target ID** |
+| Quests | 72 explicit source quest IDs | 30 explicit target quest IDs; 21 exact ID matches | **51 source IDs have no exact target ID** |
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
 
@@ -145,9 +145,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **29 explicit quest IDs** on `dev`.
-- Exact ID overlap: **20**.
-- Source IDs without an exact target ID: **52**.
+- Target: **30 explicit quest IDs** on `dev` after the Missing Boy quest registration.
+- Exact ID overlap: **21**.
+- Source IDs without an exact target ID: **51**.
 - Target-only IDs: **9**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -167,11 +167,11 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** zero source quest IDs can be safely removed from the 52-ID exact mismatch list on this evidence alone. Two target quests have plausible partial mappings (`reyna_dire_wolf_hunt` and `northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining four are new or related-but-distinct content. The exact-ID gap therefore remains **52**, while the semantic review has narrowed where manual parity work is needed.
+**Net result:** one source quest ID (`missing_child`) now has an exact target definition and content-state port; 51 source IDs remain without an exact target ID. Two target quests have plausible partial mappings (`reyna_dire_wolf_hunt` and `northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining four are new or related-but-distinct content. The exact-ID gap therefore remains **52**, while the semantic review has narrowed where manual parity work is needed.
 
 ### Source IDs without an exact target ID — 52
 
-**Campaign 2 dialogue/index IDs — 39**
+**Campaign 2 dialogue/index IDs — 38**
 - [ ] `border_war`
 - [ ] `buried_road`
 - [ ] `crimson_court`
@@ -194,7 +194,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
-- [ ] `missing_child`
+- [x] `missing_child` — source-backed quest definition and outcome rules added; world encounter and Hendra interaction wiring remain.
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
 - [ ] `ore_road_reopened`
@@ -232,7 +232,7 @@ I compared each target definition and its stated objective against the source qu
 
 ### Exact ID matches already present — 20
 
-`a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`.
+`a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`.
 
 These are exact-ID matches only. Their runtime triggers, all choices, completion conditions, rewards and consequences still need to pass their own parity checks.
 
@@ -250,6 +250,14 @@ Potential semantic relationships to investigate include `reyna_dire_wolf_hunt` v
 - [x] Added headless regression coverage for decline, acceptance, one-time faction reward and journal save/restore.
 - [x] Connected the offer and choice handling to Dray Coltayne's existing Hollowmere actor (`dialogue_id: dray_coltayne`, authored placement `Vector2i(-1, 6)`) and registered the quest with the campaign journal at startup. Merged in PR #445 (`bdad41d`) after all latest-head validation checks passed, including the 118-step Godot suite.
 - [ ] The source itself contains no courier recovery encounter or completion branch; those gameplay stages remain unported. Count this as a playable offer/acceptance beat, not a complete quest.
+
+**The Missing Boy — `missing_child`**
+
+- [x] Added the exact source quest ID and authored Hendra offer, waiting, live-rescue and corpse turn-in dialogue.
+- [x] Ported the three-in-game-day outcome gate: approaching the encounter before the deadline requests Tam plus two wolves; at or after the deadline it requests the corpse marker. The quest service uses a stable encounter-location ID and receives proximity from the world layer rather than owning map coordinates.
+- [x] Preserved source rewards: live outcome +30 gold / +200 XP / +20 Hendra reputation / +20 knowledge; corpse outcome +10 gold / +80 XP / +5 Hendra reputation / +20 knowledge. Nature knowledge controls the corpse clue wording.
+- [x] Added regression coverage for both timing branches, invalid outcome rejection, journal save/restore and duplicate reward prevention. The existing `reyna_dire_wolf_hunt` / Tessa quest remains separate.
+- [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra already has a target NPC profile; Tam has a legacy appearance profile. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
 
 **The Toll-Taker — `toll_ogre`**
 
