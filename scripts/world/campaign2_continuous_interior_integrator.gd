@@ -60,13 +60,21 @@ static func integrate_building(
 		return {"ok": false, "reason": "requires_one_physical_door"}
 	var door_object: Dictionary = door_objects[0]
 	var door_hex := _read_hex(door_object.get("position", {}))
-	if door_hex != exterior_door:
-		return {
-			"ok": false,
-			"reason": "interior_exterior_threshold_mismatch",
-			"interior_door": door_hex,
-			"exterior_door": exterior_door
-		}
+	var connector_required := door_hex != exterior_door
+	if connector_required:
+		var authored_offset: Dictionary = room_link.get("origin_offset", {})
+		var expected_offset := Vector2i(int(authored_offset.get("q", 0)), int(authored_offset.get("r", 0)))
+		if (
+			HexGrid.distance(door_hex, exterior_door) != 1
+			or door_hex - exterior_door != expected_offset
+		):
+			return {
+				"ok": false,
+				"reason": "interior_exterior_threshold_mismatch",
+				"interior_door": door_hex,
+				"exterior_door": exterior_door,
+				"authored_offset": expected_offset
+			}
 	if not floor_map.is_walkable(door_hex):
 		return {"ok": false, "reason": "door_threshold_is_not_walkable"}
 	var door_id := String(door_object.get("id", "")).strip_edges()
@@ -86,6 +94,17 @@ static func integrate_building(
 			bool(cell.get("walkable", false)),
 			String(cell.get("terrain_id", "wood_floor")),
 			float(cell.get("movement_multiplier", -1.0))
+		)
+	# A source-authored one-hex room-origin offset may place the interior door
+	# just inside the exterior threshold. Preserve both coordinates and bridge
+	# them with one walkable floor cell; the shared door remains at the exterior.
+	if connector_required and not floor_map.cells.has(exterior_door):
+		previous_cells[exterior_door] = simulation.map_data.cells.get(exterior_door, null)
+		simulation.map_data.add_cell(
+			exterior_door,
+			floor_map.elevation_at(door_hex),
+			true,
+			"wood_floor"
 		)
 
 	var registered_building := building_definition.duplicate(true)
@@ -110,6 +129,7 @@ static func integrate_building(
 		"building_id": building_id,
 		"location_id": String(location_definition.get("id", "")),
 		"door_id": door_id,
+		"connector_cells": 1 if connector_required else 0,
 		"walkable_cells": floor_result.get("walkable_hexes", []).size(),
 		"wall_cells": floor_result.get("wall_hexes", []).size()
 	}
