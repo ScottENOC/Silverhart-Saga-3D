@@ -639,7 +639,13 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
     for _radius in range(0, 11):
         var next_frontier: Array[Vector2i] = []
         for candidate in frontier:
-            if map_data.has_cell(candidate) and map_data.is_walkable(candidate):
+            var candidate_door := building_registry.get_door_at(candidate) if building_registry != null else null
+            var is_exterior_arrival := (
+                candidate != destination
+                and not _is_virtual_building_floor_hex(candidate)
+                and candidate_door == null
+            )
+            if is_exterior_arrival and map_data.has_cell(candidate) and map_data.is_walkable(candidate):
                 var occupant_id := String(occupied_hexes.get(candidate, ""))
                 if occupant_id.is_empty() or party_occupancy_ids.has(occupant_id):
                     candidates.append(candidate)
