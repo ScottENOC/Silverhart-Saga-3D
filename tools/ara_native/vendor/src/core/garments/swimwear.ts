@@ -692,9 +692,18 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
       return cord(edge.map((p) => v3.madd(p, out, cm(0.06))), st.openwork === 'lace' ? cm(0.015) : cm(0.1), false, 5);
     };
-    const frontLift = liftGrid(front, cm(0.3), (row, col) => radialOutward(front[row][col]), 0);
-    const backLift = liftGrid(back, cm(0.3), (row, col) => radialOutward(back[row][col]), 0);
-    parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
+    // Reuse the one joined lift for all visible panel edges. Independently lifting
+    // front/back grids derives different normals at their shared side seams, even with
+    // smoothing disabled, and opens a gap between fabric and seam stitching.
+    const frontLift = lifted.slice(0, front.length).reverse();
+    const backStart = front.length + gusset.length - 1;
+    const backLift = lifted.slice(backStart, backStart + back.length);
+    const edgeLift = (gr: Vec3[][]) => {
+      const R = gr.length, C = gr[0].length;
+      const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
+      return cord(edge.map((p) => v3.madd(p, radialOutward(p), cm(0.06))), st.openwork === 'lace' ? cm(0.015) : cm(0.1), false, 5);
+    };
+    parts.push({ mesh: merge([edgeLift(frontLift), edgeLift(backLift)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
     // The front/back panels now meet directly at the two curved side seams.
     // Add a fine seam stitch on the shared edge; no separate side-wing fabric is generated.
     const seamStitches: PolyMesh[] = [];
