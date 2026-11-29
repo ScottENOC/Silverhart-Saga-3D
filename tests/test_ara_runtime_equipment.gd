@@ -1,7 +1,7 @@
 extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
-const FEMALE_BODY := "res://art/characters/ara_runtime/ara_person_body_anatomy.glb"
+const FEMALE_BODY := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const MALE_BODY := "res://art/characters/ara_runtime/ara_person_male_body.glb"
 const GARMENT_ROOT := "res://art/characters/ara_runtime/garments/"
 
