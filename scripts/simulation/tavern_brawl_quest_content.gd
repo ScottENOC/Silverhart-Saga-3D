@@ -152,8 +152,10 @@ static func resolve_brawl(simulation: WorldSimulation) -> Dictionary:
 			ally.side = "neutral"
 			ally.time_points = 0.0
 			ally.tags.erase("tavern_brawl_ally")
+	if simulation.is_in_combat:
+		simulation.end_combat()
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.gold += REWARD_GOLD
 		player.experience += REWARD_EXPERIENCE
-	return {"ok":true,"resolved":true,"quest_completed":true,"gold":REWARD_GOLD,"experience":REWARD_EXPERIENCE,"message":"The last brawler goes down amid the wreckage of chairs and broken bottles. Oskar whoops and claps you on the back. (+30 gold)"}
+	return {"ok":true,"resolved":true,"quest_completed":true,"restore_ally_ai":true,"gold":REWARD_GOLD,"experience":REWARD_EXPERIENCE,"message":"The last brawler goes down amid the wreckage of chairs and broken bottles. Oskar whoops and claps you on the back. (+30 gold)"}
