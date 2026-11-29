@@ -210,7 +210,7 @@ func register_character(state: CharacterState) -> void:
     if occupied_hexes.has(state.axial):
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
-    if state.id != player_character_id and state.progression_mode != "player" and state.race != "animal" and state.alive:
+    if _should_auto_allocate_npc_garments(state):
         NPC_GARMENT_ALLOCATOR.apply_to_state(state)
     state.sync_skill_effects()
     # A combatant who enters an encounter after it has started joins with a
@@ -263,9 +263,9 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         if previous != null:
             _detach_character_lifecycle(previous)
         var restored := candidate_characters[character_id] as CharacterState
-        if restored.id != player_character_id and restored.progression_mode == "player":
+        if restored.id != player_character_id and restored.progression_mode == "player" and (restored.tags.has("campaign_npc") or restored.tags.has("campaign2_streamed_npc")):
             restored.progression_mode = "companion" if restored.side == "player" else "npc"
-        if restored.id != player_character_id and restored.progression_mode != "player" and restored.race != "animal" and restored.alive:
+        if _should_auto_allocate_npc_garments(restored):
             NPC_GARMENT_ALLOCATOR.apply_to_state(restored)
         characters[character_id] = restored
         _attach_character_lifecycle(restored)
@@ -867,6 +867,12 @@ func pick_up_dropped_item(drop_id: String, character_id: String) -> bool:
         }))
         return true
     return false
+
+
+func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
+    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
+        return false
+    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
 
 
 func _on_character_lifecycle_changed(character_id: String, transition: String) -> void:
@@ -2235,9 +2241,9 @@ func load_dict(data: Dictionary) -> void:
         var restored_state := value as CharacterState
         if restored_state == null or restored_state.id == player_character_id:
             continue
-        if restored_state.progression_mode == "player":
+        if restored_state.progression_mode == "player" and (restored_state.tags.has("campaign_npc") or restored_state.tags.has("campaign2_streamed_npc")):
             restored_state.progression_mode = "companion" if restored_state.side == "player" else "npc"
-        if restored_state.progression_mode != "player" and restored_state.race != "animal" and restored_state.alive:
+        if _should_auto_allocate_npc_garments(restored_state):
             NPC_GARMENT_ALLOCATOR.apply_to_state(restored_state)
     for member_id in data.get("party_member_ids", []):
         var saved_member_id := String(member_id)
