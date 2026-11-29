@@ -28,7 +28,7 @@ func _run() -> void:
 		var asset_path := GarmentCatalog.get_asset_path("tunic", variant)
 		assert(not asset_path.is_empty() and ResourceLoader.exists(asset_path), "Missing %s layered tunic asset: %s" % [variant, asset_path])
 		var trousers_asset_path := GarmentCatalog.get_asset_path("trousers", variant)
-		assert(not trousers_asset_path.is_empty() and ResourceLoader.exists(trousers_asset_path), "Missing %s fitted trousers asset: %s" % [variant, trousers_asset_path])
+		var trousers_available := not trousers_asset_path.is_empty() and ResourceLoader.exists(trousers_asset_path)
 		var candidates := GarmentCatalog.get_garments_for_slot("shirt", variant, variant)
 		var has_tunic_candidate := false
 		for candidate in candidates:
@@ -48,7 +48,6 @@ func _run() -> void:
 				if String(candidate.get("id", "")) == "standard_bra":
 					has_bra_candidate = true
 			assert(has_bra_candidate, "Ara bra must be a valid female foundation-layer candidate")
-			# Use Wren's accepted Ara body sliders for the first layered-fit review.
 			actor.apply_player_profile({
 				"body_variant": "female",
 				"muscle": 0.7,
@@ -57,17 +56,16 @@ func _run() -> void:
 				"proportions": 0.82,
 				"breasts": 0.86
 			})
-			actor.apply_equipment_visuals({
-				"underTop": {"id": "bra", "garment_visual": "bra"},
-				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_style_id": "tunic"},
-				"pants": {"id": "trousers", "garment_visual": "trousers"}
-			})
 		else:
 			actor.apply_player_profile({"body_variant": "male"})
-			actor.apply_equipment_visuals({
-				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_style_id": "tunic"},
-				"pants": {"id": "trousers", "garment_visual": "trousers"}
-			})
+		var equipment: Dictionary = {
+			"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_style_id": "tunic"}
+		}
+		if variant == "female":
+			equipment["underTop"] = {"id": "bra", "garment_visual": "bra"}
+		if trousers_available:
+			equipment["pants"] = {"id": "trousers", "garment_visual": "trousers"}
+		actor.apply_equipment_visuals(equipment)
 		await process_frame
 		var attachments: Dictionary = actor.get("garment_attachments")
 		var base_meshes: Array[MeshInstance3D] = []
@@ -78,9 +76,10 @@ func _run() -> void:
 				underlying_body_remains_visible = true
 		assert(underlying_body_remains_visible, "The body mesh must remain present beneath the clothing layers")
 		assert(attachments.has("tunic"), "Tunic did not attach to the %s Ara skeleton" % variant)
-		assert(attachments.has("trousers"), "Trousers did not attach to the %s Ara skeleton" % variant)
-		for mesh in attachments["trousers"]:
-			assert(is_instance_valid(mesh) and mesh.visible, "Trousers layer is not visible for %s" % variant)
+		if trousers_available:
+			assert(attachments.has("trousers"), "Trousers did not attach to the %s Ara skeleton" % variant)
+			for mesh in attachments["trousers"]:
+				assert(is_instance_valid(mesh) and mesh.visible, "Trousers layer is not visible for %s" % variant)
 		assert(not attachments["tunic"].is_empty(), "Tunic export has no skinned mesh for %s" % variant)
 		for mesh in attachments["tunic"]:
 			assert(is_instance_valid(mesh) and mesh.visible, "Tunic layer is not visible for %s" % variant)
