@@ -6,11 +6,20 @@ const WREN_BODY := "res://art/characters/companions/wren.glb"
 func _initialize() -> void:
 	call_deferred("_run")
 
+func _has_baked_piercing(node: Node) -> bool:
+	if node.name.begins_with("Piercing_"):
+		return true
+	for child in node.get_children():
+		if _has_baked_piercing(child):
+			return true
+	return false
+
 func _run() -> void:
 	assert(ResourceLoader.exists(WREN_BODY), "Accepted Wren companion body is missing")
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren body")
+	assert(not _has_baked_piercing(actor.model_root), "Wren body GLB still contains a baked piercing")
 	actor.apply_character_details({"piercings": ["nipple_left"]})
 	await process_frame
 	var socket := actor.model_root.find_child("SOCKET_Nipple_L", true, false) as Node3D
