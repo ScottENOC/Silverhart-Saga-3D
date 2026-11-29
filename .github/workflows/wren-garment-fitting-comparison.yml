@@ -28,10 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Install Blender
+      - name: Install Blender and Python dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender libegl1 libgl1-mesa-dri
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY_OK', numpy.__version__)"
 
       - name: Validate harness syntax
         run: python3 -m py_compile tools/blender/compare_wren_garment_fitting.py
