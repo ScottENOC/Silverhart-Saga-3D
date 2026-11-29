@@ -15,6 +15,8 @@ Audit scope: 42 currently eligible single-room, single-ground-floor interiors, g
 
 The overlap audit feeds its complete eligible batch through this resolver and verifies that the known floor/wall pairs become shared faces rather than blocked neighbour floor cells.
 
-## Remaining validation
+## Runtime presentation and remaining validation
 
-The resolver now supplies shared boundary geometry to the generic integration layer, but the 3D building presenter still needs to consume `shared_wall_edges` when emitting wall meshes and collision faces. Roof overhangs, wall thickness, furniture, and neighbouring terrain props also remain outside this axial-mask audit. Multi-room and multi-storey overlap auditing is the next expansion.
+The shared settlement feature composer now resolves explicit axial footprint masks as a batch before chunk presentation. It assigns each shared edge to one building, and the generic `WorldBuildingFactory` emits that wall face once. Corstane Manor's exact source floor/wall masks now drive its rendered hex-tile foundation/floor and perimeter wall faces; the source entrance threshold is used for its door presentation. The rectangular shell is not emitted for an explicit-mask building.
+
+This is presentation geometry, not a new physics-collision implementation. Gameplay movement and door blocking continue to be governed by the authoritative simulation map and building/door registry. Roof dimensions remain the existing archetype values and need an in-game fit check against the corrected footprint. Roof overhangs, wall thickness, furniture, and neighbouring terrain props are outside this axial-mask audit. Multi-room and multi-storey overlap auditing is the next expansion.
