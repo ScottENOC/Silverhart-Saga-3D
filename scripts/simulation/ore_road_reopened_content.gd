@@ -87,7 +87,7 @@ static func begin_escort(journal: CampaignJournal) -> Dictionary:
 	if String(state.get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
 	var decisions: Dictionary = state.get("decisions", {})
-	if bool(decisions.get("escort_departed", false)):
+	if String(decisions.get("escort_departed", "")) == "yes":
 		return {"ok": false, "reason": "escort_already_departed"}
 	var recorded := journal.record_decision(QUEST_ID, "escort_departed", "yes")
 	if not bool(recorded.get("ok", false)):
