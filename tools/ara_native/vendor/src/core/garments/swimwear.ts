@@ -708,7 +708,9 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Add a fine seam stitch on the shared edge; no separate side-wing fabric is generated.
     const seamStitches: PolyMesh[] = [];
     for (const col of [0, COLS - 1]) {
-      const seam = frontLift.map((row) => row[col]);
+      // The gusset already contains row zero on both panels, so the joined back
+      // panel starts at row one. Compare only the 19 remaining side-edge samples.
+      const seam = frontLift.slice(1).map((row) => row[col]);
       const matchingBack = backLift.map((row) => row[col]);
       const mismatch = Math.max(...seam.map((p, i) => Math.hypot(
         p[0] - matchingBack[i][0], p[1] - matchingBack[i][1], p[2] - matchingBack[i][2],
