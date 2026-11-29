@@ -1,8 +1,12 @@
 extends SceneTree
 
 
+const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
+
+
 func _initialize() -> void:
 	await process_frame
+	_test_world_map_developer_controls_are_debug_only()
 	_test_combat_hud_presentation_and_actions()
 	_test_campaign_hud_composition_and_actions()
 	_test_nearby_interaction_panel_presentation_and_signals()
@@ -12,6 +16,20 @@ func _initialize() -> void:
 	await _test_ambient_dialogue_presenter()
 	print("Campaign UI and character portrait tests passed.")
 	quit()
+
+
+func _test_world_map_developer_controls_are_debug_only() -> void:
+	var panel := WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
+	root.add_child(panel)
+	var debug_build := OS.has_feature("debug")
+	assert(bool(panel.get("developer_teleport_enabled")) == debug_build)
+	assert(
+		(panel.get("location_selector") != null) == debug_build,
+		"Location teleport selector must only be created in debug builds."
+	)
+	assert(panel.get("regional_map") == null, "Opening the HUD must not eagerly create the regional terrain presentation.")
+	panel.queue_free()
+	await process_frame
 
 
 func _test_combat_hud_presentation_and_actions() -> void:
