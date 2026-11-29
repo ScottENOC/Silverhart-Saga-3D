@@ -370,8 +370,6 @@ func note_personal_dialogue(companion_id: String, dialogue_key: String) -> Dicti
 	return note_conversation(companion_id, "personal_dialogue:" + dialogue_key, minf(2.0, 60.0 - float(state.get("familiarity", 0.0))))
 
 
-
- 
 func record_relationship_moment(companion_id: String, world_seconds: float) -> Dictionary:
 	var state := ensure(companion_id)
 	if state.is_empty():
