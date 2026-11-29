@@ -28,15 +28,14 @@ The explicit named-roster baseline is:
 - `emberlodeExpansion.js`: 10 named residents.
 - **Total: 120.**
 
-The target comparison checks the union of `data/characters/hollowmere_npcs.json` and NPC entries in `data/world/campaign2_settlement_layouts.json`. That gives 77 unique target names, 72 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters.
+The target comparison checks the union of `data/characters/hollowmere_npcs.json`, `data/characters/campaign2_named_npc_profiles.json`, and NPC entries in `data/world/campaign2_settlement_layouts.json`. After PR #532 added the placement-free Tam Wells identity, this gives 78 unique target names, 73 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters; the supplemental quest-spawned profile file contains Hendra Wells and Tam Wells.
 
-The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 48 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data.
+The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 47 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data. Renn Ashby's profile-only preparation is open in PR #546 and is not counted until it merges; her delayed spawn/dialogue trigger remains separate runtime work.
 
 ### Missing from active profile/placement coverage
 
-**Core Campaign 2 roster — 26**
+**Core Campaign 2 roster — 25**
 
-- [ ] Tam Wells
 - [ ] Renn Ashby
 - [ ] Chief Skarnub
 - [ ] Gralk the Bonecaster
