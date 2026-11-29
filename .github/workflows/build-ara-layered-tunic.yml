@@ -144,7 +144,8 @@ jobs:
           # Save the downloaded source data for the next run; the cache action
           # persists this directory automatically at the end of the job.
           mkdir -p "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor"
-          # Cache downloaded asset data, not the upstream repositories metadata.\n          tar --exclude=".git" --exclude="*/.git" -cf - vendor/sys vendor/mh vendor/dl | tar -xf - -C "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor/"
+          # Cache downloaded asset data, not the upstream repositories metadata.
+          tar --exclude=".git" --exclude="*/.git" -cf - vendor/sys vendor/mh vendor/dl | tar -xf - -C "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor/"
           echo "asset_cache_ready=true" >> "$GITHUB_OUTPUT"
 
           python - <<'PY'
