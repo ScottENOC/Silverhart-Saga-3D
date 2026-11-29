@@ -2,10 +2,7 @@ name: Build Separate Ara Female Runtime Equipment
 
 on:
   push:
-    branches:
-      - "dev_2"
-      - "feature/unified-npc-garment-inventory"
-      - "feature/ara-layered-tunic-fit"
+    branches: [dev_2, feature/unified-npc-garment-inventory, feature/ara-layered-tunic-fit]
     paths:
       - ".github/workflows/build-ara-female-equipment.yml"
       - "tools/ara/extract_garment_glb.py"
