@@ -141,6 +141,8 @@ func _initialize() -> void:
 	_check(registry.get_link("hollowmere_store").get("status", "") == "legacy_unreferenced", "Obsolete Hollowmere store carve must not be mistaken for an active building interior")
 	_check(registry.get_link("hollowmere_tavern").get("status", "") == "linked", "Hollow Tankard must not remain classified as missing exterior")
 	_check(registry.get_link("silverhart_palace_tunnel").get("transition_policy", "") == "named_secret_tunnel_network_exception", "Secret tunnel network must remain an explicit special-case exception")
+	_check(registry.get_link("northwatch_keep").get("transition_policy", "") == "physical_continuous_world" and registry.get_link("ridgehold_keep").get("transition_policy", "") == "physical_continuous_world", "Fort keeps must remain ordinary continuous-world buildings")
+	_check(REGISTRY.VALID_TRANSITION_POLICIES.has("physical_entrance_streamed_dungeon_scene"), "Explicit streamed dungeon-scene transition must remain available for exceptional complex underground sites")
 	for location_id in ["kragmoor", "emberlode_mine", "thieves_cove"]:
 		_check(registry.get_link(location_id).get("transition_policy", "") == "physical_surface_entrance_streamed_deep_floors", "Deep cave sites may retain streamed lower floors: " + location_id)
 
@@ -153,6 +155,22 @@ func _initialize() -> void:
 		]
 	})
 	_check(not bool(invalid.get("ok", true)), "Registry must reject duplicate interior location IDs")
+	var teleport_building := registry.configure({
+		"schema_version": 1,
+		"coordinate_system": "campaign2_local_axial_qr",
+		"links": [
+			{"location_id": "ordinary_house", "integration_kind": "building", "status": "linked", "building_ids": ["ordinary_house"], "room_links": [], "transition_policy": "physical_entrance_streamed_dungeon_scene"}
+		]
+	})
+	_check(not bool(teleport_building.get("ok", true)), "Ordinary buildings must reject streamed dungeon-scene/teleport transitions")
+	var exceptional_dungeon := registry.configure({
+		"schema_version": 1,
+		"coordinate_system": "campaign2_local_axial_qr",
+		"links": [
+			{"location_id": "complex_crypt", "integration_kind": "dungeon_site", "status": "site_transition", "building_ids": [], "room_links": [], "transition_policy": "physical_entrance_streamed_dungeon_scene"}
+		]
+	})
+	_check(bool(exceptional_dungeon.get("ok", false)), "A complex underground dungeon may explicitly use a physical entrance and streamed dungeon-scene transition")
 	if failures > 0:
 		push_error("%d interior/exterior identity test(s) failed." % failures)
 		quit(1)
