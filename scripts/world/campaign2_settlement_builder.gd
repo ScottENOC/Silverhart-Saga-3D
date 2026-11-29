@@ -159,13 +159,29 @@ func _integrate_continuous_interiors(
 		var door_hex := _read_hex(building.get("door", Vector2i.ZERO)) + origin
 		building["center"] = building_centre
 		building["door"] = door_hex
+		var footprint_geometry: Dictionary = building.get("footprint_geometry", {})
+		if not footprint_geometry.is_empty():
+			footprint_geometry = footprint_geometry.duplicate(true)
+			if footprint_geometry.has("door"):
+				footprint_geometry["door"] = _read_hex(footprint_geometry["door"]) + origin
+			var footprint_doors: Variant = footprint_geometry.get("doors", [])
+			if footprint_doors is Array:
+				for door_index in range(footprint_doors.size()):
+					if not footprint_doors[door_index] is Dictionary:
+						continue
+					var footprint_door: Dictionary = footprint_doors[door_index]
+					if footprint_door.has("position"):
+						footprint_door["position"] = _read_hex(footprint_door["position"]) + origin
+					footprint_doors[door_index] = footprint_door
+				footprint_geometry["doors"] = footprint_doors
+			building["footprint_geometry"] = footprint_geometry
 		var location_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
 		var state_result: Dictionary = location_state.configure(location_definition)
 		if not bool(state_result.get("ok", false)):
 			push_warning("Could not configure interior state %s: %s" % [location_id, state_result])
 			continue
 		var result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_building(
-			simulation, building, link, location_definition, location_state
+			simulation, building, link, location_definition, location_state, boundary_data
 		)
 		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_") and String(result.get("reason", "")) not in ["link_not_eligible", "location_has_floor_transitions"]:
 			push_warning("Continuous interior integration skipped %s: %s" % [location_id, result])
