@@ -269,6 +269,31 @@ static func _build_explicit_footprint(root: Node3D, config: Dictionary, definiti
 		var edge_midpoint := (edge_a_world + edge_b_world) * 0.5 - origin_world
 		_add_footprint_wall_face(root, "FootprintSharedWall_%d_%d_%d_%d" % [inside_a.x, inside_a.y, inside_b.x, inside_b.y], edge_midpoint, edge_normal, wall_height, plaster, timber)
 
+	var door_hex := _footprint_hex(geometry.get("door", definition.get("door", {})))
+	if floor_hexes.has(door_hex):
+		var door_side := String(definition.get("door_side", "east")).to_lower()
+		var outward := Vector3.RIGHT
+		var frame_size := Vector3(0.18, 2.75, 1.45)
+		match door_side:
+			"west":
+				outward = Vector3.LEFT
+			"north":
+				outward = Vector3.FORWARD
+				frame_size = Vector3(1.45, 2.75, 0.18)
+			"south":
+				outward = Vector3.BACK
+				frame_size = Vector3(1.45, 2.75, 0.18)
+		var door_local := HexGrid.axial_to_world(door_hex, HEX_RADIUS) - origin_world
+		var door_centre := door_local + outward * (HEX_RADIUS * 0.72) + Vector3.UP * 1.55
+		var door_timber := _material(Color(config.timber_colour))
+		var door_material := _material(Color(config.door_colour))
+		_add_box(root, "FootprintDoorFrame", door_centre, frame_size, door_timber)
+		var leaf_size := frame_size
+		leaf_size.y = 2.42
+		leaf_size.x = 0.10 if frame_size.x < frame_size.z else 1.25
+		leaf_size.z = 1.25 if frame_size.x < frame_size.z else 0.10
+		_add_box(root, "FootprintDoorLeaf", door_centre + outward * 0.12, leaf_size, door_material)
+
 static func _add_footprint_wall_face(root: Node3D, node_prefix: String, midpoint: Vector3, normal: Vector3, wall_height: float, plaster: Material, timber: Material) -> void:
 	var tangent := Vector3(-normal.z, 0.0, normal.x)
 	var wall_centre := midpoint + Vector3.UP * (wall_height * 0.5 + 0.4)
