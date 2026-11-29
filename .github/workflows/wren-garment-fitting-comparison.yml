@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/wren-fitting-comparison
-          OFFSET="\${{ inputs.offset_mm || '2.5' }}"
+          OFFSET="${{ inputs.offset_mm || '2.5' }}"
           blender --background --python-exit-code 1 \
             --python tools/blender/compare_wren_garment_fitting.py -- \
             --input-glb art/characters/companions/wren.glb \
