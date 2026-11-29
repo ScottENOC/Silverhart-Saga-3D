@@ -268,7 +268,7 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 
 **Oskar's Wager and The Tavern Brawl (`oskars_wager`, `tavern_brawl`)
 
-- [x] Oskar's source dialogue and non-lethal spar are implemented in the Oskar/Tavern branch: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
+- [x] Oskar's source dialogue and non-lethal spar are implemented in open PR #543: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
 - [x] The one-shot five-a-side follow-up is implemented as an encounter contract: Garrick, Mira and Oskar join as AI allies; Wren remains the real party member; five rowdy brawlers use improvised chairs; three loose-item piles are requested; victory awards +30 gold / +150 XP.
 - [ ] The world/combat adapter must call `resolve_oskar_duel` after damage and before death handling, supply five brawler cells and three loose-item cells, create the chair-equipped brawlers, and call `resolve_tavern_brawl` after combat. The service requires Wren's canonical simulation ID `companion_wren_talbot` in the party.
 - [ ] The Oskar/Tavern branch is stacked on PR #542; validation and merge remain pending. Both source IDs remain in the unmatched list until merge.
