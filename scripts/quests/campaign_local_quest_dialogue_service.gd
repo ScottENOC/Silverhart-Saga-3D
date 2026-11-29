@@ -283,6 +283,8 @@ static func resolve_choice(
 	else:
 		return {"handled": false}
 
+	if not world_effects.is_empty():
+		simulation.campaign_journal.apply_world_effects(world_effects, choice_id)
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
 	var close_when_empty := choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait"]
