@@ -38,6 +38,8 @@ func _run() -> void:
 		root.add_child(actor)
 		assert(actor.configure(body_path), "Could not configure %s Ara body" % variant)
 		if variant == "female":
+			var bra_asset_path := GarmentCatalog.get_asset_path("bra", "female")
+			assert(bra_asset_path.ends_with("female_bra.glb") and ResourceLoader.exists(bra_asset_path), "Bra presentation ID must resolve through the catalogue to its fitted asset")
 			var bra_candidates := GarmentCatalog.get_garments_for_slot("underTop", "female", "female")
 			var has_bra_candidate := false
 			for candidate in bra_candidates:
