@@ -32,22 +32,38 @@ func _run() -> void:
 		var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 		root.add_child(actor)
 		assert(actor.configure(body_path), "Could not configure %s Ara body" % variant)
-		actor.apply_player_profile({"body_variant": variant})
-		actor.apply_equipment_visuals({
-			"shirt": {
-				"id": "tunic",
-				"garment_visual": "tunic",
-				"garment_style_id": "tunic"
-			}
-		})
+		if variant == "female":
+			# Use Wren's accepted Ara body sliders for the first layered-fit review.
+			actor.apply_player_profile({
+				"body_variant": "female",
+				"muscle": 0.7,
+				"weight": 0.35,
+				"height": 0.55,
+				"proportions": 0.82,
+				"breasts": 0.86
+			})
+			actor.apply_equipment_visuals({
+				"underTop": {"id": "bra", "garment_visual": "bra"},
+				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_style_id": "tunic"}
+			})
+		else:
+			actor.apply_player_profile({"body_variant": "male"})
+			actor.apply_equipment_visuals({
+				"shirt": {"id": "tunic", "garment_visual": "tunic", "garment_style_id": "tunic"}
+			})
 		await process_frame
 		var attachments: Dictionary = actor.get("garment_attachments")
 		assert(attachments.has("tunic"), "Tunic did not attach to the %s Ara skeleton" % variant)
 		assert(not attachments["tunic"].is_empty(), "Tunic export has no skinned mesh for %s" % variant)
 		for mesh in attachments["tunic"]:
 			assert(is_instance_valid(mesh) and mesh.visible, "Tunic layer is not visible for %s" % variant)
+		if variant == "female":
+			assert(attachments.has("bra"), "Wren's under-top bra did not attach beneath the tunic")
+			assert(not attachments["bra"].is_empty(), "Ara bra export has no skinned mesh")
+			for mesh in attachments["bra"]:
+				assert(is_instance_valid(mesh) and mesh.visible, "Bra foundation layer is not visible beneath the tunic")
 		actor.queue_free()
 		await process_frame
 
-	print("ARA_LAYERED_TUNIC_TEST: PASS (female tunic over bra fit + male unisex tunic)")
+	print("ARA_LAYERED_TUNIC_TEST: PASS (Wren-fit female bra + tunic layers and male unisex tunic)")
 	quit(0)
