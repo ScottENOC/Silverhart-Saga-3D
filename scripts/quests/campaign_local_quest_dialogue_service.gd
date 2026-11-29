@@ -207,6 +207,13 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
+	elif choice_id.begins_with("necromancer_hunt_"):
+		result = NECROMANCER_HUNT_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("reddale_cut_"):
 		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
