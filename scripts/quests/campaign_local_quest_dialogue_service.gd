@@ -10,8 +10,6 @@ const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missi
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 
 
-
-
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "handled": false, "reason": "missing_campaign"}
@@ -59,6 +57,7 @@ static func resolve_choice(
 			return _failure("Hendra Wells", "I cannot resolve that just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
 		if bool(result.get("quest_started", false)):
 			status_message = "Quest added: The Missing Boy."
+			result["dialogue"] = MISSING_CHILD_CONTENT.greeting(simulation.campaign_journal)
 		elif bool(result.get("quest_completed", false)):
 			var gold_awarded := int(result.get("gold_awarded", 0))
 			var experience_awarded := int(result.get("experience_awarded", 0))
