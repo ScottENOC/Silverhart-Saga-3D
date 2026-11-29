@@ -24,6 +24,8 @@ var floor_maps: Dictionary = {}
 var character_actor_nodes: Dictionary = {}
 var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
+var _previous_active_floor: int = 0
+var _has_active_floor_override: bool = false
 var _configured_location := false
 var _configured_campaign := false
 
@@ -715,12 +717,16 @@ func _activate_floor(floor_number: int) -> void:
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
 		group.visible = int(floor_key) == floor_number
+	var active_map := floor_maps.get(floor_number) as HexMapData
+	if active_map == null:
+		_restore_active_map_cells()
+		return
 	_restore_active_map_cells()
 	if simulation == null:
 		return
-	var active_map := floor_maps.get(floor_number) as HexMapData
-	if active_map == null:
-		return
+	_previous_active_floor = simulation.map_data.active_floor
+	simulation.map_data.active_floor = floor_number
+	_has_active_floor_override = true
 	for hex in active_map.cells:
 		if not _previous_map_cells.has(hex):
 			_previous_map_cells[hex] = simulation.map_data.cells.get(hex, null)
@@ -731,6 +737,7 @@ func _restore_active_map_cells() -> void:
 	if simulation == null:
 		_active_floor_cells.clear()
 		_previous_map_cells.clear()
+		_has_active_floor_override = false
 		return
 	for hex in _active_floor_cells:
 		var previous: Variant = _previous_map_cells.get(hex, null)
@@ -740,3 +747,6 @@ func _restore_active_map_cells() -> void:
 			simulation.map_data.cells[hex] = previous
 	_active_floor_cells.clear()
 	_previous_map_cells.clear()
+	if _has_active_floor_override:
+		simulation.map_data.active_floor = _previous_active_floor
+		_has_active_floor_override = false
