@@ -78,7 +78,7 @@ The companion and persistent non-companion relationship models remain separate s
 6. **Expand campaign dialogue and quest data.** Migrate the source trees branch by branch, preserving conditions, consequences, repeat dialogue and world-state memory.
 7. **Port companion quest chains and reactivity.** The nine later personal-quest chapters have data-backed journal/state rules, companion dialogue prompts, actor consultation, resolution choices and XP handling. Earlier prerequisite companion arcs, world-event triggers and authored major-quest reactivity still need porting.
 8. **Port relationship moments and camp vignettes.** The six companions now have authored personal moments with relationship-sensitive selection, cooldowns and camp watch/cold variants. The one-off camp-start vignette event remains.
-8. **Port schedules, banter and autonomous world agency.** Connect these to the agreed world event/location interfaces rather than scene-specific callbacks.
+9. **Port schedules, banter and autonomous world agency.** Connect these to the agreed world event/location interfaces rather than scene-specific callbacks.
 
 ## Integration boundary
 
