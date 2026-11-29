@@ -14,7 +14,7 @@ static func greeting_for_character(simulation: WorldSimulation, character_id: St
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "handled": false, "reason": "missing_campaign"}
 	if character_id in ["hendra_wells", "hendra"]:
-		var greeting := MISSING_CHILD_CONTENT.greeting(simulation.campaign_journal)
+		var greeting: Dictionary = MISSING_CHILD_CONTENT.greeting(simulation.campaign_journal)
 		greeting["handled"] = true
 		return greeting
 	return {"ok": true, "handled": false}
