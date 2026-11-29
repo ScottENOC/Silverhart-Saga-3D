@@ -151,6 +151,10 @@ def transfer_weights(source, target):
     tree = BVHTree.FromPolygons(source_vertices, triangles, all_triangles=True)
 
     source_groups = list(source.vertex_groups)
+    source_group_by_index = {group.index: group for group in source_groups}
+    vertex_weights = []
+    for source_vertex in source.data.vertices:
+        vertex_weights.append({membership.group: membership.weight for membership in source_vertex.groups})
     target_groups = {
         group.name: target.vertex_groups.get(group.name) or target.vertex_groups.new(name=group.name)
         for group in source_groups
@@ -185,15 +189,11 @@ def transfer_weights(source, target):
         triangle = triangles[triangle_index]
         a, b, c = (source_vertices[index] for index in triangle)
         bary = barycentric(nearest_point, a, b, c)
-        for source_group in source_groups:
-            value = 0.0
-            for source_vertex_index, factor in zip(triangle, bary):
-                try:
-                    value += source.data.vertices[source_vertex_index].groups[
-                        next(i for i, group in enumerate(source_groups) if group.index == source_group.index)
-                    ].weight * factor
-                except (StopIteration, IndexError):
-                    pass
+        for group_index, source_group in source_group_by_index.items():
+            value = sum(
+                vertex_weights[source_vertex_index].get(group_index, 0.0) * factor
+                for source_vertex_index, factor in zip(triangle, bary)
+            )
             if value > 1e-6:
                 target_groups[source_group.name].add([vertex_index], value, "REPLACE")
 
