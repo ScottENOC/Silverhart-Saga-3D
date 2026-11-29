@@ -108,7 +108,7 @@ jobs:
       - name: Keep character piercings as shared runtime accessories
         run: |
           set -euo pipefail
-          printf '%s\\n' 'Wren piercings are attached by AraCharacterDetails and AccessoryAttachment at runtime; they are not baked into the body GLB.' > build/wren-native/character-details-build.log
+          printf '%s\n' 'Wren piercings are attached by AraCharacterDetails and AccessoryAttachment at runtime; they are not baked into the body GLB.' > build/wren-native/character-details-build.log
 
       - name: Assemble an isolated Godot preview project
         run: |
