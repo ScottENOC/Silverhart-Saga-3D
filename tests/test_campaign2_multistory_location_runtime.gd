@@ -286,6 +286,10 @@ func _run() -> void:
 			_check(solo_runtime.get_current_floor() == 1 and solo_leader.axial == solo_stair, "Only the active character must change floors when Group Move is OFF")
 			_check(solo_companion.axial == solo_companion_hex and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "The companion must remain on the source floor when Group Move is OFF")
 			_check(solo_runtime.is_floor_visible(0) and solo_runtime.is_floor_visible(1), "The source floor must remain visible while a party member is left behind")
+			solo_runtime.set_location_active(false)
+			solo_runtime.set_location_active(true)
+			_check(is_equal_approx(solo_leader_actor.global_position.y, 3.3) and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "Reactivating an interior must preserve each party member's individual floor")
+			_check(solo_runtime.is_floor_visible(0) and solo_runtime.is_floor_visible(1), "Reactivating an interior must restore every floor still occupied by the party")
 
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
