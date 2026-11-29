@@ -446,32 +446,32 @@ static func integrate_compound_location(
 				for door_variant in geometry_doors:
 					if not door_variant is Dictionary:
 						return {"ok": false, "reason": "compound_exterior_door_invalid", "building_id": building_id}
-					var exterior_hex := _read_hex(door_variant.get("position", {}))
-					if exterior_hex.x == 2147483647 or exterior_door_hexes.has(exterior_hex):
+					var recorded_exterior_hex := _read_hex(door_variant.get("position", {}))
+					if recorded_exterior_hex.x == 2147483647 or exterior_door_hexes.has(recorded_exterior_hex):
 						return {"ok": false, "reason": "compound_exterior_door_duplicate", "building_id": building_id}
-					exterior_door_hexes.append(exterior_hex)
+					exterior_door_hexes.append(recorded_exterior_hex)
 			else:
 				var geometry_door: Variant = geometry.get("door", building.get("door", {})) if geometry is Dictionary else building.get("door", {})
-				var exterior_hex := _read_hex(geometry_door)
-				if exterior_hex.x == 2147483647:
+				var single_exterior_hex := _read_hex(geometry_door)
+				if single_exterior_hex.x == 2147483647:
 					return {"ok": false, "reason": "compound_exterior_door_missing", "building_id": building_id}
-				exterior_door_hexes.append(exterior_hex)
+				exterior_door_hexes.append(single_exterior_hex)
 			for exterior_hex in exterior_door_hexes:
 				var selected_index := -1
 				var selected_distance := 2147483647
 				for door_index in range(door_objects.size()):
 					if used_door_objects.has(door_index):
 						continue
-					var interior_hex := _read_hex(door_objects[door_index].get("position", {}))
-					var distance := HexGrid.distance(interior_hex, exterior_hex)
+					var candidate_interior_hex := _read_hex(door_objects[door_index].get("position", {}))
+					var distance := HexGrid.distance(candidate_interior_hex, exterior_hex)
 					if distance <= 1 and distance < selected_distance:
 						selected_index = door_index
 						selected_distance = distance
 				if selected_index < 0:
 					return {"ok": false, "reason": "compound_interior_door_missing", "building_id": building_id, "exterior_hex": exterior_hex}
 				var door_object: Dictionary = door_objects[selected_index]
-				var interior_hex := _read_hex(door_object.get("position", {}))
-				if not floor_map.is_walkable(interior_hex):
+				var selected_interior_hex := _read_hex(door_object.get("position", {}))
+				if not floor_map.is_walkable(selected_interior_hex):
 					return {"ok": false, "reason": "compound_interior_door_not_walkable", "building_id": building_id}
 				var door_id := String(door_object.get("id", "")).strip_edges()
 				if door_id.is_empty() or seen_door_ids.has(door_id) or simulation.building_registry.doors.has(door_id):
@@ -487,7 +487,7 @@ static func integrate_compound_location(
 					"id": door_id,
 					"building_id": building_id,
 					"hex": exterior_hex,
-					"interior_hex": interior_hex,
+					"interior_hex": selected_interior_hex,
 					"starts_open": String(door_object.get("type", "")) == "door_open",
 					"starts_locked": String(door_object.get("type", "")) == "door_locked"
 				})
@@ -529,9 +529,9 @@ static func integrate_compound_location(
 
 	var registered_building_ids: Array[String] = []
 	var registered_door_ids: Array[String] = []
-	for registered_building in registered_buildings:
-		var building_id := String(registered_building.get("id", ""))
-		if not simulation.building_registry.register_building(registered_building):
+	for registered_building_record in registered_buildings:
+		var building_id := String(registered_building_record.get("id", ""))
+		if not simulation.building_registry.register_building(registered_building_record):
 			for registered_id in registered_building_ids:
 				simulation.building_registry.definitions.erase(registered_id)
 			_restore_cells(simulation, previous_cells)
