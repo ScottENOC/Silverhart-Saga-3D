@@ -286,6 +286,10 @@ func _test_necromancer_hunt_source_flow() -> void:
 	assert(boss.apply_damage(200) == "died")
 	assert(boss.alive and boss.health == 45,
 		"Malachar's first lethal hit triggers the source revenant revival at half health.")
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), -5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
+		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), 5.0),
+		"The revenant's first apparent death does not count as a crypt-minion kill.")
 	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "active",
 		"The first death must not complete the quest.")
 
