@@ -1,0 +1,156 @@
+name: Generate one traditional-briefs fit on accepted Wren
+
+on:
+  push:
+    branches: [feature/wren-traditional-briefs-focused-build]
+    paths:
+      - ".github/workflows/generate-wren-traditional-briefs.yml"
+      - "tools/ara_native/generate-wren-bikini.ts"
+      - "tools/blender/export_wren_ara_body_surface.py"
+      - "tools/blender/attach_wren_ara_bikini.py"
+      - "tools/blender/render_wren_garment_review.py"
+      - "art/characters/companions/wren.glb"
+      - "character-preview/wren-ara.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-traditional-briefs-review-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate and review one Wren briefs garment
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install only the fitting dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          cd tools/ara_native
+          npm install --no-audit --no-fund
+
+      - name: Export the accepted Wren body and piercing surface
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-briefs
+          python -m py_compile tools/blender/export_wren_ara_body_surface.py tools/blender/attach_wren_ara_bikini.py tools/blender/render_wren_garment_review.py
+          blender --background --python-exit-code 1 \
+            --python tools/blender/export_wren_ara_body_surface.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --output build/wren-briefs/wren-ara-body-surface.json.gz \
+            --report build/wren-briefs/body-surface-report.json
+          test -s build/wren-briefs/wren-ara-body-surface.json.gz
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("build/wren-briefs/body-surface-report.json").read_text())
+          assert report["skinObjects"] and report["skinVertexCount"] > 10000, report
+          assert report["piercingObjects"] and report["piercingFaceIndices"], report
+          assert len(report["piercingFaceIndices"]) > 100, report
+          assert report["unknownSkinRegionVertexCount"] < report["skinVertexCount"] * 0.08, report
+          print("WREN_ACCEPTED_BRIEFS_FIT_SURFACE_OK", {
+              "skin_vertices": report["skinVertexCount"],
+              "surface_vertices": report["totalSurfaceVertexCount"],
+              "piercing_objects": report["piercingObjects"],
+              "piercing_faces": len(report["piercingFaceIndices"]),
+          })
+          PY
+
+      - name: Generate only the traditional briefs garment
+        working-directory: tools/ara_native
+        run: |
+          set -euo pipefail
+          npx tsx generate-wren-bikini.ts \
+            --profile ../../character-preview/wren-ara.json \
+            --body-surface ../../build/wren-briefs/wren-ara-body-surface.json.gz \
+            --out ../../build/wren-briefs/garment \
+            --material jersey --color "#09090B" --accent "#17171C" \
+            --bottom-cut brief --only-bottom
+          test -s ../../build/wren-briefs/garment/Wren_Ara_Traditional_Briefs.obj
+          test -s ../../build/wren-briefs/garment/Wren_Ara_Traditional_Briefs.mtl
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r = json.loads(Path("../../build/wren-briefs/garment/generation-report.json").read_text())
+          assert r["outputKind"] == "traditional_briefs_only", r
+          assert r["bottomCut"] == "brief", r
+          assert len(r["garments"]) >= 1 and all(x["garment"] == "bikini_bottom" for x in r["garments"]), r
+          assert r["bodySource"] == "accepted Wren GLB geometry", r
+          assert r["bodySkinPreserved"] is True and r["piercingGeometryUsedDuringGeneration"] is True, r
+          assert r["diagnostics"]["gussetProjection"]["missRate"] <= 0.05, r
+          print("WREN_TRADITIONAL_BRIEFS_GENERATION_OK", json.dumps({
+              "parts": r["garments"],
+              "material": r["selectedMaterial"],
+              "colour": r["selectedColour"],
+              "cut": r["bottomCut"],
+              "gusset": r["gussetPattern"],
+              "diagnostics": r["diagnostics"],
+          }, indent=2))
+          PY
+
+      - name: Attach briefs to the unchanged accepted Wren character
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+        run: |
+          set -euo pipefail
+          blender --background --python-exit-code 1 \
+            --python tools/blender/attach_wren_ara_bikini.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --garment-obj build/wren-briefs/garment/Wren_Ara_Traditional_Briefs.obj \
+            --generation-report build/wren-briefs/garment/generation-report.json \
+            --output-glb build/wren-briefs/Wren_Traditional_Briefs.glb \
+            --report build/wren-briefs/attachment-report.json \
+            --garment-name Wren_Traditional_Briefs \
+            --expected-kind traditional_briefs_only
+          test -s build/wren-briefs/Wren_Traditional_Briefs.glb
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r = json.loads(Path("build/wren-briefs/attachment-report.json").read_text())
+          assert r["body_meshes_modified"] is False and r["body_meshes_hidden_or_deleted"] is False, r
+          assert r["original_armature_preserved"] is True and r["post_generation_vertex_corrections"] == 0, r
+          assert r["garment_name"] == "Wren_Traditional_Briefs", r
+          assert r["garment_vertex_count"] > 100 and r["garment_face_count"] > 100, r
+          print("WREN_TRADITIONAL_BRIEFS_ATTACHMENT_OK", json.dumps(r, indent=2))
+          PY
+
+      - name: Render focused front, side and rear review views
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+        run: |
+          set -euo pipefail
+          blender --background --python-exit-code 1 \
+            --python tools/blender/render_wren_garment_review.py -- \
+            --input-glb build/wren-briefs/Wren_Traditional_Briefs.glb \
+            --output-dir build/wren-briefs/review
+          test -s build/wren-briefs/review/front.png
+          test -s build/wren-briefs/review/side.png
+          test -s build/wren-briefs/review/back.png
+          test -s build/wren-briefs/review/briefs_front.png
+          test -s build/wren-briefs/review/briefs_side.png
+          test -s build/wren-briefs/review/briefs_back.png
+
+      - name: Upload the single-garment review
+        uses: actions/upload-artifact@v7
+        with:
+          name: wren-traditional-briefs-review-${{ github.run_number }}
+          path: |
+            build/wren-briefs/Wren_Traditional_Briefs.glb
+            build/wren-briefs/attachment-report.json
+            build/wren-briefs/body-surface-report.json
+            build/wren-briefs/garment/Wren_Ara_Traditional_Briefs.obj
+            build/wren-briefs/garment/Wren_Ara_Traditional_Briefs.mtl
+            build/wren-briefs/garment/generation-report.json
+            build/wren-briefs/review/
+          if-no-files-found: error
+          retention-days: 30
