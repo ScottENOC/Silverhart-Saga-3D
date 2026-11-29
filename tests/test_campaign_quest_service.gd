@@ -33,6 +33,10 @@ func _initialize() -> void:
 	_test_hidden_bodies_and_guild_investigator_source_flow()
 	_test_reddale_cut_source_flow()
 	_test_disciple_exposed_source_flow()
+	_test_necromancer_hunt_source_flow()
+	_test_corvin_lichdom_escalation_and_destroyed_resolution()
+	_test_corvin_lichdom_bound_resolution()
+	_test_corvin_lichdom_parley_alliance()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -45,7 +49,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 21, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 22, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -80,7 +84,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 21, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 22, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -330,6 +334,139 @@ func _test_necromancer_hunt_source_flow() -> void:
 		"The Malachar defeat timestamp survives campaign journal save/load.")
 	simulation.free()
 	restored.free()
+
+
+
+
+func _prepare_lichdom_simulation() -> WorldSimulation:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("necromancer_hunt").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("necromancer_hunt").get("ok", false)))
+	assert(bool(simulation.campaign_journal.record_decision(
+		"necromancer_hunt", NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "100"
+	).get("ok", false)))
+	return simulation
+
+
+func _start_lichdom_quest(simulation: WorldSimulation) -> void:
+	assert(bool(simulation.campaign_journal.set_world_flag(
+		NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, true
+	).get("ok", false)))
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_lichdom_accept")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "necromancer_lichdom_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "active")
+
+
+func _make_corvin(simulation: WorldSimulation) -> CharacterState:
+	var boss := CharacterState.new("corvin_ashgrave_lich", "Corvin Ashgrave, the Lich", Vector2i(2, 0))
+	boss.side = "enemy"
+	boss.max_health = 130
+	boss.health = 130
+	boss.tags.append("corvin_ashgrave_lich")
+	simulation.register_character(boss)
+	return boss
+
+
+func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
+	var simulation := _prepare_lichdom_simulation()
+	var events: Array[SimulationEvent] = []
+	simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		events.append(event)
+	)
+	var too_soon := NECROMANCER_HUNT_CONTENT.process_delayed_escalation(
+		simulation, 100.0 + NECROMANCER_HUNT_CONTENT.LICH_NEWS_DELAY_SECONDS - 0.4
+	)
+	assert(not bool(too_soon.get("ready", false)),
+		"Corvin's news must not break before three full in-game days.")
+	assert(not bool(simulation.campaign_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)))
+	simulation.clock.set_world_seconds(100.0 + NECROMANCER_HUNT_CONTENT.LICH_NEWS_DELAY_SECONDS - 0.4)
+	simulation.clock.advance_world_seconds(0.4)
+	assert(bool(simulation.campaign_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)),
+		"WorldSimulation's clock tick flips the persistent news-ready flag at three days.")
+	var news_events := 0
+	for event in events:
+		if event.event_type == "corvin_lichdom_news_arrived":
+			news_events += 1
+	assert(news_events == 1, "The delayed escalation should announce itself exactly once.")
+	var journal_save := simulation.campaign_journal.to_dict()
+	var restored_journal := CampaignJournal.new()
+	assert(bool(QUEST_REGISTRY.register_definitions(WorldSimulation.new()).get("ok", false)))
+	restored_journal.load_dict(journal_save)
+	assert(bool(restored_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)),
+		"The Corvin news-ready flag must survive journal save/load.")
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_lichdom_accept")
+	_start_lichdom_quest(simulation)
+	var core_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_world_object(simulation, "lich_phylactery_core")
+	assert(String(core_dialogue.get("choices", [])[0].get("id", "")) == "lich_phylactery_destroy")
+	var core_result := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_destroy"})
+	assert(bool(core_result.get("ok", false)))
+	assert(String(simulation.campaign_journal.world_flag("lich_phylactery_state", "")) == "destroyed")
+	assert(int(core_result.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == 5)
+	var cult_before := simulation.campaign_journal.faction_standing("necromancer_cult")
+	var boss := _make_corvin(simulation)
+	assert(boss.apply_damage(1000) == "died")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "completed")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "destroyed")
+	assert(simulation.get_character("player").gold == NECROMANCER_HUNT_CONTENT.LICH_KILL_GOLD)
+	assert(simulation.get_character("player").experience == NECROMANCER_HUNT_CONTENT.LICH_KILL_EXPERIENCE)
+	assert(simulation.campaign_journal.faction_standing("necromancer_cult") < cult_before)
+	var completion_found := false
+	for event in events:
+		if event.event_type == "necromancer_lichdom_completed":
+			completion_found = true
+			assert(int(event.payload.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == 15)
+	assert(completion_found, "Defeating Corvin after destroying the core emits the +15 security outcome.")
+	simulation.free()
+
+
+func _test_corvin_lichdom_bound_resolution() -> void:
+	var simulation := _prepare_lichdom_simulation()
+	_start_lichdom_quest(simulation)
+	var result := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_bind"})
+	assert(bool(result.get("ok", false)))
+	var player := simulation.get_character("player")
+	assert(int(player.skills.get("lich_grave_chill", 0)) == 1)
+	assert(int(player.skills.get("lich_withering_touch", 0)) == 1)
+	assert(bool(simulation.campaign_journal.world_flag("player_is_lich", false)))
+	assert(bool(result.get("companion_fallout", false)))
+	var kingdom_standing := simulation.campaign_journal.faction_standing("silverhart_kingdom")
+	var company_standing := simulation.campaign_journal.faction_standing("ironbond_company")
+	assert(kingdom_standing < 0.0 and company_standing < 0.0)
+	var boss := _make_corvin(simulation)
+	assert(boss.apply_damage(1000) == "died")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "bound")
+	assert(player.gold == NECROMANCER_HUNT_CONTENT.LICH_KILL_GOLD)
+	assert(player.experience == NECROMANCER_HUNT_CONTENT.LICH_KILL_EXPERIENCE)
+	simulation.free()
+
+
+func _test_corvin_lichdom_parley_alliance() -> void:
+	var simulation := _prepare_lichdom_simulation()
+	_start_lichdom_quest(simulation)
+	var boss := _make_corvin(simulation)
+	var cult_before := simulation.campaign_journal.faction_standing("necromancer_cult")
+	var kingdom_before := simulation.campaign_journal.faction_standing("silverhart_kingdom")
+	var parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_parley_join"})
+	assert(bool(parley.get("ok", false)) and bool(parley.get("quest_completed", false)))
+	assert(not boss.alive and boss.health == 0)
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "allied")
+	assert(int(simulation.get_character("player").skills.get("lich_deathless_flesh", 0)) == 1)
+	assert(bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
+	assert(simulation.campaign_journal.faction_standing("necromancer_cult") > cult_before)
+	assert(simulation.campaign_journal.faction_standing("silverhart_kingdom") < kingdom_before)
+	assert(int(parley.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == -10)
+	simulation.free()
 
 
 
