@@ -40,7 +40,7 @@ func set_group_movement_enabled(enabled: bool) -> void:
 
 
 func set_group_movement_suspended(suspended: bool) -> void:
-	group_movement_suspended = suspended and group_movement_enabled
+	group_movement_suspended = suspended
 
 func is_group_movement_enabled() -> bool:
 	return group_movement_enabled and simulation != null
