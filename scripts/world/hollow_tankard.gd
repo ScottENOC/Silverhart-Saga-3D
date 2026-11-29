@@ -47,6 +47,7 @@ const TUNNEL_INTERACTION_CONTENT = preload("res://scripts/simulation/campaign2_t
 const NPC_INTERACTION_SERVICE = preload("res://scripts/world/campaign_npc_interaction_service.gd")
 const INTERIOR_LAYOUT_REGISTRAR = preload("res://scripts/world/world_interior_layout_registrar.gd")
 const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
+const BUILDING_INTERIOR_CONTROLLER_SCRIPT = preload("res://scripts/world/world_building_interior_controller.gd")
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
@@ -65,15 +66,8 @@ const HOUSEHOLD_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/campaign_hou
 const ROWAN_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/rowan_fletcher_world_service.gd")
 const CAMP_LIFECYCLE_CONTROLLER_SCRIPT = preload("res://scripts/world/camp_lifecycle_controller.gd")
 const WILDERNESS_CREATURE_SPAWN_SERVICE = preload("res://scripts/world/wilderness_creature_spawn_service.gd")
-const TAVERN_BUILDING_ID: String = HOLLOW_TANKARD_LAYOUT.BUILDING_ID
-const TAVERN_FRONT_DOOR_ID: String = HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID
-const TAVERN_DOOR_HEX: Vector2i = HOLLOW_TANKARD_LAYOUT.DOOR_HEX
 const UPPER_FLOOR_ORIGIN: Vector2i = HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_ORIGIN
 const UPPER_FLOOR_Y: float = HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_Y
-const TAVERN_STAIR_GROUND_HEX: Vector2i = HOLLOW_TANKARD_LAYOUT.STAIR_GROUND_HEX
-const TAVERN_STAIR_UPPER_HEX: Vector2i = HOLLOW_TANKARD_LAYOUT.STAIR_UPPER_HEX
-const TAVERN_STAIR_TRAVERSAL_DURATION := 1.4
-const UPPER_BED_HEXES: Array[Vector2i] = HOLLOW_TANKARD_LAYOUT.UPPER_BED_HEXES
 
 var campaign_hud: CampaignHUD
 var location_label: Label
@@ -118,8 +112,7 @@ var group_movement_button: Button
 var tile_mesh: ArrayMesh
 var path_material: StandardMaterial3D
 var movement_controller: Variant
-var stair_traversal_running: bool = false
-var stair_traversal_character_id: String = ""
+var building_interior_controller: WorldBuildingInteriorController
 const INVALID_HEX := Vector2i(2147483647, 2147483647)
 
 var grass_material: StandardMaterial3D
@@ -327,7 +320,6 @@ func _configure_location_simulation() -> void:
 	):
 		push_error("Failed to register the Hollow Tankard logical interior layout.")
 		return
-	simulation.building_registry.door_state_changed.connect(_on_building_door_state_changed)
 	simulation.character_moved.connect(_on_character_moved)
 	simulation.reaction_requested.connect(_on_reaction_requested)
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
@@ -504,40 +496,49 @@ func _on_world_clock_ticked(_tick_index: int, _world_seconds: float) -> void:
 	_refresh_resource_visuals()
 
 func _present_interior_layout() -> void:
-	# Static interior geometry is authored in a location data manifest and
-	# interpreted by the shared presenter. This controller retains only the
-	# live references needed for door animation, floor visibility and cutaway.
-	var result: Dictionary = INTERIOR_LAYOUT_PRESENTER.present(
-		self,
-		HOLLOW_TANKARD_LAYOUT.DEFINITION,
-		{
-			"grass": grass_material,
-			"floor": floor_material,
-			"blocked": blocked_material,
-			"stone": stone_material,
-			"timber": timber_material,
-			"dark_wood": dark_wood_material,
-			"plaster": plaster_material,
-			"roof": roof_material,
-			"glass": glass_material,
-			"bottle_green": bottle_green_material
-		},
-		simulation.map_data,
-		HEX_RADIUS
-	)
+	building_interior_controller = BUILDING_INTERIOR_CONTROLLER_SCRIPT.new() as WorldBuildingInteriorController
+	var runtime_definition := {
+		"building_id": HOLLOW_TANKARD_LAYOUT.BUILDING_ID, "door_id": HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID,
+		"hex_radius": HEX_RADIUS, "presentation": HOLLOW_TANKARD_LAYOUT.DEFINITION,
+		"floor": {"upper_origin": HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_ORIGIN,
+			"upper_q_min": -4, "upper_q_max": 4, "upper_r_min": -4, "upper_r_max": 4,
+			"upper_elevation": HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_Y,
+			"ground_stair": HOLLOW_TANKARD_LAYOUT.STAIR_GROUND_HEX,
+			"upper_stair": HOLLOW_TANKARD_LAYOUT.STAIR_UPPER_HEX},
+		"stair_duration": 1.4, "door_open_angle_degrees": 82.0
+	}
+	building_interior_controller.configure(simulation, runtime_definition,
+		Callable(self, "_get_actor_for_building_runtime"),
+		Callable(self, "_get_active_character_id"),
+		Callable(self, "_surface_hex_world_position"))
+	var result: Dictionary = building_interior_controller.present(self,
+		{"grass": grass_material, "floor": floor_material, "blocked": blocked_material,
+		"stone": stone_material, "timber": timber_material, "dark_wood": dark_wood_material,
+		"plaster": plaster_material, "roof": roof_material, "glass": glass_material,
+		"bottle_green": bottle_green_material}, simulation.map_data, HEX_RADIUS)
 	if not bool(result.get("ok", false)):
-		push_error("Could not present Hollow Tankard authored interior: %s" % result)
+		push_error("Could not present authored building interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
-	tavern_door_pivot = result.get("door_pivot") as Node3D
-	tavern_door_leaf = result.get("door_leaf") as MeshInstance3D
 	upper_shell_group = result.get("upper_exterior") as Node3D
 	upper_floor_group = result.get("upper_floor") as Node3D
 	upper_floor_tiles = result.get("upper_tiles") as Node3D
 	upper_interior_group = result.get("upper_interior") as Node3D
 	roof_group = result.get("roof") as Node3D
-	_refresh_tavern_door_presentation()
-	_refresh_tavern_floor_presentation()
+
+
+func _get_actor_for_building_runtime(character_id: String) -> Node3D:
+	return actor_by_id.get(character_id) as Node3D
+
+
+func _get_active_character_id() -> String:
+	return active_character_id
+
+
+func _surface_hex_world_position(hex: Vector2i) -> Vector3:
+	var centre := HexGrid.axial_to_world(hex, HEX_RADIUS)
+	var inside_room := absf(centre.x) < ROOM_HALF_WIDTH - 0.2 and absf(centre.z) < ROOM_HALF_DEPTH - 0.2
+	return HexGrid.axial_to_world(hex, HEX_RADIUS, 0.12 if inside_room else 0.0)
 
 func _create_characters() -> void:
 	starting_loadouts = _load_starting_loadouts()
@@ -2612,7 +2613,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.keycode == KEY_F:
-			if not _interact_with_multistory_tunnels() and not _interact_with_tavern_stairs() and not _interact_with_nearest_door() and not _interact_with_chapel_locket():
+			if not _interact_with_multistory_tunnels() and not _interact_with_building_stairs() and not _interact_with_building_door() and not _interact_with_chapel_locket():
 				_interact_with_nearest_npc()
 			get_viewport().set_input_as_handled()
 			return
@@ -2633,7 +2634,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.keycode == KEY_V:
-			roof_group.visible = not roof_group.visible
+			building_interior_controller.toggle_roof() if building_interior_controller != null else null
 			return
 		if key_event.keycode == KEY_BRACKETLEFT:
 			_rotate_active_character(-1)
@@ -2734,62 +2735,10 @@ func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
 		return preferred
 	return candidates[0]
 
-func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
-	var actor := actor_by_id.get(character_id) as Node3D
-	if actor != null:
-		var destination := _hex_world_position(to_hex)
-		if _is_upper_floor_hex(from_hex) != _is_upper_floor_hex(to_hex):
-			if character_id == stair_traversal_character_id and actor is HexActorPresentation:
-				# The logical floor address changes immediately, but the actor
-				# walks the real stair flight in world space instead of snapping.
-				var presentation := actor as HexActorPresentation
-				var stair_facing := 0.0 if _is_upper_floor_hex(to_hex) else PI
-				presentation.present_move_to(destination, stair_facing, TAVERN_STAIR_TRAVERSAL_DURATION)
-				if presentation.movement_tween != null:
-					presentation.movement_tween.finished.connect(
-						_on_tavern_stair_traversal_finished,
-						CONNECT_ONE_SHOT
-					)
-				else:
-					_on_tavern_stair_traversal_finished()
-			elif character_id == stair_traversal_character_id:
-				var stair_tween := create_tween()
-				stair_tween.set_trans(Tween.TRANS_SINE)
-				stair_tween.set_ease(Tween.EASE_IN_OUT)
-				stair_tween.tween_property(actor, "global_position", destination, TAVERN_STAIR_TRAVERSAL_DURATION)
-				stair_tween.finished.connect(_on_tavern_stair_traversal_finished, CONNECT_ONE_SHOT)
-			else:
-				actor.global_position = destination
-				if actor is HexActorPresentation:
-					(actor as HexActorPresentation).stop_moving()
-		elif actor is CreatureActor:
-			var creature := actor as CreatureActor
-			creature.play_move()
-			var tween := create_tween()
-			tween.tween_property(creature, "global_position", destination, 0.36)
-			tween.tween_callback(creature.play_idle)
-		elif actor is HexActorPresentation:
-			var direction_index := _movement_direction_index(from_hex, to_hex)
-			var facing_rotation := NAN
-			if direction_index >= 0:
-				facing_rotation = deg_to_rad(float(direction_index - 2) * 60.0)
-			(actor as HexActorPresentation).present_move_to(destination, facing_rotation)
-		else:
-			var tween := create_tween()
-			tween.set_trans(Tween.TRANS_SINE)
-			tween.set_ease(Tween.EASE_IN_OUT)
-			tween.tween_property(actor, "global_position", destination, 0.36)
-	elif character_id == stair_traversal_character_id:
-		_on_tavern_stair_traversal_finished()
-	if character_id == active_character_id and not stair_traversal_running:
-		_refresh_tavern_floor_presentation()
+func _on_character_moved(character_id: String, _from_hex: Vector2i, to_hex: Vector2i) -> void:
 	if character_id == "player" and wilderness_creature_spawner != null:
 		wilderness_creature_spawner.player_moved(to_hex)
 
-func _on_tavern_stair_traversal_finished() -> void:
-	stair_traversal_running = false
-	stair_traversal_character_id = ""
-	_refresh_tavern_floor_presentation()
 
 func _movement_direction_index(from_hex: Vector2i, to_hex: Vector2i) -> int:
 	var step := to_hex - from_hex
@@ -2797,18 +2746,16 @@ func _movement_direction_index(from_hex: Vector2i, to_hex: Vector2i) -> int:
 		if HexGrid.DIRECTIONS[index] == step:
 			return index
 	return -1
+
+
 func _is_upper_floor_hex(hex: Vector2i) -> bool:
-	return hex.x >= UPPER_FLOOR_ORIGIN.x - 4 and hex.x <= UPPER_FLOOR_ORIGIN.x + 4 and hex.y >= UPPER_FLOOR_ORIGIN.y - 4 and hex.y <= UPPER_FLOOR_ORIGIN.y + 4 and simulation.map_data.has_cell(hex)
+	return building_interior_controller != null and building_interior_controller.is_interior_hex(hex)
+
 
 func _refresh_tavern_floor_presentation() -> void:
-	if upper_shell_group == null or upper_floor_group == null:
-		return
-	var active_state := simulation.get_character(active_character_id)
-	var upstairs := active_state != null and _is_upper_floor_hex(active_state.axial)
-	upper_shell_group.visible = not upstairs
-	upper_floor_group.visible = upstairs
-	if location_label != null:
-		location_label.text = "LOCATION  /  HOLLOW TANKARD  —  " + ("UPPER FLOOR" if upstairs else "TAPROOM")
+	if building_interior_controller != null:
+		building_interior_controller.refresh_floor()
+
 
 ## Called before a new runtime is added so its floor map snapshots the
 ## regional map, not the currently active interior's cells.
@@ -2995,67 +2942,17 @@ func _handle_tunnel_choice(choice_id: String) -> void:
 	)
 	_show_dialogue(String(prompt.title), String(prompt.body), prompt.choices)
 
-func _interact_with_tavern_stairs() -> bool:
-	if stair_traversal_running:
-		return true
-	var state := simulation.get_character(active_character_id)
-	if state == null:
+func _interact_with_building_stairs() -> bool:
+	if building_interior_controller == null:
 		return false
-	var upstairs := _is_upper_floor_hex(state.axial)
-	var stair_hex := TAVERN_STAIR_UPPER_HEX if upstairs else TAVERN_STAIR_GROUND_HEX
-	if not simulation.is_hex_within_range(state.axial, stair_hex, 1):
-		return false
-	var destination := TAVERN_STAIR_GROUND_HEX if upstairs else TAVERN_STAIR_UPPER_HEX
-	_clear_path_markers()
-	stair_traversal_running = true
-	stair_traversal_character_id = active_character_id
-	# Keep the upper deck present while the actor physically climbs the
-	# authored staircase; floor cutaway changes only when traversal finishes.
-	if is_instance_valid(upper_floor_group):
-		upper_floor_group.visible = true
-	if not simulation.relocate_character(active_character_id, destination):
-		stair_traversal_running = false
-		stair_traversal_character_id = ""
-		_refresh_tavern_floor_presentation()
-		print("The staircase is blocked.")
-	return true
+	var handled := building_interior_controller.interact_with_stairs(active_character_id)
+	if handled and building_interior_controller.stair_traversal_running and movement_controller != null:
+		movement_controller.set_movement_suspended(true)
+	return handled
 
-func _interact_with_nearest_door() -> bool:
-	var state := simulation.get_character(active_character_id)
-	if state == null:
-		return false
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null or not simulation.is_hex_within_range(state.axial, door.hex, 1):
-		return false
-	var should_open := not door.is_passable()
-	if not should_open and simulation.is_hex_occupied(door.hex):
-		print("The doorway is occupied; move clear before closing it.")
-		return true
-	var changed := simulation.building_registry.set_door_open(door.id, should_open)
-	if not changed:
-		print("The Hollow Tankard door is locked or cannot be moved.")
-		return true
-	return true
 
-func _on_building_door_state_changed(door_id: String) -> void:
-	if door_id != TAVERN_FRONT_DOOR_ID:
-		return
-	_apply_tavern_door_state()
-
-func _apply_tavern_door_state() -> void:
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null:
-		return
-	simulation.map_data.set_walkable(door.hex, door.is_passable())
-	_refresh_tavern_door_presentation()
-
-func _refresh_tavern_door_presentation() -> void:
-	if not is_instance_valid(tavern_door_pivot):
-		return
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null:
-		return
-	tavern_door_pivot.rotation.y = deg_to_rad(82.0) if door.is_passable() else 0.0
+func _interact_with_building_door() -> bool:
+	return building_interior_controller != null and building_interior_controller.interact_with_nearest_door(active_character_id)
 
 
 func _create_wilderness_creature_spawn_service() -> void:
@@ -3076,12 +2973,9 @@ func _is_wilderness_spawn_excluded(hex: Vector2i) -> bool:
 
 
 func _hex_world_position(hex: Vector2i) -> Vector3:
-	if _is_upper_floor_hex(hex):
-		var local_hex := hex - UPPER_FLOOR_ORIGIN
-		return HexGrid.axial_to_world(local_hex, HEX_RADIUS, UPPER_FLOOR_Y + 0.12)
-	var centre := HexGrid.axial_to_world(hex, HEX_RADIUS)
-	var inside_room: bool = absf(centre.x) < ROOM_HALF_WIDTH - 0.2 and absf(centre.z) < ROOM_HALF_DEPTH - 0.2
-	return HexGrid.axial_to_world(hex, HEX_RADIUS, 0.12 if inside_room else 0.0)
+	if building_interior_controller != null and building_interior_controller.is_interior_hex(hex):
+		return building_interior_controller.world_position_for_hex(hex)
+	return _surface_hex_world_position(hex)
 
 func _add_box(parent: Node3D, node_name: String, position: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
