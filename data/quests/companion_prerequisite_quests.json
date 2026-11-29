@@ -11,81 +11,399 @@
       "description": "Find out what the changed drainage from Emberwood Grove is doing to Old Mac’s pasture, and decide with Fenn where the new boundary between farm and wetland should lie.",
       "opening": "Fenn has been quiet since the road passed near Emberwood. “The spring is running differently. Storm brought an alder down across the old channel, and the water’s spread into the low ground south of the grove. Nessa calls it a marsh now.” He glances toward the farm road. “That low ground keeps going. Straight into Mac’s pasture. I grew up being told that when water finds a new course, you listen before you move it back. I’m starting to think listening includes the people standing in it.”",
       "opening_choices": [
-        {"id":"hear_both_sides","label":"“We should hear what both sides are losing.”"},
-        {"id":"nature_not_interference","label":"“A new marsh is still nature. Why interfere?”","response":"Fenn rubs a thumb over a leaf stem. “Maybe we shouldn’t. But Mac’s sheep are nature too, if we’re being honest, and so is the old man trying to keep them fed. I’d rather know the cost before pretending doing nothing has none.”"}
+        {
+          "id": "hear_both_sides",
+          "label": "“We should hear what both sides are losing.”"
+        },
+        {
+          "id": "nature_not_interference",
+          "label": "“A new marsh is still nature. Why interfere?”",
+          "response": "Fenn rubs a thumb over a leaf stem. “Maybe we shouldn’t. But Mac’s sheep are nature too, if we’re being honest, and so is the old man trying to keep them fed. I’d rather know the cost before pretending doing nothing has none.”"
+        }
       ],
       "clues": {
         "changed_flow": {
-          "label":"The grove spring has changed course",
-          "text":"Fenn has noticed that water leaving Emberwood Grove is spreading south instead of following its old narrow drainage line. A storm-felled alder appears to have changed the flow.",
-          "automatic":true
+          "label": "The grove spring has changed course",
+          "text": "Fenn has noticed that water leaving Emberwood Grove is spreading south instead of following its old narrow drainage line. A storm-felled alder appears to have changed the flow.",
+          "automatic": true
         },
         "flooded_pasture": {
-          "label":"Old Mac’s lower pasture is waterlogged",
-          "text":"The new flow has saturated Old Mac’s lower meadow. If it stays wet through the season, he will lose much of his hay crop and have less safe grazing for the sheep.",
-          "required":true,
-          "actor_id":"old_mac_human_male",
-          "speaker":"Old Mac",
-          "dialogue":"Mac points toward the lower meadow. Water gleams between the grass stems where the ground should be firm. “Pretty from a distance. Useless for hay. Another month and I’ll be buying winter feed I can’t afford, assuming the sheep don’t start rotting their feet first.” He squints toward the tree line. “I’m not asking to pave the grove. I’m asking for the ditch that kept my field dry for thirty years.”",
-          "response":"We’ll hear the grove out as well."
+          "label": "Old Mac’s lower pasture is waterlogged",
+          "text": "The new flow has saturated Old Mac’s lower meadow. If it stays wet through the season, he will lose much of his hay crop and have less safe grazing for the sheep.",
+          "required": true,
+          "actor_id": "old_mac_human_male",
+          "speaker": "Old Mac",
+          "dialogue": "Mac points toward the lower meadow. Water gleams between the grass stems where the ground should be firm. “Pretty from a distance. Useless for hay. Another month and I’ll be buying winter feed I can’t afford, assuming the sheep don’t start rotting their feet first.” He squints toward the tree line. “I’m not asking to pave the grove. I’m asking for the ditch that kept my field dry for thirty years.”",
+          "response": "We’ll hear the grove out as well."
         },
         "young_marsh": {
-          "label":"The blockage has created a young reed-marsh",
-          "text":"Elder Nessa explains that the new wet ground is already holding frogs, insects and medicinal plants, and slowing dirty runoff before it reaches the grove spring. Removing it completely would restore the old drainage but destroy an emerging habitat.",
-          "required":true,
-          "actor_id":"elder_nessa_wren_elf_female",
-          "speaker":"Elder Nessa Wren",
-          "dialogue":"Nessa does not pretend the marsh is ancient. “It is one season old. That does not make it imaginary.” She lists what has already appeared there: frogs, sedges, medicinal watermint, dragonflies, nesting reed birds. “The slow water is also catching farm runoff before it reaches our spring. Cut the alder out and scour the old ditch clean, and Mac gets his meadow back. We lose what has begun here.”",
-          "response":"So doing nothing has a cost, and undoing it has a cost."
+          "label": "The blockage has created a young reed-marsh",
+          "text": "Elder Nessa explains that the new wet ground is already holding frogs, insects and medicinal plants, and slowing dirty runoff before it reaches the grove spring. Removing it completely would restore the old drainage but destroy an emerging habitat.",
+          "required": true,
+          "actor_id": "elder_nessa_wren_elf_female",
+          "speaker": "Elder Nessa Wren",
+          "dialogue": "Nessa does not pretend the marsh is ancient. “It is one season old. That does not make it imaginary.” She lists what has already appeared there: frogs, sedges, medicinal watermint, dragonflies, nesting reed birds. “The slow water is also catching farm runoff before it reaches our spring. Cut the alder out and scour the old ditch clean, and Mac gets his meadow back. We lose what has begun here.”",
+          "response": "So doing nothing has a cost, and undoing it has a cost."
         },
         "old_channel": {
-          "label":"The old channel could carry a controlled spillway",
-          "text":"Careful reading of the banks shows the former drainage line still exists beneath the reeds. A narrow maintained spillway could lower the pasture water without draining the entire marsh, though both farm and grove would have to accept a changed boundary.",
-          "optional":true,
-          "skill_gate":"nature_or_perception",
-          "dialogue":"You and Fenn trace the bank until the reeds thin. The former channel is still there, shallow but continuous. Fenn crouches over it. “A narrow spillway could take the worst water off the pasture without emptying the whole marsh. Not free. Not untouched. But possible.”"
+          "label": "The old channel could carry a controlled spillway",
+          "text": "Careful reading of the banks shows the former drainage line still exists beneath the reeds. A narrow maintained spillway could lower the pasture water without draining the entire marsh, though both farm and grove would have to accept a changed boundary.",
+          "optional": true,
+          "skill_gate": "nature_or_perception",
+          "dialogue": "You and Fenn trace the bank until the reeds thin. The former channel is still there, shallow but continuous. Fenn crouches over it. “A narrow spillway could take the worst water off the pasture without emptying the whole marsh. Not free. Not untouched. But possible.”"
         }
       },
-      "required_clues": ["flooded_pasture", "young_marsh"],
+      "required_clues": [
+        "flooded_pasture",
+        "young_marsh"
+      ],
       "resolutions": {
         "preserve_marsh": {
-          "label":"Preserve the marsh. Mac will have to adapt.",
-          "relationship":{"approval":6,"trust":6,"familiarity":4},
-          "affinity":{"friendship":5,"romanticBond":1},
-          "arc":{"stewardship":-15,"independence":-4},
-          "line":"Fenn watches the reeds move in the breeze. “Nessa will say we listened. Mac will say we listened to everyone except him.” He exhales. “I think preserving something can still be the right choice. I just don’t want to call the cost nothing.”",
-          "npc_reputation":{"old_mac_human_male":{"standing":-10,"knowledge":8},"elder_nessa_wren_elf_female":{"standing":10,"knowledge":8}},
-          "flags":{"pasture_protected":false,"marsh_preserved":true,"managed_flow":false,"compensated_farm":false}
+          "label": "Preserve the marsh. Mac will have to adapt.",
+          "relationship": {
+            "approval": 6,
+            "trust": 6,
+            "familiarity": 4
+          },
+          "affinity": {
+            "friendship": 5,
+            "romanticBond": 1
+          },
+          "arc": {
+            "stewardship": -15,
+            "independence": -4
+          },
+          "line": "Fenn watches the reeds move in the breeze. “Nessa will say we listened. Mac will say we listened to everyone except him.” He exhales. “I think preserving something can still be the right choice. I just don’t want to call the cost nothing.”",
+          "npc_reputation": {
+            "old_mac_human_male": {
+              "standing": -10,
+              "knowledge": 8
+            },
+            "elder_nessa_wren_elf_female": {
+              "standing": 10,
+              "knowledge": 8
+            }
+          },
+          "flags": {
+            "pasture_protected": false,
+            "marsh_preserved": true,
+            "managed_flow": false,
+            "compensated_farm": false
+          }
         },
         "drain_marsh": {
-          "label":"Restore the old drainage and give Mac his pasture back.",
-          "relationship":{"approval":-6,"trust":3,"familiarity":5},
-          "affinity":{"friendship":-2,"romanticBond":-1},
-          "arc":{"stewardship":18,"independence":10},
-          "line":"Fenn is unhappy, but not evasive. “I wouldn’t have chosen to lose the marsh. But Mac’s winter is real, and you heard Nessa before deciding.” He looks back at the water. “If I’m going to disagree with you, I’d rather disagree about an honest choice than a convenient one.”",
-          "npc_reputation":{"old_mac_human_male":{"standing":10,"knowledge":8},"elder_nessa_wren_elf_female":{"standing":-12,"knowledge":8}},
-          "flags":{"pasture_protected":true,"marsh_preserved":false,"managed_flow":false,"compensated_farm":false}
+          "label": "Restore the old drainage and give Mac his pasture back.",
+          "relationship": {
+            "approval": -6,
+            "trust": 3,
+            "familiarity": 5
+          },
+          "affinity": {
+            "friendship": -2,
+            "romanticBond": -1
+          },
+          "arc": {
+            "stewardship": 18,
+            "independence": 10
+          },
+          "line": "Fenn is unhappy, but not evasive. “I wouldn’t have chosen to lose the marsh. But Mac’s winter is real, and you heard Nessa before deciding.” He looks back at the water. “If I’m going to disagree with you, I’d rather disagree about an honest choice than a convenient one.”",
+          "npc_reputation": {
+            "old_mac_human_male": {
+              "standing": 10,
+              "knowledge": 8
+            },
+            "elder_nessa_wren_elf_female": {
+              "standing": -12,
+              "knowledge": 8
+            }
+          },
+          "flags": {
+            "pasture_protected": true,
+            "marsh_preserved": false,
+            "managed_flow": false,
+            "compensated_farm": false
+          }
         },
         "compensate_preserve": {
-          "label":"Keep the marsh and spend 60 gold helping Mac protect higher ground.",
-          "cost_gold":60,
-          "relationship":{"approval":9,"trust":9,"familiarity":5},
-          "affinity":{"friendship":7,"romanticBond":2},
-          "arc":{"stewardship":-8,"independence":7},
-          "line":"Fenn smiles at last. “Keep the marsh, help Mac move the pressure somewhere else. Expensive answer.” He nudges your shoulder. “I’m learning you have a weakness for expensive answers that let two stubborn people both keep breathing.”",
-          "npc_reputation":{"old_mac_human_male":{"standing":10,"knowledge":8},"elder_nessa_wren_elf_female":{"standing":8,"knowledge":8}},
-          "flags":{"pasture_protected":true,"marsh_preserved":true,"managed_flow":false,"compensated_farm":true}
+          "label": "Keep the marsh and spend 60 gold helping Mac protect higher ground.",
+          "cost_gold": 60,
+          "relationship": {
+            "approval": 9,
+            "trust": 9,
+            "familiarity": 5
+          },
+          "affinity": {
+            "friendship": 7,
+            "romanticBond": 2
+          },
+          "arc": {
+            "stewardship": -8,
+            "independence": 7
+          },
+          "line": "Fenn smiles at last. “Keep the marsh, help Mac move the pressure somewhere else. Expensive answer.” He nudges your shoulder. “I’m learning you have a weakness for expensive answers that let two stubborn people both keep breathing.”",
+          "npc_reputation": {
+            "old_mac_human_male": {
+              "standing": 10,
+              "knowledge": 8
+            },
+            "elder_nessa_wren_elf_female": {
+              "standing": 8,
+              "knowledge": 8
+            }
+          },
+          "flags": {
+            "pasture_protected": true,
+            "marsh_preserved": true,
+            "managed_flow": false,
+            "compensated_farm": true
+          }
         },
         "managed_spillway": {
-          "label":"Build a controlled spillway: preserve most of the marsh and protect the pasture.",
-          "relationship":{"approval":11,"trust":12,"familiarity":6},
-          "affinity":{"friendship":8,"romanticBond":3,"attraction":1},
-          "arc":{"stewardship":12,"independence":13},
-          "line":"Fenn watches the first controlled flow pull away from the pasture without emptying the marsh. “Messier than Nessa wanted. Less dry than Mac wanted.” A grin. “Which may be how you know nobody was simply ignored.”",
-          "line_with_channel":"Fenn looks over the narrow spillway, then the standing reeds beyond it. “Not restored. Not untouched. Managed.” He smiles, a little surprised by the word. “The grove taught me change isn’t the same thing as damage. I suppose that applies when people are part of the change too.”",
-          "channel_relationship_bonus":{"trust":2},
-          "npc_reputation":{"old_mac_human_male":{"standing":6,"knowledge":8},"elder_nessa_wren_elf_female":{"standing":6,"knowledge":8}},
-          "flags":{"pasture_protected":true,"marsh_preserved":true,"managed_flow":true,"compensated_farm":false}
+          "label": "Build a controlled spillway: preserve most of the marsh and protect the pasture.",
+          "relationship": {
+            "approval": 11,
+            "trust": 12,
+            "familiarity": 6
+          },
+          "affinity": {
+            "friendship": 8,
+            "romanticBond": 3,
+            "attraction": 1
+          },
+          "arc": {
+            "stewardship": 12,
+            "independence": 13
+          },
+          "line": "Fenn watches the first controlled flow pull away from the pasture without emptying the marsh. “Messier than Nessa wanted. Less dry than Mac wanted.” A grin. “Which may be how you know nobody was simply ignored.”",
+          "line_with_channel": "Fenn looks over the narrow spillway, then the standing reeds beyond it. “Not restored. Not untouched. Managed.” He smiles, a little surprised by the word. “The grove taught me change isn’t the same thing as damage. I suppose that applies when people are part of the change too.”",
+          "channel_relationship_bonus": {
+            "trust": 2
+          },
+          "npc_reputation": {
+            "old_mac_human_male": {
+              "standing": 6,
+              "knowledge": 8
+            },
+            "elder_nessa_wren_elf_female": {
+              "standing": 6,
+              "knowledge": 8
+            }
+          },
+          "flags": {
+            "pasture_protected": true,
+            "marsh_preserved": true,
+            "managed_flow": true,
+            "compensated_farm": false
+          }
+        }
+      }
+    },
+    {
+      "id": "reyna_empty_blind",
+      "title": "The Empty Blind",
+      "companion": "Reyna Fletcher",
+      "companion_id": "reyna_fletcher",
+      "chapter": 1,
+      "description": "Follow the frontier fletching Reyna recognised on the border scouts and find out what happened to Tamsin Vale and the missing civilian trackers.",
+      "opening": "Reyna turns one of the recovered border arrows between her fingers. “See the feathers? Three cuts, shallow on the left. Tamsin Vale taught half the independent trackers east of Reddale to fletch like that.” Her jaw tightens. “She and I hunted together for years. If her arrows are with raiders, I want to know whether she sold them, lost them, or is lying in a ditch somewhere.”",
+      "opening_choices": [
+        {
+          "id": "reyna_empty_blind_find_tamsin",
+          "label": "“Then we find her.”"
+        },
+        {
+          "id": "reyna_empty_blind_suspicion",
+          "label": "“You think she would help the raiders?”",
+          "response": "“I think people do ugly things when they think they’re alone.” Reyna looks at the arrow again. “Tamsin included. Me included.”"
+        }
+      ],
+      "initial_relationship": {
+        "familiarity": 16,
+        "trust": 20,
+        "approval": 55
+      },
+      "initial_arc": {
+        "interdependence": -25,
+        "institutionalTrust": -20
+      },
+      "border_context_quests": [
+        "eyes_on_border",
+        "border_war"
+      ],
+      "border_sally_meta": "border_war_sally_active",
+      "encounter_location_id": "northwatch_east_hunting_blind",
+      "confront_clues": [
+        "frontier_fletching",
+        "missing_trackers",
+        "leaked_routes"
+      ],
+      "clues": {
+        "frontier_fletching": {
+          "label": "Reyna recognises frontier fletching on captured raider arrows",
+          "text": "The arrows recovered from the border scouts use a three-cut goose-feather pattern Reyna knows from a small circle of independent trackers who work the Reddale–Northwatch country. Her old hunting partner Tamsin Vale used the same pattern.",
+          "automatic": true
+        },
+        "missing_trackers": {
+          "label": "Three civilian trackers stopped reporting to Northwatch",
+          "text": "Quartermaster Voss confirms that Tamsin Vale and two other civilian trackers were contracted to map safe approaches around Northwatch. All three vanished shortly before the raiders began moving around patrols with unusual precision.",
+          "actor_id": "border_war_quartermaster",
+          "speaker": "Quartermaster Voss",
+          "dialogue": "Voss checks the civilian contract roll. “Tamsin Vale, Orren Pike, Sella Marr. Hired to map safe approaches and water points. All three stopped reporting within the same week.” He taps the margin. “Then the raiders started finding every patrol gap we left.”",
+          "prompt": "Reyna lays one of the distinctive arrows on Voss’s table.",
+          "choice_label": "Ask about civilian trackers who stopped reporting.",
+          "response": "So they vanished before the leaks started."
+        },
+        "leaked_routes": {
+          "label": "The raiders have been using leaked patrol routes",
+          "text": "Commander Hart’s patrol logs show repeated attacks through gaps that only someone with current route information should have known. The timing matches the disappearance of Reyna’s trackers.",
+          "actor_id": "northwatch_commander",
+          "speaker": "Commander Hart",
+          "dialogue": "Hart spreads three patrol maps across a table. Each marked raid passed through a route the garrison had changed only days earlier. “This is current information,” she says. “Not luck. Someone with access to the trackers’ maps has been talking.”",
+          "prompt": "Reyna asks to see the patrol routes hit since the civilian trackers vanished.",
+          "choice_label": "Compare recent raid sites with Northwatch’s changing patrol routes.",
+          "response": "Reyna knows who might have had them."
+        },
+        "coercion": {
+          "label": "Tamsin admits the trackers were captured and coerced",
+          "text": "Tamsin says the three trackers were captured while scouting. They gave up routes to keep one another alive, then continued supplying information because returning to Northwatch looked like a certain hanging. They now know enough about the raiders’ movements to be useful witnesses—or dangerous double agents.",
+          "actor_id": "tamsin_vale",
+          "speaker": "Reyna Fletcher",
+          "dialogue": "Reyna leads you to an old hunting blind above the east road. Tamsin Vale steps out before Reyna can call her name, bow lowered but strung. “We were taken,” Tamsin says. “Three days in an orc stockade. They wanted the patrol routes. Orren had two broken fingers before we gave them anything.” Her voice goes flat. “Afterward we could not walk back into Northwatch and explain why soldiers were dead because we talked. So we kept talking. Bought time. Bought our lives. Made it worse.” Reyna says nothing for a long moment. Then: “You should have come to me.” Tamsin laughs once, without humour. “You? Reyna, you disappear for six months rather than ask someone to hold the other end of a rope.”",
+          "choice_label": "We need to decide what happens now."
+        }
+      },
+      "required_clues": [
+        "frontier_fletching",
+        "missing_trackers",
+        "leaked_routes",
+        "coercion"
+      ],
+      "resolutions": {
+        "turn_in": {
+          "label": "Turn the trackers over to Northwatch for trial.",
+          "relationship": {
+            "approval": 4,
+            "trust": 6,
+            "familiarity": 4
+          },
+          "affinity": {
+            "friendship": 3,
+            "romanticBond": 1
+          },
+          "arc": {
+            "interdependence": 4,
+            "institutionalTrust": 16
+          },
+          "reason": "chose public accountability for the trackers' actions while accepting institutional judgement",
+          "line": "Reyna watches Tamsin surrender her bow to the Northwatch guard. “I hate it,” she says quietly. “But I also hate pretending the people killed because of those maps do not get a say. Hart can judge it in daylight.”",
+          "flags": {
+            "trackers_prosecuted": true,
+            "trackers_protected": false,
+            "double_agents": false,
+            "trackers_escaped": false
+          }
+        },
+        "witness_deal": {
+          "label": "Ask Hart for protection in exchange for full testimony and intelligence.",
+          "relationship": {
+            "approval": 10,
+            "trust": 12,
+            "familiarity": 6
+          },
+          "affinity": {
+            "friendship": 8,
+            "romanticBond": 3,
+            "attraction": 1
+          },
+          "arc": {
+            "interdependence": 15,
+            "institutionalTrust": 12
+          },
+          "reason": "protected the coerced trackers as witnesses and gave them a route back into accountable cooperation",
+          "line": "When Hart agrees to protection in exchange for everything the trackers know, Reyna looks genuinely startled. “Huh. Ask for help before everything is on fire and sometimes people actually help.” Her mouth twists. “Do not look pleased with yourself.”",
+          "flags": {
+            "trackers_protected": true,
+            "trackers_prosecuted": false,
+            "double_agents": false,
+            "trackers_escaped": false
+          }
+        },
+        "double_agent": {
+          "label": "Keep this off the books. Have them feed false routes to the raiders.",
+          "relationship": {
+            "approval": 7,
+            "trust": 5,
+            "familiarity": 5
+          },
+          "affinity": {
+            "friendship": 4,
+            "attraction": 2
+          },
+          "arc": {
+            "interdependence": -4,
+            "institutionalTrust": -12
+          },
+          "reason": "used the trackers as an off-book double-agent network rather than trusting Northwatch",
+          "line": "Reyna studies the false route you and Tamsin mark for the raiders. “Risky. Clever.” She exhales. “And exactly the sort of plan I would have made before deciding nobody else needed to know. I am not sure that is praise.”",
+          "flags": {
+            "trackers_protected": false,
+            "trackers_prosecuted": false,
+            "double_agents": true,
+            "trackers_escaped": false
+          }
+        },
+        "let_disappear": {
+          "label": "Help Tamsin and the others disappear. End it here.",
+          "relationship": {
+            "approval": -5,
+            "trust": -7,
+            "familiarity": 4
+          },
+          "affinity": {
+            "friendship": -3,
+            "romanticBond": -2
+          },
+          "arc": {
+            "interdependence": -9,
+            "institutionalTrust": -15
+          },
+          "reason": "helped the trackers disappear rather than expose them to Northwatch or keep using them",
+          "line": "Reyna watches Tamsin disappear into the trees. “Part of me is relieved.” Her eyes stay on the empty trail. “The other part is counting how many soldiers will walk routes she helped compromise without ever knowing why.”",
+          "flags": {
+            "trackers_protected": false,
+            "trackers_prosecuted": false,
+            "double_agents": false,
+            "trackers_escaped": true
+          }
+        }
+      },
+      "companion_views": {
+        "aldric": {
+          "default": "“Bring them in alive. Truth first, judgement second. I have learned the cost of reversing that order.”",
+          "spare_patrol": "“They gave information that got people hurt. That matters. So does being captured and tortured into the first betrayal. Hold them accountable for what they chose after that—not for pretending fear never existed.”",
+          "public_accountability": "“Bring the truth into the open. Coercion explains a choice; it does not make the dead less dead. But judgement belongs after the facts, not before them.”"
+        },
+        "fenn": {
+          "stewardship_threshold": 10,
+          "high": "“They are part of the problem now, which also means they can be part of repairing it. Give them a way to change what happens next instead of only deciding what they deserve for yesterday.”",
+          "low": "“Cornered animals make ugly choices. People too. I would give them a path out if we can do it without putting everyone else back in the trap.”"
+        },
+        "mirabel": {
+          "restraint_threshold": 15,
+          "high": "“Do not keep coercing people simply because the previous coercer made them useful. Protection for testimony is defensible. Turning them straight back into tools is rather less so.”",
+          "low": "“They have current access to the raiders and the raiders still trust their maps. Morally complicated, yes. Also an intelligence asset we would be fools not to notice.”"
+        },
+        "wren": {
+          "loyal_mercy_thresholds": {
+            "personalLoyalty": 25,
+            "mercy": 0
+          },
+          "loyal_hard": "“If Tamsin is Reyna’s, give her one chance to make this right. One. If she sells us out again, I stop caring why.”",
+          "merciful_thresholds": {
+            "mercy": 20
+          },
+          "merciful": "“They were frightened and then got trapped inside the first bad choice. Give them a way to tell the truth without pretending nobody was hurt.”",
+          "default": "“I would not trust them because they are sorry. I might trust them because we know exactly what they are afraid of now.”"
         }
       }
     }
