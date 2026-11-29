@@ -145,7 +145,7 @@ func interact_with_stair(character_id: String) -> Dictionary:
 	var stair_hex := Vector2i(int(stair_data.get("q", 0)), int(stair_data.get("r", 0)))
 	if character.axial != stair_hex and not simulation.relocate_character(character_id, stair_hex):
 		return {"ok": false, "reason": "stair_occupied_or_unwalkable"}
-	return try_transition_at_stair(int(candidate.get("to_floor", 999999)), stair_hex)
+	return try_transition_at_stair(int(candidate.get("to_floor", 999999)), stair_hex, character_id)
 
 ## Reveal a source-authored concealed door after the caller has completed its search/check.
 ## The character must be beside the door; discovery is stored in the location state.
@@ -419,10 +419,87 @@ func _tunnel_node_for_character(character_id: String) -> String:
 	return ""
 
 
-func try_transition_at_stair(to_floor: int, stair_position: Vector2i) -> Dictionary:
+func try_transition_at_stair(to_floor: int, stair_position: Vector2i, initiating_character_id: String = "") -> Dictionary:
 	if location_state == null:
 		return {"ok": false, "reason": "runtime_not_ready"}
-	return location_state.try_transition(to_floor, stair_position)
+	var previous_floor := location_state.current_floor
+	var party_plan := _build_party_floor_transition_plan(initiating_character_id, stair_position, to_floor)
+	if not bool(party_plan.get("ok", false)):
+		return party_plan
+	var transition_result := location_state.try_transition(to_floor, stair_position)
+	if not bool(transition_result.get("ok", false)):
+		return transition_result
+	var destinations: Dictionary = party_plan.get("destinations", {})
+	var original_positions: Dictionary = {}
+	for character_id_variant in destinations:
+		var character_id := String(character_id_variant)
+		var member := simulation.get_character(character_id)
+		if member == null:
+			continue
+		original_positions[character_id] = member.axial
+		var destination: Vector2i = destinations[character_id]
+		if not simulation.relocate_character(character_id, destination):
+			location_state.try_transition(previous_floor, stair_position)
+			for moved_id_variant in original_positions:
+				var moved_id := String(moved_id_variant)
+				if moved_id == character_id:
+					continue
+				var original_hex: Vector2i = original_positions[moved_id]
+				simulation.relocate_character(moved_id, original_hex)
+				var moved_actor := character_actor_nodes.get(moved_id) as Node3D
+				if moved_actor != null:
+					_set_actor_location(moved_id, moved_actor, previous_floor)
+			return {"ok": false, "reason": "party_member_relocation_failed", "character_id": character_id}
+		var actor := character_actor_nodes.get(character_id) as Node3D
+		if actor != null:
+			_set_actor_location(character_id, actor, to_floor)
+	return transition_result
+
+
+func _build_party_floor_transition_plan(initiating_character_id: String, stair_position: Vector2i, to_floor: int) -> Dictionary:
+	if initiating_character_id.is_empty() or simulation == null:
+		return {"ok": true, "destinations": {}}
+	var party_ids := simulation.get_party_member_ids()
+	if not party_ids.has(initiating_character_id):
+		return {"ok": true, "destinations": {}}
+	var destination_map := floor_maps.get(to_floor) as HexMapData
+	var destination_hexes: Array = floor_hexes.get(to_floor, [])
+	if destination_map == null or destination_hexes.is_empty():
+		return {"ok": false, "reason": "destination_floor_not_built"}
+	var followers: Array[String] = []
+	for member_id_variant in party_ids:
+		var member_id := String(member_id_variant)
+		if member_id == initiating_character_id:
+			continue
+		var member := simulation.get_character(member_id)
+		if member == null:
+			continue
+		if destination_map.is_walkable(member.axial) and HexGrid.distance(member.axial, stair_position) <= 2:
+			continue
+		followers.append(member_id)
+	if followers.is_empty():
+		return {"ok": true, "destinations": {}}
+	var candidates: Array[Vector2i] = []
+	for hex_variant in destination_hexes:
+		var hex: Vector2i = hex_variant
+		if hex == stair_position or not destination_map.is_walkable(hex) or simulation.is_hex_occupied(hex):
+			continue
+		candidates.append(hex)
+	candidates.sort_custom(func(first: Vector2i, second: Vector2i) -> bool:
+		var first_distance := HexGrid.distance(first, stair_position)
+		var second_distance := HexGrid.distance(second, stair_position)
+		if first_distance != second_distance:
+			return first_distance < second_distance
+		if first.x != second.x:
+			return first.x < second.x
+		return first.y < second.y
+	)
+	if candidates.size() < followers.size():
+		return {"ok": false, "reason": "not_enough_party_arrival_cells"}
+	var destinations: Dictionary = {}
+	for index in range(followers.size()):
+		destinations[followers[index]] = candidates[index]
+	return {"ok": true, "destinations": destinations}
 
 func _on_state_floor_changed(previous_floor: int, current_floor: int, stair_position: Vector2i) -> void:
 	_activate_floor(current_floor)
