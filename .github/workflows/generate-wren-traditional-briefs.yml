@@ -129,10 +129,27 @@ jobs:
           PYTHONPATH: /usr/lib/python3/dist-packages
         run: |
           set -euo pipefail
+          set +e
           blender --background --python-exit-code 1 \
             --python tools/blender/render_wren_garment_review.py -- \
             --input-glb build/wren-briefs/Wren_Traditional_Briefs.glb \
             --output-dir build/wren-briefs/review
+          render_status=$?
+          set -e
+          # Blender 5.0 on the hosted EGL runner can segfault during process
+          # teardown after successfully saving every PNG. Accept only that
+          # specific exit code, and only when all six validated images exist.
+          for view in front side back briefs_front briefs_side briefs_back; do
+            test -s "build/wren-briefs/review/$view.png"
+            test "$(stat -c%s "build/wren-briefs/review/$view.png")" -gt 1000
+          done
+          if [ "$render_status" -ne 0 ] && [ "$render_status" -ne 139 ]; then
+            echo "Blender render failed before clean completion (exit $render_status)." >&2
+            exit "$render_status"
+          fi
+          if [ "$render_status" -eq 139 ]; then
+            echo "Blender segfaulted during teardown, but all six rendered PNGs passed validation."
+          fi
           test -s build/wren-briefs/review/front.png
           test -s build/wren-briefs/review/side.png
           test -s build/wren-briefs/review/back.png
