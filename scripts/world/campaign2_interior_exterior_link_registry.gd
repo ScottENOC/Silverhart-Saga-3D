@@ -20,6 +20,8 @@ const VALID_KINDS := [
 	"dungeon_site",
 	"fort_site"
 ]
+## Ordinary buildings and fort keeps are continuous-world only. Streamed transitions
+## are explicit cave/dungeon exceptions; the secret tunnel is a named network exception.
 const VALID_TRANSITION_POLICIES := [
 	"physical_continuous_world",
 	"physical_entrance_continuous_single_floor",
