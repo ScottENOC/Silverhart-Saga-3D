@@ -93,7 +93,7 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 		return _dialogue("Captain Ilsa Rennick",
 			"That disciple was one thread. Whatever she served isn't done — there are crypts north of here, past that ruined house, that no one's cleared out in a generation. If it's building itself a body that won't die, that's where it's doing it.",
 			[{"id": "necromancer_hunt_accept", "label": "I'll find it and end this."},
-			 {"id": "necromancer_hunt_decline", "label": "Not yet."}])
+			{"id": "necromancer_hunt_decline", "label": "Not yet."}])
 	if String(hunt.get("status", "")) == "active":
 		return _dialogue("Captain Ilsa Rennick",
 			"Careful going in. Whatever's down there has had a long time to get stronger.",
@@ -118,7 +118,7 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 			return _dialogue("Captain Ilsa Rennick",
 				"Corvin Ashgrave. That's the name it goes by now, if it's still a 'who' at all. Whatever it built in that crypt, it finished — I've got scouts describing something that doesn't die twice. There's a barrow further out past the ritual chamber. If you're going, you'll want to find whatever's keeping it standing before you try to put it down for good.",
 				[{"id": "necromancer_lichdom_accept", "label": "I'll finish what I started."},
-				 {"id": "necromancer_lichdom_decline", "label": "Not yet."}])
+				{"id": "necromancer_lichdom_decline", "label": "Not yet."}])
 		return _dialogue("Captain Ilsa Rennick",
 			"You did what none of us could. Reddale won't forget it.",
 			[{"id": "continue", "label": "Just doing what's needed."}])
@@ -245,7 +245,7 @@ static func dialogue_for_lich_boss(simulation: WorldSimulation) -> Dictionary:
 	return _dialogue("Corvin Ashgrave, the Lich",
 		"Ashgrave doesn't lower his blade, but he stops advancing. \"You didn't come all this way just to swing at a dead man. Say what you actually want.\"",
 		[{"id": "lich_parley_join", "label": "Join you. Teach me what you know."},
-		 {"id": "lich_parley_refuse", "label": "No — this ends here."}])
+		{"id": "lich_parley_refuse", "label": "No — this ends here."}])
 
 
 static func dialogue_for_phylactery_core(simulation: WorldSimulation) -> Dictionary:
@@ -259,8 +259,8 @@ static func dialogue_for_phylactery_core(simulation: WorldSimulation) -> Diction
 	return _dialogue("Corvin Ashgrave's Phylactery",
 		"A blackened shard, bound in wire and old wax, humming faintly even from across the room. This is what's keeping him from staying dead. Whatever you do with it, do it now — before he knows you found it.",
 		[{"id": "lich_phylactery_destroy", "label": "Destroy it."},
-		 {"id": "lich_phylactery_bind", "label": "Bind it to yourself instead."},
-		 {"id": "lich_phylactery_leave", "label": "Leave it for now."}])
+		{"id": "lich_phylactery_bind", "label": "Bind it to yourself instead."},
+		{"id": "lich_phylactery_leave", "label": "Leave it for now."}])
 
 
 static func resolve_parley(simulation: WorldSimulation, character: CharacterState, choice_id: String) -> Dictionary:
