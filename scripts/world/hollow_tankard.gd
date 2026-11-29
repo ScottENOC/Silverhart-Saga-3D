@@ -2677,7 +2677,7 @@ func _toggle_group_movement() -> void:
 func _refresh_group_movement_button() -> void:
 	if group_movement_button == null:
 		return
-	var enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
+	var enabled: bool = movement_controller != null and movement_controller.is_group_movement_enabled()
 	group_movement_button.text = "Group Move: ON" if enabled else "Group Move: OFF"
 	group_movement_button.disabled = simulation != null and simulation.is_in_combat
 	group_movement_button.tooltip_text = "Party follows the active character during exploration." if not group_movement_button.disabled else "Group movement is unavailable during turn-based combat."
