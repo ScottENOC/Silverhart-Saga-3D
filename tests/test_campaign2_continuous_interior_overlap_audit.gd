@@ -145,7 +145,12 @@ func _initialize() -> void:
 	_check(String(corstane_geometry.get("mode", "")) == "explicit_axial_mask", "Corstane exterior must use its explicit asymmetric source footprint")
 	_check(corstane_geometry.get("floor_hexes", []) == corstane_floor.get("floor_hexes", []), "Corstane exterior floor mask must match its source-authored interior mask")
 	_check(corstane_geometry.get("wall_hexes", []) == corstane_floor.get("wall_hexes", []), "Corstane exterior wall mask must match its source-authored interior mask")
-	_check(corstane_geometry.get("door", {}) == {"q": 36, "r": -502}, "Corstane entrance must remain on its shifted west wall")
+	_check(corstane.get("door", {}) == {"q": 36, "r": -502}, "Corstane entrance must remain on its shifted west wall")
+	var corstane_door_found := false
+	for tile_object in corstane_floor.get("tile_objects", []):
+		if String(tile_object.get("id", "")) == "silverhart_corstane_manor_west_door" and tile_object.get("position", {}) == {"q": 36, "r": -502}:
+			corstane_door_found = true
+	_check(corstane_door_found, "Corstane interior door registry must retain the matching west entrance")
 
 	_check(entries.size() == 42, "All 42 currently eligible regional interiors must be included in the overlap audit")
 	_check(floor_overlap_pairs == 0, "Distinct eligible interiors must never claim the same walkable hex")
