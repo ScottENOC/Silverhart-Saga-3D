@@ -1,146 +1,123 @@
-"""Remove only Wren's baked piercing meshes so runtime uses shared fitting code."""
+"""Detach Wren's baked piercing nodes while preserving all GLB geometry bytes."""
 import argparse
+import copy
+import json
 import os
-import sys
+import struct
 
-import bpy
-from mathutils import Vector
+GLB_MAGIC = b"glTF"
+JSON_CHUNK = 0x4E4F534A
 
 
-def arguments():
-    raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+def parse_args():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
-    return parser.parse_args(raw)
+    return parser.parse_args()
 
 
-def find_skin():
-    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
-    skin = max(
-        (obj for obj in meshes if any(slot.material and "skin" in slot.material.name.lower() for slot in obj.material_slots)),
-        key=lambda obj: len(obj.data.polygons),
-        default=None,
-    )
-    if skin is None:
-        raise RuntimeError("Could not identify Wren's skin mesh")
-    return skin
+def read_glb(path):
+    data = open(path, "rb").read()
+    if len(data) < 20 or data[:4] != GLB_MAGIC:
+        raise RuntimeError(f"Not a GLB file: {path}")
+    version, declared_length = struct.unpack_from("<II", data, 4)
+    if declared_length != len(data):
+        raise RuntimeError("GLB header length does not match file length")
+    chunks = []
+    offset = 12
+    while offset < declared_length:
+        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+        start = offset + 8
+        end = start + chunk_length
+        if end > declared_length:
+            raise RuntimeError("GLB chunk extends beyond file length")
+        chunks.append((chunk_type, data[start:end]))
+        offset = end
+    if offset != declared_length:
+        raise RuntimeError("GLB chunk alignment is invalid")
+    json_chunks = [chunk for chunk in chunks if chunk[0] == JSON_CHUNK]
+    if len(json_chunks) != 1:
+        raise RuntimeError("Expected exactly one GLB JSON chunk")
+    document = json.loads(json_chunks[0][1].decode("utf-8").rstrip(" \t\r\n\0"))
+    return version, chunks, document
 
 
-def signature():
-    skin = find_skin()
-    armature = next((obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None)
-    if armature is None:
-        raise RuntimeError("Wren GLB has no armature")
-    bounds = [skin.matrix_world @ Vector(corner) for corner in skin.bound_box]
-    minimum = [min(point[i] for point in bounds) for i in range(3)]
-    maximum = [max(point[i] for point in bounds) for i in range(3)]
-    shape_keys = skin.data.shape_keys
-    blend_shapes = len(shape_keys.key_blocks) - 1 if shape_keys else 0
-    group_names = {group.index: group.name for group in skin.vertex_groups}
-    weight_totals = {name: 0.0 for name in group_names.values()}
-    weight_counts = {name: 0 for name in group_names.values()}
-    coordinates = []
-    for vertex in skin.data.vertices:
-        world_position = skin.matrix_world @ vertex.co
-        coordinates.append(world_position)
-        for assignment in vertex.groups:
-            group_name = group_names.get(assignment.group, "")
-            if group_name:
-                weight_totals[group_name] += float(assignment.weight)
-                weight_counts[group_name] += 1
-    vertex_count = max(1, len(coordinates))
-    centroid = [sum(position[i] for position in coordinates) / vertex_count for i in range(3)]
-    mean_square_distance = sum(position.length_squared for position in coordinates) / vertex_count
-    return {
-        "vertices": len(skin.data.vertices),
-        "weight_totals": weight_totals,
-        "weight_counts": weight_counts,
-        "polygons": len(skin.data.polygons),
-        "bones": sorted(bone.name for bone in armature.data.bones),
-        "blend_shape_names": list(shape_keys.key_blocks.keys())[1:] if shape_keys else [],
-        "blend_shapes": blend_shapes,
-        "centroid": centroid,
-        "mean_square_distance": mean_square_distance,
-        "bounds": minimum + maximum,
-    }
+def pack_glb(version, chunks):
+    payload = bytearray()
+    for chunk_type, chunk_data in chunks:
+        padding = (-len(chunk_data)) % 4
+        if padding:
+            chunk_data += (b" " if chunk_type == JSON_CHUNK else b"\0") * padding
+        payload.extend(struct.pack("<II", len(chunk_data), chunk_type))
+        payload.extend(chunk_data)
+    total_length = 12 + len(payload)
+    return GLB_MAGIC + struct.pack("<II", version, total_length) + bytes(payload)
 
 
 def main():
-    args = arguments()
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.input))
-    before = signature()
-
-    piercing_objects = [
-        obj for obj in bpy.context.scene.objects
-        if obj.name.startswith("Piercing_") or obj.get("character_detail_type") == "piercing"
-    ]
-    if len(piercing_objects) < 3:
+    args = parse_args()
+    version, chunks, document = read_glb(args.input)
+    original = copy.deepcopy(document)
+    nodes = document.get("nodes", [])
+    removed = []
+    for index, node in enumerate(nodes):
+        extras = node.get("extras", {}) if isinstance(node.get("extras", {}), dict) else {}
+        name = str(node.get("name", ""))
+        if name.startswith("Piercing_") or extras.get("character_detail_type") == "piercing":
+            removed.append((index, name or f"node_{index}"))
+    if len(removed) < 3:
         raise RuntimeError(
             "Expected Wren's baked left nipple barbell (shaft + two beads); "
-            f"found only {len(piercing_objects)} piercing objects"
+            f"found only {len(removed)} piercing nodes"
         )
-    for obj in piercing_objects:
-        bpy.data.objects.remove(obj, do_unlink=True)
+
+    removed_indices = {index for index, _ in removed}
+    for parent in nodes:
+        if "children" in parent:
+            parent["children"] = [child for child in parent["children"] if child not in removed_indices]
+    for scene in document.get("scenes", []):
+        if "nodes" in scene:
+            scene["nodes"] = [node for node in scene["nodes"] if node not in removed_indices]
+    for index, name in removed:
+        nodes[index] = {
+            "name": "RemovedPiercing_" + name,
+            "extras": {"removed_runtime_accessory": True},
+        }
 
     remaining = [
-        obj.name for obj in bpy.context.scene.objects
-        if obj.name.startswith("Piercing_") or obj.get("character_detail_type") == "piercing"
+        node.get("name", "")
+        for node in nodes
+        if str(node.get("name", "")).startswith("Piercing_")
     ]
     if remaining:
-        raise RuntimeError(f"Piercing objects remain after removal: {remaining}")
+        raise RuntimeError(f"Piercing nodes remain attached: {remaining}")
 
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in bpy.context.scene.objects:
-        if obj.type in {"MESH", "ARMATURE", "EMPTY"}:
-            obj.select_set(True)
-    armature = next((obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None)
-    if armature:
-        bpy.context.view_layer.objects.active = armature
+    # Prove that every body/rig resource and the binary geometry payload are
+    # byte-identical. Only node links and the removed accessory node records change.
+    for key in ("meshes", "skins", "animations", "accessors", "bufferViews", "buffers"):
+        if original.get(key) != document.get(key):
+            raise RuntimeError(f"Unexpected GLB body resource mutation: {key}")
+    original_bin = [chunk for chunk in chunks if chunk[0] != JSON_CHUNK]
+    json_bytes = json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    json_bytes += b" " * ((-len(json_bytes)) % 4)
+    output_chunks = []
+    for chunk_type, chunk_data in chunks:
+        output_chunks.append((chunk_type, json_bytes if chunk_type == JSON_CHUNK else chunk_data))
+    output = pack_glb(version, output_chunks)
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-    bpy.ops.export_scene.gltf(
-        filepath=os.path.abspath(args.output),
-        export_format="GLB",
-        use_selection=True,
-        export_apply=False,
-        export_animations=True,
-    )
+    with open(args.output, "wb") as handle:
+        handle.write(output)
 
-    # Re-import the output and prove the accepted skin, rig and facial shapes
-    # survived unchanged; only the separate piercing objects were removed.
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.output))
-    after = signature()
-    vertex_delta = abs(before["vertices"] - after["vertices"]) / max(1, before["vertices"])
-    polygon_delta = abs(before["polygons"] - after["polygons"]) / max(1, before["polygons"])
-    if vertex_delta > 0.001 or polygon_delta > 0.001:
-        raise RuntimeError("Wren body topology changed beyond GLB vertex-splitting tolerance")
-    if before["bones"] != after["bones"] or before["blend_shape_names"] != after["blend_shape_names"]:
-        raise RuntimeError("Wren body rig or facial morph targets changed while stripping piercings")
-    if set(before["weight_totals"]) != set(after["weight_totals"]):
-        raise RuntimeError("Wren skin vertex-group names changed while stripping piercings")
-    for group_name, total in before["weight_totals"].items():
-        after_total = after["weight_totals"][group_name]
-        if abs(total - after_total) > max(0.05, abs(total) * 0.005):
-            raise RuntimeError(f"Wren skin weights changed for vertex group {group_name}")
-        count = before["weight_counts"][group_name]
-        after_count = after["weight_counts"][group_name]
-        if abs(count - after_count) > max(4, count * 0.01):
-            raise RuntimeError(f"Wren skin weight distribution changed for vertex group {group_name}")
-    if any(abs(a - b) > 0.0001 for a, b in zip(before["bounds"], after["bounds"])):
-        raise RuntimeError("Wren body bounds changed while stripping piercings")
-    if any(abs(a - b) > 0.00001 for a, b in zip(before["centroid"], after["centroid"])):
-        raise RuntimeError("Wren body vertex centroid changed while stripping piercings")
-    if abs(before["mean_square_distance"] - after["mean_square_distance"]) > 0.00001:
-        raise RuntimeError("Wren body vertex distribution changed while stripping piercings")
+    _, verify_chunks, verify_document = read_glb(args.output)
+    verify_bin = [chunk for chunk in verify_chunks if chunk[0] != JSON_CHUNK]
+    if original_bin != verify_bin:
+        raise RuntimeError("GLB binary geometry chunks changed during piercing removal")
+    if any(str(node.get("name", "")).startswith("Piercing_") for node in verify_document.get("nodes", [])):
+        raise RuntimeError("Baked piercing nodes remain in the output GLB")
     print(
         "WREN_RUNTIME_PIERCING_STRIP_PASS "
-        f"removed={len(piercing_objects)} vertices={before['vertices']}->{after['vertices']} "
-        f"polygons={after['polygons']} bones={len(after['bones'])} "
-        f"blend_shapes={after['blend_shapes']}"
+        f"removed_nodes={len(removed)} binary_bytes_preserved={sum(len(chunk) for _, chunk in verify_bin)} "
+        f"meshes={len(document.get('meshes', []))} nodes={len(document.get('nodes', []))}"
     )
 
 
