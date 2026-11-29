@@ -4,6 +4,9 @@ extends RefCounted
 ## gameplay map. It does not create a second map or own mutable door state.
 
 const FLOOR_BUILDER = preload("res://scripts/world/campaign2_multistory_floor_map_builder.gd")
+const LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
+const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const LOCATION_STATE_SCRIPT = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
 
 static func integrate_building(
 	simulation: WorldSimulation,
@@ -109,6 +112,59 @@ static func integrate_building(
 		"door_id": door_id,
 		"walkable_cells": floor_result.get("walkable_hexes", []).size(),
 		"wall_cells": floor_result.get("wall_hexes", []).size()
+	}
+
+
+## Integrate every eligible building in an authored catalogue by stable ID.
+## Multi-room compounds, unresolved links and vertical sites are intentionally
+## left for their dedicated integration phases.
+static func integrate_catalogue(simulation: WorldSimulation, building_definitions: Array) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "reason": "simulation_missing"}
+	var links := LINK_REGISTRY_SCRIPT.new() as Campaign2InteriorExteriorLinkRegistry
+	var locations := LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
+	if not links.validation_errors.is_empty() or not locations.validation_errors.is_empty():
+		return {"ok": false, "reason": "interior_catalogue_invalid"}
+	var integrated: Array[String] = []
+	var skipped: Array[String] = []
+	var failures: Array[Dictionary] = []
+	for building_variant in building_definitions:
+		if not building_variant is Dictionary:
+			continue
+		var building: Dictionary = building_variant
+		var building_id := String(building.get("id", "")).strip_edges()
+		if building_id.is_empty():
+			continue
+		var matched_location := ""
+		var matched_link: Dictionary = {}
+		for location_id in links.location_ids():
+			var link := links.get_link(location_id)
+			var ids: Array = link.get("building_ids", [])
+			if ids.size() == 1 and String(ids[0]) == building_id:
+				matched_location = location_id
+				matched_link = link
+				break
+		if matched_location.is_empty():
+			skipped.append(building_id)
+			continue
+		var location_definition := locations.get_definition(matched_location)
+		var location_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
+		var state_result: Dictionary = location_state.configure(location_definition)
+		if not bool(state_result.get("ok", false)):
+			failures.append({"building_id": building_id, "reason": "location_state_invalid", "detail": state_result})
+			continue
+		var result := integrate_building(simulation, building, matched_link, location_definition, location_state)
+		if bool(result.get("ok", false)):
+			integrated.append(building_id)
+		elif String(result.get("reason", "")).begins_with("requires_") or String(result.get("reason", "")) in ["link_not_eligible", "location_has_floor_transitions"]:
+			skipped.append(building_id)
+		else:
+			failures.append({"building_id": building_id, "location_id": matched_location, "detail": result})
+	return {
+		"ok": failures.is_empty(),
+		"integrated": integrated,
+		"skipped": skipped,
+		"failures": failures
 	}
 
 static func _restore_cells(simulation: WorldSimulation, previous_cells: Dictionary) -> void:
