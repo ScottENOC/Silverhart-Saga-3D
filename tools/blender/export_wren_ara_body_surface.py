@@ -147,7 +147,8 @@ def main():
         and (o.name.lower().startswith("piercing")
              or has_material(o, {"ara_piercing_silver", "piercing"}))
     ]
-    # Piercings are optional. The A/B control explicitly excludes them while
+    # Wren bikini A/B validation trigger: keep this exporter in the relevant PR path filter.
+# Piercings are optional. The A/B control explicitly excludes them while
     # keeping the accepted skin, rig and all other geometry unchanged.
     if opt.exclude_piercings:
         piercing_objects = []
