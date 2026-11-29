@@ -41,7 +41,7 @@ const HOLLOWMERE_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settle
 const HOLLOWMERE_TERRAIN_DEFINITION = preload("res://data/settlements/hollowmere/terrain.gd")
 const WORLD_CELL_LOADER_SCRIPT = preload("res://scripts/world/campaign2_world_cell_loader.gd")
 const WORLD_PLAYER_MOVEMENT_CONTROLLER = preload("res://scripts/world/world_player_movement_controller.gd")
-const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
 const TUNNEL_INTERACTION_CONTENT = preload("res://scripts/simulation/campaign2_tunnel_interaction_content.gd")
 const NPC_INTERACTION_SERVICE = preload("res://scripts/world/campaign_npc_interaction_service.gd")
@@ -92,7 +92,7 @@ const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
 var world_cell_loader: Campaign2WorldCellLoader
-var multistory_runtime_by_location: Dictionary = {}
+var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
 var active_multistory_runtime: Campaign2MultiStoryLocationRuntime
 var spell_vfx: Node3D
 var save_load_menu: CanvasLayer
@@ -301,6 +301,10 @@ func configure_campaign(campaign_simulation: WorldSimulation, profile: Dictionar
 
 func configure_campaign_ui(shared_hud: CampaignHUD) -> void:
 	campaign_hud = shared_hud
+
+
+func configure_multistory_runtime_host(host: Campaign2MultiStoryRuntimeHost) -> void:
+	multistory_runtime_host = host
 
 func _configure_location_simulation() -> void:
 	# Register this location's map, building, floor and presentation hooks.
@@ -2423,6 +2427,8 @@ func _switch_party_member() -> void:
 	var current_index := party_ids.find(active_character_id)
 	active_party_index = (current_index + 1) % party_ids.size()
 	active_character_id = party_ids[active_party_index]
+	if multistory_runtime_host != null and is_instance_valid(active_multistory_runtime):
+		multistory_runtime_host.sync_party_actor_registrations(actor_by_id, party_ids)
 	if movement_controller != null:
 		movement_controller.set_active_character_id(active_character_id)
 	var target: Node3D = actor_by_id.get(active_character_id) as Node3D
@@ -2751,69 +2757,44 @@ func _refresh_tavern_floor_presentation() -> void:
 	if location_label != null:
 		location_label.text = "LOCATION  /  HOLLOW TANKARD  —  " + ("UPPER FLOOR" if upstairs else "TAPROOM")
 
-## Called before a new runtime is added so its floor map snapshots the
-## regional map, not the currently active interior's cells.
+## Multi-story location lifecycles are owned by WorldRoot's campaign host.
+## The tavern keeps only the active-runtime reference needed by its interaction UI.
 func prepare_multistory_location_runtime(location_id: String) -> void:
-	if is_instance_valid(active_multistory_runtime) and String(active_multistory_runtime.definition.get("id", "")) != location_id:
-		active_multistory_runtime.set_location_active(false)
+	if multistory_runtime_host != null:
+		multistory_runtime_host.prepare_multistory_location_runtime(location_id)
+	active_multistory_runtime = multistory_runtime_host.get_active_runtime() if multistory_runtime_host != null else null
 
-## Called by Campaign2LocationLoader when a multi-story location is entered.
+
 func register_multistory_location_runtime(runtime: Campaign2MultiStoryLocationRuntime) -> void:
-	if runtime == null or not is_instance_valid(runtime):
+	if multistory_runtime_host == null or runtime == null:
 		return
-	var location_id := String(runtime.definition.get("id", ""))
-	if location_id.is_empty():
-		return
-	if is_instance_valid(active_multistory_runtime) and active_multistory_runtime != runtime:
-		active_multistory_runtime.set_location_active(false)
-	var anchor_data: Dictionary = runtime.definition.get("anchor", {})
-	var anchor := Vector2i(int(anchor_data.get("q", 0)), int(anchor_data.get("r", 0)))
-	runtime.position = _hex_world_position(anchor)
-	runtime.set_location_active(true)
-	multistory_runtime_by_location[location_id] = runtime
-	active_multistory_runtime = runtime
-	var actor := actor_by_id.get(active_character_id) as Node3D
-	if actor != null:
-		runtime.register_character_actor(active_character_id, actor)
+	multistory_runtime_host.register_multistory_location_runtime(runtime)
+	active_multistory_runtime = multistory_runtime_host.get_active_runtime()
 
-## Load or reactivate an authored multi-story location for a special tunnel-network destination.
-## Ordinary building doors must never call this or transfer the player between locations.
+
 func enter_multistory_location(location_id: String) -> Dictionary:
-	if simulation == null or location_id.strip_edges().is_empty():
+	if simulation == null or multistory_runtime_host == null or location_id.strip_edges().is_empty():
 		return {"ok": false, "reason": "runtime_not_ready"}
-	prepare_multistory_location_runtime(location_id)
-	var runtime := _get_or_load_multistory_runtime(location_id)
-	if runtime == null:
-		if is_instance_valid(active_multistory_runtime):
-			active_multistory_runtime.set_location_active(true)
-		return {"ok": false, "reason": "could_not_load_multistory_location", "location_id": location_id}
-	if is_instance_valid(active_multistory_runtime) and active_multistory_runtime != runtime:
-		active_multistory_runtime.set_location_active(false)
-	active_multistory_runtime = runtime
-	runtime.set_location_active(true)
-	var actor := actor_by_id.get(active_character_id) as Node3D
-	if actor != null:
-		runtime.register_character_actor(active_character_id, actor)
+	var result: Dictionary = multistory_runtime_host.activate_location(
+		location_id,
+		actor_by_id,
+		simulation.get_party_member_ids(),
+		pending_save_data
+	)
+	if not bool(result.get("ok", false)):
+		active_multistory_runtime = multistory_runtime_host.get_active_runtime()
+		return result
+	active_multistory_runtime = multistory_runtime_host.get_active_runtime()
 	if movement_controller != null:
 		movement_controller.clear_path()
-	return {"ok": true, "location_id": location_id, "floor": runtime.get_current_floor()}
+	return result
+
 
 func _get_or_load_multistory_runtime(location_id: String) -> Campaign2MultiStoryLocationRuntime:
-	var existing := multistory_runtime_by_location.get(location_id) as Campaign2MultiStoryLocationRuntime
-	if existing != null and is_instance_valid(existing):
-		return existing
-	var loaded: Dictionary = MULTISTORY_LOCATION_LOADER.load_multistory_location(self, location_id, simulation)
-	if not bool(loaded.get("ok", false)):
-		push_warning("Could not load multi-story location %s: %s" % [location_id, loaded])
+	if multistory_runtime_host == null:
 		return null
-	var runtime := loaded.get("runtime") as Campaign2MultiStoryLocationRuntime
-	if runtime == null:
-		return null
-	var anchor_data: Dictionary = runtime.definition.get("anchor", {})
-	var anchor := Vector2i(int(anchor_data.get("q", 0)), int(anchor_data.get("r", 0)))
-	runtime.position = _hex_world_position(anchor)
-	multistory_runtime_by_location[location_id] = runtime
-	return runtime
+	return multistory_runtime_host.get_or_load_location(location_id)
+
 
 func _interact_with_multistory_tunnels() -> bool:
 	var player_state := simulation.get_character(active_character_id)
@@ -2850,6 +2831,8 @@ func _interact_with_multistory_tunnels() -> bool:
 	if junction_node.is_empty():
 		# The wilderness node uses ordinary authored stairs: surface → cave
 		# level → tunnel junction. Keep this on the same F-key interaction path.
+		if multistory_runtime_host != null:
+			multistory_runtime_host.sync_party_actor_registrations(actor_by_id, simulation.get_party_member_ids())
 		var stair_result: Dictionary = active_multistory_runtime.interact_with_stair(active_character_id)
 		if bool(stair_result.get("ok", false)):
 			if movement_controller != null:
@@ -2917,15 +2900,26 @@ func _handle_tunnel_choice(choice_id: String) -> void:
 		"tunnel_return":
 			result = source_runtime.return_to_surface_passage(active_character_id, target_runtime, node_id)
 	if not bool(result.get("ok", false)):
-		source_runtime.set_location_active(true)
+		if multistory_runtime_host != null:
+			multistory_runtime_host.activate_runtime(source_runtime)
+			var source_actor := actor_by_id.get(active_character_id) as Node3D
+			if source_actor != null:
+				multistory_runtime_host.register_character_actor(active_character_id, source_actor)
+		else:
+			source_runtime.set_location_active(true)
 		active_multistory_runtime = source_runtime
 		var prompt: Dictionary = TUNNEL_INTERACTION_CONTENT.travel_failed_prompt(String(result.get("reason", "travel_failed")))
 		_show_dialogue(String(prompt.title), String(prompt.body), prompt.choices)
 		return
+	if multistory_runtime_host != null:
+		multistory_runtime_host.activate_runtime(target_runtime)
 	active_multistory_runtime = target_runtime
 	var actor := actor_by_id.get(active_character_id) as Node3D
 	if actor != null:
-		target_runtime.register_character_actor(active_character_id, actor)
+		if multistory_runtime_host != null:
+			multistory_runtime_host.register_character_actor(active_character_id, actor)
+		else:
+			target_runtime.register_character_actor(active_character_id, actor)
 	if camera_rig != null:
 		camera_rig.follow_target = actor
 	if movement_controller != null:
