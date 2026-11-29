@@ -5,6 +5,7 @@ const LOCATION_REGISTRY = preload("res://scripts/world/campaign2_multistory_loca
 const LINK_REGISTRY = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
 const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
 const BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
+const BUILDING_REGISTRY = preload("res://scripts/world/building_registry.gd")
 const SETTLEMENT_LAYOUTS_PATH := "res://data/world/campaign2_settlement_layouts.json"
 
 var failures: int = 0
@@ -96,6 +97,29 @@ func _initialize() -> void:
 	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Closing Corvane's exterior door must not erase the source interior landing")
 	_check(regional_integrated >= 10, "At least ten ordinary canonical settlement interiors must integrate in the first batch")
 	regional_simulation.free()
+
+	var streamed_registry := BUILDING_REGISTRY.new()
+	streamed_registry.load_dict({
+		"doors": {
+			"late_streamed_door": {
+				"id": "late_streamed_door",
+				"building_id": "late_streamed_building",
+				"hex": [7, 9],
+				"condition": "closed",
+				"locked": true,
+				"health": 11,
+				"max_health": 20
+			}
+		}
+	})
+	_check(streamed_registry.pending_door_states.has("late_streamed_door"), "Save restore must retain door state before its building chunk loads")
+	_check(streamed_registry.register_building({"id": "late_streamed_building", "entrance_hex": Vector2i(7, 9)}), "Late streamed building must register")
+	_check(streamed_registry.register_door("late_streamed_door", "late_streamed_building", Vector2i(7, 9), true, false), "Late streamed door must register")
+	var restored_late_door := streamed_registry.get_door("late_streamed_door")
+	_check(restored_late_door != null and not restored_late_door.is_passable(), "Late streamed door must restore its saved closed state")
+	_check(restored_late_door != null and restored_late_door.locked and restored_late_door.health == 11, "Late streamed door must restore lock and durability")
+	_check(streamed_registry.pending_door_states.is_empty(), "Applied streamed door state must leave the pending registry")
+	_check(String(streamed_registry.to_dict().get("doors", {}).get("late_streamed_door", {}).get("condition", "")) == "closed", "Streamed door state must remain saveable after registration")
 
 	var catalogue_simulation := WorldSimulation.new()
 	var catalogue_result: Dictionary = INTEGRATOR.integrate_catalogue(catalogue_simulation, BUILDINGS.BUILDINGS)
