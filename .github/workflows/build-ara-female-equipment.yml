@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/build-ara-female-equipment.yml"
       - "tools/ara/extract_garment_glb.py"
+      - "tools/ara/assemble_modular_glb.py"
       - "tools/blender/create_full_coverage_armor.py"
       - "tests/test_ara_runtime_equipment.gd"
   workflow_dispatch:
