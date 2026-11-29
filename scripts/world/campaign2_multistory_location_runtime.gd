@@ -140,7 +140,10 @@ func has_character_actor(character_id: String) -> bool:
 
 func configure_group_stair_traversal(enabled: bool, party_ids: Array[String]) -> void:
 	group_stair_traversal_enabled = enabled
-	group_stair_party_ids = party_ids.duplicate()
+	group_stair_party_ids.clear()
+	for character_id in party_ids:
+		if not group_stair_party_ids.has(character_id):
+			group_stair_party_ids.append(character_id)
 
 
 ## Present an ordinary same-floor movement event using this location's floor
