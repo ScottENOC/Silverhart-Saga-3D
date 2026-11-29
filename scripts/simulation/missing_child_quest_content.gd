@@ -74,13 +74,13 @@ static func greeting(journal: CampaignJournal) -> Dictionary:
 					"speaker": "Hendra Wells",
 					"text": "You... you found him. Oh, Tam.",
 					"choices": [{"id": "missing_child_turn_in_corpse", "label": "I'm so sorry.", "text": ""}]
+				}
 			_:
 				return {
 					"ok": true,
 					"speaker": "Hendra Wells",
 					"text": "Please, if you find anything out there...",
 					"choices": [{"id": "missing_child_wait", "label": "I'm still looking.", "text": ""}]
-			return {}
 	return {
 		"ok": true,
 		"speaker": "Hendra Wells",
@@ -174,13 +174,14 @@ static func corpse_encounter_text(knows_nature: bool) -> String:
 static func resolve_choice(
 	journal: CampaignJournal,
 	player: CharacterState,
-	choice_id: String
+	choice_id: String,
+	world_seconds: float = 0.0
 ) -> Dictionary:
 	if journal == null:
 		return {"ok": false, "handled": false, "reason": "missing_journal"}
 	match choice_id:
 		"missing_child_accept":
-			var accepted := accept(journal, 0.0)
+			var accepted := accept(journal, world_seconds)
 			if not bool(accepted.get("ok", false)):
 				return accepted
 			return {"ok": true, "handled": true, "quest_started": true}
@@ -194,20 +195,6 @@ static func resolve_choice(
 			return _turn_in(journal, player, "corpse")
 		_:
 			return {"ok": false, "handled": false, "reason": "unknown_choice"}
-
-
-static func resolve_choice_at_time(
-	journal: CampaignJournal,
-	player: CharacterState,
-	choice_id: String,
-	world_seconds: float
-) -> Dictionary:
-	if choice_id != "missing_child_accept":
-		return resolve_choice(journal, player, choice_id)
-	var accepted := accept(journal, world_seconds)
-	if not bool(accepted.get("ok", false)):
-		return accepted
-	return {"ok": true, "handled": true, "quest_started": true}
 
 
 static func _turn_in(journal: CampaignJournal, player: CharacterState, expected_state: String) -> Dictionary:
