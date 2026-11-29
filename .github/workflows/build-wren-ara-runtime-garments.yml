@@ -5,6 +5,7 @@ on:
     branches: [feature/wren-runtime-bikini-integration]
     paths:
       - ".github/workflows/build-wren-ara-runtime-garments.yml"
+      - ".gitignore"
       - "tools/blender/export_wren_ara_runtime_garments.py"
   workflow_dispatch:
     inputs:
