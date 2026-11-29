@@ -38,8 +38,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	)
 	if conversation.is_empty():
 		return {}
-	var body := String(conversation.get("text", ""))
+	var authored_body := String(conversation.get("text", ""))
+	var body := authored_body
 	if relationships != null and relationships.has_profile(canonical_id):
+		_record_personal_dialogue(relationships, canonical_id, authored_body)
 		var relationship_line := String(relationships.interpret_relationship(canonical_id).get("line", ""))
 		if not relationship_line.is_empty():
 			body += "\n\n" + relationship_line
@@ -51,11 +53,12 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		choices.append(choice)
 	var chapter_dialogue := chapter_dialogue_for_companion(simulation, character_id)
 	if not chapter_dialogue.is_empty():
-		body += String(chapter_dialogue.get("body", ""))
+		var chapter_body := String(chapter_dialogue.get("body", ""))
+		body += chapter_body
+		if relationships != null:
+			_record_personal_dialogue(relationships, canonical_id, chapter_body)
 		for chapter_choice_value in chapter_dialogue.get("choices", []):
 			choices.append(chapter_choice_value.duplicate(true))
-	if relationships != null:
-		_record_personal_dialogue(relationships, canonical_id, body)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
@@ -66,7 +69,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 static func chapter_dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
-	var canonical_id := companion_id.trim_prefix("companion_")
+	var canonical_id := COMPANION_CAMPAIGN_CONTENT.canonical_id(companion_id)
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var party_ids: Array[String] = []
 	for value in simulation.get_party_member_ids():
