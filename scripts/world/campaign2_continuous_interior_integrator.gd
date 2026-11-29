@@ -84,16 +84,16 @@ static func integrate_building(
 		for door_variant in geometry_doors:
 			if not door_variant is Dictionary:
 				return {"ok": false, "reason": "invalid_exterior_door_definition"}
-			var exterior_hex := _read_hex(door_variant.get("position", {}))
-			if exterior_hex.x == 2147483647 or exterior_door_hexes.has(exterior_hex):
+			var door_hex_from_record := _read_hex(door_variant.get("position", {}))
+			if door_hex_from_record.x == 2147483647 or exterior_door_hexes.has(door_hex_from_record):
 				return {"ok": false, "reason": "invalid_or_duplicate_exterior_door"}
-			exterior_door_hexes.append(exterior_hex)
+			exterior_door_hexes.append(door_hex_from_record)
 	else:
 		var geometry_door: Variant = geometry.get("door", building_definition.get("door", {})) if geometry is Dictionary else building_definition.get("door", {})
-		var exterior_hex := _read_hex(geometry_door)
-		if exterior_hex.x == 2147483647:
+		var single_exterior_door := _read_hex(geometry_door)
+		if single_exterior_door.x == 2147483647:
 			return {"ok": false, "reason": "exterior_door_missing"}
-		exterior_door_hexes.append(exterior_hex)
+		exterior_door_hexes.append(single_exterior_door)
 	if mask_based and exterior_door_hexes.size() != door_objects.size():
 		return {"ok": false, "reason": "explicit_footprint_door_count_mismatch"}
 
@@ -160,12 +160,12 @@ static func integrate_building(
 		previous_cells[connector_hex] = simulation.map_data.cells.get(connector_hex, null)
 		simulation.map_data.add_cell(
 			connector_hex,
-			floor_map.elevation_at(door_registrations[0].hex),
+			floor_map.elevation_at(connector_hex),
 			true,
 			"wood_floor"
 		)
 	for registration in door_registrations:
-		if not simulation.map_data.cells.has(registration.hex):
+		if not simulation.map_data.cells.has(registration["hex"]):
 			_restore_cells(simulation, previous_cells)
 			return {"ok": false, "reason": "exterior_door_cell_missing"}
 
@@ -178,13 +178,13 @@ static func integrate_building(
 		return {"ok": false, "reason": "building_registration_failed"}
 	var registered_door_ids: Array[String] = []
 	for registration in door_registrations:
-		var door_id := String(registration.id)
+		var door_id := String(registration["id"])
 		if not simulation.building_registry.register_door(
 			door_id,
 			building_id,
 			registration.hex,
-			bool(registration.starts_open),
-			bool(registration.starts_locked)
+			bool(registration["starts_open"]),
+			bool(registration["starts_locked"])
 		):
 			for registered_id in registered_door_ids:
 				simulation.building_registry.doors.erase(registered_id)
