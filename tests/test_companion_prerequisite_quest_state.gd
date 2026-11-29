@@ -159,6 +159,17 @@ func _test_reyna_empty_blind_source_data_and_resolution() -> void:
 	_check(quest_state.get("clues", {}).has("frontier_fletching"), "The recovered border arrows are the automatic opening clue")
 	_check(String(quest_state.get("clues", {}).get("frontier_fletching", {}).get("source", "")) == "border-raider gear")
 
+	var prior_journal := CampaignJournal.new()
+	chains.register_quest_definitions(prior_journal)
+	var prior_relationships := CompanionRelationshipState.new()
+	prior_relationships.ensure("reyna_fletcher", "feminine")
+	prior_relationships.record_event("reyna_fletcher", "prior_player_choice", {"approval":62}, "pre-existing player-earned approval")
+	var prior_started := chains.start_prerequisite("reyna_empty_blind", prior_journal, party_ids, prior_relationships, 1500.0)
+	_check(bool(prior_started.get("ok", false)))
+	var preserved := prior_relationships.snapshot("reyna_fletcher")
+	_check(float(preserved.get("approval", 0.0)) == 62.0, "Reyna's authored start never overwrites prior approval")
+	_check(float(preserved.get("trust", 0.0)) == 10.0, "Reyna's authored start never overwrites a relationship with prior history")
+
 	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
 	chains.add_prerequisite_clue("reyna_empty_blind", "missing_trackers", "Quartermaster Voss", journal, 1100.0)
 	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
