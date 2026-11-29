@@ -401,30 +401,67 @@ def add_nipple_barbell(socket, material):
         outward.negate()
 
     # The shaft lies horizontally across the chest, projected onto the local
-    # tangent plane. Its centre is deliberately 1.2 mm inside the skin; with a
-    # 1.8 mm radius this gives substantial, visible intersection through tissue.
+    # tangent plane. Fit its embed depth to this body's actual skin surface:
+    # the target is 50% of the shaft mesh vertices inside the skin, not a
+    # fixed millimetre offset that only suits one body.
     tangent = Vector((1.0, 0.0, 0.0)) - outward * outward.x
     if tangent.length_squared < 1e-8:
         tangent = Vector((0.0, 1.0, 0.0)) - outward * outward.y
     tangent.normalize()
     shaft_radius = 0.0018
-    # Bury the centre deeper than the shaft radius so skin occludes its middle.
-    # The shaft should emerge only as it passes out through either side of the nipple.
-    shaft_inset = 0.0026
-    shaft_centre = surface - outward * shaft_inset
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
-                                         radius=shaft_radius, location=shaft_centre)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16,
+                                         radius=shaft_radius, location=surface)
     bar = bpy.context.object
     bar.name = "Piercing_SOCKET_Nipple_L_Bar"
     bar.scale = (6.0, 1.0, 1.0)
     bar.rotation_mode = "QUATERNION"
     bar.rotation_quaternion = Vector((1.0, 0.0, 0.0)).rotation_difference(tangent)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+
+    def shaft_inside_fraction(inset):
+        bar.location = surface - outward * inset
+        bpy.context.view_layer.update()
+        inside = 0
+        total = len(bar.data.vertices)
+        for vertex in bar.data.vertices:
+            point = bar.matrix_world @ vertex.co
+            nearest, normal, face, distance = tree.find_nearest(point)
+            if nearest is None or normal is None:
+                continue
+            normal = normal.normalized()
+            if normal.dot(nearest - body_centre) < 0.0:
+                normal.negate()
+            if (point - nearest).dot(normal) < -1e-6:
+                inside += 1
+        return inside / max(total, 1)
+
+    # Bracket the target using a body-relative surface test, then bisect.
+    # The range is only a search bound; the selected inset is determined by
+    # the measured 50% intersection ratio for this particular mesh.
+    low, high = -0.008, 0.012
+    low_fraction = shaft_inside_fraction(low)
+    high_fraction = shaft_inside_fraction(high)
+    if low_fraction > 0.5 or high_fraction < 0.5:
+        raise RuntimeError(
+            "Could not bracket 50% nipple-bar intersection on this skin surface "
+            f"(outside={low_fraction:.3f}, inside={high_fraction:.3f})"
+        )
+    for _ in range(18):
+        middle = (low + high) * 0.5
+        fraction = shaft_inside_fraction(middle)
+        if fraction < 0.5:
+            low = middle
+        else:
+            high = middle
+    shaft_inset = (low + high) * 0.5
+    final_fraction = shaft_inside_fraction(shaft_inset)
     bar.data.materials.append(material)
     parent_preserve(bar, socket, bar.matrix_world.copy())
     bar["character_detail_type"] = "piercing"
-    bar["intentional_skin_intersection_mm"] = 1.2
+    bar["target_skin_intersection_ratio"] = 0.5
+    bar["measured_skin_intersection_ratio"] = final_fraction
+    bar["skin_intersection_inset_mm"] = shaft_inset * 1000.0
 
     # Place each end bead relative to the local skin surface at its own
     # attachment point, so the beads remain visible without floating clear.
@@ -446,7 +483,8 @@ def add_nipple_barbell(socket, material):
         bead["character_detail_type"] = "piercing"
     print(
         f"BAKED_PIERCING Piercing_SOCKET_Nipple_L "
-        f"surface_distance={distance:.5f} shaft_inset={shaft_inset:.4f} "
+        f"surface_distance={distance:.5f} shaft_inset_mm={shaft_inset * 1000.0:.3f} "
+        f"shaft_inside_ratio={final_fraction:.3f} "
         f"normal={tuple(round(v, 4) for v in outward)} socket={socket.name}"
     )
 
