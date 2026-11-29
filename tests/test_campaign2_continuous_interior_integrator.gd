@@ -51,7 +51,11 @@ func _initialize() -> void:
 	var regional_integrated := 0
 	if settlement_data is Dictionary:
 		for settlement in settlement_data.get("settlements", []):
-			for regional_building_variant in settlement.get("buildings", []):
+			var regional_settlement: Dictionary = settlement
+			var regional_boundary_data: Dictionary = INTEGRATOR.resolve_catalogue_boundaries(regional_settlement.get("buildings", []), links, locations)
+			_check(bool(regional_boundary_data.get("ok", false)), "Regional settlement boundary batch should resolve before interior integration")
+			INTEGRATOR.apply_boundary_data(regional_simulation, regional_boundary_data)
+			for regional_building_variant in regional_settlement.get("buildings", []):
 				if not regional_building_variant is Dictionary:
 					continue
 				var regional_building: Dictionary = regional_building_variant.duplicate(true)
@@ -83,7 +87,7 @@ func _initialize() -> void:
 				var regional_state := LOCATION_STATE.new()
 				_check(bool(regional_state.configure(regional_location).get("ok", false)), "Regional ground-floor location state must configure: " + regional_location_id)
 				var regional_result: Dictionary = INTEGRATOR.integrate_building(
-					regional_simulation, regional_building, regional_link, regional_location, regional_state
+					regional_simulation, regional_building, regional_link, regional_location, regional_state, regional_boundary_data
 				)
 				_check(bool(regional_result.get("ok", false)), "Eligible regional building must integrate by stable ID: %s (%s)" % [regional_building_id, regional_result])
 				if bool(regional_result.get("ok", false)):
