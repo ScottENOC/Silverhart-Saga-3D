@@ -5,10 +5,12 @@ const STARTING_LOCATION = preload("res://data/world/locations/hollowmere.gd")
 const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_creator.gd")
 const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
 const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
+const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
 var campaign_coordinator: CampaignCoordinator
+var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
 var settlement_presentation: Node3D
 var tavern: Node3D
 var loading_layer: CanvasLayer
@@ -148,13 +150,21 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud.name = "CampaignHUD"
 	add_child(campaign_hud)
 
+	# The campaign root owns multi-story site runtimes. Individual settlement
+	# components receive this host as a service; they do not own its lifecycle.
+	multistory_runtime_host = MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	multistory_runtime_host.name = "Campaign2MultiStoryRuntimeHost"
+	multistory_runtime_host.configure(simulation)
+	add_child(multistory_runtime_host)
+
 	var location_result: Dictionary = LOCATION_LOADER.load_location(
 		self,
 		starting_location_definition,
 		simulation,
 		profile,
 		pending_save_data,
-		campaign_hud
+		campaign_hud,
+		multistory_runtime_host
 	)
 	if not bool(location_result.get("ok", false)):
 		push_error("Could not load Campaign 2 location %s: %s" % [starting_location_id, location_result])
