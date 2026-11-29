@@ -57,7 +57,7 @@ static func greeting(journal: CampaignJournal, emberlode_raided: bool = false) -
 		return _dialogue("Corran Vale", "First wagon home safe, thanks to you. We'll remember that, out here.", [{"id":"ore_road_donate_ore","label":"Donate 3 ore to Emberlode's stores."},{"id":"continue","label":"Glad to help."}])
 	if status == "active":
 		var decisions: Dictionary = state.get("decisions", {})
-		if bool(decisions.get("escort_departed", false)):
+		if String(decisions.get("escort_departed", "")) == "yes":
 			return _dialogue("Corran Vale", "The wagon is on the road. Deal with the stragglers and see it safely home.", [{"id":"ore_road_check_ambush","label":"Check the road."}])
 		return _dialogue("Corran Vale", "Wagon's loaded and hitched whenever you're ready to see it down the road.", [{"id":"ore_road_depart","label":"I'll get it moving."},{"id":"ore_road_wait","label":"Not yet."}])
 	if not road_is_safe(journal):
@@ -108,7 +108,7 @@ static func register_ambush_goblins(simulation: WorldSimulation, spawn_hexes: Ar
 		return {"ok": false, "reason": "missing_simulation"}
 	if String(simulation.campaign_journal.quest_state(QUEST_ID).get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
-	if not bool(simulation.campaign_journal.quest_state(QUEST_ID).get("decisions", {}).get("escort_departed", false)):
+	if String(simulation.campaign_journal.quest_state(QUEST_ID).get("decisions", {}).get("escort_departed", "")) != "yes":
 		return {"ok": false, "reason": "escort_not_departed"}
 	if goblin_resolution(simulation.campaign_journal) == "goblin_diplomacy":
 		return {"ok": false, "reason": "peaceful_route_has_no_ambush"}
@@ -144,7 +144,7 @@ static func resolve_ambush(simulation: WorldSimulation) -> Dictionary:
 	var journal := simulation.campaign_journal
 	if String(journal.quest_state(QUEST_ID).get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
-	if not bool(journal.quest_state(QUEST_ID).get("decisions", {}).get("escort_departed", false)):
+	if String(journal.quest_state(QUEST_ID).get("decisions", {}).get("escort_departed", "")) != "yes":
 		return {"ok": false, "reason": "escort_not_departed"}
 	var found_enemy := false
 	for character_id in AMBUSH_IDS:
