@@ -24,6 +24,7 @@ desktop.ini
 
 # Downloaded/generated Ara runtime package (recreated by character pipeline CI)
 art/characters/ara_runtime/
+!art/characters/ara_runtime/
 !art/characters/ara_runtime/garments/
 !art/characters/ara_runtime/garments/*.glb
 art/characters/ara_runtime_package/
