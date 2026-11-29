@@ -945,23 +945,23 @@
     },
     "bikini_top": {
       "id": "bikini_top",
-      "name": "Bikini top",
+      "name": "Bikini Top",
       "type": "clothing",
       "equipment_slot": "underTop",
       "garment_visual": "bikini_top",
-      "garment_style_id": "bikini_top",
       "npc_wear_category": "female",
-      "weight": 0.3
+      "weight": 0.4,
+      "description": "A fitted two-piece swim top."
     },
     "bikini_bottom": {
       "id": "bikini_bottom",
-      "name": "Bikini bottom",
+      "name": "Bikini Bottom",
       "type": "clothing",
       "equipment_slot": "underBottom",
       "garment_visual": "bikini_bottom",
-      "garment_style_id": "bikini_bottom",
       "npc_wear_category": "female",
-      "weight": 0.3
+      "weight": 0.3,
+      "description": "A fitted two-piece swim bottom."
     }
   }
 }
