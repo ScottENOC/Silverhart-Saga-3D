@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_test_service_journal_facade()
 	_test_unconfigured_service_fails_safely()
 	_test_ore_road_reopened_source_flow()
+	_test_stolen_delivery_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -27,7 +28,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(ABANDONED_HOUSE.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 12, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 13, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -154,3 +155,61 @@ func _seed_goblin_resolution(journal: CampaignJournal, resolution: String) -> vo
 	assert(bool(journal.start_quest("goblin_threat").get("ok", false)))
 	assert(bool(journal.record_decision("goblin_threat", "resolution", resolution).get("ok", false)))
 	assert(bool(journal.complete_quest("goblin_threat").get("ok", false)))
+
+
+
+func _test_stolen_delivery_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var thief := CharacterState.new("stolen_delivery_goblin_scout", "Goblin Scout", Vector2i(2, 0))
+	thief.side = "neutral"
+	simulation.register_character(thief)
+
+	var opening := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(opening, "goblin scout snatched a delivery", "Wick's source dialogue offers the stolen delivery job.")
+	var decline := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_decline"})
+	assert(bool(decline.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state("stolen_delivery").is_empty(), "Declining does not create a quest record.")
+
+	var accepted := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state("stolen_delivery").get("status", "")) == "active")
+	var active_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(active_dialogue, "still out there with my delivery", "Wick reports the scout while it remains alive.")
+
+	thief.unconscious = true
+	var downed_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(downed_dialogue, "still out there with my delivery", "An unconscious but living scout has not been defeated.")
+	thief.unconscious = false
+	thief.alive = false
+	var missing_item_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(missing_item_dialogue, "Where's my delivery", "Killing the scout without recovering the delivery does not complete the quest.")
+	assert(not bool(missing_item_dialogue.get("choices", []).any(func(choice): return String(choice.get("id", "")) == "stolen_delivery_return")), "No turn-in choice appears without the recovered item.")
+
+	player.inventory.append({"id":"potion_health","quantity":1})
+	var ready_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	var return_choice_found := false
+	for choice_value in ready_dialogue.get("choices", []):
+		if String(choice_value.get("id", "")) == "stolen_delivery_return":
+			return_choice_found = true
+	assert(return_choice_found, "Wick offers turn-in only when the scout is dead and the delivery is carried.")
+	var turned_in := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_return"})
+	assert(bool(turned_in.get("ok", false)) and bool(turned_in.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state("stolen_delivery").get("status", "")) == "completed")
+	assert(player.inventory.is_empty(), "Turn-in consumes exactly one delivered potion item.")
+	assert(player.gold == 15 and player.experience == 40, "The source +15 gold / +40 XP reward is applied.")
+	var repeated := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_return"})
+	assert(not bool(repeated.get("ok", false)), "The delivery reward cannot be collected twice.")
+	var completed_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(completed_dialogue, "business is sorted", "Wick remembers the completed delivery after the turn-in.")
+	var saved := simulation.campaign_journal.to_dict()
+	var restored := CampaignJournal.new()
+	STOLEN_DELIVERY_CONTENT.register_definition(restored)
+	restored.load_dict(saved)
+	assert(String(restored.quest_state("stolen_delivery").get("status", "")) == "completed", "The delivery quest status survives journal save/restore.")
+	simulation.free()
+
+
+func _assert_stolen_delivery(dialogue: Dictionary, phrase: String, message: String) -> void:
+	assert(String(dialogue.get("text", "")).to_lower().contains(phrase.to_lower()), message)
