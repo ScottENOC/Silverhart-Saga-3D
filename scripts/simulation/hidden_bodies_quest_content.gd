@@ -52,7 +52,7 @@ static func investigator_encounter_for_time(journal: CampaignJournal, current_se
 	if String(state.get("status", "")) != "completed":
 		return {"ok":true,"due":false,"reason":"body_disposal_not_resolved"}
 	var decisions: Dictionary = state.get("decisions", {})
-	var offered_at := float(String(decisions.get("offered_at", "0")))
+	var offered_at := float(decisions.get("offered_at", 0.0))
 	if current_seconds - offered_at < INVESTIGATOR_DELAY_SECONDS:
 		return {"ok":true,"due":false,"reason":"investigator_delay_not_elapsed"}
 	return {
@@ -95,7 +95,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return _failure(String(started.get("reason", "quest_start_failed")))
 		var hidden_value := "yes" if choice_id == "hidden_bodies_hide" else "no"
 		journal.record_decision(QUEST_ID, "hidden", hidden_value)
-		journal.record_decision(QUEST_ID, "offered_at", String(simulation.clock.world_seconds))
+		journal.record_decision(QUEST_ID, "offered_at", simulation.clock.world_seconds)
 		var completed := journal.complete_quest(QUEST_ID)
 		if not bool(completed.get("ok", false)):
 			return _failure(String(completed.get("reason", "quest_completion_failed")))
