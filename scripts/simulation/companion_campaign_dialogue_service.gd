@@ -5,6 +5,65 @@ extends RefCounted
 ## dialogue prompts and routes start/consult/resolve requests.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
+
+
+static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	var canonical_id := character_id.trim_prefix("companion_")
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	if canonical_id == "wren_talbot":
+		var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
+		if arc == null:
+			return {}
+		if relationships != null:
+			arc.sync_story_events(relationships)
+			relationships.note_personal_dialogue(
+				"wren_talbot",
+				"wren_personal_talk:" + str(int(simulation.clock.world_seconds))
+			)
+		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
+		return {
+			"speaker":"Wren Talbot",
+			"text":"What's on your mind?",
+			"choices":wren_choices
+		}
+	var player_state := simulation.get_character("player")
+	if player_state == null:
+		return {}
+	var conversation: Dictionary = COMPANION_CAMPAIGN_CONTENT.conversation(
+		character_id,
+		simulation.campaign_journal,
+		player_state.inventory,
+		simulation.get_party_member_ids()
+	)
+	if conversation.is_empty():
+		return {}
+	var body := String(conversation.get("text", ""))
+	if relationships != null and relationships.has_profile(canonical_id):
+		var conversation_key := "world_talk:" + str(int(simulation.clock.world_seconds))
+		relationships.note_conversation(canonical_id, conversation_key, 2.0)
+		var relationship_line := String(relationships.interpret_relationship(canonical_id).get("line", ""))
+		if not relationship_line.is_empty():
+			body += "\n\n" + relationship_line
+	var choices: Array[Dictionary] = []
+	for choice_value in conversation.get("choices", []):
+		var choice: Dictionary = choice_value.duplicate(true)
+		if String(choice.get("id", "")).begins_with("start:"):
+			choice["companion_id"] = character_id
+		choices.append(choice)
+	var chapter_dialogue := chapter_dialogue_for_companion(simulation, character_id)
+	if not chapter_dialogue.is_empty():
+		body += String(chapter_dialogue.get("body", ""))
+		for chapter_choice_value in chapter_dialogue.get("choices", []):
+			choices.append(chapter_choice_value.duplicate(true))
+	return {
+		"speaker":String(conversation.get("speaker", character_id)),
+		"text":body,
+		"choices":choices
+	}
 
 
 static func chapter_dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
@@ -139,6 +198,27 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"speaker": String(choice.get("companion_name", "Companion")),
 				"text": reward_text,
 				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
+			}
+		}
+	if choice_id.begins_with("wren_arc_topic:"):
+		var topic_id := choice_id.trim_prefix("wren_arc_topic:")
+		if not ["why_stay", "parents_reflection"].has(topic_id):
+			return {"handled": true, "ok": false, "reason": "unknown_wren_topic"}
+		var topic_arc := RUNTIME_STORE.wren_arc_state_for(simulation)
+		var topic_relationships := RUNTIME_STORE.relationship_state_for(simulation)
+		if topic_arc == null:
+			return {"handled": true, "ok": false, "reason": "missing_wren_arc"}
+		var topic_body := topic_arc.why_stays_line(topic_relationships) if topic_id == "why_stay" else topic_arc.parents_reflection_line()
+		var topic_choices := topic_arc.dialogue_options_for_topic(topic_id)
+		if topic_choices.is_empty():
+			topic_choices.append({"id":"continue","label":"I understand.","text":""})
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": {
+				"speaker": "Wren Talbot",
+				"text": topic_body,
+				"choices": topic_choices
 			}
 		}
 	if choice_id.begins_with("wren_arc_choice:"):
