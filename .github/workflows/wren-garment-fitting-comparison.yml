@@ -7,6 +7,12 @@ on:
         description: Surface clearance offset in millimetres
         required: true
         default: "2.5"
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/wren-garment-fitting-comparison.yml"
+      - "tools/blender/compare_wren_garment_fitting.py"
+      - "art/characters/companions/wren.glb"
   push:
     branches: [experiment/wren-garment-fitting-comparison]
     paths:
