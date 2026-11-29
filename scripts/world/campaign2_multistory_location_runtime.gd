@@ -22,6 +22,7 @@ var floor_groups: Dictionary = {}
 var floor_hexes: Dictionary = {}
 var floor_maps: Dictionary = {}
 var character_actor_nodes: Dictionary = {}
+var staircase_nodes: Dictionary = {}
 var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
 var _configured_location := false
@@ -119,6 +120,20 @@ func has_floor_object(floor_number: int, object_id: String) -> bool:
 		if child.name == object_id:
 			return true
 	return false
+
+func get_staircase_step_count(floor_number: int, stair_position: Vector2i) -> int:
+	var key := _staircase_key(floor_number, stair_position)
+	var staircase := staircase_nodes.get(key) as Node3D
+	return staircase.get_child_count() - 1 if staircase != null else 0
+
+
+func is_staircase_visible(floor_number: int, stair_position: Vector2i) -> bool:
+	var staircase := staircase_nodes.get(_staircase_key(floor_number, stair_position)) as Node3D
+	return staircase != null and staircase.visible
+
+
+func _staircase_key(floor_number: int, stair_position: Vector2i) -> String:
+	return "%d:%d:%d" % [floor_number, stair_position.x, stair_position.y]
 
 ## Interact with the nearest stair on the active floor. The character may stand
 ## on the stair or one hex away; movement to the stair uses normal occupancy rules.
@@ -508,6 +523,7 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 		wall.rotation.y = PI / 6.0
 		group.add_child(wall)
 	_present_floor_objects(group, build_result.get("tile_objects", []), anchor)
+	_present_floor_staircases(build_result.get("tile_objects", []), anchor, floor_number)
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
 	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
 
@@ -534,6 +550,59 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
+
+func _present_floor_staircases(tile_objects: Array, anchor: Vector2i, floor_number: int) -> void:
+	# A stair_up marker is the canonical lower landing. Build one shared spiral
+	# between this floor and the next; it remains visible from either landing.
+	for object_variant in tile_objects:
+		if not object_variant is Dictionary:
+			continue
+		var object_data: Dictionary = object_variant
+		if String(object_data.get("type", "")) != "stair_up":
+			continue
+		var position_data: Dictionary = object_data.get("position", {})
+		var stair_hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
+		var key := _staircase_key(floor_number, stair_hex)
+		if staircase_nodes.has(key):
+			continue
+		var staircase := Node3D.new()
+		staircase.name = "PhysicalStair_%s" % key.replace(":", "_")
+		staircase.set_meta("from_floor", floor_number)
+		staircase.set_meta("to_floor", floor_number + 1)
+		staircase.set_meta("stair_position", stair_hex)
+		staircase.position = HexGrid.axial_to_world(stair_hex - anchor, HEX_RADIUS, float(floor_number) * FLOOR_HEIGHT)
+		add_child(staircase)
+		staircase_nodes[key] = staircase
+
+		var tread_material := StandardMaterial3D.new()
+		tread_material.albedo_color = Color(0.43, 0.32, 0.21)
+		tread_material.roughness = 0.88
+		var tread_count := 12
+		var orbit_radius := HEX_RADIUS * 0.34
+		for tread_index in range(tread_count):
+			var angle := TAU * float(tread_index) / float(tread_count)
+			var tread := MeshInstance3D.new()
+			tread.name = "Tread_%02d" % (tread_index + 1)
+			var tread_mesh := BoxMesh.new()
+			tread_mesh.size = Vector3(HEX_RADIUS * 0.48, 0.13, HEX_RADIUS * 0.30)
+			tread.mesh = tread_mesh
+			tread.material_override = tread_material
+			tread.position = Vector3(cos(angle) * orbit_radius, (float(tread_index) + 0.5) * FLOOR_HEIGHT / float(tread_count), sin(angle) * orbit_radius)
+			tread.rotation.y = angle + PI * 0.5
+			staircase.add_child(tread)
+
+		var central_post := MeshInstance3D.new()
+		central_post.name = "CentralPost"
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = HEX_RADIUS * 0.075
+		post_mesh.bottom_radius = HEX_RADIUS * 0.075
+		post_mesh.height = FLOOR_HEIGHT
+		post_mesh.radial_segments = 8
+		central_post.mesh = post_mesh
+		central_post.position.y = FLOOR_HEIGHT * 0.5
+		central_post.material_override = tread_material
+		staircase.add_child(central_post)
+
 
 func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i) -> void:
 	for object_variant in tile_objects:
@@ -607,13 +676,6 @@ func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i
 		marker.material_override = material
 		marker.position = HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, 0.5)
 		group.add_child(marker)
-		if object_type in ["stair_up", "stair_down"]:
-			var label := Label3D.new()
-			label.text = "UP" if object_type == "stair_up" else "DOWN"
-			label.position = marker.position + Vector3(0.0, 0.65, 0.0)
-			label.font_size = 18
-			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			group.add_child(label)
 
 func _floor_material(floor_number: int) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -638,6 +700,13 @@ func _activate_floor(floor_number: int) -> void:
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
 		group.visible = int(floor_key) == floor_number
+	for staircase_variant in staircase_nodes.values():
+		var staircase := staircase_variant as Node3D
+		if staircase == null:
+			continue
+		var from_floor := int(staircase.get_meta("from_floor", 999999))
+		var to_floor := int(staircase.get_meta("to_floor", 999999))
+		staircase.visible = floor_number == from_floor or floor_number == to_floor
 	_restore_active_map_cells()
 	if simulation == null:
 		return
