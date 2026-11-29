@@ -12,6 +12,8 @@ var blocked_edges: Dictionary = {}
 ## Edge blockers are floor-scoped so a ground-floor shared wall cannot block
 ## an upper-floor corridor at the same axial coordinates.
 var active_floor: int = 0
+## Ground-floor wall cells that are actually another building's walkable floor.
+var shared_boundary_hexes: Dictionary = {}
 
 const TERRAIN_MOVE_MULTIPLIERS := {
     "grass": 1.0, "forest": 1.5, "mountain": 2.0, "sand": 1.5,
@@ -53,6 +55,17 @@ func set_edge_blocked(first: Vector2i, second: Vector2i, blocked: bool = true, f
     else:
         blocked_edges.erase(key)
     return true
+
+func apply_shared_boundary_cell_resolution() -> void:
+	if active_floor != 0:
+		return
+	for hex_variant in shared_boundary_hexes:
+		var hex: Vector2i = hex_variant
+		if not cells.has(hex):
+			continue
+		var cell: Dictionary = cells[hex]
+		if not bool(cell.get("walkable", false)):
+			cells.erase(hex)
 
 func is_edge_blocked(first: Vector2i, second: Vector2i, floor: int = -2147483648) -> bool:
     if HexGrid.distance(first, second) != 1:
