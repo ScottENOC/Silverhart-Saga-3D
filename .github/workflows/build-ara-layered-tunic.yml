@@ -97,8 +97,8 @@ jobs:
           # Match the actual three-line upstream tail without depending on
           # Python string-escape spelling or the checkout's newline convention.
           s, n = re.subn(
-              r"(?m)^fetchMakeHumanData\\(\\);\\r?\\nawait fetchSystemAssets\\(\\);\\r?\\nawait fetchMocap\\(\\);$",
-              "await Promise.all([fetchMakeHumanData(), fetchSystemAssets()]);\\n"
+              r"(?m)^fetchMakeHumanData\(\);\r?\nawait fetchSystemAssets\(\);\r?\nawait fetchMocap\(\);$",
+              "await Promise.all([fetchMakeHumanData(), fetchSystemAssets()]);\n"
               "// Baked mocap data is committed; source takes are only needed by build-mocap.",
               s,
               count=1
