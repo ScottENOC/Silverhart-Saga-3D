@@ -83,7 +83,9 @@ jobs:
                       continue
                   assert metrics["sample_count"] == p["vertices"], (shape,method,metrics)
                   assert all(math.isfinite(metrics[k]) for k in (
-                      "min_surface_distance_mm","mean_surface_distance_mm","max_surface_distance_mm"))
+                      "min_surface_distance_mm","mean_surface_distance_mm","max_surface_distance_mm",
+                      "min_signed_clearance_mm"))
+                  assert metrics["negative_normal_samples"] >= 0
           print("WREN_GARMENT_MORPH_COMPARISON_VALIDATED", json.dumps(r, indent=2))
           PY
 
