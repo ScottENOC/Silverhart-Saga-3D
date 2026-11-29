@@ -2732,6 +2732,11 @@ func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
 	return candidates[0]
 
 func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
+	if is_instance_valid(active_multistory_runtime) and active_multistory_runtime.has_character_actor(character_id):
+		active_multistory_runtime.present_character_movement(character_id, from_hex, to_hex)
+		if character_id == "player" and wilderness_creature_spawner != null:
+			wilderness_creature_spawner.player_moved(to_hex)
+		return
 	var actor := actor_by_id.get(character_id) as Node3D
 	if actor != null:
 		var destination := _hex_world_position(to_hex)
@@ -2828,9 +2833,18 @@ func register_multistory_location_runtime(runtime: Campaign2MultiStoryLocationRu
 	runtime.set_location_active(true)
 	multistory_runtime_by_location[location_id] = runtime
 	active_multistory_runtime = runtime
-	var actor := actor_by_id.get(active_character_id) as Node3D
-	if actor != null:
-		runtime.register_character_actor(active_character_id, actor)
+	_register_party_actors_with_runtime(runtime)
+
+func _register_party_actors_with_runtime(runtime: Campaign2MultiStoryLocationRuntime) -> void:
+	if runtime == null or simulation == null:
+		return
+	var party_ids: Array[String] = simulation.get_party_member_ids()
+	if not party_ids.has(active_character_id):
+		party_ids.append(active_character_id)
+	for character_id in party_ids:
+		var actor := actor_by_id.get(character_id) as Node3D
+		if actor != null and is_instance_valid(actor):
+			runtime.register_character_actor(character_id, actor)
 
 ## Load or reactivate an authored multi-story location for a special tunnel-network destination.
 ## Ordinary building doors must never call this or transfer the player between locations.
@@ -2847,9 +2861,7 @@ func enter_multistory_location(location_id: String) -> Dictionary:
 		active_multistory_runtime.set_location_active(false)
 	active_multistory_runtime = runtime
 	runtime.set_location_active(true)
-	var actor := actor_by_id.get(active_character_id) as Node3D
-	if actor != null:
-		runtime.register_character_actor(active_character_id, actor)
+	_register_party_actors_with_runtime(runtime)
 	if movement_controller != null:
 		movement_controller.clear_path()
 	return {"ok": true, "location_id": location_id, "floor": runtime.get_current_floor()}
