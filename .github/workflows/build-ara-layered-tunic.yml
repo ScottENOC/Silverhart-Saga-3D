@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
 
@@ -45,6 +45,12 @@ jobs:
             --profile female --adult
           test -s art/characters/ara_runtime/ara_person_body_anatomy.glb
 
+      - name: Restore MakeHuman assets cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/ara-3d-gen-vendor
+          key: ara-makehuman-assets-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-v1
+
       - name: Generate female layered and male tunic exports
         shell: bash
         run: |
@@ -53,6 +59,9 @@ jobs:
           git -C /tmp/ara-3d-gen checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
           python "$GITHUB_WORKSPACE/tools/ara/patch_medieval_weapons.py" /tmp/ara-3d-gen
           cd /tmp/ara-3d-gen
+          # Reuse the large immutable MakeHuman downloads across workflow runs.
+          mkdir -p vendor "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor"
+          cp -a "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor/." vendor/
           corepack enable
           pnpm install --no-frozen-lockfile
           sed -i 's#https://files.makehumancommunity.org/asset_packs/#https://files2.makehumancommunity.org/asset_packs/#' scripts/setup-assets.ts
@@ -125,6 +134,10 @@ jobs:
             exit 1
           fi
           python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
+          # Save the downloaded source data for the next run; the cache action
+          # persists this directory automatically at the end of the job.
+          mkdir -p "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor"
+          cp -a vendor/sys vendor/mh vendor/dl "$GITHUB_WORKSPACE/.cache/ara-3d-gen-vendor/"
 
           python - <<'PY'
           import json
@@ -154,11 +167,10 @@ jobs:
           mkdir -p /tmp/ara-layered-tunic-raw/female /tmp/ara-layered-tunic-raw/male
           for variant in female_tunic_over_bra male_tunic; do
             npm run export -- --params "/tmp/ara-layered-tunic-params/$variant.json" --detail high --formats glb --out "/tmp/ara-layered-tunic-raw/$variant"
-            source_zip="$(find "/tmp/ara-layered-tunic-raw/$variant" -maxdepth 1 -type f -name '*.zip' -print -quit)"
-            test -n "$source_zip"
-            source_entry="$(unzip -Z1 "$source_zip" | grep -E '\.glb$' | head -n 1)"
-            test -n "$source_entry"
-            unzip -p "$source_zip" "$source_entry" > "/tmp/ara-layered-tunic-raw/$variant/source.glb"
+            # --formats glb writes a GLB directly (not a ZIP archive).
+            source_glb="$(find "/tmp/ara-layered-tunic-raw/$variant" -maxdepth 1 -type f -name '*.glb' -print -quit)"
+            test -n "$source_glb"
+            cp "$source_glb" "/tmp/ara-layered-tunic-raw/$variant/source.glb"
             test -s "/tmp/ara-layered-tunic-raw/$variant/source.glb"
           done
           # Keep the full Ara source export as a review-only Wren character.
