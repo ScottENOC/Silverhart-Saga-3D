@@ -8,6 +8,7 @@ const CAMPAIGN_COORDINATOR = preload("res://scripts/campaign/campaign_coordinato
 const FARM_WOLVES = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const ORE_ROAD = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
+const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
 const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 
 
@@ -18,6 +19,7 @@ func _initialize() -> void:
 	_test_unconfigured_service_fails_safely()
 	_test_ore_road_reopened_source_flow()
 	_test_stolen_delivery_source_flow()
+	_test_ironbond_pitch_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -29,7 +31,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(ABANDONED_HOUSE.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 13, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 14, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -229,3 +231,45 @@ func _test_stolen_delivery_source_flow() -> void:
 
 func _assert_stolen_delivery(dialogue: Dictionary, phrase: String, message: String) -> void:
 	assert(String(dialogue.get("text", "")).to_lower().contains(phrase.to_lower()), message)
+
+
+
+func _test_ironbond_pitch_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	simulation.campaign_journal.seed_merchant_influence("ironbond_company", "silverhart_kingdom", 30.0)
+	simulation.campaign_journal.seed_npc_reputation("ironbond_envoy", 0.0, 0.0)
+
+	var opening := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "ironbond_envoy")
+	assert(String(opening.get("text", "")).contains("Business as usual"))
+	var declined := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_decline"})
+	assert(bool(declined.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state("ironbond_pitch").is_empty())
+	var accepted := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state("ironbond_pitch").get("status", "")) == "active")
+
+	var wick_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	assert(String(wick_dialogue.get("status_message", "")).contains("put in a word"))
+	assert(bool(simulation.campaign_journal.quest_state("ironbond_pitch").get("decisions", {}).get("pitched", false)), "Wick's first conversation records the source pitch automatically.")
+	var repeated_wick_visit := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	assert(not repeated_wick_visit.has("status_message"), "The pitch notification is idempotent.")
+	var ready := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "ironbond_envoy")
+	assert(String(ready.get("text", "")).contains("Wick Hallow, was it?"))
+	var completed := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_complete"})
+	assert(bool(completed.get("ok", false)) and bool(completed.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state("ironbond_pitch").get("status", "")) == "completed")
+	assert(player.gold == 20 and player.experience == 60)
+	assert(is_equal_approx(simulation.campaign_journal.merchant_influence_for("ironbond_company", "silverhart_kingdom"), 40.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_standings.get("ironbond_envoy", 0.0), 10.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_knowledge.get("ironbond_envoy", 0.0), 15.0))
+	var repeated_completion := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_complete"})
+	assert(not bool(repeated_completion.get("ok", false)), "The envoy cannot pay twice.")
+	var saved := simulation.campaign_journal.to_dict()
+	var restored := CampaignJournal.new()
+	IRONBOND_PITCH_CONTENT.register_definition(restored)
+	restored.load_dict(saved)
+	assert(String(restored.quest_state("ironbond_pitch").get("status", "")) == "completed")
+	assert(is_equal_approx(restored.merchant_influence_for("ironbond_company", "silverhart_kingdom"), 40.0))
+	simulation.free()
