@@ -141,6 +141,7 @@ func _test_reyna_empty_blind_source_data_and_resolution() -> void:
 	var journal := CampaignJournal.new()
 	chains.register_quest_definitions(journal)
 	var relationships := CompanionRelationshipState.new()
+	relationships.ensure("reyna_fletcher", "feminine")
 	var no_party: Array[String] = []
 	var denied := chains.start_prerequisite("reyna_empty_blind", journal, no_party, relationships, 1000.0)
 	_check(String(denied.get("reason", "")) == "companion_not_in_party", "The first Reyna personal quest requires her to be recruited")
@@ -179,7 +180,7 @@ func _test_reyna_empty_blind_source_data_and_resolution() -> void:
 	_check(float(after_relationship.get("trust", 0.0)) == 32.0)
 	_check(float(after_relationship.get("friendship", 0.0)) == 24.0)
 	_check(float(after_relationship.get("romantic_bond", 0.0)) == 3.0)
-	_check(float(after_relationship.get("attraction", 0.0)) == 1.0)
+	_check(float(after_relationship.get("attraction", 0.0)) == 13.0)
 
 	var saved_journal := journal.to_dict()
 	var restored_journal := CampaignJournal.new()
