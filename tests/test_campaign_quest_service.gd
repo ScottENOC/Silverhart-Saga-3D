@@ -346,10 +346,10 @@ func _prepare_lichdom_simulation() -> WorldSimulation:
 	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
 	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
 	assert(bool(simulation.campaign_journal.start_quest("necromancer_hunt").get("ok", false)))
-	assert(bool(simulation.campaign_journal.complete_quest("necromancer_hunt").get("ok", false)))
 	assert(bool(simulation.campaign_journal.record_decision(
 		"necromancer_hunt", NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "100"
 	).get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("necromancer_hunt").get("ok", false)))
 	return simulation
 
 
@@ -396,11 +396,13 @@ func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
 			news_events += 1
 	assert(news_events == 1, "The delayed escalation should announce itself exactly once.")
 	var journal_save := simulation.campaign_journal.to_dict()
-	var restored_journal := CampaignJournal.new()
-	assert(bool(QUEST_REGISTRY.register_definitions(WorldSimulation.new()).get("ok", false)))
-	restored_journal.load_dict(journal_save)
-	assert(bool(restored_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)),
+	var restored_simulation := WorldSimulation.new()
+	assert(bool(QUEST_REGISTRY.register_definitions(restored_simulation).get("ok", false)))
+	restored_simulation.campaign_journal.load_dict(journal_save)
+	assert(bool(restored_simulation.campaign_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)),
 		"The Corvin news-ready flag must survive journal save/load.")
+	assert(String(restored_simulation.campaign_journal.quest_state("necromancer_hunt").get("status", "")) == "completed")
+	restored_simulation.free()
 	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
 	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_lichdom_accept")
 	_start_lichdom_quest(simulation)
