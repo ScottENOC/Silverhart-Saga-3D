@@ -1,9 +1,9 @@
 class_name DiscipleExposedQuestContent
 extends RefCounted
-## The Herbalist's Secret: Captain Ilsa only accepts Mirella's accusation when
-## the player carries the physical note found in Mirella's shop. The content
-## service applies persistent campaign consequences; the world adapter owns
-## presenting the note interaction and its one-shot world-object state.
+## Reddale's disciple content: the player's knowledge/spell gate, suspicion and
+## conspiracy dialogue, the physical evidence note, and the Watch report.
+## The world adapter owns the one-shot note object and applies returned
+## regional presentation effects.
 
 const QUEST_ID := "disciple_exposed"
 const EVIDENCE_ITEM_ID := "disciple_evidence"
@@ -11,7 +11,10 @@ const EVIDENCE_INSTANCE_ID := "campaign2_disciple_evidence_note"
 const CAPTAIN_ID := "captain_ilsa_rennick"
 const DISCIPLE_ID := "mirella_thorn"
 const CULT_FACTION_ID := "necromancer_cult"
+const KINGDOM_FACTION_ID := "silverhart_kingdom"
 const REGION_ID := "hollowmere"
+const SUSPECTED_TAG := "disciple_suspected"
+const CONSPIRED_TAG := "disciple_conspired"
 
 
 static func definition() -> Dictionary:
@@ -30,6 +33,42 @@ static func register_definition(journal: CampaignJournal) -> Dictionary:
 	if journal.quest_definitions.has(QUEST_ID):
 		return {"ok": true, "already_registered": true}
 	return journal.register_quest_definition(definition())
+
+
+static func dialogue_for_disciple(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	var disciple := simulation.get_character(DISCIPLE_ID)
+	if disciple == null or not disciple.alive:
+		return {}
+	var knows_religion := false
+	var senses_evil := false
+	for member_id in simulation.get_party_member_ids():
+		var member := simulation.get_character(member_id)
+		if member == null:
+			continue
+		knows_religion = knows_religion or int(member.skills.get("knowledge_religion", 0)) > 0
+		senses_evil = senses_evil or member.unlocked_base_spells.has("smite_evil") or int(member.skills.get("smite_evil", 0)) > 0
+	if not knows_religion and not senses_evil:
+		return _dialogue("Mirella Thorn", "Herbs for a cough, a bad hip, a bad night's sleep — that's all I sell. Anything else?", [
+			{"id": "disciple_nothing", "label": "Nothing, thanks."}
+		])
+	if not disciple.tags.has(SUSPECTED_TAG):
+		var look_label := "Look closer at her wares." if knows_religion else "Something about her unsettles you."
+		var reveal_text := "Among the drying herbs, a sigil is scratched faintly into the shelf's underside — the same mark from the phylactery altar north of Millbrook. She notices you noticing, and her smile doesn't move."
+		if not knows_religion:
+			reveal_text = "The same cold prickle you feel from the walking dead crawls up your arms the moment she takes your hand to sell you herbs. Whatever she is, some part of you that answers to Smite Evil doesn't believe \"herbalist\" for a second."
+		return _dialogue("Mirella Thorn", "Herbs for a cough, a bad hip, a bad night's sleep — that's all I sell. Anything else?", [
+			{"id": "disciple_look_closer", "label": look_label},
+			{"id": "disciple_nothing", "label": "Nothing, thanks."}
+		])
+	var options: Array[Dictionary] = [
+		{"id": "disciple_confront", "label": "You serve the Vessel-Seeker."},
+		{"id": "disciple_nothing", "label": "Nothing, thanks."}
+	]
+	if simulation.campaign_journal.faction_standing(CULT_FACTION_ID) > -20.0 and not disciple.tags.has(CONSPIRED_TAG):
+		options.push_front({"id": "disciple_conspire", "label": "Your secret's safe with me — for now."})
+	return _dialogue("Mirella Thorn", "You've a sharp eye. Sharper than most who come through here.", options)
 
 
 static func grant_evidence(simulation: WorldSimulation) -> Dictionary:
@@ -70,6 +109,40 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": true, "ok": false, "reason": "missing_campaign"}
+	if choice_id == "disciple_nothing":
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id == "disciple_look_closer":
+		var disciple := simulation.get_character(DISCIPLE_ID)
+		if disciple == null or not disciple.alive:
+			return {"handled": true, "ok": false, "reason": "disciple_unavailable"}
+		if disciple.tags.has(SUSPECTED_TAG):
+			return {"handled": true, "ok": false, "reason": "disciple_already_suspected"}
+		disciple.tags.append(SUSPECTED_TAG)
+		var knows_religion := false
+		for member_id in simulation.get_party_member_ids():
+			var member := simulation.get_character(member_id)
+			if member != null and int(member.skills.get("knowledge_religion", 0)) > 0:
+				knows_religion = true
+				break
+		var reveal_text := "Among the drying herbs, a sigil is scratched faintly into the shelf's underside — the same mark from the phylactery altar north of Millbrook. She notices you noticing, and her smile doesn't move."
+		if not knows_religion:
+			reveal_text = "The same cold prickle you feel from the walking dead crawls up your arms the moment she takes your hand to sell you herbs. Whatever she is, some part of you that answers to Smite Evil doesn't believe \"herbalist\" for a second."
+		return {"handled": true, "ok": true, "dialogue": _dialogue("Mirella Thorn", reveal_text, [{"id": "continue", "label": "..."}])}
+	if choice_id == "disciple_confront":
+		var confronted := dialogue_for_disciple(simulation)
+		if confronted.is_empty() or not simulation.get_character(DISCIPLE_ID).tags.has(SUSPECTED_TAG):
+			return {"handled": true, "ok": false, "reason": "disciple_not_suspected"}
+		return {"handled": true, "ok": true, "dialogue": _dialogue("Mirella Thorn", "\"The Vessel-Seeker\"? I sell herbs. Whatever you think you saw, keep it to yourself — for your own sake, if not mine.", [{"id": "continue", "label": "..."}])}
+	if choice_id == "disciple_conspire":
+		var disciple := simulation.get_character(DISCIPLE_ID)
+		if disciple == null or not disciple.alive or not disciple.tags.has(SUSPECTED_TAG) or disciple.tags.has(CONSPIRED_TAG):
+			return {"handled": true, "ok": false, "reason": "conspiracy_unavailable"}
+		if simulation.campaign_journal.faction_standing(CULT_FACTION_ID) <= -20.0:
+			return {"handled": true, "ok": false, "reason": "cult_standing_too_low"}
+		disciple.tags.append(CONSPIRED_TAG)
+		simulation.campaign_journal.adjust_faction_reputation(CULT_FACTION_ID, 15.0, 15.0, "disciple_conspired")
+		simulation.campaign_journal.adjust_faction_reputation(KINGDOM_FACTION_ID, -10.0, 10.0, "disciple_conspired")
+		return {"handled": true, "ok": true, "status_message": "Mirella's shoulders ease, just slightly. \"Smart. We'll remember it.\"", "close": true}
 	if choice_id == "disciple_exposed_decline":
 		if dialogue_for_captain(simulation).is_empty():
 			return {"handled": true, "ok": false, "reason": "report_unavailable"}
