@@ -5,6 +5,11 @@ extends RefCounted
 ## module owns the quest, boss lifecycle, rewards and persistent defeat time.
 
 const QUEST_ID := "necromancer_hunt"
+const LICH_QUEST_ID := "necromancer_lichdom"
+const LICH_NEWS_FLAG := "corvin_ashgrave_lichdom_news_ready"
+const LICH_NEWS_DELAY_SECONDS := 3.0 * 86400.0
+const LICH_CORE_DECISION := "phylactery_resolution"
+const LICH_RESOLUTION_DECISION := "lichdom_resolution"
 const DISCIPLE_QUEST_ID := "disciple_exposed"
 const CULT_FACTION_ID := "necromancer_cult"
 const REGION_ID := "hollowmere"
@@ -17,6 +22,8 @@ const REWARD_EXPERIENCE := 500
 const CULT_STANDING_DELTA := -40.0
 const CULT_KNOWLEDGE_DELTA := 25.0
 const HOLLOWMERE_SECURITY_DELTA := 10
+const LICH_KILL_GOLD := 200
+const LICH_KILL_EXPERIENCE := 900
 
 
 static func definition() -> Dictionary:
@@ -28,6 +35,42 @@ static func definition() -> Dictionary:
 		"prerequisites": [DISCIPLE_QUEST_ID],
 		"objectives": []
 	}
+
+static func lichdom_definition() -> Dictionary:
+	return {
+		"id": LICH_QUEST_ID,
+		"title": "The Barrow of Corvin Ashgrave",
+		"giver": "Captain Ilsa Rennick",
+		"description": "Find Corvin Ashgrave's barrow past the crypt, deal with whatever is keeping him alive, then end him for good.",
+		"prerequisites": [QUEST_ID],
+		"objectives": []
+	}
+
+
+static func register_lichdom_definition(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok": false, "reason": "missing_journal"}
+	if journal.quest_definitions.has(LICH_QUEST_ID):
+		return {"ok": true, "already_registered": true}
+	return journal.register_quest_definition(lichdom_definition())
+
+
+static func process_delayed_escalation(simulation: WorldSimulation, world_seconds: float) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "ready": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	if bool(journal.world_flag(LICH_NEWS_FLAG, false)):
+		return {"ok": true, "ready": true, "newly_ready": false}
+	var hunt := journal.quest_state(QUEST_ID)
+	if String(hunt.get("status", "")) != "completed":
+		return {"ok": true, "ready": false}
+	var defeated_at := float(String(hunt.get("decisions", {}).get(FINAL_DEFEAT_TIME_DECISION, "-1")))
+	if defeated_at < 0.0 or world_seconds - defeated_at < LICH_NEWS_DELAY_SECONDS:
+		return {"ok": true, "ready": false}
+	var saved := journal.set_world_flag(LICH_NEWS_FLAG, true)
+	if not bool(saved.get("ok", false)):
+		return {"ok": false, "ready": false, "reason": "news_flag_save_failed"}
+	return {"ok": true, "ready": true, "newly_ready": true, "defeated_at": defeated_at}
 
 
 static func register_definition(journal: CampaignJournal) -> Dictionary:
@@ -56,6 +99,26 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 			"Careful going in. Whatever's down there has had a long time to get stronger.",
 			[{"id": "continue", "label": "I'll manage."}])
 	if String(hunt.get("status", "")) == "completed":
+		var lich_quest := journal.quest_state(LICH_QUEST_ID)
+		var lich_status := String(lich_quest.get("status", ""))
+		if lich_status == "active":
+			return _dialogue("Captain Ilsa Rennick",
+				"Whatever's out there past the crypt, it's had time to get worse. Watch yourself.",
+				[{"id": "continue", "label": "I will."}])
+		if lich_status == "completed":
+			var resolution := String(lich_quest.get("decisions", {}).get(LICH_RESOLUTION_DECISION, ""))
+			if resolution == "allied":
+				return _dialogue("Captain Ilsa Rennick",
+					"You came back changed. I don't know what happened out there, and some days I'm not sure I want to.",
+					[{"id": "continue", "label": "..."}])
+			return _dialogue("Captain Ilsa Rennick",
+				"Ashgrave's gone for good this time. You've done more for this town than the Watch ever could.",
+				[{"id": "continue", "label": "Just doing what's needed."}])
+		if bool(journal.world_flag(LICH_NEWS_FLAG, false)):
+			return _dialogue("Captain Ilsa Rennick",
+				"Corvin Ashgrave. That's the name it goes by now, if it's still a 'who' at all. Whatever it built in that crypt, it finished — I've got scouts describing something that doesn't die twice. There's a barrow further out past the ritual chamber. If you're going, you'll want to find whatever's keeping it standing before you try to put it down for good.",
+				[{"id": "necromancer_lichdom_accept", "label": "I'll finish what I started."},
+				 {"id": "necromancer_lichdom_decline", "label": "Not yet."}])
 		return _dialogue("Captain Ilsa Rennick",
 			"You did what none of us could. Reddale won't forget it.",
 			[{"id": "continue", "label": "Just doing what's needed."}])
@@ -69,6 +132,22 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		if dialogue_for_captain(simulation).is_empty():
 			return {"handled": true, "ok": false, "reason": "quest_offer_unavailable"}
 		return {"handled": true, "ok": true, "close": true}
+	if choice_id == "necromancer_lichdom_decline":
+		var lich_offer := dialogue_for_captain(simulation)
+		if lich_offer.is_empty() or not lich_offer.get("choices", []).any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "necromancer_lichdom_decline"):
+			return {"handled": true, "ok": false, "reason": "quest_offer_unavailable"}
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id == "necromancer_lichdom_accept":
+		var offer := dialogue_for_captain(simulation)
+		if offer.is_empty() or not bool(simulation.campaign_journal.world_flag(LICH_NEWS_FLAG, false)):
+			return {"handled": true, "ok": false, "reason": "lichdom_offer_unavailable"}
+		var registered_lich := register_lichdom_definition(simulation.campaign_journal)
+		if not bool(registered_lich.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(registered_lich.get("reason", "registration_failed"))}
+		var started_lich := simulation.campaign_journal.start_quest(LICH_QUEST_ID)
+		if not bool(started_lich.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(started_lich.get("reason", "quest_start_failed"))}
+		return {"handled": true, "ok": true, "quest_started": true, "status_message": "Quest added: The Barrow of Corvin Ashgrave.", "close": true}
 	if choice_id != "necromancer_hunt_accept":
 		return {"handled": false}
 	if dialogue_for_captain(simulation).is_empty() or not simulation.campaign_journal.quest_state(QUEST_ID).is_empty():
