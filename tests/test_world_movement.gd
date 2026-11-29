@@ -44,9 +44,10 @@ func _test_shared_wall_edge_blocking() -> void:
     sim.register_character(player)
     _check(sim.map_data.set_edge_blocked(Vector2i.ZERO, Vector2i(1, 0)), "Adjacent shared wall edge should be accepted")
     _check(sim.map_data.is_edge_blocked(Vector2i(1, 0), Vector2i.ZERO), "Shared wall edges must be direction-independent")
-    _check(sim.map_data.set_edge_blocked(Vector2i.ZERO, Vector2i(1, 0), true, 1), "The same axial edge may be blocked on another floor")
     sim.map_data.active_floor = 1
-    _check(sim.map_data.is_edge_blocked(Vector2i.ZERO, Vector2i(1, 0)), "Only the active floor's shared wall edges should apply")
+    _check(not sim.map_data.is_edge_blocked(Vector2i.ZERO, Vector2i(1, 0)), "Ground-floor shared walls must not block an upper-floor corridor")
+    _check(sim.map_data.set_edge_blocked(Vector2i.ZERO, Vector2i(1, 0), true, 1), "The same axial edge may be blocked independently on another floor")
+    _check(sim.map_data.is_edge_blocked(Vector2i.ZERO, Vector2i(1, 0)), "The active floor should apply its own shared wall edges")
     sim.map_data.active_floor = 0
     _check(sim.map_data.is_edge_blocked(Vector2i.ZERO, Vector2i(1, 0)), "Returning to ground floor should restore its shared wall edge")
     _check(is_inf(MovementRules.step_cost(sim.map_data, Vector2i.ZERO, Vector2i(1, 0), player)), "Pathfinding cost must treat shared wall edges as impassable")
