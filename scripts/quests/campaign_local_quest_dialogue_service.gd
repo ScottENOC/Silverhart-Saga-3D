@@ -207,7 +207,7 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
-	elif choice_id.begins_with("necromancer_hunt_"):
+	elif choice_id.begins_with("necromancer_hunt_") or choice_id.begins_with("necromancer_lichdom_") or choice_id.begins_with("lich_phylactery_"):
 		result = NECROMANCER_HUNT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
