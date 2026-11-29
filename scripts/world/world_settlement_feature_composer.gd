@@ -221,7 +221,7 @@ static func _translate_explicit_footprint(building: Dictionary, origin: Vector2i
 	var geometry: Variant = building.get("footprint_geometry", {})
 	if not geometry is Dictionary or String(geometry.get("mode", "")) != "explicit_axial_mask":
 		return
-	var translated := geometry.duplicate(true)
+	var translated: Dictionary = geometry.duplicate(true)
 	for key in ["floor_hexes", "wall_hexes"]:
 		var values: Array = []
 		for value in translated.get(key, []):
