@@ -77,6 +77,8 @@ func _test_death_drops_carried_and_equipped_items() -> void:
 func _test_poison_death_drops_items() -> void:
 	var simulation := WorldSimulation.new()
 	var state := CharacterState.new("poisoned", "Poisoned", Vector2i(0, 1))
+	state.progression_mode = "npc"
+	state.tags.append("campaign_npc")
 	var item := ItemCatalog.create_instance("briefs", "poisoned_briefs")
 	_check(state.add_inventory_item(item), "Poison victim should carry clothing")
 	simulation.register_character(state)
