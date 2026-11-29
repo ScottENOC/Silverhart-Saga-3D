@@ -99,8 +99,8 @@ func _initialize() -> void:
 	_check(location_count == registry.location_ids().size(), "Every registered location must be visited")
 	_check(multi_storey_location_count >= 5, "Audit must include the known multi-storey sites")
 	_check(multi_room_floor_count > 0, "Audit must include multi-room floors")
-	print("Multi-story geometry audit: %d locations, %d floors, %d rooms, %d multi-room floors, %d multi-storey locations, %d cross-location overlap pairs." % [
-		location_count, built_floor_count, room_count, multi_room_floor_count, multi_storey_location_count, cross_location_overlap_pairs
+	print("Multi-story geometry audit: %d locations, %d floors, %d rooms, %d multi-room floors, %d multi-storey locations, %d host-surface placeholders, %d cross-location overlap pairs." % [
+		location_count, built_floor_count, room_count, multi_room_floor_count, multi_storey_location_count, host_surface_placeholder_count, cross_location_overlap_pairs
 	])
 	quit(1 if failures > 0 else 0)
 
