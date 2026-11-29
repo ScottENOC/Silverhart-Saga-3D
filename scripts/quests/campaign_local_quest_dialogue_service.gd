@@ -15,6 +15,7 @@ const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_ques
 const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
+const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -66,6 +67,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id == "captain_ilsa_rennick":
+		return DISCIPLE_EXPOSED_CONTENT.dialogue_for_captain(simulation)
 	return {}
 
 
