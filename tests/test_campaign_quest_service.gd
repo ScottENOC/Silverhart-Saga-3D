@@ -262,11 +262,26 @@ func _test_necromancer_hunt_source_flow() -> void:
 	simulation.action_committed.connect(func(event: SimulationEvent) -> void:
 		committed_events.append(event)
 	)
+	var crypt_minion := CharacterState.new("crypt_skeleton_test", "Crypt Skeleton", Vector2i(1, 0))
+	crypt_minion.side = "enemy"
+	crypt_minion.max_health = 10
+	crypt_minion.health = 10
+	crypt_minion.tags.append("crypt_minion")
+	simulation.register_character(crypt_minion)
+	simulation._active_damage_source_id = player.id
+	assert(crypt_minion.apply_damage(100) == "died")
+	simulation._active_damage_source_id = ""
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), -5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
+		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), 5.0),
+		"Player kills of crypt_minions carry the source -5 standing/+5 knowledge consequence.")
+
 	var boss := CharacterState.new("malachar_vessel_seeker", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
 	boss.side = "enemy"
 	boss.max_health = 90
 	boss.health = 90
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+	boss.tags.append("crypt_minion")
 	simulation.register_character(boss)
 	assert(boss.apply_damage(200) == "died")
 	assert(boss.alive and boss.health == 45,
@@ -295,10 +310,13 @@ func _test_necromancer_hunt_source_flow() -> void:
 		assert(String(region_deltas[0].get("stat", "")) == "security")
 		assert(int(region_deltas[0].get("delta", 0)) == NECROMANCER_HUNT_CONTENT.HOLLOWMERE_SECURITY_DELTA)
 	assert(completion_event_found, "Final defeat emits the Hollowmere security consequence for the world adapter.")
-	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID),
-		NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA))
+	var knowledge_before_boss := 5.0
+	var standing_after_boss_minion_kill := -5.0 + NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA * 0.0
+	standing_after_boss_minion_kill += -5.0 * (1.0 - knowledge_before_boss / 100.0 * 0.7)
+	var expected_final_standing := standing_after_boss_minion_kill + NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA * (1.0 - 10.0 / 100.0 * 0.7)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), expected_final_standing))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
-		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), NECROMANCER_HUNT_CONTENT.CULT_KNOWLEDGE_DELTA))
+		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), 35.0))
 	var saved_journal := simulation.campaign_journal.to_dict()
 	var restored := WorldSimulation.new()
 	assert(bool(QUEST_REGISTRY.register_definitions(restored).get("ok", false)))
