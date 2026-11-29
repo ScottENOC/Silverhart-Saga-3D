@@ -46,7 +46,7 @@ func _run() -> void:
 		simulation.register_character(legacy_clothed)
 		_check(String(legacy_clothed.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "tunic", "Legacy unfitted shirt should be replaced by a fitted tunic")
 		_check(String(legacy_clothed.equipped_item_data.get("pants", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
-		_check(legacy_clothed.has_inventory_item("legacy_random_shirt") and legacy_clothed.has_inventory_item("legacy_random_pants"), "Replaced legacy clothing should remain in inventory")
+		_check(_has_inventory_instance(legacy_clothed, "legacy_random_shirt") and _has_inventory_instance(legacy_clothed, "legacy_random_pants"), "Replaced legacy clothing should remain in inventory")
 
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
 	female.gender_presentation = "Feminine"
@@ -120,3 +120,9 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+func _has_inventory_instance(state: CharacterState, instance_id: String) -> bool:
+	for item in state.inventory:
+		if String(item.get("instance_id", "")) == instance_id:
+			return true
+	return false
