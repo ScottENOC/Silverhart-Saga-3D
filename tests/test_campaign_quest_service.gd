@@ -8,6 +8,7 @@ const CAMPAIGN_COORDINATOR = preload("res://scripts/campaign/campaign_coordinato
 const FARM_WOLVES = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const MISSING_CHILD = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const LOCAL_QUEST_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const ORE_ROAD = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 
@@ -17,6 +18,7 @@ func _initialize() -> void:
 	_test_service_journal_facade()
 	_test_unconfigured_service_fails_safely()
 	_test_missing_child_quest_time_branches()
+	_test_ore_road_reopened_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -29,7 +31,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 12, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 13, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -159,3 +161,72 @@ func _test_missing_child_quest_time_branches() -> void:
 	assert(late_player.gold == MISSING_CHILD.REWARD_CORPSE_GOLD and late_player.experience == MISSING_CHILD.REWARD_CORPSE_EXPERIENCE, "The corpse outcome grants its lower source rewards.")
 	assert(is_equal_approx(late_simulation.campaign_journal.npc_standing(MISSING_CHILD.HENDRA_ID), MISSING_CHILD.REWARD_CORPSE_REPUTATION), "The corpse outcome grants the lower source reputation.")
 	assert(MISSING_CHILD.corpse_encounter_text(false).contains("Something got to him"), "Without Nature knowledge the corpse discovery uses the source's uncertain wording.")
+
+
+func _test_ore_road_reopened_source_flow() -> void:
+	var unsafe_journal := CampaignJournal.new()
+	_seed_goblin_resolution(unsafe_journal, "goblin_alliance")
+	ORE_ROAD.register_definition(unsafe_journal)
+	var blocked := ORE_ROAD.accept(unsafe_journal)
+	assert(not bool(blocked.get("ok", true)), "A continuing goblin alliance must not reopen the ore road.")
+	assert(String(blocked.get("reason", "")) == "road_not_safe")
+
+	var peaceful_simulation := WorldSimulation.new()
+	var peaceful_player := CharacterState.new("player", "Player")
+	peaceful_simulation.register_character(peaceful_player)
+	_seed_goblin_resolution(peaceful_simulation.campaign_journal, "goblin_diplomacy")
+	var peaceful_registration := ORE_ROAD.register_definition(peaceful_simulation.campaign_journal)
+	assert(bool(peaceful_registration.get("ok", false)))
+	var accepted := LOCAL_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	var departed := LOCAL_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
+	assert(bool(departed.get("ok", false)))
+	assert(bool(departed.get("quest_completed", false)), "Diplomacy means the tribe has actually left; the escort completes without an ambush.")
+	assert(String(peaceful_simulation.campaign_journal.quest_state(ORE_ROAD.QUEST_ID).get("status", "")) == "completed")
+	assert(peaceful_player.gold == ORE_ROAD.REWARD_GOLD, "The peaceful completion pays the source gold reward once.")
+	assert(peaceful_player.experience == ORE_ROAD.REWARD_EXPERIENCE)
+	assert(int(departed.get("world_effects", {}).get("cascade_region_prosperity", {}).get("hollowmere", 0)) == 8)
+	assert(int(departed.get("world_effects", {}).get("region_prosperity", {}).get("emberlode", 0)) == 15)
+	var repeated_departure := LOCAL_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
+	assert(not bool(repeated_departure.get("ok", false)), "The wagon cannot depart and pay twice.")
+	peaceful_simulation.free()
+
+	var ambush_simulation := WorldSimulation.new()
+	var ambush_player := CharacterState.new("player", "Player")
+	ambush_simulation.register_character(ambush_player)
+	_seed_goblin_resolution(ambush_simulation.campaign_journal, "assault")
+	ORE_ROAD.register_definition(ambush_simulation.campaign_journal)
+	var ambush_accept := ORE_ROAD.accept(ambush_simulation.campaign_journal)
+	assert(bool(ambush_accept.get("ok", false)))
+	var missing_spawn_cells := LOCAL_DIALOGUE.resolve_choice(ambush_simulation, {"id":"ore_road_depart"})
+	assert(not bool(missing_spawn_cells.get("ok", true)), "The adapter must supply authored valid cells before the escort can depart.")
+	assert(not ambush_simulation.campaign_journal.quest_state(ORE_ROAD.QUEST_ID).get("decisions", {}).has("escort_departed"), "A failed spawn preflight must not strand the quest in departed state.")
+	var ambush_departure := ORE_ROAD.begin_escort(ambush_simulation.campaign_journal)
+	assert(bool(ambush_departure.get("ok", false)))
+	assert(bool(ambush_departure.get("ambush_required", false)), "Non-diplomatic safe outcomes retain the source straggler ambush.")
+	var spawn_hexes: Array[Vector2i] = [Vector2i(2, 3), Vector2i(3, 3)]
+	var spawned := ORE_ROAD.register_ambush_goblins(ambush_simulation, spawn_hexes)
+	assert(bool(spawned.get("ok", false)))
+	assert(spawned.get("enemy_ids", []).size() == 2)
+	var waiting := ORE_ROAD.resolve_ambush(ambush_simulation)
+	assert(bool(waiting.get("ok", false)) and not bool(waiting.get("resolved", true)))
+	for enemy_id in ORE_ROAD.AMBUSH_IDS:
+		var enemy := ambush_simulation.get_character(enemy_id)
+		assert(enemy != null)
+		enemy.alive = false
+	var completed := ORE_ROAD.resolve_ambush(ambush_simulation)
+	assert(bool(completed.get("ok", false)) and bool(completed.get("quest_completed", false)))
+	assert(String(ambush_simulation.campaign_journal.quest_state(ORE_ROAD.QUEST_ID).get("status", "")) == "completed")
+	assert(ambush_player.gold == ORE_ROAD.REWARD_GOLD)
+	assert(ambush_player.experience == ORE_ROAD.REWARD_EXPERIENCE)
+	var repeated_completion := ORE_ROAD.resolve_ambush(ambush_simulation)
+	assert(not bool(repeated_completion.get("ok", false)), "The ambush cannot award the quest twice.")
+	ambush_simulation.free()
+
+
+func _seed_goblin_resolution(journal: CampaignJournal, resolution: String) -> void:
+	var definition := {"id":"goblin_threat", "title":"The Skarn-tooth Tribe", "objectives":[]}
+	assert(bool(journal.register_quest_definition(definition).get("ok", false)))
+	assert(bool(journal.start_quest("goblin_threat").get("ok", false)))
+	assert(bool(journal.record_decision("goblin_threat", "resolution", resolution).get("ok", false)))
+	assert(bool(journal.complete_quest("goblin_threat").get("ok", false)))
