@@ -42,13 +42,23 @@ jobs:
             2>&1 | tee build/wren-runtime/strip-report.log
           grep -q "WREN_RUNTIME_PIERCING_STRIP_PASS" build/wren-runtime/strip-report.log
           cp build/wren-runtime/wren-no-baked-piercing.glb art/characters/companions/wren.glb
+          cat > art/characters/companions/wren_runtime_piercing.json <<'EOF'
+          {
+            "schema_version": 1,
+            "body_asset": "wren.glb",
+            "piercing_mode": "runtime",
+            "profile_entry": "nipple_left",
+            "fitting": "AccessoryAttachment",
+            "shaft_embed_percent": 80
+          }
+          EOF
 
       - name: Commit the body-only Wren GLB
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add art/characters/companions/wren.glb
+          git add art/characters/companions/wren.glb art/characters/companions/wren_runtime_piercing.json
           if git diff --cached --quiet; then
             echo "Wren GLB already has no baked piercing."
             exit 0
