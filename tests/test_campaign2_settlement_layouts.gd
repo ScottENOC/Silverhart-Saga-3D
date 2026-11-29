@@ -182,9 +182,9 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 			_check(BUILDING_FACTORY.supports_definition(district_building), "Silverhart district building archetype must be supported: " + building_id)
 
 	var outlying_house_specs := {
-		"silverhart_outlying_house_1": {"centre": Vector2i(63, -546), "door": Vector2i(63, -544)},
-		"silverhart_outlying_house_2": {"centre": Vector2i(88, -546), "door": Vector2i(88, -544)},
-		"silverhart_outlying_house_3": {"centre": Vector2i(20, -476), "door": Vector2i(22, -476)}
+		"silverhart_outlying_house_1": {"centre": Vector2i(23, -546), "door": Vector2i(23, -544)},
+		"silverhart_outlying_house_2": {"centre": Vector2i(48, -546), "door": Vector2i(48, -544)},
+		"silverhart_outlying_house_3": {"centre": Vector2i(-32, -476), "door": Vector2i(-30, -476)}
 	}
 	for building_id in outlying_house_specs:
 		var outlying: Dictionary = _find_record(layout.get("buildings", []), building_id)
