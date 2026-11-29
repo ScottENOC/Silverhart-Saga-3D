@@ -188,22 +188,22 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `guild_initiation`
 - [ ] `guild_sunken_cache`
 - [ ] `hidden_bodies`
-- [ ] `ironbond_pitch`
+- [ ] `ironbond_pitch` (implementation PR #548 open; runtime adapter remains outstanding)
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
-- [ ] `oskars_wager`
+- [ ] `oskars_wager` (implementation PR #548 open; runtime adapter remains outstanding)
 - [ ] `reddale_cut`
 - [ ] `reddale_missing_watch`
 - [ ] `silver_accord`
 - [ ] `silverleaf_tonic`
 - [ ] `spy_on_baron`
 - [ ] `spy_on_guild`
-- [ ] `stolen_delivery`
+- [ ] `stolen_delivery` (implementation PR #548 open; runtime adapter remains outstanding)
 - [ ] `sylvan_bowmaster_teach`
-- [ ] `tavern_brawl`
+- [ ] `tavern_brawl` (implementation PR #548 open; runtime adapter remains outstanding)
 - [ ] `unicorn_tracking`
 - [ ] `wizard_vendetta`
 
@@ -260,28 +260,28 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] A dedicated content module and central quest registration are merged in PR #545, preserving Corran Vale's post-Skarn-tooth-resolution offer, acceptance, departure and completed dialogue states.
 - [x] The source diplomacy resolution completes the escort without an ambush. Assault/stealth-succession safe resolutions request two stable Skarn-tooth stragglers; the location adapter supplies their two spawn cells. Merged in PR #545 after Godot 4.7.2, combat preview and GDScript indentation checks passed.
 - [x] The +40 gold / +60 XP reward is one-time. The source prosperity effects are preserved separately: cascade +8 Hollowmere prosperity and direct +15 Emberlode prosperity.
-- [ ] The original PR #539 conflicted with the merged Missing Boy work and has been closed; clean replay PR #545 is open and its latest Godot validation run is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
+- [ ] The original PR #539 conflicted with the merged Missing Boy work and was closed; clean replay PR #545 is merged. Corran's live NPC greeting, world combat start/completion callback and application of returned effects through the shared campaign world-effect service remain integration work. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
 - [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
 
 **Oskar's Wager and The Tavern Brawl (`oskars_wager`, `tavern_brawl`)
 
-- [x] Oskar's source dialogue and non-lethal spar are implemented in open PR #543: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
+- [x] Oskar's source dialogue and non-lethal spar are implemented in open PR #548: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
 - [x] The one-shot five-a-side follow-up is implemented as an encounter contract: Garrick, Mira and Oskar join as AI allies; Wren remains the real party member; five rowdy brawlers use improvised chairs; three loose-item piles are requested; victory awards +30 gold / +150 XP.
 - [ ] The world/combat adapter must call `resolve_oskar_duel` after damage and before death handling, supply five brawler cells and three loose-item cells, create the chair-equipped brawlers, and call `resolve_tavern_brawl` after combat. The service requires Wren's canonical simulation ID `companion_wren_talbot` in the party.
-- [ ] The Oskar/Tavern branch is stacked on PR #542; it needs retargeting/reconciliation after the earlier quest ports are rebased. Both source IDs remain in the unmatched list until merge.
+- [ ] PR #548 now contains both quest modules on current `dev`; the world/combat adapter and live greeting route remain outstanding. Both source IDs remain in the unmatched list until merge.
 
 **Good for Business — Ironbond pitch (`ironbond_pitch`)
 
-- [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are implemented in open PR #542.
+- [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are implemented in open PR #548.
 - [x] Completion preserves the source +10 Ironbond merchant influence, +10 envoy standing / +15 knowledge, +20 gold and +60 XP, using persisted `CampaignJournal` state.
-- [ ] PR #542 is stacked on PR #541 and superseded PR #539; it needs retargeting/reconciliation after the clean Ore Road replay.
+- [ ] PR #548 contains the Ironbond pitch on current `dev`; the generic NPC greeting route remains outstanding.
 
 **Wick Hallow — A Snatched Delivery (`stolen_delivery`)
 
-- [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #541.
+- [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #548.
 - [x] Wick's separate five-item mixed fish/fruit/herbs donation is ported with the source +3 Hollowmere prosperity delta.
 - [ ] The world adapter must register the neutral scout as `stolen_delivery_goblin_scout`, attach `potion_health` as its loot, and call the new Wick dialogue API. The shared world-effect adapter must apply the returned prosperity descriptor.
-- [ ] PR #541 is still stacked on superseded PR #539; it needs retargeting/reconciliation after clean Ore Road PR #545 merges. The source ID remains in the unmatched list until merge.
+- [ ] PR #548 contains the Wick quest on current `dev`; the generic NPC greeting route, stolen-scout spawn/loot and prosperity application remain outstanding.
 
 **Reyna's original recruitment — the grain-raiding bear (source hook; no source quest ID)
 
