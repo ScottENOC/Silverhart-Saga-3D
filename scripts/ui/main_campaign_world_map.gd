@@ -187,10 +187,26 @@ func _teleport_party_to_selected_location() -> void:
 
 func toggle_panel() -> void:
 	visible = not visible
-	if visible and regional_map != null and campaign_simulation != null:
-		var player_state := campaign_simulation.get_character(campaign_simulation.player_character_id)
-		if player_state != null:
-			regional_map.call("focus_hex", player_state.axial)
+	if not visible or regional_map == null or campaign_simulation == null:
+		return
+	var player_state := campaign_simulation.get_character(campaign_simulation.player_character_id)
+	if player_state == null:
+		return
+	regional_map.call("focus_hex", player_state.axial)
+	var nearest_index := -1
+	var nearest_distance := 2147483647
+	for index in range(location_selector.item_count):
+		var location_id := String(location_selector.get_item_metadata(index))
+		var location: Dictionary = location_data_by_id.get(location_id, {})
+		if location.is_empty():
+			continue
+		var location_hex := Vector2i(int(location.get("q", 0)), int(location.get("r", 0)))
+		var distance := HexGrid.distance(player_state.axial, location_hex)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_index = index
+	if nearest_index >= 0:
+		location_selector.select(nearest_index)
 
 
 func _unhandled_input(event: InputEvent) -> void:
