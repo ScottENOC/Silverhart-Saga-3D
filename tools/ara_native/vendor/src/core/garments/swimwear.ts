@@ -603,7 +603,21 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
     const K = 12;
     const gusset: Vec3[][] = [];
-    let gussetRaySamples = 0, gussetRayMisses = 0;
+    let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetMaxRecoveryCm = 0;
+    const nearbyUnderHit = (x: number, z: number) => {
+      const directions: [number, number][] = [
+        [1, 0], [-1, 0], [0, 1], [0, -1],
+        [Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2],
+        [-Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2],
+      ];
+      for (const radiusCm of [0.15, 0.3, 0.45, 0.6]) {
+        for (const [dx, dz] of directions) {
+          const h = under.hit(x + cm(radiusCm * dx), z + cm(radiusCm * dz));
+          if (h) return { ...h, p: [x, h.p[1], z] as Vec3, recoveryCm: radiusCm };
+        }
+      }
+      return null;
+    };
     for (let k = 0; k <= K; k++) {
       const t = k / K;
       gusset.push(front[0].map((fp, j) => {
@@ -615,8 +629,16 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const x = baseX + Math.sign(u) * cm(0.8) * Math.abs(u) * Math.sin(Math.PI * t);
         const z = fp[2] + (bp[2] - fp[2]) * t;
         gussetRaySamples++;
-        const h = under.hit(x, z);
-        if (!h) gussetRayMisses++;
+        let h = under.hit(x, z);
+        if (!h) {
+          gussetRayMisses++;
+          const nearby = nearbyUnderHit(x, z);
+          if (nearby) {
+            h = nearby;
+            gussetRayRecovered++;
+            gussetMaxRecoveryCm = Math.max(gussetMaxRecoveryCm, nearby.recoveryCm);
+          }
+        }
         return h ? h.p : [x, fp[1] + (bp[1] - fp[1]) * t, z];
       }));
     }
@@ -656,8 +678,10 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       return p[1] < top - cm(1) && Math.abs(p[0]) < (isBack ? hwBack(vv) : hwFront(vv)) - cm(1);
     };
     if (g.diagnostics) g.diagnostics.gussetProjection = {
-      raySamples: gussetRaySamples, rayMisses: gussetRayMisses,
-      missRate: gussetRaySamples ? gussetRayMisses / gussetRaySamples : 0,
+      raySamples: gussetRaySamples, rayMisses: gussetRayMisses - gussetRayRecovered,
+      rawRayMisses: gussetRayMisses, recoveredRayMisses: gussetRayRecovered,
+      maxRecoveryCm: gussetMaxRecoveryCm,
+      missRate: gussetRaySamples ? (gussetRayMisses - gussetRayRecovered) / gussetRaySamples : 0,
       undersideWidthBulgeCm: 0.8,
       smoothingIterations: 2,
     };
