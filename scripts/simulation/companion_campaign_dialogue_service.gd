@@ -492,40 +492,45 @@ static func _reyna_companion_view_lines(simulation: WorldSimulation) -> Array[Di
 		return result
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var journal := simulation.campaign_journal
+	var definition := chain.prerequisite_for(REYNA_EMPTY_BLIND_QUEST_ID)
+	var views: Dictionary = definition.get("companion_views", {})
 	if _is_party_companion(simulation, "ser_aldric_thorne"):
+		var aldric_view: Dictionary = views.get("aldric", {})
 		var broken := journal.quest_state("aldric_broken_vigil")
 		var resolution := String(broken.get("resolution", broken.get("decisions", {}).get("resolution", "")))
-		var line := "“Bring them in alive. Truth first, judgement second. I have learned the cost of reversing that order.”"
-		if resolution == "spare_patrol":
-			line = "“They gave information that got people hurt. That matters. So does being captured and tortured into the first betrayal. Hold them accountable for what they chose after that—not for pretending fear never existed.”"
-		elif resolution == "public_accountability":
-			line = "“Bring the truth into the open. Coercion explains a choice; it does not make the dead less dead. But judgement belongs after the facts, not before them.”"
-		result.append({"id":"aldric","label":"Ask Aldric what he thinks.","speaker":"Ser Aldric Thorne","text":line})
+		var line := String(aldric_view.get(resolution, aldric_view.get("default", "")))
+		if not line.is_empty():
+			result.append({"id":"aldric","label":"Ask Aldric what he thinks.","speaker":"Ser Aldric Thorne","text":line})
 	if _is_party_companion(simulation, "fenn_oakheart"):
+		var fenn_view: Dictionary = views.get("fenn", {})
 		var fenn_arc: Dictionary = chain.arc_states.get("fenn_oakheart", {})
-		var fenn_line := "“Cornered animals make ugly choices. People too. I would give them a path out if we can do it without putting everyone else back in the trap.”"
-		if float(fenn_arc.get("stewardship", 0.0)) >= 10.0:
-			fenn_line = "“They are part of the problem now, which also means they can be part of repairing it. Give them a way to change what happens next instead of only deciding what they deserve for yesterday.”"
-		result.append({"id":"fenn","label":"Ask Fenn what he thinks.","speaker":"Fenn Oakheart","text":fenn_line})
+		var threshold := float(fenn_view.get("stewardship_threshold", 10.0))
+		var fenn_line := String(fenn_view.get("high" if float(fenn_arc.get("stewardship", 0.0)) >= threshold else "low", ""))
+		if not fenn_line.is_empty():
+			result.append({"id":"fenn","label":"Ask Fenn what he thinks.","speaker":"Fenn Oakheart","text":fenn_line})
 	if _is_party_companion(simulation, "mirabel_quill"):
+		var mirabel_view: Dictionary = views.get("mirabel", {})
 		var mirabel_arc: Dictionary = chain.arc_states.get("mirabel_quill", {})
-		var mirabel_line := "“They have current access to the raiders and the raiders still trust their maps. Morally complicated, yes. Also an intelligence asset we would be fools not to notice.”"
-		if float(mirabel_arc.get("restraint", 0.0)) >= 15.0:
-			mirabel_line = "“Do not keep coercing people simply because the previous coercer made them useful. Protection for testimony is defensible. Turning them straight back into tools is rather less so.”"
-		result.append({"id":"mirabel","label":"Ask Mirabel what she thinks.","speaker":"Mirabel Quill","text":mirabel_line})
+		var threshold := float(mirabel_view.get("restraint_threshold", 15.0))
+		var mirabel_line := String(mirabel_view.get("high" if float(mirabel_arc.get("restraint", 0.0)) >= threshold else "low", ""))
+		if not mirabel_line.is_empty():
+			result.append({"id":"mirabel","label":"Ask Mirabel what she thinks.","speaker":"Mirabel Quill","text":mirabel_line})
 	if _is_party_companion(simulation, "wren_talbot"):
+		var wren_view: Dictionary = views.get("wren", {})
 		var wren_arc := RUNTIME_STORE.wren_arc_state_for(simulation)
 		var wren_state: Dictionary = wren_arc.snapshot().get("wren", {}) if wren_arc != null else {}
 		var loyalty := float(wren_state.get("personalLoyalty", 0.0))
 		var mercy := float(wren_state.get("mercy", 0.0))
-		var wren_line := "“I would not trust them because they are sorry. I might trust them because we know exactly what they are afraid of now.”"
-		if loyalty >= 25.0 and mercy < 0.0:
-			wren_line = "“If Tamsin is Reyna’s, give her one chance to make this right. One. If she sells us out again, I stop caring why.”"
-		elif mercy >= 20.0:
-			wren_line = "“They were frightened and then got trapped inside the first bad choice. Give them a way to tell the truth without pretending nobody was hurt.”"
-		result.append({"id":"wren","label":"Ask Wren what she thinks.","speaker":"Wren Talbot","text":wren_line})
+		var loyal_thresholds: Dictionary = wren_view.get("loyal_mercy_thresholds", {})
+		var mercy_thresholds: Dictionary = wren_view.get("merciful_thresholds", {})
+		var wren_line := String(wren_view.get("default", ""))
+		if loyalty >= float(loyal_thresholds.get("personalLoyalty", 25.0)) and mercy < float(loyal_thresholds.get("mercy", 0.0)):
+			wren_line = String(wren_view.get("loyal_hard", wren_line))
+		elif mercy >= float(mercy_thresholds.get("mercy", 20.0)):
+			wren_line = String(wren_view.get("merciful", wren_line))
+		if not wren_line.is_empty():
+			result.append({"id":"wren","label":"Ask Wren what she thinks.","speaker":"Wren Talbot","text":wren_line})
 	return result
-
 
 static func _reyna_aftermath_mode(relationships: CompanionRelationshipState) -> String:
 	if relationships == null:
