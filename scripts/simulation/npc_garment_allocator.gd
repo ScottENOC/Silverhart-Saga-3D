@@ -25,6 +25,7 @@ static func _body_variant_for(state: CharacterState, npc_profile: Dictionary) ->
 	return "female" if presentation in ["female", "feminine", "woman", "she/her"] else "male"
 
 static func _ensure_slot(state: CharacterState, slot: String, wearer_category: String, body_variant: String, rng: RandomNumberGenerator) -> bool:
+	var changed := false
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if _has_runtime_visual(equipped, body_variant) or slot == "shoes":
@@ -34,6 +35,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		# catalogue garment that has a real runtime attachment.
 		if not state.unequip_equipment_slot(slot):
 			return false
+		changed = true
 	# Reuse an existing unequipped item only if its fitted asset is installed.
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
@@ -46,7 +48,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		return state.equip_inventory_item(String(item.get("instance_id", "")))
 	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
 	if candidates.is_empty():
-		return false
+		return changed
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
 	if selected.is_empty():
 		return false
