@@ -112,6 +112,7 @@ func _run() -> void:
 	_check(bool(restored_load.get("ok", false)), "Shared location loader must restore saved multi-story site state")
 	var restored_runtime = restored_load.get("runtime")
 	_check(restored_runtime.get_current_floor() == -5, "Save/load must restore the current underground floor")
+	_check(restored_simulation.map_data.active_floor == -5, "Save/load must restore the active underground edge-blocker floor")
 	_check(restored_runtime.is_floor_visible(-5), "Save/load must restore the visible floor presentation")
 
 	# Silverhart's source-authored Grand Hall has a gallery on the floor above.
