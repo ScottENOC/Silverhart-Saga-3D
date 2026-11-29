@@ -10,7 +10,8 @@ const REQUIRED_GARMENTS := [
     "lace_pants", "fishnet_pants",
     "lace_shirt", "fishnet_shirt",
     "halter_bra_lace", "halter_bra_fishnet",
-    "leather_armor"
+    "leather_armor",
+    "bikini_top", "bikini_bottom"
 ]
 
 func _initialize() -> void:
@@ -92,6 +93,27 @@ func _run() -> void:
     assert(settlement_attachments.has("lace_shirt"), "Settlement NPC did not receive its equipped shirt")
     assert(settlement_attachments["lace_shirt"][0].visible, "Settlement NPC shirt is not visible")
 
+
+    # The accepted Wren companion GLB is the authoritative target for this
+    # fit. Verify the two new runtime garments bind to its exact skeleton and
+    # follow equipped-item visibility without modifying the body asset.
+    var wren_actor := ACTOR_SCRIPT.new() as AraCharacterActor
+    root.add_child(wren_actor)
+    var wren_body_path := "res://art/characters/companions/wren.glb"
+    assert(ResourceLoader.exists(wren_body_path), "Missing accepted Wren companion body")
+    assert(wren_actor.configure(wren_body_path), "Could not configure accepted Wren companion body")
+    wren_actor.apply_equipment_visuals({
+        "underTop": {"id": "wren_bikini_top", "garment_visual": "bikini_top"},
+        "underBottom": {"id": "wren_bikini_bottom", "garment_visual": "bikini_bottom"}
+    })
+    await process_frame
+    var wren_attachments: Dictionary = wren_actor.get("garment_attachments")
+    for garment_id in ["bikini_top", "bikini_bottom"]:
+        assert(wren_attachments.has(garment_id), "Wren bikini garment did not attach: %s" % garment_id)
+        assert(not wren_attachments[garment_id].is_empty(), "Wren bikini garment has no mesh: %s" % garment_id)
+        for mesh in wren_attachments[garment_id]:
+            assert(is_instance_valid(mesh) and mesh.visible, "Wren bikini garment is not visible: %s" % garment_id)
+
     var male_actor := ACTOR_SCRIPT.new() as AraCharacterActor
     root.add_child(male_actor)
     assert(male_actor.configure(MALE_BODY_PATH), "Could not configure male Ara base body")
@@ -108,8 +130,9 @@ func _run() -> void:
     assert(props.has("weapon"), "Sword did not attach to WeaponR")
     assert(props.has("offhand"), "Shield did not attach to WeaponL")
 
-    print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (female body, selected standalone garments, armour, sword and shield)")
+    print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (female body, accepted Wren bikini, selected standalone garments, armour, sword and shield)")
     actor.queue_free()
+    wren_actor.queue_free()
     male_actor.queue_free()
     settlement_actor.queue_free()
     quit(0)
