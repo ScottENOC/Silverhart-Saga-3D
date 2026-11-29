@@ -628,28 +628,6 @@
       "transition_policy": "physical_continuous_world"
     },
     {
-      "location_id": "lich_chapterhouse",
-      "integration_kind": "dungeon_site",
-      "status": "exterior_missing",
-      "building_ids": [],
-      "room_links": [],
-      "transition_policy": "physical_entrance_continuous_single_floor",
-      "notes": [
-        "Single-floor chapterhouse; exterior/site identity is not in the settlement building catalogue."
-      ]
-    },
-    {
-      "location_id": "abandoned_house",
-      "integration_kind": "building",
-      "status": "exterior_missing",
-      "building_ids": [],
-      "room_links": [],
-      "transition_policy": "physical_continuous_world",
-      "notes": [
-        "Ordinary house interior exists, but no matching exterior building ID is present in the canonical settlement catalogue."
-      ]
-    },
-    {
       "location_id": "silverhart_palace_tunnel",
       "integration_kind": "special_network",
       "status": "site_transition",
@@ -1270,6 +1248,48 @@
       "transition_policy": "physical_continuous_world",
       "notes": [
         "Source buildSilverhartPalace outlyingSpecs[2]: throneCenter + (-40,20), east door + (2,0). Exterior centre and threshold have been corrected to match the source-authored interior room and door."
+      ]
+    },
+    {
+      "location_id": "abandoned_house",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "abandoned_house"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "abandoned_house_room",
+          "building_id": "abandoned_house",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_regional_site_and_matching_west_door"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The source-authored abandoned house uses the corrected flat-room footprint centred at (14,-176), with its west door at (11,-176). Its generic cottage shell and continuous ground floor share the stable abandoned_house identity."
+      ]
+    },
+    {
+      "location_id": "lich_chapterhouse",
+      "integration_kind": "building",
+      "status": "linked",
+      "building_ids": [
+        "silver_flame_chapterhouse"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silver_flame_chapterhouse",
+          "building_id": "silver_flame_chapterhouse",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_regional_site_and_matching_east_door"
+        }
+      ],
+      "transition_policy": "physical_continuous_world",
+      "notes": [
+        "The Chapterhouse of the Silver Flame is centred at (-39,-346), with its source-authored east entrance at (-36,-346). The generic stone chapel shell and continuous ground floor share the stable silver_flame_chapterhouse identity."
       ]
     }
   ]
