@@ -13,7 +13,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 |---|---:|---:|---|
 | Named NPC roster | 120 named NPCs across three explicit rosters | 74 of those names appear in target character profiles or settlement placements | **46 lack an active profile/placement record** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
-| Quests | 72 explicit source quest IDs | 34 explicit target quest IDs; 25 exact ID matches | **46 enumerated source IDs have no exact target ID** |
+| Quests | 72 explicit source quest IDs | 35 explicit target quest IDs; 26 exact ID matches | **46 enumerated source IDs have no exact target ID** |
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
 
@@ -143,8 +143,8 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **34 explicit quest IDs** on `dev` after PR #548 merged.
-- Exact ID overlap: **25**.
+- Target: **35 explicit quest IDs** on `dev` after PR #548 merged.
+- Exact ID overlap: **26**.
 - Source IDs without an exact target ID: **46 enumerated IDs**.
 - Target-only IDs: **9**.
 
@@ -165,7 +165,7 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** six source quest IDs (`missing_child`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`) now have exact target definitions and content-state ports on `dev`; 46 enumerated source IDs remain without an exact target ID. PR #550 adds `hidden_bodies` but is still pending validation/merge, so it remains in the unmatched list until merged. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The enumerated source lists currently reconcile to 71 IDs (25 exact + 46 unmatched), one fewer than the stated 72-ID source census; identify that missing source ID before treating the inventory count as closed.
+**Net result:** six source quest IDs (`missing_child`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`) now have exact target definitions and content-state ports on `dev`; 46 source IDs remain without an exact target ID. PR #550 adds `hidden_bodies` but is still pending validation/merge, so it remains in the unmatched list until merged. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The 72-ID source census now reconciles: 26 exact matches plus 46 unmatched IDs.
 
 ### Source IDs without an exact target ID — 46
 
@@ -226,7 +226,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `seraphine_border_decree`
 - [ ] `seraphine_what_crown_may_hide`
 
-### Exact ID matches already present — 25
+### Exact ID matches already present — 26
 
 `a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`.
 
@@ -354,7 +354,7 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 ## 4. Work order — smallest verifiable steps first
 
 1. [ ] **NPC reconciliation:** resolve the 48 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
-2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 46 among the enumerated source IDs. One ID from the stated 72-ID source census remains unidentified.
+2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 46 of the 72 source IDs.
 3. [ ] **Quest branch parity:** for each source quest, compare start gates, objectives, decision branches, completion, failure/alternate outcomes, rewards and world-state consequences.
 4. [ ] **Dialogue tree mapping:** reconcile the 69 dialogue IDs and then map each source call-site/branch to target nodes and typed effects.
 5. [ ] **Runtime integration:** verify persistence, actor spawning, interaction routing, schedules, companion reactivity and save/load. Static data alone does not close a row.
