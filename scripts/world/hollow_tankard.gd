@@ -51,6 +51,7 @@ const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/c
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
+const CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
 const CAMPAIGN_CHARACTER_SAVE_DIFFS = preload("res://scripts/campaign/campaign_character_save_diffs.gd")
 const PERSISTENT_RELATIONSHIP_STORE = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const PERSISTENT_DIALOGUE_CONTENT = preload("res://scripts/simulation/persistent_character_dialogue_content.gd")
@@ -1025,28 +1026,11 @@ func _build_appearance_diffs() -> Dictionary:
 	return CAMPAIGN_CHARACTER_SAVE_DIFFS.build_appearance_diffs(actor_by_id)
 
 func _build_save_snapshot() -> Dictionary:
-	return {
+	var active_location_id := String(active_multistory_runtime.definition.get("id", "")) if is_instance_valid(active_multistory_runtime) else ""
+	var snapshot := {
 		"schema_version": 1,
 		"location": "Hollowmere — Hollow Tankard",
 		"player_profile": player_profile.duplicate(true),
-		"character_diffs": _build_character_diffs(),
-		"appearance_diffs": _build_appearance_diffs(),
-		"party_member_ids": simulation.get_party_member_ids(),
-		"active_character_id": active_character_id,
-		"active_party_index": active_party_index,
-		"active_multistory_location_id": String(active_multistory_runtime.definition.get("id", "")) if is_instance_valid(active_multistory_runtime) else "",
-		"clock": simulation.clock.to_dict(),
-		"world_weather": simulation.weather_state.to_dict(),
-		"campaign_journal": simulation.campaign_journal.to_dict(),
-		"persistent_character_relationships": PERSISTENT_RELATIONSHIP_STORE.to_dict(simulation),
-		"companion_campaign_runtime": COMPANION_RUNTIME_STORE.to_dict(simulation),
-		"wilderness_resources": simulation.wilderness_resources.to_dict(),
-		"multistory_locations": simulation.multistory_location_states_to_dict(),
-		"buildings": simulation.building_registry.to_dict(),
-		"camp_simulation": simulation.camp_simulation.to_dict(),
-		"companion_bonds": simulation.companion_bonds.to_dict(),
-		"campaign_dwellings": simulation.campaign_dwellings.to_dict(),
-		"dynamic_campaign_characters": _dynamic_campaign_character_records(),
 		"world_flags": {
 			"ambient_security": ambient_security,
 			"shakedown_started": shakedown_started,
@@ -1064,6 +1048,18 @@ func _build_save_snapshot() -> Dictionary:
 		},
 		"playtime_seconds": 0.0
 	}
+	var simulation_snapshot := CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER.build(
+		simulation,
+		_build_character_diffs(),
+		_build_appearance_diffs(),
+		active_character_id,
+		active_party_index,
+		active_location_id,
+		_dynamic_campaign_character_records()
+	)
+	snapshot.merge(simulation_snapshot, true)
+	return snapshot
+
 
 func _apply_save_data(data: Dictionary) -> void:
 	var restore_result := CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER.restore(simulation, data)
