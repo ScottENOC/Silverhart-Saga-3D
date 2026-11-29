@@ -7,6 +7,7 @@ extends RefCounted
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
+const REYNA_EMPTY_BLIND_QUEST_ID := "reyna_empty_blind"
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -63,6 +64,13 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			_record_personal_dialogue(simulation, relationships, canonical_id, chapter_body)
 		for chapter_choice_value in chapter_dialogue.get("choices", []):
 			choices.append(chapter_choice_value.duplicate(true))
+	var reyna_quest_dialogue := _reyna_empty_blind_dialogue_for_companion(simulation, canonical_id)
+	if not reyna_quest_dialogue.is_empty():
+		var reyna_body := String(reyna_quest_dialogue.get("body", ""))
+		if not reyna_body.is_empty():
+			body += "\n\n" + reyna_body
+		for reyna_choice_value in reyna_quest_dialogue.get("choices", []):
+			choices.append(reyna_choice_value.duplicate(true))
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -140,6 +148,9 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 	var journal := simulation.campaign_journal
 	var actor_key := actor_id.strip_edges().to_lower()
 	var name_key := actor_name.strip_edges().to_lower()
+	var reyna_consultation := _reyna_empty_blind_consult_for_actor(simulation, actor_key, name_key)
+	if not reyna_consultation.is_empty():
+		return reyna_consultation
 	for chapter_value in chain.all_chapters():
 		var chapter: Dictionary = chapter_value
 		var expected_id := String(chapter.get("actor_id", "")).to_lower()
@@ -273,7 +284,31 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				}
 			}
 		return {"handled": true, "ok": false, "action": "show_wren_dialogue"}
+	if choice_id.begins_with("reyna_empty_blind_"):
+		return _resolve_reyna_empty_blind_choice(simulation, choice)
 	return {"handled": false}
+
+
+static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near_hunting_blind: bool) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null or not near_hunting_blind:
+		return {"ok": true, "action": "none"}
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	var journal := simulation.campaign_journal
+	var quest_state := journal.quest_state(REYNA_EMPTY_BLIND_QUEST_ID)
+	if String(quest_state.get("status", "")) != "active":
+		return {"ok": true, "action": "none"}
+	if not chain.can_confront_prerequisite(REYNA_EMPTY_BLIND_QUEST_ID, journal):
+		return {"ok": true, "action": "none"}
+	var clues: Dictionary = quest_state.get("clues", {})
+	if clues.has("coercion"):
+		return {"ok": true, "action": "none"}
+	var definition := chain.prerequisite_for(REYNA_EMPTY_BLIND_QUEST_ID)
+	return {
+		"ok": true,
+		"action": "spawn_tamsin",
+		"location_id": String(definition.get("encounter_location_id", "northwatch_east_hunting_blind")),
+		"character_id": "tamsin_vale"
+	}
 
 
 static func _canonical_companion_id(character_id: String) -> String:
