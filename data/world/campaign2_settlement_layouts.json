@@ -17016,6 +17016,85 @@
       "npcs": [],
       "creatures": [],
       "source_note": "Map-only exterior pass. Warlord, Kesh the trader, orc guards, troll, faction relations and trust quest remain campaign-owned."
+    },
+    {
+      "id": "abandoned_house_site",
+      "name": "Abandoned House",
+      "location_id": "abandoned_house",
+      "center": {
+        "q": 14,
+        "r": -176
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildAbandonedHouse",
+      "buildings": [
+        {
+          "id": "abandoned_house",
+          "kind": "house",
+          "archetype": "cottage",
+          "center": {
+            "q": 14,
+            "r": -176
+          },
+          "half_q": 3,
+          "half_r": 2,
+          "door": {
+            "q": 11,
+            "r": -176
+          },
+          "door_side": "west",
+          "features": [],
+          "source": "Hex-crpg/campaign2World.js:buildAbandonedHouse; carveFlatRoom(centre,3,2,west door)"
+        }
+      ],
+      "paths": [],
+      "npcs": [],
+      "creatures": []
+    },
+    {
+      "id": "silver_flame_chapterhouse_site",
+      "name": "Chapterhouse of the Silver Flame",
+      "location_id": "lich_chapterhouse",
+      "center": {
+        "q": -39,
+        "r": -346
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildLichChapterhouse",
+      "buildings": [
+        {
+          "id": "silver_flame_chapterhouse",
+          "kind": "chapel",
+          "archetype": "chapel",
+          "center": {
+            "q": -39,
+            "r": -346
+          },
+          "half_q": 4,
+          "half_r": 3,
+          "door": {
+            "q": -36,
+            "r": -346
+          },
+          "door_side": "east",
+          "features": [
+            "fireplace"
+          ],
+          "dimensions": {
+            "width": 18,
+            "depth": 16,
+            "wall_height": 4.3,
+            "roof_rise": 2.6
+          },
+          "materials": {
+            "wall_colour": "#8f8d86",
+            "timber_colour": "#55483b",
+            "roof_colour": "#454b50"
+          },
+          "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse; carveFlatRoom(centre,4,3,east door)"
+        }
+      ],
+      "paths": [],
+      "npcs": [],
+      "creatures": []
     }
   ]
 }
