@@ -174,6 +174,10 @@ func _run() -> void:
 		_check(council_runtime.has_floor_object(0, "council_table"), "Council chamber must present its source table")
 		_check(council_runtime.has_floor_actor(0, "chancellor_merric_vane"), "Chancellor Merric Vane must be presented inside the council chamber")
 
+	_check(restored_simulation.building_registry.register_building({
+		"id": "silverhart_thieves_guild_vault",
+		"entrance_hex": Vector2i(21, -426)
+	}), "Guild vault building definition must exist before its concealed door is discovered")
 	var guild_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_thieves_guild", restored_simulation)
 	_check(bool(guild_load.get("ok", false)), "Shared location loader must instantiate the source-authored Thieves' Guild")
 	var guild_runtime = guild_load.get("runtime")
