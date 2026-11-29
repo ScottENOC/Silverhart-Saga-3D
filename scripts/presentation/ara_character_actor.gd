@@ -256,6 +256,7 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var visible_garments: Array[String] = []
+	var garment_appearance_by_id: Dictionary = {}
 	var weapon_id := ""
 	var offhand_id := ""
 	var helmet_id := ""
@@ -266,8 +267,12 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			continue
 		var item_id := String(item.get("id", ""))
 		var garment_visual := String(item.get("garment_visual", ""))
-		if not garment_visual.is_empty() and not visible_garments.has(garment_visual):
-			visible_garments.append(garment_visual)
+		if not garment_visual.is_empty():
+			if not visible_garments.has(garment_visual):
+				visible_garments.append(garment_visual)
+			var appearance_value: Variant = item.get("garment_appearance", {})
+			if appearance_value is Dictionary and not appearance_value.is_empty():
+				garment_appearance_by_id[_garment_asset_id(garment_visual)] = appearance_value.duplicate(true)
 		match slot:
 			"armour":
 				if item_id in ["reinforced_leather_armor", "light_armor", "medium_armor", "heavy_armor"]:
@@ -298,7 +303,10 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(String(garment_id), false)
 	for garment_visual in visible_garments:
-		_set_garment_attachment_visible(_garment_asset_id(garment_visual), true)
+		var garment_id := _garment_asset_id(garment_visual)
+		_set_garment_attachment_visible(garment_id, true)
+		if garment_attachments.has(garment_id):
+			GarmentAppearance.apply_to(garment_attachments[garment_id], garment_appearance_by_id.get(garment_id, {}))
 
 	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
 	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ( "kite_shield" if offhand_id == "bulwark_shield" else "")
