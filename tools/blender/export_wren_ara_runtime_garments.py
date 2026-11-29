@@ -138,23 +138,66 @@ def build_part(name, faces, verts, uvs, materials, folder):
 
 
 def transfer_weights(source, target):
-    # Transfer vertex groups from the accepted Wren skin using barycentric
-    # interpolation on the nearest source polygon, not nearest single vertex.
-    bpy.ops.object.select_all(action="DESELECT")
-    source.select_set(True)
-    target.select_set(True)
-    bpy.context.view_layer.objects.active = target
-    bpy.ops.object.data_transfer(
-        data_type="VGROUP_WEIGHTS",
-        use_create=True,
-        use_object_transform=True,
-        vert_mapping="POLYINTERP_NEAREST",
-        layers_select_src="ALL",
-        layers_select_dst="NAME",
-        mix_mode="REPLACE",
-        mix_factor=1.0,
-    )
-    # Blender applies the data-transfer operation directly; no modifier remains.
+    """Interpolate accepted Wren skin weights from the nearest source triangle."""
+    from mathutils.bvhtree import BVHTree
+
+    source.data.calc_loop_triangles()
+    source_to_world = source.matrix_world
+    target_to_world = target.matrix_world
+    source_vertices = [source_to_world @ vertex.co for vertex in source.data.vertices]
+    triangles = [tuple(tri.vertices) for tri in source.data.loop_triangles]
+    if not triangles:
+        raise RuntimeError("Accepted Wren skin has no triangles for weight transfer")
+    tree = BVHTree.FromPolygons(source_vertices, triangles, all_triangles=True)
+
+    source_groups = list(source.vertex_groups)
+    target_groups = {
+        group.name: target.vertex_groups.get(group.name) or target.vertex_groups.new(name=group.name)
+        for group in source_groups
+    }
+
+    def barycentric(point, a, b, c):
+        v0, v1, v2 = b - a, c - a, point - a
+        d00, d01, d11 = v0.dot(v0), v0.dot(v1), v1.dot(v1)
+        d20, d21 = v2.dot(v0), v2.dot(v1)
+        denom = d00 * d11 - d01 * d01
+        if abs(denom) < 1e-12:
+            return (1.0, 0.0, 0.0)
+        v = (d11 * d20 - d01 * d21) / denom
+        w = (d00 * d21 - d01 * d20) / denom
+        u = 1.0 - v - w
+        return (u, v, w)
+
+    max_distance = 0.10
+    max_seen = 0.0
+    for vertex_index, vertex in enumerate(target.data.vertices):
+        world_position = target_to_world @ vertex.co
+        nearest = tree.find_nearest(world_position)
+        if nearest is None or nearest[2] < 0 or nearest[3] is None:
+            raise RuntimeError("Could not find Wren skin triangle for garment vertex %d" % vertex_index)
+        nearest_point, _normal, triangle_index, distance = nearest
+        max_seen = max(max_seen, distance)
+        if distance > max_distance:
+            raise RuntimeError(
+                "Garment vertex %d is %.4fm from Wren skin (limit %.4fm)"
+                % (vertex_index, distance, max_distance)
+            )
+        triangle = triangles[triangle_index]
+        a, b, c = (source_vertices[index] for index in triangle)
+        bary = barycentric(nearest_point, a, b, c)
+        for source_group in source_groups:
+            value = 0.0
+            for source_vertex_index, factor in zip(triangle, bary):
+                try:
+                    value += source.data.vertices[source_vertex_index].groups[
+                        next(i for i, group in enumerate(source_groups) if group.index == source_group.index)
+                    ].weight * factor
+                except (StopIteration, IndexError):
+                    pass
+            if value > 1e-6:
+                target_groups[source_group.name].add([vertex_index], value, "REPLACE")
+
+    target["wren_weight_transfer_max_distance_m"] = max_seen
 
 
 def main():
