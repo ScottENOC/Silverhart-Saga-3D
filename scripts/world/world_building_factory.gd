@@ -254,15 +254,31 @@ static func _build_explicit_footprint(root: Node3D, config: Dictionary, definiti
 			var normal := (outside_world - inside_world).normalized()
 			var tangent := Vector3(-normal.z, 0.0, normal.x)
 			var midpoint := (inside_world + outside_world) * 0.5 - origin_world
-			var wall_centre := midpoint + Vector3.UP * (wall_height * 0.5 + 0.4)
-			var wall_size := Vector3(HEX_RADIUS * 1.015, wall_height, 0.18)
-			var wall := _add_box(root, "FootprintWall_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], wall_centre, wall_size, plaster)
-			wall.rotation.y = atan2(-tangent.z, tangent.x)
-			var beam_height := 0.16
-			var top_beam := _add_box(root, "FootprintWallTop_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], wall_centre + Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
-			top_beam.rotation.y = wall.rotation.y
-			var bottom_beam := _add_box(root, "FootprintWallBase_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], wall_centre - Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
-			bottom_beam.rotation.y = wall.rotation.y
+			_add_footprint_wall_face(root, "FootprintWall_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], midpoint, normal, wall_height, plaster, timber)
+	for edge_variant in geometry.get("shared_wall_edges", []):
+		if not edge_variant is Dictionary:
+			continue
+		var edge: Dictionary = edge_variant
+		var inside_a := _footprint_hex(edge.get("inside_hex_a", {}))
+		var inside_b := _footprint_hex(edge.get("inside_hex_b", {}))
+		if inside_a.x == 2147483647 or inside_b.x == 2147483647:
+			continue
+		var edge_a_world := HexGrid.axial_to_world(inside_a, HEX_RADIUS)
+		var edge_b_world := HexGrid.axial_to_world(inside_b, HEX_RADIUS)
+		var edge_normal := (edge_b_world - edge_a_world).normalized()
+		var edge_midpoint := (edge_a_world + edge_b_world) * 0.5 - origin_world
+		_add_footprint_wall_face(root, "FootprintSharedWall_%d_%d_%d_%d" % [inside_a.x, inside_a.y, inside_b.x, inside_b.y], edge_midpoint, edge_normal, wall_height, plaster, timber)
+
+static func _add_footprint_wall_face(root: Node3D, node_prefix: String, midpoint: Vector3, normal: Vector3, wall_height: float, plaster: Material, timber: Material) -> void:
+	var tangent := Vector3(-normal.z, 0.0, normal.x)
+	var wall_centre := midpoint + Vector3.UP * (wall_height * 0.5 + 0.4)
+	var wall := _add_box(root, node_prefix, wall_centre, Vector3(HEX_RADIUS * 1.015, wall_height, 0.18), plaster)
+	wall.rotation.y = atan2(-tangent.z, tangent.x)
+	var beam_height := 0.16
+	var top_beam := _add_box(root, node_prefix + "_Top", wall_centre + Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
+	top_beam.rotation.y = wall.rotation.y
+	var bottom_beam := _add_box(root, node_prefix + "_Base", wall_centre - Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
+	bottom_beam.rotation.y = wall.rotation.y
 
 static func _is_valid_explicit_footprint(value: Variant) -> bool:
 	if not value is Dictionary or String(value.get("mode", "")) != "explicit_axial_mask":
