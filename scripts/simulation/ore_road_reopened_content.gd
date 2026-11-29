@@ -191,13 +191,14 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice_id: Stri
 			var accepted := accept(journal)
 			return {"handled": true, "ok": bool(accepted.get("ok", false)), "dialogue": accepted.get("dialogue", {}), "quest_started": bool(accepted.get("quest_started", false)), "reason": accepted.get("reason", "")}
 		"ore_road_depart":
+			if goblin_resolution(journal) != "goblin_diplomacy" and spawn_hexes.size() != AMBUSH_IDS.size():
+				return {"handled": true, "ok": false, "reason": "invalid_spawn_count"}
 			var departed := begin_escort(journal)
 			if not bool(departed.get("ok", false)):
 				return {"handled": true, "ok": false, "reason": departed.get("reason", "")}
 			if bool(departed.get("quest_completed", false)):
 				var player := simulation.get_character(simulation.player_character_id)
 				# The peaceful route completes directly and grants its rewards once.
-				var progress := journal.quest_state(QUEST_ID)
 				if player != null and int(departed.get("gold", 0)) > 0:
 					player.gold += int(departed.get("gold", 0))
 					player.experience += int(departed.get("experience", 0))
