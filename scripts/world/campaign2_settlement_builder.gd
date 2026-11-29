@@ -149,7 +149,7 @@ func _integrate_continuous_interiors(
 		var result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_building(
 			simulation, building, link, location_definition, location_state
 		)
-		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_"):
+		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_") and String(result.get("reason", "")) not in ["link_not_eligible", "location_has_floor_transitions"]:
 			push_warning("Continuous interior integration skipped %s: %s" % [location_id, result])
 
 func _add_creatures_in_chunk(
