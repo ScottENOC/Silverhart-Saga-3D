@@ -109,7 +109,7 @@ func _test_ore_road_reopened_source_flow() -> void:
 	assert(String(peaceful_simulation.campaign_journal.quest_state(ORE_ROAD.QUEST_ID).get("status", "")) == "completed")
 	assert(peaceful_player.gold == ORE_ROAD.REWARD_GOLD, "The peaceful completion pays the source gold reward once.")
 	assert(peaceful_player.experience == ORE_ROAD.REWARD_EXPERIENCE)
-	assert(int(departed.get("world_effects", {}).get("region_prosperity", {}).get("hollowmere", 0)) == 8)
+	assert(int(departed.get("world_effects", {}).get("cascade_region_prosperity", {}).get("hollowmere", 0)) == 8)
 	assert(int(departed.get("world_effects", {}).get("region_prosperity", {}).get("emberlode", 0)) == 15)
 	var repeated_departure := LOCAL_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
 	assert(not bool(repeated_departure.get("ok", false)), "The wagon cannot depart and pay twice.")
