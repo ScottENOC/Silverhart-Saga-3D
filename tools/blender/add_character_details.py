@@ -437,20 +437,27 @@ def add_nipple_barbell(socket, material):
         return inside / max(total, 1)
 
     # Bracket the target using a body-relative surface test, then bisect.
-    # The range is only a search bound; the selected inset is determined by
-    # the measured 50% intersection ratio for this particular mesh.
+    # Start with a modest search range and expand only as far as this body's
+    # surface requires. The cap prevents an implausibly deep embed if the
+    # measured intersection never reaches the target.
+    target_fraction = 0.8
     low, high = -0.008, 0.012
     low_fraction = shaft_inside_fraction(low)
     high_fraction = shaft_inside_fraction(high)
-    if low_fraction > 0.8 or high_fraction < 0.8:
+    max_inset = 0.030
+    while high_fraction < target_fraction and high < max_inset:
+        high = min(high + 0.002, max_inset)
+        high_fraction = shaft_inside_fraction(high)
+    if low_fraction > target_fraction or high_fraction < target_fraction:
         raise RuntimeError(
-            "Could not bracket 80% nipple-bar intersection on this skin surface "
+            "Could not bracket 80% nipple-bar intersection within the safe "
+            f"{max_inset * 1000.0:.1f} mm inset limit "
             f"(outside={low_fraction:.3f}, inside={high_fraction:.3f})"
         )
     for _ in range(18):
         middle = (low + high) * 0.5
         fraction = shaft_inside_fraction(middle)
-        if fraction < 0.8:
+        if fraction < target_fraction:
             low = middle
         else:
             high = middle
@@ -459,7 +466,7 @@ def add_nipple_barbell(socket, material):
     bar.data.materials.append(material)
     parent_preserve(bar, socket, bar.matrix_world.copy())
     bar["character_detail_type"] = "piercing"
-    bar["target_skin_intersection_ratio"] = 0.8
+    bar["target_skin_intersection_ratio"] = target_fraction
     bar["measured_skin_intersection_ratio"] = final_fraction
     bar["skin_intersection_inset_mm"] = shaft_inset * 1000.0
 
