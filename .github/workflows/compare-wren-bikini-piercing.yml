@@ -1,0 +1,181 @@
+name: Compare Wren bikini fit with and without nipple piercing
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/compare-wren-bikini-piercing.yml"
+      - "tools/blender/export_wren_ara_body_surface.py"
+      - "tools/blender/attach_wren_ara_bikini.py"
+      - "tools/ara_native/**"
+      - "tools/review/wren_native_preview.gd"
+      - "character-preview/wren-ara.json"
+      - "art/characters/companions/wren.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-bikini-piercing-ab-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || 'dev' }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install Ara source runtime
+        working-directory: tools/ara_native
+        run: npm install --no-audit --no-fund
+
+      - name: Install Blender and preview dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri xvfb
+
+      - name: Export identical accepted Wren surfaces, with and without piercing
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-bikini-ab
+          python -m py_compile tools/blender/export_wren_ara_body_surface.py tools/blender/attach_wren_ara_bikini.py
+          blender --background --python-exit-code 1 --python tools/blender/export_wren_ara_body_surface.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --output build/wren-bikini-ab/with-piercing-surface.json.gz \
+            --report build/wren-bikini-ab/with-piercing-surface-report.json
+          blender --background --python-exit-code 1 --python tools/blender/export_wren_ara_body_surface.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --output build/wren-bikini-ab/without-piercing-surface.json.gz \
+            --report build/wren-bikini-ab/without-piercing-surface-report.json \
+            --exclude-piercings
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a = json.loads(Path("build/wren-bikini-ab/with-piercing-surface-report.json").read_text())
+          b = json.loads(Path("build/wren-bikini-ab/without-piercing-surface-report.json").read_text())
+          assert a["source_sha256"] == b["source_sha256"], "A/B source body is not identical"
+          assert a["piercingObjects"], "Piercing-on surface unexpectedly has no piercing"
+          assert not b["piercingObjects"], "Piercing-off control still contains piercing geometry"
+          assert a["skinVertexCount"] == b["skinVertexCount"], "Skin geometry differs between controls"
+          assert a["skinObjects"] == b["skinObjects"], "Skin object set differs between controls"
+          print("WREN_AB_SURFACES_IDENTICAL_EXCEPT_PIERCING_OK")
+          PY
+
+      - name: Generate the same black jersey bikini against both surfaces
+        working-directory: tools/ara_native
+        run: |
+          set -euo pipefail
+          npx tsx generate-wren-bikini.ts \
+            --profile ../../character-preview/wren-ara.json \
+            --body-surface ../../build/wren-bikini-ab/with-piercing-surface.json.gz \
+            --out ../../build/wren-bikini-ab/with-piercing-garments \
+            --material jersey --color "#09090B" --accent "#17171C"
+          npx tsx generate-wren-bikini.ts \
+            --profile ../../character-preview/wren-ara.json \
+            --body-surface ../../build/wren-bikini-ab/without-piercing-surface.json.gz \
+            --out ../../build/wren-bikini-ab/without-piercing-garments \
+            --material jersey --color "#09090B" --accent "#17171C"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a = json.loads(Path("../../build/wren-bikini-ab/with-piercing-garments/generation-report.json").read_text())
+          b = json.loads(Path("../../build/wren-bikini-ab/without-piercing-garments/generation-report.json").read_text())
+          assert a["selectedMaterial"] == b["selectedMaterial"] == "jersey"
+          assert a["selectedColour"] == b["selectedColour"] == "#09090B"
+          assert a["selectedAccent"] == b["selectedAccent"] == "#17171C"
+          assert a["piercingGeometryUsedDuringGeneration"] is True
+          assert b["piercingGeometryUsedDuringGeneration"] is False
+          assert a["garmentPartCount"] == b["garmentPartCount"]
+          assert {x["garment"] for x in a["garments"]} == {x["garment"] for x in b["garments"]}
+          print("WREN_AB_GARMENTS_SAME_STYLE_OK")
+          PY
+
+      - name: Attach both generated bikinis to identical Wren body copies
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+        run: |
+          set -euo pipefail
+          blender --background --python-exit-code 1 --python tools/blender/attach_wren_ara_bikini.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --garment-obj build/wren-bikini-ab/with-piercing-garments/Wren_Ara_Bikini.obj \
+            --generation-report build/wren-bikini-ab/with-piercing-garments/generation-report.json \
+            --output-glb build/wren-bikini-ab/Wren_with_piercing.glb \
+            --report build/wren-bikini-ab/with-piercing-attachment-report.json
+          blender --background --python-exit-code 1 --python tools/blender/attach_wren_ara_bikini.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --garment-obj build/wren-bikini-ab/without-piercing-garments/Wren_Ara_Bikini.obj \
+            --generation-report build/wren-bikini-ab/without-piercing-garments/generation-report.json \
+            --output-glb build/wren-bikini-ab/Wren_without_piercing.glb \
+            --report build/wren-bikini-ab/without-piercing-attachment-report.json \
+            --remove-piercings
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a = json.loads(Path("build/wren-bikini-ab/with-piercing-attachment-report.json").read_text())
+          b = json.loads(Path("build/wren-bikini-ab/without-piercing-attachment-report.json").read_text())
+          assert a["preserved_piercing_objects"], a
+          assert not b["preserved_piercing_objects"], b
+          assert a["original_armature_preserved"] and b["original_armature_preserved"]
+          assert a["body_meshes_modified"] is False and b["body_meshes_modified"] is False
+          print("WREN_AB_ATTACHMENTS_OK")
+          PY
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Render matching views for both Wren variants
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          for variant in with_piercing without_piercing; do
+            project="build/wren-bikini-ab/preview-$variant"
+            mkdir -p "$project/build/wren-native" "$project/tools/review"
+            cp "build/wren-bikini-ab/Wren_$variant.glb" "$project/build/wren-native/Wren.glb"
+            cp tools/review/wren_native_preview.gd "$project/tools/review/wren_native_preview.gd"
+            cat > "$project/project.godot" <<'EOF'
+          ; Isolated A/B preview project
+          config_version=5
+          [application]
+          config/name="Wren Bikini A-B Preview"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          renderer/rendering_method.web="gl_compatibility"
+          EOF
+            godot --headless --editor --path "$project" --quit
+            xvfb-run -a -s "-screen 0 1280x1024x24" godot --path "$project" \
+              --rendering-method gl_compatibility --rendering-driver opengl3 \
+              --script res://tools/review/wren_native_preview.gd
+            test -s "$project/build/wren-native/preview/chest.png"
+            test -s "$project/build/wren-native/preview/chest_threequarter.png"
+          done
+
+      - name: Upload side-by-side comparison source models and previews
+        uses: actions/upload-artifact@v7
+        with:
+          name: wren-bikini-piercing-ab-${{ github.run_number }}
+          path: |
+            build/wren-bikini-ab/Wren_with_piercing.glb
+            build/wren-bikini-ab/Wren_without_piercing.glb
+            build/wren-bikini-ab/with-piercing-surface-report.json
+            build/wren-bikini-ab/without-piercing-surface-report.json
+            build/wren-bikini-ab/with-piercing-garments/generation-report.json
+            build/wren-bikini-ab/without-piercing-garments/generation-report.json
+            build/wren-bikini-ab/with-piercing-attachment-report.json
+            build/wren-bikini-ab/without-piercing-attachment-report.json
+            build/wren-bikini-ab/preview-with_piercing/build/wren-native/preview/
+            build/wren-bikini-ab/preview-without_piercing/build/wren-native/preview/
+          if-no-files-found: error
+          retention-days: 30
