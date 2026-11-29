@@ -27,7 +27,7 @@ func _run() -> void:
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(model != null, "Settlement NPC should use the shared Ara renderer")
 	var attachments: Dictionary = model.get("garment_attachments")
-	for slot in ["underTop", "underBottom"]:
+	for slot in ["underTop", "underBottom", "shirt", "pants"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		var asset_path := GarmentCatalog.get_asset_path(visual, "female")
