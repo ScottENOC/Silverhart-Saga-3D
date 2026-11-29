@@ -21,7 +21,6 @@ const ABANDONED_HOUSE_APPROACH = preload("res://scripts/world/world_abandoned_ho
 const MULTISTORY_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement_presentation.gd")
 const LOCATION_LOADER_SCRIPT = preload("res://scripts/world/campaign2_location_loader.gd")
-const MACRO_SCENE := "res://scenes/prototypes/campaign2_macro_world_preview.tscn"
 const MENU_SCENE := "res://scenes/main_menu.tscn"
 const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
 const CHUNK_SIZE := 24
@@ -210,17 +209,6 @@ func _build_interface() -> void:
 	location_scroll.add_child(location_list)
 	for location in terrain_data.locations:
 		_add_jump_button(location_list, String(location.get("name", location.get("id", "Location"))), String(location.get("id", "")))
-
-	var macro_button := Button.new()
-	macro_button.text = "MACRO WORLD"
-	macro_button.anchor_left = 1.0
-	macro_button.anchor_right = 1.0
-	macro_button.offset_left = -226.0
-	macro_button.offset_right = -18.0
-	macro_button.offset_top = 24.0
-	macro_button.offset_bottom = 68.0
-	macro_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(MACRO_SCENE))
-	root.add_child(macro_button)
 
 	var menu_button := Button.new()
 	menu_button.text = "MAIN MENU"
@@ -665,7 +653,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_ESCAPE:
-				get_tree().change_scene_to_file(MACRO_SCENE)
+				get_tree().change_scene_to_file(MENU_SCENE)
 				get_viewport().set_input_as_handled()
 			elif key.keycode == KEY_F and _interact_with_regional_location():
 				get_viewport().set_input_as_handled()
