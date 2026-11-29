@@ -780,7 +780,8 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     if bool(necromancer_result.get("revived", false)):
         action_committed.emit(SimulationEvent.new("character_revived", character_id, "", {
             "source": "malachar_revenant",
-            "health": int(necromancer_result.get("health", state.health))
+            "health": int(necromancer_result.get("health", state.health)),
+            "status_message": String(necromancer_result.get("status_message", ""))
         }))
         return
     if bool(necromancer_result.get("quest_completed", false)):
