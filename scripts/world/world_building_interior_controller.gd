@@ -103,9 +103,6 @@ func refresh_floor() -> void:
 		upper_shell.visible = not upstairs
 	if upper_floor != null:
 		upper_floor.visible = upstairs
-	var roof := presentation.get("roof") as Node3D
-	if roof != null:
-		roof.visible = not upstairs
 
 
 func toggle_roof() -> void:
