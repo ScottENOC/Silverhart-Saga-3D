@@ -175,23 +175,49 @@ def add_seam_curves(obj, name, collection, material, radius=0.00085):
         for i in range(len(ids)):
             edge = tuple(sorted((ids[i], ids[(i+1) % len(ids)])))
             edge_use[edge] = edge_use.get(edge, 0)+1
-    boundary = [edge for edge, count in edge_use.items() if count == 1]
+    boundary = {edge for edge, count in edge_use.items() if count == 1}
+    adjacency = {}
+    for a, b in boundary:
+        adjacency.setdefault(a, set()).add(b)
+        adjacency.setdefault(b, set()).add(a)
+    remaining = set(boundary)
+    paths = []
+    while remaining:
+        first_edge = min(remaining)
+        start_vertex = first_edge[0]
+        path = [start_vertex]
+        current = start_vertex
+        while True:
+            candidates = sorted(
+                neighbour for neighbour in adjacency.get(current, ())
+                if tuple(sorted((current, neighbour))) in remaining
+            )
+            if not candidates:
+                break
+            nxt = candidates[0]
+            remaining.remove(tuple(sorted((current, nxt))))
+            path.append(nxt)
+            current = nxt
+            if current == start_vertex:
+                break
+        if len(path) >= 2:
+            paths.append(path)
+
     curve = bpy.data.curves.new(name, type="CURVE")
     curve.dimensions = "3D"
     curve.bevel_depth = radius
-    curve.bevel_resolution = 2
-    for edge in boundary:
+    curve.bevel_resolution = 3
+    for path in paths:
         spline = curve.splines.new("POLY")
-        spline.points.add(1)
-        for k, vertex_index in enumerate(edge):
+        spline.points.add(len(path)-1)
+        for index, vertex_index in enumerate(path):
             co = obj.data.vertices[vertex_index].co
-            spline.points[k].co = (co.x, co.y, co.z, 1.0)
-        spline.use_cyclic_u = False
+            spline.points[index].co = (co.x, co.y, co.z, 1.0)
+        spline.use_cyclic_u = len(path) > 2 and path[0] == path[-1]
     seam = bpy.data.objects.new(name, curve)
     collection.objects.link(seam)
     seam.data.materials.append(material)
-    return len(boundary), seam
-
+    return len(boundary), len(paths), seam
 
 def add_garment_finish(obj):
     solid = obj.modifiers.new("Fabric thickness (prototype)", "SOLIDIFY")
@@ -266,8 +292,8 @@ def main():
     b = create_mesh_object("BarycentricBriefs", bound, local_faces, collection, cloth)
     add_garment_finish(a)
     add_garment_finish(b)
-    edge_count_a, seam_a = add_seam_curves(a, "SurfaceDerivedBriefs_CutEdgePiping", collection, seam_mat)
-    edge_count_b, seam_b = add_seam_curves(b, "BarycentricBriefs_CutEdgePiping", collection, seam_mat)
+    edge_count_a, path_count_a, seam_a = add_seam_curves(a, "SurfaceDerivedBriefs_CutEdgePiping", collection, seam_mat)
+    edge_count_b, path_count_b, seam_b = add_seam_curves(b, "BarycentricBriefs_CutEdgePiping", collection, seam_mat)
     body.hide_render = True
     body.hide_viewport = True
     export_objects([a,seam_a], os.path.join(opt.output_dir,"surface_derived_briefs.glb"))
@@ -304,6 +330,7 @@ def main():
             "triangles":len(local_faces),
             "vertices":len(used),
             "boundary_edges":edge_count_a,
+            "boundary_paths":path_count_a,
             "degenerate_triangles_rejected":rejected,
             "design":"surface-derived briefs envelope with explicit waistband/leg-opening silhouette; edge piping and prototype thickness",
             "limitations":"not yet a sewn fabric pattern, cloth simulation, skin-hide mask, or animation test"
