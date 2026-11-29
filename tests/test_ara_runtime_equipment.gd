@@ -102,16 +102,29 @@ func _run() -> void:
 	_collect_meshes(actor.model_root, body_meshes)
 	var tested_breast_morph := false
 	for body_mesh in body_meshes:
-		if body_mesh.mesh == null:
+		if body_mesh.mesh == null or bool(body_mesh.get_meta("ara_external_garment", false)):
 			continue
 		for shape_index in range(body_mesh.mesh.get_blend_shape_count()):
 			var shape_name := String(body_mesh.mesh.get_blend_shape_name(shape_index))
 			var normalized := shape_name.to_lower().replace("_", "").replace("-", "").replace(" ", "")
 			if not (normalized.contains("breast") or normalized.contains("bust")):
 				continue
-			var tunic_shape_index := _find_blend_shape(tunic_meshes, shape_name)
+			var tunic_mesh_for_shape: MeshInstance3D
+			var tunic_shape_index := -1
+			for tunic_mesh in tunic_meshes:
+				if tunic_mesh.mesh == null:
+					continue
+				for candidate_index in range(tunic_mesh.mesh.get_blend_shape_count()):
+					if String(tunic_mesh.mesh.get_blend_shape_name(candidate_index)) == shape_name:
+						tunic_mesh_for_shape = tunic_mesh
+						tunic_shape_index = candidate_index
+						break
+				if tunic_shape_index >= 0:
+					break
 			assert(tunic_shape_index >= 0,
 				"Layered tunic must preserve foundation-garment morph target '%s'" % shape_name)
+			var body_before := body_mesh.get_blend_shape_value(shape_index)
+			var tunic_before := tunic_mesh_for_shape.get_blend_shape_value(tunic_shape_index)
 			var bra_with_fit := {
 				"id": "bra",
 				"garment_visual": "bra",
@@ -122,9 +135,11 @@ func _run() -> void:
 				"shirt": {"id": "tunic", "garment_visual": "tunic"}
 			})
 			await process_frame
-			var body_value := body_mesh.get_blend_shape_value(shape_index)
-			var tunic_value := tunic_meshes[0].get_blend_shape_value(tunic_shape_index)
-			assert(is_equal_approx(body_value, tunic_value),
+			var body_delta := body_mesh.get_blend_shape_value(shape_index) - body_before
+			var tunic_delta := tunic_mesh_for_shape.get_blend_shape_value(tunic_shape_index) - tunic_before
+			assert(is_equal_approx(body_delta, 0.08),
+				"Bra fit morph '%s' must deform the body" % shape_name)
+			assert(is_equal_approx(tunic_delta, 0.08),
 				"Bra fit morph '%s' must also deform the outer tunic" % shape_name)
 			tested_breast_morph = true
 			break
