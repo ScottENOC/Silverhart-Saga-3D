@@ -59,11 +59,13 @@ func _run() -> void:
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
 	restored_female.gender_presentation = "Feminine"
+	restored_female.tags.append("campaign_npc")
 	_check(restored_simulation.restore_character_states([restored_female]), "Character-state restoration should succeed")
 	_check(restored_female.equipped_item_data.has("underBottom") and restored_female.equipped_item_data.has("underTop"), "Restored NPC should be backfilled with missing underwear")
 
 	var legacy_state := CharacterState.new("legacy_female", "Legacy Female", Vector2i(5, 1))
 	legacy_state.gender_presentation = "Feminine"
+	legacy_state.tags.append("campaign_npc")
 	var legacy_save := {"player_character_id": "player", "characters": {"legacy_female": legacy_state.to_dict()}}
 	var loaded_simulation := WorldSimulation.new()
 	loaded_simulation.load_dict(legacy_save)
