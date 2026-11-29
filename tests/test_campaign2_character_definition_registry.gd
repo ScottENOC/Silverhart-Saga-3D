@@ -23,6 +23,15 @@ func _initialize() -> void:
 		push_error("The Missing Boy NPC identities and Hendra's dialogue ID must remain source-authored.")
 		quit(1)
 		return
+	var renn_appearance: Dictionary = renn.get("appearance", {})
+	if String(renn.get("dialogue_id", "")) != "guild_investigator" or String(renn.get("faction_id", "")) != "ironbond_company":
+		push_error("Renn must retain her Ironbond investigator dialogue and faction identity.")
+		quit(1)
+		return
+	if String(renn_appearance.get("hair_style", "")) != "bob01" or String(renn_appearance.get("eye_colour", "")) != "blue" or String(renn_appearance.get("hair_colour", "")) != "#C6A16B":
+		push_error("Renn's source-authored Ara appearance must remain intact.")
+		quit(1)
+		return
 	if hendra.has("position") or tam.has("position") or renn.has("position"):
 		push_error("Quest-spawned Hendra and Tam profiles must not invent world placement coordinates.")
 		quit(1)
