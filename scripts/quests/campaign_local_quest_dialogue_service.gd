@@ -75,8 +75,17 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if npc_id == "captain_ilsa_rennick":
 		var disciple_dialogue := DISCIPLE_EXPOSED_CONTENT.dialogue_for_captain(simulation)
 		return disciple_dialogue if not disciple_dialogue.is_empty() else NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
+	if npc_id in ["corvin_ashgrave_lich", "corvin_ashgrave"]:
+		return NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation)
 	if npc_id == "mirella_thorn":
 		return DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
+	return {}
+
+
+
+static func dialogue_for_world_object(simulation: WorldSimulation, object_id: String) -> Dictionary:
+	if object_id == "lich_phylactery_core":
+		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
 
 
@@ -207,13 +216,22 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
-	elif choice_id.begins_with("necromancer_hunt_") or choice_id.begins_with("necromancer_lichdom_") or choice_id.begins_with("lich_phylactery_"):
+	elif choice_id.begins_with("necromancer_hunt_") or choice_id.begins_with("necromancer_lichdom_") or choice_id.begins_with("lich_phylactery_") or choice_id.begins_with("lich_parley_"):
 		result = NECROMANCER_HUNT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
 		if not bool(result.get("ok", false)):
 			return result
 		status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
+		if bool(result.get("companion_fallout", false)):
+			simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_requested", player.id, "", {"source": "corvin_ashgrave"}))
+		if bool(result.get("quest_completed", false)):
+			simulation.action_committed.emit(SimulationEvent.new("necromancer_lichdom_completed", "corvin_ashgrave_lich", player.id, {
+				"resolution": String(result.get("resolution", "")),
+				"world_effects": world_effects,
+				"status_message": status_message
+			}))
 	elif choice_id.begins_with("reddale_cut_"):
 		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
