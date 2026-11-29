@@ -277,7 +277,7 @@ static func resolve_choice(
 
 	if not world_effects.is_empty():
 		simulation.campaign_journal.apply_world_effects(world_effects, choice_id)
-	if choice_id.begins_with("lich_parley_") and bool(result.get("companion_fallout", false)):
+	if bool(result.get("companion_fallout", false)):
 		simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_requested", player.id, "", {"source": "corvin_ashgrave"}))
 	if choice_id.begins_with("lich_parley_") and bool(result.get("quest_completed", false)):
 		simulation.action_committed.emit(SimulationEvent.new("necromancer_lichdom_completed", "corvin_ashgrave_lich", player.id, {
