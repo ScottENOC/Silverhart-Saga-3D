@@ -28,8 +28,8 @@ static func encounter_for_approach(
 	return MISSING_CHILD_CONTENT.encounter_for_approach(simulation, near_encounter_site, knows_nature)
 
 
-static func record_missing_child_encounter(simulation: WorldSimulation, encounter_state: String) -> Dictionary:
-	return MISSING_CHILD_CONTENT.record_encounter_state(simulation, encounter_state)
+static func record_missing_child_encounter(simulation: WorldSimulation, encounter_state: String, encounter_resolved: bool) -> Dictionary:
+	return MISSING_CHILD_CONTENT.record_encounter_state(simulation, encounter_state, encounter_resolved)
 
 
 static func resolve_choice(
