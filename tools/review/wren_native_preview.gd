@@ -120,7 +120,8 @@ func _build_mesh_report() -> Dictionary:
     for instance in mesh_instances:
         var mesh := instance.mesh
         var names: Array[String] = []
-        for index in range(mesh.get_blend_shape_count()):
+        var blend_shape_count := mesh.get_blend_shape_count() if mesh is ArrayMesh else 0
+        for index in range(blend_shape_count):
             names.append(String(mesh.get_blend_shape_name(index)))
         result["max_blend_shape_count"] = max(int(result["max_blend_shape_count"]), names.size())
         var surfaces: Array[Dictionary] = []
