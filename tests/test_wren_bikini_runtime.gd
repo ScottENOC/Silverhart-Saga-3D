@@ -16,6 +16,20 @@ func _run() -> void:
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
 	actor.apply_equipment_visuals({
+		"underTop": {"id": "bra", "garment_visual": "bra"},
+		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
+		"shirt": {"id": "fatigue_shirt", "garment_visual": "fatigue_shirt"},
+		"pants": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
+		"shoes": {"id": "combat_boots", "garment_visual": "combat_boots"}
+	})
+	await process_frame
+	var clothing_attachments: Dictionary = actor.get("garment_attachments")
+	for garment_id in ["bra", "briefs", "fatigue_shirt", "fatigue_pants", "combat_boots"]:
+		assert(clothing_attachments.has(garment_id), "Wren's starting clothing did not attach: %s" % garment_id)
+		for mesh in clothing_attachments[garment_id]:
+			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Wren's starting clothing is not visibly skinned: %s" % garment_id)
+
+	actor.apply_equipment_visuals({
 		"underTop": {"id": "wren_bikini_top", "garment_visual": "bikini_top"},
 		"underBottom": {"id": "wren_bikini_bottom", "garment_visual": "bikini_bottom"}
 	})
