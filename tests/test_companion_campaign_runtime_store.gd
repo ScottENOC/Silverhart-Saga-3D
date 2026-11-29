@@ -246,6 +246,18 @@ func _test_reyna_source_bear_recruitment() -> void:
 	_check(String(restored_offer.get("text", "")).contains("Good riddance"), "The saved bear outcome still produces the recruitment dialogue")
 	var recruited := COMPANION_CONTENT.recruit_staged_companion(restored, restored_reyna.id)
 	_check(bool(recruited.get("ok", false)) and restored.is_party_member(restored_reyna.id), "Reyna joins through the shared campaign recruitment API once the bear is defeated")
+	var joined_ids: Array[String] = []
+	for member_id in restored.get_party_member_ids():
+		joined_ids.append(String(member_id))
+	var joined_conversation := COMPANION_CONTENT.conversation("reyna_fletcher", restored.campaign_journal, restored_player.inventory, joined_ids)
+	var tessa_offer_found := false
+	for choice_value in joined_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "start:reyna_dire_wolf_hunt":
+			tessa_offer_found = true
+	_check(tessa_offer_found, "The separate Tessa/dire-wolf story remains available as an optional post-recruitment quest")
+	_check(bool(restored.campaign_journal.start_quest("reyna_dire_wolf_hunt").get("ok", false)), "The optional Tessa story can still be started after Reyna joins")
+	var tessa_active_conversation := COMPANION_CONTENT.conversation("reyna_fletcher", restored.campaign_journal, restored_player.inventory, joined_ids)
+	_check(String(tessa_active_conversation.get("text", "")).contains("Tessa went missing"), "Reyna's post-recruitment dialogue resumes the Tessa story after it starts")
 
 
 
