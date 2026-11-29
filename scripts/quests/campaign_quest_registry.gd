@@ -20,6 +20,10 @@ const BARON_TRIBUTE = preload("res://scripts/simulation/baron_tribute_content.gd
 const DWARVEN_AMBASSADOR = preload("res://scripts/simulation/dwarven_ambassador_content.gd")
 const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_content.gd")
 const ORE_ROAD_REOPENED = preload("res://scripts/simulation/ore_road_reopened_content.gd")
+const STOLEN_DELIVERY = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
+const IRONBOND_PITCH = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
+const OSKARS_WAGER = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
+const TAVERN_BRAWL = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -37,6 +41,10 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "dwarven_toll", "register": Callable(DWARVEN_AMBASSADOR, "register_definition")},
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
+	{"id": "stolen_delivery", "register": Callable(STOLEN_DELIVERY, "register_definition")},
+	{"id": "ironbond_pitch", "register": Callable(IRONBOND_PITCH, "register_definition")},
+	{"id": "oskars_wager", "register": Callable(OSKARS_WAGER, "register_definition")},
+	{"id": "tavern_brawl", "register": Callable(TAVERN_BRAWL, "register_definition")},
 ]
 
 
