@@ -8,6 +8,13 @@ const FARM_WOLVES_CONTENT = preload("res://scripts/simulation/farm_wolves_quest.
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
+const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
+
+
+static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
+	if npc_id == "wick_hallow":
+		return STOLEN_DELIVERY_CONTENT.dialogue_for_npc(simulation, npc_id)
+	return {}
 
 
 static func resolve_choice(
@@ -72,6 +79,16 @@ static func resolve_choice(
 			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
 		else:
 			status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("stolen_delivery_"):
+		result = STOLEN_DELIVERY_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		if bool(result.get("quest_started", false)):
+			status_message = String(result.get("status_message", "Quest added: A Snatched Delivery."))
+		elif bool(result.get("quest_completed", false)):
+			status_message = String(result.get("status_message", "Quest complete: A Snatched Delivery."))
 	else:
 		return {"handled": false}
 
