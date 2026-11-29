@@ -31,6 +31,23 @@ func _run() -> void:
 		_check(male.equipped_item_data.has("pants"), "Male NPC should receive fitted trousers when its asset is installed")
 	_check(material_ids.has(String(male_briefs.get("garment_appearance", {}).get("material_id", ""))), "Male briefs should reference a catalogue material")
 
+	# Legacy random Ara outfits can occupy clothing slots without a fitted GLB.
+	# Keep those items in inventory, but equip catalogue garments with real assets.
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "male")) and ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "male")):
+		var legacy_clothed := CharacterState.new("legacy_clothed_male", "Legacy Clothed Male", Vector2i(1, 2))
+		legacy_clothed.gender_presentation = "Masculine"
+		legacy_clothed.progression_mode = "npc"
+		var old_shirt := {"instance_id": "legacy_random_shirt", "id": "random_unfitted_shirt", "name": "Legacy random shirt", "equipment_slot": "shirt", "garment_visual": "random_unfitted_shirt", "npc_wear_category": "unisex"}
+		var old_pants := {"instance_id": "legacy_random_pants", "id": "random_unfitted_pants", "name": "Legacy random pants", "equipment_slot": "pants", "garment_visual": "random_unfitted_pants", "npc_wear_category": "unisex"}
+		_check(legacy_clothed.add_inventory_item(old_shirt), "Legacy shirt should be stored in inventory")
+		_check(legacy_clothed.add_inventory_item(old_pants), "Legacy pants should be stored in inventory")
+		_check(legacy_clothed.equip_inventory_item("legacy_random_shirt"), "Legacy shirt should equip before migration")
+		_check(legacy_clothed.equip_inventory_item("legacy_random_pants"), "Legacy pants should equip before migration")
+		simulation.register_character(legacy_clothed)
+		_check(String(legacy_clothed.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "tunic", "Legacy unfitted shirt should be replaced by a fitted tunic")
+		_check(String(legacy_clothed.equipped_item_data.get("pants", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
+		_check(legacy_clothed.has_inventory_item("legacy_random_shirt") and legacy_clothed.has_inventory_item("legacy_random_pants"), "Replaced legacy clothing should remain in inventory")
+
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
 	female.gender_presentation = "Feminine"
 	female.progression_mode = "npc"
