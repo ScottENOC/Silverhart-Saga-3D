@@ -306,6 +306,7 @@ func _test_oskar_wager_and_tavern_brawl_source_flow() -> void:
 	assert(bool(started.get("resolve_before_death", false)))
 	assert(is_equal_approx(float(started.get("end_at_health_fraction", 0.0)), 0.7))
 	assert(oskar.side == "enemy")
+	simulation.is_in_combat = true
 	assert(String(simulation.campaign_journal.quest_state("oskars_wager").get("status", "")) == "active")
 
 	oskar.health = 71
@@ -339,11 +340,14 @@ func _test_oskar_wager_and_tavern_brawl_source_flow() -> void:
 	assert(brawl.get("enemy_specs", []).size() == 5)
 	assert(brawl.get("loose_item_specs", []).size() == 3)
 	assert(bool(brawl.get("ally_ai_controlled", false)))
+	assert(String(brawl.get("required_party_member_id", "")) == "companion_wren_talbot")
+	simulation.is_in_combat = true
 	assert(brawl.get("ally_ids", []).has("garrick_holt") and brawl.get("ally_ids", []).has("mira_ashbrook") and brawl.get("ally_ids", []).has("oskar_vinn"))
 	assert(String(brawl.get("required_party_member_id", "companion_wren_talbot")) == "companion_wren_talbot")
 	for spec_value in brawl.get("enemy_specs", []):
 		var spec: Dictionary = spec_value
-		var enemy := CharacterState.new(String(spec.get("id", "")), String(spec.get("name", "Rowdy Brawler")), spec.get("hex", Vector2i.ZERO))
+		var enemy_hex: Vector2i = spec.get("hex", Vector2i.ZERO)
+		var enemy := CharacterState.new(String(spec.get("id", "")), String(spec.get("name", "Rowdy Brawler")), enemy_hex)
 		enemy.side = "enemy"
 		enemy.tags.append("tavern_brawl_brawler")
 		simulation.register_character(enemy)
