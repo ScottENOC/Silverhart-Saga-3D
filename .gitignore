@@ -27,4 +27,6 @@ art/characters/ara_runtime/
 !art/characters/ara_runtime/
 !art/characters/ara_runtime/garments/
 !art/characters/ara_runtime/garments/*.glb
+!art/characters/ara_runtime/props/
+!art/characters/ara_runtime/props/*.glb
 art/characters/ara_runtime_package/
