@@ -40,7 +40,10 @@ func present(
 ) -> Dictionary:
 	if parent == null:
 		return {"ok": false, "reason": "missing_building_parent"}
-	var result: Dictionary = WorldInteriorLayoutPresenter.present(
+	var logical_definition: Dictionary = definition.get("logical_definition", {})
+	if not logical_definition.is_empty() and not LAYOUT_REGISTRAR.register_layout(simulation, logical_definition, hex_radius):
+		return {"ok": false, "reason": "logical_building_layout_registration_failed"}
+	var result: Dictionary = LAYOUT_PRESENTER.present(
 		parent, definition.get("presentation", {}), materials, map_data, hex_radius
 	)
 	if not bool(result.get("ok", false)):
@@ -196,7 +199,7 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 			tween.set_trans(Tween.TRANS_SINE)
 			tween.set_ease(Tween.EASE_IN_OUT)
 			tween.tween_property(actor, "global_position", destination, 0.36)
-	if character_id == String(definition.get("player_id", simulation.player_character_id)):
+	if active_character_provider.is_valid() and character_id == String(active_character_provider.call()):
 		refresh_floor()
 	if character_id == stair_traversal_character_id and not is_instance_valid(actor):
 		_finish_stair_traversal()

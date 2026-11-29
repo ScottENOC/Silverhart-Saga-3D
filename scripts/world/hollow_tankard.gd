@@ -45,8 +45,6 @@ const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_locati
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
 const TUNNEL_INTERACTION_CONTENT = preload("res://scripts/simulation/campaign2_tunnel_interaction_content.gd")
 const NPC_INTERACTION_SERVICE = preload("res://scripts/world/campaign_npc_interaction_service.gd")
-const INTERIOR_LAYOUT_REGISTRAR = preload("res://scripts/world/world_interior_layout_registrar.gd")
-const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
 const BUILDING_INTERIOR_CONTROLLER_SCRIPT = preload("res://scripts/world/world_building_interior_controller.gd")
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
@@ -75,8 +73,6 @@ var upper_shell_group: Node3D
 var upper_floor_group: Node3D
 var upper_interior_group: Node3D
 var upper_floor_tiles: Node3D
-var tavern_door_pivot: Node3D
-var tavern_door_leaf: MeshInstance3D
 
 # First authored location: the Hollow Tankard and its immediate approach.
 # Logical movement remains hex-based; this scene only presents that state.
@@ -101,7 +97,6 @@ var initiative_timeline: CombatInitiativeTimeline
 var character_panel: CharacterPanel
 var world_map_panel: CanvasLayer
 var camera_rig: OrbitCameraRig
-var roof_group: Node3D
 var actor_by_id: Dictionary = {}
 var starting_loadouts: Dictionary = {}
 var player_profile: Dictionary = {}
@@ -313,13 +308,6 @@ func _configure_location_simulation() -> void:
 	)
 	if not bool(interior_result.get("ok", false)):
 		push_warning("Some authored Hollowmere interiors could not join the regional map: %s" % interior_result)
-	# Authored collision regions, upper-floor cells, building metadata and door
-	# state are registered by the shared logical interior-layout registrar.
-	if not INTERIOR_LAYOUT_REGISTRAR.register_layout(
-		simulation, HOLLOW_TANKARD_LAYOUT.LOGICAL_DEFINITION, HEX_RADIUS
-	):
-		push_error("Failed to register the Hollow Tankard logical interior layout.")
-		return
 	simulation.character_moved.connect(_on_character_moved)
 	simulation.reaction_requested.connect(_on_reaction_requested)
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
@@ -500,6 +488,7 @@ func _present_interior_layout() -> void:
 	var runtime_definition := {
 		"building_id": HOLLOW_TANKARD_LAYOUT.BUILDING_ID, "door_id": HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID,
 		"hex_radius": HEX_RADIUS, "presentation": HOLLOW_TANKARD_LAYOUT.DEFINITION,
+		"logical_definition": HOLLOW_TANKARD_LAYOUT.LOGICAL_DEFINITION,
 		"floor": {"upper_origin": HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_ORIGIN,
 			"upper_q_min": -4, "upper_q_max": 4, "upper_r_min": -4, "upper_r_max": 4,
 			"upper_elevation": HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_Y,
@@ -511,6 +500,7 @@ func _present_interior_layout() -> void:
 		Callable(self, "_get_actor_for_building_runtime"),
 		Callable(self, "_get_active_character_id"),
 		Callable(self, "_surface_hex_world_position"))
+	building_interior_controller.stair_traversal_finished.connect(_on_building_stair_traversal_finished)
 	var result: Dictionary = building_interior_controller.present(self,
 		{"grass": grass_material, "floor": floor_material, "blocked": blocked_material,
 		"stone": stone_material, "timber": timber_material, "dark_wood": dark_wood_material,
@@ -520,11 +510,6 @@ func _present_interior_layout() -> void:
 		push_error("Could not present authored building interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
-	upper_shell_group = result.get("upper_exterior") as Node3D
-	upper_floor_group = result.get("upper_floor") as Node3D
-	upper_floor_tiles = result.get("upper_tiles") as Node3D
-	upper_interior_group = result.get("upper_interior") as Node3D
-	roof_group = result.get("roof") as Node3D
 
 
 func _get_actor_for_building_runtime(character_id: String) -> Node3D:
@@ -580,7 +565,7 @@ func _create_characters() -> void:
 	var wolf_result := FARMSTEAD_DIRE_WOLF_SCRIPT.create_dire_wolf(simulation, HOLLOWMERE_PLACEMENTS.FARMSTEAD_DIRE_WOLF_HEX)
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
-	_refresh_tavern_floor_presentation()
+	_refresh_active_building_floor_presentation()
 
 
 func _create_reyna_shelter() -> void:
@@ -1833,14 +1818,14 @@ func _move_shakedown_soldiers_inside() -> void:
 	# The source opening has the soldiers open the locked front door, enter on
 	# foot, then close it behind them. Unlocking is permanent so the player can
 	# open it from inside and leave after the encounter.
-	var tavern_door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if tavern_door == null:
+	var building_door := simulation.building_registry.get_door(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID)
+	if building_door == null:
 		push_error("Hollowmere shakedown cannot open the missing Tankard front door.")
 		return
-	if tavern_door.locked and not simulation.building_registry.unlock_door(TAVERN_FRONT_DOOR_ID):
+	if building_door.locked and not simulation.building_registry.unlock_door(TAVERN_FRONT_DOOR_ID):
 		push_error("Hollowmere shakedown could not unlock the Tankard front door.")
 		return
-	if not tavern_door.is_passable() and not simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, true):
+	if not building_door.is_passable() and not simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, true):
 		push_error("Hollowmere shakedown could not open the Tankard front door.")
 		return
 	for index in range(HOLLOWMERE_ENCOUNTER_SCRIPT.ENEMY_IDS.size()):
@@ -1862,7 +1847,7 @@ func _move_shakedown_soldiers_inside() -> void:
 				return
 	# Re-close the door once the soldiers have passed through. It stays
 	# unlocked, matching the source behaviour that lets the player leave later.
-	if tavern_door != null and tavern_door.is_passable() and not simulation.is_hex_occupied(tavern_door.hex):
+	if building_door != null and building_door.is_passable() and not simulation.is_hex_occupied(building_door.hex):
 		simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, false)
 
 
@@ -2947,7 +2932,7 @@ func _interact_with_building_stairs() -> bool:
 		return false
 	var handled := building_interior_controller.interact_with_stairs(active_character_id)
 	if handled and building_interior_controller.stair_traversal_running and movement_controller != null:
-		movement_controller.set_movement_suspended(true)
+		movement_controller.set_group_movement_suspended(true)
 	return handled
 
 
