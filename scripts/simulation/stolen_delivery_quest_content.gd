@@ -41,18 +41,18 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var state := journal.quest_state(QUEST_ID)
 	var status := String(state.get("status", ""))
 	if status == "completed":
-		return _dialogue("Wick Hallow", "That delivery business is sorted, thanks to you.", [{"id":"continue","label":"Anytime."}])
+		return _with_store_donation(_dialogue("Wick Hallow", "That delivery business is sorted, thanks to you.", [{"id":"continue","label":"Anytime."}]))
 	if status == "active":
 		if thief_alive:
-			return _dialogue("Wick Hallow", "That goblin scout's still out there with my delivery, far as I know.", [{"id":"continue","label":"I'll deal with it."}])
+			return _with_store_donation(_dialogue("Wick Hallow", "That goblin scout's still out there with my delivery, far as I know.", [{"id":"continue","label":"I'll deal with it."}]))
 		if player == null or COMPANION_CONTENT.count_item(player.inventory, DELIVERY_ITEM_ID) < 1:
-			return _dialogue("Wick Hallow", "Killed the little thief, did you? Where's my delivery, then?", [{"id":"continue","label":"I'll look for it."}])
-		return _dialogue("Wick Hallow", "You found the little thief and recovered my delivery? Let me see it.", [{"id":"stolen_delivery_return","label":"Here's your delivery."},{"id":"continue","label":"Not just yet."}])
-	return _dialogue(
+			return _with_store_donation(_dialogue("Wick Hallow", "Killed the little thief, did you? Where's my delivery, then?", [{"id":"continue","label":"I'll look for it."}]))
+		return _with_store_donation(_dialogue("Wick Hallow", "You found the little thief and recovered my delivery? Let me see it.", [{"id":"stolen_delivery_return","label":"Here's your delivery."},{"id":"continue","label":"Not just yet."}]))
+	return _with_store_donation(_dialogue(
 		"Wick Hallow",
 		"A goblin scout snatched a delivery of mine not far from here — just south and west of the shop. Little thing, shouldn't be hard to catch, but I can't leave the counter to do it myself.",
 		[{"id":"stolen_delivery_accept","label":"I'll get it back."},{"id":"stolen_delivery_decline","label":"Not my problem."}]
-	)
+	))
 
 
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
@@ -70,6 +70,16 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {"handled":true,"ok":true,"quest_started":true,"status_message":"Quest added: A Snatched Delivery.","close":true}
 		"stolen_delivery_decline", "stolen_delivery_wait":
 			return {"handled":true,"ok":true,"close":true}
+		"wick_donate_stores":
+			var player_for_donation := simulation.get_character(simulation.player_character_id)
+			if player_for_donation == null:
+				return _failure("There is nobody here to make the donation.")
+			var food_total := COMPANION_CONTENT.count_item(player_for_donation.inventory, "fish") + COMPANION_CONTENT.count_item(player_for_donation.inventory, "fruit") + COMPANION_CONTENT.count_item(player_for_donation.inventory, "herbs")
+			if food_total < 5:
+				return _failure("You need 5 fish/fruit/herbs (any mix) to donate.")
+			if not _consume_store_food(player_for_donation.inventory, 5):
+				return _failure("The food donation could not be completed.")
+			return {"handled":true,"ok":true,"close":true,"status_message":"Hollowmere's stores are a little fuller. Prosperity rises.","world_effects":{"region_prosperity":{"hollowmere":3}}}
 		"stolen_delivery_return":
 			if String(journal.quest_state(QUEST_ID).get("status", "")) != "active":
 				return _failure("That delivery is no longer outstanding.")
@@ -114,3 +124,27 @@ static func _failure(message: String) -> Dictionary:
 			"choices":[{"id":"continue","label":"Understood."}]
 		}
 	}
+
+
+static func _with_store_donation(dialogue: Dictionary) -> Dictionary:
+	var result := dialogue.duplicate(true)
+	var choices: Array = result.get("choices", [])
+	choices.append({"id":"wick_donate_stores","label":"Donate 5 fish/fruit/herbs to the village stores."})
+	result["choices"] = choices
+	return result
+
+
+static func _consume_store_food(inventory: Array[Dictionary], amount: int) -> bool:
+	var total := COMPANION_CONTENT.count_item(inventory, "fish") + COMPANION_CONTENT.count_item(inventory, "fruit") + COMPANION_CONTENT.count_item(inventory, "herbs")
+	if amount <= 0 or total < amount:
+		return false
+	var remaining := amount
+	for item_id in ["fish", "fruit", "herbs"]:
+		var available := COMPANION_CONTENT.count_item(inventory, item_id)
+		var take := mini(available, remaining)
+		if take > 0 and not COMPANION_CONTENT.consume_item(inventory, item_id, take):
+			return false
+		remaining -= take
+		if remaining <= 0:
+			break
+	return remaining == 0
