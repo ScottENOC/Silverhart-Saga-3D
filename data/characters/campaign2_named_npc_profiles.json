@@ -32,6 +32,40 @@
         "pronouns": "he/him"
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2Tam"
+    },
+    {
+      "id": "renn_ashby",
+      "name": "Renn Ashby",
+      "title": "Ironbond Company Investigator",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "ironbond_company",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [],
+      "dialogue_id": "guild_investigator",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#E8C5A5",
+        "eye_colour": "blue",
+        "hair_colour": "#C6A16B",
+        "hair_style": "bob01",
+        "height": 0.6,
+        "muscle": 0.26,
+        "weight": 0.35,
+        "proportions": 0.51,
+        "breasts": 0.5,
+        "legs": 0.43
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2GuildInvestigator"
     }
   ]
 }

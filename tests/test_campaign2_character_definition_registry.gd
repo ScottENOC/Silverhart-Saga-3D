@@ -14,15 +14,25 @@ func _initialize() -> void:
 	var reyna := registry.get_character("reyna_fletcher")
 	var hendra := registry.get_character("hendra_wells")
 	var tam := registry.get_character("tam_wells")
-	if hendra.is_empty() or tam.is_empty():
+	var renn := registry.get_character("renn_ashby")
+	if hendra.is_empty() or tam.is_empty() or renn.is_empty():
 		push_error("Hendra and Tam must resolve from supplemental named NPC profiles without settlement placements.")
 		quit(1)
 		return
-	if String(hendra.get("dialogue_id", "")) != "hendra_wells" or String(tam.get("name", "")) != "Tam Wells":
+	if String(hendra.get("dialogue_id", "")) != "hendra_wells" or String(tam.get("name", "")) != "Tam Wells" or String(renn.get("name", "")) != "Renn Ashby":
 		push_error("The Missing Boy NPC identities and Hendra's dialogue ID must remain source-authored.")
 		quit(1)
 		return
-	if hendra.has("position") or tam.has("position"):
+	var renn_appearance: Dictionary = renn.get("appearance", {})
+	if String(renn.get("dialogue_id", "")) != "guild_investigator" or String(renn.get("faction_id", "")) != "ironbond_company":
+		push_error("Renn must retain her Ironbond investigator dialogue and faction identity.")
+		quit(1)
+		return
+	if String(renn_appearance.get("hair_style", "")) != "bob01" or String(renn_appearance.get("eye_colour", "")) != "blue" or String(renn_appearance.get("hair_colour", "")) != "#C6A16B":
+		push_error("Renn's source-authored Ara appearance must remain intact.")
+		quit(1)
+		return
+	if hendra.has("position") or tam.has("position") or renn.has("position"):
 		push_error("Quest-spawned Hendra and Tam profiles must not invent world placement coordinates.")
 		quit(1)
 		return
