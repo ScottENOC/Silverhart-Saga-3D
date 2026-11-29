@@ -64,6 +64,13 @@ func _run() -> void:
 			})
 		await process_frame
 		var attachments: Dictionary = actor.get("garment_attachments")
+		var base_meshes: Array[MeshInstance3D] = []
+		actor._collect_meshes(actor.model_root, base_meshes)
+		var underlying_body_remains_visible := false
+		for base_mesh in base_meshes:
+			if not bool(base_mesh.get_meta("ara_external_garment", false)) and base_mesh.visible:
+				underlying_body_remains_visible = true
+		assert(underlying_body_remains_visible, "The body mesh must remain present beneath the clothing layers")
 		assert(attachments.has("tunic"), "Tunic did not attach to the %s Ara skeleton" % variant)
 		assert(not attachments["tunic"].is_empty(), "Tunic export has no skinned mesh for %s" % variant)
 		for mesh in attachments["tunic"]:
