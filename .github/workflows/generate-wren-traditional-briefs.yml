@@ -35,7 +35,7 @@ jobs:
       - name: Install only the fitting dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
           cd tools/ara_native
           npm install --no-audit --no-fund
 
