@@ -4,9 +4,6 @@ extends "res://scripts/world/campaign2_regional_world_stream.gd"
 
 const LOCATION_LOADER_SCRIPT = preload("res://scripts/world/campaign2_location_loader.gd")
 const MENU_SCENE := "res://scenes/main_menu.tscn"
-const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
-const CHUNK_SIZE := 24
-const LOAD_RADIUS_CHUNKS := 1
 
 var camera: Camera3D
 var yaw := deg_to_rad(24.0)
