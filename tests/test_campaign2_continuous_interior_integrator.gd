@@ -104,7 +104,7 @@ func _initialize() -> void:
 			"late_streamed_door": {
 				"id": "late_streamed_door",
 				"building_id": "late_streamed_building",
-				"hex": [7, 9],
+				"hex": [99, 99],
 				"condition": "closed",
 				"locked": true,
 				"health": 11,
@@ -118,6 +118,7 @@ func _initialize() -> void:
 	var restored_late_door := streamed_registry.get_door("late_streamed_door")
 	_check(restored_late_door != null and not restored_late_door.is_passable(), "Late streamed door must restore its saved closed state")
 	_check(restored_late_door != null and restored_late_door.locked and restored_late_door.health == 11, "Late streamed door must restore lock and durability")
+	_check(restored_late_door != null and restored_late_door.hex == Vector2i(7, 9), "Save restore must preserve the current authored door coordinate rather than a stale saved coordinate")
 	_check(streamed_registry.pending_door_states.is_empty(), "Applied streamed door state must leave the pending registry")
 	_check(String(streamed_registry.to_dict().get("doors", {}).get("late_streamed_door", {}).get("condition", "")) == "closed", "Streamed door state must remain saveable after registration")
 
