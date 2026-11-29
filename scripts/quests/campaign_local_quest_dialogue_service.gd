@@ -79,7 +79,7 @@ static func resolve_choice(
 			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
 		else:
 			status_message = String(result.get("status_message", ""))
-	elif choice_id.begins_with("stolen_delivery_"):
+	elif choice_id.begins_with("stolen_delivery_") or choice_id == "wick_donate_stores":
 		result = STOLEN_DELIVERY_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
