@@ -117,7 +117,6 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {"handled": true, "ok": false, "reason": "disciple_unavailable"}
 		if disciple.tags.has(SUSPECTED_TAG):
 			return {"handled": true, "ok": false, "reason": "disciple_already_suspected"}
-		disciple.tags.append(SUSPECTED_TAG)
 		var knows_religion := false
 		var senses_evil := false
 		for member_id in simulation.get_party_member_ids():
@@ -128,6 +127,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			senses_evil = senses_evil or member.unlocked_base_spells.has("smite_evil") or int(member.skills.get("smite_evil", 0)) > 0
 		if not knows_religion and not senses_evil:
 			return {"handled": true, "ok": false, "reason": "insufficient_knowledge_or_spell"}
+		disciple.tags.append(SUSPECTED_TAG)
 		var reveal_text := "Among the drying herbs, a sigil is scratched faintly into the shelf's underside — the same mark from the phylactery altar north of Millbrook. She notices you noticing, and her smile doesn't move."
 		if not knows_religion:
 			reveal_text = "The same cold prickle you feel from the walking dead crawls up your arms the moment she takes your hand to sell you herbs. Whatever she is, some part of you that answers to Smite Evil doesn't believe \"herbalist\" for a second."
