@@ -10,12 +10,16 @@ The harness now builds a surface-derived briefs prototype with:
 - a small solidify thickness and bevel for a fabric-like preview;
 - two fitting representations built from the same pattern topology.
 
+Both fitting methods now use normals and nearest-surface measurements from the **full Wren body topology**, rather than comparing against only the selected garment patch. This distinction matters: the earlier patch-only clearance calculation was not a valid test of body penetration or float.
+
+The harness also renders each candidate on the visible Wren body from front, side, and back. Six PNG previews are included in the workflow artifact.
+
 The two representations are:
 
 1. **Surface extraction** — copy the pattern's body triangles and offset them along the body surface normals.
 2. **Barycentric binding** — store three body vertex indices, barycentric weights, and a normal offset for each garment vertex, then reconstruct it from those body triangles.
 
-This is deliberately still a surface-derived prototype. It is not yet an independently authored fabric pattern, sewn garment, cloth simulation, or production-ready briefs model. The silhouette is selected from body topology using explicit pattern boundaries; the current face-level boundary selection may still need refinement to eliminate a faceted cut edge.
+This is deliberately still a surface-derived prototype. It is not yet an independently authored fabric pattern, sewn garment, cloth simulation, or production-ready briefs model. The silhouette is selected from body topology using explicit pattern boundaries; the current face-level boundary selection may still need refinement to eliminate a faceted cut edge. Boundary piping is now emitted as connected paths instead of hundreds of independent two-point segments. The harness reports both boundary-edge and path counts; small boundary loops still need inspection before the cut lines can be considered final.
 
 ## Body-shape stress tests
 
