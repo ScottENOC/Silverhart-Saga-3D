@@ -26,6 +26,19 @@ const UPPER_BED_HEXES: Array[Vector2i] = [
 	Vector2i(2, 0), Vector2i(3, 0)
 ]
 
+const FLOOR_RUNTIME := {
+	"upper_origin": UPPER_FLOOR_ORIGIN,
+	"upper_q_min": -4,
+	"upper_q_max": 4,
+	"upper_r_min": -4,
+	"upper_r_max": 4,
+	"upper_elevation": UPPER_FLOOR_Y,
+	"ground_stair": STAIR_GROUND_HEX,
+	"upper_stair": STAIR_UPPER_HEX
+}
+const STAIR_TRAVERSAL_DURATION := 1.4
+const DOOR_OPEN_ANGLE_DEGREES := 82.0
+
 const LOGICAL_DEFINITION := {
 	"ground_overlay": {
 		"query_script": TERRAIN_PROVIDER,

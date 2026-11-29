@@ -35,18 +35,13 @@ const HOLLOWMERE_SHAKEDOWN_DIALOGUE_SERVICE = preload("res://scripts/quests/holl
 const DWELLING_WORLD_PRESENTATION = preload("res://scripts/presentation/campaign_dwelling_world_presentation.gd")
 const SKELETAL_GUARDIAN_ACTOR_SCRIPT = preload("res://scripts/presentation/skeletal_guardian_actor.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
-const HOLLOWMERE_BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
-const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 const HOLLOWMERE_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settlement_terrain_provider.gd")
 const HOLLOWMERE_TERRAIN_DEFINITION = preload("res://data/settlements/hollowmere/terrain.gd")
-const WORLD_CELL_LOADER_SCRIPT = preload("res://scripts/world/campaign2_world_cell_loader.gd")
 const WORLD_PLAYER_MOVEMENT_CONTROLLER = preload("res://scripts/world/world_player_movement_controller.gd")
 const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
 const TUNNEL_INTERACTION_CONTENT = preload("res://scripts/simulation/campaign2_tunnel_interaction_content.gd")
 const NPC_INTERACTION_SERVICE = preload("res://scripts/world/campaign_npc_interaction_service.gd")
-const INTERIOR_LAYOUT_REGISTRAR = preload("res://scripts/world/world_interior_layout_registrar.gd")
-const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
@@ -65,24 +60,9 @@ const HOUSEHOLD_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/campaign_hou
 const ROWAN_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/rowan_fletcher_world_service.gd")
 const CAMP_LIFECYCLE_CONTROLLER_SCRIPT = preload("res://scripts/world/camp_lifecycle_controller.gd")
 const WILDERNESS_CREATURE_SPAWN_SERVICE = preload("res://scripts/world/wilderness_creature_spawn_service.gd")
-const TAVERN_BUILDING_ID: String = HOLLOW_TANKARD_LAYOUT.BUILDING_ID
-const TAVERN_FRONT_DOOR_ID: String = HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID
-const TAVERN_DOOR_HEX: Vector2i = HOLLOW_TANKARD_LAYOUT.DOOR_HEX
-const UPPER_FLOOR_ORIGIN: Vector2i = HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_ORIGIN
-const UPPER_FLOOR_Y: float = HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_Y
-const TAVERN_STAIR_GROUND_HEX: Vector2i = HOLLOW_TANKARD_LAYOUT.STAIR_GROUND_HEX
-const TAVERN_STAIR_UPPER_HEX: Vector2i = HOLLOW_TANKARD_LAYOUT.STAIR_UPPER_HEX
-const TAVERN_STAIR_TRAVERSAL_DURATION := 1.4
-const UPPER_BED_HEXES: Array[Vector2i] = HOLLOW_TANKARD_LAYOUT.UPPER_BED_HEXES
 
 var campaign_hud: CampaignHUD
 var location_label: Label
-var upper_shell_group: Node3D
-var upper_floor_group: Node3D
-var upper_interior_group: Node3D
-var upper_floor_tiles: Node3D
-var tavern_door_pivot: Node3D
-var tavern_door_leaf: MeshInstance3D
 
 # First authored location: the Hollow Tankard and its immediate approach.
 # Logical movement remains hex-based; this scene only presents that state.
@@ -91,7 +71,6 @@ const ROOM_HALF_WIDTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_WIDTH
 const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
-var world_cell_loader: Campaign2WorldCellLoader
 var multistory_runtime_by_location: Dictionary = {}
 var active_multistory_runtime: Campaign2MultiStoryLocationRuntime
 var spell_vfx: Node3D
@@ -118,8 +97,7 @@ var group_movement_button: Button
 var tile_mesh: ArrayMesh
 var path_material: StandardMaterial3D
 var movement_controller: Variant
-var stair_traversal_running: bool = false
-var stair_traversal_character_id: String = ""
+var building_interior_controller: WorldBuildingInteriorController
 const INVALID_HEX := Vector2i(2147483647, 2147483647)
 
 var grass_material: StandardMaterial3D
@@ -172,6 +150,11 @@ var camp_lifecycle_controller: CampLifecycleController
 
 func _save_manager_service() -> Node:
 	return get_node_or_null("/root/SaveManager")
+
+func _exit_tree() -> void:
+	if building_interior_controller != null:
+		building_interior_controller.dispose()
+
 
 func _ready() -> void:
 	_create_materials()
@@ -313,21 +296,6 @@ func _configure_location_simulation() -> void:
 	simulation.action_committed.connect(_on_simulation_action_committed)
 	# Materialise the opening area through the same world provider used by the
 	# regional preview. Hollowmere is no longer a bypassed special-case radius.
-	world_cell_loader = WORLD_CELL_LOADER_SCRIPT.new() as Campaign2WorldCellLoader
-	world_cell_loader.load_around(simulation.map_data, Vector2i.ZERO, 4)
-	var interior_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_catalogue(
-		simulation, HOLLOWMERE_BUILDINGS.BUILDINGS
-	)
-	if not bool(interior_result.get("ok", false)):
-		push_warning("Some authored Hollowmere interiors could not join the regional map: %s" % interior_result)
-	# Authored collision regions, upper-floor cells, building metadata and door
-	# state are registered by the shared logical interior-layout registrar.
-	if not INTERIOR_LAYOUT_REGISTRAR.register_layout(
-		simulation, HOLLOW_TANKARD_LAYOUT.LOGICAL_DEFINITION, HEX_RADIUS
-	):
-		push_error("Failed to register the Hollow Tankard logical interior layout.")
-		return
-	simulation.building_registry.door_state_changed.connect(_on_building_door_state_changed)
 	simulation.character_moved.connect(_on_character_moved)
 	simulation.reaction_requested.connect(_on_reaction_requested)
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
@@ -504,40 +472,43 @@ func _on_world_clock_ticked(_tick_index: int, _world_seconds: float) -> void:
 	_refresh_resource_visuals()
 
 func _present_interior_layout() -> void:
-	# Static interior geometry is authored in a location data manifest and
-	# interpreted by the shared presenter. This controller retains only the
-	# live references needed for door animation, floor visibility and cutaway.
-	var result: Dictionary = INTERIOR_LAYOUT_PRESENTER.present(
-		self,
-		HOLLOW_TANKARD_LAYOUT.DEFINITION,
-		{
-			"grass": grass_material,
-			"floor": floor_material,
-			"blocked": blocked_material,
-			"stone": stone_material,
-			"timber": timber_material,
-			"dark_wood": dark_wood_material,
-			"plaster": plaster_material,
-			"roof": roof_material,
-			"glass": glass_material,
-			"bottle_green": bottle_green_material
-		},
-		simulation.map_data,
-		HEX_RADIUS
-	)
+	building_interior_controller = WorldBuildingInteriorController.new()
+	var runtime_definition := {
+		"building_id": HOLLOW_TANKARD_LAYOUT.BUILDING_ID, "door_id": HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID,
+		"hex_radius": HEX_RADIUS, "presentation": HOLLOW_TANKARD_LAYOUT.DEFINITION,
+		"logical_definition": HOLLOW_TANKARD_LAYOUT.LOGICAL_DEFINITION,
+		"floor": HOLLOW_TANKARD_LAYOUT.FLOOR_RUNTIME,
+		"stair_duration": HOLLOW_TANKARD_LAYOUT.STAIR_TRAVERSAL_DURATION,
+		"door_open_angle_degrees": HOLLOW_TANKARD_LAYOUT.DOOR_OPEN_ANGLE_DEGREES
+	}
+	building_interior_controller.configure(simulation, runtime_definition,
+		Callable(self, "_get_actor_for_building_runtime"),
+		Callable(self, "_get_active_character_id"),
+		Callable(self, "_surface_hex_world_position"))
+	building_interior_controller.stair_traversal_finished.connect(_on_building_stair_traversal_finished)
+	var result: Dictionary = building_interior_controller.present(self,
+		{"grass": grass_material, "floor": floor_material, "blocked": blocked_material,
+		"stone": stone_material, "timber": timber_material, "dark_wood": dark_wood_material,
+		"plaster": plaster_material, "roof": roof_material, "glass": glass_material,
+		"bottle_green": bottle_green_material}, simulation.map_data, HEX_RADIUS)
 	if not bool(result.get("ok", false)):
-		push_error("Could not present Hollow Tankard authored interior: %s" % result)
+		push_error("Could not present authored building interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
-	tavern_door_pivot = result.get("door_pivot") as Node3D
-	tavern_door_leaf = result.get("door_leaf") as MeshInstance3D
-	upper_shell_group = result.get("upper_exterior") as Node3D
-	upper_floor_group = result.get("upper_floor") as Node3D
-	upper_floor_tiles = result.get("upper_tiles") as Node3D
-	upper_interior_group = result.get("upper_interior") as Node3D
-	roof_group = result.get("roof") as Node3D
-	_refresh_tavern_door_presentation()
-	_refresh_tavern_floor_presentation()
+
+
+func _get_actor_for_building_runtime(character_id: String) -> Node3D:
+	return actor_by_id.get(character_id) as Node3D
+
+
+func _get_active_character_id() -> String:
+	return active_character_id
+
+
+func _surface_hex_world_position(hex: Vector2i) -> Vector3:
+	var centre := HexGrid.axial_to_world(hex, HEX_RADIUS)
+	var inside_room := absf(centre.x) < ROOM_HALF_WIDTH - 0.2 and absf(centre.z) < ROOM_HALF_DEPTH - 0.2
+	return HexGrid.axial_to_world(hex, HEX_RADIUS, 0.12 if inside_room else 0.0)
 
 func _create_characters() -> void:
 	starting_loadouts = _load_starting_loadouts()
@@ -579,7 +550,7 @@ func _create_characters() -> void:
 	var wolf_result := FARMSTEAD_DIRE_WOLF_SCRIPT.create_dire_wolf(simulation, HOLLOWMERE_PLACEMENTS.FARMSTEAD_DIRE_WOLF_HEX)
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
-	_refresh_tavern_floor_presentation()
+	_refresh_active_building_floor_presentation()
 
 
 func _create_reyna_shelter() -> void:
@@ -1274,13 +1245,19 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		return
 	if _handle_ilsa_choice(choice):
 		return
+	if choice_id == "wren_arc_topic:why_stay":
+		_show_wren_arc_topic("why_stay")
+		return
+	if choice_id == "wren_arc_topic:parents_reflection":
+		_show_wren_arc_topic("parents_reflection")
+		return
 	var companion_choice_result := COMPANION_DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, choice)
 	if bool(companion_choice_result.get("handled", false)):
 		var companion_action := String(companion_choice_result.get("action", ""))
 		if companion_action == "show_companion_dialogue":
 			_show_companion_dialogue(String(companion_choice_result.get("companion_id", "")))
 		elif companion_action == "show_wren_dialogue":
-			_show_companion_dialogue("wren_talbot")
+			_show_wren_dialogue()
 		else:
 			var companion_dialogue: Variant = companion_choice_result.get("dialogue", {})
 			if companion_dialogue is Dictionary and not companion_dialogue.is_empty():
@@ -1500,7 +1477,7 @@ func _interact_with_character(character_id: String) -> void:
 				_show_dialogue(String(interaction.get("speaker", target_state.display_name)), String(interaction.get("text", "")), interaction.get("choices", []), String(interaction.get("expression", "")))
 		return
 	if character_id in ["companion_wren_talbot", "wren_talbot"]:
-		_show_companion_dialogue("wren_talbot")
+		_show_wren_dialogue()
 		return
 	var chapter_consultation := COMPANION_DIALOGUE_SERVICE.consult_for_actor(simulation, character_id, target_state.display_name)
 	if bool(chapter_consultation.get("ok", false)):
@@ -1669,17 +1646,70 @@ func _player_has_item(item_id: String) -> bool:
 
 
 func _show_companion_dialogue(character_id: String) -> void:
-	var conversation: Dictionary = COMPANION_DIALOGUE_SERVICE.conversation_for_companion(
-		simulation,
-		character_id
+	var canonical_id := character_id.trim_prefix("companion_")
+	if canonical_id == "wren_talbot":
+		_show_wren_dialogue()
+		return
+	var player_state := simulation.get_character("player")
+	if player_state == null:
+		return
+	var conversation: Dictionary = COMPANION_CAMPAIGN_SCRIPT.conversation(
+		character_id,
+		simulation.campaign_journal,
+		player_state.inventory,
+		simulation.get_party_member_ids()
 	)
 	if conversation.is_empty():
 		return
-	_show_dialogue(
-		String(conversation.get("speaker", character_id)),
-		String(conversation.get("text", "")),
-		conversation.get("choices", [])
-	)
+	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+	var relationship_line := ""
+	if relationships != null and relationships.has_profile(canonical_id):
+		var conversation_key := "world_talk:" + str(int(simulation.clock.world_seconds))
+		if canonical_id == "wren_talbot":
+			relationships.note_personal_dialogue(canonical_id, conversation_key)
+		else:
+			relationships.note_conversation(canonical_id, conversation_key, 2.0)
+		relationship_line = String(relationships.interpret_relationship(canonical_id).get("line", ""))
+	var body := String(conversation.get("text", ""))
+	if not relationship_line.is_empty():
+		body += "\n\n" + relationship_line
+	var choices: Array[Dictionary] = []
+	for choice_value in conversation.get("choices", []):
+		var choice: Dictionary = choice_value.duplicate(true)
+		if String(choice.get("id", "")).begins_with("start:"):
+			choice["companion_id"] = character_id
+		choices.append(choice)
+	var chapter_dialogue := COMPANION_DIALOGUE_SERVICE.chapter_dialogue_for_companion(simulation, character_id)
+	if not chapter_dialogue.is_empty():
+		body += String(chapter_dialogue.get("body", ""))
+		for chapter_choice_value in chapter_dialogue.get("choices", []):
+			choices.append(chapter_choice_value.duplicate(true))
+	_show_dialogue(String(conversation.get("speaker", character_id)), body, choices)
+
+
+func _show_wren_dialogue() -> void:
+	var arc := COMPANION_RUNTIME_STORE.wren_arc_state_for(simulation)
+	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+	if arc == null:
+		return
+	if relationships != null:
+		arc.sync_story_events(relationships)
+		relationships.note_personal_dialogue("wren_talbot", "wren_personal_talk:" + str(int(simulation.clock.world_seconds)))
+	var choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+	choices.append({"id":"continue","label":"Nothing else for now.","text":""})
+	_show_dialogue("Wren Talbot", "What's on your mind?", choices)
+
+
+func _show_wren_arc_topic(topic_id: String) -> void:
+	var arc := COMPANION_RUNTIME_STORE.wren_arc_state_for(simulation)
+	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+	if arc == null:
+		return
+	var body := arc.why_stays_line(relationships) if topic_id == "why_stay" else arc.parents_reflection_line()
+	var choices := arc.dialogue_options_for_topic(topic_id)
+	if choices.is_empty():
+		choices.append({"id":"continue","label":"I understand.","text":""})
+	_show_dialogue("Wren Talbot", body, choices)
 
 
 func _recruit_staged_companion(character_id: String) -> void:
@@ -1773,14 +1803,14 @@ func _move_shakedown_soldiers_inside() -> void:
 	# The source opening has the soldiers open the locked front door, enter on
 	# foot, then close it behind them. Unlocking is permanent so the player can
 	# open it from inside and leave after the encounter.
-	var tavern_door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
+	var tavern_door := simulation.building_registry.get_door(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID)
 	if tavern_door == null:
 		push_error("Hollowmere shakedown cannot open the missing Tankard front door.")
 		return
-	if tavern_door.locked and not simulation.building_registry.unlock_door(TAVERN_FRONT_DOOR_ID):
+	if tavern_door.locked and not simulation.building_registry.unlock_door(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID):
 		push_error("Hollowmere shakedown could not unlock the Tankard front door.")
 		return
-	if not tavern_door.is_passable() and not simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, true):
+	if not tavern_door.is_passable() and not simulation.building_registry.set_door_open(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID, true):
 		push_error("Hollowmere shakedown could not open the Tankard front door.")
 		return
 	for index in range(HOLLOWMERE_ENCOUNTER_SCRIPT.ENEMY_IDS.size()):
@@ -1803,7 +1833,7 @@ func _move_shakedown_soldiers_inside() -> void:
 	# Re-close the door once the soldiers have passed through. It stays
 	# unlocked, matching the source behaviour that lets the player leave later.
 	if tavern_door != null and tavern_door.is_passable() and not simulation.is_hex_occupied(tavern_door.hex):
-		simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, false)
+		simulation.building_registry.set_door_open(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID, false)
 
 
 func _show_speech_bubble(character_id: String, text: String) -> Dictionary:
@@ -2511,7 +2541,7 @@ func _refresh_resource_visuals() -> void:
 			visual.refresh(simulation.ensure_resource_at(hex), month_index)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stair_traversal_running:
+	if building_interior_controller != null and building_interior_controller.stair_traversal_running:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
@@ -2553,7 +2583,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.keycode == KEY_F:
-			if not _interact_with_multistory_tunnels() and not _interact_with_tavern_stairs() and not _interact_with_nearest_door() and not _interact_with_chapel_locket():
+			if not _interact_with_multistory_tunnels() and not _interact_with_building_stairs() and not _interact_with_building_door() and not _interact_with_chapel_locket():
 				_interact_with_nearest_npc()
 			get_viewport().set_input_as_handled()
 			return
@@ -2574,7 +2604,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.keycode == KEY_V:
-			roof_group.visible = not roof_group.visible
+			building_interior_controller.toggle_roof() if building_interior_controller != null else null
 			return
 		if key_event.keycode == KEY_BRACKETLEFT:
 			_rotate_active_character(-1)
@@ -2595,7 +2625,7 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 		return INVALID_HEX
 	var active_state := simulation.get_character(active_character_id)
 	var upstairs := active_state != null and _is_upper_floor_hex(active_state.axial)
-	var plane_y := UPPER_FLOOR_Y if upstairs else 0.0
+	var plane_y := building_interior_controller.floor_plane_y_for_character(active_character_id) if building_interior_controller != null else 0.0
 	var ray_origin := camera.project_ray_origin(screen_position)
 	var ray_direction := camera.project_ray_normal(screen_position)
 	if absf(ray_direction.y) < 0.0001:
@@ -2604,9 +2634,7 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	if distance < 0.0:
 		return INVALID_HEX
 	var hit := ray_origin + ray_direction * distance
-	var hex := HexGrid.world_to_axial(hit, HEX_RADIUS)
-	if upstairs:
-		hex += UPPER_FLOOR_ORIGIN
+	var hex := building_interior_controller.world_position_to_hex(hit) if building_interior_controller != null else HexGrid.world_to_axial(hit, HEX_RADIUS)
 	if not simulation.map_data.has_cell(hex):
 		return INVALID_HEX
 	return hex
@@ -2675,81 +2703,24 @@ func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
 		return preferred
 	return candidates[0]
 
-func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
-	var actor := actor_by_id.get(character_id) as Node3D
-	if actor != null:
-		var destination := _hex_world_position(to_hex)
-		if _is_upper_floor_hex(from_hex) != _is_upper_floor_hex(to_hex):
-			if character_id == stair_traversal_character_id and actor is HexActorPresentation:
-				# The logical floor address changes immediately, but the actor
-				# walks the real stair flight in world space instead of snapping.
-				var presentation := actor as HexActorPresentation
-				var stair_facing := 0.0 if _is_upper_floor_hex(to_hex) else PI
-				presentation.present_move_to(destination, stair_facing, TAVERN_STAIR_TRAVERSAL_DURATION)
-				if presentation.movement_tween != null:
-					presentation.movement_tween.finished.connect(
-						_on_tavern_stair_traversal_finished,
-						CONNECT_ONE_SHOT
-					)
-				else:
-					_on_tavern_stair_traversal_finished()
-			elif character_id == stair_traversal_character_id:
-				var stair_tween := create_tween()
-				stair_tween.set_trans(Tween.TRANS_SINE)
-				stair_tween.set_ease(Tween.EASE_IN_OUT)
-				stair_tween.tween_property(actor, "global_position", destination, TAVERN_STAIR_TRAVERSAL_DURATION)
-				stair_tween.finished.connect(_on_tavern_stair_traversal_finished, CONNECT_ONE_SHOT)
-			else:
-				actor.global_position = destination
-				if actor is HexActorPresentation:
-					(actor as HexActorPresentation).stop_moving()
-		elif actor is CreatureActor:
-			var creature := actor as CreatureActor
-			creature.play_move()
-			var tween := create_tween()
-			tween.tween_property(creature, "global_position", destination, 0.36)
-			tween.tween_callback(creature.play_idle)
-		elif actor is HexActorPresentation:
-			var direction_index := _movement_direction_index(from_hex, to_hex)
-			var facing_rotation := NAN
-			if direction_index >= 0:
-				facing_rotation = deg_to_rad(float(direction_index - 2) * 60.0)
-			(actor as HexActorPresentation).present_move_to(destination, facing_rotation)
-		else:
-			var tween := create_tween()
-			tween.set_trans(Tween.TRANS_SINE)
-			tween.set_ease(Tween.EASE_IN_OUT)
-			tween.tween_property(actor, "global_position", destination, 0.36)
-	elif character_id == stair_traversal_character_id:
-		_on_tavern_stair_traversal_finished()
-	if character_id == active_character_id and not stair_traversal_running:
-		_refresh_tavern_floor_presentation()
+func _on_character_moved(character_id: String, _from_hex: Vector2i, to_hex: Vector2i) -> void:
 	if character_id == "player" and wilderness_creature_spawner != null:
 		wilderness_creature_spawner.player_moved(to_hex)
 
-func _on_tavern_stair_traversal_finished() -> void:
-	stair_traversal_running = false
-	stair_traversal_character_id = ""
-	_refresh_tavern_floor_presentation()
 
-func _movement_direction_index(from_hex: Vector2i, to_hex: Vector2i) -> int:
-	var step := to_hex - from_hex
-	for index in range(HexGrid.DIRECTIONS.size()):
-		if HexGrid.DIRECTIONS[index] == step:
-			return index
-	return -1
 func _is_upper_floor_hex(hex: Vector2i) -> bool:
-	return hex.x >= UPPER_FLOOR_ORIGIN.x - 4 and hex.x <= UPPER_FLOOR_ORIGIN.x + 4 and hex.y >= UPPER_FLOOR_ORIGIN.y - 4 and hex.y <= UPPER_FLOOR_ORIGIN.y + 4 and simulation.map_data.has_cell(hex)
+	return building_interior_controller != null and building_interior_controller.is_interior_hex(hex)
 
-func _refresh_tavern_floor_presentation() -> void:
-	if upper_shell_group == null or upper_floor_group == null:
-		return
-	var active_state := simulation.get_character(active_character_id)
-	var upstairs := active_state != null and _is_upper_floor_hex(active_state.axial)
-	upper_shell_group.visible = not upstairs
-	upper_floor_group.visible = upstairs
-	if location_label != null:
-		location_label.text = "LOCATION  /  HOLLOW TANKARD  —  " + ("UPPER FLOOR" if upstairs else "TAPROOM")
+
+func _refresh_active_building_floor_presentation() -> void:
+	if building_interior_controller != null:
+		building_interior_controller.refresh_floor()
+
+
+func _on_building_stair_traversal_finished(_building_id: String) -> void:
+	if movement_controller != null:
+		movement_controller.set_group_movement_suspended(false)
+
 
 ## Called before a new runtime is added so its floor map snapshots the
 ## regional map, not the currently active interior's cells.
@@ -2936,67 +2907,17 @@ func _handle_tunnel_choice(choice_id: String) -> void:
 	)
 	_show_dialogue(String(prompt.title), String(prompt.body), prompt.choices)
 
-func _interact_with_tavern_stairs() -> bool:
-	if stair_traversal_running:
-		return true
-	var state := simulation.get_character(active_character_id)
-	if state == null:
+func _interact_with_building_stairs() -> bool:
+	if building_interior_controller == null:
 		return false
-	var upstairs := _is_upper_floor_hex(state.axial)
-	var stair_hex := TAVERN_STAIR_UPPER_HEX if upstairs else TAVERN_STAIR_GROUND_HEX
-	if not simulation.is_hex_within_range(state.axial, stair_hex, 1):
-		return false
-	var destination := TAVERN_STAIR_GROUND_HEX if upstairs else TAVERN_STAIR_UPPER_HEX
-	_clear_path_markers()
-	stair_traversal_running = true
-	stair_traversal_character_id = active_character_id
-	# Keep the upper deck present while the actor physically climbs the
-	# authored staircase; floor cutaway changes only when traversal finishes.
-	if is_instance_valid(upper_floor_group):
-		upper_floor_group.visible = true
-	if not simulation.relocate_character(active_character_id, destination):
-		stair_traversal_running = false
-		stair_traversal_character_id = ""
-		_refresh_tavern_floor_presentation()
-		print("The staircase is blocked.")
-	return true
+	var handled := building_interior_controller.interact_with_stairs(active_character_id)
+	if handled and building_interior_controller.stair_traversal_running and movement_controller != null:
+		movement_controller.set_group_movement_suspended(true)
+	return handled
 
-func _interact_with_nearest_door() -> bool:
-	var state := simulation.get_character(active_character_id)
-	if state == null:
-		return false
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null or not simulation.is_hex_within_range(state.axial, door.hex, 1):
-		return false
-	var should_open := not door.is_passable()
-	if not should_open and simulation.is_hex_occupied(door.hex):
-		print("The doorway is occupied; move clear before closing it.")
-		return true
-	var changed := simulation.building_registry.set_door_open(door.id, should_open)
-	if not changed:
-		print("The Hollow Tankard door is locked or cannot be moved.")
-		return true
-	return true
 
-func _on_building_door_state_changed(door_id: String) -> void:
-	if door_id != TAVERN_FRONT_DOOR_ID:
-		return
-	_apply_tavern_door_state()
-
-func _apply_tavern_door_state() -> void:
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null:
-		return
-	simulation.map_data.set_walkable(door.hex, door.is_passable())
-	_refresh_tavern_door_presentation()
-
-func _refresh_tavern_door_presentation() -> void:
-	if not is_instance_valid(tavern_door_pivot):
-		return
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null:
-		return
-	tavern_door_pivot.rotation.y = deg_to_rad(82.0) if door.is_passable() else 0.0
+func _interact_with_building_door() -> bool:
+	return building_interior_controller != null and building_interior_controller.interact_with_nearest_door(active_character_id)
 
 
 func _create_wilderness_creature_spawn_service() -> void:
@@ -3017,12 +2938,9 @@ func _is_wilderness_spawn_excluded(hex: Vector2i) -> bool:
 
 
 func _hex_world_position(hex: Vector2i) -> Vector3:
-	if _is_upper_floor_hex(hex):
-		var local_hex := hex - UPPER_FLOOR_ORIGIN
-		return HexGrid.axial_to_world(local_hex, HEX_RADIUS, UPPER_FLOOR_Y + 0.12)
-	var centre := HexGrid.axial_to_world(hex, HEX_RADIUS)
-	var inside_room: bool = absf(centre.x) < ROOM_HALF_WIDTH - 0.2 and absf(centre.z) < ROOM_HALF_DEPTH - 0.2
-	return HexGrid.axial_to_world(hex, HEX_RADIUS, 0.12 if inside_room else 0.0)
+	if building_interior_controller != null and building_interior_controller.is_interior_hex(hex):
+		return building_interior_controller.world_position_for_hex(hex)
+	return _surface_hex_world_position(hex)
 
 func _add_box(parent: Node3D, node_name: String, position: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
