@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "source": "Hex-crpg/campaign2Content.js",
+  "description": "Supplemental named NPC identities that are spawned by campaign quest events rather than authored as settlement placements. These definitions do not own coordinates or placement.",
+  "characters": [
+    {
+      "id": "hendra_wells",
+      "name": "Hendra Wells",
+      "title": "Worried Mother",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "dialogue_id": "hendra_wells",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2BackgroundPatrons"
+    },
+    {
+      "id": "tam_wells",
+      "name": "Tam Wells",
+      "title": "Village Boy",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "dialogue_id": "",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2Tam"
+    }
+  ]
+}

@@ -12,6 +12,20 @@ func _initialize() -> void:
 	var quartermaster := registry.get_character("border_war_quartermaster")
 	var mirabel := registry.get_character("mirabel_quill")
 	var reyna := registry.get_character("reyna_fletcher")
+	var hendra := registry.get_character("hendra_wells")
+	var tam := registry.get_character("tam_wells")
+	if hendra.is_empty() or tam.is_empty():
+		push_error("Hendra and Tam must resolve from supplemental named NPC profiles without settlement placements.")
+		quit(1)
+		return
+	if String(hendra.get("dialogue_id", "")) != "hendra_wells" or String(tam.get("name", "")) != "Tam Wells":
+		push_error("The Missing Boy NPC identities and Hendra's dialogue ID must remain source-authored.")
+		quit(1)
+		return
+	if hendra.has("position") or tam.has("position"):
+		push_error("Quest-spawned Hendra and Tam profiles must not invent world placement coordinates.")
+		quit(1)
+		return
 	if petra.is_empty() or quartermaster.is_empty() or mirabel.is_empty() or reyna.is_empty():
 		push_error("Millbrook character-owned profiles must resolve independently of settlement placements.")
 		quit(1)
