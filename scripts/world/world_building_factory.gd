@@ -150,6 +150,9 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 		_build_mine_portal(root, config)
 	elif archetype == "campfire":
 		_build_campfire(root, config)
+	elif definition.has("footprint_geometry"):
+		_build_explicit_footprint(root, config, definition, definition.get("footprint_geometry", {}))
+		_build_roof(root, config)
 	else:
 		_build_shell(root, config, definition)
 		if bool(definition.get("door_enabled", true)):
@@ -184,6 +187,90 @@ static func _resolve_archetype(definition: Dictionary) -> String:
 		return explicit if ARCHETYPES.has(explicit) else ""
 	var kind := String(definition.get("kind", "house")).to_lower().strip_edges()
 	return String(KIND_TO_ARCHETYPE.get(kind, ""))
+
+static func _build_explicit_footprint(root: Node3D, config: Dictionary, definition: Dictionary, geometry: Dictionary) -> void:
+	# Source-authored axial masks take precedence over the rectangular archetype
+	# shell. Archetype dimensions still control wall height and roof scale.
+	var floor_hexes: Dictionary = {}
+	var wall_hexes: Dictionary = {}
+	for value in geometry.get("floor_hexes", []):
+		var hex := _footprint_hex(value)
+		floor_hexes[hex] = true
+	for value in geometry.get("wall_hexes", []):
+		var hex := _footprint_hex(value)
+		if not floor_hexes.has(hex):
+			wall_hexes[hex] = true
+	var origin := _read_hex(definition.get("center", {}))
+	var origin_world := HexGrid.axial_to_world(origin, HEX_RADIUS)
+	var foundation := _material(Color(config.foundation_colour))
+	var floor_material := _material(Color(config.floor_colour))
+	var plaster := _material(Color(config.wall_colour))
+	var timber := _material(Color(config.timber_colour))
+	var wall_height := float(config.wall_height)
+	var sorted_floor: Array = floor_hexes.keys()
+	sorted_floor.sort_custom(_footprint_hex_less)
+	for hex_variant in sorted_floor:
+		var hex: Vector2i = hex_variant
+		var local_position := HexGrid.axial_to_world(hex, HEX_RADIUS) - origin_world
+		var foundation_mesh := CylinderMesh.new()
+		foundation_mesh.top_radius = HEX_RADIUS * 0.99
+		foundation_mesh.bottom_radius = HEX_RADIUS * 0.99
+		foundation_mesh.height = 0.36
+		foundation_mesh.radial_segments = 6
+		var foundation_node := MeshInstance3D.new()
+		foundation_node.name = "FootprintFoundation_%d_%d" % [hex.x, hex.y]
+		foundation_node.mesh = foundation_mesh
+		foundation_node.position = local_position + Vector3.UP * 0.18
+		foundation_node.material_override = foundation
+		root.add_child(foundation_node)
+		var floor_mesh := CylinderMesh.new()
+		floor_mesh.top_radius = HEX_RADIUS * 0.94
+		floor_mesh.bottom_radius = HEX_RADIUS * 0.94
+		floor_mesh.height = 0.12
+		floor_mesh.radial_segments = 6
+		var floor_node := MeshInstance3D.new()
+		floor_node.name = "FootprintFloor_%d_%d" % [hex.x, hex.y]
+		floor_node.mesh = floor_mesh
+		floor_node.position = local_position + Vector3.UP * 0.40
+		floor_node.material_override = floor_material
+		root.add_child(floor_node)
+
+	var wall_edges: Dictionary = {}
+	var sorted_walls: Array = wall_hexes.keys()
+	sorted_walls.sort_custom(_footprint_hex_less)
+	for floor_variant in sorted_floor:
+		var floor_hex: Vector2i = floor_variant
+		for neighbour in HexGrid.neighbors(floor_hex):
+			if not wall_hexes.has(neighbour):
+				continue
+			var edge_key := "%d,%d|%d,%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y]
+			if wall_edges.has(edge_key):
+				continue
+			wall_edges[edge_key] = true
+			var inside_world := HexGrid.axial_to_world(floor_hex, HEX_RADIUS)
+			var outside_world := HexGrid.axial_to_world(neighbour, HEX_RADIUS)
+			var normal := (outside_world - inside_world).normalized()
+			var tangent := Vector3(-normal.z, 0.0, normal.x)
+			var midpoint := (inside_world + outside_world) * 0.5 - origin_world
+			var wall_centre := midpoint + Vector3.UP * (wall_height * 0.5 + 0.4)
+			var wall_size := Vector3(HEX_RADIUS * 1.015, wall_height, 0.18)
+			var wall := _add_box(root, "FootprintWall_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], wall_centre, wall_size, plaster)
+			wall.rotation.y = atan2(-tangent.z, tangent.x)
+			var beam_height := 0.16
+			var top_beam := _add_box(root, "FootprintWallTop_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], wall_centre + Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
+			top_beam.rotation.y = wall.rotation.y
+			var bottom_beam := _add_box(root, "FootprintWallBase_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], wall_centre - Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
+			bottom_beam.rotation.y = wall.rotation.y
+
+static func _footprint_hex(value: Variant) -> Vector2i:
+	if value is Vector2i:
+		return value
+	if value is Dictionary and value.has("q") and value.has("r"):
+		return Vector2i(int(value.q), int(value.r))
+	return Vector2i(2147483647, 2147483647)
+
+static func _footprint_hex_less(a: Vector2i, b: Vector2i) -> bool:
+	return a.x < b.x if a.x != b.x else a.y < b.y
 
 static func _build_shell(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
 	var width := float(config.width)
