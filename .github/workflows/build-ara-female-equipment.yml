@@ -178,6 +178,7 @@ jobs:
               --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_$variant.glb" \
               "${keep_args[@]}"
           done
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_tunic_over_bra.glb"
 
           # Build an independent male briefs mesh against the native male body skeleton.
           mkdir -p /tmp/ara-garment-raw/male_briefs
