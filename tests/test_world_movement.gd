@@ -4,6 +4,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
     _test_movement_validation()
+    _test_shared_wall_edge_blocking()
     _test_time_point_rules()
     _test_action_movement_cost()
     _test_terrain_pathfinding()
@@ -34,6 +35,22 @@ func _test_movement_validation() -> void:
     _check(not sim.try_move_character("player", Vector2i(3, 0)))
     _check(not sim.try_move_character("missing", Vector2i(0, 1)))
     sim.free()
+
+func _test_shared_wall_edge_blocking() -> void:
+    var sim := WorldSimulation.new()
+    sim.map_data.add_cell(Vector2i(0, 0))
+    sim.map_data.add_cell(Vector2i(1, 0))
+    var player := CharacterState.new("edge_player", "Edge Player", Vector2i.ZERO)
+    sim.register_character(player)
+    _check(sim.map_data.set_edge_blocked(Vector2i.ZERO, Vector2i(1, 0)), "Adjacent shared wall edge should be accepted")
+    _check(sim.map_data.is_edge_blocked(Vector2i(1, 0), Vector2i.ZERO), "Shared wall edges must be direction-independent")
+    _check(is_inf(MovementRules.step_cost(sim.map_data, Vector2i.ZERO, Vector2i(1, 0), player)), "Pathfinding cost must treat shared wall edges as impassable")
+    _check(not sim.try_move_character_step("edge_player", Vector2i(1, 0)), "Committed movement must not cross a shared wall edge")
+    _check(player.axial == Vector2i.ZERO, "A blocked shared wall edge must leave the mover in place")
+    _check(sim.map_data.set_edge_blocked(Vector2i.ZERO, Vector2i(1, 0), false), "Shared wall edge should be removable")
+    _check(sim.try_move_character_step("edge_player", Vector2i(1, 0)), "Movement should resume after the shared wall edge is removed")
+    sim.free()
+
 
 func _test_time_point_rules() -> void:
     _check(not ActionEconomy.can_start_combat_turn(99.99))
@@ -236,6 +253,10 @@ func _test_vision_rules() -> void:
     observer.skills.clear()
     _check(VisionRules.has_line_of_sight(map, observer.axial, target.axial), "Clear intervening hexes should permit line of sight")
     _check(VisionRules.can_see(map, observer, target), "A target within base range and clear LOS should be visible")
+    _check(map.set_edge_blocked(Vector2i(1, 0), Vector2i(2, 0)), "Shared wall edge should be authored between two walkable hexes")
+    _check(not VisionRules.has_line_of_sight(map, observer.axial, target.axial), "A shared wall edge must block line of sight between walkable cells")
+    _check(map.set_edge_blocked(Vector2i(1, 0), Vector2i(2, 0), false), "Shared wall edge should be removable")
+    _check(VisionRules.has_line_of_sight(map, observer.axial, target.axial), "LOS should recover when the shared wall edge is removed")
 
     map.cells[Vector2i(2, 0)]["blocks_vision"] = true
     _check(not VisionRules.has_line_of_sight(map, observer.axial, target.axial), "An explicit opaque cell should block line of sight")
@@ -269,6 +290,9 @@ func _test_vision_rules() -> void:
             directional_map.add_cell(direction * step, 0.0, true, "grass")
         _check(VisionRules.has_line_of_sight(directional_map, Vector2i.ZERO, direction * 4), "LOS should work in each of the six hex directions")
         _check(VisionRules.has_line_of_sight(directional_map, direction * 4, Vector2i.ZERO), "LOS should be reciprocal in each of the six hex directions")
+        _check(directional_map.set_edge_blocked(direction, direction * 2), "Every axial direction should accept an adjacent shared wall edge")
+        _check(not VisionRules.has_line_of_sight(directional_map, Vector2i.ZERO, direction * 4), "A shared wall edge should block LOS in every hex direction")
+        _check(directional_map.set_edge_blocked(direction, direction * 2, false), "Every axial shared wall edge should be removable")
         directional_map.cells[direction * 2]["terrain_id"] = "palisade_wall"
         _check(not VisionRules.has_line_of_sight(directional_map, Vector2i.ZERO, direction * 4), "A palisade should block LOS in every hex direction")
         directional_map.cells[direction * 2]["terrain_id"] = "grass"
