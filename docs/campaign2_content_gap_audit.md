@@ -144,9 +144,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **30 explicit quest IDs** on `dev` after the Missing Boy quest registration.
-- Exact ID overlap: **21**.
-- Source IDs without an exact target ID: **51**.
+- Target: **31 explicit quest IDs** on `dev` after the Missing Boy quest registration.
+- Exact ID overlap: **22**.
+- Source IDs without an exact target ID: **50**.
 - Target-only IDs: **9**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -166,11 +166,11 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** one source quest ID (`missing_child`) now has an exact target definition and content-state port; 51 source IDs remain without an exact target ID. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The exact-ID gap is now **51**.
+**Net result:** two source quest IDs (`missing_child`, `ore_road_reopened`) now have exact target definitions and content-state ports; 50 source IDs remain without an exact target ID. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The exact-ID gap is now **50**.
 
-### Source IDs without an exact target ID — 51
+### Source IDs without an exact target ID — 50
 
-**Campaign 2 dialogue/index IDs — 38**
+**Campaign 2 dialogue/index IDs — 37**
 - [ ] `border_war`
 - [ ] `buried_road`
 - [ ] `crimson_court`
@@ -195,7 +195,6 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `millbrook_dragon`
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
-- [ ] `ore_road_reopened` (implementation PR #545 open; world/combat adapter still outstanding)
 - [ ] `oskars_wager`
 - [ ] `reddale_cut`
 - [ ] `reddale_missing_watch`
@@ -259,8 +258,8 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 
 **Ore Road Reopened — `ore_road_reopened`
 
-- [x] A dedicated content module and central quest registration are implemented in open PR #545, preserving Corran Vale's post-Skarn-tooth-resolution offer, acceptance, departure and completed dialogue states.
-- [x] The source diplomacy resolution completes the escort without an ambush. Assault/stealth-succession safe resolutions request two stable Skarn-tooth stragglers; the location adapter supplies their two spawn cells.
+- [x] A dedicated content module and central quest registration are merged in PR #545, preserving Corran Vale's post-Skarn-tooth-resolution offer, acceptance, departure and completed dialogue states.
+- [x] The source diplomacy resolution completes the escort without an ambush. Assault/stealth-succession safe resolutions request two stable Skarn-tooth stragglers; the location adapter supplies their two spawn cells. Merged in PR #545 after Godot 4.7.2, combat preview and GDScript indentation checks passed.
 - [x] The +40 gold / +60 XP reward is one-time. The source prosperity effects are preserved separately: cascade +8 Hollowmere prosperity and direct +15 Emberlode prosperity.
 - [ ] The original PR #539 conflicted with the merged Missing Boy work and has been closed; clean replay PR #545 is open and its latest Godot validation run is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
 - [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
