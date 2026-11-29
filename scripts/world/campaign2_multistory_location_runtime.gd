@@ -52,12 +52,16 @@ func _ready() -> void:
 	_build_floor_presentations()
 	location_state.floor_changed.connect(_on_state_floor_changed)
 	simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
+	if not simulation.building_registry.door_state_changed.is_connected(_on_registered_door_state_changed):
+		simulation.building_registry.door_state_changed.connect(_on_registered_door_state_changed)
 	_activate_floor(location_state.current_floor)
 
 func _exit_tree() -> void:
 	_restore_active_map_cells()
 	if simulation != null and simulation.multistory_transition_unlocked.is_connected(_on_transition_unlocked):
 		simulation.multistory_transition_unlocked.disconnect(_on_transition_unlocked)
+	if simulation != null and simulation.building_registry.door_state_changed.is_connected(_on_registered_door_state_changed):
+		simulation.building_registry.door_state_changed.disconnect(_on_registered_door_state_changed)
 	if location_state != null and location_state.floor_changed.is_connected(_on_state_floor_changed):
 		location_state.floor_changed.disconnect(_on_state_floor_changed)
 
@@ -750,11 +754,32 @@ func _sync_registered_floor_doors(floor_number: int) -> void:
 		if not object_variant is Dictionary:
 			continue
 		var object: Dictionary = object_variant
-		if String(object.get("type", "")) not in ["door_open", "door_closed", "door_locked"]:
-			continue
+		var object_type := String(object.get("type", ""))
 		var door_id := String(object.get("id", "")).strip_edges()
-		if not door_id.is_empty() and simulation.building_registry.get_door(door_id) != null:
+		var ordinary_door := object_type in ["door_open", "door_closed", "door_locked"]
+		var discovered_secret_door := object_type == "secret_door" and location_state.is_secret_discovered(door_id)
+		if (ordinary_door or discovered_secret_door) and not door_id.is_empty() and simulation.building_registry.get_door(door_id) != null:
 			simulation.sync_door_map_state(door_id)
+
+
+## If a door changes while this floor is active, preserve the same state in
+## the map cells that will be restored when the runtime deactivates.
+func _on_registered_door_state_changed(door_id: String) -> void:
+	if simulation == null:
+		return
+	var door := simulation.building_registry.get_door(door_id)
+	if door == null or not _previous_map_cells.has(door.hex):
+		return
+	var previous_variant: Variant = _previous_map_cells.get(door.hex, null)
+	if not previous_variant is Dictionary:
+		return
+	var previous_cell: Dictionary = previous_variant.duplicate(true)
+	var base_walkable := bool(previous_cell.get("door_base_walkable", previous_cell.get("walkable", false)))
+	previous_cell["door_base_walkable"] = base_walkable
+	previous_cell["walkable"] = base_walkable and door.is_passable()
+	previous_cell["blocks_vision"] = not door.is_passable()
+	previous_cell["vision_block_height"] = 2.2
+	_previous_map_cells[door.hex] = previous_cell
 
 
 func _restore_active_map_cells() -> void:
