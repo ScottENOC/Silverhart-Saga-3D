@@ -26,9 +26,11 @@ func _run() -> void:
 		var tree_entry: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_entry.get("ok", false)) and tree_runtime.get_current_floor() == 1, "Pressing the interaction action at the great-tree stair must enter the Lower Canopy")
 		_check(tree_player.axial == Vector2i(-252, 932), "Entering the tree must place the player on the authored entrance stair")
-		_check(is_equal_approx(tree_actor.global_position.y, 3.3), "Tree interior must raise the shared player actor to the authored upper floor")
+		await create_timer(1.6).timeout
+		_check(is_equal_approx(tree_actor.global_position.y, 3.3), "Tree interior must animate the shared player actor to the authored upper floor")
 		var tree_exit: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_exit.get("ok", false)) and tree_runtime.get_current_floor() == 0, "The same stair must return the player from the Lower Canopy to the regional surface")
+		await create_timer(1.6).timeout
 		_check(is_equal_approx(tree_actor.global_position.y, 0.1), "Returning outside must restore the player actor to surface height")
 
 	# Exterior building doors are ordinary continuous-world movement; there is
@@ -43,6 +45,14 @@ func _run() -> void:
 	_check(runtime.get_current_floor() == 0, "Kragmoor runtime must begin on the Gate Hall surface")
 	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
 	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
+	_check(runtime.get_staircase_step_count(-1, Vector2i(908, -610)) == 12, "The generic runtime must build twelve physical treads for the Gate Hall stair")
+	_check(runtime.is_staircase_visible(-1, Vector2i(908, -610)), "A staircase must be visible from its upper landing as well as its lower landing")
+	_check(runtime.has_stair_at(0, Vector2i(908, -610)), "The active floor must expose the authored stair as a clickable interaction target")
+	var runtime_anchor_data: Dictionary = runtime.definition.get("anchor", {})
+	var runtime_anchor := Vector2i(int(runtime_anchor_data.get("q", 0)), int(runtime_anchor_data.get("r", 0)))
+	var stair_world_position: Vector3 = runtime.to_global(HexGrid.axial_to_world(Vector2i(908, -610) - runtime_anchor, HexGrid.DEFAULT_RADIUS_M, 0.09))
+	_check(runtime.world_position_to_location_hex(stair_world_position) == Vector2i(908, -610), "World-space stair clicks must resolve to the authored axial cell")
+	_check(not runtime.has_floor_object(-1, "gate_stair_up"), "The old cylindrical stair marker must be replaced by physical staircase geometry")
 
 	var player_state := CharacterState.new("test_player", "Test Player", Vector2i(908, -609))
 	simulation.register_character(player_state)
@@ -52,7 +62,8 @@ func _run() -> void:
 	var down: Dictionary = runtime.interact_with_stair("test_player")
 	_check(bool(down.get("ok", false)) and runtime.get_current_floor() == -1, "Interacting beside the Gate Hall stair must activate the Great Hall")
 	_check(player_state.axial == Vector2i(908, -610), "Stair interaction must move the character onto the authored stair hex")
-	_check(is_equal_approx(player_actor.global_position.y, -3.1), "Player presentation must move vertically to the destination floor")
+	await create_timer(1.6).timeout
+	_check(is_equal_approx(player_actor.global_position.y, -3.1), "Player presentation must animate down the physical staircase to the destination floor")
 	_check(not runtime.is_floor_visible(0) and runtime.is_floor_visible(-1), "Floor presentation must switch with traversal")
 	_check(simulation.map_data.is_walkable(Vector2i(908, -627)), "Active floor geometry must be registered as logical walkable cells")
 	_check(not simulation.map_data.is_walkable(Vector2i(908, -608)), "Inactive floor-only cells must be removed from logical movement")
@@ -205,6 +216,103 @@ func _run() -> void:
 		_check(mine_runtime.is_floor_visible(-2) and not mine_runtime.is_floor_visible(-1), "Only the active Emberlode mine floor may be visible")
 
 	
+	# Group Move must carry every registered party member through one
+	# physical staircase and assign unique walkable cells on the destination.
+	var party_simulation = SIMULATION.new()
+	root.add_child(party_simulation)
+	var party_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", party_simulation)
+	_check(bool(party_load.get("ok", false)), "Party stair test must load the shared Silverhart Palace runtime")
+	var party_runtime = party_load.get("runtime")
+	if party_runtime != null:
+		var party_stair := Vector2i(8, -496)
+		var party_leader := CharacterState.new("party_stair_leader", "Party Stair Leader", party_stair)
+		party_leader.side = "player"
+		party_simulation.register_character(party_leader)
+		var companion_hex := Vector2i(2147483647, 2147483647)
+		for direction in HexGrid.DIRECTIONS:
+			var candidate: Vector2i = party_stair + direction
+			if party_simulation.map_data.is_walkable(candidate) and not party_simulation.is_hex_occupied(candidate):
+				companion_hex = candidate
+				break
+		_check(companion_hex != Vector2i(2147483647, 2147483647), "Party stair test must find an adjacent walkable companion start")
+		if companion_hex != Vector2i(2147483647, 2147483647):
+			var party_companion := CharacterState.new("party_stair_companion", "Party Stair Companion", companion_hex)
+			party_companion.side = "player"
+			party_simulation.register_character(party_companion)
+			var leader_actor := Node3D.new()
+			var companion_actor := Node3D.new()
+			root.add_child(leader_actor)
+			root.add_child(companion_actor)
+			party_runtime.register_character_actor(party_leader.id, leader_actor)
+			party_runtime.register_character_actor(party_companion.id, companion_actor)
+			party_runtime.configure_group_stair_traversal(true, party_simulation.get_party_member_ids())
+			var party_result: Dictionary = party_runtime.interact_with_stair(party_leader.id)
+			_check(bool(party_result.get("ok", false)) and party_runtime.get_current_floor() == 1, "Group Move must transition the whole party to the gallery")
+			_check(party_runtime.is_floor_visible(0) and party_runtime.is_floor_visible(1), "Both floors must remain visible while the party is using the stairs")
+			await create_timer(4.0).timeout
+			_check(party_leader.axial != party_companion.axial, "Party members must receive distinct landing hexes")
+			_check(party_leader.axial != party_stair and party_companion.axial != party_stair, "Party members must clear the stair tile and spread into the landing")
+			var gallery_hexes: Array = party_runtime.floor_hexes.get(1, [])
+			_check(gallery_hexes.has(party_leader.axial) and gallery_hexes.has(party_companion.axial), "Every party landing must remain inside the destination floor footprint")
+			_check(party_simulation.occupied_hexes.get(party_leader.axial, "") == party_leader.id, "Leader landing occupancy must remain authoritative")
+			_check(party_simulation.occupied_hexes.get(party_companion.axial, "") == party_companion.id, "Companion landing occupancy must remain authoritative")
+			_check(is_equal_approx(leader_actor.global_position.y, 3.3) and is_equal_approx(companion_actor.global_position.y, 3.3), "Every party actor must finish on the destination floor height")
+			_check(not party_runtime.is_floor_visible(0) and party_runtime.is_floor_visible(1), "The source floor may hide after the last party member reaches the landing")
+
+	# With Group Move OFF, only the active character changes floors. The
+	# companion remains on the source landing and keeps that floor presented.
+	var solo_simulation = SIMULATION.new()
+	root.add_child(solo_simulation)
+	var solo_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", solo_simulation)
+	_check(bool(solo_load.get("ok", false)), "Solo stair test must load the shared Silverhart Palace runtime")
+	var solo_runtime = solo_load.get("runtime")
+	if solo_runtime != null:
+		var solo_stair := Vector2i(8, -496)
+		var solo_leader := CharacterState.new("solo_stair_leader", "Solo Stair Leader", solo_stair)
+		solo_leader.side = "player"
+		solo_simulation.register_character(solo_leader)
+		var solo_companion_hex := Vector2i(2147483647, 2147483647)
+		for direction in HexGrid.DIRECTIONS:
+			var candidate: Vector2i = solo_stair + direction
+			if solo_simulation.map_data.is_walkable(candidate) and not solo_simulation.is_hex_occupied(candidate):
+				solo_companion_hex = candidate
+				break
+		if solo_companion_hex != Vector2i(2147483647, 2147483647):
+			var solo_companion := CharacterState.new("solo_stair_companion", "Solo Stair Companion", solo_companion_hex)
+			solo_companion.side = "player"
+			solo_simulation.register_character(solo_companion)
+			var solo_leader_actor := Node3D.new()
+			var solo_companion_actor := Node3D.new()
+			root.add_child(solo_leader_actor)
+			root.add_child(solo_companion_actor)
+			solo_runtime.register_character_actor(solo_leader.id, solo_leader_actor)
+			solo_runtime.register_character_actor(solo_companion.id, solo_companion_actor)
+			solo_runtime.configure_group_stair_traversal(false, solo_simulation.get_party_member_ids())
+			var solo_result: Dictionary = solo_runtime.interact_with_stair(solo_leader.id)
+			_check(bool(solo_result.get("ok", false)), "Group Move OFF must still allow the active character to use stairs")
+			await create_timer(1.6).timeout
+			_check(solo_runtime.get_current_floor() == 1 and solo_leader.axial == solo_stair, "Only the active character must change floors when Group Move is OFF")
+			_check(solo_companion.axial == solo_companion_hex and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "The companion must remain on the source floor when Group Move is OFF")
+			_check(solo_runtime.is_floor_visible(0) and solo_runtime.is_floor_visible(1), "The source floor must remain visible while a party member is left behind")
+			var individual_floor_save: Dictionary = solo_runtime.location_state.to_dict()
+			var saved_character_floors: Dictionary = individual_floor_save.get("character_floors", {})
+			_check(int(saved_character_floors.get(solo_leader.id, 0)) == 1, "The leader upstairs floor must be included in the location save")
+			_check(int(saved_character_floors.get(solo_companion.id, 1)) == 0, "A companion left downstairs must retain that floor in the location save")
+			solo_runtime.set_location_active(false)
+			solo_runtime.set_location_active(true)
+			_check(is_equal_approx(solo_leader_actor.global_position.y, 3.3) and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "Reactivating an interior must preserve each party member's individual floor")
+			_check(solo_runtime.is_floor_visible(0) and solo_runtime.is_floor_visible(1), "Reactivating an interior must restore every floor still occupied by the party")
+			solo_runtime.unregister_character_actor(solo_companion.id)
+			_check(not solo_runtime.is_floor_visible(0), "A floor with no registered party actor may hide while the party is elsewhere")
+			_check(solo_runtime.register_character_actor(solo_companion.id, solo_companion_actor), "Re-registering a companion must restore its saved individual floor")
+			_check(solo_runtime.is_floor_visible(0) and solo_runtime.is_floor_visible(1), "Registering a companion on another floor must restore that floor presentation")
+			solo_runtime.configure_group_stair_traversal(true, solo_simulation.get_party_member_ids())
+			var regroup_result: Dictionary = solo_runtime.interact_with_stair(solo_leader.id, solo_stair)
+			_check(bool(regroup_result.get("ok", false)), "Group Move ON must allow a leader to descend to companions already waiting on that floor")
+			await create_timer(1.6).timeout
+			_check(solo_runtime.get_current_floor() == 0 and is_equal_approx(solo_leader_actor.global_position.y, 0.1), "The leader must reach the floor where the party is already waiting")
+			_check(solo_companion.axial == solo_companion_hex and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "A companion already on the destination floor must not be relocated again")
+
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
 		quit(1)

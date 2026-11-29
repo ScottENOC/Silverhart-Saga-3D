@@ -13,6 +13,7 @@ var _transitions: Array[Dictionary] = []
 var _available_transitions: Dictionary = {}
 var _secret_ids: Dictionary = {}
 var _discovered_secrets: Dictionary = {}
+var _character_floors: Dictionary = {}
 
 func configure(location_definition: Dictionary, saved_state: Dictionary = {}) -> Dictionary:
 	location_id = String(location_definition.get("id", "")).strip_edges()
@@ -24,6 +25,7 @@ func configure(location_definition: Dictionary, saved_state: Dictionary = {}) ->
 	_available_transitions.clear()
 	_secret_ids.clear()
 	_discovered_secrets.clear()
+	_character_floors.clear()
 	for floor_variant in _definition.get("floors", []):
 		if floor_variant is Dictionary:
 			_floor_ids[int(floor_variant.get("floor", 999999))] = true
@@ -56,6 +58,23 @@ func configure(location_definition: Dictionary, saved_state: Dictionary = {}) ->
 	if not saved_state.is_empty() and not restore(saved_state):
 		return {"ok": false, "reason": "invalid_saved_location_state"}
 	return {"ok": true, "location_id": location_id, "current_floor": current_floor}
+
+
+## Persist each party member's floor independently. This matters when Group
+## Move is OFF and a companion waits on another floor.
+func set_character_floor(character_id: String, floor_number: int) -> bool:
+	var stable_id := character_id.strip_edges()
+	if stable_id.is_empty() or not _floor_ids.has(floor_number):
+		return false
+	_character_floors[stable_id] = floor_number
+	return true
+
+
+func get_character_floor(character_id: String, fallback_floor: int = 0) -> int:
+	var stable_id := character_id.strip_edges()
+	if _character_floors.has(stable_id):
+		return int(_character_floors[stable_id])
+	return fallback_floor if _floor_ids.has(fallback_floor) else current_floor
 
 
 ## Switch to a floor reached through a cross-location campaign route, such as
@@ -152,7 +171,8 @@ func to_dict() -> Dictionary:
 		"location_id": location_id,
 		"current_floor": current_floor,
 		"unlocked_transitions": unlocked,
-		"discovered_secrets": discovered_secrets
+		"discovered_secrets": discovered_secrets,
+		"character_floors": _character_floors.duplicate(true)
 	}
 
 func restore(saved_state: Dictionary) -> bool:
@@ -167,6 +187,16 @@ func restore(saved_state: Dictionary) -> bool:
 	var restored_secrets_variant: Variant = saved_state.get("discovered_secrets", [])
 	if not restored_secrets_variant is Array:
 		return false
+	var character_floors_variant: Variant = saved_state.get("character_floors", {})
+	if not character_floors_variant is Dictionary:
+		return false
+	var restored_character_floors: Dictionary = {}
+	for character_id_variant in character_floors_variant:
+		var character_id := String(character_id_variant).strip_edges()
+		var floor_number := int(character_floors_variant[character_id_variant])
+		if character_id.is_empty() or not _floor_ids.has(floor_number):
+			return false
+		restored_character_floors[character_id] = floor_number
 	var restored_secrets: Dictionary = {}
 	for secret_variant in restored_secrets_variant:
 		var secret_id := String(secret_variant)
@@ -187,6 +217,7 @@ func restore(saved_state: Dictionary) -> bool:
 			return false
 		_available_transitions[key] = initially_available or restored_unlocks.has(String(key))
 	_discovered_secrets = restored_secrets
+	_character_floors = restored_character_floors
 	current_floor = restored_floor
 	return true
 

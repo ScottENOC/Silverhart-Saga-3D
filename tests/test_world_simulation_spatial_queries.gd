@@ -21,6 +21,29 @@ func _initialize() -> void:
 	assert(not simulation.are_characters_within_hex_range("player", "distant", 2))
 	assert(not simulation.are_characters_within_hex_range("player", "unknown", 2))
 
+	# Connected-floor party movement must be atomic: swaps are valid, but
+	# duplicate destinations and cells occupied by non-moving characters fail.
+	for q in range(5):
+		simulation.map_data.add_cell(Vector2i(q, 0), 0.0, true, "stone_floor")
+	assert(simulation.relocate_characters({
+		"player": Vector2i(1, 0),
+		"companion": Vector2i.ZERO
+	}))
+	assert(player.axial == Vector2i(1, 0) and companion.axial == Vector2i.ZERO)
+	assert(simulation.occupied_hexes.get(Vector2i(1, 0), "") == "player")
+	assert(simulation.occupied_hexes.get(Vector2i.ZERO, "") == "companion")
+	var before_player := player.axial
+	var before_companion := companion.axial
+	assert(not simulation.relocate_characters({
+		"player": Vector2i(2, 0),
+		"companion": Vector2i(2, 0)
+	}))
+	assert(player.axial == before_player and companion.axial == before_companion)
+	assert(not simulation.relocate_characters({
+		"player": Vector2i(4, 0)
+	}))
+	assert(player.axial == before_player and simulation.occupied_hexes.get(Vector2i(4, 0), "") == "distant")
+
 	print("World simulation spatial query tests passed.")
 	simulation.free()
 	quit(0)
