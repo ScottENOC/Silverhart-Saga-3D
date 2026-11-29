@@ -151,7 +151,7 @@ func _clear_garment_attachments() -> void:
 
 
 func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
-	if garment_id.is_empty() or body_variant != "female":
+	if garment_id.is_empty():
 		return
 	if not garment_attachments.has(garment_id):
 		if not visible or not _load_garment_attachment(garment_id):
@@ -164,7 +164,7 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
-	var path := GARMENT_ASSET_ROOT + "female_" + garment_id + ".glb"
+	var path := GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 	if not ResourceLoader.exists(path):
 		push_warning("Ara garment '%s' is not installed at %s" % [garment_id, path])
 		return false
@@ -309,13 +309,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 
 func _garment_asset_id(value: String) -> String:
 	var normalized := value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
-	# Legacy inventory visuals use generic names. Resolve them to the first
-	# approved standalone garment rather than looking for nonexistent files.
+	# Generic inventory underwear resolves to the ordinary opaque Ara garments.
+	# Lace and fishnet remain separate, explicitly selectable catalogue styles.
 	match normalized:
 		"bra":
-			return "halter_bra_lace"
+			return "bra"
 		"briefs":
-			return "lace_briefs"
+			return "briefs"
 		_:
 			return normalized
 
