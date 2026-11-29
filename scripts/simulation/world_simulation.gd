@@ -6,6 +6,7 @@ var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd")
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
 signal character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i)
+signal party_relocated(player_arrival_hex: Vector2i)
 signal world_tick(tick_index: int, world_seconds: float)
 signal combat_started
 signal combat_ended
@@ -708,6 +709,10 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
             movement_event["from_hex"],
             movement_event["to_hex"]
         )
+
+    var player_state := get_character(player_character_id)
+    if player_state != null:
+        party_relocated.emit(player_state.axial)
 
     return {
         "ok": true,
