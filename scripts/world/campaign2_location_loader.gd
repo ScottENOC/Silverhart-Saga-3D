@@ -10,7 +10,7 @@ static func load_location(
 	profile: Dictionary,
 	save_data: Dictionary,
 	campaign_hud: CampaignHUD = null,
-	multistory_runtime_host: Campaign2MultiStoryRuntimeHost = null
+	multistory_runtime_host: Node = null
 ) -> Dictionary:
 	if parent == null or definition.is_empty() or simulation == null:
 		return {"ok": false, "reason": "invalid_parent_location_or_simulation"}
