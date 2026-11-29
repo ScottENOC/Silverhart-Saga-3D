@@ -212,6 +212,8 @@ func ensure(companion_id: String, presentation: String = "masculine") -> Diction
 		"known_conversation_keys": [],
 		"known_event_keys": [],
 		"known_trust_event_keys": [],
+		"relationship_moment_uses": 0,
+		"relationship_moment_last_at": -1.0,
 		"last_shared_party_day": null,
 		"history": []
 	}
@@ -366,6 +368,24 @@ func note_personal_dialogue(companion_id: String, dialogue_key: String) -> Dicti
 	if float(state.get("familiarity", 0.0)) >= 60.0:
 		return {"ok": true, "changed": false, "state": snapshot(companion_id)}
 	return note_conversation(companion_id, "personal_dialogue:" + dialogue_key, minf(2.0, 60.0 - float(state.get("familiarity", 0.0))))
+
+
+func record_relationship_moment(companion_id: String, world_seconds: float) -> Dictionary:
+	var state := ensure(companion_id)
+	if state.is_empty():
+		return {"ok": false, "reason": "unknown_companion"}
+	var last_at := float(state.get("relationship_moment_last_at", -1.0))
+	if is_equal_approx(last_at, world_seconds):
+		return {
+			"ok": true,
+			"changed": false,
+			"uses": int(state.get("relationship_moment_uses", 0))
+		}
+	var uses := int(state.get("relationship_moment_uses", 0)) + 1
+	state["relationship_moment_uses"] = uses
+	state["relationship_moment_last_at"] = world_seconds
+	states[companion_id] = state
+	return {"ok": true, "changed": true, "uses": uses}
 
 
 func tick_shared_familiarity(companion_id: String, day_index: int) -> Dictionary:

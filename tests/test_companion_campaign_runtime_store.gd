@@ -2,6 +2,8 @@ extends SceneTree
 
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const MOMENT_SERVICE = preload("res://scripts/simulation/companion_relationship_moment_service.gd")
+const MOMENT_CONTENT = preload("res://scripts/simulation/companion_relationship_moment_content.gd")
 
 var _failures: int = 0
 
@@ -14,6 +16,7 @@ func _initialize() -> void:
 	_test_wren_personal_conversation_topics()
 	_test_companion_conversation_packaging()
 	_test_shared_party_familiarity_runtime()
+	_test_companion_relationship_moments()
 	_test_companion_chapter_dialogue_flow()
 	if _failures > 0:
 		push_error("%d companion campaign runtime assertion(s) failed." % _failures)
@@ -181,6 +184,70 @@ func _test_companion_conversation_packaging() -> void:
 	_check(float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == recruited_familiarity, "Repeating the same personal dialogue cannot farm familiarity")
 
 
+
+
+
+func _test_companion_relationship_moments() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	simulation.register_character(wren)
+	_check(simulation.recruit_companion(wren.id).get("ok", false), "Wren is in the party for relationship moments")
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var initial := relationships.snapshot("wren_talbot")
+	var conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
+	var familiarity_before_moment := float(relationships.snapshot("wren_talbot").get("familiarity", 0.0))
+	var moment_choice: Dictionary = {}
+	for choice_value in conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == MOMENT_SERVICE.TOPIC_ID:
+			moment_choice = choice_value
+	_check(not moment_choice.is_empty(), "The relationship-moment topic is offered in the existing companion conversation")
+	_check(String(moment_choice.get("label", "")) == "Sit with Wren for a while.", "The topic label reflects Wren's early relationship band")
+	var moment_result := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, moment_choice)
+	_check(bool(moment_result.get("handled", false)) and bool(moment_result.get("ok", false)), "The companion relationship moment resolves through the shared dialogue service")
+	var moment_text := String(moment_result.get("dialogue", {}).get("text", ""))
+	_check(MOMENT_CONTENT.POOLS["Wren Talbot"]["early"].has(moment_text), "Wren's first moment uses an authored early-relationship line")
+	var after_first := relationships.snapshot("wren_talbot")
+	_check(int(after_first.get("relationship_moment_uses", 0)) == 1, "The first moment is recorded in persistent relationship memory")
+	_check(float(after_first.get("familiarity", 0.0)) == familiarity_before_moment + 2.0, "A unique personal moment grants the source familiarity gain")
+	_check(float(after_first.get("friendship", 0.0)) == float(initial.get("friendship", 0.0)), "A relationship moment does not directly award friendship")
+	var immediate_repeat := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
+	var repeat_offered := false
+	for choice_value in immediate_repeat.get("choices", []):
+		if String(choice_value.get("id", "")) == MOMENT_SERVICE.TOPIC_ID:
+			repeat_offered = true
+	_check(not repeat_offered, "The same companion moment is hidden during its twelve-hour early-band cooldown")
+	simulation.clock.world_seconds += MOMENT_SERVICE.MOMENT_COOLDOWN_SECONDS
+	var after_cooldown := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
+	var second_choice: Dictionary = {}
+	for choice_value in after_cooldown.get("choices", []):
+		if String(choice_value.get("id", "")) == MOMENT_SERVICE.TOPIC_ID:
+			second_choice = choice_value
+	_check(not second_choice.is_empty(), "A new moment becomes available when the cooldown expires")
+	var second_result := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, second_choice)
+	_check(bool(second_result.get("ok", false)), "The next authored moment can be selected after cooldown")
+	_check(int(relationships.snapshot("wren_talbot").get("relationship_moment_uses", 0)) == 2, "Moment use count advances once per selected topic")
+
+	var camp := simulation.camp_simulation
+	var camp_started := camp.begin_camp({"walkable": true}, [wren.id], {"night_temperature_c": 0.0}, {"tents": 1, "sleeping_bags": 1})
+	_check(bool(camp_started.get("ok", false)), "A test camp can be established for camp-specific moment selection")
+	camp.assignments[wren.id] = {"activity": "watch"}
+	var watch_context := MOMENT_SERVICE.camp_context_for_companion(simulation, "wren_talbot")
+	var watch_moment := MOMENT_SERVICE.choose_moment(relationships, "wren_talbot", 0, watch_context)
+	_check(MOMENT_CONTENT.POOLS["Wren Talbot"]["campWatch"].has(String(watch_moment.get("text", ""))), "On-watch camp moments take priority over the cold-camp pool")
+	camp.assignments[wren.id] = {"activity": "sleep"}
+	var cold_context := MOMENT_SERVICE.camp_context_for_companion(simulation, "wren_talbot")
+	var cold_moment := MOMENT_SERVICE.choose_moment(relationships, "wren_talbot", 0, cold_context)
+	_check(MOMENT_CONTENT.POOLS["Wren Talbot"]["campCold"].has(String(cold_moment.get("text", ""))), "Cold camp conditions select the authored camp-cold pool")
+
+	relationships.set_agreement("wren_talbot", {"state": "committed"}, simulation.clock.world_seconds)
+	_check(MOMENT_SERVICE.relationship_band(relationships, "wren_talbot") == "committed", "Committed agreements select the committed relationship band")
+	_check(MOMENT_SERVICE.cooldown_seconds_for_band("committed") == MOMENT_SERVICE.CLOSE_MOMENT_COOLDOWN_SECONDS, "Committed moments use the source eight-hour cooldown")
+	var saved := relationships.to_dict()
+	var restored := CompanionRelationshipState.new()
+	restored.load_dict(saved)
+	_check(int(restored.snapshot("wren_talbot").get("relationship_moment_uses", 0)) == 2, "Moment use count survives relationship save/load")
+	_check(float(restored.snapshot("wren_talbot").get("relationship_moment_last_at", -1.0)) == float(relationships.snapshot("wren_talbot").get("relationship_moment_last_at", -2.0)), "Moment cooldown timestamp survives relationship save/load")
 
 
 func _test_companion_chapter_dialogue_flow() -> void:
