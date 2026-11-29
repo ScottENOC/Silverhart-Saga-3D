@@ -370,8 +370,11 @@ func _on_simulation_action_committed(event: SimulationEvent) -> void:
 		"corvin_lichdom_news_arrived",
 		"necromancer_hunt_completed",
 		"necromancer_lichdom_completed",
-		"lich_boss_unresolved_death"
+		"lich_boss_unresolved_death",
+		"character_revived"
 	]:
+		if event.event_type == "character_revived" and String(event.payload.get("source", "")) != "malachar_revenant":
+			return
 		var campaign_message := String(event.payload.get(
 			"message",
 			event.payload.get("status_message", "")
