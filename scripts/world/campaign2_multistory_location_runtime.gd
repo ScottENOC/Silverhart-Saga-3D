@@ -851,6 +851,8 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 	var actor := character_actor_nodes.get(character_id) as Node3D
 	if actor == null or not is_instance_valid(actor):
 		character_actor_floors[character_id] = to_floor
+		if location_state != null:
+			location_state.set_character_floor(character_id, to_floor)
 		_pending_stair_traversal.clear()
 		_refresh_floor_visibility()
 		stair_traversal_finished.emit()
