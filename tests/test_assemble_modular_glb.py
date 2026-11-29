@@ -128,8 +128,8 @@ class ModularGlbMorphTargetTests(unittest.TestCase):
             smile_position = garment["targets"][0]["POSITION"]
             blink_position = garment["targets"][1]["POSITION"]
             missing_position = garment["targets"][2]["POSITION"]
-            self.assertEqual(ASSEMBLER.accessor_rows(target, target_binary, smile_position)[0][0], 0.2)
-            self.assertEqual(ASSEMBLER.accessor_rows(target, target_binary, blink_position)[0][0], 0.1)
+            self.assertAlmostEqual(ASSEMBLER.accessor_rows(target, target_binary, smile_position)[0][0], 0.2, places=6)
+            self.assertAlmostEqual(ASSEMBLER.accessor_rows(target, target_binary, blink_position)[0][0], 0.1, places=6)
             self.assertEqual(ASSEMBLER.accessor_rows(target, target_binary, missing_position)[0], [0.0, 0.0, 0.0])
             for morph_target in garment["targets"]:
                 for semantic, accessor_index in morph_target.items():
