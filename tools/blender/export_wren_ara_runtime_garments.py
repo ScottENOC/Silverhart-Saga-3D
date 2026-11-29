@@ -150,7 +150,7 @@ def transfer_weights(source, target):
         use_object_transform=True,
         vert_mapping="POLYINTERP_NEAREST",
         layers_select_src="NAME",
-        layers_select_dst="NAME",
+        layers_select_dst="ALL",
         mix_mode="REPLACE",
         mix_factor=1.0,
     )
