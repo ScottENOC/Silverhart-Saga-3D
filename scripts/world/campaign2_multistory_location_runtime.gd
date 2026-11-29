@@ -53,12 +53,15 @@ func _ready() -> void:
 	_build_floor_presentations()
 	location_state.floor_changed.connect(_on_state_floor_changed)
 	simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
+	simulation.character_moved.connect(_on_simulation_character_moved)
 	_activate_floor(location_state.current_floor)
 
 func _exit_tree() -> void:
 	_restore_active_map_cells()
 	if simulation != null and simulation.multistory_transition_unlocked.is_connected(_on_transition_unlocked):
 		simulation.multistory_transition_unlocked.disconnect(_on_transition_unlocked)
+	if simulation != null and simulation.character_moved.is_connected(_on_simulation_character_moved):
+		simulation.character_moved.disconnect(_on_simulation_character_moved)
 	if location_state != null and location_state.floor_changed.is_connected(_on_state_floor_changed):
 		location_state.floor_changed.disconnect(_on_state_floor_changed)
 
@@ -206,6 +209,11 @@ func interact_with_stair(character_id: String) -> Dictionary:
 	if not bool(transition_result.get("ok", false)):
 		_pending_stair_traversal.clear()
 	return transition_result
+
+func _on_simulation_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
+	if has_character_actor(character_id):
+		present_character_movement(character_id, from_hex, to_hex)
+
 
 ## Reveal a source-authored concealed door after the caller has completed its search/check.
 ## The character must be beside the door; discovery is stored in the location state.
@@ -524,6 +532,7 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 	var tread_count := 12
 	var orbit_radius := HEX_RADIUS * 0.34
 	if to_floor > from_floor:
+		path.append(to_global(staircase.position + Vector3(0.0, 0.1, 0.0)))
 		for tread_index in range(tread_count):
 			var angle := TAU * float(tread_index) / float(tread_count)
 			var local_point := staircase.position + Vector3(
