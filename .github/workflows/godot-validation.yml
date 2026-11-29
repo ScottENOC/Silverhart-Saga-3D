@@ -259,6 +259,15 @@ jobs:
         run: godot --headless --path . --script res://tests/test_character_appearance.gd
       - name: Run equipment appearance and heraldry tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_equipment_appearance.gd
+      - name: Run Wren bikini runtime attachment test when assets are present
+        run: |
+          if [[ -f art/characters/companions/wren.glb \
+            && -f art/characters/ara_runtime/garments/female_bikini_top.glb \
+            && -f art/characters/ara_runtime/garments/female_bikini_bottom.glb ]]; then
+            godot --headless --path . --script res://tests/test_wren_bikini_runtime.gd
+          else
+            echo "Wren bikini runtime assets are not installed; skipping integration test."
+          fi
       - name: Run seasonal tree tests
         run: godot --headless --path . --script res://tests/test_seasonal_trees.gd
       - name: Run wilderness resource visual tests
