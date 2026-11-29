@@ -198,10 +198,7 @@ func _test_reyna_empty_blind_dialogue_integration() -> void:
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
 	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
-	reyna.side = "player"
 	simulation.register_character(reyna)
-	if not simulation.party_member_ids.has("reyna_fletcher"):
-		simulation.party_member_ids.append("reyna_fletcher")
 	simulation.set_meta("border_war_sally_active", true)
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	_check(bool(registration.get("ok", false)), "The campaign registry loads the prerequisite quest data")
@@ -212,6 +209,9 @@ func _test_reyna_empty_blind_dialogue_integration() -> void:
 		if String(choice.get("id", "")) == "reyna_empty_blind_start":
 			premature_empty_blind = true
 	_check(not premature_empty_blind, "The Empty Blind is never offered before Reyna joins the party")
+	reyna.side = "player"
+	if not simulation.party_member_ids.has("reyna_fletcher"):
+		simulation.party_member_ids.append("reyna_fletcher")
 	var conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
 	var start_choice_found := false
 	for choice_value in conversation.get("choices", []):
