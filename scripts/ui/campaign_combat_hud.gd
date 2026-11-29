@@ -4,9 +4,11 @@ extends Control
 
 signal attack_requested
 signal end_turn_requested
+signal parley_requested
 
 var attack_button: Button
 var end_turn_button: Button
+var parley_button: Button
 var status_label: Label
 
 
@@ -33,6 +35,15 @@ func _create_controls() -> void:
     end_turn_button.pressed.connect(func(): end_turn_requested.emit())
     add_child(end_turn_button)
 
+    parley_button = Button.new()
+    parley_button.name = "ParleyButton"
+    parley_button.text = "Parley"
+    parley_button.position = Vector2(840.0, 120.0)
+    parley_button.custom_minimum_size = Vector2(145.0, 38.0)
+    parley_button.pressed.connect(func(): parley_requested.emit())
+    parley_button.visible = false
+    add_child(parley_button)
+
     status_label = Label.new()
     status_label.name = "CombatStatusLabel"
     status_label.position = Vector2(610.0, 120.0)
@@ -42,12 +53,14 @@ func _create_controls() -> void:
     visible = false
 
 
-func present(combat_visible: bool, can_end_turn: bool, can_attack: bool, status_text: String) -> void:
+func present(combat_visible: bool, can_end_turn: bool, can_attack: bool, status_text: String, can_parley: bool = false) -> void:
     visible = combat_visible
     if not combat_visible:
         return
     end_turn_button.disabled = not can_end_turn
     attack_button.disabled = not can_attack
+    parley_button.visible = can_parley
+    parley_button.disabled = not can_parley
     status_label.text = status_text
 
 
