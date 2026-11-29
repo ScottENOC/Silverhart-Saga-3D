@@ -182,6 +182,27 @@ func _test_reyna_empty_blind_source_data_and_resolution() -> void:
 	_check(float(after_relationship.get("romantic_bond", 0.0)) == 3.0)
 	_check(float(after_relationship.get("attraction", 0.0)) == 13.0)
 
+	var expected_flags := {
+		"turn_in":"trackers_prosecuted",
+		"double_agent":"double_agents",
+		"let_disappear":"trackers_escaped"
+	}
+	for resolution_id_value in expected_flags:
+		var resolution_id := String(resolution_id_value)
+		var branch_chain: Variant = _new_chain_state()
+		var branch_journal := CampaignJournal.new()
+		branch_chain.register_quest_definitions(branch_journal)
+		var branch_relationships := CompanionRelationshipState.new()
+		branch_relationships.ensure("reyna_fletcher", "feminine")
+		var branch_party: Array[String] = ["reyna_fletcher"]
+		var branch_started := branch_chain.start_prerequisite("reyna_empty_blind", branch_journal, branch_party, branch_relationships, 10.0)
+		_check(bool(branch_started.get("ok", false)))
+		for clue_id in ["missing_trackers", "leaked_routes", "coercion"]:
+			branch_chain.add_prerequisite_clue("reyna_empty_blind", clue_id, "source test", branch_journal, 20.0)
+		var branch_result := branch_chain.resolve_prerequisite("reyna_empty_blind", resolution_id, branch_journal, branch_relationships, 30.0)
+		_check(bool(branch_result.get("ok", false)), "The %s source resolution remains available." % resolution_id)
+		_check(bool(branch_result.get("outcome_flags", {}).get(String(expected_flags[resolution_id]), false)), "The %s world outcome flag is recorded." % resolution_id)
+
 	var saved_journal := journal.to_dict()
 	var restored_journal := CampaignJournal.new()
 	chains.register_quest_definitions(restored_journal)
@@ -200,6 +221,7 @@ func _test_reyna_empty_blind_dialogue_integration() -> void:
 	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
 	simulation.register_character(reyna)
 	simulation.set_meta("border_war_sally_active", true)
+	simulation.clock.world_seconds = 365.0 * 86400.0
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	_check(bool(registration.get("ok", false)), "The campaign registry loads the prerequisite quest data")
 	var pre_recruitment_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
