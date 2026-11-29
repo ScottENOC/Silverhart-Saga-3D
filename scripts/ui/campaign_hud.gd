@@ -271,6 +271,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 
 	world_map_panel = WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
 	world_map_panel.name = "MainCampaignWorldMap"
+	world_map_panel.configure(simulation)
 	add_child(world_map_panel)
 
 	reaction_prompt = REACTION_PROMPT_SCRIPT.new() as CanvasLayer
