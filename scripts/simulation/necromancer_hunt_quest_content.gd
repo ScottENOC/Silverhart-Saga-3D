@@ -189,9 +189,6 @@ static func handle_character_lifecycle(
 		return _resolve_lich_boss_death(simulation, character)
 	if not character.tags.has(BOSS_TAG):
 		return {"handled": false}
-	var quest := simulation.campaign_journal.quest_state(QUEST_ID)
-	if String(quest.get("status", "")) != "active":
-		return {"handled": true, "ok": false, "reason": "quest_not_active"}
 	if not character.tags.has(REVIVED_TAG):
 		character.tags.append(REVIVED_TAG)
 		character.alive = true
@@ -204,6 +201,9 @@ static func handle_character_lifecycle(
 			"health": character.health,
 			"status_message": "Malachar refuses to stay dead — the revenant rises again at half health."
 		}
+	var quest := simulation.campaign_journal.quest_state(QUEST_ID)
+	if String(quest.get("status", "")) != "active":
+		return {"handled": true, "ok": false, "reason": "quest_not_active"}
 
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
