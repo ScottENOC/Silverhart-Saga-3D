@@ -289,5 +289,9 @@ jobs:
             echo "Runtime equipment assets are already current."
             exit 0
           fi
-          git commit -m "Add separate Ara female runtime garments and armour"
-          git push origin "$GITHUB_REF_NAME"
+          git commit -m "Add separate Ara runtime garments and armour"
+          # The build can run while other feature-branch commits land. Rebase
+          # the generated asset commit on the latest branch head before pushing.
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
