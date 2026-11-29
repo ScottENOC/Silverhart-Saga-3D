@@ -43,6 +43,9 @@ func _run() -> void:
 	_check(runtime.get_current_floor() == 0, "Kragmoor runtime must begin on the Gate Hall surface")
 	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
 	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
+	_check(runtime.get_staircase_step_count(-1, Vector2i(908, -610)) == 12, "The generic runtime must build twelve physical treads for the Gate Hall stair")
+	_check(runtime.is_staircase_visible(-1, Vector2i(908, -610)), "A staircase must be visible from its upper landing as well as its lower landing")
+	_check(not runtime.has_floor_object(-1, "gate_stair_up"), "The old cylindrical stair marker must be replaced by physical staircase geometry")
 
 	var player_state := CharacterState.new("test_player", "Test Player", Vector2i(908, -609))
 	simulation.register_character(player_state)
