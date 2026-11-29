@@ -290,6 +290,12 @@ func _run() -> void:
 			solo_runtime.set_location_active(true)
 			_check(is_equal_approx(solo_leader_actor.global_position.y, 3.3) and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "Reactivating an interior must preserve each party member's individual floor")
 			_check(solo_runtime.is_floor_visible(0) and solo_runtime.is_floor_visible(1), "Reactivating an interior must restore every floor still occupied by the party")
+			solo_runtime.configure_group_stair_traversal(true, solo_simulation.get_party_member_ids())
+			var regroup_result: Dictionary = solo_runtime.interact_with_stair(solo_leader.id, solo_stair)
+			_check(bool(regroup_result.get("ok", false)), "Group Move ON must allow a leader to descend to companions already waiting on that floor")
+			await create_timer(1.6).timeout
+			_check(solo_runtime.get_current_floor() == 0 and is_equal_approx(solo_leader_actor.global_position.y, 0.1), "The leader must reach the floor where the party is already waiting")
+			_check(solo_companion.axial == solo_companion_hex and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "A companion already on the destination floor must not be relocated again")
 
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
