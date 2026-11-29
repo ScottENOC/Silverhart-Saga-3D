@@ -8,6 +8,7 @@ func _initialize() -> void:
 	_test_data_driven_dimensions_and_metadata()
 	_test_invalid_definitions_are_rejected()
 	_test_settlement_builder_delegates_to_factory()
+	_test_explicit_axial_footprint_presentation()
 	print("World building factory tests passed.")
 	quit(0)
 
@@ -90,3 +91,44 @@ func _test_settlement_builder_delegates_to_factory() -> void:
 	assert(parent.get_child_count() == 1, "Settlement builder should delegate its building to the shared factory")
 	assert(parent.get_child(0).get_meta("building_id") == "data_only_house")
 	parent.free()
+
+func _test_explicit_axial_footprint_presentation() -> void:
+	var floors: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0)]
+	var floor_lookup: Dictionary = {floors[0]: true, floors[1]: true}
+	var wall_lookup: Dictionary = {}
+	for floor_hex in floors:
+		for neighbour in HexGrid.neighbors(floor_hex):
+			if not floor_lookup.has(neighbour):
+				wall_lookup[neighbour] = true
+	var walls: Array[Vector2i] = []
+	for wall_hex in wall_lookup:
+		walls.append(wall_hex)
+	var parent := Node3D.new()
+	var definition := {
+		"id": "explicit_footprint_test",
+		"archetype": "manor",
+		"center": {"q": 0, "r": 0},
+		"footprint_geometry": {
+			"mode": "explicit_axial_mask",
+			"floor_hexes": [{"q": 0, "r": 0}, {"q": 1, "r": 0}],
+			"wall_hexes": walls
+		}
+	}
+	var building := FACTORY.create_building(parent, {"id": "footprint_test"}, definition)
+	assert(building != null, "Valid explicit axial masks should build")
+	assert(building.find_children("FootprintFloor_*", "MeshInstance3D", true, false).size() == 2)
+	assert(building.find_children("FootprintFoundation_*", "MeshInstance3D", true, false).size() == 2)
+	assert(building.find_children("FootprintWall_*", "MeshInstance3D", true, false).size() == 10, "Two adjacent hex floors have ten exposed boundary faces")
+	assert(building.find_child("NorthWall_Plaster", true, false) == null, "Explicit masks must not also receive the rectangular shell")
+	assert(building.find_child("RoofLeftSlope", true, false) != null, "Existing archetype roof presentation remains available")
+	parent.free()
+
+	var invalid_parent := Node3D.new()
+	var invalid := FACTORY.create_building(invalid_parent, {"id": "footprint_test"}, {
+		"id": "invalid_footprint",
+		"archetype": "manor",
+		"center": {"q": 0, "r": 0},
+		"footprint_geometry": {"mode": "explicit_axial_mask", "floor_hexes": [{"q": "bad", "r": 0}], "wall_hexes": []}
+	})
+	assert(invalid == null and invalid_parent.get_child_count() == 0, "Malformed explicit masks must fail closed without partial nodes")
+	invalid_parent.free()
