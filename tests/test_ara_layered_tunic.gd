@@ -33,6 +33,8 @@ func _run() -> void:
 		root.add_child(actor)
 		assert(actor.configure(body_path), "Could not configure %s Ara body" % variant)
 		if variant == "female":
+			var bra_candidates := GarmentCatalog.get_garments_for_slot("underTop", "female", "female")
+			assert(bra_candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "standard_bra"), "Ara bra must be a valid female foundation-layer candidate")
 			# Use Wren's accepted Ara body sliders for the first layered-fit review.
 			actor.apply_player_profile({
 				"body_variant": "female",
