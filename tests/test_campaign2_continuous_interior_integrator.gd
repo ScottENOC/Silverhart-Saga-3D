@@ -79,8 +79,8 @@ func _initialize() -> void:
 				var regional_location := locations.get_definition(regional_location_id)
 				var regional_floors: Array = regional_location.get("floors", [])
 				var regional_footprint_link: Dictionary = regional_link.get("footprint_link", {})
-				var regional_room_based := regional_link.get("room_links", []).size() == 1 and regional_floors.size() == 1 and regional_floors[0].get("rooms", []).size() == 1
-				var regional_mask_based := not regional_footprint_link.is_empty() and regional_floors.size() == 1 and regional_floors[0].get("rooms", []).is_empty()
+				var regional_room_based: bool = regional_link.get("room_links", []).size() == 1 and regional_floors.size() == 1 and regional_floors[0].get("rooms", []).size() == 1
+				var regional_mask_based: bool = not regional_footprint_link.is_empty() and regional_floors.size() == 1 and regional_floors[0].get("rooms", []).is_empty()
 				if (
 					String(regional_link.get("status", "")) != "linked"
 					or String(regional_link.get("transition_policy", "")) != "physical_continuous_world"
