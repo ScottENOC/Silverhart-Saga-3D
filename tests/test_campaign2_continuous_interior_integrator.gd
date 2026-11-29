@@ -85,9 +85,15 @@ func _initialize() -> void:
 				_check(bool(regional_result.get("ok", false)), "Eligible regional building must integrate by stable ID: %s (%s)" % [regional_building_id, regional_result])
 				if bool(regional_result.get("ok", false)):
 					regional_integrated += 1
-	_check(regional_simulation.building_registry.get_door("silverhart_corvane_embassy_west_door") != null, "Corvane's explicitly offset interior must connect through its exterior threshold")
+	var corvane_door_state := regional_simulation.building_registry.get_door("silverhart_corvane_embassy_west_door")
+	_check(corvane_door_state != null, "Corvane's explicitly offset interior must connect through its exterior threshold")
+	if corvane_door_state != null:
+		_check(corvane_door_state.hex == Vector2i(13, -462), "Corvane door authority must remain at the exterior-authored threshold")
 	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Corvane's exterior threshold must be a continuous walkable connector cell")
 	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Corvane's source-authored interior threshold must remain in place")
+	_check(regional_simulation.building_registry.set_door_open("silverhart_corvane_embassy_west_door", false), "Corvane's shared exterior door must close")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Closing Corvane's door must block the exterior threshold")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Closing Corvane's exterior door must not erase the source interior landing")
 	_check(regional_integrated >= 10, "At least ten ordinary canonical settlement interiors must integrate in the first batch")
 	regional_simulation.free()
 
