@@ -23,6 +23,8 @@ def arguments():
     p.add_argument("--generation-report", required=True)
     p.add_argument("--output-glb", required=True)
     p.add_argument("--report", required=True)
+    p.add_argument("--garment-name", default="Wren_Ara_Bikini")
+    p.add_argument("--expected-kind", default="")
     return p.parse_args(raw)
 
 
@@ -154,10 +156,10 @@ def main():
     mtl_path = os.path.splitext(obj_path)[0] + ".mtl"
     specs = read_mtl(mtl_path)
     mats = {name: blender_material(spec, os.path.dirname(obj_path)) for name, spec in specs.items()}
-    mesh = bpy.data.meshes.new("Wren_Ara_Bikini_Mesh")
+    mesh = bpy.data.meshes.new(opt.garment_name + "_Mesh")
     mesh.from_pydata(vertices, [], faces)
     mesh.update()
-    garment = bpy.data.objects.new("Wren_Ara_Bikini", mesh)
+    garment = bpy.data.objects.new(opt.garment_name, mesh)
     bpy.context.scene.collection.objects.link(garment)
     for name, mat in mats.items():
         mesh.materials.append(mat)
@@ -180,6 +182,11 @@ def main():
     expected_source = "accepted %s GLB geometry" % generation.get("characterName", "")
     if generation.get("bodySource") != expected_source:
         raise RuntimeError("Garment was not generated against the named accepted character body")
+    if opt.expected_kind and generation.get("outputKind") != opt.expected_kind:
+        raise RuntimeError("Unexpected Ara garment output kind: " + str(generation.get("outputKind")))
+    if opt.expected_kind == "traditional_briefs_only":
+        if generation.get("bottomCut") != "brief" or any(x.get("garment") != "bikini_bottom" for x in generation.get("garments", [])):
+            raise RuntimeError("Expected one traditional-briefs bottom only; report contains a different garment set")
     if generation.get("includedPiercingObjects") and generation.get("piercingGeometryUsedDuringGeneration") is not True:
         raise RuntimeError("Available piercing geometry was not included in garment fitting")
     if generation.get("bodySurfaceSha256") != sha256(body_path):
@@ -210,6 +217,8 @@ def main():
         "accepted_character_sha256": sha256(body_path),
         "output_glb": out_path,
         "garment_obj": obj_path,
+        "garment_name": opt.garment_name,
+        "garment_output_kind": generation.get("outputKind"),
         "garment_sha256": sha256(obj_path),
         "generation_report": os.path.abspath(opt.generation_report),
         "original_body_mesh_count": len(body_meshes),
