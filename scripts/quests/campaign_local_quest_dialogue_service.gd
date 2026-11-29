@@ -40,6 +40,10 @@ static func record_missing_child_encounter(simulation: WorldSimulation, encounte
 	return MISSING_CHILD_CONTENT.record_encounter_state(simulation, encounter_state, encounter_resolved)
 
 
+static func grant_disciple_evidence(simulation: WorldSimulation) -> Dictionary:
+	return DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
+
+
 static func resolve_oskar_duel(simulation: WorldSimulation) -> Dictionary:
 	return OSKARS_WAGER_CONTENT.resolve_duel(simulation)
 
@@ -191,6 +195,14 @@ static func resolve_choice(
 		end_at_health_fraction = float(result.get("end_at_health_fraction", 0.0))
 		if result.has("status_message"):
 			status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("disciple_exposed_"):
+		result = DISCIPLE_EXPOSED_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
 	elif choice_id.begins_with("reddale_cut_"):
 		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
