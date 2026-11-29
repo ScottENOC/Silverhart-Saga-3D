@@ -23,6 +23,7 @@ func _initialize() -> void:
 
 	_test_party_relocation_uses_safe_arrival_cells()
 	_test_party_relocation_keeps_mounted_pairs_together()
+	_test_party_relocation_fails_atomically_without_safe_cells()
 
 	print("World simulation spatial query tests passed.")
 	simulation.free()
@@ -84,5 +85,35 @@ func _test_party_relocation_keeps_mounted_pairs_together() -> void:
 	assert(bool(result.get("ok", false)), "Mounted party relocation should find a safe arrival cell.")
 	assert(rider.axial == mount.axial, "Rider and mount must remain on the same arrival hex.")
 	assert(String(simulation.occupied_hexes.get(rider.axial, "")) == mount.id, "Mounted arrival occupancy must remain owned by the mount.")
+
+	simulation.free()
+
+
+func _test_party_relocation_fails_atomically_without_safe_cells() -> void:
+	var simulation := WorldSimulation.new()
+	var destination := Vector2i(30, 30)
+	for q in range(destination.x - 10, destination.x + 11):
+		for r in range(destination.y - 10, destination.y + 11):
+			var hex := Vector2i(q, r)
+			if HexGrid.distance(destination, hex) <= 10:
+				simulation.map_data.add_cell(hex, 0.0, false, "rocky_outcrop")
+
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	var companion := CharacterState.new("companion", "Companion", Vector2i(1, 0))
+	companion.side = "player"
+	simulation.register_character(player)
+	simulation.register_character(companion)
+	var player_origin := player.axial
+	var companion_origin := companion.axial
+	var player_occupancy := String(simulation.occupied_hexes.get(player_origin, ""))
+	var companion_occupancy := String(simulation.occupied_hexes.get(companion_origin, ""))
+
+	var result: Dictionary = simulation.relocate_party_to_hex(destination)
+	assert(not bool(result.get("ok", false)), "Party relocation must reject destinations without enough safe arrival cells.")
+	assert(player.axial == player_origin, "Failed party relocation must not move the leader.")
+	assert(companion.axial == companion_origin, "Failed party relocation must not move companions.")
+	assert(String(simulation.occupied_hexes.get(player_origin, "")) == player_occupancy, "Failed relocation must preserve leader occupancy.")
+	assert(String(simulation.occupied_hexes.get(companion_origin, "")) == companion_occupancy, "Failed relocation must preserve companion occupancy.")
 
 	simulation.free()
