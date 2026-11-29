@@ -139,7 +139,10 @@ func _test_wren_personal_conversation_topics() -> void:
 func _test_companion_conversation_packaging() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.register_character(CharacterState.new("player", "Player"))
-	var wren_conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, "wren_talbot")
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	simulation.register_character(wren)
+	_check(simulation.recruit_companion(wren.id).get("ok", false), "Wren remains present as the anchor companion")
+	var wren_conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
 	_check(String(wren_conversation.get("speaker", "")) == "Wren Talbot", "Wren's personal conversation is packaged by the companion dialogue service")
 	_check(String(wren_conversation.get("text", "")).contains("What's on your mind?"), "Wren's personal conversation retains its authored prompt")
 	_check(wren_conversation.get("choices", []).size() >= 2, "Wren's eligible personal topics and continue choice are packaged together")
@@ -149,7 +152,7 @@ func _test_companion_conversation_packaging() -> void:
 	var invalid_topic := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_arc_topic:unknown"})
 	_check(bool(invalid_topic.get("handled", false)) and not bool(invalid_topic.get("ok", true)), "Unknown Wren topics are rejected safely")
 
-	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(1, 0))
+	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(2, 0))
 	simulation.register_character(aldric)
 	var aldric_offer := DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
 	_check(String(aldric_offer.get("speaker", "")) == "Ser Aldric Thorne", "Named companion recruitment dialogue is packaged by the shared service")
@@ -168,7 +171,14 @@ func _test_companion_conversation_packaging() -> void:
 	var aldric_familiarity := float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0))
 	simulation.clock.world_seconds += 3600.0
 	DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
-	_check(float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == aldric_familiarity, "Repeated companion recruitment dialogue uses a stable content key")
+	_check(float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == aldric_familiarity, "Recruitment dialogue does not award party familiarity before Aldric joins")
+	_check(simulation.recruit_companion(aldric.id).get("ok", false), "Aldric can join after his recruitment conversation")
+	DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
+	var recruited_familiarity := float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0))
+	_check(recruited_familiarity == aldric_familiarity + 2.0, "A unique personal companion conversation awards the source familiarity gain")
+	simulation.clock.world_seconds += 3600.0
+	DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
+	_check(float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == recruited_familiarity, "Repeating the same personal dialogue cannot farm familiarity")
 
 
 
