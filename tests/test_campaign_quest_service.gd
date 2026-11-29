@@ -104,7 +104,7 @@ func _test_ore_road_reopened_source_flow() -> void:
 	var peaceful_registration := ORE_ROAD.register_definition(peaceful_simulation.campaign_journal)
 	assert(bool(peaceful_registration.get("ok", false)))
 	var accepted := LOCAL_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_accept"})
-	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)) and bool(accepted.get("close", false)))
 	var departed := LOCAL_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
 	assert(bool(departed.get("ok", false)))
 	assert(bool(departed.get("quest_completed", false)), "Diplomacy means the tribe has actually left; the escort completes without an ambush.")
