@@ -29,10 +29,15 @@ func _run() -> void:
 		for mesh in clothing_attachments[garment_id]:
 			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Wren's starting clothing is not visibly skinned: %s" % garment_id)
 
-	actor.apply_equipment_visuals({
-		"underTop": {"id": "wren_bikini_top", "garment_visual": "bikini_top"},
-		"underBottom": {"id": "wren_bikini_bottom", "garment_visual": "bikini_bottom"}
-	})
+	var bikini_state := CharacterState.new("wren_bikini_test", "Wren Bikini Test", Vector2i.ZERO)
+	var bikini_top := ItemCatalog.create_instance("bikini_top", "wren_bikini_top")
+	var bikini_bottom := ItemCatalog.create_instance("bikini_bottom", "wren_bikini_bottom")
+	assert(not bikini_top.is_empty() and not bikini_bottom.is_empty(), "Bikini inventory item definitions should exist")
+	assert(bikini_state.add_inventory_item(bikini_top), "Bikini top should be carried as an inventory item")
+	assert(bikini_state.add_inventory_item(bikini_bottom), "Bikini bottom should be carried as an inventory item")
+	assert(bikini_state.equip_inventory_item("wren_bikini_top"), "Bikini top should equip to underTop")
+	assert(bikini_state.equip_inventory_item("wren_bikini_bottom"), "Bikini bottom should equip to underBottom")
+	actor.apply_equipment_visuals(bikini_state.equipped_item_data)
 	await process_frame
 
 	var attachments: Dictionary = actor.get("garment_attachments")
