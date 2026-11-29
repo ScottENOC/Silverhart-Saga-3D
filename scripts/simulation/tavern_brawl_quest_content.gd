@@ -7,7 +7,7 @@ extends RefCounted
 const QUEST_ID := "tavern_brawl"
 const OSKAR_QUEST_ID := "oskars_wager"
 const ALLY_IDS: Array[String] = ["garrick_holt", "mira_ashbrook", "oskar_vinn"]
-const WREN_ID := "wren_talbot"
+const WREN_ID := "companion_wren_talbot"
 const ENEMY_IDS: Array[String] = [
 	"tavern_brawl_rowdy_brawler_01",
 	"tavern_brawl_rowdy_brawler_02",
@@ -51,6 +51,8 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 	var journal := simulation.campaign_journal
 	if not is_available(journal):
 		return {"ok":false,"reason":"brawl_unavailable"}
+	if simulation.is_in_combat:
+		return {"ok":false,"reason":"combat_active"}
 	if spawn_hexes.size() != ENEMY_IDS.size():
 		return {"ok":false,"reason":"invalid_spawn_count"}
 	var unique_hexes: Array[Vector2i] = []
@@ -109,6 +111,9 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 		"enemy_specs":enemy_specs,
 		"loose_item_specs":loose_items,
 		"wake_first_enemy_id":ENEMY_IDS[0],
+		"start_brawl":true,
+		"ally_ai_controlled":true,
+		"required_party_member_id":WREN_ID,
 		"status_message":"Someone throws the first punch, and the whole tavern erupts into chaos!"
 	}
 
@@ -137,7 +142,7 @@ static func resolve_brawl(simulation: WorldSimulation) -> Dictionary:
 		return completed
 	for ally_id in ALLY_IDS:
 		var ally := simulation.get_character(ally_id)
-		if ally != null and ally.alive:
+		if ally != null:
 			ally.side = "neutral"
 			ally.time_points = 0.0
 			ally.tags.erase("tavern_brawl_ally")
