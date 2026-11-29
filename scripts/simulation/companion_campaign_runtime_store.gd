@@ -79,7 +79,7 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 		wren_arc.from_dict(wren_arc_data)
 	return true
 
- 
+
 ## Advance source-authored shared-party familiarity for companions currently in the party.
 ## The relationship state records the last processed world day, so repeated world ticks
 ## within the same day are idempotent.
