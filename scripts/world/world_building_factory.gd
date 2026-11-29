@@ -238,8 +238,6 @@ static func _build_explicit_footprint(root: Node3D, config: Dictionary, definiti
 		root.add_child(floor_node)
 
 	var wall_edges: Dictionary = {}
-	var sorted_walls: Array = wall_hexes.keys()
-	sorted_walls.sort_custom(_footprint_hex_less)
 	for floor_variant in sorted_floor:
 		var floor_hex: Vector2i = floor_variant
 		for neighbour in HexGrid.neighbors(floor_hex):
@@ -252,7 +250,6 @@ static func _build_explicit_footprint(root: Node3D, config: Dictionary, definiti
 			var inside_world := HexGrid.axial_to_world(floor_hex, HEX_RADIUS)
 			var outside_world := HexGrid.axial_to_world(neighbour, HEX_RADIUS)
 			var normal := (outside_world - inside_world).normalized()
-			var tangent := Vector3(-normal.z, 0.0, normal.x)
 			var midpoint := (inside_world + outside_world) * 0.5 - origin_world
 			_add_footprint_wall_face(root, "FootprintWall_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], midpoint, normal, wall_height, plaster, timber)
 	for edge_variant in geometry.get("shared_wall_edges", []):
