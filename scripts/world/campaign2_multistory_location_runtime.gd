@@ -49,6 +49,7 @@ func _ready() -> void:
 		push_error("Multi-story location runtime must be configured before entering the scene tree.")
 		return
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
+	_register_discovered_secret_doors()
 	_build_floor_presentations()
 	location_state.floor_changed.connect(_on_state_floor_changed)
 	simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
@@ -64,6 +65,40 @@ func _exit_tree() -> void:
 		simulation.building_registry.door_state_changed.disconnect(_on_registered_door_state_changed)
 	if location_state != null and location_state.floor_changed.is_connected(_on_state_floor_changed):
 		location_state.floor_changed.disconnect(_on_state_floor_changed)
+
+func _register_discovered_secret_doors() -> void:
+	if simulation == null or location_state == null:
+		return
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if not object_variant is Dictionary:
+				continue
+			var object: Dictionary = object_variant
+			var secret_id := String(object.get("id", ""))
+			if String(object.get("type", "")) != "secret_door" or not location_state.is_secret_discovered(secret_id):
+				continue
+			if not _register_secret_door_object(object):
+				push_warning("Discovered secret door %s is waiting for its BuildingRegistry entry." % secret_id)
+
+
+func _register_secret_door_object(secret_object: Dictionary) -> bool:
+	var building_id := String(secret_object.get("building_id", "")).strip_edges()
+	if building_id.is_empty():
+		return true
+	if simulation == null or not simulation.building_registry.definitions.has(building_id):
+		return false
+	var position: Dictionary = secret_object.get("position", {})
+	var secret_hex := Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
+	var secret_id := String(secret_object.get("id", "")).strip_edges()
+	var existing := simulation.building_registry.get_door(secret_id)
+	if existing != null:
+		return existing.building_id == building_id and existing.hex == secret_hex
+	return simulation.building_registry.register_door(
+		secret_id, building_id, secret_hex, false, false, int(secret_object.get("durability", 20))
+	)
+
 
 func get_current_floor() -> int:
 	return location_state.current_floor if location_state != null else 0
@@ -186,18 +221,8 @@ func reveal_secret_door(character_id: String, secret_id: String) -> Dictionary:
 	var discovery: Dictionary = location_state.discover_secret(secret_id)
 	if not bool(discovery.get("ok", false)):
 		return discovery
-	var secret_building_id := String(secret_object.get("building_id", "")).strip_edges()
-	if not secret_building_id.is_empty():
-		if not simulation.building_registry.definitions.has(secret_building_id):
-			return {"ok": false, "reason": "secret_door_building_not_registered", "building_id": secret_building_id}
-		var registered_secret_door := simulation.building_registry.get_door(secret_id)
-		if registered_secret_door == null:
-			if not simulation.building_registry.register_door(
-				secret_id, secret_building_id, secret_hex, false, false, int(secret_object.get("durability", 20))
-			):
-				return {"ok": false, "reason": "secret_door_registration_failed", "secret_id": secret_id}
-		elif registered_secret_door.building_id != secret_building_id or registered_secret_door.hex != secret_hex:
-			return {"ok": false, "reason": "secret_door_registration_mismatch", "secret_id": secret_id}
+	if not _register_secret_door_object(secret_object):
+		return {"ok": false, "reason": "secret_door_registration_failed", "secret_id": secret_id}
 	if not bool(discovery.get("already_discovered", false)):
 		_rebuild_floor_presentation(secret_floor)
 		_activate_floor(location_state.current_floor)
