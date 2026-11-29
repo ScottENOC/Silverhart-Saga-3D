@@ -13,6 +13,7 @@ const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_deliver
 const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
 const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
 const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
+const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -48,6 +49,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
+	if npc_id == "garrick_holt":
+		return HIDDEN_BODIES_CONTENT.dialogue_for_garrick(simulation)
+	if npc_id == HIDDEN_BODIES_CONTENT.INVESTIGATOR_ID:
+		return HIDDEN_BODIES_CONTENT.dialogue_for_investigator(simulation.campaign_journal if simulation != null else null)
 	if npc_id == "wick_hallow":
 		var dialogue := STOLEN_DELIVERY_CONTENT.dialogue_for_npc(simulation, npc_id)
 		var pitch := IRONBOND_PITCH_CONTENT.record_wick_visit(simulation.campaign_journal if simulation != null else null)
@@ -59,6 +64,16 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if npc_id == "oskar_vinn":
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	return {}
+
+
+static func investigator_encounter_for_time(simulation: WorldSimulation, current_seconds: float) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_campaign"}
+	return HIDDEN_BODIES_CONTENT.investigator_encounter_for_time(
+		simulation.campaign_journal,
+		current_seconds,
+		simulation.get_character(HIDDEN_BODIES_CONTENT.INVESTIGATOR_ID) != null
+	)
 
 
 static func resolve_choice(
@@ -151,6 +166,13 @@ static func resolve_choice(
 			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
 		else:
 			status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("hidden_bodies_") or choice_id.begins_with("guild_investigator_"):
+		result = HIDDEN_BODIES_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("oskar_wager_"):
 		result = OSKARS_WAGER_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):

@@ -65,7 +65,8 @@
         "breasts": 0.5,
         "legs": 0.43
       },
-      "source": "Hex-crpg/campaign2Content.js:campaign2GuildInvestigator"
+      "source": "Hex-crpg/campaign2Content.js:campaign2GuildInvestigator",
+      "color": "#7d8fa8"
     }
   ]
 }
