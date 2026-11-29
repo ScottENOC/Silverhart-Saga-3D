@@ -14,7 +14,8 @@ func _run() -> void:
 	assert(String(tunic.get("wear_category", "")) == "unisex", "Tunic must be selectable for either body category")
 	var fit_profile: Dictionary = tunic.get("fit_profile", {})
 	assert(String(fit_profile.get("layer_role", "")) == "outer", "Tunic must be an outer garment layer")
-	assert(Array(fit_profile.get("fits_over_slots", [])).has("underTop"), "Female tunic fit must account for the under-top layer")
+	var fits_over_slots: Array = fit_profile.get("fits_over_slots", [])
+	assert(fits_over_slots.has("underTop"), "Female tunic fit must account for the under-top layer")
 
 	var cases := [
 		{"variant": "female", "body": FEMALE_BODY},
@@ -27,14 +28,22 @@ func _run() -> void:
 		var asset_path := GarmentCatalog.get_asset_path("tunic", variant)
 		assert(not asset_path.is_empty() and ResourceLoader.exists(asset_path), "Missing %s layered tunic asset: %s" % [variant, asset_path])
 		var candidates := GarmentCatalog.get_garments_for_slot("shirt", variant, variant)
-		assert(candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "tunic"), "Tunic must be available to the %s NPC allocator" % variant)
+		var has_tunic_candidate := false
+		for candidate in candidates:
+			if String(candidate.get("id", "")) == "tunic":
+				has_tunic_candidate = true
+		assert(has_tunic_candidate, "Tunic must be available to the %s NPC allocator" % variant)
 
 		var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 		root.add_child(actor)
 		assert(actor.configure(body_path), "Could not configure %s Ara body" % variant)
 		if variant == "female":
 			var bra_candidates := GarmentCatalog.get_garments_for_slot("underTop", "female", "female")
-			assert(bra_candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "standard_bra"), "Ara bra must be a valid female foundation-layer candidate")
+			var has_bra_candidate := false
+			for candidate in bra_candidates:
+				if String(candidate.get("id", "")) == "standard_bra":
+					has_bra_candidate = true
+			assert(has_bra_candidate, "Ara bra must be a valid female foundation-layer candidate")
 			# Use Wren's accepted Ara body sliders for the first layered-fit review.
 			actor.apply_player_profile({
 				"body_variant": "female",
