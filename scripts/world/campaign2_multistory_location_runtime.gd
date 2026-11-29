@@ -287,8 +287,8 @@ func _on_simulation_character_moved(character_id: String, from_hex: Vector2i, to
 
 func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictionary:
 	var party_ids := group_stair_party_ids.duplicate()
-	if not party_ids.has(leader_id):
-		party_ids.push_front(leader_id)
+	party_ids.erase(leader_id)
+	party_ids.push_front(leader_id)
 	var moving_ids: Dictionary = {}
 	for character_id in party_ids:
 		var state := simulation.get_character(character_id)
