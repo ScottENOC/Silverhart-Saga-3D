@@ -1,7 +1,7 @@
 # Campaign 2 content gap audit — NPCs, dialogue and quests
 
 **Source:** [Hex-crpg](https://github.com/ScottENOC/Hex-crpg), `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
-**Target:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `abf107a230d04e0a2ebf5763112ae1b2036b8a2c` (after the Missing Boy quest and profile integration)  
+**Target:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `96c95d9000259c3060e20d4883688b8a35c36a1f` (after PR #548 merged; PR #550 is pending)  
 **Audit date:** 2026-11-29  
 **Scope:** Named NPC roster, authored dialogue volume/coverage, explicit quest IDs and campaign-content migration status.
 
@@ -13,7 +13,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 |---|---:|---:|---|
 | Named NPC roster | 120 named NPCs across three explicit rosters | 74 of those names appear in target character profiles or settlement placements | **46 lack an active profile/placement record** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
-| Quests | 72 explicit source quest IDs | 30 explicit target quest IDs; 21 exact ID matches | **51 source IDs have no exact target ID** |
+| Quests | 72 explicit source quest IDs | 34 explicit target quest IDs; 25 exact ID matches | **46 enumerated source IDs have no exact target ID** |
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
 
@@ -143,9 +143,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **31 explicit quest IDs** on `dev` after the Missing Boy quest registration.
-- Exact ID overlap: **22**.
-- Source IDs without an exact target ID: **50**.
+- Target: **34 explicit quest IDs** on `dev` after PR #548 merged.
+- Exact ID overlap: **25**.
+- Source IDs without an exact target ID: **46 enumerated IDs**.
 - Target-only IDs: **9**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -165,7 +165,7 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** two source quest IDs (`missing_child`, `ore_road_reopened`) now have exact target definitions and content-state ports; 50 source IDs remain without an exact target ID. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The exact-ID gap is now **50**.
+**Net result:** six source quest IDs (`missing_child`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`) now have exact target definitions and content-state ports on `dev`; 46 enumerated source IDs remain without an exact target ID. PR #550 adds `hidden_bodies` but is still pending validation/merge, so it remains in the unmatched list until merged. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The enumerated source lists currently reconcile to 71 IDs (25 exact + 46 unmatched), one fewer than the stated 72-ID source census; identify that missing source ID before treating the inventory count as closed.
 
 ### Source IDs without an exact target ID — 50
 
@@ -188,22 +188,22 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `guild_initiation`
 - [ ] `guild_sunken_cache`
 - [ ] `hidden_bodies`
-- [ ] `ironbond_pitch` (implementation PR #548 open; runtime adapter remains outstanding)
+- [x] `ironbond_pitch` (content port merged in PR #548; generic NPC greeting/runtime adapter remains outstanding)
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
-- [ ] `oskars_wager` (implementation PR #548 open; runtime adapter remains outstanding)
+- [x] `oskars_wager` (content port merged in PR #548; combat callback/runtime adapter remains outstanding)
 - [ ] `reddale_cut`
 - [ ] `reddale_missing_watch`
 - [ ] `silver_accord`
 - [ ] `silverleaf_tonic`
 - [ ] `spy_on_baron`
 - [ ] `spy_on_guild`
-- [ ] `stolen_delivery` (implementation PR #548 open; runtime adapter remains outstanding)
+- [x] `stolen_delivery` (content port merged in PR #548; scout spawn/loot, greeting and world-effect adapter remain outstanding)
 - [ ] `sylvan_bowmaster_teach`
-- [ ] `tavern_brawl` (implementation PR #548 open; runtime adapter remains outstanding)
+- [x] `tavern_brawl` (content port merged in PR #548; brawl actor/combat adapter remains outstanding)
 - [ ] `unicorn_tracking`
 - [ ] `wizard_vendetta`
 
@@ -226,9 +226,9 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `seraphine_border_decree`
 - [ ] `seraphine_what_crown_may_hide`
 
-### Exact ID matches already present — 21
+### Exact ID matches already present — 25
 
-`a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`.
+`a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`.
 
 These are exact-ID matches only. Their runtime triggers, all choices, completion conditions, rewards and consequences still need to pass their own parity checks.
 
@@ -265,23 +265,23 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 
 **Oskar's Wager and The Tavern Brawl (`oskars_wager`, `tavern_brawl`)
 
-- [x] Oskar's source dialogue and non-lethal spar are implemented in open PR #548: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
+- [x] Oskar's source dialogue and non-lethal spar are implemented and merged in PR #548: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
 - [x] The one-shot five-a-side follow-up is implemented as an encounter contract: Garrick, Mira and Oskar join as AI allies; Wren remains the real party member; five rowdy brawlers use improvised chairs; three loose-item piles are requested; victory awards +30 gold / +150 XP.
 - [ ] The world/combat adapter must call `resolve_oskar_duel` after damage and before death handling, supply five brawler cells and three loose-item cells, create the chair-equipped brawlers, and call `resolve_tavern_brawl` after combat. The service requires Wren's canonical simulation ID `companion_wren_talbot` in the party.
-- [ ] PR #548 now contains both quest modules on current `dev`; the world/combat adapter and live greeting route remain outstanding. Both source IDs remain in the unmatched list until merge.
+- [x] Both quest content modules are merged in PR #548. The world/combat adapter and live greeting route remain outstanding; these IDs are now exact target matches.
 
 **Good for Business — Ironbond pitch (`ironbond_pitch`)
 
-- [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are implemented in open PR #548.
+- [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are merged in PR #548.
 - [x] Completion preserves the source +10 Ironbond merchant influence, +10 envoy standing / +15 knowledge, +20 gold and +60 XP, using persisted `CampaignJournal` state.
-- [ ] PR #548 contains the Ironbond pitch on current `dev`; the generic NPC greeting route remains outstanding.
+- [x] The Ironbond pitch content is merged in PR #548; the generic NPC greeting route remains outstanding.
 
 **Wick Hallow — A Snatched Delivery (`stolen_delivery`)
 
-- [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #548.
+- [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are merged in PR #548.
 - [x] Wick's separate five-item mixed fish/fruit/herbs donation is ported with the source +3 Hollowmere prosperity delta.
 - [ ] The world adapter must register the neutral scout as `stolen_delivery_goblin_scout`, attach `potion_health` as its loot, and call the new Wick dialogue API. The shared world-effect adapter must apply the returned prosperity descriptor.
-- [ ] PR #548 contains the Wick quest on current `dev`; the generic NPC greeting route, stolen-scout spawn/loot and prosperity application remain outstanding.
+- [x] The Wick quest content is merged in PR #548; the generic NPC greeting route, stolen-scout spawn/loot and prosperity application remain outstanding.
 
 **Reyna's original recruitment — the grain-raiding bear (source hook; no source quest ID)
 
@@ -354,7 +354,7 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 ## 4. Work order — smallest verifiable steps first
 
 1. [ ] **NPC reconciliation:** resolve the 48 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
-2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 51 after the Missing Boy source-ID port.
+2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 46 among the enumerated source IDs. One ID from the stated 72-ID source census remains unidentified.
 3. [ ] **Quest branch parity:** for each source quest, compare start gates, objectives, decision branches, completion, failure/alternate outcomes, rewards and world-state consequences.
 4. [ ] **Dialogue tree mapping:** reconcile the 69 dialogue IDs and then map each source call-site/branch to target nodes and typed effects.
 5. [ ] **Runtime integration:** verify persistence, actor spawning, interaction routing, schedules, companion reactivity and save/load. Static data alone does not close a row.
