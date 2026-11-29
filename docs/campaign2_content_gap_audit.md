@@ -154,7 +154,7 @@ An exact-ID difference is not proof that an entire storyline is absent. Some tar
 
 ### Semantic review of the nine target-only IDs
 
-I compared each target definition and its stated objective against the source quest definitions and the source's non-quest encounter/recruitment scripts. **None of the nine is a defensible one-to-one replacement for a source quest ID.** Two have meaningful overlap with source quest arcs, but only at sub-plot/encounter level.
+I compared each target definition and its stated objective against the source quest definitions and the source's non-quest encounter/recruitment scripts. **None of the nine is a defensible one-to-one replacement for a source quest ID.** One has meaningful overlap with a source quest arc, but only at sub-plot/encounter level.
 
 | Target-only ID | Closest source material | Assessment | Migration decision |
 |---|---|---|---|
@@ -162,14 +162,14 @@ I compared each target definition and its stated objective against the source qu
 | `hollowmere_ironbond_shakedown` | Source Hollowmere opening scene in `campaign2Dialogue.js`; `ironbond_pitch` | **Opening scene adapted into a journal quest.** The source has the same Dray/Garrick shakedown sequence, but no matching source quest ID. `ironbond_pitch` is a different task: persuading Wick Hallow to stock Ironbond goods. | Keep as a new target quest wrapper for a source event. Do not map it to `ironbond_pitch`. |
 | `star_fort_companion` | `goblin_threat`, `goblin_mine_raid` | **No defensible equivalence found.** The source quests concern Skarn-tooth relations and a raid on Emberlode's gold mine; the target quest concerns resolving the Star Fort encounter in favour of the greenskins to recruit Snik. | Keep as a distinct target encounter/recruitment quest. Do not retire either source quest. |
 | `aldric_rescue` | `aldricIndependentRecruitment.js`; Aldric's later `aldric_measure_of_oath` / `aldric_broken_vigil` arcs | **Source event adapted into a formal target quest.** The source explicitly has a tied captive who can be freed, recruited immediately or allowed to travel independently, but that rescue itself is not one of the 72 explicit source quest IDs. The later personal arcs are separate. | Keep as a new journal quest representing an existing source rescue/recruitment event. Do not map it to Aldric's later personal quests. |
-| `reyna_dire_wolf_hunt` | `missing_child`, `farm_wolves` | **Partial story-beat overlap; not a confirmed merge.** Source `missing_child` is Hendra Wells searching for Tam Wells. Target uses Tessa and an abandoned shepherd's shelter. Both involve a child and wolves. Source `farm_wolves` is Old Mac's separate wolf-pack job, and that exact ID is already present in the target. | Mark as an adaptation candidate for the `missing_child` beat, with some overlap with the farm-wolf encounter. Do not count either source quest as fully ported until Tam/Hendra identity, encounter sequence, outcomes and the distinct Old Mac task are reconciled. |
+| `reyna_dire_wolf_hunt` | Tessa / Old Mac farmstead story | **Distinct child-rescue story.** The target uses Tessa and an abandoned shepherd's shelter; the source `missing_child` uses Hendra and Tam Wells on the west road. The target's dire-wolf threat is also a separate farmstead problem from the source's two-wolf encounter. | Keep the Tessa/Reyna quest separate. The source `missing_child` is now represented by its own quest ID and must not be treated as replaced by this story. |
 | `mirabel_spider_ruin` | Source Mirabel recruitment/recovery event; `mirabel_unquiet_concordance` | **Recruitment prerequisite formalised as a target quest.** The source's later Concordance arc explicitly treats the book recovered from the spider ruin as its inciting object, but the recovery itself is not a separate source quest ID. | Keep as a new target quest wrapper for the source recruitment beat. It does not replace `mirabel_unquiet_concordance`. |
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** one source quest ID (`missing_child`) now has an exact target definition and content-state port; 51 source IDs remain without an exact target ID. Two target quests have plausible partial mappings (`reyna_dire_wolf_hunt` and `northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining four are new or related-but-distinct content. The exact-ID gap therefore remains **52**, while the semantic review has narrowed where manual parity work is needed.
+**Net result:** one source quest ID (`missing_child`) now has an exact target definition and content-state port; 51 source IDs remain without an exact target ID. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The exact-ID gap is now **51**.
 
-### Source IDs without an exact target ID — 52
+### Source IDs without an exact target ID — 51
 
 **Campaign 2 dialogue/index IDs — 38**
 - [ ] `border_war`
@@ -194,7 +194,6 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
-- [x] `missing_child` — source-backed quest definition and outcome rules added; world encounter and Hendra interaction wiring remain.
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
 - [ ] `ore_road_reopened`
@@ -230,7 +229,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `seraphine_border_decree`
 - [ ] `seraphine_what_crown_may_hide`
 
-### Exact ID matches already present — 20
+### Exact ID matches already present — 21
 
 `a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`.
 
@@ -240,7 +239,7 @@ These are exact-ID matches only. Their runtime triggers, all choices, completion
 
 `abandoned_house_cleared`, `hollowmere_ironbond_shakedown`, `star_fort_companion`, `aldric_rescue`, `reyna_dire_wolf_hunt`, `mirabel_spider_ruin`, `fenn_herb_gathering`, `northwatch_siege`, `fenn_living_boundary`.
 
-Potential semantic relationships to investigate include `reyna_dire_wolf_hunt` versus source `missing_child` / `farm_wolves`, and `northwatch_siege` versus `border_war`. These are **unverified mapping candidates**, not accepted equivalences.
+The remaining semantic relationship to investigate is `northwatch_siege` versus `border_war`. This is a **partial mapping candidate**, not an accepted equivalence.
 
 ### Quest IDs with partial content implementation
 
