@@ -408,7 +408,10 @@ def add_nipple_barbell(socket, material):
         tangent = Vector((0.0, 1.0, 0.0)) - outward * outward.y
     tangent.normalize()
     shaft_radius = 0.0018
-    shaft_centre = surface - outward * 0.0012
+    # Bury the centre deeper than the shaft radius so skin occludes its middle.
+    # The shaft should emerge only as it passes out through either side of the nipple.
+    shaft_inset = 0.0026
+    shaft_centre = surface - outward * shaft_inset
 
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
                                          radius=shaft_radius, location=shaft_centre)
@@ -443,7 +446,7 @@ def add_nipple_barbell(socket, material):
         bead["character_detail_type"] = "piercing"
     print(
         f"BAKED_PIERCING Piercing_SOCKET_Nipple_L "
-        f"surface_distance={distance:.5f} shaft_inset=0.0012 "
+        f"surface_distance={distance:.5f} shaft_inset={shaft_inset:.4f} "
         f"normal={tuple(round(v, 4) for v in outward)} socket={socket.name}"
     )
 
