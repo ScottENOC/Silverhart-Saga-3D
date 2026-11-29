@@ -150,6 +150,9 @@ func _teleport_party_to_location(location_id: String) -> void:
 
 func toggle_panel() -> void:
 	visible = not visible
+	if regional_map != null:
+		regional_map.set_process(visible)
+		regional_map.set_process_unhandled_input(visible)
 	if not visible or campaign_simulation == null:
 		return
 	if regional_map == null:
