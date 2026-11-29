@@ -125,7 +125,14 @@ func _run() -> void:
 	_check(restored_runtime.is_floor_visible(-5), "Save/load must restore the visible floor presentation")
 
 	# Silverhart's source-authored Grand Hall has a gallery on the floor above.
-	# Keep its separate floor stack in the same generic runtime used by Kragmoor.
+	# Its shared door state must survive a runtime floor activation.
+	_check(restored_simulation.building_registry.register_building({
+		"id": "silverhart_grand_hall",
+		"entrance_hex": Vector2i(8, -491)
+	}), "Palace building definition must register before its multi-story runtime activates")
+	_check(restored_simulation.building_registry.register_door(
+		"grand_hall_front_door", "silverhart_grand_hall", Vector2i(8, -491), false, false
+	), "Palace closed front door must register with shared door authority")
 	var palace_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", restored_simulation)
 	_check(bool(palace_load.get("ok", false)), "Shared location loader must instantiate Silverhart Palace from the source floor registry")
 	var palace_runtime = palace_load.get("runtime")
@@ -138,6 +145,11 @@ func _run() -> void:
 		_check(palace_runtime.is_floor_visible(0) and not palace_runtime.is_floor_visible(1), "Only the Grand Hall may be visible on entry")
 		_check(palace_runtime.has_floor_object(0, "throne"), "The source throne must be presented in the Grand Hall")
 		_check(palace_runtime.has_floor_object(0, "grand_hall_front_door"), "The source Grand Hall entrance must be retained")
+		_check(not restored_simulation.map_data.is_walkable(Vector2i(8, -491)), "Activating a multi-story floor must reapply the authoritative closed Palace door state")
+		_check(restored_simulation.building_registry.set_door_open("grand_hall_front_door", true), "Palace door authority must still open the door while its site runtime is active")
+		_check(restored_simulation.map_data.is_walkable(Vector2i(8, -491)), "Opening the Palace door must restore movement on the active floor")
+		_check(restored_simulation.building_registry.set_door_open("grand_hall_front_door", false), "Palace door authority must close the door again")
+		_check(not restored_simulation.map_data.is_walkable(Vector2i(8, -491)), "Closing the Palace door must block movement after a floor activation")
 		_check(palace_runtime.has_floor_actor(0, "queen_seraphine_corrin"), "Queen Seraphine must be presented inside the Grand Hall")
 		_check(palace_runtime.has_floor_actor(0, "royal_guard_denna"), "Royal Guard Denna must be presented beside the throne")
 		_check(bool(palace_runtime.try_transition_at_stair(1, Vector2i(8, -496)).get("ok", false)), "The Grand Hall stair must reach the gallery")
