@@ -294,6 +294,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near_hunting_blind: bool) -> Dictionary:
 	return REYNA_EMPTY_BLIND_DIALOGUE.proximity_action(simulation, near_hunting_blind)
 
+
+static func record_reyna_empty_blind_tamsin_spawned(simulation: WorldSimulation) -> Dictionary:
+	return REYNA_EMPTY_BLIND_DIALOGUE.record_tamsin_spawned(simulation)
+
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
 
