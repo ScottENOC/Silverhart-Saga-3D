@@ -1933,7 +1933,241 @@
             "kind": "corstane_manor",
             "floor": "wood"
           },
-          "source": "Hex-crpg/campaign2World.js:manorCenter"
+          "source": "Hex-crpg/campaign2World.js:manorCenter",
+          "footprint_geometry": {
+            "mode": "explicit_axial_mask",
+            "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; carveFlatRoom + manorOldWallQ/manorNewWallQ adjustment",
+            "floor_hexes": [
+              {
+                "q": 36,
+                "r": -502
+              },
+              {
+                "q": 37,
+                "r": -503
+              },
+              {
+                "q": 37,
+                "r": -502
+              },
+              {
+                "q": 37,
+                "r": -501
+              },
+              {
+                "q": 37,
+                "r": -500
+              },
+              {
+                "q": 37,
+                "r": -499
+              },
+              {
+                "q": 38,
+                "r": -503
+              },
+              {
+                "q": 38,
+                "r": -502
+              },
+              {
+                "q": 38,
+                "r": -501
+              },
+              {
+                "q": 38,
+                "r": -500
+              },
+              {
+                "q": 38,
+                "r": -499
+              },
+              {
+                "q": 39,
+                "r": -504
+              },
+              {
+                "q": 39,
+                "r": -503
+              },
+              {
+                "q": 39,
+                "r": -502
+              },
+              {
+                "q": 39,
+                "r": -501
+              },
+              {
+                "q": 39,
+                "r": -500
+              },
+              {
+                "q": 40,
+                "r": -504
+              },
+              {
+                "q": 40,
+                "r": -503
+              },
+              {
+                "q": 40,
+                "r": -502
+              },
+              {
+                "q": 40,
+                "r": -501
+              },
+              {
+                "q": 40,
+                "r": -500
+              },
+              {
+                "q": 41,
+                "r": -505
+              },
+              {
+                "q": 41,
+                "r": -504
+              },
+              {
+                "q": 41,
+                "r": -503
+              },
+              {
+                "q": 41,
+                "r": -502
+              },
+              {
+                "q": 41,
+                "r": -501
+              },
+              {
+                "q": 42,
+                "r": -505
+              },
+              {
+                "q": 42,
+                "r": -504
+              },
+              {
+                "q": 42,
+                "r": -503
+              },
+              {
+                "q": 42,
+                "r": -502
+              },
+              {
+                "q": 42,
+                "r": -501
+              }
+            ],
+            "wall_hexes": [
+              {
+                "q": 36,
+                "r": -503
+              },
+              {
+                "q": 36,
+                "r": -501
+              },
+              {
+                "q": 36,
+                "r": -500
+              },
+              {
+                "q": 36,
+                "r": -499
+              },
+              {
+                "q": 36,
+                "r": -498
+              },
+              {
+                "q": 36,
+                "r": -497
+              },
+              {
+                "q": 37,
+                "r": -504
+              },
+              {
+                "q": 37,
+                "r": -498
+              },
+              {
+                "q": 38,
+                "r": -504
+              },
+              {
+                "q": 38,
+                "r": -498
+              },
+              {
+                "q": 39,
+                "r": -505
+              },
+              {
+                "q": 39,
+                "r": -499
+              },
+              {
+                "q": 40,
+                "r": -505
+              },
+              {
+                "q": 40,
+                "r": -499
+              },
+              {
+                "q": 41,
+                "r": -506
+              },
+              {
+                "q": 41,
+                "r": -500
+              },
+              {
+                "q": 42,
+                "r": -506
+              },
+              {
+                "q": 42,
+                "r": -500
+              },
+              {
+                "q": 43,
+                "r": -506
+              },
+              {
+                "q": 43,
+                "r": -505
+              },
+              {
+                "q": 43,
+                "r": -504
+              },
+              {
+                "q": 43,
+                "r": -503
+              },
+              {
+                "q": 43,
+                "r": -502
+              },
+              {
+                "q": 43,
+                "r": -501
+              }
+            ],
+            "door": {
+              "q": 36,
+              "r": -502
+            },
+            "notes": "Preserves the source-authored west-wall shift: old wall column q=35 is released; floor column q=36 becomes wall except the west entrance at (36,-502). Do not approximate this footprint using half_q/half_r."
+          },
+          "geometry_incomplete": false
         },
         {
           "id": "silverhart_builder_house",
