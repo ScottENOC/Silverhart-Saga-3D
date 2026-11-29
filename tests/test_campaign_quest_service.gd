@@ -8,6 +8,7 @@ const CAMPAIGN_COORDINATOR = preload("res://scripts/campaign/campaign_coordinato
 const FARM_WOLVES = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const MISSING_CHILD = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const LOCAL_QUEST_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 
 func _initialize() -> void:
@@ -111,6 +112,10 @@ func _test_missing_child_quest_time_branches() -> void:
 	var alive_encounter := LOCAL_QUEST_DIALOGUE.encounter_for_approach(simulation, true)
 	assert(String(alive_encounter.get("action", "")) == "spawn_tam_wolf_encounter", "Reaching Tam before three in-game days selects the live wolf encounter.")
 	assert(String(alive_encounter.get("character", {}).get("id", "")) == MISSING_CHILD.TAM_ID, "The live encounter requests the authored Tam Wells identity.")
+	var character_registry = CHARACTER_REGISTRY.new()
+	var tam_profile := character_registry.get_character(MISSING_CHILD.TAM_ID)
+	assert(not tam_profile.is_empty(), "The spawned Tam identity resolves through the shared campaign character registry.")
+	assert(String(tam_profile.get("name", "")) == String(alive_encounter.get("character", {}).get("name", "")), "The quest encounter and NPC catalogue agree on Tam's canonical name.")
 	assert(alive_encounter.get("enemy_ids", []).size() == 2, "The source live encounter contains two wolves.")
 	var wrong_outcome := LOCAL_QUEST_DIALOGUE.record_missing_child_encounter(simulation, "corpse")
 	assert(not bool(wrong_outcome.get("ok", false)), "The encounter service rejects a corpse outcome before the three-day deadline.")
