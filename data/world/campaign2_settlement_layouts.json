@@ -2815,13 +2815,13 @@
           "kind": "house",
           "archetype": "cottage",
           "center": {
-            "q": 63,
+            "q": 23,
             "r": -546
           },
           "half_q": 2,
           "half_r": 2,
           "door": {
-            "q": 63,
+            "q": 23,
             "r": -544
           },
           "door_side": "south",
@@ -2836,13 +2836,13 @@
           "kind": "house",
           "archetype": "cottage",
           "center": {
-            "q": 88,
+            "q": 48,
             "r": -546
           },
           "half_q": 2,
           "half_r": 2,
           "door": {
-            "q": 88,
+            "q": 48,
             "r": -544
           },
           "door_side": "south",
@@ -2857,13 +2857,13 @@
           "kind": "house",
           "archetype": "cottage",
           "center": {
-            "q": 20,
+            "q": -32,
             "r": -476
           },
           "half_q": 2,
           "half_r": 2,
           "door": {
-            "q": 22,
+            "q": -30,
             "r": -476
           },
           "door_side": "east",
