@@ -163,7 +163,7 @@ func _test_reyna_empty_blind_source_data_and_resolution() -> void:
 	chains.register_quest_definitions(prior_journal)
 	var prior_relationships := CompanionRelationshipState.new()
 	prior_relationships.ensure("reyna_fletcher", "feminine")
-	prior_relationships.record_event("reyna_fletcher", "prior_player_choice", {"approval":7}, "pre-existing player-earned approval")
+	prior_relationships.record_event("reyna_fletcher", "prior_player_choice", {"approval":12}, "pre-existing player-earned approval")
 	var prior_started: Dictionary = chains.start_prerequisite("reyna_empty_blind", prior_journal, party_ids, prior_relationships, 1500.0)
 	_check(bool(prior_started.get("ok", false)))
 	var preserved := prior_relationships.snapshot("reyna_fletcher")
