@@ -64,15 +64,10 @@ const HOUSEHOLD_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/campaign_hou
 const ROWAN_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/rowan_fletcher_world_service.gd")
 const CAMP_LIFECYCLE_CONTROLLER_SCRIPT = preload("res://scripts/world/camp_lifecycle_controller.gd")
 const WILDERNESS_CREATURE_SPAWN_SERVICE = preload("res://scripts/world/wilderness_creature_spawn_service.gd")
-const UPPER_FLOOR_ORIGIN: Vector2i = HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_ORIGIN
 const UPPER_FLOOR_Y: float = HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_Y
 
 var campaign_hud: CampaignHUD
 var location_label: Label
-var upper_shell_group: Node3D
-var upper_floor_group: Node3D
-var upper_interior_group: Node3D
-var upper_floor_tiles: Node3D
 
 # First authored location: the Hollow Tankard and its immediate approach.
 # Logical movement remains hex-based; this scene only presents that state.
@@ -1822,10 +1817,10 @@ func _move_shakedown_soldiers_inside() -> void:
 	if building_door == null:
 		push_error("Hollowmere shakedown cannot open the missing Tankard front door.")
 		return
-	if building_door.locked and not simulation.building_registry.unlock_door(TAVERN_FRONT_DOOR_ID):
+	if building_door.locked and not simulation.building_registry.unlock_door(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID):
 		push_error("Hollowmere shakedown could not unlock the Tankard front door.")
 		return
-	if not building_door.is_passable() and not simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, true):
+	if not building_door.is_passable() and not simulation.building_registry.set_door_open(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID, true):
 		push_error("Hollowmere shakedown could not open the Tankard front door.")
 		return
 	for index in range(HOLLOWMERE_ENCOUNTER_SCRIPT.ENEMY_IDS.size()):
@@ -1848,7 +1843,7 @@ func _move_shakedown_soldiers_inside() -> void:
 	# Re-close the door once the soldiers have passed through. It stays
 	# unlocked, matching the source behaviour that lets the player leave later.
 	if building_door != null and building_door.is_passable() and not simulation.is_hex_occupied(building_door.hex):
-		simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, false)
+		simulation.building_registry.set_door_open(HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID, false)
 
 
 func _show_speech_bubble(character_id: String, text: String) -> Dictionary:
@@ -2556,7 +2551,7 @@ func _refresh_resource_visuals() -> void:
 			visual.refresh(simulation.ensure_resource_at(hex), month_index)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stair_traversal_running:
+	if building_interior_controller != null and building_interior_controller.stair_traversal_running:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
@@ -2723,14 +2718,6 @@ func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
 func _on_character_moved(character_id: String, _from_hex: Vector2i, to_hex: Vector2i) -> void:
 	if character_id == "player" and wilderness_creature_spawner != null:
 		wilderness_creature_spawner.player_moved(to_hex)
-
-
-func _movement_direction_index(from_hex: Vector2i, to_hex: Vector2i) -> int:
-	var step := to_hex - from_hex
-	for index in range(HexGrid.DIRECTIONS.size()):
-		if HexGrid.DIRECTIONS[index] == step:
-			return index
-	return -1
 
 
 func _is_upper_floor_hex(hex: Vector2i) -> bool:
