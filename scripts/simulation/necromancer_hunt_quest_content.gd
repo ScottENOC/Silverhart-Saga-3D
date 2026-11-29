@@ -118,6 +118,9 @@ static func handle_character_lifecycle(
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"handled": true, "ok": false, "reason": "missing_player"}
+	# The first lethal hit returned above before normal death handling; the
+	# final defeat follows the source's ordinary crypt-minion reputation change.
+	record_crypt_minion_kill(simulation, player, character)
 	var timestamp := str(simulation.clock.world_seconds)
 	var recorded := simulation.campaign_journal.record_decision(
 		QUEST_ID, FINAL_DEFEAT_TIME_DECISION, timestamp
