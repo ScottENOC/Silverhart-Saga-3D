@@ -28,23 +28,44 @@ static func resolve_catalogue_boundaries(
 		if String(link.get("status", "")) != "linked" or String(link.get("transition_policy", "")) != "physical_continuous_world":
 			continue
 		var building_ids: Array = link.get("building_ids", [])
-		if building_ids.size() != 1:
+		if building_ids.is_empty():
 			continue
-		var building_id := String(building_ids[0])
-		if not requested_buildings.has(building_id):
+		var all_buildings_present := true
+		for building_id_variant in building_ids:
+			if not requested_buildings.has(String(building_id_variant)):
+				all_buildings_present = false
+				break
+		if not all_buildings_present:
 			continue
 		var location_definition := locations.get_definition(location_id)
-		var floors: Array = location_definition.get("floors", [])
-		if floors.size() != 1 or int(floors[0].get("floor", 999999)) != 0:
+		var floor_definition: Dictionary = {}
+		for floor_variant in location_definition.get("floors", []):
+			if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == 0:
+				floor_definition = floor_variant
+				break
+		if floor_definition.is_empty():
 			continue
-		if not (location_definition.get("transitions", []) as Array).is_empty():
-			continue
-		var floor_definition: Dictionary = floors[0]
 		var rooms: Array = floor_definition.get("rooms", [])
-		var room_links: Array = link.get("room_links", [])
+		var room_links: Array = []
+		for room_link_variant in link.get("room_links", []):
+			if room_link_variant is Dictionary and int(room_link_variant.get("floor", 999999)) == 0:
+				room_links.append(room_link_variant)
 		var footprint_link: Dictionary = link.get("footprint_link", {})
-		var room_based := room_links.size() == 1 and rooms.size() == 1
-		var mask_based := not footprint_link.is_empty() and room_links.is_empty() and rooms.is_empty()
+		var room_based := not room_links.is_empty() and rooms.size() == room_links.size()
+		if room_based:
+			var linked_rooms: Dictionary = {}
+			for room_link in room_links:
+				var room_id := String(room_link.get("room_id", ""))
+				var room_building_id := String(room_link.get("building_id", ""))
+				if not building_ids.has(room_building_id) or room_id.is_empty() or linked_rooms.has(room_id):
+					room_based = false
+					break
+				linked_rooms[room_id] = true
+			for room_variant in rooms:
+				if not room_variant is Dictionary or not linked_rooms.has(String(room_variant.get("id", ""))):
+					room_based = false
+					break
+		var mask_based := building_ids.size() == 1 and not footprint_link.is_empty() and room_links.is_empty() and rooms.is_empty()
 		if not (room_based or mask_based):
 			continue
 		var location_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
@@ -54,8 +75,9 @@ static func resolve_catalogue_boundaries(
 		var floor_result: Dictionary = FLOOR_BUILDER.build_floor_map(location_definition, 0, location_state)
 		if not bool(floor_result.get("ok", false)):
 			return {"ok": false, "reason": "boundary_floor_map_failed", "location_id": location_id, "detail": floor_result}
+		var boundary_building_id := String(building_ids[0]) if building_ids.size() == 1 else "compound_%s" % location_id
 		boundary_inputs.append({
-			"building_id": building_id,
+			"building_id": boundary_building_id,
 			"floor_hexes": floor_result.get("walkable_hexes", []),
 			"wall_hexes": floor_result.get("wall_hexes", [])
 		})
@@ -79,7 +101,6 @@ static func resolve_catalogue_boundaries(
 		"shared_boundary_hexes": shared_boundary_hexes,
 		"shared_wall_cells": resolved.get("shared_wall_cells", [])
 	}
-
 
 static func apply_boundary_data(simulation: WorldSimulation, boundary_data: Dictionary) -> void:
 	if simulation == null or boundary_data.is_empty():
