@@ -6,6 +6,7 @@ extends RefCounted
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
+const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -21,6 +22,9 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			arc.sync_story_events(relationships)
 			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
 		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
+		if not wren_moment_choice.is_empty():
+			wren_choices.append(wren_moment_choice)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
@@ -59,6 +63,9 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			_record_personal_dialogue(simulation, relationships, canonical_id, chapter_body)
 		for chapter_choice_value in chapter_dialogue.get("choices", []):
 			choices.append(chapter_choice_value.duplicate(true))
+	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
+	if not moment_choice.is_empty():
+		choices.append(moment_choice)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
@@ -203,6 +210,27 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
 			}
 		}
+
+	if choice_id == RELATIONSHIP_MOMENTS.TOPIC_ID:
+		var companion_id := _canonical_companion_id(String(choice.get("companion_id", "")))
+		var moment_result := RELATIONSHIP_MOMENTS.resolve_moment(simulation, companion_id)
+		if not bool(moment_result.get("ok", false)):
+			return _choice_failure(
+				_companion_display_name(companion_id),
+				"The moment has passed for now. We can talk again after some time together."
+			)
+		var moment_text := String(moment_result.get("text", ""))
+		var moment_relationships := RUNTIME_STORE.relationship_state_for(simulation)
+		_record_personal_dialogue(simulation, moment_relationships, companion_id, moment_text)
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": {
+				"speaker": String(moment_result.get("companion", "Companion")),
+				"text": moment_text,
+				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
+			}
+		}
 	if choice_id.begins_with("wren_arc_topic:"):
 		var topic_id := choice_id.trim_prefix("wren_arc_topic:")
 		if not ["why_stay", "parents_reflection"].has(topic_id):
@@ -250,6 +278,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
+
+
+static func _companion_display_name(companion_id: String) -> String:
+	return String(RELATIONSHIP_MOMENTS.COMPANION_NAMES.get(companion_id, "Companion"))
 
 
 static func _record_personal_dialogue(simulation: WorldSimulation, relationships: CompanionRelationshipState, companion_id: String, text: String) -> void:
