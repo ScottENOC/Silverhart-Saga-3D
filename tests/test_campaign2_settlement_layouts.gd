@@ -190,6 +190,13 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 		var outlying: Dictionary = _find_record(layout.get("buildings", []), building_id)
 		_assert_axial(outlying.get("center", {}), outlying_house_specs[building_id]["centre"], building_id + " source centre")
 		_assert_axial(outlying.get("door", {}), outlying_house_specs[building_id]["door"], building_id + " source door")
+	var hallis_house: Dictionary = _find_record(layout.get("buildings", []), "silverhart_builder_house")
+	var hallis_geometry: Dictionary = hallis_house.get("footprint_geometry", {})
+	_check(String(hallis_geometry.get("mode", "")) == "explicit_axial_mask", "Hallis's source polygon must replace the rectangular manor approximation")
+	_check(hallis_geometry.get("floor_hexes", []).size() == 40 and hallis_geometry.get("wall_hexes", []).size() == 28, "Hallis's polygon must retain all 40 source floor cells and 28 wall cells")
+	_check(hallis_geometry.get("doors", []).size() == 2, "Hallis's polygon must retain both source entrances")
+	_assert_axial(hallis_geometry.get("doors", [])[0].get("position", {}), Vector2i(34, -493), "Hallis west door")
+	_assert_axial(hallis_geometry.get("doors", [])[1].get("position", {}), Vector2i(38, -486), "Hallis south door")
 	for road_id in [
 		"silverhart_merchant_near_street", "silverhart_merchant_far_street", "silverhart_merchant_cross_alley",
 		"silverhart_noble_near_street", "silverhart_noble_far_street", "silverhart_noble_cross_alley",
