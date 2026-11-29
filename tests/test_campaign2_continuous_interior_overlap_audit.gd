@@ -157,6 +157,15 @@ func _initialize() -> void:
 		):
 			corstane_door_found = true
 	_check(corstane_door_found, "Corstane interior door registry must retain the matching west entrance")
+	var hallis_geometry: Dictionary = {}
+	for settlement_variant in settlement_definition.get("settlements", []):
+		for building_variant in settlement_variant.get("buildings", []):
+			if String(building_variant.get("id", "")) == "silverhart_builder_house":
+				hallis_geometry = building_variant.get("footprint_geometry", {})
+	var hallis_floor := locations.get_floor_definition("silverhart_builder_house", 0)
+	_check(hallis_geometry.get("floor_hexes", []) == hallis_floor.get("floor_hexes", []), "Hallis exterior floor mask must match its source polygon interior")
+	_check(hallis_geometry.get("wall_hexes", []) == hallis_floor.get("wall_hexes", []), "Hallis exterior wall mask must match its source polygon interior")
+	_check(hallis_geometry.get("doors", []).size() == 2, "Hallis exterior must retain both source door thresholds")
 
 	_check(entries.size() == 42, "All 42 currently eligible regional interiors must be included in the overlap audit")
 	_check(floor_overlap_pairs == 0, "Distinct eligible interiors must never claim the same walkable hex")
