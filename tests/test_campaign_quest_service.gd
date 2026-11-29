@@ -251,7 +251,7 @@ func _test_ironbond_pitch_source_flow() -> void:
 
 	var wick_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
 	assert(String(wick_dialogue.get("status_message", "")).contains("put in a word"))
-	assert(bool(simulation.campaign_journal.quest_state("ironbond_pitch").get("decisions", {}).get("pitched", false)), "Wick's first conversation records the source pitch automatically.")
+	assert(String(simulation.campaign_journal.quest_state("ironbond_pitch").get("decisions", {}).get("pitched", "")) == "yes", "Wick's first conversation records the source pitch automatically.")
 	var repeated_wick_visit := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
 	assert(not repeated_wick_visit.has("status_message"), "The pitch notification is idempotent.")
 	var ready := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "ironbond_envoy")
