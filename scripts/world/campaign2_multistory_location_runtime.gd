@@ -22,7 +22,9 @@ var floor_groups: Dictionary = {}
 var floor_hexes: Dictionary = {}
 var floor_maps: Dictionary = {}
 var character_actor_nodes: Dictionary = {}
+var character_actor_floors: Dictionary = {}
 var staircase_nodes: Dictionary = {}
+var _pending_stair_traversal: Dictionary = {}
 var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
 var _configured_location := false
@@ -91,6 +93,38 @@ func register_character_actor(character_id: String, actor: Node3D) -> bool:
 
 func unregister_character_actor(character_id: String) -> void:
 	character_actor_nodes.erase(character_id)
+	character_actor_floors.erase(character_id)
+
+
+func has_character_actor(character_id: String) -> bool:
+	var actor := character_actor_nodes.get(character_id) as Node3D
+	return actor != null and is_instance_valid(actor)
+
+
+## Present an ordinary same-floor movement event using this location's floor
+## elevation and anchor, rather than the regional surface coordinate system.
+func present_character_movement(character_id: String, _from_hex: Vector2i, to_hex: Vector2i) -> bool:
+	var actor := character_actor_nodes.get(character_id) as Node3D
+	if actor == null or not is_instance_valid(actor) or simulation == null:
+		return false
+	var floor_number := int(character_actor_floors.get(character_id, get_current_floor()))
+	var anchor_data: Dictionary = definition.get("anchor", {})
+	var anchor := Vector2i(int(anchor_data.get("q", 0)), int(anchor_data.get("r", 0)))
+	var destination := to_global(HexGrid.axial_to_world(to_hex - anchor, HEX_RADIUS, float(floor_number) * FLOOR_HEIGHT + 0.1))
+	if actor is HexActorPresentation:
+		var direction := to_hex - _from_hex
+		var facing := NAN
+		for direction_index in range(HexGrid.DIRECTIONS.size()):
+			if HexGrid.DIRECTIONS[direction_index] == direction:
+				facing = deg_to_rad(float(direction_index - 2) * 60.0)
+				break
+		(actor as HexActorPresentation).present_move_to(destination, facing)
+	else:
+		var tween := actor.create_tween()
+		tween.set_trans(Tween.TRANS_SINE)
+		tween.set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(actor, "global_position", destination, 0.36)
+	return true
 
 func _set_actor_location(character_id: String, actor: Node3D, floor_number: int) -> void:
 	if actor == null or not is_instance_valid(actor) or simulation == null:
@@ -160,7 +194,18 @@ func interact_with_stair(character_id: String) -> Dictionary:
 	var stair_hex := Vector2i(int(stair_data.get("q", 0)), int(stair_data.get("r", 0)))
 	if character.axial != stair_hex and not simulation.relocate_character(character_id, stair_hex):
 		return {"ok": false, "reason": "stair_occupied_or_unwalkable"}
-	return try_transition_at_stair(int(candidate.get("to_floor", 999999)), stair_hex)
+	var from_floor := location_state.current_floor
+	var to_floor := int(candidate.get("to_floor", 999999))
+	_pending_stair_traversal = {
+		"character_id": character_id,
+		"from_floor": from_floor,
+		"to_floor": to_floor,
+		"stair_position": stair_hex
+	}
+	var transition_result := try_transition_at_stair(to_floor, stair_hex)
+	if not bool(transition_result.get("ok", false)):
+		_pending_stair_traversal.clear()
+	return transition_result
 
 ## Reveal a source-authored concealed door after the caller has completed its search/check.
 ## The character must be beside the door; discovery is stored in the location state.
@@ -441,8 +486,106 @@ func try_transition_at_stair(to_floor: int, stair_position: Vector2i) -> Diction
 
 func _on_state_floor_changed(previous_floor: int, current_floor: int, stair_position: Vector2i) -> void:
 	_activate_floor(current_floor)
-	_sync_registered_character_actor_floors(current_floor)
+	var pending_character_id := String(_pending_stair_traversal.get("character_id", ""))
+	var pending_from_floor := int(_pending_stair_traversal.get("from_floor", 999999))
+	var pending_to_floor := int(_pending_stair_traversal.get("to_floor", 999999))
+	var pending_stair: Vector2i = _pending_stair_traversal.get("stair_position", Vector2i(2147483647, 2147483647))
+	if not pending_character_id.is_empty() and pending_from_floor == previous_floor and pending_to_floor == current_floor and pending_stair == stair_position:
+		_animate_character_stair_traversal(pending_character_id, previous_floor, current_floor, stair_position)
+	else:
+		# Direct state transitions used by quest/save logic may reposition the
+		# one registered actor actually standing on this stair, never every actor.
+		for character_id_variant in character_actor_nodes.keys():
+			var character_id := String(character_id_variant)
+			var character := simulation.get_character(character_id) if simulation != null else null
+			if character != null and character.axial == stair_position and int(character_actor_floors.get(character_id, previous_floor)) == previous_floor:
+				_set_actor_location(character_id, character_actor_nodes[character_id] as Node3D, current_floor)
+	_refresh_floor_visibility()
 	floor_changed.emit(String(definition.get("id", "")), previous_floor, current_floor, stair_position)
+
+
+func _animate_character_stair_traversal(character_id: String, from_floor: int, to_floor: int, stair_position: Vector2i) -> void:
+	var actor := character_actor_nodes.get(character_id) as Node3D
+	if actor == null or not is_instance_valid(actor):
+		character_actor_floors[character_id] = to_floor
+		_pending_stair_traversal.clear()
+		_refresh_floor_visibility()
+		return
+	var lower_floor := mini(from_floor, to_floor)
+	var staircase := staircase_nodes.get(_staircase_key(lower_floor, stair_position)) as Node3D
+	if staircase == null:
+		# A source-authored transition without a paired stair_up marker remains
+		# usable, but must not leave the actor stranded on the old floor.
+		_set_actor_location(character_id, actor, to_floor)
+		_pending_stair_traversal.clear()
+		_refresh_floor_visibility()
+		return
+	var path: Array[Vector3] = []
+	var tread_count := 12
+	var orbit_radius := HEX_RADIUS * 0.34
+	if to_floor > from_floor:
+		for tread_index in range(tread_count):
+			var angle := TAU * float(tread_index) / float(tread_count)
+			var local_point := staircase.position + Vector3(
+				cos(angle) * orbit_radius,
+				(float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1,
+				sin(angle) * orbit_radius
+			)
+			path.append(to_global(local_point))
+		path.append(to_global(staircase.position + Vector3(0.0, FLOOR_HEIGHT + 0.1, 0.0)))
+	else:
+		path.append(to_global(staircase.position + Vector3(0.0, FLOOR_HEIGHT + 0.1, 0.0)))
+		for tread_index in range(tread_count - 1, -1, -1):
+			var angle := TAU * float(tread_index) / float(tread_count)
+			var local_point := staircase.position + Vector3(
+				cos(angle) * orbit_radius,
+				(float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1,
+				sin(angle) * orbit_radius
+			)
+			path.append(to_global(local_point))
+	path.append(to_global(staircase.position + Vector3(0.0, 0.1, 0.0)))
+	var duration := 1.4
+	if actor is HexActorPresentation:
+		var presentation := actor as HexActorPresentation
+		presentation.present_move_along_path(path, duration, 0.0 if to_floor > from_floor else PI)
+		if presentation.movement_tween != null:
+			presentation.movement_tween.finished.connect(
+				_on_character_stair_traversal_finished.bind(character_id, to_floor),
+				CONNECT_ONE_SHOT
+			)
+		else:
+			_on_character_stair_traversal_finished(character_id, to_floor)
+	else:
+		var tween := actor.create_tween()
+		tween.set_trans(Tween.TRANS_SINE)
+		tween.set_ease(Tween.EASE_IN_OUT)
+		var segment_duration := duration / float(path.size())
+		for waypoint in path:
+			tween.tween_property(actor, "global_position", waypoint, segment_duration)
+		tween.finished.connect(_on_character_stair_traversal_finished.bind(character_id, to_floor), CONNECT_ONE_SHOT)
+
+
+func _on_character_stair_traversal_finished(character_id: String, destination_floor: int) -> void:
+	character_actor_floors[character_id] = destination_floor
+	_pending_stair_traversal.clear()
+	_refresh_floor_visibility()
+
+
+func _refresh_floor_visibility() -> void:
+	var visible_floors: Dictionary = {get_current_floor(): true}
+	for floor_variant in character_actor_floors.values():
+		visible_floors[int(floor_variant)] = true
+	for floor_key in floor_groups:
+		var group := floor_groups[floor_key] as Node3D
+		if group != null:
+			group.visible = visible_floors.has(int(floor_key))
+	for staircase_variant in staircase_nodes.values():
+		var staircase := staircase_variant as Node3D
+		if staircase == null:
+			continue
+		var from_floor := int(staircase.get_meta("from_floor", 999999))
+		var to_floor := int(staircase.get_meta("to_floor", 999999))
+		staircase.visible = visible_floors.has(from_floor) or visible_floors.has(to_floor)
 
 func _on_transition_unlocked(location_id: String, _quest_id: String, transitions: Array[Dictionary]) -> void:
 	if location_id != String(definition.get("id", "")):
@@ -699,17 +842,8 @@ func _wall_material() -> StandardMaterial3D:
 	return material
 
 func _activate_floor(floor_number: int) -> void:
-	for floor_key in floor_groups:
-		var group := floor_groups[floor_key] as Node3D
-		group.visible = int(floor_key) == floor_number
-	for staircase_variant in staircase_nodes.values():
-		var staircase := staircase_variant as Node3D
-		if staircase == null:
-			continue
-		var from_floor := int(staircase.get_meta("from_floor", 999999))
-		var to_floor := int(staircase.get_meta("to_floor", 999999))
-		staircase.visible = floor_number == from_floor or floor_number == to_floor
 	_restore_active_map_cells()
+	_refresh_floor_visibility()
 	if simulation == null:
 		return
 	var active_map := floor_maps.get(floor_number) as HexMapData
