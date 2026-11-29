@@ -80,6 +80,12 @@ The companion and persistent non-companion relationship models remain separate s
 8. **Port relationship moments and camp vignettes.** The six companions now have authored personal moments with relationship-sensitive selection, cooldowns and camp watch/cold variants. The one-off camp-start vignette event remains.
 9. **Port schedules, banter and autonomous world agency.** Connect these to the agreed world event/location interfaces rather than scene-specific callbacks.
 
+## Recent quest port — The Missing Boy
+
+The source `missing_child` quest now has a campaign-owned content module, `MissingChildQuestContent`, with source-authored Hendra dialogue, acceptance-time tracking, the three-in-game-day outcome gate, the two-wolf/Tam spawn descriptor versus corpse-marker descriptor, both Hendra resolution branches, and the distinct source rewards. Regression tests cover the deadline boundary, both outcomes, idempotent triggering and save/restore.
+
+This is **content/state-layer progress, not a fully playable quest yet**. The world stream still needs to call the proximity evaluator and materialise its spawn plan, and Hendra's actor interaction must route through the service. No map/world builder, `hollow_tankard.gd`, or Hollowmere village file was changed for this port. Hendra and Tam's active actor/profile coverage also remains open in the NPC audit.
+
 ## Integration boundary
 
 Until the map stream confirms its stable location IDs, spawn contract and world-event API:
