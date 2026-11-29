@@ -91,7 +91,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 				"nonlethal":true,
 				"end_at_health_fraction":NONLETHAL_HEALTH_FRACTION,
 				"resolve_before_death":true,
-				"status_message":"Oskar grins and squares up. "Don't hold back!""
+				"status_message":"Oskar grins and squares up. \"Don't hold back!\""
 			}
 		_:
 			return {"handled":false}
@@ -128,7 +128,7 @@ static func resolve_duel(simulation: WorldSimulation) -> Dictionary:
 		player.gold += REWARD_GOLD
 		player.experience += REWARD_EXPERIENCE
 	journal.adjust_npc_reputation(OSKAR_ID, 10.0, 15.0, "Won Oskar's friendly sparring wager")
-	return {"ok":true,"resolved":true,"quest_completed":true,"gold":REWARD_GOLD,"experience":REWARD_EXPERIENCE,"message":"Oskar raises a hand. "Alright, alright — you win! Not bad at all." (+10 gold)"}
+	return {"ok":true,"resolved":true,"quest_completed":true,"gold":REWARD_GOLD,"experience":REWARD_EXPERIENCE,"message":"Oskar raises a hand. \"Alright, alright — you win! Not bad at all.\" (+10 gold)"}
 
 
 static func _dialogue(speaker: String, body: String, choices: Array[Dictionary]) -> Dictionary:
