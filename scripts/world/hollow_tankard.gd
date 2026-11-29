@@ -2839,6 +2839,8 @@ func register_multistory_location_runtime(runtime: Campaign2MultiStoryLocationRu
 func _register_party_actors_with_runtime(runtime: Campaign2MultiStoryLocationRuntime) -> void:
 	if runtime == null or simulation == null:
 		return
+	if not runtime.stair_traversal_finished.is_connected(_on_multistory_stair_traversal_finished):
+		runtime.stair_traversal_finished.connect(_on_multistory_stair_traversal_finished)
 	var party_ids: Array[String] = simulation.get_party_member_ids()
 	if not party_ids.has(active_character_id):
 		party_ids.append(active_character_id)
@@ -2866,6 +2868,11 @@ func enter_multistory_location(location_id: String) -> Dictionary:
 	if movement_controller != null:
 		movement_controller.clear_path()
 	return {"ok": true, "location_id": location_id, "floor": runtime.get_current_floor()}
+
+func _on_multistory_stair_traversal_finished() -> void:
+	if movement_controller != null:
+		movement_controller.set_group_movement_suspended(false)
+
 
 func _get_or_load_multistory_runtime(location_id: String) -> Campaign2MultiStoryLocationRuntime:
 	var existing := multistory_runtime_by_location.get(location_id) as Campaign2MultiStoryLocationRuntime
@@ -2919,11 +2926,17 @@ func _interact_with_multistory_tunnels() -> bool:
 	if junction_node.is_empty():
 		# The wilderness node uses ordinary authored stairs: surface → cave
 		# level → tunnel junction. Keep this on the same F-key interaction path.
+		var group_enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
+		active_multistory_runtime.configure_group_stair_traversal(group_enabled, simulation.get_party_member_ids())
+		if group_enabled:
+			movement_controller.set_group_movement_suspended(true)
 		var stair_result: Dictionary = active_multistory_runtime.interact_with_stair(active_character_id)
 		if bool(stair_result.get("ok", false)):
 			if movement_controller != null:
 				movement_controller.clear_path()
 			return true
+		if group_enabled and movement_controller != null:
+			movement_controller.set_group_movement_suspended(false)
 		if String(stair_result.get("reason", "")) != "no_stair_nearby":
 			_show_dialogue("Passage", "You cannot use those stairs: %s." % String(stair_result.get("reason", "travel_failed")).replace("_", " "), [{"id": "continue", "label": "Continue", "text": ""}])
 			return true
