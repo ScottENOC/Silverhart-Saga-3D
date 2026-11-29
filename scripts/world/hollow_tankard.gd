@@ -2900,7 +2900,7 @@ func _complete_pending_multistory_stair_interaction(character_id: String, stair_
 	var state := simulation.get_character(character_id)
 	if state == null or HexGrid.distance(state.axial, stair_hex) > 1:
 		return
-	var group_enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
+	var group_enabled: bool = movement_controller != null and movement_controller.is_group_movement_enabled()
 	active_multistory_runtime.configure_group_stair_traversal(group_enabled, simulation.get_party_member_ids())
 	if movement_controller != null:
 		movement_controller.set_group_movement_suspended(true)
