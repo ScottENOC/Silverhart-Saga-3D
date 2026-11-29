@@ -129,8 +129,8 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			reveal_text = "The same cold prickle you feel from the walking dead crawls up your arms the moment she takes your hand to sell you herbs. Whatever she is, some part of you that answers to Smite Evil doesn't believe \"herbalist\" for a second."
 		return {"handled": true, "ok": true, "dialogue": _dialogue("Mirella Thorn", reveal_text, [{"id": "continue", "label": "..."}])}
 	if choice_id == "disciple_confront":
-		var confronted := dialogue_for_disciple(simulation)
-		if confronted.is_empty() or not simulation.get_character(DISCIPLE_ID).tags.has(SUSPECTED_TAG):
+		var disciple := simulation.get_character(DISCIPLE_ID)
+		if disciple == null or not disciple.alive or not disciple.tags.has(SUSPECTED_TAG):
 			return {"handled": true, "ok": false, "reason": "disciple_not_suspected"}
 		return {"handled": true, "ok": true, "dialogue": _dialogue("Mirella Thorn", "\"The Vessel-Seeker\"? I sell herbs. Whatever you think you saw, keep it to yourself — for your own sake, if not mine.", [{"id": "continue", "label": "..."}])}
 	if choice_id == "disciple_conspire":
