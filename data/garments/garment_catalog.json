@@ -470,7 +470,11 @@
         "band",
         "straps"
       ],
-      "material_selection": "npc_weighted"
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "body_morph_deltas": {}
+      }
     },
     {
       "id": "tunic",
