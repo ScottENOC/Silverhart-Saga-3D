@@ -77,6 +77,18 @@ func _exit_tree() -> void:
 func get_current_floor() -> int:
 	return location_state.current_floor if location_state != null else 0
 
+func get_world_floor_plane_y(floor_number: int) -> float:
+	return global_position.y + float(floor_number) * FLOOR_HEIGHT
+
+
+func world_position_to_location_hex(world_position: Vector3) -> Vector2i:
+	var local_position := to_local(world_position)
+	var local_hex := HexGrid.world_to_axial(local_position, HEX_RADIUS)
+	var anchor_data: Dictionary = definition.get("anchor", {})
+	var anchor := Vector2i(int(anchor_data.get("q", 0)), int(anchor_data.get("r", 0)))
+	return local_hex + anchor
+
+
 func get_floor_tile_count(floor_number: int) -> int:
 	var cells: Array = floor_hexes.get(floor_number, [])
 	return cells.size()
