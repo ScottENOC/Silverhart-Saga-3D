@@ -105,7 +105,7 @@ jobs:
             npm run export -- --params "/tmp/ara-layered-tunic-params/$variant.json" --detail high --formats glb --out "/tmp/ara-layered-tunic-raw/$variant"
             source_zip="$(find "/tmp/ara-layered-tunic-raw/$variant" -maxdepth 1 -type f -name '*.zip' -print -quit)"
             test -n "$source_zip"
-            source_entry="$(unzip -Z1 "$source_zip" | grep -E '\\.glb$' | head -n 1)"
+            source_entry="$(unzip -Z1 "$source_zip" | grep -E '\.glb$' | head -n 1)"
             test -n "$source_entry"
             unzip -p "$source_zip" "$source_entry" > "/tmp/ara-layered-tunic-raw/$variant/source.glb"
             test -s "/tmp/ara-layered-tunic-raw/$variant/source.glb"
@@ -161,10 +161,10 @@ jobs:
                   "sha256": hashlib.sha256(payload).hexdigest()
               }
           version_source = "".join(
-              f"{name}:{entry['sha256']}\\n" for name, entry in sorted(assets.items())
+              f"{name}:{entry['sha256']}\n" for name, entry in sorted(assets.items())
           ).encode()
           manifest["package_version"] = "local-" + hashlib.sha256(version_source).hexdigest()[:16]
-          path.write_text(json.dumps(manifest, indent=2) + "\\n")
+          path.write_text(json.dumps(manifest, indent=2) + "\n")
           PY
 
       - name: Import and validate layered tunics in Godot
