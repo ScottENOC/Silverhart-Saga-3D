@@ -154,7 +154,7 @@ def transfer_weights(source, target):
         mix_mode="REPLACE",
         mix_factor=1.0,
     )
-    bpy.ops.object.modifier_apply(modifier=target.modifiers[-1].name)
+    # Blender applies the data-transfer operation directly; no modifier remains.
 
 
 def main():
