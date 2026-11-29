@@ -34,6 +34,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            art/characters/companions/wren.glb
+            tools/blender/compare_wren_garment_fitting.py
+          sparse-checkout-cone-mode: false
 
       - name: Install Blender and Python dependencies
         run: |
