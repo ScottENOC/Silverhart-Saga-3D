@@ -1,5 +1,7 @@
 # Architecture baseline
 
+> **Current remediation worklist:** [Architecture remediation plan — one world, one runtime](ARCHITECTURE_REMEDIATION_PLAN.md). It records the concrete architecture risks found in the current implementation and the phased work to address them. This baseline remains the set of design principles; the remediation plan tracks implementation status.
+
 ## 1. Non-negotiable separation
 
 ### Simulation
