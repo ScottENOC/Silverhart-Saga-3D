@@ -334,6 +334,243 @@ static func integrate_building(
 		"wall_cells": floor_result.get("wall_hexes", []).size()
 	}
 
+## Integrate one multi-building location as a single ground-floor footprint.
+## Each source room remains associated with its own exterior building/door record,
+## while corridors and shared interior walls are merged only once.
+static func integrate_compound_location(
+	simulation: WorldSimulation,
+	building_definitions: Array,
+	link: Dictionary,
+	location_definition: Dictionary,
+	location_state: Campaign2MultiStoryLocationState,
+	boundary_data: Dictionary = {}
+) -> Dictionary:
+	if simulation == null or building_definitions.is_empty() or link.is_empty() or location_definition.is_empty():
+		return {"ok": false, "reason": "invalid_compound_integration_input"}
+	if String(link.get("status", "")) != "linked" or String(link.get("transition_policy", "")) != "physical_continuous_world":
+		return {"ok": false, "reason": "link_not_eligible"}
+	if simulation.map_data.active_floor != 0:
+		return {"ok": false, "reason": "requires_ground_floor_active"}
+	var building_ids: Array = link.get("building_ids", [])
+	if building_ids.size() < 2:
+		return {"ok": false, "reason": "requires_multiple_buildings"}
+	var building_by_id: Dictionary = {}
+	for building_variant in building_definitions:
+		if not building_variant is Dictionary:
+			continue
+		var building: Dictionary = building_variant
+		var building_id := String(building.get("id", "")).strip_edges()
+		if not building_id.is_empty():
+			building_by_id[building_id] = building
+	var already_integrated_count := 0
+	for building_id_variant in building_ids:
+		var building_id := String(building_id_variant)
+		if not building_by_id.has(building_id):
+			return {"ok": false, "reason": "compound_building_definition_missing", "building_id": building_id}
+		if simulation.building_registry.definitions.has(building_id):
+			already_integrated_count += 1
+	if already_integrated_count == building_ids.size():
+		return {"ok": true, "already_integrated": true, "building_ids": building_ids.duplicate()}
+	if already_integrated_count > 0:
+		return {"ok": false, "reason": "compound_partially_integrated", "building_ids": building_ids.duplicate()}
+
+	var floor_definition: Dictionary = {}
+	for floor_variant in location_definition.get("floors", []):
+		if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == 0:
+			floor_definition = floor_variant
+			break
+	if floor_definition.is_empty():
+		return {"ok": false, "reason": "compound_ground_floor_missing"}
+	var rooms: Array = floor_definition.get("rooms", [])
+	var room_links: Array = []
+	for room_link_variant in link.get("room_links", []):
+		if room_link_variant is Dictionary and int(room_link_variant.get("floor", 999999)) == 0:
+			room_links.append(room_link_variant)
+	if rooms.is_empty() or rooms.size() != room_links.size():
+		return {"ok": false, "reason": "compound_ground_room_links_incomplete"}
+	var rooms_by_id: Dictionary = {}
+	for room_variant in rooms:
+		if room_variant is Dictionary:
+			rooms_by_id[String(room_variant.get("id", ""))] = room_variant
+	var linked_room_ids: Dictionary = {}
+	var linked_building_ids: Dictionary = {}
+	for room_link in room_links:
+		var room_id := String(room_link.get("room_id", ""))
+		var building_id := String(room_link.get("building_id", ""))
+		if (
+			not building_ids.has(building_id)
+			or not rooms_by_id.has(room_id)
+			or linked_room_ids.has(room_id)
+		):
+			return {"ok": false, "reason": "compound_room_link_invalid", "room_id": room_id, "building_id": building_id}
+		var room: Dictionary = rooms_by_id[room_id]
+		var building: Dictionary = building_by_id[building_id]
+		if _read_hex(room.get("center", {})) != _read_hex(building.get("center", {})):
+			return {"ok": false, "reason": "compound_room_building_centres_mismatch", "room_id": room_id, "building_id": building_id}
+		linked_room_ids[room_id] = true
+		linked_building_ids[building_id] = true
+	for building_id_variant in building_ids:
+		if not linked_building_ids.has(String(building_id_variant)):
+			return {"ok": false, "reason": "compound_building_has_no_ground_room_link", "building_id": String(building_id_variant)}
+	for room_id_variant in rooms_by_id.keys():
+		if not linked_room_ids.has(String(room_id_variant)):
+			return {"ok": false, "reason": "compound_ground_room_is_unlinked", "room_id": String(room_id_variant)}
+
+	var floor_result: Dictionary = FLOOR_BUILDER.build_floor_map(location_definition, 0, location_state)
+	if not bool(floor_result.get("ok", false)):
+		return {"ok": false, "reason": "compound_floor_map_build_failed", "detail": floor_result}
+	var floor_map := floor_result.get("map_data") as HexMapData
+	if floor_map == null or floor_map.cells.is_empty():
+		return {"ok": false, "reason": "compound_floor_map_is_empty"}
+	var door_objects: Array[Dictionary] = []
+	for object_variant in floor_result.get("tile_objects", []):
+		if object_variant is Dictionary and String(object_variant.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
+			door_objects.append(object_variant)
+
+	var door_registrations: Array[Dictionary] = []
+	var used_door_objects: Dictionary = {}
+	var seen_door_ids: Dictionary = {}
+	var seen_door_hexes: Dictionary = {}
+	var registered_buildings: Array[Dictionary] = []
+	for building_id_variant in building_ids:
+		var building_id := String(building_id_variant)
+		var building: Dictionary = building_by_id[building_id]
+		var registered_building := building.duplicate(true)
+		var geometry: Variant = building.get("footprint_geometry", {})
+		var entrance_hex := _read_hex(building.get("center", {}))
+		var door_enabled := bool(building.get("door_enabled", true))
+		if door_enabled:
+			var exterior_door_hexes: Array[Vector2i] = []
+			var geometry_doors: Variant = geometry.get("doors", []) if geometry is Dictionary else []
+			if geometry_doors is Array and not geometry_doors.is_empty():
+				for door_variant in geometry_doors:
+					if not door_variant is Dictionary:
+						return {"ok": false, "reason": "compound_exterior_door_invalid", "building_id": building_id}
+					var exterior_hex := _read_hex(door_variant.get("position", {}))
+					if exterior_hex.x == 2147483647 or exterior_door_hexes.has(exterior_hex):
+						return {"ok": false, "reason": "compound_exterior_door_duplicate", "building_id": building_id}
+					exterior_door_hexes.append(exterior_hex)
+			else:
+				var geometry_door: Variant = geometry.get("door", building.get("door", {})) if geometry is Dictionary else building.get("door", {})
+				var exterior_hex := _read_hex(geometry_door)
+				if exterior_hex.x == 2147483647:
+					return {"ok": false, "reason": "compound_exterior_door_missing", "building_id": building_id}
+				exterior_door_hexes.append(exterior_hex)
+			for exterior_hex in exterior_door_hexes:
+				var selected_index := -1
+				var selected_distance := 2147483647
+				for door_index in range(door_objects.size()):
+					if used_door_objects.has(door_index):
+						continue
+					var interior_hex := _read_hex(door_objects[door_index].get("position", {}))
+					var distance := HexGrid.distance(interior_hex, exterior_hex)
+					if distance <= 1 and distance < selected_distance:
+						selected_index = door_index
+						selected_distance = distance
+				if selected_index < 0:
+					return {"ok": false, "reason": "compound_interior_door_missing", "building_id": building_id, "exterior_hex": exterior_hex}
+				var door_object: Dictionary = door_objects[selected_index]
+				var interior_hex := _read_hex(door_object.get("position", {}))
+				if not floor_map.is_walkable(interior_hex):
+					return {"ok": false, "reason": "compound_interior_door_not_walkable", "building_id": building_id}
+				var door_id := String(door_object.get("id", "")).strip_edges()
+				if door_id.is_empty() or seen_door_ids.has(door_id) or simulation.building_registry.doors.has(door_id):
+					return {"ok": false, "reason": "compound_door_id_invalid_or_registered", "door_id": door_id}
+				if seen_door_hexes.has(exterior_hex) or simulation.building_registry.get_door_at(exterior_hex) != null:
+					return {"ok": false, "reason": "compound_door_threshold_already_owned", "hex": exterior_hex}
+				if floor_map.cells.has(exterior_hex) and not floor_map.is_walkable(exterior_hex):
+					return {"ok": false, "reason": "compound_exterior_threshold_blocked", "hex": exterior_hex}
+				used_door_objects[selected_index] = true
+				seen_door_ids[door_id] = true
+				seen_door_hexes[exterior_hex] = true
+				door_registrations.append({
+					"id": door_id,
+					"building_id": building_id,
+					"hex": exterior_hex,
+					"interior_hex": interior_hex,
+					"starts_open": String(door_object.get("type", "")) == "door_open",
+					"starts_locked": String(door_object.get("type", "")) == "door_locked"
+				})
+			entrance_hex = exterior_door_hexes[0]
+		registered_building["id"] = building_id
+		registered_building["entrance_hex"] = entrance_hex
+		registered_building["continuous_interior_location_id"] = String(location_definition.get("id", ""))
+		registered_buildings.append(registered_building)
+	if used_door_objects.size() != door_objects.size():
+		return {"ok": false, "reason": "compound_has_unmatched_physical_doors"}
+
+	var previous_cells: Dictionary = {}
+	var shared_boundary_hexes: Dictionary = boundary_data.get("shared_boundary_hexes", {})
+	for hex_variant in floor_map.cells:
+		var hex: Vector2i = hex_variant
+		var cell: Dictionary = floor_map.cells[hex]
+		if not bool(cell.get("walkable", false)) and shared_boundary_hexes.has(hex):
+			continue
+		previous_cells[hex] = simulation.map_data.cells.get(hex, null)
+		simulation.map_data.add_cell(
+			hex,
+			float(cell.get("elevation", 0.0)),
+			bool(cell.get("walkable", false)),
+			String(cell.get("terrain_id", "wood_floor")),
+			float(cell.get("movement_multiplier", -1.0))
+		)
+	var connector_cells := 0
+	for registration in door_registrations:
+		var door_hex: Vector2i = registration["hex"]
+		if not simulation.map_data.cells.has(door_hex):
+			previous_cells[door_hex] = null
+			simulation.map_data.add_cell(
+				door_hex,
+				floor_map.elevation_at(registration["interior_hex"]),
+				true,
+				"wood_floor"
+			)
+			connector_cells += 1
+
+	var registered_building_ids: Array[String] = []
+	var registered_door_ids: Array[String] = []
+	for registered_building in registered_buildings:
+		var building_id := String(registered_building.get("id", ""))
+		if not simulation.building_registry.register_building(registered_building):
+			for registered_id in registered_building_ids:
+				simulation.building_registry.definitions.erase(registered_id)
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "compound_building_registration_failed", "building_id": building_id}
+		registered_building_ids.append(building_id)
+	for registration in door_registrations:
+		var door_id := String(registration["id"])
+		var building_id := String(registration["building_id"])
+		if not simulation.building_registry.register_door(
+			door_id,
+			building_id,
+			registration["hex"],
+			bool(registration["starts_open"]),
+			bool(registration["starts_locked"])
+		):
+			for registered_id in registered_door_ids:
+				simulation.building_registry.doors.erase(registered_id)
+			for registered_id in registered_building_ids:
+				simulation.building_registry.definitions.erase(registered_id)
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "compound_door_registration_failed", "door_id": door_id}
+		registered_door_ids.append(door_id)
+	for registration in door_registrations:
+		var door_id := String(registration["id"])
+		var door_cell: Dictionary = simulation.map_data.cells[registration["hex"]]
+		door_cell["door_base_walkable"] = true
+		simulation.map_data.cells[registration["hex"]] = door_cell
+		simulation.sync_door_map_state(door_id)
+	return {
+		"ok": true,
+		"building_ids": registered_building_ids,
+		"location_id": String(location_definition.get("id", "")),
+		"door_ids": registered_door_ids,
+		"connector_cells": connector_cells,
+		"walkable_cells": floor_result.get("walkable_hexes", []).size(),
+		"wall_cells": floor_result.get("wall_hexes", []).size()
+	}
+
+
 ## Integrate every eligible building in an authored catalogue by stable ID.
 ## Multi-room compounds, unresolved links and vertical sites are intentionally
 ## left for their dedicated integration phases.
