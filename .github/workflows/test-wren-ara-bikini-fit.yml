@@ -284,7 +284,7 @@ jobs:
           print("WREN_SAME_BIKINI_SETTINGS_OK")
           PY
 
-      - name: Attach bikini to a second Wren copy with piercing removed
+      - name: Attach clean-surface-fitted bikini to accepted Wren, preserving piercings
         env:
           PYTHONPATH: /usr/lib/python3/dist-packages
         run: |
@@ -294,27 +294,26 @@ jobs:
             --input-glb art/characters/companions/wren.glb \
             --garment-obj build/wren-garments-no-piercing/Wren_Ara_Bikini.obj \
             --generation-report build/wren-garments-no-piercing/generation-report.json \
-            --output-glb build/wren-native/Wren_without_piercing.glb \
-            --report build/wren-native/attachment-no-piercing-report.json \
-            --remove-piercings
+            --output-glb build/wren-native/Wren_clean_fit_with_piercing.glb \
+            --report build/wren-native/attachment-clean-fit-report.json
           python - <<'PY'
           import json
           from pathlib import Path
-          r = json.loads(Path("build/wren-native/attachment-no-piercing-report.json").read_text())
-          assert not r["preserved_piercing_objects"], r
+          r = json.loads(Path("build/wren-native/attachment-clean-fit-report.json").read_text())
+          assert r["preserved_piercing_objects"], r
           assert r["original_armature_preserved"] is True
           assert r["body_meshes_modified"] is False
-          print("WREN_NO_PIERCING_CONTROL_GLB_OK")
+          print("WREN_CLEAN_FIT_WITH_PIERCINGS_PRESERVED_OK")
           PY
 
-      - name: Render the no-piercing control from matching camera angles
+      - name: Render clean-surface fit with original piercings restored
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -euo pipefail
-          preview=build/wren-no-piercing-preview
+          preview=build/wren-clean-fit-preview
           mkdir -p "$preview/build/wren-native" "$preview/tools/review"
-          cp build/wren-native/Wren_without_piercing.glb "$preview/build/wren-native/Wren.glb"
+          cp build/wren-native/Wren_clean_fit_with_piercing.glb "$preview/build/wren-native/Wren.glb"
           cp tools/review/wren_native_preview.gd "$preview/tools/review/wren_native_preview.gd"
           cat > "$preview/project.godot" <<'EOF'
           ; Isolated Wren no-piercing control preview
@@ -330,8 +329,10 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x1024x24" \
             godot --path "$preview" --rendering-method gl_compatibility \
             --rendering-driver opengl3 --script res://tools/review/wren_native_preview.gd
-          test -s "$preview/build/wren-native/preview/chest.png"
-          test -s "$preview/build/wren-native/preview/chest_threequarter.png"
+          for view in chest chest_threequarter; do
+            test -s "$preview/build/wren-native/preview/$view.png"
+          done
+          cp -R "$preview/build/wren-native/preview" build/wren-native/clean-fit-preview
 
       - name: Upload Wren bikini piercing A-B comparison
         uses: actions/upload-artifact@v7
@@ -339,14 +340,14 @@ jobs:
           name: wren-bikini-piercing-ab-${{ github.run_number }}
           path: |
             build/wren-native/Wren.glb
-            build/wren-native/Wren_without_piercing.glb
+            build/wren-native/Wren_clean_fit_with_piercing.glb
             build/wren-native/body-surface-no-piercing-report.json
             build/wren-garments-no-piercing/generation-report.json
-            build/wren-native/attachment-no-piercing-report.json
+            build/wren-native/attachment-clean-fit-report.json
             build/wren-native/preview/chest.png
             build/wren-native/preview/chest_threequarter.png
-            build/wren-no-piercing-preview/build/wren-native/preview/chest.png
-            build/wren-no-piercing-preview/build/wren-native/preview/chest_threequarter.png
+            build/wren-native/clean-fit-preview/chest.png
+            build/wren-native/clean-fit-preview/chest_threequarter.png
           if-no-files-found: error
           retention-days: 30
 
