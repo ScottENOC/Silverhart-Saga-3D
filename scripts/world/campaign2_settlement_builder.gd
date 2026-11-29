@@ -206,10 +206,11 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 	var appearance: Dictionary = character.get("appearance", {})
 	var gender_text := str(character.get("gender", appearance.get("gender_presentation", "male"))).to_lower()
 	var gender := 1 if gender_text in ["male", "masculine", "man"] else 0
-	var npc_profile := {
-		"params": {"gender": gender, "hair": str(appearance.get("hair_style", "short02"))},
-		"appearance": appearance
-	}
+	var npc_params := appearance.duplicate(true)
+	npc_params["gender"] = gender
+	npc_params["hair"] = str(appearance.get("hair_style", "short02"))
+	npc_params["seed"] = character_id
+	var npc_profile := {"params": npc_params, "appearance": appearance}
 	var actor := CHARACTER_ACTOR_FACTORY.create_actor(
 		state,
 		HexGrid.axial_to_world(actor_hex, HEX_RADIUS),
