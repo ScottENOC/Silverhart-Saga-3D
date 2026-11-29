@@ -133,10 +133,19 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {"handled": true, "ok": false, "reason": "quest_offer_unavailable"}
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id == "necromancer_lichdom_decline":
-		var lich_offer := dialogue_for_captain(simulation)
-		if lich_offer.is_empty() or not lich_offer.get("choices", []).any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "necromancer_lichdom_decline"):
+		if not bool(simulation.campaign_journal.world_flag(LICH_NEWS_FLAG, false)) or not simulation.campaign_journal.quest_state(LICH_QUEST_ID).is_empty():
 			return {"handled": true, "ok": false, "reason": "quest_offer_unavailable"}
 		return {"handled": true, "ok": true, "close": true}
+	if choice_id.begins_with("lich_phylactery_"):
+		return resolve_core_choice(simulation, choice_id)
+	if choice_id.begins_with("lich_parley_"):
+		var boss: CharacterState = null
+		for character_value in simulation.characters.values():
+			var candidate := character_value as CharacterState
+			if candidate != null and candidate.tags.has("corvin_ashgrave_lich"):
+				boss = candidate
+				break
+		return resolve_parley(simulation, boss, choice_id)
 	if choice_id == "necromancer_lichdom_accept":
 		var offer := dialogue_for_captain(simulation)
 		if offer.is_empty() or not bool(simulation.campaign_journal.world_flag(LICH_NEWS_FLAG, false)):
