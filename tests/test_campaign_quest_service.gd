@@ -34,6 +34,7 @@ func _initialize() -> void:
 	_test_reddale_cut_source_flow()
 	_test_disciple_exposed_source_flow()
 	_test_necromancer_hunt_source_flow()
+	_test_malachar_revenant_before_quest_acceptance()
 	_test_corvin_lichdom_escalation_and_destroyed_resolution()
 	_test_corvin_lichdom_bound_resolution()
 	_test_corvin_lichdom_parley_alliance()
@@ -339,6 +340,39 @@ func _test_necromancer_hunt_source_flow() -> void:
 	simulation.free()
 	restored.free()
 
+
+
+
+
+func _test_malachar_revenant_before_quest_acceptance() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	var boss := CharacterState.new("malachar_unaccepted_test", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
+	boss.side = "enemy"
+	boss.max_health = 90
+	boss.health = 90
+	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+	boss.tags.append("crypt_minion")
+	simulation.register_character(boss)
+	simulation._active_damage_source_id = player.id
+	assert(boss.apply_damage(200) == "died")
+	simulation._active_damage_source_id = ""
+	assert(boss.alive and boss.health == 45,
+		"Malachar's source revenant trait works even before the quest is accepted.")
+	assert(player.gold == 0 and player.experience == 0)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing("necromancer_cult"), 0.0),
+		"The first apparent death is not treated as a minion kill.")
+	simulation._active_damage_source_id = player.id
+	assert(boss.apply_damage(200) == "died")
+	simulation._active_damage_source_id = ""
+	assert(not boss.alive)
+	assert(simulation.campaign_journal.quest_state("necromancer_hunt").is_empty(),
+		"Defeating Malachar before accepting the quest must not create or complete it.")
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing("necromancer_cult"), -5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("necromancer_cult", 0.0)), 5.0))
+	simulation.free()
 
 
 
