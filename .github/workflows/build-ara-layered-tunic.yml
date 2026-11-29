@@ -7,6 +7,7 @@ on:
       - ".github/workflows/build-ara-layered-tunic.yml"
       - "tools/ara/extract_garment_glb.py"
       - "tools/ara/assemble_modular_glb.py"
+      - "tests/test_assemble_modular_glb.py"
       - "tools/ara/patch_layering.py"
       - "tools/ara/patch_medieval_weapons.py"
       - "tools/blender/add_adult_anatomy.py"
