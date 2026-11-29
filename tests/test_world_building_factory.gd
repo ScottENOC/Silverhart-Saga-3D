@@ -98,6 +98,8 @@ func _test_explicit_axial_footprint_presentation() -> void:
 	var wall_lookup: Dictionary = {}
 	for floor_hex in floors:
 		for neighbour in HexGrid.neighbors(floor_hex):
+			if floor_hex == Vector2i.ZERO and neighbour == Vector2i(-1, 0):
+				continue # Source doorway opening on the west edge.
 			if not floor_lookup.has(neighbour):
 				wall_lookup[neighbour] = true
 	var walls: Array[Vector2i] = []
@@ -108,8 +110,10 @@ func _test_explicit_axial_footprint_presentation() -> void:
 		"id": "explicit_footprint_test",
 		"archetype": "manor",
 		"center": {"q": 0, "r": 0},
+		"door_side": "west",
 		"footprint_geometry": {
 			"mode": "explicit_axial_mask",
+			"door": {"q": 0, "r": 0},
 			"floor_hexes": [{"q": 0, "r": 0}, {"q": 1, "r": 0}],
 			"wall_hexes": walls
 		}
@@ -118,7 +122,8 @@ func _test_explicit_axial_footprint_presentation() -> void:
 	assert(building != null, "Valid explicit axial masks should build")
 	assert(building.find_children("FootprintFloor_*", "MeshInstance3D", true, false).size() == 2)
 	assert(building.find_children("FootprintFoundation_*", "MeshInstance3D", true, false).size() == 2)
-	assert(building.find_children("FootprintWall_*", "MeshInstance3D", true, false).size() == 10, "Two adjacent hex floors have ten exposed boundary faces")
+	assert(building.find_children("FootprintWall_*", "MeshInstance3D", true, false).size() == 9, "Two adjacent hex floors have nine exposed boundary faces after the doorway opening")
+	assert(building.find_child("FootprintDoorFrame", true, false) != null, "Explicit footprints must place their door from the authored threshold hex")
 	assert(building.find_child("NorthWall_Plaster", true, false) == null, "Explicit masks must not also receive the rectangular shell")
 	assert(building.find_child("RoofLeftSlope", true, false) != null, "Existing archetype roof presentation remains available")
 	parent.free()
