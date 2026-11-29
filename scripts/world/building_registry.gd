@@ -23,6 +23,10 @@ func register_door(door_id: String, building_id: String, door_hex: Vector2i, sta
         return false
     var door := BuildingDoorState.new()
     door.configure(door_id, building_id, door_hex, starts_open, starts_locked, durability)
+    var pending_state: Variant = pending_door_states.get(door_id, null)
+    if pending_state is Dictionary:
+        door.load_dict(pending_state)
+        pending_door_states.erase(door_id)
     doors[door_id] = door
     return true
 
