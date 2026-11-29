@@ -221,6 +221,9 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 	)
 	if actor == null:
 		return
+	actor.name = "NPC_" + character_id
+	actor.rotation.y = deg_to_rad(180.0)
+	actor.set_meta("ambient_enabled", false)
 	actor.set_meta("campaign2_npc_id", character_id)
 	actor.set_meta("campaign2_streamed_npc", true)
 	actor.set_meta("dialogue_id", str(character.get("dialogue_id", "")))
