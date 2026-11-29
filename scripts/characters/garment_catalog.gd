@@ -56,6 +56,14 @@ static func get_recipe(recipe_id: String) -> Dictionary:
 static func get_asset_path(garment_id: String, body_variant: String) -> String:
 	var garment := get_garment(garment_id)
 	if garment.is_empty():
+		# Inventory items may use a presentation ID (e.g. "bra") that differs
+		# from the catalogue style ID (e.g. "standard_bra"). Resolve by visual
+		# ID so the renderer remains catalogue-driven rather than special-cased.
+		for entry in _data().get("garments", []):
+			if entry is Dictionary and String(entry.get("garment_visual", "")) == garment_id:
+				garment = entry.duplicate(true)
+				break
+	if garment.is_empty():
 		return ""
 	var assets: Dictionary = garment.get("assets", {})
 	var filename := String(assets.get(body_variant, ""))
