@@ -26,13 +26,22 @@ static func _body_variant_for(state: CharacterState, npc_profile: Dictionary) ->
 
 static func _ensure_slot(state: CharacterState, slot: String, wearer_category: String, body_variant: String, rng: RandomNumberGenerator) -> bool:
 	if state.equipped_item_data.has(slot):
-		return false
-	# An existing unequipped item in this slot is reused rather than duplicated.
+		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
+		if _has_runtime_visual(equipped, body_variant) or slot == "shoes":
+			return false
+		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
+		# Keep that item in inventory, but replace the equipped visual with a
+		# catalogue garment that has a real runtime attachment.
+		if not state.unequip_equipment_slot(slot):
+			return false
+	# Reuse an existing unequipped item only if its fitted asset is installed.
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
 		var item_category := String(item.get("npc_wear_category", "unisex"))
 		if item_category != "unisex" and item_category != wearer_category:
+			continue
+		if not _has_runtime_visual(item, body_variant):
 			continue
 		return state.equip_inventory_item(String(item.get("instance_id", "")))
 	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
@@ -56,6 +65,19 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		state.remove_inventory_item(instance_id)
 		return false
 	return true
+
+static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
+	var visual := String(item.get("garment_visual", ""))
+	if visual.is_empty():
+		visual = String(item.get("id", ""))
+	if visual.is_empty():
+		return false
+	var path := GarmentCatalog.get_asset_path(visual, body_variant)
+	if path.is_empty():
+		var gender_prefix := "female" if body_variant == "female" else "male"
+		path = "res://art/characters/ara_runtime/garments/%s_%s.glb" % [gender_prefix, visual]
+	return ResourceLoader.exists(path)
+
 
 static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var rare_weight := float(GarmentCatalog.get_npc_pool_weight(true))
