@@ -189,7 +189,7 @@ def add(target,buf,source_path,selector):
                 accessor_type=template_accessor['type']
                 component_count=COUNT[accessor_type]
                 fmt,component_size=COMP[component_type]
-                zero_data=b'\\0'*(len(vertices)*component_count*component_size)
+                zero_data=b'\0'*(len(vertices)*component_count*component_size)
                 target,buf,view_index=append_bytes(target,buf,zero_data,34962)
                 zero_accessor={
                     'bufferView':view_index,
