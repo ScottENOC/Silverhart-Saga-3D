@@ -8,6 +8,7 @@ const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runt
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
+const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -37,12 +38,15 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var player_state := simulation.get_character("player")
 	if player_state == null:
 		return {}
+	var reyna_is_in_party := simulation.is_party_member(character_id) or simulation.is_party_member(canonical_id)
 	var conversation: Dictionary = COMPANION_CAMPAIGN_CONTENT.conversation(
 		character_id,
 		simulation.campaign_journal,
 		player_state.inventory,
 		simulation.get_party_member_ids()
 	)
+	if canonical_id == "reyna_fletcher" and not reyna_is_in_party:
+		conversation = REYNA_BEAR_RECRUITMENT.conversation(simulation, character_id)
 	if conversation.is_empty():
 		return {}
 	var authored_body := String(conversation.get("text", ""))
@@ -286,6 +290,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				}
 			}
 		return {"handled": true, "ok": false, "action": "show_wren_dialogue"}
+	if choice_id.begins_with("reyna_bear_"):
+		return REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("reyna_empty_blind_"):
 		return REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	return {"handled": false}
