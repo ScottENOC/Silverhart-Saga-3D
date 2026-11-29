@@ -42,6 +42,11 @@ func _ready() -> void:
 	if not _ensure_multistory_registry():
 		push_error("Campaign terrain stream could not initialise its multi-story location registry.")
 		return
+	var hollowmere_interiors: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_catalogue(
+		campaign_simulation, HOLLOWMERE_BUILDINGS.BUILDINGS
+	)
+	if not bool(hollowmere_interiors.get("ok", false)):
+		push_warning("Hollowmere continuous interior integration reported skipped/failed buildings: %s" % hollowmere_interiors)
 
 	_create_materials()
 

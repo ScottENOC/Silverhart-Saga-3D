@@ -35,11 +35,8 @@ const HOLLOWMERE_SHAKEDOWN_DIALOGUE_SERVICE = preload("res://scripts/quests/holl
 const DWELLING_WORLD_PRESENTATION = preload("res://scripts/presentation/campaign_dwelling_world_presentation.gd")
 const SKELETAL_GUARDIAN_ACTOR_SCRIPT = preload("res://scripts/presentation/skeletal_guardian_actor.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
-const HOLLOWMERE_BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
-const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 const HOLLOWMERE_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settlement_terrain_provider.gd")
 const HOLLOWMERE_TERRAIN_DEFINITION = preload("res://data/settlements/hollowmere/terrain.gd")
-const WORLD_CELL_LOADER_SCRIPT = preload("res://scripts/world/campaign2_world_cell_loader.gd")
 const WORLD_PLAYER_MOVEMENT_CONTROLLER = preload("res://scripts/world/world_player_movement_controller.gd")
 const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
@@ -75,7 +72,6 @@ const ROOM_HALF_WIDTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_WIDTH
 const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
-var world_cell_loader: Campaign2WorldCellLoader
 var multistory_runtime_by_location: Dictionary = {}
 var active_multistory_runtime: Campaign2MultiStoryLocationRuntime
 var spell_vfx: Node3D
@@ -301,13 +297,6 @@ func _configure_location_simulation() -> void:
 	simulation.action_committed.connect(_on_simulation_action_committed)
 	# Materialise the opening area through the same world provider used by the
 	# regional preview. Hollowmere is no longer a bypassed special-case radius.
-	world_cell_loader = WORLD_CELL_LOADER_SCRIPT.new() as Campaign2WorldCellLoader
-	world_cell_loader.load_around(simulation.map_data, Vector2i.ZERO, 4)
-	var interior_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_catalogue(
-		simulation, HOLLOWMERE_BUILDINGS.BUILDINGS
-	)
-	if not bool(interior_result.get("ok", false)):
-		push_warning("Some authored Hollowmere interiors could not join the regional map: %s" % interior_result)
 	simulation.character_moved.connect(_on_character_moved)
 	simulation.reaction_requested.connect(_on_reaction_requested)
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
