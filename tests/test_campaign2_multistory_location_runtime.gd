@@ -251,6 +251,42 @@ func _run() -> void:
 			_check(is_equal_approx(leader_actor.global_position.y, 3.3) and is_equal_approx(companion_actor.global_position.y, 3.3), "Every party actor must finish on the destination floor height")
 			_check(not party_runtime.is_floor_visible(0) and party_runtime.is_floor_visible(1), "The source floor may hide after the last party member reaches the landing")
 
+	# With Group Move OFF, only the active character changes floors. The
+	# companion remains on the source landing and keeps that floor presented.
+	var solo_simulation = SIMULATION.new()
+	root.add_child(solo_simulation)
+	var solo_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", solo_simulation)
+	_check(bool(solo_load.get("ok", false)), "Solo stair test must load the shared Silverhart Palace runtime")
+	var solo_runtime = solo_load.get("runtime")
+	if solo_runtime != null:
+		var solo_stair := Vector2i(8, -496)
+		var solo_leader := CharacterState.new("solo_stair_leader", "Solo Stair Leader", solo_stair)
+		solo_leader.side = "player"
+		solo_simulation.register_character(solo_leader)
+		var solo_companion_hex := Vector2i(2147483647, 2147483647)
+		for direction in HexGrid.DIRECTIONS:
+			var candidate: Vector2i = solo_stair + direction
+			if solo_simulation.map_data.is_walkable(candidate) and not solo_simulation.is_hex_occupied(candidate):
+				solo_companion_hex = candidate
+				break
+		if solo_companion_hex != Vector2i(2147483647, 2147483647):
+			var solo_companion := CharacterState.new("solo_stair_companion", "Solo Stair Companion", solo_companion_hex)
+			solo_companion.side = "player"
+			solo_simulation.register_character(solo_companion)
+			var solo_leader_actor := Node3D.new()
+			var solo_companion_actor := Node3D.new()
+			root.add_child(solo_leader_actor)
+			root.add_child(solo_companion_actor)
+			solo_runtime.register_character_actor(solo_leader.id, solo_leader_actor)
+			solo_runtime.register_character_actor(solo_companion.id, solo_companion_actor)
+			solo_runtime.configure_group_stair_traversal(false, solo_simulation.get_party_member_ids())
+			var solo_result: Dictionary = solo_runtime.interact_with_stair(solo_leader.id)
+			_check(bool(solo_result.get("ok", false)), "Group Move OFF must still allow the active character to use stairs")
+			await create_timer(1.6).timeout
+			_check(solo_runtime.get_current_floor() == 1 and solo_leader.axial == solo_stair, "Only the active character must change floors when Group Move is OFF")
+			_check(solo_companion.axial == solo_companion_hex and is_equal_approx(solo_companion_actor.global_position.y, 0.1), "The companion must remain on the source floor when Group Move is OFF")
+			_check(solo_runtime.is_floor_visible(0) and solo_runtime.is_floor_visible(1), "The source floor must remain visible while a party member is left behind")
+
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
 		quit(1)
