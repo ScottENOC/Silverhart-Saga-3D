@@ -36,6 +36,7 @@ var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
 var _configured_location := false
 var _configured_campaign := false
+var _location_active: bool = false
 
 func configure_location(location_definition: Dictionary) -> void:
 	definition = location_definition.duplicate(true)
@@ -58,6 +59,7 @@ func _ready() -> void:
 		return
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
 	_build_floor_presentations()
+	_location_active = true
 	location_state.floor_changed.connect(_on_state_floor_changed)
 	simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
 	simulation.character_moved.connect(_on_simulation_character_moved)
@@ -114,8 +116,9 @@ func has_floor_actor(floor_number: int, character_id: String) -> bool:
 func register_character_actor(character_id: String, actor: Node3D) -> bool:
 	if character_id.strip_edges().is_empty() or actor == null or not is_instance_valid(actor):
 		return false
+	var actor_floor := int(character_actor_floors.get(character_id, get_current_floor())) if character_actor_nodes.has(character_id) else get_current_floor()
 	character_actor_nodes[character_id] = actor
-	_set_actor_location(character_id, actor, get_current_floor())
+	_set_actor_location(character_id, actor, actor_floor)
 	return true
 
 func unregister_character_actor(character_id: String) -> void:
@@ -276,7 +279,7 @@ func interact_with_stair(character_id: String, requested_stair: Vector2i = Vecto
 	return transition_result
 
 func _on_simulation_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
-	if _suppress_actor_movement:
+	if not _location_active or _suppress_actor_movement:
 		return
 	if has_character_actor(character_id):
 		present_character_movement(character_id, from_hex, to_hex)
@@ -646,11 +649,10 @@ func _tunnel_passage_position(node_id: String) -> Vector2i:
 	return Vector2i(2147483647, 2147483647)
 
 func set_location_active(active: bool) -> void:
+	_location_active = active
 	if active:
 		_activate_floor(get_current_floor())
 		return
-	for character_id_variant in character_actor_nodes.keys():
-		unregister_character_actor(String(character_id_variant))
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
 		if group != null:
@@ -774,6 +776,9 @@ func try_transition_at_stair(to_floor: int, stair_position: Vector2i) -> Diction
 	return location_state.try_transition(to_floor, stair_position)
 
 func _on_state_floor_changed(previous_floor: int, current_floor: int, stair_position: Vector2i) -> void:
+	if not _location_active:
+		floor_changed.emit(String(definition.get("id", "")), previous_floor, current_floor, stair_position)
+		return
 	_activate_floor(current_floor)
 	var pending_character_id := String(_pending_stair_traversal.get("character_id", ""))
 	var pending_from_floor := int(_pending_stair_traversal.get("from_floor", 999999))
@@ -897,7 +902,8 @@ func _on_transition_unlocked(location_id: String, _quest_id: String, transitions
 		rebuild_floors[int(transition.get("from_floor", 999999))] = true
 	for floor_number in rebuild_floors:
 		_rebuild_floor_presentation(int(floor_number))
-	_activate_floor(location_state.current_floor)
+	if _location_active:
+		_activate_floor(location_state.current_floor)
 
 func _rebuild_floor_presentation(floor_number: int) -> void:
 	_restore_active_map_cells()
