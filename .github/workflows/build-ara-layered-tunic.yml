@@ -1,0 +1,206 @@
+name: Build Ara Layered Unisex Tunic
+
+on:
+  push:
+    branches: [feature/unified-npc-garment-inventory]
+    paths:
+      - ".github/workflows/build-ara-layered-tunic.yml"
+      - "tests/test_ara_layered_tunic.gd"
+      - "data/garments/garment_catalog.json"
+      - "scripts/characters/garment_catalog.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "tools/ara/extract_garment_glb.py"
+      - "tools/ara/patch_layering.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ara-layered-unisex-tunic
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate asset tools
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/ara/extract_garment_glb.py tools/ara/patch_layering.py tools/blender/add_adult_anatomy.py
+          test -s art/characters/ara_runtime/ara_person_male_body.glb
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+
+      - name: Prepare female Ara body with integrated anatomy
+        shell: bash
+        run: |
+          set -euo pipefail
+          blender --background --python-exit-code 1 \
+            --python tools/blender/add_adult_anatomy.py -- \
+            --input art/characters/ara_runtime/ara_person_body.glb \
+            --output art/characters/ara_runtime/ara_person_body_anatomy.glb \
+            --profile female --adult
+          test -s art/characters/ara_runtime/ara_person_body_anatomy.glb
+
+      - name: Generate female layered and male tunic exports
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/olatunde85/3d-gen.git /tmp/ara-3d-gen
+          git -C /tmp/ara-3d-gen checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          python "$GITHUB_WORKSPACE/tools/ara/patch_medieval_weapons.py" /tmp/ara-3d-gen
+          cd /tmp/ara-3d-gen
+          corepack enable
+          pnpm install --no-frozen-lockfile
+          sed -i 's#https://files.makehumancommunity.org/asset_packs/#https://files2.makehumancommunity.org/asset_packs/#' scripts/setup-assets.ts
+          grep -F "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/" scripts/setup-assets.ts
+          setup_ok=false
+          for attempt in 1 2 3; do
+            if npm run setup-assets; then
+              setup_ok=true
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          if [ "$setup_ok" != "true" ]; then
+            echo "Ara asset setup failed after three attempts."
+            exit 1
+          fi
+          python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          base = {
+              "seed": 218, "age": 0.5, "muscle": 0.5, "weight": 0.5,
+              "height": 0.5, "proportions": 0.5,
+              "african": 0.05, "asian": 0.05, "caucasian": 0.9,
+              "breastSize": 0.5, "breastFirmness": 0.55,
+              "hair": "short02", "hairTint": "#49372a",
+              "outfit": "none", "top": "tunic", "underTop": "none",
+              "underBottom": "none", "jacket": "none", "bottom": "none",
+              "underwear": False, "shoes": "none", "hat": "none",
+              "weapon": "none", "carry": "none", "accessories": [],
+              "detail": "high", "rig": "game", "restPose": "A",
+              "animations": True, "faceBones": True, "faceShapes": True,
+              "speechShapes": False, "expression": "neutral"
+          }
+          root = Path("/tmp/ara-layered-tunic-params")
+          root.mkdir(parents=True, exist_ok=True)
+          female = dict(base, gender=0, underTop="bra", name="Silverhart female tunic fitted over Ara bra")
+          male = dict(base, gender=1, name="Silverhart male unisex tunic")
+          (root / "female_tunic_over_bra.json").write_text(json.dumps(female, indent=2) + "\n")
+          (root / "male_tunic.json").write_text(json.dumps(male, indent=2) + "\n")
+          PY
+
+          mkdir -p /tmp/ara-layered-tunic-raw/female /tmp/ara-layered-tunic-raw/male
+          for variant in female_tunic_over_bra male_tunic; do
+            npm run export -- --params "/tmp/ara-layered-tunic-params/$variant.json" --detail high --formats glb --out "/tmp/ara-layered-tunic-raw/$variant"
+            source_zip="$(find "/tmp/ara-layered-tunic-raw/$variant" -maxdepth 1 -type f -name '*.zip' -print -quit)"
+            test -n "$source_zip"
+            source_entry="$(unzip -Z1 "$source_zip" | grep -E '\\.glb$' | head -n 1)"
+            test -n "$source_entry"
+            unzip -p "$source_zip" "$source_entry" > "/tmp/ara-layered-tunic-raw/$variant/source.glb"
+            test -s "/tmp/ara-layered-tunic-raw/$variant/source.glb"
+          done
+
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_body_anatomy.glb" \
+            --source /tmp/ara-layered-tunic-raw/female_tunic_over_bra/source.glb \
+            --selector "Tunic*" --output /tmp/female-tunic-over-bra-assembled.glb
+          blender --background --python-exit-code 1 \
+            --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- \
+            --input /tmp/female-tunic-over-bra-assembled.glb \
+            --output /tmp/female-tunic-over-bra-fitted.glb \
+            --profile none --adult --fit-existing
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --strip-input /tmp/female-tunic-over-bra-fitted.glb \
+            --keep-material "Tunic" \
+            --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_tunic_over_bra.glb"
+
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" \
+            --source /tmp/ara-layered-tunic-raw/male_tunic/source.glb \
+            --selector "Tunic*" --output /tmp/male-tunic-assembled.glb
+          blender --background --python-exit-code 1 \
+            --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- \
+            --input /tmp/male-tunic-assembled.glb \
+            --output /tmp/male-tunic-fitted.glb \
+            --profile none --adult --fit-existing
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --strip-input /tmp/male-tunic-fitted.glb \
+            --keep-material "Tunic" \
+            --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_tunic.glb"
+
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_tunic_over_bra.glb"
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_tunic.glb"
+
+      - name: Update Ara runtime manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path("art/characters/ara_runtime")
+          path = root / "manifest.json"
+          manifest = json.loads(path.read_text())
+          assets = manifest.setdefault("assets", {})
+          for garment in ("female_tunic_over_bra.glb", "male_tunic.glb"):
+              asset = root / "garments" / garment
+              payload = asset.read_bytes()
+              assets[f"garments/{garment}"] = {
+                  "size_bytes": len(payload),
+                  "sha256": hashlib.sha256(payload).hexdigest()
+              }
+          version_source = "".join(
+              f"{name}:{entry['sha256']}\\n" for name, entry in sorted(assets.items())
+          ).encode()
+          manifest["package_version"] = "local-" + hashlib.sha256(version_source).hexdigest()[:16]
+          path.write_text(json.dumps(manifest, indent=2) + "\\n")
+          PY
+
+      - name: Import and validate layered tunics in Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Run layered tunic runtime test
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+          godot --headless --path . --script res://tests/test_ara_layered_tunic.gd
+
+      - name: Upload review GLBs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-layered-unisex-tunic
+          path: |
+            art/characters/ara_runtime/garments/female_tunic_over_bra.glb
+            art/characters/ara_runtime/garments/male_tunic.glb
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit generated layered tunics
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/ara_runtime/garments/female_tunic_over_bra.glb art/characters/ara_runtime/garments/male_tunic.glb art/characters/ara_runtime/manifest.json
+          if git diff --cached --quiet; then
+            echo "Layered tunic assets are already current."
+            exit 0
+          fi
+          git commit -m "Add Ara unisex tunic with layered body fits"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
