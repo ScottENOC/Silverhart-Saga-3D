@@ -2,6 +2,7 @@ class_name WorldSimulation
 extends Node
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
+const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
@@ -774,6 +775,20 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     var state := get_character(character_id)
     if state == null:
         return
+    var necromancer_result: Dictionary = NECROMANCER_HUNT_CONTENT.handle_character_lifecycle(self, state, transition)
+    if bool(necromancer_result.get("revived", false)):
+        action_committed.emit(SimulationEvent.new("character_revived", character_id, "", {
+            "source": "malachar_revenant",
+            "health": int(necromancer_result.get("health", state.health))
+        }))
+        return
+    if bool(necromancer_result.get("quest_completed", false)):
+        action_committed.emit(SimulationEvent.new("necromancer_hunt_completed", character_id, player_character_id, {
+            "quest_id": "necromancer_hunt",
+            "defeated_at": float(necromancer_result.get("defeated_at", clock.world_seconds)),
+            "world_effects": necromancer_result.get("world_effects", {}),
+            "status_message": String(necromancer_result.get("status_message", ""))
+        }))
     if not state.can_act():
         if not state.mounted_animal_id.is_empty():
             _force_dismount_pair(state, get_character(state.mounted_animal_id), transition)
