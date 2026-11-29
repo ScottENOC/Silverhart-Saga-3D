@@ -175,6 +175,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_death_drops_items.gd
       - name: Run NPC garment inventory tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
+      - name: Run garment appearance tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_garment_appearance.gd
       - name: Run split world and movement tests
         run: godot --headless --path . --script res://tests/test_world_movement.gd
       - name: Run shared player movement controller tests
