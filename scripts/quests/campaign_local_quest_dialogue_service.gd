@@ -8,6 +8,7 @@ const FARM_WOLVES_CONTENT = preload("res://scripts/simulation/farm_wolves_quest.
 const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
+const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -44,6 +45,8 @@ static func resolve_choice(
 	var result: Dictionary = {}
 	var status_message := ""
 	var spawn_ogre := false
+	var spawn_goblins := false
+	var world_effects: Dictionary = {}
 
 
 	if choice_id.begins_with("missing_child_"):
@@ -92,12 +95,30 @@ static func resolve_choice(
 		spawn_ogre = choice_id == "toll_ogre_accept"
 		if spawn_ogre:
 			status_message = "Quest added: The Toll-Taker. The ogre is beyond the abandoned house."
+	elif choice_id.begins_with("ore_road_"):
+		var spawn_hexes: Array[Vector2i] = []
+		for hex_value in choice.get("spawn_hexes", []):
+			if hex_value is Vector2i:
+				spawn_hexes.append(hex_value)
+		result = ORE_ROAD_CONTENT.resolve_dialogue_choice(simulation, choice_id, spawn_hexes)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Corran Vale", "That cannot be done just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		spawn_goblins = bool(result.get("spawn_goblins", false))
+		world_effects = result.get("world_effects", {})
+		if bool(result.get("quest_started", false)):
+			status_message = "Quest added: Ore Road Reopened."
+		elif bool(result.get("quest_completed", false)):
+			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
+		else:
+			status_message = String(result.get("status_message", ""))
 	else:
 		return {"handled": false}
 
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
-	var close_when_empty := choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or choice_id in ["missing_child_decline", "missing_child_wait"]
+	var close_when_empty := choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or choice_id in ["missing_child_decline", "missing_child_wait"]
 	return {
 		"handled": bool(result.get("handled", true)),
 		"ok": true,
@@ -107,6 +128,9 @@ static func resolve_choice(
 		"quest_completed": bool(result.get("quest_completed", false)),
 		"reason": String(result.get("reason", "")),
 		"spawn_ogre": spawn_ogre,
+		"spawn_goblins": spawn_goblins,
+		"enemy_ids": result.get("enemy_ids", []),
+		"world_effects": world_effects,
 		"close": close_when_empty and bool(result.get("handled", false)) and not has_dialogue
 	}
 
