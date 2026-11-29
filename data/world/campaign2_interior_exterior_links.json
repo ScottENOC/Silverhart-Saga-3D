@@ -1125,7 +1125,14 @@
       "transition_policy": "physical_continuous_world",
       "notes": [
         "Stable building identity and the full source-authored interior floor/wall masks now resolve to the same exterior building. This roomless floor is represented by an explicit axial mask rather than a rectangular room record."
-      ]
+      ],
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "silverhart_corstane_manor",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_authored_floor_and_wall_masks"
+      }
     },
     {
       "location_id": "silverhart_noble_neighbor_house",
@@ -1217,6 +1224,13 @@
       "anchor_offset": {
         "q": 0,
         "r": -1
+      },
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "silverhart_builder_house",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_polygon_floor_and_wall_masks"
       }
     },
     {
