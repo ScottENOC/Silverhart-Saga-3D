@@ -66,6 +66,7 @@ static func create_actor(
 	var ara_model := _get_ara_actor(actor) if actor != null else null
 	if ara_model != null:
 		state.portrait_texture = ara_model.get_portrait_texture()
+	_connect_equipment_refresh(actor, state)
 	return actor
 
 
@@ -102,7 +103,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	else:
 		body_variant = _hollowmere_body_variant_for(character_id, body_variant)
 	var model_path := _resolve_character_model_path(character_id, npc, body_variant)
-	var equipment: Dictionary = npc.get("visual_equipment", {})
+	var equipment: Dictionary = state.equipped_item_data if state != null else npc.get("visual_equipment", {})
 	var actor := _create_actor_presentation(
 		character_id,
 		display_name,
@@ -127,19 +128,20 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 		actor.set_meta("quest_hooks", npc.get("quest_hooks", []))
 		actor.set_meta("ambient_enabled", false)
 		actor.add_to_group("campaign2_npc")
+	_connect_equipment_refresh(actor, state)
 	return actor
 
 
 ## Equipment refreshes are routed through the presentation factory so callers
 ## never need to know where the AraCharacterActor sits in the scene tree.
 static func _connect_equipment_refresh(actor: Node3D, state: CharacterState) -> void:
-    if actor == null or state == null or not is_instance_valid(actor):
-        return
-    var callback := func() -> void:
-        if is_instance_valid(actor):
-            apply_equipment_visuals(actor, state)
-    if not state.equipment_changed.is_connected(callback):
-        state.equipment_changed.connect(callback)
+	if actor == null or state == null or not is_instance_valid(actor):
+		return
+	var callback := func() -> void:
+		if is_instance_valid(actor):
+			apply_equipment_visuals(actor, state)
+	if not state.equipment_changed.is_connected(callback):
+		state.equipment_changed.connect(callback)
 
 
 static func apply_equipment_visuals(actor: Node3D, state: CharacterState) -> void:
