@@ -105,10 +105,29 @@ def add(target,buf,source_path,selector):
     source_names=source_mesh.get('extras',{}).get('targetNames')
     target_count=len(target_mesh.get('weights', target_names or []))
     source_count=len(source_mesh.get('weights', source_names or []))
-    if source_count != target_count:
-        raise ValueError(f'Morph target count differs in {source_path}: source={source_count}, target={target_count}')
-    if target_names is not None and source_names is not None and source_names != target_names:
-        raise ValueError(f'Morph target names differ in {source_path}')
+    # Ara's runtime body can carry additional body-specific morphs that are
+    # absent from a garment export. Align by semantic name, never by position.
+    # Missing garment morphs are represented by zero deltas so the garment
+    # still exposes the body's full ordered morph contract.
+    if target_names is not None and source_names is not None:
+        if len(target_names) != target_count or len(source_names) != source_count:
+            raise ValueError(f'Morph target name/count metadata is inconsistent in {source_path}')
+        if len(set(target_names)) != len(target_names) or len(set(source_names)) != len(source_names):
+            raise ValueError(f'Duplicate morph target names in {source_path}')
+        unexpected = [name for name in source_names if name not in target_names]
+        if unexpected:
+            raise ValueError(f'Garment has morph targets absent from target body in {source_path}: {unexpected}')
+        source_target_indices = [source_names.index(name) if name in source_names else None for name in target_names]
+        if source_count != target_count:
+            print(f'Aligning garment morphs by name: {source_count} source targets -> {target_count} body targets; '
+                  f'{sum(index is None for index in source_target_indices)} body-only targets use zero deltas')
+    elif source_count != target_count:
+        raise ValueError(
+            f'Morph target count differs without complete targetNames metadata in {source_path}: '
+            f'source={source_count}, target={target_count}'
+        )
+    else:
+        source_target_indices = list(range(source_count))
     target_name=None
     if '=' in selector: selector,target_name=selector.split('=',1)
     if selector.endswith('*'):
@@ -146,14 +165,44 @@ def add(target,buf,source_path,selector):
     source_targets=p.get('targets', [])
     if len(source_targets) != target_count:
         raise ValueError(f'{selector}: expected {target_count} morph targets, found {len(source_targets)}')
-    remapped_targets=[]
+    if len(source_targets) != source_count:
+        raise ValueError(f'{selector}: mesh has {len(source_targets)} targets but metadata declares {source_count}')
+    remapped_source_targets=[]
     for target_attrs in source_targets:
         remapped={}
         for attr,old_ai in target_attrs.items():
             target,buf,new_ai=compact_accessor(src,sbuf,target,buf,old_ai,vertices)
             remapped[attr]=new_ai
-        remapped_targets.append(remapped)
+        remapped_source_targets.append(remapped)
     if source_targets:
+        semantic_templates={}
+        for target_attrs in source_targets:
+            for semantic,old_ai in target_attrs.items():
+                semantic_templates.setdefault(semantic, old_ai)
+        remapped_targets=[]
+        for source_index in source_target_indices:
+            if source_index is not None:
+                remapped_targets.append(remapped_source_targets[source_index])
+                continue
+            zero_target={}
+            for semantic,old_ai in semantic_templates.items():
+                base_accessor=src['accessors'][p['attributes'].get(semantic, old_ai)] if semantic in p.get('attributes', {}) else src['accessors'][old_ai]
+                component_type=base_accessor['componentType']
+                accessor_type=base_accessor['type']
+                component_count=COUNT[accessor_type]
+                fmt,component_size=COMP[component_type]
+                zero_data=b'\\0'*(len(vertices)*component_count*component_size)
+                target,buf,view_index=append_bytes(target,buf,zero_data,34962)
+                zero_accessor={
+                    'bufferView':view_index,
+                    'componentType':component_type,
+                    'count':len(vertices),
+                    'type':accessor_type,
+                }
+                zero_index=len(target.setdefault('accessors',[]))
+                target['accessors'].append(zero_accessor)
+                zero_target[semantic]=zero_index
+            remapped_targets.append(zero_target)
         p['targets']=remapped_targets
 
     # Reuse a previously appended material for other primitives that form the
