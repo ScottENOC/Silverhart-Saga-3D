@@ -138,6 +138,8 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 				config[key] = String(material_overrides[key])
 	if float(config.width) <= 2.0 or float(config.depth) <= 2.0 or float(config.wall_height) <= 1.5:
 		return null
+	if definition.has("footprint_geometry") and not _is_valid_explicit_footprint(definition.get("footprint_geometry", {})):
+		return null
 
 	var centre := _read_hex(definition.get("center", {}))
 	var root := Node3D.new()
@@ -261,6 +263,19 @@ static func _build_explicit_footprint(root: Node3D, config: Dictionary, definiti
 			top_beam.rotation.y = wall.rotation.y
 			var bottom_beam := _add_box(root, "FootprintWallBase_%d_%d_%d_%d" % [floor_hex.x, floor_hex.y, neighbour.x, neighbour.y], wall_centre - Vector3.UP * (wall_height * 0.5 - beam_height * 0.5), Vector3(HEX_RADIUS * 1.04, beam_height, 0.22), timber)
 			bottom_beam.rotation.y = wall.rotation.y
+
+static func _is_valid_explicit_footprint(value: Variant) -> bool:
+	if not value is Dictionary or String(value.get("mode", "")) != "explicit_axial_mask":
+		return false
+	var floor_values: Variant = value.get("floor_hexes", null)
+	var wall_values: Variant = value.get("wall_hexes", null)
+	if not floor_values is Array or not wall_values is Array or floor_values.is_empty():
+		return false
+	for hex_value in floor_values + wall_values:
+		var hex := _footprint_hex(hex_value)
+		if hex.x == 2147483647 or hex.y == 2147483647:
+			return false
+	return true
 
 static func _footprint_hex(value: Variant) -> Vector2i:
 	if value is Vector2i:
