@@ -605,12 +605,15 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const gusset: Vec3[][] = [];
     let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetMaxRecoveryCm = 0;
     const nearbyUnderHit = (x: number, z: number) => {
-      const directions: [number, number][] = [
-        [1, 0], [-1, 0], [0, 1], [0, -1],
-        [Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2],
-        [-Math.SQRT1_2, Math.SQRT1_2], [-Math.SQRT1_2, -Math.SQRT1_2],
-      ];
-      for (const radiusCm of [0.15, 0.3, 0.45, 0.6]) {
+      // Search a denser local ring before declaring a projection miss. The recovered
+      // height is sampled from the actual underside surface, then evaluated at the
+      // original grid X/Z; the bounded radius prevents a distant thigh/hip hit.
+      const directions: [number, number][] = [];
+      for (let i = 0; i < 16; i++) {
+        const angle = (i / 16) * Math.PI * 2;
+        directions.push([Math.cos(angle), Math.sin(angle)]);
+      }
+      for (const radiusCm of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2]) {
         for (const [dx, dz] of directions) {
           const h = under.hit(x + cm(radiusCm * dx), z + cm(radiusCm * dz));
           if (h) return { ...h, p: [x, h.p[1], z] as Vec3, recoveryCm: radiusCm };
