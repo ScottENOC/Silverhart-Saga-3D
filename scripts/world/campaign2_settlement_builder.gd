@@ -198,6 +198,17 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 		push_warning("Cannot create streamed settlement actor %s without persistent CharacterState." % character_id)
 		return
 	var appearance_params: Dictionary = character.get("appearance", {}).duplicate(true)
+	var gender_value := String(appearance_params.get("gender_presentation", character.get("gender", ""))).to_lower()
+	if gender_value in ["female", "feminine", "woman"]:
+		state.gender_presentation = "Feminine"
+	elif gender_value in ["male", "masculine", "man"]:
+		state.gender_presentation = "Masculine"
+	if state.id != simulation.player_character_id:
+		if state.progression_mode == "player":
+			state.progression_mode = "companion" if state.side == "player" else "npc"
+		if not state.tags.has("campaign2_streamed_npc"):
+			state.tags.append("campaign2_streamed_npc")
+		simulation.ensure_npc_garments(state)
 	var body_variant := "male" if state.gender_presentation.to_lower() in ["male", "masculine", "man"] else "female"
 	appearance_params["gender"] = 1 if body_variant == "male" else 0
 	appearance_params["body_variant"] = body_variant
