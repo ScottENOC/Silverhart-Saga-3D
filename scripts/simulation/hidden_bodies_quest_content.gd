@@ -95,7 +95,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return _failure(String(started.get("reason", "quest_start_failed")))
 		var hidden_value := "yes" if choice_id == "hidden_bodies_hide" else "no"
 		journal.record_decision(QUEST_ID, "hidden", hidden_value)
-		journal.record_decision(QUEST_ID, "offered_at", simulation.clock.world_seconds)
+		journal.record_decision(QUEST_ID, "offered_at", str(simulation.clock.world_seconds))
 		var completed := journal.complete_quest(QUEST_ID)
 		if not bool(completed.get("ok", false)):
 			return _failure(String(completed.get("reason", "quest_completion_failed")))
