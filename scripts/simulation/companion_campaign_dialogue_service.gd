@@ -11,7 +11,7 @@ const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
-	var canonical_id := COMPANION_CAMPAIGN_CONTENT.canonical_id(character_id)
+	var canonical_id := _canonical_companion_id(character_id)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if canonical_id == "wren_talbot":
 		var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
@@ -69,7 +69,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 static func chapter_dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
-	var canonical_id := COMPANION_CAMPAIGN_CONTENT.canonical_id(companion_id)
+	var canonical_id := _canonical_companion_id(companion_id)
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var party_ids: Array[String] = []
 	for value in simulation.get_party_member_ids():
@@ -188,7 +188,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			)
 		var reward_text := String(resolution_result.get("line", "The decision is made."))
 		var chapter_relationships := RUNTIME_STORE.relationship_state_for(simulation)
-		_record_personal_dialogue(simulation, chapter_relationships, COMPANION_CAMPAIGN_CONTENT.canonical_id(String(choice.get("companion_id", ""))), reward_text)
+		_record_personal_dialogue(simulation, chapter_relationships, _canonical_companion_id(String(choice.get("companion_id", ""))), reward_text)
 		var xp_reward := int(resolution_result.get("xp_reward", 0))
 		var player_state := simulation.get_character("player")
 		if player_state != null and xp_reward > 0:
@@ -248,6 +248,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	return {"handled": false}
 
 
+static func _canonical_companion_id(character_id: String) -> String:
+	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
+
+
 static func _record_personal_dialogue(simulation: WorldSimulation, relationships: CompanionRelationshipState, companion_id: String, text: String) -> void:
 	if simulation == null or relationships == null or companion_id.is_empty() or text.strip_edges().is_empty():
 		return
@@ -255,7 +259,7 @@ static func _record_personal_dialogue(simulation: WorldSimulation, relationships
 		return
 	var is_party_companion := false
 	for member_id_value in simulation.get_party_member_ids():
-		if COMPANION_CAMPAIGN_CONTENT.canonical_id(String(member_id_value)) == companion_id:
+		if _canonical_companion_id(String(member_id_value)) == companion_id:
 			is_party_companion = true
 			break
 	if not is_party_companion:
