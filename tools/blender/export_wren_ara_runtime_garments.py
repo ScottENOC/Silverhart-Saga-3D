@@ -149,8 +149,8 @@ def transfer_weights(source, target):
         use_create=True,
         use_object_transform=True,
         vert_mapping="POLYINTERP_NEAREST",
-        layers_select_src="NAME",
-        layers_select_dst="ALL",
+        layers_select_src="ALL",
+        layers_select_dst="NAME",
         mix_mode="REPLACE",
         mix_factor=1.0,
     )
