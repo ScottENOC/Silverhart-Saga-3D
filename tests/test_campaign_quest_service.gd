@@ -473,7 +473,7 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 	var hidden_state := simulation.campaign_journal.quest_state("hidden_bodies")
 	assert(String(hidden_state.get("status", "")) == "completed")
 	assert(String(hidden_state.get("decisions", {}).get("hidden", "")) == "yes")
-	assert(String(hidden_state.get("decisions", {}).get("offered_at", "")) == "100.0")
+	assert(is_equal_approx(float(hidden_state.get("decisions", {}).get("offered_at", -1.0)), 100.0))
 	var early := LOCAL_QUEST_DIALOGUE.investigator_encounter_for_time(simulation, 100.0 + 14.0 * 24.0 * 60.0 * 60.0 - 1.0)
 	assert(bool(early.get("ok", false)) and not bool(early.get("due", true)))
 	var due := LOCAL_QUEST_DIALOGUE.investigator_encounter_for_time(simulation, 100.0 + 14.0 * 24.0 * 60.0 * 60.0)
@@ -503,7 +503,7 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 	var exposed_simulation := WorldSimulation.new()
 	var exposed_player := CharacterState.new("player", "Player")
 	exposed_simulation.register_character(exposed_player)
-	var exposed_dray := CharacterState.new("dray_coltayne", "Dray Coltayne", Vector2i.ZERO)
+	var exposed_dray := CharacterState.new("dray_coltayne", "Dray Coltayne", Vector2i(1, 0))
 	exposed_dray.alive = false
 	exposed_simulation.register_character(exposed_dray)
 	var exposed_garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(2, 0))
