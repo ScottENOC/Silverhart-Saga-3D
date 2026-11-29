@@ -271,4 +271,8 @@ func _test_reyna_empty_blind_dialogue_integration() -> void:
 	var changed := relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "test transition")
 	_check(bool(changed.get("ok", false)))
 	_check(String(relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice")
+	var relationship_snapshot := relationships.to_dict()
+	var restored_relationships := CompanionRelationshipState.new()
+	restored_relationships.load_dict(relationship_snapshot)
+	_check(String(restored_relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice", "The authored romance state survives relationship save/restore")
 	simulation.free()
