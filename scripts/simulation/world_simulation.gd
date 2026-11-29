@@ -695,6 +695,10 @@ func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
         for state in assignment["states"]:
             var previous_hex: Vector2i = state.axial
             state.axial = arrival
+            if not state.mounted_animal_id.is_empty():
+                var mount_state := get_character(state.mounted_animal_id)
+                if mount_state != null:
+                    state.facing_direction = mount_state.facing_direction
             if previous_hex != arrival:
                 movement_events.append({
                     "character_id": state.id,
