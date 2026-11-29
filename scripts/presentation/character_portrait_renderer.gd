@@ -183,7 +183,10 @@ func _fit_camera_to_model() -> void:
 		var relative_transform := _relative_transform_to_ancestor(mesh, _portrait_model)
 		var local_bounds := mesh.get_aabb()
 		for corner in range(8):
-			var point := relative_transform * local_bounds.get_endpoint(corner)
+			# The duplicated actor keeps its source transform. Bring each mesh
+			# corner into portrait-stage space so camera framing follows the
+			# actual displayed model centre rather than its untransformed origin.
+			var point := _portrait_model.transform * relative_transform * local_bounds.get_endpoint(corner)
 			if not has_bounds:
 				bounds = AABB(point, Vector3.ZERO)
 				has_bounds = true
@@ -198,8 +201,10 @@ func _fit_camera_to_model() -> void:
 	# placement photographed the back of every character.
 	# Focus high on the model and keep the camera close enough for a head-and-
 	# shoulders crop instead of fitting the full-body bounds into the frame.
-	var focus := Vector3(bounds.get_center().x, bounds.position.y + height * 0.82, bounds.get_center().z)
-	_camera.position = focus + Vector3(0.0, height * 0.025, -height * 0.72)
+	var focus := Vector3(bounds.get_center().x, bounds.position.y + height * 0.84, bounds.get_center().z)
+	# Raise the camera slightly as well as the focus, giving a subtly higher
+	# viewpoint without changing the close head-and-shoulders zoom.
+	_camera.position = focus + Vector3(0.0, height * 0.065, -height * 0.72)
 	_camera.basis = Basis.looking_at(focus - _camera.position, Vector3.UP)
 	_base_rotation = _portrait_model.rotation.y
 
