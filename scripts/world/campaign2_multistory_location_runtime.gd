@@ -750,3 +750,4 @@ func _restore_active_map_cells() -> void:
 	if _has_active_floor_override:
 		simulation.map_data.active_floor = _previous_active_floor
 		_has_active_floor_override = false
+	simulation.map_data.apply_shared_boundary_cell_resolution()
