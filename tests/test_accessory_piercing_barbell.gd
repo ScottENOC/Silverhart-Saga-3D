@@ -1,32 +1,44 @@
 extends SceneTree
 
 const ACCESSORY = preload("res://scripts/characters/accessory_attachment.gd")
+const DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	for side in ["L", "R"]:
-		var root_node := Node3D.new()
-		root.add_child(root_node)
+	var root_node := Node3D.new()
+	root.add_child(root_node)
+	for socket_name in ["SOCKET_Nipple_L", "SOCKET_Nipple_R", "SOCKET_ClitoralHood"]:
 		var socket := Node3D.new()
-		socket.name = "SOCKET_Nipple_" + side
+		socket.name = socket_name
 		root_node.add_child(socket)
+
+	for side in ["L", "R"]:
 		var accessory_id := "nipple_piercing_left" if side == "L" else "nipple_piercing_right"
 		var piercing := ACCESSORY.attach_piercing(root_node, accessory_id)
 		assert(piercing != null, "Nipple piercing did not attach for side %s" % side)
-		assert(piercing.mesh is ArrayMesh, "Nipple piercing must use the shared barbell mesh, not a torus ring")
-		assert(piercing.get_child_count() == 2, "Barbell must have two end beads")
-		for bead in piercing.get_children():
-			assert(bead is MeshInstance3D and bead.mesh is SphereMesh, "Barbell end must be a separate spherical bead")
-		root_node.queue_free()
+		assert(piercing.get_child_count() == 3, "Barbell assembly must contain a shaft and two end beads")
+		var shaft := piercing.get_child(0) as MeshInstance3D
+		assert(shaft != null and shaft.mesh is SphereMesh, "Barbell shaft must use the Wren stretched-sphere geometry")
+		assert(is_equal_approx(shaft.scale.x, 6.0), "Nipple shaft length must match Wren's barbell")
+		assert(is_equal_approx(piercing.position.z, -0.00144), "Nipple shaft centreline must be embedded 80 percent into the skin")
+		for index in [1, 2]:
+			var bead := piercing.get_child(index) as MeshInstance3D
+			assert(bead != null and bead.mesh is SphereMesh, "Barbell ends must be separate spherical beads")
+		assert(piercing.get_parent().name == "SOCKET_Nipple_" + side, "Barbell must be fitted to the actual nipple socket")
 
-	var hood_root := Node3D.new()
-	root.add_child(hood_root)
-	var hood_socket := Node3D.new()
-	hood_socket.name = "SOCKET_ClitoralHood"
-	hood_root.add_child(hood_socket)
-	var hood := ACCESSORY.attach_piercing(hood_root, "clitoral_hood_piercing")
-	assert(hood != null and hood.mesh is ArrayMesh and hood.get_child_count() == 2, "Other barbell piercing should share the same attachment geometry")
+	var details := DETAILS.new() as AraCharacterDetails
+	root.add_child(details)
+	details.configure(root_node, {"piercings": ["nipple_left", "nipple_right", "clit"], "tattoos": []})
+	for socket_name in ["SOCKET_Nipple_L", "SOCKET_Nipple_R", "SOCKET_ClitoralHood"]:
+		var socket := root_node.get_node(socket_name)
+		var found := false
+		for child in socket.get_children():
+			if child is Node3D and String(child.get_meta("accessory_id", "")).begins_with("nipple_piercing") or String(child.get_meta("accessory_id", "")) == "clitoral_hood_piercing":
+				found = true
+		assert(found, "AraCharacterDetails did not use the shared runtime attachment for %s" % socket_name)
+
+	details.clear()
 	print("ACCESSORY_PIERCING_BARBELL_TEST: PASS")
 	quit(0)
