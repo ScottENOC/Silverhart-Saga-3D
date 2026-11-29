@@ -106,7 +106,7 @@ func _build_panel() -> void:
 		location_selector.item_selected.connect(_on_location_selected)
 
 		var help := Label.new()
-		help.text = "Selecting a destination teleports the complete party to the nearest available exterior arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
+		help.text = "Selecting a destination teleports the complete party to the nearest available walkable arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
 		help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		help.add_theme_font_size_override("font_size", 12)
 		help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
