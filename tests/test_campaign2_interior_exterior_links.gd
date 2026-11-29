@@ -99,6 +99,26 @@ func _initialize() -> void:
 	_check(builder_footprint_link.get("building_id", "") == "silverhart_builder_house" and builder_footprint_link.get("geometry_kind", "") == "explicit_axial_mask", "Hallis's explicit-mask join must identify its exact building and geometry kind")
 	var builder_offset: Dictionary = builder_link.get("anchor_offset", {})
 	_check(int(builder_offset.get("q", 999)) == 0 and int(builder_offset.get("r", 999)) == -1, "Builder's House must retain its authored location anchor offset")
+
+	var outlying_expected := {
+		"silverhart_outlying_house_1": {"center": Vector2i(23, -546), "door": Vector2i(23, -544), "door_id": "silverhart_outlying_house_1_south_door"},
+		"silverhart_outlying_house_2": {"center": Vector2i(48, -546), "door": Vector2i(48, -544), "door_id": "silverhart_outlying_house_2_south_door"},
+		"silverhart_outlying_house_3": {"center": Vector2i(-32, -476), "door": Vector2i(-30, -476), "door_id": "silverhart_outlying_house_3_east_door"}
+	}
+	for outlying_id_variant in outlying_expected:
+		var outlying_id := String(outlying_id_variant)
+		var expected: Dictionary = outlying_expected[outlying_id]
+		var outlying_link := registry.get_link(outlying_id)
+		var outlying_location := locations.get_definition(outlying_id)
+		var outlying_building: Dictionary = settlement_building_ids.get(outlying_id, {})
+		var outlying_center: Dictionary = outlying_building.get("center", {})
+		var outlying_door: Dictionary = outlying_building.get("door", {})
+		_check(outlying_link.get("status", "") == "linked" and outlying_link.get("building_ids", []).has(outlying_id), "Outlying residence must have an explicit stable-ID exterior link: " + outlying_id)
+		_check(Vector2i(int(outlying_center.get("q", 999999)), int(outlying_center.get("r", 999999))) == expected.center, "Outlying house exterior centre must match the source-authored Hex-crpg coordinate: " + outlying_id)
+		_check(Vector2i(int(outlying_door.get("q", 999999)), int(outlying_door.get("r", 999999))) == expected.door, "Outlying house exterior door must match its source-authored threshold: " + outlying_id)
+		var outlying_room: Dictionary = outlying_location.get("floors", [])[0].get("rooms", [])[0]
+		var outlying_room_center: Dictionary = outlying_room.get("center", {})
+		_check(Vector2i(int(outlying_room_center.get("q", 999999)), int(outlying_room_center.get("r", 999999))) == expected.center, "Outlying house interior and exterior must share the source-authored centre: " + outlying_id)
 	var guild_den_link := registry.get_link("hollowmere_guild_den")
 	_check(guild_den_link.get("status", "") == "linked" and guild_den_link.get("building_ids", []).has("hollowmere_guild_den"), "Hollowmere Guild Den must have a source-matched physical exterior identity")
 	var guild_exterior: Dictionary = {}
