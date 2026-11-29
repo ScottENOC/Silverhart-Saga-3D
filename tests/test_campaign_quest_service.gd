@@ -258,6 +258,10 @@ func _test_necromancer_hunt_source_flow() -> void:
 	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
 	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "active")
 
+	var committed_events: Array[SimulationEvent] = []
+	simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		committed_events.append(event)
+	)
 	var boss := CharacterState.new("malachar_vessel_seeker", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
 	boss.side = "enemy"
 	boss.max_health = 90
@@ -280,6 +284,17 @@ func _test_necromancer_hunt_source_flow() -> void:
 		"The final defeat timestamp is recorded in the save-persistent journal.")
 	assert(player.gold == NECROMANCER_HUNT_CONTENT.REWARD_GOLD)
 	assert(player.experience == NECROMANCER_HUNT_CONTENT.REWARD_EXPERIENCE)
+	var completion_event_found := false
+	for event in committed_events:
+		if event.event_type != "necromancer_hunt_completed":
+			continue
+		completion_event_found = true
+		var region_deltas: Array = event.payload.get("world_effects", {}).get("region_stat_deltas", [])
+		assert(region_deltas.size() == 1)
+		assert(String(region_deltas[0].get("region_id", "")) == "hollowmere")
+		assert(String(region_deltas[0].get("stat", "")) == "security")
+		assert(int(region_deltas[0].get("delta", 0)) == NECROMANCER_HUNT_CONTENT.HOLLOWMERE_SECURITY_DELTA)
+	assert(completion_event_found, "Final defeat emits the Hollowmere security consequence for the world adapter.")
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID),
 		NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
