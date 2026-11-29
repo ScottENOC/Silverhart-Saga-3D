@@ -96,7 +96,8 @@ func world_position_to_hex(world_position: Vector3) -> Vector2i:
 	var floor_definition: Dictionary = definition.get("floor", {})
 	var upper_elevation := float(floor_definition.get("upper_elevation", 3.38))
 	if local_position.y > upper_elevation * 0.5:
-		hex += floor_definition.get("upper_origin", Vector2i.ZERO)
+		var upper_origin: Vector2i = floor_definition.get("upper_origin", Vector2i.ZERO)
+		hex += upper_origin
 	return hex
 
 
