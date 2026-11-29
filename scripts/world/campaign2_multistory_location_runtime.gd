@@ -700,6 +700,7 @@ func set_location_active(active: bool) -> void:
 	_location_active = active
 	if active:
 		_activate_floor(get_current_floor())
+		_refresh_floor_visibility()
 		return
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
@@ -933,6 +934,16 @@ func _on_character_stair_traversal_finished(character_id: String, destination_fl
 
 
 func _refresh_floor_visibility() -> void:
+	if not _location_active:
+		for floor_group_variant in floor_groups.values():
+			var inactive_group := floor_group_variant as Node3D
+			if inactive_group != null:
+				inactive_group.visible = false
+		for staircase_variant in staircase_nodes.values():
+			var inactive_staircase := staircase_variant as Node3D
+			if inactive_staircase != null:
+				inactive_staircase.visible = false
+		return
 	var visible_floors: Dictionary = {get_current_floor(): true}
 	for floor_variant in character_actor_floors.values():
 		visible_floors[int(floor_variant)] = true
