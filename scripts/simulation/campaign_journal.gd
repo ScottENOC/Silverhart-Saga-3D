@@ -12,6 +12,7 @@ var faction_knowledge: Dictionary = {}
 var npc_standings: Dictionary = {}
 var npc_knowledge: Dictionary = {}
 var merchant_influence: Dictionary = {}
+var world_flags: Dictionary = {}
 
 
 func register_quest_definition(definition: Dictionary) -> Dictionary:
@@ -281,7 +282,8 @@ func to_dict() -> Dictionary:
         "npc_standings": npc_standings.duplicate(true),
         "faction_knowledge": faction_knowledge.duplicate(true),
         "npc_knowledge": npc_knowledge.duplicate(true),
-        "merchant_influence": merchant_influence.duplicate(true)
+        "merchant_influence": merchant_influence.duplicate(true),
+        "world_flags": world_flags.duplicate(true)
     }
 
 
@@ -292,6 +294,7 @@ func load_dict(data: Dictionary) -> void:
     faction_knowledge.clear()
     npc_knowledge.clear()
     merchant_influence.clear()
+    world_flags.clear()
     var saved_quests: Variant = data.get("quests", {})
     if saved_quests is Dictionary:
         for quest_id_value in saved_quests.keys():
@@ -321,6 +324,22 @@ func load_dict(data: Dictionary) -> void:
             var saved_values: Variant = saved_influence[faction_id_value]
             if saved_values is Dictionary:
                 merchant_influence[String(faction_id_value)] = saved_values.duplicate(true)
+    var saved_world_flags: Variant = data.get("world_flags", {})
+    if saved_world_flags is Dictionary:
+        world_flags = saved_world_flags.duplicate(true)
+
+
+func set_world_flag(flag_id: String, value: Variant = true) -> Dictionary:
+	var key := flag_id.strip_edges()
+	if key.is_empty():
+		return {"ok": false, "reason": "missing_world_flag_id"}
+	world_flags[key] = value
+	_emit_event("world_flag_changed", {"flag_id": key, "value": value})
+	return {"ok": true, "flag_id": key, "value": value}
+
+
+func world_flag(flag_id: String, default_value: Variant = false) -> Variant:
+	return world_flags.get(flag_id, default_value)
 
 
 func _emit_event(event_type: String, payload: Dictionary) -> void:
