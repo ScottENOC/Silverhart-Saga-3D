@@ -96,8 +96,6 @@ static func bind_equipment_refresh(actor: Node3D, state: CharacterState) -> void
 		var current_actor := actor_ref.get_ref() as Node3D
 		var current_state := state_ref.get_ref() as CharacterState
 		if current_actor == null or current_state == null or not is_instance_valid(current_actor):
-			if current_state != null and current_state.equipment_changed.is_connected(refresh_callback):
-				current_state.equipment_changed.disconnect(refresh_callback)
 			return
 		apply_equipment_visuals(current_actor, current_state)
 	if not state.equipment_changed.is_connected(refresh_callback):
