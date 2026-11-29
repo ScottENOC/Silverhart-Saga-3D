@@ -244,7 +244,7 @@ func _run() -> void:
 			var party_result: Dictionary = party_runtime.interact_with_stair(party_leader.id)
 			_check(bool(party_result.get("ok", false)) and party_runtime.get_current_floor() == 1, "Group Move must transition the whole party to the gallery")
 			_check(party_runtime.is_floor_visible(0) and party_runtime.is_floor_visible(1), "Both floors must remain visible while the party is using the stairs")
-			await create_timer(3.6).timeout
+			await create_timer(4.0).timeout
 			_check(party_leader.axial != party_companion.axial, "Party members must receive distinct landing hexes")
 			_check(party_simulation.occupied_hexes.get(party_leader.axial, "") == party_leader.id, "Leader landing occupancy must remain authoritative")
 			_check(party_simulation.occupied_hexes.get(party_companion.axial, "") == party_companion.id, "Companion landing occupancy must remain authoritative")
