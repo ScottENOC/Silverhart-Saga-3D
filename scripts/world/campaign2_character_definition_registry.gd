@@ -15,6 +15,7 @@ func _init() -> void:
 		_load_character_catalogue()
 	else:
 		_load_legacy_character_profiles()
+	_load_supplemental_npc_profiles()
 
 func get_character(character_id: String) -> Dictionary:
 	return (_characters.get(character_id, {}) as Dictionary).duplicate(true)
@@ -47,6 +48,18 @@ func _load_legacy_character_profiles() -> void:
 			continue
 		for character in settlement.get("npcs", []):
 			_register_character(character)
+
+func _load_supplemental_npc_profiles() -> void:
+	const path := "res://data/characters/campaign2_named_npc_profiles.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary or not parsed.get("characters", []) is Array:
+		validation_errors.append("Supplemental Campaign 2 named NPC profiles are invalid.")
+		return
+	for character in parsed.get("characters", []):
+		_register_character(character)
+
 
 func _register_character(value: Variant) -> void:
 	if not value is Dictionary:
