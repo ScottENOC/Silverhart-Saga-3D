@@ -6,6 +6,9 @@ extends RefCounted
 
 signal stair_traversal_finished(building_id: String)
 
+const LAYOUT_REGISTRAR = preload("res://scripts/world/world_interior_layout_registrar.gd")
+const LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_layout_presenter.gd")
+
 var simulation: WorldSimulation
 var definition: Dictionary = {}
 var presentation: Dictionary = {}
