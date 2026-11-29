@@ -13,6 +13,13 @@ var npc_standings: Dictionary = {}
 var npc_knowledge: Dictionary = {}
 var merchant_influence: Dictionary = {}
 var world_flags: Dictionary = {}
+const DEFAULT_REGION_STATS := {
+	"hollowmere": {"security": 50.0, "prosperity": 40.0},
+	"emberlode": {"security": 30.0, "prosperity": 20.0},
+	"aldervale": {"security": 50.0, "prosperity": 45.0},
+	"silverhart_kingdom": {"security": 55.0, "prosperity": 50.0}
+}
+var region_stats: Dictionary = DEFAULT_REGION_STATS.duplicate(true)
 
 
 func register_quest_definition(definition: Dictionary) -> Dictionary:
@@ -283,7 +290,8 @@ func to_dict() -> Dictionary:
 		"faction_knowledge": faction_knowledge.duplicate(true),
 		"npc_knowledge": npc_knowledge.duplicate(true),
 		"merchant_influence": merchant_influence.duplicate(true),
-		"world_flags": world_flags.duplicate(true)
+		"world_flags": world_flags.duplicate(true),
+		"region_stats": region_stats.duplicate(true)
 	}
 
 
@@ -295,6 +303,7 @@ func load_dict(data: Dictionary) -> void:
 	npc_knowledge.clear()
 	merchant_influence.clear()
 	world_flags.clear()
+	region_stats = DEFAULT_REGION_STATS.duplicate(true)
 	var saved_quests: Variant = data.get("quests", {})
 	if saved_quests is Dictionary:
 		for quest_id_value in saved_quests.keys():
@@ -327,6 +336,12 @@ func load_dict(data: Dictionary) -> void:
 	var saved_world_flags: Variant = data.get("world_flags", {})
 	if saved_world_flags is Dictionary:
 		world_flags = saved_world_flags.duplicate(true)
+	var saved_region_stats: Variant = data.get("region_stats", {})
+	if saved_region_stats is Dictionary:
+		for region_id_value in saved_region_stats.keys():
+			var saved_region: Variant = saved_region_stats[region_id_value]
+			if saved_region is Dictionary:
+				region_stats[String(region_id_value)] = saved_region.duplicate(true)
 
 
 func adjust_region_stat(region_id: String, stat_id: String, delta: float, reason: String = "") -> Dictionary:
@@ -334,19 +349,36 @@ func adjust_region_stat(region_id: String, stat_id: String, delta: float, reason
 	var stat := stat_id.strip_edges()
 	if region.is_empty() or stat.is_empty() or not is_finite(delta):
 		return {"ok": false, "reason": "invalid_region_stat_delta"}
+	var region_state: Dictionary = region_stats.get(region, {"security": 50.0, "prosperity": 50.0})
+	var previous_value := float(region_state.get(stat, 50.0))
+	var current_value := clampf(previous_value + delta, 0.0, 100.0)
+	region_state[stat] = current_value
+	region_stats[region] = region_state
 	var flag_id := "region_stat_delta:%s:%s" % [region, stat]
-	var previous := float(world_flags.get(flag_id, 0.0))
-	var current := previous + delta
-	world_flags[flag_id] = current
+	var previous_delta := float(world_flags.get(flag_id, 0.0))
+	var current_delta := previous_delta + (current_value - previous_value)
+	world_flags[flag_id] = current_delta
 	_emit_event("region_stat_changed", {
 		"region_id": region,
 		"stat": stat,
-		"previous_delta": previous,
-		"delta": delta,
-		"current_delta": current,
+		"previous_value": previous_value,
+		"delta": current_value - previous_value,
+		"current_value": current_value,
 		"reason": reason
 	})
-	return {"ok": true, "region_id": region, "stat": stat, "delta": delta, "current_delta": current}
+	return {
+		"ok": true,
+		"region_id": region,
+		"stat": stat,
+		"delta": current_value - previous_value,
+		"current_value": current_value,
+		"current_delta": current_delta
+	}
+
+
+func region_stat_value(region_id: String, stat_id: String) -> float:
+	var region_state: Dictionary = region_stats.get(region_id, {})
+	return float(region_state.get(stat_id, 50.0))
 
 
 func region_stat_delta(region_id: String, stat_id: String) -> float:
