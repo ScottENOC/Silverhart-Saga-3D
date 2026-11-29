@@ -293,7 +293,7 @@ static func resolve_parley(simulation: WorldSimulation, character: CharacterStat
 	character.unconscious = false
 	character.health = 0
 	return {
-		"handled": true, "ok": true, "quest_completed": true, "resolution": "allied",
+		"handled": true, "ok": true, "close": true, "quest_completed": true, "resolution": "allied",
 		"status_message": "\"Good,\" Ashgrave says, and something ancient and patient settles into you. \"Then let's begin properly.\"",
 		"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": -10}]},
 		"companion_fallout": true
