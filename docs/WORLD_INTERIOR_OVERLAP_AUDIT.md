@@ -1,6 +1,6 @@
 # Continuous interior overlap audit
 
-Audit scope: 42 currently eligible single-room, single-ground-floor interiors, generated through the production floor-map builder.
+Audit scope: 49 currently eligible single-building, single-ground-floor interiors, generated through the production floor-map builder. The two multi-building compounds (Silverhart Palace and the Thieves' Guild/vault) are covered by separate compound integration tests and are not counted as single-building entries.
 
 ## Findings
 
