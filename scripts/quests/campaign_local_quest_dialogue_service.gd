@@ -72,7 +72,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
-	if npc_id == "captain_ilsa_rennick":
+	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		var disciple_dialogue := DISCIPLE_EXPOSED_CONTENT.dialogue_for_captain(simulation)
 		return disciple_dialogue if not disciple_dialogue.is_empty() else NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
 	if npc_id in ["corvin_ashgrave_lich", "corvin_ashgrave"]:
