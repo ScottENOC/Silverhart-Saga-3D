@@ -258,6 +258,48 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Added regression coverage for both timing branches, invalid outcome rejection, journal save/restore and duplicate reward prevention. The existing `reyna_dire_wolf_hunt` / Tessa quest remains separate.
 - [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra already has a target NPC profile; Tam has a legacy appearance profile. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
 
+**Ore Road Reopened — `ore_road_reopened`
+
+- [x] A dedicated content module and central quest registration are implemented in open PR #539, preserving Corran Vale's post-Skarn-tooth-resolution offer, acceptance, departure and completed dialogue states.
+- [x] The source diplomacy resolution completes the escort without an ambush. Assault/stealth-succession safe resolutions request two stable Skarn-tooth stragglers; the location adapter supplies their two spawn cells.
+- [x] The +40 gold / +60 XP reward is one-time. The source prosperity effects are preserved separately: cascade +8 Hollowmere prosperity and direct +15 Emberlode prosperity.
+- [ ] PR #539 remains unmerged and its Godot validation is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
+- [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
+
+**Oskar's Wager and The Tavern Brawl (`oskars_wager`, `tavern_brawl`)
+
+- [x] Oskar's source dialogue and non-lethal spar are implemented in open PR #543: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
+- [x] The one-shot five-a-side follow-up is implemented as an encounter contract: Garrick, Mira and Oskar join as AI allies; Wren remains the real party member; five rowdy brawlers use improvised chairs; three loose-item piles are requested; victory awards +30 gold / +150 XP.
+- [ ] The world/combat adapter must call `resolve_oskar_duel` after damage and before death handling, supply five brawler cells and three loose-item cells, create the chair-equipped brawlers, and call `resolve_tavern_brawl` after combat. The service requires Wren's canonical simulation ID `companion_wren_talbot` in the party.
+- [ ] The Oskar/Tavern branch is stacked on PR #542; validation and merge remain pending. Both source IDs remain in the unmatched list until merge.
+
+**Good for Business — Ironbond pitch (`ironbond_pitch`)
+
+- [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are implemented in open PR #542.
+- [x] Completion preserves the source +10 Ironbond merchant influence, +10 envoy standing / +15 knowledge, +20 gold and +60 XP, using persisted `CampaignJournal` state.
+- [ ] PR #542 is stacked on PR #541 and PR #539; validation and merge remain pending.
+
+**Wick Hallow — A Snatched Delivery (`stolen_delivery`)
+
+- [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #541.
+- [x] Wick's separate five-item mixed fish/fruit/herbs donation is ported with the source +3 Hollowmere prosperity delta.
+- [ ] The world adapter must register the neutral scout as `stolen_delivery_goblin_scout`, attach `potion_health` as its loot, and call the new Wick dialogue API. The shared world-effect adapter must apply the returned prosperity descriptor.
+- [ ] PR #541 is stacked on Ore Road PR #539 and remains open pending validation/review. The source ID remains in the unmatched list until merge.
+
+**Reyna's original recruitment — the grain-raiding bear (source hook; no source quest ID)
+
+- [x] The source dialogue and recruitment gate are implemented in open PR #540: Reyna offers help with the bear, and only offers to join after the bear is dead.
+- [x] Waiting or declining has no deadline. The hook is separate from the Tessa/dire-wolf story and from Reyna's post-recruitment Empty Blind quest.
+- [ ] The world adapter must place/register the neutral bear using stable simulation ID `grain_raiding_bear` and persist its alive/dead state. PR #540 deliberately does not author map coordinates.
+- [x] Merged into `dev` as PR #540 after Godot 4.7.2, combat preview and GDScript indentation checks passed.
+
+**Reyna's first personal quest — The Empty Blind (`reyna_empty_blind`)
+
+- [x] Source quest content is ported in the isolated campaign branch for PR #533: post-recruitment/border-context gates, automatic frontier-fletching clue, Quartermaster Voss and Commander Hart investigations, Tamsin Vale confession, four resolution paths, companion viewpoints, arc and relationship consequences, and aftermath relationship modes.
+- [x] Uses the existing `CompanionQuestChainState`, `CompanionCampaignDialogueService` and `CompanionRelationshipState`; tests cover party gating, all clues/outcomes, save/restore, dialogue routing and elapsed world time.
+- [x] Merged in PR #533. The world adapter still needs to spawn Tamsin at the authored hunting-blind location and acknowledge the spawn through the service API.
+- [ ] Keep this post-recruitment quest distinct from Reyna's original grain-raiding bear recruitment encounter below. It does not impose a recruitment deadline and cannot substitute for that encounter.
+
 **Reyna's recruitment — the grain-raiding bear**
 
 - [x] Verified the original source path in `campaign2World.js::buildSideQuestContent` and `campaign2Dialogue.js::reyna_fletcher`: the bear and Reyna are staged beside Old Mac's farm; while the bear lives, Reyna asks the player to help; once it is dead, she offers to join.
