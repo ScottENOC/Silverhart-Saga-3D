@@ -17,6 +17,7 @@ func _run() -> void:
 	var simulation := WorldSimulation.new()
 	var male := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
 	male.gender_presentation = "Masculine"
+	male.progression_mode = "npc"
 	simulation.register_character(male)
 	_check(male.equipped_item_data.has("underBottom"), "Male NPC should receive equipped briefs on registration")
 	_check(not male.equipped_item_data.has("underTop"), "Male NPC should not be automatically assigned a bra")
@@ -26,6 +27,7 @@ func _run() -> void:
 
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
 	female.gender_presentation = "Feminine"
+	female.progression_mode = "npc"
 	simulation.register_character(female)
 	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
 	_check(female.equipped_item_data.has("underTop"), "Female NPC should receive an equipped bra on registration")
@@ -42,6 +44,7 @@ func _run() -> void:
 
 	var deterministic := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
 	deterministic.gender_presentation = "Masculine"
+	deterministic.progression_mode = "npc"
 	NpcGarmentAllocator.apply_to_state(deterministic)
 	_check(deterministic.equipped_item_data == male.equipped_item_data, "NPC material and colour choices should be deterministic from stable character ID")
 
