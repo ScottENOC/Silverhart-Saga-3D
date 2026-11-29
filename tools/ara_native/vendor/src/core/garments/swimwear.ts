@@ -644,7 +644,9 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       }
       return radialOutward(joined[row][col]);
     };
-    const lifted = liftGrid(joined, cm(0.3), (row) => joinedOutward(row), 2);
+    // Preserve coincident side-seam edge samples; smoothing the outer loop independently
+    // would pull the two matching panel edges apart.
+    const lifted = liftGrid(joined, cm(0.3), (row, col) => joinedOutward(row, col), 0);
     const inside = (v: VInfo, p: Vec3) => {
       if (!(isTrunk(v) || (v.region === REGION.upperleg && v.t < 0.15))) return false;
       const isBack = p[2] < b.L.torsoZ - cm(1);
