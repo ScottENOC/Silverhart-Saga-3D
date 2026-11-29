@@ -27,6 +27,7 @@ const TAVERN_BRAWL = preload("res://scripts/simulation/tavern_brawl_quest_conten
 const HIDDEN_BODIES = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 const REDDALE_CUT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
+const NECROMANCER_HUNT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -51,6 +52,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "hidden_bodies", "register": Callable(HIDDEN_BODIES, "register_definition")},
 	{"id": "reddale_cut", "register": Callable(REDDALE_CUT, "register_definition")},
 	{"id": "disciple_exposed", "register": Callable(DISCIPLE_EXPOSED, "register_definition")},
+	{"id": "necromancer_hunt", "register": Callable(NECROMANCER_HUNT, "register_definition")},
 ]
 
 
