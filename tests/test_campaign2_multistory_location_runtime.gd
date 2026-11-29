@@ -211,6 +211,46 @@ func _run() -> void:
 		_check(mine_runtime.is_floor_visible(-2) and not mine_runtime.is_floor_visible(-1), "Only the active Emberlode mine floor may be visible")
 
 	
+	# Group Move must carry every registered party member through one
+	# physical staircase and assign unique walkable cells on the destination.
+	var party_simulation = SIMULATION.new()
+	root.add_child(party_simulation)
+	var party_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_palace", party_simulation)
+	_check(bool(party_load.get("ok", false)), "Party stair test must load the shared Silverhart Palace runtime")
+	var party_runtime = party_load.get("runtime")
+	if party_runtime != null:
+		var party_stair := Vector2i(8, -496)
+		var party_leader := CharacterState.new("party_stair_leader", "Party Stair Leader", party_stair)
+		party_leader.side = "player"
+		party_simulation.register_character(party_leader)
+		var companion_hex := Vector2i(2147483647, 2147483647)
+		for direction in HexGrid.DIRECTIONS:
+			var candidate: Vector2i = party_stair + direction
+			if party_simulation.map_data.is_walkable(candidate) and not party_simulation.is_hex_occupied(candidate):
+				companion_hex = candidate
+				break
+		_check(companion_hex != Vector2i(2147483647, 2147483647), "Party stair test must find an adjacent walkable companion start")
+		if companion_hex != Vector2i(2147483647, 2147483647):
+			var party_companion := CharacterState.new("party_stair_companion", "Party Stair Companion", companion_hex)
+			party_companion.side = "player"
+			party_simulation.register_character(party_companion)
+			var leader_actor := Node3D.new()
+			var companion_actor := Node3D.new()
+			root.add_child(leader_actor)
+			root.add_child(companion_actor)
+			party_runtime.register_character_actor(party_leader.id, leader_actor)
+			party_runtime.register_character_actor(party_companion.id, companion_actor)
+			party_runtime.configure_group_stair_traversal(true, party_simulation.get_party_member_ids())
+			var party_result: Dictionary = party_runtime.interact_with_stair(party_leader.id)
+			_check(bool(party_result.get("ok", false)) and party_runtime.get_current_floor() == 1, "Group Move must transition the whole party to the gallery")
+			_check(party_runtime.is_floor_visible(0) and party_runtime.is_floor_visible(1), "Both floors must remain visible while the party is using the stairs")
+			await create_timer(3.6).timeout
+			_check(party_leader.axial != party_companion.axial, "Party members must receive distinct landing hexes")
+			_check(party_simulation.occupied_hexes.get(party_leader.axial, "") == party_leader.id, "Leader landing occupancy must remain authoritative")
+			_check(party_simulation.occupied_hexes.get(party_companion.axial, "") == party_companion.id, "Companion landing occupancy must remain authoritative")
+			_check(is_equal_approx(leader_actor.global_position.y, 3.3) and is_equal_approx(companion_actor.global_position.y, 3.3), "Every party actor must finish on the destination floor height")
+			_check(not party_runtime.is_floor_visible(0) and party_runtime.is_floor_visible(1), "The source floor may hide after the last party member reaches the landing")
+
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
 		quit(1)
