@@ -97,7 +97,7 @@ jobs:
         if: ${{ hashFiles('art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb') != '' }}
         run: godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
       - name: Test Wren bikini attachments when their separate runtime assets are installed
-        if: ${{ hashFiles('art/characters/companions/wren.glb', 'art/characters/ara_runtime/garments/female_bikini_top.glb', 'art/characters/ara_runtime/garments/female_bikini_bottom.glb') != '' }}
+        if: ${{ hashFiles('art/characters/companions/wren.glb', 'art/characters/ara_runtime/garments/female_bikini_top.glb', 'art/characters/ara_runtime/garments/female_bikini_bottom.glb', 'art/characters/ara_runtime/garments/female_fatigue_shirt.glb', 'art/characters/ara_runtime/garments/female_fatigue_pants.glb', 'art/characters/ara_runtime/garments/female_combat_boots.glb') != '' }}
         run: godot --headless --path . --script res://tests/test_wren_bikini_runtime.gd
       - name: Test settlement NPC equipped clothing rendering when runtime assets are installed
         if: ${{ hashFiles('art/characters/ara_runtime/ara_player_female_body.glb', 'art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb') != '' }}
