@@ -63,6 +63,8 @@ func _ready() -> void:
 	_activate_floor(location_state.current_floor)
 
 func _exit_tree() -> void:
+	for character_id_variant in character_actor_nodes.keys():
+		unregister_character_actor(String(character_id_variant))
 	_restore_active_map_cells()
 	if simulation != null and simulation.multistory_transition_unlocked.is_connected(_on_transition_unlocked):
 		simulation.multistory_transition_unlocked.disconnect(_on_transition_unlocked)
@@ -630,6 +632,10 @@ func set_location_active(active: bool) -> void:
 		var group := floor_groups[floor_key] as Node3D
 		if group != null:
 			group.visible = false
+	for staircase_variant in staircase_nodes.values():
+		var staircase := staircase_variant as Node3D
+		if staircase != null:
+			staircase.visible = false
 	_restore_active_map_cells()
 
 ## Enter from a discovered surface passage into the matching tunnel stub.
