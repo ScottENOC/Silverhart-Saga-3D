@@ -504,15 +504,15 @@ static func _reyna_companion_view_lines(simulation: WorldSimulation) -> Array[Di
 	if _is_party_companion(simulation, "fenn_oakheart"):
 		var fenn_view: Dictionary = views.get("fenn", {})
 		var fenn_arc: Dictionary = chain.arc_states.get("fenn_oakheart", {})
-		var threshold := float(fenn_view.get("stewardship_threshold", 10.0))
-		var fenn_line := String(fenn_view.get("high" if float(fenn_arc.get("stewardship", 0.0)) >= threshold else "low", ""))
+		var fenn_threshold := float(fenn_view.get("stewardship_threshold", 10.0))
+		var fenn_line := String(fenn_view.get("high" if float(fenn_arc.get("stewardship", 0.0)) >= fenn_threshold else "low", ""))
 		if not fenn_line.is_empty():
 			result.append({"id":"fenn","label":"Ask Fenn what he thinks.","speaker":"Fenn Oakheart","text":fenn_line})
 	if _is_party_companion(simulation, "mirabel_quill"):
 		var mirabel_view: Dictionary = views.get("mirabel", {})
 		var mirabel_arc: Dictionary = chain.arc_states.get("mirabel_quill", {})
-		var threshold := float(mirabel_view.get("restraint_threshold", 15.0))
-		var mirabel_line := String(mirabel_view.get("high" if float(mirabel_arc.get("restraint", 0.0)) >= threshold else "low", ""))
+		var mirabel_threshold := float(mirabel_view.get("restraint_threshold", 15.0))
+		var mirabel_line := String(mirabel_view.get("high" if float(mirabel_arc.get("restraint", 0.0)) >= mirabel_threshold else "low", ""))
 		if not mirabel_line.is_empty():
 			result.append({"id":"mirabel","label":"Ask Mirabel what she thinks.","speaker":"Mirabel Quill","text":mirabel_line})
 	if _is_party_companion(simulation, "wren_talbot"):
@@ -639,9 +639,9 @@ static func _resolve_reyna_empty_blind_choice(simulation: WorldSimulation, choic
 			}
 		}
 	if choice_id in ["reyna_empty_blind_find_tamsin", "reyna_empty_blind_suspicion"]:
-		var definition := chain.prerequisite_for(REYNA_EMPTY_BLIND_QUEST_ID)
+		var opening_definition := chain.prerequisite_for(REYNA_EMPTY_BLIND_QUEST_ID)
 		var opening_choice := {}
-		for choice_value in definition.get("opening_choices", []):
+		for choice_value in opening_definition.get("opening_choices", []):
 			var option: Dictionary = choice_value
 			if String(option.get("id", "")) == choice_id:
 				opening_choice = option
