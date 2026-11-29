@@ -1205,14 +1205,14 @@
     {
       "location_id": "silverhart_builder_house",
       "integration_kind": "building",
-      "status": "geometry_incomplete",
+      "status": "linked",
       "building_ids": [
         "silverhart_builder_house"
       ],
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "The exterior building ID is explicit in the canonical Silverhart settlement catalogue and the source polygon is explicitly Master Builder Hallis's House. The interior location has a one-hex-south anchor offset (q:0, r:-1) relative to the exterior centre; retain it. The floor is authored as polygon floor/wall hexes rather than room records, so room geometry remains incomplete for the current room-link contract."
+        "Stable building identity and the full source-authored polygon floor/wall masks now resolve to the same exterior building. Preserve the one-hex-south interior anchor offset (q:0, r:-1) and both source door thresholds; this footprint uses an explicit axial mask rather than a rectangular room record."
       ],
       "anchor_offset": {
         "q": 0,
