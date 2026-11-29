@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_shared_explicit_footprint_boundary_is_presented_once()
 	_test_corstane_source_mask_reaches_building_factory()
 	_test_hallis_polygon_and_both_doors_reach_building_factory()
+	_test_integration_only_fort_buildings_do_not_duplicate_exterior_shells()
 	print("World settlement feature composer tests passed.")
 	quit(0)
 
@@ -212,6 +213,28 @@ func _test_shared_explicit_footprint_boundary_is_presented_once() -> void:
 	assert(shared_faces.size() == 1, "An adjoining floor/wall pair must produce exactly one shared wall face")
 	assert(parent.find_children("FootprintWall_*", "MeshInstance3D", true, false).is_empty(), "The occupied perimeter wall cells must not also render as separate walls")
 	parent.free()
+
+
+func _test_integration_only_fort_buildings_do_not_duplicate_exterior_shells() -> void:
+	var terrain = TERRAIN_DATA.new()
+	for site_id in ["northwatch_keep_site", "ridgehold_keep_site"]:
+		var site_entry: Dictionary = {}
+		for entry in terrain.settlement_layouts:
+			if String(entry.get("id", "")) == site_id:
+				site_entry = entry
+				break
+		assert(not site_entry.is_empty(), site_id + " must be available to the chunk composer")
+		var centre_data: Dictionary = site_entry.get("definition", {}).get("center", {})
+		var centre := Vector2i(int(centre_data.get("q", 0)), int(centre_data.get("r", 0)))
+		var parent := Node3D.new()
+		var result: Dictionary = COMPOSER.compose_chunk(
+			parent, site_entry, centre - Vector2i(12, 12), 24, HexGrid.DEFAULT_RADIUS_M
+		)
+		assert(bool(result.get("ok", false)), site_id + " should compose without a duplicate shell: %s" % result)
+		assert(int(result.get("buildings", 0)) == 0, site_id + " should not render a second building shell over WorldBorderFortPresentation")
+		assert(parent.get_child_count() == 0, site_id + " should leave exterior fort presentation ownership unchanged")
+		parent.free()
+
 
 func _test_hallis_polygon_and_both_doors_reach_building_factory() -> void:
 	var terrain = TERRAIN_DATA.new()
