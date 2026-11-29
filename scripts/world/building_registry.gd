@@ -26,6 +26,7 @@ func register_door(door_id: String, building_id: String, door_hex: Vector2i, sta
 	var pending_state: Variant = pending_door_states.get(door_id, null)
 	if pending_state is Dictionary:
 		door.load_dict(pending_state)
+		door.hex = door_hex
 		pending_door_states.erase(door_id)
 	doors[door_id] = door
 	return true
@@ -92,7 +93,9 @@ func load_dict(data: Dictionary) -> void:
 			continue
 		var door := get_door(door_id)
 		if door != null:
+			var authored_hex := door.hex
 			door.load_dict(saved_state)
+			door.hex = authored_hex
 			door_state_changed.emit(door_id)
 		else:
 			pending_door_states[door_id] = saved_state.duplicate(true)
