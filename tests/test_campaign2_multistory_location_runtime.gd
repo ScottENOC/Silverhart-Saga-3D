@@ -3,6 +3,7 @@ extends SceneTree
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
 
 var failures: int = 0
 
@@ -71,6 +72,17 @@ func _run() -> void:
 	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
 	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
 	_check(runtime.character_actor_nodes.size() == 3, "Campaign host must register every active party actor, not only the selected character")
+
+	# The live Hollowmere interaction controller delegates location entry to the
+	# WorldRoot-owned host and supplies the whole active party actor set.
+	var tavern_controller := TAVERN_SCRIPT.new() as Node3D
+	tavern_controller.simulation = simulation
+	tavern_controller.actor_by_id = actors_by_id
+	tavern_controller.configure_multistory_runtime_host(runtime_host)
+	var tavern_entry: Dictionary = tavern_controller.enter_multistory_location("kragmoor")
+	_check(bool(tavern_entry.get("ok", false)) and tavern_controller.active_multistory_runtime == runtime, "Main campaign location interaction must activate the host-owned runtime")
+	_check(runtime.character_actor_nodes.size() == 3, "Main campaign location entry must register player and every party companion actor")
+	tavern_controller.free()
 	var nearby_stair: Dictionary = runtime_host.find_nearby_transition(Vector2i(908, -609), 0, 1)
 	_check(String(nearby_stair.get("location_id", "")) == "kragmoor" and nearby_stair.get("position", Vector2i.ZERO) == Vector2i(908, -610), "Campaign host must resolve the nearest authored ground-floor stair by world hex")
 	var down: Dictionary = runtime.interact_with_stair("test_player")
