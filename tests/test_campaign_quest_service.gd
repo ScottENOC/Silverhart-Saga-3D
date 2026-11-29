@@ -16,6 +16,7 @@ const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_ques
 const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
+const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 
@@ -44,7 +45,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 20, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 21, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -79,7 +80,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 20, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 21, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -235,6 +236,65 @@ func _test_ore_road_reopened_source_flow() -> void:
 	var repeated_completion := ORE_ROAD.resolve_ambush(ambush_simulation)
 	assert(not bool(repeated_completion.get("ok", false)), "The ambush cannot award the quest twice.")
 	ambush_simulation.free()
+
+
+
+func _test_necromancer_hunt_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(NECROMANCER_HUNT_CONTENT.QUEST_ID))
+	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(),
+		"Captain Ilsa must not offer the crypt before the disciple is exposed.")
+
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_hunt_accept",
+		"Captain Ilsa offers the crypt only after The Herbalist's Secret is completed.")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "necromancer_hunt_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "active")
+
+	var boss := CharacterState.new("malachar_vessel_seeker", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
+	boss.side = "enemy"
+	boss.max_health = 90
+	boss.health = 90
+	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+	simulation.register_character(boss)
+	assert(boss.apply_damage(200) == "died")
+	assert(boss.alive and boss.health == 45,
+		"Malachar's first lethal hit triggers the source revenant revival at half health.")
+	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "active",
+		"The first death must not complete the quest.")
+
+	simulation.clock.set_world_seconds(12345.0)
+	assert(boss.apply_damage(200) == "died")
+	var completed_state := simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID)
+	assert(String(completed_state.get("status", "")) == "completed",
+		"Malachar's final death completes the quest.")
+	assert(is_equal_approx(float(String(completed_state.get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "-1"))), 12345.0),
+		"The final defeat timestamp is recorded in the save-persistent journal.")
+	assert(player.gold == NECROMANCER_HUNT_CONTENT.REWARD_GOLD)
+	assert(player.experience == NECROMANCER_HUNT_CONTENT.REWARD_EXPERIENCE)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID),
+		NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
+		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), NECROMANCER_HUNT_CONTENT.CULT_KNOWLEDGE_DELTA))
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var restored := WorldSimulation.new()
+	assert(bool(QUEST_REGISTRY.register_definitions(restored).get("ok", false)))
+	restored.campaign_journal.load_dict(saved_journal)
+	assert(is_equal_approx(float(String(restored.campaign_journal.quest_state(
+		NECROMANCER_HUNT_CONTENT.QUEST_ID).get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "-1"))), 12345.0),
+		"The Malachar defeat timestamp survives campaign journal save/load.")
+	simulation.free()
+	restored.free()
+
 
 
 func _seed_goblin_resolution(journal: CampaignJournal, resolution: String) -> void:
