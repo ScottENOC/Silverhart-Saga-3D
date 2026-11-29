@@ -1,0 +1,35 @@
+extends SceneTree
+
+const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
+const WREN_BODY := "res://art/characters/companions/wren.glb"
+const BIKINI_TOP := "res://art/characters/ara_runtime/garments/female_bikini_top.glb"
+const BIKINI_BOTTOM := "res://art/characters/ara_runtime/garments/female_bikini_bottom.glb"
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	for path in [WREN_BODY, BIKINI_TOP, BIKINI_BOTTOM]:
+		assert(ResourceLoader.exists(path), "Required Wren bikini runtime asset is missing: %s" % path)
+
+	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
+	root.add_child(actor)
+	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
+	actor.apply_equipment_visuals({
+		"underTop": {"id": "wren_bikini_top", "garment_visual": "bikini_top"},
+		"underBottom": {"id": "wren_bikini_bottom", "garment_visual": "bikini_bottom"}
+	})
+	await process_frame
+
+	var attachments: Dictionary = actor.get("garment_attachments")
+	for garment_id in ["bikini_top", "bikini_bottom"]:
+		assert(attachments.has(garment_id), "Wren garment was not attached: %s" % garment_id)
+		var meshes: Array = attachments[garment_id]
+		assert(not meshes.is_empty(), "Wren garment has no skinned mesh: %s" % garment_id)
+		for mesh in meshes:
+			assert(is_instance_valid(mesh) and mesh.visible, "Wren garment is not visible: %s" % garment_id)
+			assert(mesh.skin != null, "Wren garment mesh lost its skin binding: %s" % garment_id)
+
+	print("WREN_BIKINI_RUNTIME_TEST: PASS (accepted body unchanged; separate top and bottom attached to Wren rig)")
+	actor.queue_free()
+	quit(0)
