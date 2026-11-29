@@ -1,6 +1,6 @@
 # Continuous interior overlap audit
 
-Audit scope: 46 currently eligible single-building, single-ground-floor interiors in the regional settlement catalogue, generated through the production floor-map builder. The two multi-building compounds (Silverhart Palace and the Thieves Guild/vault) are audited separately and bring the regional overlap-audit total to 48 entries.
+Audit scope: 48 currently eligible single-building, single-ground-floor interiors in the regional settlement catalogue, generated through the production floor-map builder. The two multi-building compounds (Silverhart Palace and the Thieves Guild/vault) are audited separately and bring the regional overlap-audit total to 50 entries.
 
 ## Findings
 
