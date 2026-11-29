@@ -50,7 +50,7 @@ The companion and persistent non-companion relationship models remain separate s
 
 | Original source | Responsibility | Port status |
 |---|---|---|
-| `campaign2Dialogue.js` | Campaign 2 authored dialogue trees, conditional lines and choices | Partially represented by Hollowmere content, companion first-contact dialogue and the Missing Boy quest content-state port. Full extraction, Hendra interaction routing and the Tam/wolf world encounter remain. |
+| `campaign2Dialogue.js` | Campaign 2 authored dialogue trees, conditional lines and choices | Partially represented by Hollowmere content, companion first-contact dialogue, the Missing Boy content-state port and the Ore Road Reopened quest-state/encounter contract (PR #539). Full extraction, Hendra/Tam world integration, Corran's live escort/ambush adapter and the shared world-effect application remain. |
 | `campaign2Content.js` | Campaign 2 NPC records, opening content and authored campaign data | NPC data has been partially migrated to JSON; full content audit remains. |
 | `companionAffinity.js` | Friendship, romantic bond, attraction, caps and authored story affinity effects | Profile/state foundation added; complete affinity event table and all effects not yet ported. |
 | `companionRelationships.js` | Familiarity, trust, conversation memory and clothing-boundary policy | Core relationship axes and unique conversation keys added; clothing-boundary baseline/enforcement remains unported. |
