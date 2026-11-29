@@ -315,7 +315,9 @@ function fitCup(cast: Caster, c: Cup): void {
   }
   // Stay within the last valid front-facing chest sample. Forcing a minimum width here
   // pushes the cup past the chest's side on broad/side-facing anatomy and causes clipping.
-  c.outer = [Math.max(nx + cm(0.5), Math.min(outer, nx + half, reach)), baseY];
+  // Preserve the original female-bust coverage floor: the 0.5 cm reduction in 9fc3a8c
+  // allowed the outer cup edge to stop short and expose the side of the breast.
+  c.outer = [Math.max(nx + cm(6.5), Math.min(outer, nx + half, reach)), baseY];
   // Apex straight above the anchor: the outer side then stays well outside it.
   c.apex = [nx - half * 0.05, ny + half * 1.25];
 }
