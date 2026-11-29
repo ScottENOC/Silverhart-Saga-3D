@@ -1,0 +1,80 @@
+extends SceneTree
+
+var _failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
+	var material_ids := GarmentCatalog.get_material_ids()
+	_check(material_ids.size() == 33, "Catalogue should expose exactly 33 materials")
+	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
+	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
+	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
+	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
+
+	var simulation := WorldSimulation.new()
+	var male := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
+	male.gender_presentation = "Masculine"
+	simulation.register_character(male)
+	_check(male.equipped_item_data.has("underBottom"), "Male NPC should receive equipped briefs on registration")
+	_check(not male.equipped_item_data.has("underTop"), "Male NPC should not be automatically assigned a bra")
+	var male_briefs: Dictionary = male.equipped_item_data.get("underBottom", {})
+	_check(String(male_briefs.get("id", "")) == "classic_briefs", "Male NPC should use the classic briefs style")
+	_check(material_ids.has(String(male_briefs.get("garment_appearance", {}).get("material_id", ""))), "Male briefs should reference a catalogue material")
+
+	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
+	female.gender_presentation = "Feminine"
+	simulation.register_character(female)
+	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
+	_check(female.equipped_item_data.has("underTop"), "Female NPC should receive an equipped bra on registration")
+	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
+	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
+	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
+	_check(String(female_top.get("npc_wear_category", "")) == "female", "Female NPC top garment should be category-compatible")
+	_check(not String(female_bottom.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC item should persist its material selection")
+	_check(not female_bottom.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC item should persist per-region appearance")
+
+	var equipped_count := female.equipped_item_data.size()
+	NpcGarmentAllocator.apply_to_state(female)
+	_check(female.equipped_item_data.size() == equipped_count, "Repeated allocation must be idempotent")
+
+	var deterministic := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
+	deterministic.gender_presentation = "Masculine"
+	NpcGarmentAllocator.apply_to_state(deterministic)
+	_check(deterministic.equipped_item_data == male.equipped_item_data, "NPC material and colour choices should be deterministic from stable character ID")
+
+	var player := CharacterState.new("player", "Player", Vector2i(3, 1))
+	player.gender_presentation = "Masculine"
+	var unrestricted := ItemCatalog.create_instance("fishnet_bra", "player_fishnet_bra")
+	_check(player.add_inventory_item(unrestricted), "Player should be able to carry a garment outside the NPC category")
+	_check(player.equip_inventory_item("player_fishnet_bra"), "Player should be able to equip a female-category garment on a male body")
+	simulation.register_character(player)
+	_check(player.equipped_item_data.has("underTop") and not player.equipped_item_data.has("underBottom"), "Player registration should not auto-assign NPC underwear")
+
+	var restored_simulation := WorldSimulation.new()
+	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
+	restored_female.gender_presentation = "Feminine"
+	_check(restored_simulation.restore_character_states([restored_female]), "Character-state restoration should succeed")
+	_check(restored_female.equipped_item_data.has("underBottom") and restored_female.equipped_item_data.has("underTop"), "Restored NPC should be backfilled with missing underwear")
+
+	var legacy_state := CharacterState.new("legacy_female", "Legacy Female", Vector2i(5, 1))
+	legacy_state.gender_presentation = "Feminine"
+	var legacy_save := {"player_character_id": "player", "characters": {"legacy_female": legacy_state.to_dict()}}
+	var loaded_simulation := WorldSimulation.new()
+	loaded_simulation.load_dict(legacy_save)
+	var loaded_state := loaded_simulation.get_character("legacy_female")
+	_check(loaded_state != null and loaded_state.equipped_item_data.has("underBottom") and loaded_state.equipped_item_data.has("underTop"), "Legacy save restoration should backfill missing NPC underwear")
+
+	if _failures > 0:
+		push_error("%d NPC garment inventory assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("NPC_GARMENT_INVENTORY_TEST: PASS")
+	quit(0)
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
