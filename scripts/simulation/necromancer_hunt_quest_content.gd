@@ -357,8 +357,9 @@ static func _resolve_lich_boss_death(simulation: WorldSimulation, character: Cha
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"handled": true, "ok": false, "reason": "missing_player"}
+	var final_resolution := "claimed" if core_resolution == "bound" else "destroyed"
 	var recorded := simulation.campaign_journal.record_decision(
-		LICH_QUEST_ID, LICH_RESOLUTION_DECISION, core_resolution
+		LICH_QUEST_ID, LICH_RESOLUTION_DECISION, final_resolution
 	)
 	if not bool(recorded.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "resolution_record_failed"))}
@@ -369,7 +370,7 @@ static func _resolve_lich_boss_death(simulation: WorldSimulation, character: Cha
 	player.experience += LICH_KILL_EXPERIENCE
 	simulation.campaign_journal.adjust_faction_reputation(CULT_FACTION_ID, -50.0, 30.0, "corvin_ashgrave_defeated")
 	return {
-		"handled": true, "ok": true, "quest_completed": true, "resolution": core_resolution,
+		"handled": true, "ok": true, "quest_completed": true, "resolution": final_resolution,
 		"defeated_at": simulation.clock.world_seconds,
 		"status_message": "Corvin Ashgrave crumbles for good this time. (+200 gold, +900 XP)",
 		"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": 15}]}
