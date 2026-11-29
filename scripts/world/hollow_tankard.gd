@@ -2733,7 +2733,8 @@ func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
 
 func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
 	if is_instance_valid(active_multistory_runtime) and active_multistory_runtime.has_character_actor(character_id):
-		active_multistory_runtime.present_character_movement(character_id, from_hex, to_hex)
+		# The active multi-story runtime owns presentation for its registered
+		# actors and listens to the shared simulation movement signal directly.
 		if character_id == "player" and wilderness_creature_spawner != null:
 			wilderness_creature_spawner.player_moved(to_hex)
 		return
