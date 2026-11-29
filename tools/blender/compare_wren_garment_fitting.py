@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Compare two body-conforming garment fitting strategies on accepted Wren.
+"""Wren garment fitting stress test and surface-derived briefs prototype.
 
-This isolated research harness does not modify the accepted character or runtime.
+Research only: never modifies the accepted Wren GLB or runtime clothing assets.
 """
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -23,7 +24,7 @@ def options():
 
 
 def clear():
-    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.select_all(action="SELECT)
     bpy.ops.object.delete(use_global=False)
 
 
@@ -40,91 +41,190 @@ def make_material(name, color):
     return m
 
 
-def build_patch(body, offset):
+def mesh_world_data(body):
     mesh = body.data
-    world = [body.matrix_world @ v.co for v in mesh.vertices]
-    normals = [(body.matrix_world.to_3x3() @ v.normal).normalized() for v in mesh.vertices]
-    zs = [p.z for p in world]
-    zmin, zmax = min(zs), max(zs)
-    width = max(abs(p.x) for p in world)
-    low, high = zmin + (zmax-zmin)*0.39, zmin + (zmax-zmin)*0.64
-    selected = []
-    for poly in mesh.polygons:
-        c = body.matrix_world @ poly.center
-        if low <= c.z <= high and abs(c.x) <= width*0.32:
-            selected.append(tuple(poly.vertices))
-    if len(selected) < 80:
-        raise RuntimeError(f"Pelvic patch too small ({len(selected)} faces); review region bounds")
+    matrix = body.matrix_world
+    verts = [matrix @ v.co for v in mesh.vertices]
+    faces = [tuple(p.vertices) for p in mesh.polygons]
+    return verts, faces
 
-    candidate_tris = []
-    for face in selected:
+
+def valid_triangles(verts, faces):
+    candidates = []
+    for face in faces:
         for k in range(1, len(face)-1):
-            candidate_tris.append((face[0], face[k], face[k+1]))
+            tri = (face[0], face[k], face[k+1])
+            a, b, c = (verts[i] for i in tri)
+            if (b-a).cross(c-a).length_squared > 1e-16:
+                candidates.append(tri)
+    return candidates
 
-    # Some imported body meshes contain zero-area/near-zero-area triangles.
-    # Exclude them before building the BVH; they cannot support barycentric binding.
-    tris = []
-    for tri in candidate_tris:
-        a, b, c = (world[i] for i in tri)
-        if (b-a).cross(c-a).length_squared > 1e-16:
-            tris.append(tri)
-    rejected = len(candidate_tris) - len(tris)
-    if len(tris) < 80:
-        raise RuntimeError(f"Too few valid body triangles after filtering ({len(tris)}; rejected {rejected})")
 
-    used = sorted({i for tri in tris for i in tri})
-    remap = {old: new for new, old in enumerate(used)}
-    faces = [tuple(remap[i] for i in tri) for tri in tris]
-    extracted = [world[i] + normals[i]*offset for i in used]
+def vertex_normals(verts, tris):
+    accum = [Vector((0, 0, 0)) for _ in verts]
+    for tri in tris:
+        a, b, c = (verts[i] for i in tri)
+        n = (b-a).cross(c-a)
+        if n.length_squared <= 1e-20:
+            continue
+        for i in tri:
+            accum[i] += n
+    for i, n in enumerate(accum):
+        if n.length_squared <= 1e-20:
+            accum[i] = Vector((0, 0, 1))
+        else:
+            accum[i].normalize()
+    return accum
 
-    bvh = BVHTree.FromPolygons(world, tris, all_triangles=True)
-    bound = []
-    binding_rows = []
-    max_bind_error = 0.0
-    for p in extracted:
+
+def gaussian(value, centre, width):
+    return math.exp(-0.5 * ((value-centre)/width)**2)
+
+
+def morph_vertices(base, zmin, zmax, width, scenario):
+    """Controlled geometric shape deltas, in world space, for repeatable stress tests."""
+    height = max(zmax-zmin, 1e-6)
+    out = []
+    for p in base:
+        zn = (p.z-zmin)/height
+        scale = 1.0
+        if scenario in ("waist_plus_8", "combined"):
+            scale *= 1.0 - 0.08*gaussian(zn, 0.595, 0.075)
+        if scenario in ("hips_plus_10", "combined"):
+            scale *= 1.0 + 0.10*gaussian(zn, 0.485, 0.075)
+        if scenario in ("thighs_plus_12", "combined"):
+            scale *= 1.0 + 0.12*gaussian(zn, 0.385, 0.060)
+        out.append(Vector((p.x*scale, p.y, p.z)))
+    return out
+
+
+def pattern_triangles(verts, faces):
+    """Select a briefs silhouette with a raised waistband and curved leg openings.
+
+    This is a surface-derived prototype pattern, not a sewn/fabric simulation.
+    The z/x envelope is deliberately explicit so its coverage can be audited.
+    """
+    zs = [p.z for p in verts]
+    zmin, zmax = min(zs), max(zs)
+    width = max(abs(p.x) for p in verts)
+    height = zmax-zmin
+    selected = []
+    for face in faces:
+        c = sum((verts[i] for i in face), Vector()) / len(face)
+        xn = abs(c.x)/max(width, 1e-6)
+        zn = (c.z-zmin)/max(height, 1e-6)
+        # Waist edge dips slightly at centre; leg openings rise toward the outer hip.
+        waist = 0.645 - 0.018*(1.0-min(xn/0.30, 1.0))
+        leg = 0.365 + 0.115*min(xn/0.34, 1.0)**1.7
+        side_limit = 0.335
+        if leg <= zn <= waist and xn <= side_limit:
+            selected.append(tuple(face))
+    if len(selected) < 100:
+        raise RuntimeError(f"Briefs pattern too small ({len(selected)} faces); inspect Wren bounds")
+    return selected, zmin, zmax, width
+
+
+def build_binding(verts, tris, used, offset):
+    normals = vertex_normals(verts, tris)
+    bvh = BVHTree.FromPolygons(verts, tris, all_triangles=True)
+    bound, rows = [], []
+    max_round_trip = 0.0
+    for source_index in used:
+        p = verts[source_index] + normals[source_index]*offset
         loc, nrm, face_index, distance = bvh.find_nearest(p)
         if loc is None or face_index is None:
             raise RuntimeError("Could not bind patch vertex to a body triangle")
         tri = tris[face_index]
-        a, b, c = (world[i] for i in tri)
+        a, b, c = (verts[i] for i in tri)
         v0, v1, v2 = b-a, c-a, loc-a
         d00, d01, d11 = v0.dot(v0), v0.dot(v1), v1.dot(v1)
         d20, d21 = v2.dot(v0), v2.dot(v1)
         denom = d00*d11-d01*d01
         if abs(denom) < 1e-20:
-            raise RuntimeError(f"Numerically degenerate triangle returned by BVH: {tri}")
-        v = (d11*d20-d01*d21)/denom
-        w = (d00*d21-d01*d20)/denom
-        u = 1.0-v-w
-        normal_sum = normals[tri[0]]*u + normals[tri[1]]*v + normals[tri[2]]*w
-        if normal_sum.length_squared < 1e-16:
-            normal_sum = (b-a).cross(c-a)
-        nn = normal_sum.normalized()
-        reconstructed = a*u+b*v+c*w+nn*offset
-        err = (reconstructed-(loc+nn*offset)).length
-        max_bind_error = max(max_bind_error, err)
+            raise RuntimeError("Numerically degenerate triangle returned by BVH")
+        w1 = (d11*d20-d01*d21)/denom
+        w2 = (d00*d21-d01*d20)/denom
+        w0 = 1.0-w1-w2
+        ns = normals[tri[0]]*w0 + normals[tri[1]]*w1 + normals[tri[2]]*w2
+        if ns.length_squared < 1e-16:
+            ns = (b-a).cross(c-a)
+        ns.normalize()
+        reconstructed = a*w0+b*w1+c*w2+ns*offset
+        max_round_trip = max(max_round_trip, (reconstructed-(loc+ns*offset)).length)
         bound.append(reconstructed)
-        binding_rows.append({"triangle":list(tri),"weights":[u,v,w],"normal_offset_m":offset})
-    return faces, extracted, bound, binding_rows, max_bind_error, len(tris), rejected
+        rows.append({"triangle":list(tri),"weights":[w0,w1,w2],"normal_offset_m":offset})
+    return bound, rows, max_round_trip
 
 
-def create_obj(name, verts, faces, material, collection):
+def create_mesh_object(name, verts, faces, collection, material):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in verts], [], faces)
     me.update()
     obj = bpy.data.objects.new(name, me)
     collection.objects.link(obj)
     obj.data.materials.append(material)
-    for p in obj.data.polygons:
-        p.use_smooth = True
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
     return obj
 
 
-def export_obj(obj, path):
+def add_seam_curves(obj, name, collection, material, radius=0.00085):
+    edge_use = {}
+    for poly in obj.data.polygons:
+        ids = list(poly.vertices)
+        for i in range(len(ids)):
+            edge = tuple(sorted((ids[i], ids[(i+1) % len(ids)])))
+            edge_use[edge] = edge_use.get(edge, 0)+1
+    boundary = [edge for edge, count in edge_use.items() if count == 1]
+    curve = bpy.data.curves.new(name, type="CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = radius
+    curve.bevel_resolution = 2
+    spline = curve.splines.new("POLY")
+    spline.points.add(len(boundary)*2-1 if boundary else 0)
+    for j, edge in enumerate(boundary):
+        for k, vertex_index in enumerate(edge):
+            co = obj.data.vertices[vertex_index].co
+            spline.points[j*2+k].co = (co.x, co.y, co.z, 1.0)
+    spline.use_cyclic_u = False
+    seam = bpy.data.objects.new(name, curve)
+    collection.objects.link(seam)
+    seam.data.materials.append(material)
+    return len(boundary), seam
+
+
+def add_garment_finish(obj):
+    solid = obj.modifiers.new("Fabric thickness (prototype)", "SOLIDIFY")
+    solid.thickness = 0.0012
+    solid.offset = -0.15
+    bevel = obj.modifiers.new("Soft cut edges (prototype)", "BEVEL")
+    bevel.width = 0.0005
+    bevel.segments = 2
+
+
+def export_objects(objects, path):
     bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True)
+
+
+def evaluate_clearance(garment_verts, body_verts, body_tris):
+    bvh = BVHTree.FromPolygons(body_verts, body_tris, all_triangles=True)
+    distances = []
+    for p in garment_verts:
+        loc, normal, face_index, distance = bvh.find_nearest(p)
+        if loc is not None:
+            distances.append((p-loc).length)
+    if not distances:
+        raise RuntimeError("No garment vertices could be measured against deformed body")
+    return {
+        "min_surface_distance_mm": min(distances)*1000.0,
+        "mean_surface_distance_mm": sum(distances)/len(distances)*1000.0,
+        "max_surface_distance_mm": max(distances)*1000.0,
+        "sample_count": len(distances),
+    }
 
 
 def main():
@@ -133,36 +233,89 @@ def main():
     clear()
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(opt.input_glb))
     body = choose_body()
-    faces, extracted, bound, bindings, max_error, triangle_count, rejected = build_patch(body, opt.offset_mm/1000.0)
-    collection = bpy.data.collections.new("Garment fitting comparison")
+    base, source_faces = mesh_world_data(body)
+    zs = [p.z for p in base]
+    zmin, zmax = min(zs), max(zs)
+    width = max(abs(p.x) for p in base)
+    offset = opt.offset_mm/1000.0
+
+    pattern_faces, pmin, pmax, pwidth = pattern_triangles(base, source_faces)
+    tris = valid_triangles(base, pattern_faces)
+    rejected = sum(max(0, len(face)-2) for face in pattern_faces)-len(tris)
+    if len(tris) < 80:
+        raise RuntimeError("Too few valid pattern triangles")
+    used = sorted({i for tri in tris for i in tri})
+    remap = {old:new for new,old in enumerate(used)}
+    local_faces = [tuple(remap[i] for i in tri) for tri in tris]
+    base_normals = vertex_normals(base, tris)
+    extracted = [base[i]+base_normals[i]*offset for i in used]
+    bound, binding_rows, bind_error = build_binding(base, tris, used, offset)
+
+    collection = bpy.data.collections.new("Wren briefs fitting research")
     bpy.context.scene.collection.children.link(collection)
-    a = create_obj("BodySurfaceExtraction", extracted, faces, make_material("Extracted surface", (0.16,0.42,0.72)), collection)
-    b = create_obj("BarycentricBoundSurface", bound, faces, make_material("Barycentric bound", (0.72,0.28,0.16)), collection)
+    cloth = make_material("Briefs fabric prototype", (0.18,0.24,0.34))
+    seam_mat = make_material("Briefs seam piping", (0.72,0.68,0.58))
+    a = create_mesh_object("SurfaceDerivedBriefs", extracted, local_faces, collection, cloth)
+    b = create_mesh_object("BarycentricBriefs", bound, local_faces, collection, cloth)
+    add_garment_finish(a)
+    add_garment_finish(b)
+    edge_count_a, seam_a = add_seam_curves(a, "SurfaceDerivedBriefs_CutEdgePiping", collection, seam_mat)
+    edge_count_b, seam_b = add_seam_curves(b, "BarycentricBriefs_CutEdgePiping", collection, seam_mat)
     body.hide_render = True
     body.hide_viewport = True
-    for obj, filename in ((a,"body_surface_patch.glb"),(b,"barycentric_bound_patch.glb")):
-        export_obj(obj, os.path.join(opt.output_dir, filename))
+    export_objects([a,seam_a], os.path.join(opt.output_dir,"surface_derived_briefs.glb"))
+    export_objects([b,seam_b], os.path.join(opt.output_dir,"barycentric_briefs.glb"))
+
+    scenarios = {}
+    for scenario in ("waist_plus_8","hips_plus_10","thighs_plus_12","combined"):
+        deformed = morph_vertices(base, zmin, zmax, width, scenario)
+        deformed_normals = vertex_normals(deformed, tris)
+        surface_patch = [deformed[i]+deformed_normals[i]*offset for i in used]
+        bound_patch = []
+        for row in binding_rows:
+            i0,i1,i2 = row["triangle"]
+            w0,w1,w2 = row["weights"]
+            p0,p1,p2 = deformed[i0],deformed[i1],deformed[i2]
+            n = deformed_normals[i0]*w0+deformed_normals[i1]*w1+deformed_normals[i2]*w2
+            if n.length_squared < 1e-16:
+                n = (p1-p0).cross(p2-p0)
+            n.normalize()
+            bound_patch.append(p0*w0+p1*w1+p2*w2+n*offset)
+        scenarios[scenario] = {
+            "surface_extraction": evaluate_clearance(surface_patch,deformed,tris),
+            "barycentric_binding": evaluate_clearance(bound_patch,deformed,tris),
+            "surface_patch_vertices": len(surface_patch),
+            "barycentric_patch_vertices": len(bound_patch),
+        }
+
     report = {
         "input": os.path.basename(opt.input_glb),
         "body_mesh": body.name,
-        "source_body_vertices": len(body.data.vertices),
-        "source_body_faces": len(body.data.polygons),
-        "patch_faces_after_triangulation": len(faces),
-        "body_triangles_in_binding_surface": triangle_count,
-        "degenerate_candidate_triangles_rejected": rejected,
-        "patch_vertices": len(extracted),
-        "normal_offset_mm": opt.offset_mm,
-        "barycentric_binding": {
-            "records": len(bindings),
-            "max_reconstruction_error_mm": max_error*1000.0,
-            "mean_reconstruction_error_mm": sum((Vector(extracted[i])-Vector(bound[i])).length for i in range(len(bound)))/len(bound)*1000.0,
-            "all_weights_finite": all(all(abs(x) < 1e6 for x in row["weights"]) for row in bindings),
+        "source_body_vertices": len(base),
+        "source_body_faces": len(source_faces),
+        "briefs_pattern": {
+            "triangles":len(local_faces),
+            "vertices":len(used),
+            "boundary_edges":edge_count_a,
+            "degenerate_triangles_rejected":rejected,
+            "design":"surface-derived briefs envelope with explicit waistband/leg-opening silhouette; edge piping and prototype thickness",
+            "limitations":"not yet a sewn fabric pattern, cloth simulation, skin-hide mask, or animation test"
         },
-        "scope": "neutral-pose topology/binding prototype; not yet morph- or animation-validated",
+        "neutral_pose": {
+            "normal_offset_mm":opt.offset_mm,
+            "barycentric_binding_records":len(binding_rows),
+            "max_barycentric_round_trip_error_mm":bind_error*1000.0,
+            "all_weights_finite":all(all(math.isfinite(x) for x in row["weights"]) for row in binding_rows),
+            "surface_extraction_clearance":evaluate_clearance(extracted,base,tris),
+            "barycentric_clearance":evaluate_clearance(bound,base,tris)
+        },
+        "controlled_body_shape_tests":scenarios,
+        "morph_method":"repeatable geometric waist/hip/thigh shape deltas applied to the actual accepted Wren mesh; these are stress-test morphs, not authored Ara morph presets",
+        "scope":"research prototype only; no runtime or accepted companion asset modified"
     }
     with open(os.path.join(opt.output_dir,"comparison.json"),"w") as f:
         json.dump(report,f,indent=2)
-    print("WREN_FITTING_COMPARISON_OK",json.dumps(report))
+    print("WREN_GARMENT_MORPH_COMPARISON_OK",json.dumps(report))
 
 
 if __name__ == "__main__":
