@@ -176,6 +176,8 @@ static func handle_character_lifecycle(
 ) -> Dictionary:
 	if simulation == null or character == null or transition not in ["died", "died_from_poison"]:
 		return {"handled": false}
+	if character.tags.has("corvin_ashgrave_lich"):
+		return _resolve_lich_boss_death(simulation, character)
 	if not character.tags.has(BOSS_TAG):
 		return {"handled": false}
 	var quest := simulation.campaign_journal.quest_state(QUEST_ID)
@@ -224,6 +226,146 @@ static func handle_character_lifecycle(
 			"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": HOLLOWMERE_SECURITY_DELTA}]
 		}
 	}
+
+
+
+
+static func dialogue_for_lich_boss(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or String(simulation.campaign_journal.quest_state(LICH_QUEST_ID).get("status", "")) != "active":
+		return {}
+	return _dialogue("Corvin Ashgrave, the Lich",
+		"Ashgrave doesn't lower his blade, but he stops advancing. \"You didn't come all this way just to swing at a dead man. Say what you actually want.\"",
+		[{"id": "lich_parley_join", "label": "Join you. Teach me what you know."},
+		 {"id": "lich_parley_refuse", "label": "No — this ends here."}])
+
+
+static func dialogue_for_phylactery_core(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or String(simulation.campaign_journal.quest_state(LICH_QUEST_ID).get("status", "")) != "active":
+		return {}
+	var core_state := String(simulation.campaign_journal.world_flag("lich_phylactery_state", "intact"))
+	if core_state != "intact":
+		return _dialogue("Corvin Ashgrave's Phylactery",
+			"Whatever it was, it's spent now — there's nothing left to decide about it.",
+			[{"id": "continue", "label": "Leave it."}])
+	return _dialogue("Corvin Ashgrave's Phylactery",
+		"A blackened shard, bound in wire and old wax, humming faintly even from across the room. This is what's keeping him from staying dead. Whatever you do with it, do it now — before he knows you found it.",
+		[{"id": "lich_phylactery_destroy", "label": "Destroy it."},
+		 {"id": "lich_phylactery_bind", "label": "Bind it to yourself instead."},
+		 {"id": "lich_phylactery_leave", "label": "Leave it for now."}])
+
+
+static func resolve_parley(simulation: WorldSimulation, character: CharacterState, choice_id: String) -> Dictionary:
+	if choice_id == "lich_parley_refuse":
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id != "lich_parley_join":
+		return {"handled": false}
+	if simulation == null or character == null:
+		return {"handled": true, "ok": false, "reason": "missing_boss_or_campaign"}
+	var quest := simulation.campaign_journal.quest_state(LICH_QUEST_ID)
+	if String(quest.get("status", "")) != "active" or not character.tags.has("corvin_ashgrave_lich"):
+		return {"handled": true, "ok": false, "reason": "lich_parley_unavailable"}
+	var recorded := simulation.campaign_journal.record_decision(LICH_QUEST_ID, LICH_RESOLUTION_DECISION, "allied")
+	if not bool(recorded.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "resolution_record_failed"))}
+	var completed := simulation.campaign_journal.complete_quest(LICH_QUEST_ID)
+	if not bool(completed.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"handled": true, "ok": false, "reason": "missing_player"}
+	simulation.campaign_journal.set_world_flag("necromancer_allied", true)
+	simulation.campaign_journal.set_world_flag("player_is_lich", true)
+	simulation.campaign_journal.set_world_flag("lich_became_known_at", simulation.clock.world_seconds)
+	_grant_skill(player, "lich_deathless_flesh")
+	simulation.campaign_journal.adjust_faction_reputation(CULT_FACTION_ID, 40.0, 30.0, "allied_with_corvin_ashgrave")
+	simulation.campaign_journal.adjust_faction_reputation("silverhart_kingdom", -35.0, 20.0, "allied_with_corvin_ashgrave")
+	simulation.campaign_journal.adjust_faction_reputation("ironbond_company", -35.0, 20.0, "allied_with_corvin_ashgrave")
+	character.alive = false
+	character.unconscious = false
+	character.health = 0
+	return {
+		"handled": true, "ok": true, "quest_completed": true, "resolution": "allied",
+		"status_message": "\"Good,\" Ashgrave says, and something ancient and patient settles into you. \"Then let's begin properly.\"",
+		"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": -10}]},
+		"companion_fallout": true
+	}
+
+
+static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	if simulation == null:
+		return {"handled": true, "ok": false, "reason": "missing_campaign"}
+	if choice_id == "lich_phylactery_leave":
+		return {"handled": true, "ok": true, "close": true}
+	if choice_id not in ["lich_phylactery_destroy", "lich_phylactery_bind"]:
+		return {"handled": false}
+	var journal := simulation.campaign_journal
+	if String(journal.quest_state(LICH_QUEST_ID).get("status", "")) != "active":
+		return {"handled": true, "ok": false, "reason": "lichdom_quest_not_active"}
+	if String(journal.world_flag("lich_phylactery_state", "intact")) != "intact":
+		return {"handled": true, "ok": false, "reason": "phylactery_already_resolved"}
+	var resolution := "destroyed" if choice_id == "lich_phylactery_destroy" else "bound"
+	var recorded := journal.record_decision(LICH_QUEST_ID, LICH_CORE_DECISION, resolution)
+	if not bool(recorded.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "decision_record_failed"))}
+	journal.set_world_flag("lich_phylactery_state", resolution)
+	if resolution == "destroyed":
+		journal.adjust_faction_reputation(CULT_FACTION_ID, -20.0, 15.0, "destroyed_corvin_phylactery")
+		return {
+			"handled": true, "ok": true, "close": true, "resolution": resolution,
+			"status_message": "The shard cracks apart in your hands like old ash. Whatever tether Ashgrave had to this world just snapped.",
+			"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": 5}]}
+		}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"handled": true, "ok": false, "reason": "missing_player"}
+	journal.set_world_flag("player_is_lich", true)
+	journal.set_world_flag("lich_became_known_at", simulation.clock.world_seconds)
+	_grant_skill(player, "lich_grave_chill")
+	_grant_skill(player, "lich_withering_touch")
+	journal.adjust_faction_reputation("silverhart_kingdom", -20.0, 15.0, "bound_corvin_phylactery")
+	journal.adjust_faction_reputation("ironbond_company", -20.0, 15.0, "bound_corvin_phylactery")
+	return {
+		"handled": true, "ok": true, "close": true, "resolution": resolution,
+		"status_message": "You take the shard instead of breaking it. Something of Ashgrave's undeath settles into you, cold and patient.",
+		"companion_fallout": true
+	}
+
+
+static func _grant_skill(character: CharacterState, skill_id: String) -> void:
+	character.skills[skill_id] = maxi(1, int(character.skills.get(skill_id, 0)))
+
+
+static func _resolve_lich_boss_death(simulation: WorldSimulation, character: CharacterState) -> Dictionary:
+	var quest := simulation.campaign_journal.quest_state(LICH_QUEST_ID)
+	if String(quest.get("status", "")) != "active":
+		return {"handled": true, "ok": false, "reason": "lichdom_quest_not_active"}
+	var core_resolution := String(quest.get("decisions", {}).get(LICH_CORE_DECISION, ""))
+	if core_resolution not in ["destroyed", "bound"]:
+		return {
+			"handled": true, "ok": true, "quest_completed": false,
+			"status_message": "Ashgrave's body collapses — but the shard you never found is still out there, humming. He isn't done."
+		}
+	var recorded := simulation.campaign_journal.record_decision(
+		LICH_QUEST_ID, LICH_RESOLUTION_DECISION, core_resolution
+	)
+	if not bool(recorded.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "resolution_record_failed"))}
+	var completed := simulation.campaign_journal.complete_quest(LICH_QUEST_ID)
+	if not bool(completed.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"handled": true, "ok": false, "reason": "missing_player"}
+	player.gold += LICH_KILL_GOLD
+	player.experience += LICH_KILL_EXPERIENCE
+	simulation.campaign_journal.adjust_faction_reputation(CULT_FACTION_ID, -50.0, 30.0, "corvin_ashgrave_defeated")
+	return {
+		"handled": true, "ok": true, "quest_completed": true, "resolution": core_resolution,
+		"defeated_at": simulation.clock.world_seconds,
+		"status_message": "Corvin Ashgrave crumbles for good this time. (+200 gold, +900 XP)",
+		"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": 15}]}
+	}
+
 
 
 
