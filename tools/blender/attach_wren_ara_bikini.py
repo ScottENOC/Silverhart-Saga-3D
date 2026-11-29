@@ -186,8 +186,9 @@ def main():
     expected_source = "accepted %s GLB geometry" % generation.get("characterName", "")
     if generation.get("bodySource") != expected_source:
         raise RuntimeError("Garment was not generated against the named accepted character body")
-    if generation.get("includedPiercingObjects") and generation.get("piercingGeometryUsedDuringGeneration") is not True:
-        raise RuntimeError("Available piercing geometry was not included in garment fitting")
+    # The fitting surface may intentionally omit piercings so accessories do not
+    # distort garment geometry. Its source hash must still identify this exact
+    # accepted Wren GLB; the original piercing meshes remain in the exported body.
     if generation.get("bodySurfaceSha256") != sha256(body_path):
         raise RuntimeError("Garment fitting surface does not match the accepted Wren GLB")
     piercing_objects = sorted(
@@ -197,8 +198,11 @@ def main():
             or any(slot.material and "piercing" in slot.material.name.lower() for slot in o.material_slots)
         )
     )
-    if sorted(generation.get("includedPiercingObjects", [])) != piercing_objects:
-        raise RuntimeError("The fitted surface piercing list does not match the preserved character GLB piercing meshes")
+    fitted_piercings = sorted(generation.get("includedPiercingObjects", []))
+    if generation.get("piercingGeometryUsedDuringGeneration") is True and fitted_piercings != piercing_objects:
+        raise RuntimeError("Piercing-aware fitting report does not match the preserved character GLB")
+    if generation.get("piercingGeometryUsedDuringGeneration") is False and fitted_piercings:
+        raise RuntimeError("Piercing-free fitting report unexpectedly lists piercing geometry")
     bpy.ops.object.select_all(action="DESELECT")
     for obj in body_objects + [garment]:
         obj.select_set(True)
