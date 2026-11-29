@@ -111,7 +111,8 @@ func world_position_for_hex(hex: Vector2i) -> Vector3:
 		return building_root.to_global(local_position) if building_root != null else local_position
 	if hex_world_position.is_valid():
 		return hex_world_position.call(hex)
-	return HexGrid.axial_to_world(hex, float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M)), 0.12)
+	var local_position := HexGrid.axial_to_world(hex, float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M)), 0.12)
+	return building_root.to_global(local_position) if building_root != null else local_position
 
 
 func refresh_floor() -> void:
