@@ -82,6 +82,8 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 	for ally_id in ALLY_IDS:
 		var ally := simulation.get_character(ally_id)
 		ally.side = "player"
+		ally.combat_dormant = false
+		ally.time_points = 100.0
 		if not ally.tags.has("tavern_brawl_ally"):
 			ally.tags.append("tavern_brawl_ally")
 	var enemy_specs: Array[Dictionary] = []
@@ -98,6 +100,8 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 			"experience_value":20,
 			"hex":spawn_hexes[index],
 			"ai_state":"combat",
+			"combat_dormant":false,
+			"time_points":100.0,
 			"has_been_seen_by_player":true
 		})
 	var loose_items: Array[Dictionary] = []
@@ -151,6 +155,7 @@ static func resolve_brawl(simulation: WorldSimulation) -> Dictionary:
 		if ally != null:
 			ally.side = "neutral"
 			ally.time_points = 0.0
+			ally.combat_dormant = false
 			ally.tags.erase("tavern_brawl_ally")
 	if simulation.is_in_combat:
 		simulation.end_combat()
