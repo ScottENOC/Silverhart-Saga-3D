@@ -193,7 +193,19 @@ func _staircase_key(floor_number: int, stair_position: Vector2i) -> String:
 
 ## Interact with the nearest stair on the active floor. The character may stand
 ## on the stair or one hex away; movement to the stair uses normal occupancy rules.
-func interact_with_stair(character_id: String) -> Dictionary:
+func has_stair_at(floor_number: int, stair_position: Vector2i) -> bool:
+	if location_state == null:
+		return false
+	for transition in location_state._transitions:
+		if int(transition.get("from_floor", 999999)) != floor_number:
+			continue
+		var position: Dictionary = transition.get("position", {})
+		if Vector2i(int(position.get("q", 0)), int(position.get("r", 0))) == stair_position:
+			return true
+	return false
+
+
+func interact_with_stair(character_id: String, requested_stair: Vector2i = Vector2i(2147483647, 2147483647)) -> Dictionary:
 	if simulation == null or location_state == null:
 		return {"ok": false, "reason": "runtime_not_ready"}
 	var character := simulation.get_character(character_id)
@@ -207,15 +219,21 @@ func interact_with_stair(character_id: String) -> Dictionary:
 		var position: Dictionary = transition.get("position", {})
 		var stair := Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
 		var distance := HexGrid.distance(character.axial, stair)
-		if distance <= 1 and distance < nearest_distance:
+		var requested := requested_stair != Vector2i(2147483647, 2147483647)
+		if requested and stair != requested_stair:
+			continue
+		if (requested or distance <= 1) and distance < nearest_distance:
 			candidate = transition
 			nearest_distance = distance
 	if candidate.is_empty():
 		return {"ok": false, "reason": "no_stair_nearby"}
 	var stair_data: Dictionary = candidate.get("position", {})
 	var stair_hex := Vector2i(int(stair_data.get("q", 0)), int(stair_data.get("r", 0)))
-	if character.axial != stair_hex and not simulation.relocate_character(character_id, stair_hex):
-		return {"ok": false, "reason": "stair_occupied_or_unwalkable"}
+	if character.axial != stair_hex:
+		if HexGrid.distance(character.axial, stair_hex) != 1:
+			return {"ok": false, "reason": "stair_not_nearby"}
+		if not simulation.try_move_character_step(character_id, stair_hex):
+			return {"ok": false, "reason": "stair_occupied_or_unwalkable"}
 	var from_floor := location_state.current_floor
 	var to_floor := int(candidate.get("to_floor", 999999))
 	var party_plan: Array[Dictionary] = []
