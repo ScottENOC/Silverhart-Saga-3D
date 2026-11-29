@@ -5,10 +5,6 @@ on:
     branches: [feature/unified-npc-garment-inventory]
     paths:
       - ".github/workflows/build-ara-layered-tunic.yml"
-      - "tests/test_ara_layered_tunic.gd"
-      - "data/garments/garment_catalog.json"
-      - "scripts/characters/garment_catalog.gd"
-      - "scripts/presentation/ara_character_actor.gd"
       - "tools/ara/extract_garment_glb.py"
       - "tools/ara/patch_layering.py"
   workflow_dispatch:
@@ -94,7 +90,7 @@ jobs:
           }
           root = Path("/tmp/ara-layered-tunic-params")
           root.mkdir(parents=True, exist_ok=True)
-          female = dict(base, gender=0, underTop="bra", name="Silverhart female tunic fitted over Ara bra")
+          female = dict(base, gender=0, muscle=0.7, weight=0.35, height=0.55, proportions=0.82, breastSize=0.86, underTop="bra", name="Wren-fit Ara tunic over standard bra")
           male = dict(base, gender=1, name="Silverhart male unisex tunic")
           (root / "female_tunic_over_bra.json").write_text(json.dumps(female, indent=2) + "\n")
           (root / "male_tunic.json").write_text(json.dumps(male, indent=2) + "\n")
@@ -110,6 +106,22 @@ jobs:
             unzip -p "$source_zip" "$source_entry" > "/tmp/ara-layered-tunic-raw/$variant/source.glb"
             test -s "/tmp/ara-layered-tunic-raw/$variant/source.glb"
           done
+
+          # Extract the foundation bra from the same Ara export as the tunic,
+          # preserving the exact body pose and under-layer fit relationship.
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_body_anatomy.glb" \
+            --source /tmp/ara-layered-tunic-raw/female_tunic_over_bra/source.glb \
+            --selector "Bra" --output /tmp/female-bra-assembled.glb
+          blender --background --python-exit-code 1 \
+            --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- \
+            --input /tmp/female-bra-assembled.glb \
+            --output /tmp/female-bra-fitted.glb \
+            --profile none --adult --fit-existing
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --strip-input /tmp/female-bra-fitted.glb \
+            --keep-material "Bra" \
+            --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_bra.glb"
 
           python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
             --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_body_anatomy.glb" \
@@ -139,6 +151,7 @@ jobs:
             --keep-material "Tunic" \
             --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_tunic.glb"
 
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_bra.glb"
           test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_tunic_over_bra.glb"
           test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_tunic.glb"
 
@@ -153,7 +166,7 @@ jobs:
           path = root / "manifest.json"
           manifest = json.loads(path.read_text())
           assets = manifest.setdefault("assets", {})
-          for garment in ("female_tunic_over_bra.glb", "male_tunic.glb"):
+          for garment in ("female_bra.glb", "female_tunic_over_bra.glb", "male_tunic.glb"):
               asset = root / "garments" / garment
               payload = asset.read_bytes()
               assets[f"garments/{garment}"] = {
@@ -184,6 +197,7 @@ jobs:
         with:
           name: ara-layered-unisex-tunic
           path: |
+            art/characters/ara_runtime/garments/female_bra.glb
             art/characters/ara_runtime/garments/female_tunic_over_bra.glb
             art/characters/ara_runtime/garments/male_tunic.glb
           if-no-files-found: error
@@ -195,7 +209,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add art/characters/ara_runtime/garments/female_tunic_over_bra.glb art/characters/ara_runtime/garments/male_tunic.glb art/characters/ara_runtime/manifest.json
+          git add art/characters/ara_runtime/garments/female_bra.glb art/characters/ara_runtime/garments/female_tunic_over_bra.glb art/characters/ara_runtime/garments/male_tunic.glb art/characters/ara_runtime/manifest.json
           if git diff --cached --quiet; then
             echo "Layered tunic assets are already current."
             exit 0
