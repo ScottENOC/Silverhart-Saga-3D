@@ -269,6 +269,7 @@ func start_prerequisite(quest_id: String, journal: CampaignJournal, party_ids: A
 		var untouched_generic := (
 			is_equal_approx(float(relationship_before.get("familiarity", 10.0)), 10.0)
 			and is_equal_approx(float(relationship_before.get("trust", 10.0)), 10.0)
+			and is_equal_approx(float(relationship_before.get("approval", 50.0)), 50.0)
 			and history.is_empty()
 		)
 		if untouched_generic:
