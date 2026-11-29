@@ -167,7 +167,7 @@ I compared each target definition and its stated objective against the source qu
 
 **Net result:** six source quest IDs (`missing_child`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`) now have exact target definitions and content-state ports on `dev`; 46 enumerated source IDs remain without an exact target ID. PR #550 adds `hidden_bodies` but is still pending validation/merge, so it remains in the unmatched list until merged. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The enumerated source lists currently reconcile to 71 IDs (25 exact + 46 unmatched), one fewer than the stated 72-ID source census; identify that missing source ID before treating the inventory count as closed.
 
-### Source IDs without an exact target ID — 50
+### Source IDs without an exact target ID — 46
 
 **Campaign 2 dialogue/index IDs — 37**
 - [ ] `border_war`
