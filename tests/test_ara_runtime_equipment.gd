@@ -184,12 +184,3 @@ func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
 	for child in node.get_children():
 		_collect_meshes(child, output)
 
-
-func _find_blend_shape(meshes: Array[MeshInstance3D], shape_name: String) -> int:
-	for mesh in meshes:
-		if mesh.mesh == null:
-			continue
-		for index in range(mesh.mesh.get_blend_shape_count()):
-			if String(mesh.mesh.get_blend_shape_name(index)) == shape_name:
-				return index
-	return -1
