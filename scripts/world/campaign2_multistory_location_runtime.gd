@@ -262,7 +262,7 @@ func interact_with_stair(character_id: String, requested_stair: Vector2i = Vecto
 	var to_floor := int(candidate.get("to_floor", 999999))
 	var party_plan: Array[Dictionary] = []
 	if group_stair_traversal_enabled:
-		var plan_result: Dictionary = _prepare_party_stair_plan(character_id, stair_hex)
+		var plan_result: Dictionary = _prepare_party_stair_plan(character_id, stair_hex, to_floor)
 		if not bool(plan_result.get("ok", false)):
 			return plan_result
 		party_plan = plan_result.get("plan", [])
@@ -285,7 +285,7 @@ func _on_simulation_character_moved(character_id: String, from_hex: Vector2i, to
 		present_character_movement(character_id, from_hex, to_hex)
 
 
-func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictionary:
+func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i, destination_floor: int) -> Dictionary:
 	var party_ids := group_stair_party_ids.duplicate()
 	party_ids.erase(leader_id)
 	party_ids.push_front(leader_id)
@@ -296,6 +296,11 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictio
 			continue
 		if not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
 			return {"ok": false, "reason": "party_member_mounted", "character_id": character_id}
+		var member_floor := int(character_actor_floors.get(character_id, location_state.current_floor))
+		if member_floor != location_state.current_floor and member_floor != destination_floor:
+			return {"ok": false, "reason": "party_member_on_other_floor", "character_id": character_id}
+		if member_floor == destination_floor:
+			continue
 		moving_ids[character_id] = true
 	if not moving_ids.has(leader_id):
 		return {"ok": false, "reason": "leader_not_in_party"}
