@@ -57,7 +57,9 @@ func _initialize() -> void:
 			INTEGRATOR.apply_boundary_data(regional_simulation, regional_boundary_data)
 			for edge_variant in regional_boundary_data.get("shared_wall_edges", []):
 				var edge: Dictionary = edge_variant
-				_check(regional_simulation.map_data.is_edge_blocked(edge.get("inside_hex_a", Vector2i.ZERO), edge.get("inside_hex_b", Vector2i.ZERO), 0), "Resolver shared-wall edges must reach gameplay map data")
+				var first_edge_hex: Vector2i = edge.get("inside_hex_a", Vector2i.ZERO)
+				var second_edge_hex: Vector2i = edge.get("inside_hex_b", Vector2i.ZERO)
+				_check(regional_simulation.map_data.is_edge_blocked(first_edge_hex, second_edge_hex, 0), "Resolver shared-wall edges must reach gameplay map data")
 			for regional_building_variant in regional_settlement.get("buildings", []):
 				if not regional_building_variant is Dictionary:
 					continue
