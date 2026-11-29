@@ -157,7 +157,9 @@ static func encounter_for_approach(
 ## Commit the selected outcome only after the encounter has actually resolved:
 ## the wolves are defeated and Tam is rescued, or the late corpse is discovered.
 ## The world adapter must not call this when it merely spawns the encounter actors.
-static func record_encounter_state(simulation: WorldSimulation, encounter_state: String) -> Dictionary:
+static func record_encounter_state(simulation: WorldSimulation, encounter_state: String, encounter_resolved: bool) -> Dictionary:
+	if not encounter_resolved:
+		return {"ok": false, "reason": "encounter_not_resolved"}
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_campaign"}
 	if not ["wolves", "corpse"].has(encounter_state):
