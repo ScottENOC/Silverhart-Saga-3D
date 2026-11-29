@@ -116,9 +116,15 @@ func world_position_for_hex(hex: Vector2i) -> Vector3:
 func refresh_floor() -> void:
 	if presentation.is_empty() or simulation == null:
 		return
-	var character_id := String(active_character_provider.call()) if active_character_provider.is_valid() else simulation.player_character_id
-	var state := simulation.get_character(character_id)
-	var upstairs := state != null and is_interior_hex(state.axial)
+	var party_ids := simulation.get_party_member_ids()
+	if party_ids.is_empty():
+		party_ids.append(simulation.player_character_id)
+	var upstairs := false
+	for character_id in party_ids:
+		var state := simulation.get_character(character_id)
+		if state != null and is_interior_hex(state.axial):
+			upstairs = true
+			break
 	var upper_shell := presentation.get("upper_exterior") as Node3D
 	var upper_floor := presentation.get("upper_floor") as Node3D
 	if upper_shell != null:
@@ -221,7 +227,7 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 			tween.set_trans(Tween.TRANS_SINE)
 			tween.set_ease(Tween.EASE_IN_OUT)
 			tween.tween_property(actor, "global_position", destination, 0.36)
-	if active_character_provider.is_valid() and character_id == String(active_character_provider.call()) and not (stair_traversal_running and character_id == stair_traversal_character_id):
+	if simulation != null and simulation.get_party_member_ids().has(character_id) and not (stair_traversal_running and character_id == stair_traversal_character_id):
 		refresh_floor()
 	if character_id == stair_traversal_character_id and not is_instance_valid(actor):
 		_finish_stair_traversal()

@@ -44,6 +44,22 @@ func _initialize() -> void:
 	_check(upper_pick == Vector2i(100, 100), "World-space upper-floor picking must restore the authored floor origin through the building transform")
 	var ground_pick := controller.world_position_to_hex(building_root.to_global(Vector3.ZERO))
 	_check(ground_pick == Vector2i.ZERO, "World-space ground-floor picking must preserve regional axial coordinates through the building transform")
+	var ground_player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	ground_player.side = "player"
+	simulation.register_character(ground_player)
+	var upstairs_companion := CharacterState.new("floor_picker_companion", "Upstairs Companion", Vector2i(100, 100))
+	upstairs_companion.side = "player"
+	simulation.register_character(upstairs_companion)
+	var upper_shell := Node3D.new()
+	var upper_floor := Node3D.new()
+	controller.presentation = {"upper_exterior": upper_shell, "upper_floor": upper_floor}
+	controller.refresh_floor()
+	_check(not upper_shell.visible and upper_floor.visible, "An upstairs companion must keep the upper floor visible even when the active player is downstairs")
+	upstairs_companion.axial = Vector2i.ZERO
+	controller.refresh_floor()
+	_check(upper_shell.visible and not upper_floor.visible, "The upper floor may hide once every party member has returned downstairs")
+	upper_shell.free()
+	upper_floor.free()
 	building_root.free()
 	controller.dispose()
 	simulation.free()
