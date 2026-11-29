@@ -473,6 +473,32 @@
       "material_selection": "npc_weighted"
     },
     {
+      "id": "tunic",
+      "name": "Ara tunic",
+      "item_id": "tunic",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "garment_visual": "tunic",
+      "assets": {
+        "female": "female_tunic_over_bra.glb",
+        "male": "male_tunic.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 100,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "fits_over_slots": [
+          "underTop"
+        ],
+        "body_morph_deltas": {}
+      }
+    },
+    {
       "id": "lace_briefs",
       "name": "Lace briefs",
       "item_id": "lace_briefs",
