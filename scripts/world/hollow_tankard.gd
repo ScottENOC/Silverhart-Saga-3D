@@ -1274,7 +1274,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		if companion_action == "show_companion_dialogue":
 			_show_companion_dialogue(String(companion_choice_result.get("companion_id", "")))
 		elif companion_action == "show_wren_dialogue":
-			_show_wren_dialogue()
+			_show_companion_dialogue("wren_talbot")
 		else:
 			var companion_dialogue: Variant = companion_choice_result.get("dialogue", {})
 			if companion_dialogue is Dictionary and not companion_dialogue.is_empty():
@@ -1494,7 +1494,7 @@ func _interact_with_character(character_id: String) -> void:
 				_show_dialogue(String(interaction.get("speaker", target_state.display_name)), String(interaction.get("text", "")), interaction.get("choices", []), String(interaction.get("expression", "")))
 		return
 	if character_id in ["companion_wren_talbot", "wren_talbot"]:
-		_show_wren_dialogue()
+		_show_companion_dialogue("wren_talbot")
 		return
 	var chapter_consultation := COMPANION_DIALOGUE_SERVICE.consult_for_actor(simulation, character_id, target_state.display_name)
 	if bool(chapter_consultation.get("ok", false)):
