@@ -128,8 +128,9 @@ func _build_mesh_report() -> Dictionary:
 		var surfaces: Array[Dictionary] = []
 		for surface in range(mesh.get_surface_count()):
 			var material := mesh.surface_get_material(surface)
+			var surface_name := array_mesh.surface_get_name(surface) if array_mesh != null else "surface_%d" % surface
 			surfaces.append({
-				"surface": String(mesh.surface_get_name(surface)),
+				"surface": String(surface_name),
 				"material": material.resource_name if material != null else ""
 			})
 		rows.append({
