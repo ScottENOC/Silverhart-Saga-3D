@@ -25,10 +25,12 @@ func _run() -> void:
 	if tree_runtime != null:
 		var tree_entry: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_entry.get("ok", false)) and tree_runtime.get_current_floor() == 1, "Pressing the interaction action at the great-tree stair must enter the Lower Canopy")
+		_check(tree_simulation.map_data.active_floor == 1, "Tree ascent must switch the shared map's active edge-blocker floor")
 		_check(tree_player.axial == Vector2i(-252, 932), "Entering the tree must place the player on the authored entrance stair")
 		_check(is_equal_approx(tree_actor.global_position.y, 3.3), "Tree interior must raise the shared player actor to the authored upper floor")
 		var tree_exit: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_exit.get("ok", false)) and tree_runtime.get_current_floor() == 0, "The same stair must return the player from the Lower Canopy to the regional surface")
+		_check(tree_simulation.map_data.active_floor == 0, "Tree descent must restore the regional surface's edge-blocker floor")
 		_check(is_equal_approx(tree_actor.global_position.y, 0.1), "Returning outside must restore the player actor to surface height")
 
 	# Exterior building doors are ordinary continuous-world movement; there is
@@ -64,6 +66,7 @@ func _run() -> void:
 	_check(runtime.register_character_actor("test_companion_two", companion_two_actor), "Runtime must accept the second externally owned companion actor")
 	var down: Dictionary = runtime.interact_with_stair("test_player")
 	_check(bool(down.get("ok", false)) and runtime.get_current_floor() == -1, "Interacting beside the Gate Hall stair must activate the Great Hall")
+	_check(simulation.map_data.active_floor == -1, "Underground descent must switch the shared map's active edge-blocker floor")
 	_check(player_state.axial == Vector2i(908, -610), "Stair interaction must move the character onto the authored stair hex")
 	_check(is_equal_approx(player_actor.global_position.y, -3.1), "Player presentation must move vertically to the destination floor")
 	_check(simulation.is_party_member("test_companion_one") and simulation.is_party_member("test_companion_two"), "Registered player-side companions must be members of the active party")
@@ -76,6 +79,7 @@ func _run() -> void:
 	_check(not simulation.map_data.is_walkable(Vector2i(908, -608)), "Inactive floor-only cells must be removed from logical movement")
 
 	_check(bool(runtime.try_transition_at_stair(0, Vector2i(908, -610), "test_player").get("ok", false)), "Great Hall stair must return to the Gate Hall")
+	_check(simulation.map_data.active_floor == 0, "Returning to the surface floor must restore ground-floor edge blockers")
 	_check(bool(runtime.try_transition_at_stair(-1, Vector2i(908, -610), "test_player").get("ok", false)), "Gate Hall stair must permit descent again")
 	_check(bool(runtime.try_transition_at_stair(-2, Vector2i(908, -626), "test_player").get("ok", false)), "Great Hall must connect to the Vault and Runeforge")
 	_check(bool(runtime.try_transition_at_stair(-3, Vector2i(890, -627), "test_player").get("ok", false)), "Runeforge must connect to the Deep Mine")
