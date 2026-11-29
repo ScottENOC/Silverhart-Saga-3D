@@ -7,18 +7,114 @@ const FLOOR_BUILDER = preload("res://scripts/world/campaign2_multistory_floor_ma
 const LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
 const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const LOCATION_STATE_SCRIPT = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
+const BOUNDARY_RESOLVER = preload("res://scripts/world/campaign2_building_boundary_resolver.gd")
+
+static func resolve_catalogue_boundaries(
+	building_definitions: Array,
+	links: Campaign2InteriorExteriorLinkRegistry,
+	locations: Campaign2MultiStoryLocationRegistry
+) -> Dictionary:
+	if links == null or locations == null:
+		return {"ok": false, "reason": "interior_catalogue_registry_missing"}
+	var requested_buildings: Dictionary = {}
+	for building_variant in building_definitions:
+		if building_variant is Dictionary:
+			var building_id := String(building_variant.get("id", "")).strip_edges()
+			if not building_id.is_empty():
+				requested_buildings[building_id] = true
+	var boundary_inputs: Array[Dictionary] = []
+	for location_id in links.location_ids():
+		var link := links.get_link(location_id)
+		if String(link.get("status", "")) != "linked" or String(link.get("transition_policy", "")) != "physical_continuous_world":
+			continue
+		var building_ids: Array = link.get("building_ids", [])
+		if building_ids.size() != 1:
+			continue
+		var building_id := String(building_ids[0])
+		if not requested_buildings.has(building_id):
+			continue
+		var location_definition := locations.get_definition(location_id)
+		var floors: Array = location_definition.get("floors", [])
+		if floors.size() != 1 or int(floors[0].get("floor", 999999)) != 0:
+			continue
+		if not (location_definition.get("transitions", []) as Array).is_empty():
+			continue
+		var floor_definition: Dictionary = floors[0]
+		var rooms: Array = floor_definition.get("rooms", [])
+		var room_links: Array = link.get("room_links", [])
+		var footprint_link: Dictionary = link.get("footprint_link", {})
+		var room_based := room_links.size() == 1 and rooms.size() == 1
+		var mask_based := not footprint_link.is_empty() and room_links.is_empty() and rooms.is_empty()
+		if not (room_based or mask_based):
+			continue
+		var location_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
+		var state_result: Dictionary = location_state.configure(location_definition)
+		if not bool(state_result.get("ok", false)):
+			return {"ok": false, "reason": "boundary_location_state_invalid", "location_id": location_id, "detail": state_result}
+		var floor_result: Dictionary = FLOOR_BUILDER.build_floor_map(location_definition, 0, location_state)
+		if not bool(floor_result.get("ok", false)):
+			return {"ok": false, "reason": "boundary_floor_map_failed", "location_id": location_id, "detail": floor_result}
+		boundary_inputs.append({
+			"building_id": building_id,
+			"floor_hexes": floor_result.get("walkable_hexes", []),
+			"wall_hexes": floor_result.get("wall_hexes", [])
+		})
+	if boundary_inputs.is_empty():
+		return {"ok": true, "building_count": 0, "shared_wall_edges": [], "shared_boundary_hexes": {}, "shared_wall_cells": []}
+	var resolved: Dictionary = BOUNDARY_RESOLVER.resolve(boundary_inputs)
+	if not bool(resolved.get("ok", false)):
+		return {"ok": false, "reason": "boundary_resolution_failed", "detail": resolved}
+	var shared_boundary_hexes: Dictionary = {}
+	for edge_variant in resolved.get("shared_wall_edges", []):
+		if not edge_variant is Dictionary:
+			continue
+		var edge: Dictionary = edge_variant
+		var shared_hex: Variant = edge.get("shared_boundary_hex", null)
+		if shared_hex is Vector2i:
+			shared_boundary_hexes[shared_hex] = true
+	return {
+		"ok": true,
+		"building_count": boundary_inputs.size(),
+		"shared_wall_edges": resolved.get("shared_wall_edges", []),
+		"shared_boundary_hexes": shared_boundary_hexes,
+		"shared_wall_cells": resolved.get("shared_wall_cells", [])
+	}
+
+
+static func apply_boundary_data(simulation: WorldSimulation, boundary_data: Dictionary) -> void:
+	if simulation == null or boundary_data.is_empty():
+		return
+	for edge_variant in boundary_data.get("shared_wall_edges", []):
+		if not edge_variant is Dictionary:
+			continue
+		var edge: Dictionary = edge_variant
+		var first_hex: Variant = edge.get("inside_hex_a", null)
+		var second_hex: Variant = edge.get("inside_hex_b", null)
+		if first_hex is Vector2i and second_hex is Vector2i:
+			simulation.map_data.set_edge_blocked(first_hex, second_hex, true, 0)
+	var shared_boundary_hexes: Dictionary = boundary_data.get("shared_boundary_hexes", {})
+	for hex_variant in shared_boundary_hexes:
+		var hex: Vector2i = hex_variant
+		if not simulation.map_data.cells.has(hex):
+			continue
+		var existing_cell: Dictionary = simulation.map_data.cells[hex]
+		if not bool(existing_cell.get("walkable", false)):
+			simulation.map_data.cells.erase(hex)
+
 
 static func integrate_building(
 	simulation: WorldSimulation,
 	building_definition: Dictionary,
 	link: Dictionary,
 	location_definition: Dictionary,
-	location_state: Campaign2MultiStoryLocationState
+	location_state: Campaign2MultiStoryLocationState,
+	boundary_data: Dictionary = {}
 ) -> Dictionary:
 	if simulation == null or building_definition.is_empty() or link.is_empty() or location_definition.is_empty():
 		return {"ok": false, "reason": "invalid_integration_input"}
 	if String(link.get("status", "")) != "linked" or String(link.get("transition_policy", "")) != "physical_continuous_world":
 		return {"ok": false, "reason": "link_not_eligible"}
+	apply_boundary_data(simulation, boundary_data)
 	var building_ids: Array = link.get("building_ids", [])
 	var room_links: Array = link.get("room_links", [])
 	if building_ids.size() != 1:
@@ -98,10 +194,13 @@ static func integrate_building(
 		return {"ok": false, "reason": "explicit_footprint_door_count_mismatch"}
 
 	var previous_cells: Dictionary = {}
+	var shared_boundary_hexes: Dictionary = boundary_data.get("shared_boundary_hexes", {})
 	for hex_variant in floor_map.cells:
 		var hex: Vector2i = hex_variant
-		previous_cells[hex] = simulation.map_data.cells.get(hex, null)
 		var cell: Dictionary = floor_map.cells[hex]
+		if not bool(cell.get("walkable", false)) and shared_boundary_hexes.has(hex):
+			continue
+		previous_cells[hex] = simulation.map_data.cells.get(hex, null)
 		simulation.map_data.add_cell(
 			hex,
 			float(cell.get("elevation", 0.0)),
@@ -220,6 +319,10 @@ static func integrate_catalogue(simulation: WorldSimulation, building_definition
 	var locations := LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
 	if not links.validation_errors.is_empty() or not locations.validation_errors.is_empty():
 		return {"ok": false, "reason": "interior_catalogue_invalid"}
+	var boundary_data: Dictionary = resolve_catalogue_boundaries(building_definitions, links, locations)
+	if not bool(boundary_data.get("ok", false)):
+		return {"ok": false, "reason": "interior_boundary_resolution_failed", "detail": boundary_data}
+	apply_boundary_data(simulation, boundary_data)
 	var integrated: Array[String] = []
 	var skipped: Array[String] = []
 	var failures: Array[Dictionary] = []
@@ -256,7 +359,7 @@ static func integrate_catalogue(simulation: WorldSimulation, building_definition
 		if not bool(state_result.get("ok", false)):
 			failures.append({"building_id": building_id, "reason": "location_state_invalid", "detail": state_result})
 			continue
-		var result := integrate_building(simulation, building, matched_link, location_definition, location_state)
+		var result := integrate_building(simulation, building, matched_link, location_definition, location_state, boundary_data)
 		if bool(result.get("ok", false)):
 			integrated.append(building_id)
 		elif String(result.get("reason", "")).begins_with("requires_") or String(result.get("reason", "")) in ["link_not_eligible", "location_has_floor_transitions"]:
