@@ -266,6 +266,13 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [ ] PR #539 remains unmerged and its Godot validation is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
 - [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
 
+**Reyna's original recruitment — the grain-raiding bear (source hook; no source quest ID)
+
+- [x] The source dialogue and recruitment gate are implemented in open PR #540: Reyna offers help with the bear, and only offers to join after the bear is dead.
+- [x] Waiting or declining has no deadline. The hook is separate from the Tessa/dire-wolf story and from Reyna's post-recruitment Empty Blind quest.
+- [ ] The world adapter must place/register the neutral bear using stable simulation ID `grain_raiding_bear` and persist its alive/dead state. PR #540 deliberately does not author map coordinates.
+- [ ] PR #540 remains open pending Godot validation/review.
+
 **Reyna's first personal quest — The Empty Blind (`reyna_empty_blind`)
 
 - [x] Source quest content is ported in the isolated campaign branch for PR #533: post-recruitment/border-context gates, automatic frontier-fletching clue, Quartermaster Voss and Commander Hart investigations, Tamsin Vale confession, four resolution paths, companion viewpoints, arc and relationship consequences, and aftermath relationship modes.
