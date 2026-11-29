@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_test_invalid_definitions_are_rejected()
 	_test_settlement_builder_delegates_to_factory()
 	_test_explicit_axial_footprint_presentation()
+	_test_explicit_multi_door_footprint_presentation()
 	print("World building factory tests passed.")
 	quit(0)
 
@@ -91,6 +92,31 @@ func _test_settlement_builder_delegates_to_factory() -> void:
 	assert(parent.get_child_count() == 1, "Settlement builder should delegate its building to the shared factory")
 	assert(parent.get_child(0).get_meta("building_id") == "data_only_house")
 	parent.free()
+
+func _test_explicit_multi_door_footprint_presentation() -> void:
+	var parent := Node3D.new()
+	var definition := {
+		"id": "multi_door_footprint_test",
+		"archetype": "manor",
+		"center": {"q": 0, "r": 0},
+		"footprint_geometry": {
+			"mode": "explicit_axial_mask",
+			"floor_hexes": [{"q": 0, "r": 0}, {"q": 1, "r": 0}],
+			"wall_hexes": [],
+			"doors": [
+				{"position": {"q": 0, "r": 0}, "side": "west"},
+				{"position": {"q": 1, "r": 0}, "side": "south"}
+			]
+		}
+	}
+	var building := FACTORY.create_building(parent, {"id": "multi_door_test"}, definition)
+	assert(building != null, "Explicit axial footprints should support multiple source doors")
+	assert(building.find_child("FootprintDoorFrame", true, false) != null, "The first authored door should receive its own frame")
+	assert(building.find_child("FootprintDoor_1Frame", true, false) != null, "The second authored door should receive its own frame")
+	assert(building.find_child("FootprintDoorLeaf", true, false) != null, "The first authored door should receive its own leaf")
+	assert(building.find_child("FootprintDoor_1Leaf", true, false) != null, "The second authored door should receive its own leaf")
+	parent.free()
+
 
 func _test_explicit_axial_footprint_presentation() -> void:
 	var floors: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0)]
