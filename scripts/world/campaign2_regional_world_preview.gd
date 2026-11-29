@@ -551,7 +551,7 @@ func _update_player_presentation(hex: Vector2i) -> void:
 
 func _world_position_for_hex(hex: Vector2i) -> Vector3:
 	var base_position := HexGrid.axial_to_world(hex, HEX_RADIUS, terrain_data.elevation_for_hex(hex))
-	if active_location_runtime != null and active_location_runtime.get_current_floor() > 0:
+	if active_location_runtime != null and active_location_runtime.get_current_floor() != 0:
 		base_position.y = active_location_runtime.global_position.y + float(active_location_runtime.get_current_floor()) * 3.2 + 0.1
 	return base_position
 
