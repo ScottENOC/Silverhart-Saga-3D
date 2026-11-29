@@ -119,9 +119,9 @@ func refresh_floor() -> void:
 	if presentation.is_empty() or simulation == null:
 		return
 	var party_ids := simulation.get_party_member_ids()
-	if party_ids.is_empty():
-		var fallback_character_id := String(active_character_provider.call()) if active_character_provider.is_valid() else simulation.player_character_id
-		party_ids.append(fallback_character_id)
+	var active_id := String(active_character_provider.call()) if active_character_provider.is_valid() else simulation.player_character_id
+	if not party_ids.has(active_id):
+		party_ids.append(active_id)
 	var upstairs := false
 	for character_id in party_ids:
 		var state := simulation.get_character(character_id)
@@ -230,7 +230,8 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 			tween.set_trans(Tween.TRANS_SINE)
 			tween.set_ease(Tween.EASE_IN_OUT)
 			tween.tween_property(actor, "global_position", destination, 0.36)
-	if simulation != null and simulation.get_party_member_ids().has(character_id) and not (stair_traversal_running and character_id == stair_traversal_character_id):
+	var active_id := String(active_character_provider.call()) if active_character_provider.is_valid() else (simulation.player_character_id if simulation != null else "")
+	if simulation != null and (simulation.get_party_member_ids().has(character_id) or character_id == active_id) and not (stair_traversal_running and character_id == stair_traversal_character_id):
 		refresh_floor()
 	if character_id == stair_traversal_character_id and not is_instance_valid(actor):
 		_finish_stair_traversal()
