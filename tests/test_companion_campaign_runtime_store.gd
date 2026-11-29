@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_test_wren_authored_event_runtime_store()
 	_test_wren_character_development_and_persistence()
 	_test_wren_personal_conversation_topics()
+	_test_companion_conversation_packaging()
 	_test_companion_chapter_dialogue_flow()
 	if _failures > 0:
 		push_error("%d companion campaign runtime assertion(s) failed." % _failures)
@@ -132,6 +133,34 @@ func _test_wren_personal_conversation_topics() -> void:
 	arc.apply_dialogue_choice("truth_even_when_it_hurts", relationships)
 	_check(arc.dialogue_topics(relationships, simulation.campaign_journal).size() == 2, "The parents reflection topic remains available after its first response")
 	_check(arc.dialogue_options_for_topic("parents_reflection").size() == 1, "A repeated parents reflection becomes a short follow-up without repeating effects")
+
+
+func _test_companion_conversation_packaging() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
+	var wren_conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, "wren_talbot")
+	_check(String(wren_conversation.get("speaker", "")) == "Wren Talbot", "Wren's personal conversation is packaged by the companion dialogue service")
+	_check(String(wren_conversation.get("text", "")).contains("What's on your mind?"), "Wren's personal conversation retains its authored prompt")
+	_check(wren_conversation.get("choices", []).size() >= 2, "Wren's eligible personal topics and continue choice are packaged together")
+	var wren_topic := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_arc_topic:why_stay"})
+	_check(bool(wren_topic.get("handled", false)) and bool(wren_topic.get("ok", false)), "Wren's topic selection is resolved by the companion dialogue service")
+	_check(String(wren_topic.get("dialogue", {}).get("speaker", "")) == "Wren Talbot", "Wren's topic response returns a reusable dialogue payload")
+	var invalid_topic := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_arc_topic:unknown"})
+	_check(bool(invalid_topic.get("handled", false)) and not bool(invalid_topic.get("ok", true)), "Unknown Wren topics are rejected safely")
+
+	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(1, 0))
+	simulation.register_character(aldric)
+	var aldric_offer := DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
+	_check(String(aldric_offer.get("speaker", "")) == "Ser Aldric Thorne", "Named companion recruitment dialogue is packaged by the shared service")
+	var recruitment_choices: Array = aldric_offer.get("choices", [])
+	var has_rescue_offer := false
+	for choice_value in recruitment_choices:
+		if String(choice_value.get("id", "")) == "start:aldric_rescue" and String(choice_value.get("companion_id", "")) == aldric.id:
+			has_rescue_offer = true
+	_check(has_rescue_offer, "Companion recruitment quest choices preserve their actor ID for the world adapter")
+	_check(simulation.campaign_journal.quest_state("aldric_rescue").is_empty(), "Packaging a companion conversation does not start its recruitment quest")
+
+
 
 
 func _test_companion_chapter_dialogue_flow() -> void:
