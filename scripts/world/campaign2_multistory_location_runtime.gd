@@ -747,6 +747,7 @@ func _transfer_to_location(character_id: String, target_runtime: Campaign2MultiS
 		target_runtime.set_location_active(false)
 		set_location_active(true)
 		return {"ok": false, "reason": "destination_unwalkable_or_occupied"}
+	target_runtime.location_state.set_character_floor(character_id, target_floor)
 	unregister_character_actor(character_id)
 	target_runtime.unregister_character_actor(character_id)
 	if actor != null:

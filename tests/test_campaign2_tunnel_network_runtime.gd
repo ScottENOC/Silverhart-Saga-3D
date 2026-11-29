@@ -41,13 +41,16 @@ func _run() -> void:
 	_check(player.axial == Vector2i(-9, -492) and palace.get_current_floor() == -9, "Palace tunnel travel must update both axial position and active floor")
 	_check(not wilderness.is_floor_visible(-9) and palace.is_floor_visible(-9), "Tunnel travel must deactivate the old floor and activate the destination floor")
 	_check(player_actor.global_position.y < -20.0, "The transferred player actor must be placed at the destination underground elevation")
+	_check(palace.location_state.get_character_floor(player.id, 0) == -9, "Tunnel transfer must persist the character floor in the destination runtime")
 	var second_travel: Dictionary = palace.travel_to_tunnel_node("tunnel_test_player", city, "city")
 	_check(bool(second_travel.get("ok", false)), "Palace junction must transfer the player to the city tunnel")
 	_check(player.axial == Vector2i(-20, -489) and city.get_current_floor() == -9, "City tunnel travel must update both axial position and active floor")
+	_check(city.location_state.get_character_floor(player.id, 0) == -9, "Each tunnel hop must persist the destination character floor")
 	_check(not palace.is_floor_visible(-9) and city.is_floor_visible(-9), "Second tunnel hop must swap the active location presentation")
 	var return_travel: Dictionary = city.travel_to_tunnel_node("tunnel_test_player", wilderness, "wilderness")
 	_check(bool(return_travel.get("ok", false)), "City junction must provide a return route to the wilderness den")
 	_check(player.axial == Vector2i(-274, 40) and wilderness.get_current_floor() == -9, "Return travel must restore the player to the wilderness junction")
+	_check(wilderness.location_state.get_character_floor(player.id, 0) == -9, "Returning to the wilderness must persist the tunnel floor for that character")
 	_check(wilderness.is_floor_visible(-9) and not city.is_floor_visible(-9), "Returning to the wilderness must restore its floor presentation")
 
 	# Exercise the wilderness cave's ordinary two-stage stair approach through
