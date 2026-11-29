@@ -265,6 +265,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_wilderness_creature_spawn_service.gd
       - name: Run farm wolf quest and creature asset tests
         run: godot --headless --path . --script res://tests/test_farm_wolves_quest.gd
+      - name: Run Missing Boy quest content tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_missing_child_quest_content.gd
       - name: Run farm wolf quest lifecycle tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_farm_wolves_quest_lifecycle.gd
       - name: Run Reyna rescue quest boundary tests

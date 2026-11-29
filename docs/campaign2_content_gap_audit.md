@@ -298,6 +298,15 @@ Potential semantic relationships to investigate include `reyna_dire_wolf_hunt` v
 - [x] Added regression coverage for the two-stage delivery, rewards (+15 gold, +60 experience, +10 Cassia reputation / +15 knowledge) and duplicate-claim prevention.
 - [x] Applied source-authored Ara appearance profiles directly to the Silverhart diplomatic-quarter envoys: Cassia Wren, Elarion, Brokk Stonehammer and Toren Aldwyn. The existing settlement actor factory consumes their eye/hair colours, hairstyles, skin tones and body proportions when creating streamed Ara actors; regression coverage checks the four profiles and Cassia's dialogue identity. This uses the shared Ara base bodies, not bespoke generated GLBs.
 
+### The Missing Boy — `missing_child`
+
+- [x] Ported the source offer, acceptance timestamp, three-in-game-day deadline, wilderness encounter outcome selection, Hendra's active/outcome dialogue, and source rewards into `MissingChildQuestContent`.
+- [x] Preserved the source distinction at the deadline boundary: elapsed time strictly below 72 hours produces the live Tam/two-wolf encounter; at 72 hours or later the encounter is the corpse outcome.
+- [x] Added a world-adapter spawn plan for Tam and two wolves, or the corpse marker. The content service does not choose map coordinates, spawn actors, or modify location files.
+- [x] Added tests for decline/accept, both deadline outcomes, distinct rewards/reputation, idempotent triggering, and save/restore of the active encounter.
+- [ ] Runtime integration remains outstanding: the world stream must call the proximity/deadline evaluator and materialise the returned spawn plan; Hendra's existing actor interaction must route through this content service. This requires agreement with the map/world owner and is deliberately not implemented in this content-only change.
+- [ ] Hendra Wells and Tam Wells still need active actor/profile/spawn coverage. The source places Hendra among Hollowmere's background patrons and spawns Tam dynamically only when the wilderness encounter fires; neither should be marked complete from this data module alone.
+
 ## 4. Work order — smallest verifiable steps first
 
 1. [ ] **NPC reconciliation:** resolve the 48 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
