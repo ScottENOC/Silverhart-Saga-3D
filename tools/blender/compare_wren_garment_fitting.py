@@ -180,13 +180,13 @@ def add_seam_curves(obj, name, collection, material, radius=0.00085):
     curve.dimensions = "3D"
     curve.bevel_depth = radius
     curve.bevel_resolution = 2
-    spline = curve.splines.new("POLY")
-    spline.points.add(len(boundary)*2-1 if boundary else 0)
-    for j, edge in enumerate(boundary):
+    for edge in boundary:
+        spline = curve.splines.new("POLY")
+        spline.points.add(1)
         for k, vertex_index in enumerate(edge):
             co = obj.data.vertices[vertex_index].co
-            spline.points[j*2+k].co = (co.x, co.y, co.z, 1.0)
-    spline.use_cyclic_u = False
+            spline.points[k].co = (co.x, co.y, co.z, 1.0)
+        spline.use_cyclic_u = False
     seam = bpy.data.objects.new(name, curve)
     collection.objects.link(seam)
     seam.data.materials.append(material)
@@ -213,16 +213,22 @@ def export_objects(objects, path):
 def evaluate_clearance(garment_verts, body_verts, body_tris):
     bvh = BVHTree.FromPolygons(body_verts, body_tris, all_triangles=True)
     distances = []
+    signed = []
     for p in garment_verts:
         loc, normal, face_index, distance = bvh.find_nearest(p)
         if loc is not None:
-            distances.append((p-loc).length)
+            delta = p-loc
+            distances.append(delta.length)
+            if normal is not None and normal.length_squared > 1e-16:
+                signed.append(delta.dot(normal.normalized()))
     if not distances:
         raise RuntimeError("No garment vertices could be measured against deformed body")
     return {
         "min_surface_distance_mm": min(distances)*1000.0,
         "mean_surface_distance_mm": sum(distances)/len(distances)*1000.0,
         "max_surface_distance_mm": max(distances)*1000.0,
+        "min_signed_clearance_mm": min(signed)*1000.0 if signed else None,
+        "negative_normal_samples": sum(1 for value in signed if value < -1e-6),
         "sample_count": len(distances),
     }
 
