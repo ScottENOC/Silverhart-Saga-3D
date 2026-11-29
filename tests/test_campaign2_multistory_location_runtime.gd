@@ -2,6 +2,7 @@ extends SceneTree
 
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 
 var failures: int = 0
 
@@ -38,14 +39,6 @@ func _run() -> void:
 
 	var simulation = SIMULATION.new()
 	root.add_child(simulation)
-	var loaded: Dictionary = LOCATION_LOADER.load_multistory_location(root, "kragmoor", simulation)
-	_check(bool(loaded.get("ok", false)), "Shared location loader must instantiate Kragmoor from the registry")
-	var runtime = loaded.get("runtime")
-	_check(runtime != null and not runtime.has_method("enter_from_exterior") and not runtime.has_method("exit_to_exterior"), "Multi-story runtime must not expose exterior door teleport APIs")
-	_check(runtime.get_current_floor() == 0, "Kragmoor runtime must begin on the Gate Hall surface")
-	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
-	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
-
 	var player_state := CharacterState.new("test_player", "Test Player", Vector2i(908, -609))
 	player_state.side = "player"
 	simulation.register_character(player_state)
@@ -61,9 +54,23 @@ func _run() -> void:
 	root.add_child(player_actor)
 	root.add_child(companion_one_actor)
 	root.add_child(companion_two_actor)
-	_check(runtime.register_character_actor("test_player", player_actor), "Runtime must accept the externally owned player actor")
-	_check(runtime.register_character_actor("test_companion_one", companion_one_actor), "Runtime must accept the first externally owned companion actor")
-	_check(runtime.register_character_actor("test_companion_two", companion_two_actor), "Runtime must accept the second externally owned companion actor")
+	var actors_by_id := {
+		"test_player": player_actor,
+		"test_companion_one": companion_one_actor,
+		"test_companion_two": companion_two_actor
+	}
+	var runtime_host = MULTISTORY_RUNTIME_HOST.new()
+	root.add_child(runtime_host)
+	runtime_host.configure(simulation)
+	var activated: Dictionary = runtime_host.activate_location("kragmoor", actors_by_id, simulation.get_party_member_ids())
+	_check(bool(activated.get("ok", false)), "World-owned runtime host must load and activate Kragmoor")
+	var runtime = runtime_host.get_active_runtime()
+	_check(runtime != null and runtime.get_parent() == runtime_host, "World-owned host must own the multi-story runtime node")
+	_check(runtime != null and not runtime.has_method("enter_from_exterior") and not runtime.has_method("exit_to_exterior"), "Multi-story runtime must not expose exterior door teleport APIs")
+	_check(runtime.get_current_floor() == 0, "Kragmoor runtime must begin on the Gate Hall surface")
+	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
+	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
+	_check(runtime.character_actor_nodes.size() == 3, "Campaign host must register every active party actor, not only the selected character")
 	var down: Dictionary = runtime.interact_with_stair("test_player")
 	_check(bool(down.get("ok", false)) and runtime.get_current_floor() == -1, "Interacting beside the Gate Hall stair must activate the Great Hall")
 	_check(simulation.map_data.active_floor == -1, "Underground descent must switch the shared map's active edge-blocker floor")
