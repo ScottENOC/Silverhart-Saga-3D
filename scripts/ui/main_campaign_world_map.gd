@@ -52,7 +52,7 @@ func _build_panel() -> void:
 
 	var close_button := Button.new()
 	close_button.text = "Close"
-	close_button.pressed.connect(hide)
+	close_button.pressed.connect(func(): hide())
 	header.add_child(close_button)
 
 	var subtitle := Label.new()
@@ -83,7 +83,7 @@ func _build_panel() -> void:
 
 	regional_map = REGIONAL_MAP_SCRIPT.new() as Node3D
 	regional_map.name = "CampaignRegionalMapPresentation"
-	regional_map.configure_map_panel(campaign_simulation)
+	regional_map.call("configure_map_panel", campaign_simulation)
 	map_viewport.add_child(regional_map)
 
 	var side_panel := PanelContainer.new()
@@ -103,7 +103,7 @@ func _build_panel() -> void:
 	location_selector = OptionButton.new()
 	location_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_layout.add_child(location_selector)
-	for location in regional_map.get_location_entries():
+	for location in regional_map.call("get_location_entries"):
 		if not location is Dictionary:
 			continue
 		var location_id := String(location.get("id", ""))
@@ -148,7 +148,7 @@ func _on_location_selected(index: int) -> void:
 	if regional_map == null or index < 0 or index >= location_selector.item_count:
 		return
 	var location_id := String(location_selector.get_item_metadata(index))
-	regional_map.jump_to_location(location_id)
+	regional_map.call("jump_to_location", location_id)
 
 
 func _focus_selected_location() -> void:
@@ -160,7 +160,7 @@ func toggle_panel() -> void:
 	if visible and regional_map != null and campaign_simulation != null:
 		var player_state := campaign_simulation.get_character(campaign_simulation.player_character_id)
 		if player_state != null:
-			regional_map.focus_hex(player_state.axial)
+			regional_map.call("focus_hex", player_state.axial)
 
 
 func _unhandled_input(event: InputEvent) -> void:
