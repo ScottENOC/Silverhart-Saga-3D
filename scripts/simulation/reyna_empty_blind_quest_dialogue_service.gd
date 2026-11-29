@@ -64,6 +64,7 @@ static func ensure_reyna_authored_start(simulation: WorldSimulation) -> void:
 	var untouched_generic := (
 		is_equal_approx(float(current.get("familiarity", 10.0)), 10.0)
 		and is_equal_approx(float(current.get("trust", 10.0)), 10.0)
+		and is_equal_approx(float(current.get("approval", 50.0)), 50.0)
 		and history.is_empty()
 	)
 	if untouched_generic:
