@@ -63,11 +63,11 @@ func _initialize() -> void:
 				"walkable": walkable,
 				"walls": walls
 			})
-		var rooms: Array = floor_definition.get("rooms", [])
-		room_count += rooms.size()
-		if rooms.size() > 1:
-			multi_room_floor_count += 1
-			_audit_room_intersections(location, floor_definition, state)
+			var rooms: Array = floor_definition.get("rooms", [])
+			room_count += rooms.size()
+			if rooms.size() > 1:
+				multi_room_floor_count += 1
+				_audit_room_intersections(location, floor_definition, state)
 
 	var cross_location_overlap_pairs := 0
 	for floor_key in world_masks:
