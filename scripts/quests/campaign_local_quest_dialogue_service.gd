@@ -73,6 +73,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "captain_ilsa_rennick":
 		return DISCIPLE_EXPOSED_CONTENT.dialogue_for_captain(simulation)
+	if npc_id == "mirella_thorn":
+		return DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
 	return {}
 
 
@@ -195,7 +197,7 @@ static func resolve_choice(
 		end_at_health_fraction = float(result.get("end_at_health_fraction", 0.0))
 		if result.has("status_message"):
 			status_message = String(result.get("status_message", ""))
-	elif choice_id.begins_with("disciple_exposed_"):
+	elif choice_id.begins_with("disciple_"):
 		result = DISCIPLE_EXPOSED_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
