@@ -207,6 +207,12 @@ func _test_reyna_source_bear_recruitment() -> void:
 		if String(choice_value.get("id", "")) == "start:" + REYNA_RECRUITMENT.QUEST_ID:
 			help_choice_found = true
 	_check(help_choice_found, "Reyna offers help with the bear through the ordinary companion quest start route")
+	var packaged_offer := DIALOGUE_SERVICE.conversation_for_companion(simulation, reyna.id)
+	var packaged_help_choice_found := false
+	for choice_value in packaged_offer.get("choices", []):
+		if String(choice_value.get("id", "")) == "start:" + REYNA_RECRUITMENT.QUEST_ID and String(choice_value.get("companion_id", "")) == reyna.id:
+			packaged_help_choice_found = true
+	_check(packaged_help_choice_found, "The shared companion dialogue service packages Reyna's bear quest with her stable actor ID")
 	_check(not REYNA_RECRUITMENT.is_recruitment_ready(simulation.campaign_journal), "Reyna is not recruitable while the bear is alive")
 	var blocked := COMPANION_CONTENT.recruit_staged_companion(simulation, reyna.id)
 	_check(not bool(blocked.get("ok", false)) and String(blocked.get("reason", "")) == "reyna_bear_not_defeated", "The recruitment API independently enforces the bear outcome")
