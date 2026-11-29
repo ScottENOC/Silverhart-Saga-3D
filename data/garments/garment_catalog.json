@@ -499,6 +499,7 @@
         "fits_over_slots": [
           "underTop"
         ],
+        "layer_fit_strategy": "Ara-generated fitted variant",
         "body_morph_deltas": {}
       }
     },
