@@ -22,6 +22,7 @@ func _initialize() -> void:
 	assert(not simulation.are_characters_within_hex_range("player", "unknown", 2))
 
 	_test_party_relocation_uses_safe_arrival_cells()
+	_test_party_relocation_keeps_mounted_pairs_together()
 
 	print("World simulation spatial query tests passed.")
 	simulation.free()
@@ -54,5 +55,34 @@ func _test_party_relocation_uses_safe_arrival_cells() -> void:
 	assert(occupied_destination.axial == Vector2i(5, 5), "Non-party occupants must remain in place.")
 	assert(String(simulation.occupied_hexes.get(player.axial, "")) == player.id, "Leader arrival must be registered in world occupancy.")
 	assert(String(simulation.occupied_hexes.get(companion.axial, "")) == companion.id, "Companion arrival must be registered in world occupancy.")
+
+	simulation.free()
+
+
+func _test_party_relocation_keeps_mounted_pairs_together() -> void:
+	var simulation := WorldSimulation.new()
+	for q in range(-2, 10):
+		for r in range(-2, 10):
+			simulation.map_data.add_cell(Vector2i(q, r))
+
+	var rider := CharacterState.new("player", "Rider", Vector2i.ZERO)
+	rider.side = "player"
+	var mount := CharacterState.new("mount", "Mount", Vector2i(1, 0))
+	mount.race = "animal"
+	mount.side = "neutral"
+	simulation.register_character(rider)
+	simulation.register_character(mount)
+
+	# Establish the same shared-hex occupancy invariant used by the riding system.
+	simulation.occupied_hexes.erase(mount.axial)
+	rider.mounted_animal_id = mount.id
+	mount.mounted_by_id = rider.id
+	mount.axial = rider.axial
+	simulation.occupied_hexes[rider.axial] = mount.id
+
+	var result: Dictionary = simulation.relocate_party_to_hex(Vector2i(5, 5))
+	assert(bool(result.get("ok", false)), "Mounted party relocation should find a safe arrival cell.")
+	assert(rider.axial == mount.axial, "Rider and mount must remain on the same arrival hex.")
+	assert(String(simulation.occupied_hexes.get(rider.axial, "")) == mount.id, "Mounted arrival occupancy must remain owned by the mount.")
 
 	simulation.free()
