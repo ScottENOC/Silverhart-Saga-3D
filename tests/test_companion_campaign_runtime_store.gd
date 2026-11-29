@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_wren_character_development_and_persistence()
 	_test_wren_personal_conversation_topics()
 	_test_companion_conversation_packaging()
+	_test_shared_party_familiarity_runtime()
 	_test_companion_chapter_dialogue_flow()
 	if _failures > 0:
 		push_error("%d companion campaign runtime assertion(s) failed." % _failures)
@@ -138,7 +139,10 @@ func _test_wren_personal_conversation_topics() -> void:
 func _test_companion_conversation_packaging() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.register_character(CharacterState.new("player", "Player"))
-	var wren_conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, "wren_talbot")
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	simulation.register_character(wren)
+	_check(simulation.recruit_companion(wren.id).get("ok", false), "Wren remains present as the anchor companion")
+	var wren_conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
 	_check(String(wren_conversation.get("speaker", "")) == "Wren Talbot", "Wren's personal conversation is packaged by the companion dialogue service")
 	_check(String(wren_conversation.get("text", "")).contains("What's on your mind?"), "Wren's personal conversation retains its authored prompt")
 	_check(wren_conversation.get("choices", []).size() >= 2, "Wren's eligible personal topics and continue choice are packaged together")
@@ -148,7 +152,7 @@ func _test_companion_conversation_packaging() -> void:
 	var invalid_topic := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_arc_topic:unknown"})
 	_check(bool(invalid_topic.get("handled", false)) and not bool(invalid_topic.get("ok", true)), "Unknown Wren topics are rejected safely")
 
-	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(1, 0))
+	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(2, 0))
 	simulation.register_character(aldric)
 	var aldric_offer := DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
 	_check(String(aldric_offer.get("speaker", "")) == "Ser Aldric Thorne", "Named companion recruitment dialogue is packaged by the shared service")
@@ -159,6 +163,22 @@ func _test_companion_conversation_packaging() -> void:
 			has_rescue_offer = true
 	_check(has_rescue_offer, "Companion recruitment quest choices preserve their actor ID for the world adapter")
 	_check(simulation.campaign_journal.quest_state("aldric_rescue").is_empty(), "Packaging a companion conversation does not start its recruitment quest")
+	var wren_relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var wren_familiarity := float(wren_relationships.snapshot("wren_talbot").get("familiarity", 0.0))
+	simulation.clock.world_seconds += 3600.0
+	DIALOGUE_SERVICE.conversation_for_companion(simulation, "wren_talbot")
+	_check(float(wren_relationships.snapshot("wren_talbot").get("familiarity", 0.0)) == wren_familiarity, "Repeating the same personal dialogue at a later world time cannot farm familiarity")
+	var aldric_familiarity := float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0))
+	simulation.clock.world_seconds += 3600.0
+	DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
+	_check(float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == aldric_familiarity, "Recruitment dialogue does not award party familiarity before Aldric joins")
+	_check(simulation.recruit_companion(aldric.id).get("ok", false), "Aldric can join after his recruitment conversation")
+	DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
+	var recruited_familiarity := float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0))
+	_check(recruited_familiarity == aldric_familiarity + 2.0, "A unique personal companion conversation awards the source familiarity gain")
+	simulation.clock.world_seconds += 3600.0
+	DIALOGUE_SERVICE.conversation_for_companion(simulation, aldric.id)
+	_check(float(wren_relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == recruited_familiarity, "Repeating the same personal dialogue cannot farm familiarity")
 
 
 
@@ -189,6 +209,28 @@ func _test_companion_chapter_dialogue_flow() -> void:
 	_check(bool(resolved.get("ok", false)), "A companion chapter resolution completes through the authored state machine")
 	_check(String(simulation.campaign_journal.quest_state("aldric_weight_of_command").get("status", "")) == "completed", "The chapter completion is recorded in the campaign journal")
 	_check(float(RUNTIME_STORE.relationship_state_for(simulation).snapshot("ser_aldric_thorne").get("trust", 0.0)) > 0.0, "The authored chapter resolution updates companion trust")
+
+
+
+func _test_shared_party_familiarity_runtime() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
+	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(1, 0))
+	simulation.register_character(aldric)
+	_check(simulation.recruit_companion(aldric.id).get("ok", false), "Aldric joins the party for shared-time progression")
+	var coordinator_script: Script = load("res://scripts/campaign/campaign_coordinator.gd") as Script
+	var coordinator := coordinator_script.new() as CampaignCoordinator
+	var initialized := coordinator.initialize(simulation)
+	_check(bool(initialized.get("ok", false)), "Campaign coordinator initializes the shared-time progression hook")
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var initial := float(relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0))
+	simulation.world_tick.emit(1, 100.0)
+	_check(float(relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == initial, "The first observed party day establishes a baseline")
+	simulation.world_tick.emit(2, 86400.0 + 100.0)
+	_check(float(relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == initial + 1.0, "Each elapsed shared party day adds one familiarity")
+	simulation.world_tick.emit(3, 86400.0 + 200.0)
+	_check(float(relationships.snapshot("ser_aldric_thorne").get("familiarity", 0.0)) == initial + 1.0, "Multiple world ticks in one day do not duplicate familiarity")
+	coordinator.free()
 
 
 func _test_wren_authored_event_runtime_store() -> void:

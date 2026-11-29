@@ -5,6 +5,7 @@ extends RefCounted
 
 const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
+const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 
 static func relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
@@ -77,6 +78,31 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	if wren_arc_data is Dictionary:
 		wren_arc.from_dict(wren_arc_data)
 	return true
+
+
+static func _canonical_companion_id(character_id: String) -> String:
+	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
+
+
+## Advance source-authored shared-party familiarity for companions currently in the party.
+## The relationship state records the last processed world day, so repeated world ticks
+## within the same day are idempotent.
+static func tick_shared_familiarity(simulation: WorldSimulation, world_seconds: float) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var relationships := relationship_state_for(simulation)
+	if relationships == null:
+		return {"ok": false, "reason": "missing_relationship_state"}
+	var day_index := int(floor(world_seconds / 86400.0))
+	var results: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for member_id_value in simulation.get_party_member_ids():
+		var companion_id := _canonical_companion_id(String(member_id_value))
+		if companion_id.is_empty() or seen.has(companion_id) or not relationships.has_profile(companion_id):
+			continue
+		seen[companion_id] = true
+		results.append(relationships.tick_shared_familiarity(companion_id, day_index))
+	return {"ok": true, "day_index": day_index, "results": results}
 
 
 ## Apply authored Wren consequences and keep her character arc in sync.

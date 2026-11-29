@@ -5,6 +5,7 @@ extends Node
 
 const QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
+const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 var simulation: WorldSimulation
 var quest_service: CampaignQuestService
@@ -16,6 +17,9 @@ func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = 
 
 	simulation = world_simulation
 	simulation.clock.set_world_seconds(11.0 * 3600.0)
+	var world_tick_callback := Callable(self, "_on_world_tick")
+	if not simulation.world_tick.is_connected(world_tick_callback):
+		simulation.world_tick.connect(world_tick_callback)
 
 	quest_service = QUEST_SERVICE_SCRIPT.new()
 	var configured: Dictionary = quest_service.configure(simulation)
@@ -31,6 +35,12 @@ func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = 
 		String(player_profile.get("race", "human"))
 	)
 	return {"ok": true, "quest_registration": registration}
+
+
+func _on_world_tick(_tick_index: int, world_seconds: float) -> void:
+	if simulation == null:
+		return
+	COMPANION_RUNTIME_STORE.tick_shared_familiarity(simulation, world_seconds)
 
 
 func quest_state(quest_id: String) -> Dictionary:
