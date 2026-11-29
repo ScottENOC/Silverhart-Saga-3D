@@ -187,7 +187,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `guild_favor`
 - [ ] `guild_initiation`
 - [ ] `guild_sunken_cache`
-- [ ] `hidden_bodies`
+- [ ] `hidden_bodies` (content implementation in open PR #550; not yet merged)
 - [x] `ironbond_pitch` (content port merged in PR #548; generic NPC greeting/runtime adapter remains outstanding)
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
