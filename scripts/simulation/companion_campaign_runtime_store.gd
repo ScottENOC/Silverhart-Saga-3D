@@ -80,6 +80,10 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	return true
 
 
+static func _canonical_companion_id(character_id: String) -> String:
+	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
+
+
 ## Advance source-authored shared-party familiarity for companions currently in the party.
 ## The relationship state records the last processed world day, so repeated world ticks
 ## within the same day are idempotent.
@@ -93,7 +97,7 @@ static func tick_shared_familiarity(simulation: WorldSimulation, world_seconds: 
 	var results: Array[Dictionary] = []
 	var seen: Dictionary = {}
 	for member_id_value in simulation.get_party_member_ids():
-		var companion_id := COMPANION_CAMPAIGN_CONTENT.canonical_id(String(member_id_value))
+		var companion_id := _canonical_companion_id(String(member_id_value))
 		if companion_id.is_empty() or seen.has(companion_id) or not relationships.has_profile(companion_id):
 			continue
 		seen[companion_id] = true
