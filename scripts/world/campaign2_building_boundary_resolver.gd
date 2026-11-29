@@ -89,7 +89,7 @@ static func resolve(buildings: Array[Dictionary]) -> Dictionary:
 				var owner_ids: Array[String] = [building_id]
 				owner_ids.append_array(wall_owners)
 				owner_ids.sort()
-				var wall_key := "%d,%d|%s" % [wall_hex.x, wall_hex.y, ",".join(owner_ids)]
+				var wall_key := "%d,%d|%s" % [wall_hex.x, wall_hex.y, str(owner_ids)]
 				if not shared_wall_keys.has(wall_key):
 					shared_wall_keys[wall_key] = true
 					shared_wall_cells.append({"hex": wall_hex, "building_ids": owner_ids})
