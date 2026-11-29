@@ -1,0 +1,603 @@
+{
+  "schema_version": 1,
+  "description": "Authoritative garment/material catalogue. NPC weights affect automatic allocation only; player equipment remains unrestricted.",
+  "material_count": 33,
+  "materials": {
+    "solid": {
+      "source": "ara",
+      "source_pattern": "solid",
+      "kind": "fabric_pattern",
+      "rarity": "common",
+      "npc_weight": 100,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "khaki": {
+      "source": "ara",
+      "source_pattern": "khaki",
+      "kind": "fabric_pattern",
+      "rarity": "common",
+      "npc_weight": 18,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "camo": {
+      "source": "ara",
+      "source_pattern": "camo",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.2,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "kente": {
+      "source": "ara",
+      "source_pattern": "kente",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.4,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "asooke": {
+      "source": "ara",
+      "source_pattern": "asooke",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 1.5,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "ankara": {
+      "source": "ara",
+      "source_pattern": "ankara",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.4,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "ankara_floral": {
+      "source": "ara",
+      "source_pattern": "ankara_floral",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.3,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "ankara_web": {
+      "source": "ara",
+      "source_pattern": "ankara_web",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.3,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "adire": {
+      "source": "ara",
+      "source_pattern": "adire",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 1,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "adire_panel": {
+      "source": "ara",
+      "source_pattern": "adire_panel",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.3,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "lace": {
+      "source": "ara",
+      "source_pattern": "lace",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.5,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "damask": {
+      "source": "ara",
+      "source_pattern": "damask",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.5,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "pleated": {
+      "source": "ara",
+      "source_pattern": "pleated",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 2,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "foil": {
+      "source": "ara",
+      "source_pattern": "foil",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.1,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "denim": {
+      "source": "ara",
+      "source_pattern": "denim",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 8,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "jersey": {
+      "source": "ara",
+      "source_pattern": "jersey",
+      "kind": "fabric_pattern",
+      "rarity": "common",
+      "npc_weight": 35,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "workwear": {
+      "source": "ara",
+      "source_pattern": "workwear",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 12,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "tropical": {
+      "source": "ara",
+      "source_pattern": "tropical",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.3,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "linen": {
+      "source": "ara",
+      "source_pattern": "linen",
+      "kind": "fabric_pattern",
+      "rarity": "common",
+      "npc_weight": 55,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "suiting": {
+      "source": "ara",
+      "source_pattern": "suiting",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 3,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "nappa": {
+      "source": "ara",
+      "source_pattern": "nappa",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.8,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "patent": {
+      "source": "ara",
+      "source_pattern": "patent",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.1,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "shemagh": {
+      "source": "ara",
+      "source_pattern": "shemagh",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 2,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "satin": {
+      "source": "ara",
+      "source_pattern": "satin",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 2,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "striped": {
+      "source": "ara",
+      "source_pattern": "striped",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 5,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "shuka": {
+      "source": "ara",
+      "source_pattern": "shuka",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 2,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "leather": {
+      "source": "ara",
+      "source_pattern": "leather",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 1,
+      "roughness": 0.55,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "hide": {
+      "source": "ara",
+      "source_pattern": "hide",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 1,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "leopard": {
+      "source": "ara",
+      "source_pattern": "leopard",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.1,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "techwear": {
+      "source": "ara",
+      "source_pattern": "techwear",
+      "kind": "fabric_pattern",
+      "rarity": "rare",
+      "npc_weight": 0.05,
+      "roughness": 0.6,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "tattered": {
+      "source": "ara",
+      "source_pattern": "tattered",
+      "kind": "fabric_pattern",
+      "rarity": "uncommon",
+      "npc_weight": 1,
+      "roughness": 0.88,
+      "metallic": 0,
+      "default_opacity": 1
+    },
+    "open_lace": {
+      "source": "silverhart",
+      "kind": "openwork",
+      "rarity": "very_rare",
+      "npc_weight": 0,
+      "roughness": 0.78,
+      "metallic": 0,
+      "default_opacity": 1,
+      "uses_alpha_pattern": false
+    },
+    "fishnet": {
+      "source": "silverhart",
+      "kind": "openwork",
+      "rarity": "very_rare",
+      "npc_weight": 0,
+      "roughness": 0.72,
+      "metallic": 0,
+      "default_opacity": 1,
+      "uses_alpha_pattern": false
+    }
+  },
+  "colours": {
+    "npc_common": [
+      {
+        "id": "white",
+        "label": "White / off-white",
+        "hex": "#E9E5D9",
+        "npc_weight": 35
+      },
+      {
+        "id": "black",
+        "label": "Black",
+        "hex": "#211F1C",
+        "npc_weight": 25
+      },
+      {
+        "id": "grey",
+        "label": "Grey",
+        "hex": "#77736D",
+        "npc_weight": 22
+      },
+      {
+        "id": "brown",
+        "label": "Brown",
+        "hex": "#62452F",
+        "npc_weight": 18
+      }
+    ],
+    "npc_rare": [
+      {
+        "id": "muted_blue",
+        "label": "Muted blue",
+        "hex": "#40566E",
+        "npc_weight": 1
+      },
+      {
+        "id": "forest_green",
+        "label": "Forest green",
+        "hex": "#435443",
+        "npc_weight": 1
+      },
+      {
+        "id": "burgundy",
+        "label": "Burgundy",
+        "hex": "#682D39",
+        "npc_weight": 1
+      },
+      {
+        "id": "ochre",
+        "label": "Ochre",
+        "hex": "#A47C3D",
+        "npc_weight": 1
+      },
+      {
+        "id": "rust",
+        "label": "Rust",
+        "hex": "#874A34",
+        "npc_weight": 1
+      },
+      {
+        "id": "muted_violet",
+        "label": "Muted violet",
+        "hex": "#62536C",
+        "npc_weight": 1
+      }
+    ],
+    "npc_common_pool_weight": 95,
+    "npc_rare_pool_weight": 5
+  },
+  "npc_opacity": {
+    "default": 1,
+    "white": [
+      {
+        "opacity": 1,
+        "weight": 97
+      },
+      {
+        "opacity": 0.95,
+        "weight": 2
+      },
+      {
+        "opacity": 0.8,
+        "weight": 1
+      }
+    ],
+    "other": [
+      {
+        "opacity": 1,
+        "weight": 99
+      },
+      {
+        "opacity": 0.98,
+        "weight": 1
+      }
+    ],
+    "max_white_transparency": 0.2
+  },
+  "garments": [
+    {
+      "id": "classic_briefs",
+      "name": "Classic briefs",
+      "item_id": "classic_briefs",
+      "garment_type": "briefs",
+      "slot": "underBottom",
+      "wear_category": "unisex",
+      "garment_visual": "briefs",
+      "assets": {
+        "female": "female_briefs.glb",
+        "male": "male_briefs.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 100,
+      "regions": [
+        "body",
+        "waistband",
+        "gusset"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "standard_bra",
+      "name": "Standard bra",
+      "item_id": "bra",
+      "garment_type": "bra",
+      "slot": "underTop",
+      "wear_category": "female",
+      "garment_visual": "bra",
+      "assets": {
+        "female": "female_bra.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 100,
+      "regions": [
+        "cups",
+        "band",
+        "straps"
+      ],
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "foundation",
+        "body_morph_deltas": {}
+      }
+    },
+    {
+      "id": "tunic",
+      "name": "Ara tunic",
+      "item_id": "tunic",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "garment_visual": "tunic",
+      "assets": {
+        "female": "female_tunic_over_bra.glb",
+        "male": "male_tunic.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 100,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "fit_profile": {
+        "layer_role": "outer",
+        "fits_over_slots": [
+          "underTop"
+        ],
+        "body_morph_deltas": {}
+      }
+    },
+    {
+      "id": "lace_briefs",
+      "name": "Lace briefs",
+      "item_id": "lace_briefs",
+      "garment_type": "briefs",
+      "slot": "underBottom",
+      "wear_category": "female",
+      "garment_visual": "lace_briefs",
+      "assets": {
+        "female": "female_lace_briefs.glb"
+      },
+      "default_material": "open_lace",
+      "npc_weight": 0.4,
+      "regions": [
+        "body",
+        "waistband",
+        "gusset"
+      ],
+      "recipe_id": "open_lace_jersey_gusset",
+      "material_selection": "fixed"
+    },
+    {
+      "id": "fishnet_briefs",
+      "name": "Fishnet briefs",
+      "item_id": "fishnet_briefs",
+      "garment_type": "briefs",
+      "slot": "underBottom",
+      "wear_category": "female",
+      "garment_visual": "fishnet_briefs",
+      "assets": {
+        "female": "female_fishnet_briefs.glb"
+      },
+      "default_material": "fishnet",
+      "npc_weight": 0.05,
+      "regions": [
+        "body",
+        "waistband",
+        "gusset"
+      ],
+      "material_selection": "fixed"
+    },
+    {
+      "id": "lace_bra",
+      "name": "Lace halter bra",
+      "item_id": "lace_bra",
+      "garment_type": "bra",
+      "slot": "underTop",
+      "wear_category": "female",
+      "garment_visual": "halter_bra_lace",
+      "assets": {
+        "female": "female_halter_bra_lace.glb"
+      },
+      "default_material": "open_lace",
+      "npc_weight": 0.4,
+      "regions": [
+        "cups",
+        "band",
+        "straps"
+      ],
+      "material_selection": "fixed"
+    },
+    {
+      "id": "fishnet_bra",
+      "name": "Fishnet halter bra",
+      "item_id": "fishnet_bra",
+      "garment_type": "bra",
+      "slot": "underTop",
+      "wear_category": "female",
+      "garment_visual": "halter_bra_fishnet",
+      "assets": {
+        "female": "female_halter_bra_fishnet.glb"
+      },
+      "default_material": "fishnet",
+      "npc_weight": 0.05,
+      "regions": [
+        "cups",
+        "straps"
+      ],
+      "material_selection": "fixed"
+    }
+  ],
+  "recipes": {
+    "open_lace_jersey_gusset": {
+      "garment_id": "lace_briefs",
+      "description": "Open-lace briefs body with a separate jersey gusset; a composite garment recipe, not a material.",
+      "regions": {
+        "body": {
+          "material": "open_lace"
+        },
+        "waistband": {
+          "material": "open_lace"
+        },
+        "gusset": {
+          "material": "jersey"
+        }
+      }
+    }
+  }
+}

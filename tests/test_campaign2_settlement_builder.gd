@@ -5,9 +5,10 @@ const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_bui
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
+	var simulation := WorldSimulation.new()
 	var parent := Node3D.new()
 	root.add_child(parent)
-	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts)
+	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, simulation)
 	builder.add_settlements_in_chunk(parent, Vector2i(0, -384), 24)
 	if parent.get_node_or_null("millbrook_house") == null:
 		push_error("Canonical Millbrook building was not presented in its owning chunk.")
@@ -19,6 +20,11 @@ func _initialize() -> void:
 		return
 	if parent.get_node_or_null("NPC_petra_hollis") == null:
 		push_error("Petra's actor was not resolved from the character definition registry.")
+		quit(1)
+		return
+	var petra_state := simulation.get_character("petra_hollis")
+	if petra_state == null or not petra_state.equipped_item_data.has("underBottom") or not petra_state.equipped_item_data.has("underTop"):
+		push_error("Streamed settlement NPCs must use persistent inventory-backed underwear.")
 		quit(1)
 		return
 	if parent.get_node_or_null("NPC_border_war_quartermaster") == null:
@@ -124,10 +130,10 @@ func _initialize() -> void:
 		quit(1)
 		return
 
-	# Hollowmere ecology is now chunk-owned. The wilderness deer starts in this
-	# chunk and its gameplay state must survive presentation teardown/rebuild.
-	var simulation := WorldSimulation.new()
-	var ecology_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, simulation)
+	# Hollowmere ecology is now chunk-owned. Keep its animal simulation separate
+	# from the many settlement NPCs created above so authored spawn hexes remain stable.
+	var ecology_simulation := WorldSimulation.new()
+	var ecology_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, ecology_simulation)
 	var wilderness_chunk := Node3D.new()
 	root.add_child(wilderness_chunk)
 	ecology_builder.add_settlements_in_chunk(wilderness_chunk, Vector2i(-48, 0), 24, "chunked")
@@ -136,7 +142,7 @@ func _initialize() -> void:
 		push_error("Authored Hollowmere wildlife should be presented by its owning chunk.")
 		quit(1)
 		return
-	var deer_state := simulation.get_character("animal_wildernessdeer")
+	var deer_state := ecology_simulation.get_character("animal_wildernessdeer")
 	if deer_state == null or deer_state.axial != Vector2i(-34, 18):
 		push_error("Chunk presentation should register the deer in persistent simulation state.")
 		quit(1)
@@ -181,19 +187,14 @@ func _initialize() -> void:
 			quit(1)
 			return
 
-	# The main campaign supplies its shared simulation to the same streamed
-	# settlement builder. Named NPCs must become persistent simulation entities,
-	# not presentation-only meshes that disappear when their chunk unloads.
-	# Retire the presentation-only copy above before exercising the
-	# simulation-backed path; the live game never keeps both presenters.
+	# The same shared settlement simulation owns every streamed NPC. Rebuilding
+	# the palace chunk must recreate presentation from its persistent state.
 	silverhart_palace_chunk.free()
-	var palace_simulation := WorldSimulation.new()
-	var palace_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, palace_simulation)
 	var palace_runtime_chunk := Node3D.new()
 	root.add_child(palace_runtime_chunk)
-	palace_simulation_builder.add_settlements_in_chunk(palace_runtime_chunk, Vector2i(0, -504), 24)
+	builder.add_settlements_in_chunk(palace_runtime_chunk, Vector2i(0, -504), 24)
 	var queen_actor := palace_runtime_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
-	var queen_state := palace_simulation.get_character("queen_seraphine_corrin")
+	var queen_state := simulation.get_character("queen_seraphine_corrin")
 	if queen_actor == null or queen_state == null:
 		push_error("Streamed Queen Seraphine must have both a presentation actor and persistent CharacterState.")
 		quit(1)
@@ -209,13 +210,13 @@ func _initialize() -> void:
 	# Simulate the NPC moving into an adjacent streamed chunk. The original
 	# authored placement must no longer create a duplicate actor.
 	var old_queen_hex := queen_state.axial
-	palace_simulation.occupied_hexes.erase(old_queen_hex)
+	simulation.occupied_hexes.erase(old_queen_hex)
 	queen_state.axial = Vector2i(30, -498)
-	palace_simulation.occupied_hexes[queen_state.axial] = queen_state.id
+	simulation.occupied_hexes[queen_state.axial] = queen_state.id
 	palace_runtime_chunk.free()
 	var moved_queen_chunk := Node3D.new()
 	root.add_child(moved_queen_chunk)
-	palace_simulation_builder.add_settlements_in_chunk(moved_queen_chunk, Vector2i(24, -504), 24)
+	builder.add_settlements_in_chunk(moved_queen_chunk, Vector2i(24, -504), 24)
 	var moved_queen_actor := moved_queen_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
 	if moved_queen_actor == null or moved_queen_actor.position.distance_to(HexGrid.axial_to_world(queen_state.axial, HexGrid.DEFAULT_RADIUS_M)) > 0.01:
 		push_error("Streamed NPC actor must respawn at its persistent simulation position after chunk movement.")
@@ -223,7 +224,7 @@ func _initialize() -> void:
 		return
 	var old_queen_chunk := Node3D.new()
 	root.add_child(old_queen_chunk)
-	palace_simulation_builder.add_settlements_in_chunk(old_queen_chunk, Vector2i(0, -504), 24)
+	builder.add_settlements_in_chunk(old_queen_chunk, Vector2i(0, -504), 24)
 	if old_queen_chunk.get_node_or_null("NPC_queen_seraphine_corrin") != null:
 		push_error("A moved streamed NPC must not be duplicated at its authored starting chunk.")
 		quit(1)

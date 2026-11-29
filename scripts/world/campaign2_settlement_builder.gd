@@ -260,12 +260,47 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 			existing_actor.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
 			return
 
-	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
-		character,
-		HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+	if state == null:
+		push_warning("Cannot create streamed settlement actor %s without persistent CharacterState." % character_id)
+		return
+	var appearance_params: Dictionary = character.get("appearance", {}).duplicate(true)
+	var gender_value := String(appearance_params.get("gender_presentation", character.get("gender", ""))).to_lower()
+	if gender_value in ["female", "feminine", "woman"]:
+		state.gender_presentation = "Feminine"
+	elif gender_value in ["male", "masculine", "man"]:
+		state.gender_presentation = "Masculine"
+	if state.id != simulation.player_character_id:
+		if state.progression_mode == "player":
+			state.progression_mode = "companion" if state.side == "player" else "npc"
+		if not state.tags.has("campaign2_streamed_npc"):
+			state.tags.append("campaign2_streamed_npc")
+		simulation.ensure_npc_garments(state)
+	var body_variant := "male" if state.gender_presentation.to_lower() in ["male", "masculine", "man"] else "female"
+	appearance_params["gender"] = 1 if body_variant == "male" else 0
+	appearance_params["body_variant"] = body_variant
+	appearance_params["gender_presentation"] = state.gender_presentation
+	if appearance_params.has("hair_style") and not appearance_params.has("hair"):
+		appearance_params["hair"] = appearance_params["hair_style"]
+	if appearance_params.has("height_scale") and not appearance_params.has("height"):
+		appearance_params["height"] = clampf((float(appearance_params["height_scale"]) - 0.8) / 0.4, 0.0, 1.0)
+	if appearance_params.has("build_scale") and not appearance_params.has("muscle"):
+		appearance_params["muscle"] = clampf((float(appearance_params["build_scale"]) - 0.8) / 0.4, 0.0, 1.0)
+	var actor_profile := character.duplicate(true)
+	actor_profile["params"] = appearance_params
+	var actor := CHARACTER_ACTOR_FACTORY.create_actor(
+		state,
+		HexGrid.axial_to_world(actor_hex, HEX_RADIUS),
+		false,
+		{},
+		actor_profile,
+		String(character.get("ara_model_id", "")),
+		String(character.get("ambient_role", ""))
 	)
 	if actor == null:
 		return
+	actor.name = "NPC_" + character_id
+	actor.rotation.y = deg_to_rad(180.0)
+	actor.set_meta("ambient_enabled", false)
 	actor.set_meta("campaign2_npc_id", character_id)
 	actor.set_meta("campaign2_streamed_npc", true)
 	actor.set_meta("dialogue_id", str(character.get("dialogue_id", "")))

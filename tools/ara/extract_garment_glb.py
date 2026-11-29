@@ -211,6 +211,10 @@ def main():
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
 
+    # All garment outputs may target a new runtime subdirectory on a clean checkout.
+    # Create it here so both assembled and stripped standalone GLBs are writable.
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+
     if args.strip_input:
         doc, binary = assembler.read(args.strip_input)
         body_node = strip_body_mesh(doc, args.keep_material)

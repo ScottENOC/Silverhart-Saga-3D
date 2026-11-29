@@ -11,6 +11,7 @@ signal combat_started
 signal combat_ended
 signal combat_action_resolved(result: Dictionary)
 signal action_committed(event: SimulationEvent)
+signal world_item_dropped(drop_id: String, item: Dictionary, hex: Vector2i)
 signal reaction_requested(reactor_id: String, options: Array[Dictionary], request_id: int, source_event_id: String)
 signal reaction_resolved(reactor_id: String, choice_id: String, request_id: int, reason: String)
 signal movement_reaction_resolved(mover_id: String, halted: bool)
@@ -23,6 +24,8 @@ var building_registry: BuildingRegistry = BuildingRegistry.new()
 var world_cell_loader: Campaign2WorldCellLoader = Campaign2WorldCellLoader.new()
 var wilderness_resources: WildernessResourceSystem = WildernessResourceSystem.new()
 var characters: Dictionary = {}
+## Persistent loot containers created by character death. Each record owns one item instance.
+var dropped_world_items: Array[Dictionary] = []
 var occupied_hexes: Dictionary = {}
 var player_character_id: String = "player"
 var party_member_ids: Array[String] = []
@@ -207,6 +210,7 @@ func register_character(state: CharacterState) -> void:
     if occupied_hexes.has(state.axial):
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
+    ensure_npc_garments(state)
     state.sync_skill_effects()
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
@@ -258,6 +262,9 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         if previous != null:
             _detach_character_lifecycle(previous)
         var restored := candidate_characters[character_id] as CharacterState
+        if restored.id != player_character_id and restored.progression_mode == "player" and (restored.tags.has("campaign_npc") or restored.tags.has("campaign2_streamed_npc")):
+            restored.progression_mode = "companion" if restored.side == "player" else "npc"
+        ensure_npc_garments(restored)
         characters[character_id] = restored
         _attach_character_lifecycle(restored)
 
@@ -770,10 +777,113 @@ func _detach_character_lifecycle(state: CharacterState) -> void:
     if state != null and state.lifecycle_changed.is_connected(_on_character_lifecycle_changed):
         state.lifecycle_changed.disconnect(_on_character_lifecycle_changed)
 
+## Move every carried and equipped item into persistent ground loot exactly once.
+## Equipped items are stored separately from inventory, so both ownership collections are drained.
+func _drop_all_character_items(state: CharacterState) -> void:
+    if state == null:
+        return
+    var owned_by_instance: Dictionary = {}
+    for carried_item in state.inventory:
+        if carried_item is Dictionary:
+            var carried: Dictionary = carried_item.duplicate(true)
+            var carried_id := String(carried.get("instance_id", ""))
+            if carried_id.is_empty():
+                carried_id = "%s_item_%03d" % [state.id, owned_by_instance.size()]
+                carried["instance_id"] = carried_id
+            owned_by_instance[carried_id] = carried
+    for slot_value in state.equipped_item_data:
+        var equipped_value: Variant = state.equipped_item_data[slot_value]
+        if equipped_value is Dictionary:
+            var equipped: Dictionary = equipped_value.duplicate(true)
+            var equipped_id := String(equipped.get("instance_id", ""))
+            if equipped_id.is_empty():
+                equipped_id = "%s_equipped_%s" % [state.id, String(slot_value)]
+                equipped["instance_id"] = equipped_id
+            owned_by_instance[equipped_id] = equipped
+    for instance_id_value in owned_by_instance:
+        var instance_id := String(instance_id_value)
+        var drop_id := "%s:%s" % [state.id, instance_id]
+        var already_dropped := false
+        for existing in dropped_world_items:
+            if String(existing.get("drop_id", "")) == drop_id:
+                already_dropped = true
+                break
+        if already_dropped:
+            continue
+        var item: Dictionary = owned_by_instance[instance_id]
+        var record := {
+            "drop_id": drop_id,
+            "source_character_id": state.id,
+            "hex": [state.axial.x, state.axial.y],
+            "item": item.duplicate(true)
+        }
+        dropped_world_items.append(record)
+        world_item_dropped.emit(drop_id, item.duplicate(true), state.axial)
+    state.inventory.clear()
+    state.equipped_item_data.clear()
+    state.equipment.clear()
+    state.equipment_changed.emit()
+
+
+func get_dropped_items_at(hex: Vector2i) -> Array[Dictionary]:
+    var result: Array[Dictionary] = []
+    for record in dropped_world_items:
+        var saved_hex: Variant = record.get("hex", [])
+        if saved_hex is Array and saved_hex.size() >= 2:
+            if Vector2i(int(saved_hex[0]), int(saved_hex[1])) == hex:
+                result.append(record.duplicate(true))
+    return result
+
+
+func pick_up_dropped_item(drop_id: String, character_id: String) -> bool:
+    var state := get_character(character_id)
+    if state == null or not state.alive or drop_id.is_empty():
+        return false
+    for index in range(dropped_world_items.size()):
+        var record: Dictionary = dropped_world_items[index]
+        if String(record.get("drop_id", "")) != drop_id:
+            continue
+        var saved_hex: Variant = record.get("hex", [])
+        if not saved_hex is Array or saved_hex.size() < 2:
+            return false
+        var loot_hex := Vector2i(int(saved_hex[0]), int(saved_hex[1]))
+        # Corpses retain their occupied cell. Allow interaction from an adjacent
+        # hex so dropped items remain reachable without walking through the corpse.
+        if hex_distance(state.axial, loot_hex) > 1:
+            return false
+        var item_value: Variant = record.get("item", {})
+        if not item_value is Dictionary:
+            return false
+        var item: Dictionary = item_value.duplicate(true)
+        if not state.add_inventory_item(item):
+            return false
+        dropped_world_items.remove_at(index)
+        action_committed.emit(SimulationEvent.new("world_item_picked_up", character_id, String(record.get("source_character_id", "")), {
+            "drop_id": drop_id,
+            "item_id": String(item.get("id", "")),
+            "hex": record.get("hex", [0, 0])
+        }))
+        return true
+    return false
+
+
+func ensure_npc_garments(state: CharacterState) -> void:
+    if _should_auto_allocate_npc_garments(state):
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+
+
+func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
+    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
+        return false
+    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
+
+
 func _on_character_lifecycle_changed(character_id: String, transition: String) -> void:
     var state := get_character(character_id)
     if state == null:
         return
+    if transition.begins_with("died"):
+        _drop_all_character_items(state)
     if not state.can_act():
         if not state.mounted_animal_id.is_empty():
             _force_dismount_pair(state, get_character(state.mounted_animal_id), transition)
@@ -2044,6 +2154,7 @@ func to_dict() -> Dictionary:
         "camp_simulation": camp_simulation.to_dict(),
         "companion_bonds": companion_bonds.to_dict(),
         "campaign_dwellings": campaign_dwellings.to_dict(),
+        "dropped_world_items": dropped_world_items.duplicate(true),
     }
 
 func load_dict(data: Dictionary) -> void:
@@ -2053,6 +2164,12 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         _detach_character_lifecycle(value as CharacterState)
     characters.clear()
+    dropped_world_items.clear()
+    var saved_drops: Variant = data.get("dropped_world_items", [])
+    if saved_drops is Array:
+        for saved_drop in saved_drops:
+            if saved_drop is Dictionary and not String(saved_drop.get("drop_id", "")).is_empty() and saved_drop.get("item", {}) is Dictionary:
+                dropped_world_items.append(saved_drop.duplicate(true))
     occupied_hexes.clear()
     party_member_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
@@ -2121,6 +2238,15 @@ func load_dict(data: Dictionary) -> void:
                 state.is_rider = false
                 state.side = state.mounted_original_side
                 state.combat_dormant = state.mounted_original_combat_dormant
+    # Older saves may predate inventory-backed underwear. Fill only missing slots;
+    # existing authored/equipped garments remain untouched.
+    for value in characters.values():
+        var restored_state := value as CharacterState
+        if restored_state == null or restored_state.id == player_character_id:
+            continue
+        if restored_state.progression_mode == "player" and (restored_state.tags.has("campaign_npc") or restored_state.tags.has("campaign2_streamed_npc")):
+            restored_state.progression_mode = "companion" if restored_state.side == "player" else "npc"
+        ensure_npc_garments(restored_state)
     for member_id in data.get("party_member_ids", []):
         var saved_member_id := String(member_id)
         if characters.has(saved_member_id) and not party_member_ids.has(saved_member_id):

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TAB_EXTENSIONS = {".tscn", ".tres"}
 SPACE_WIDTHS = {".json": 2}
-SPACE_GDSCRIPT_FILES = {"scripts/simulation/world_simulation.gd"}
+SPACE_GDSCRIPT_FILES = {"scripts/simulation/world_simulation.gd", "scripts/simulation/character_state.gd"}
 
 
 def check_file(path: Path) -> list[tuple[int, str]]:

@@ -2,7 +2,7 @@ name: Build Separate Ara Female Runtime Equipment
 
 on:
   push:
-    branches: [dev_2]
+    branches: [dev_2, feature/unified-npc-garment-inventory]
     paths:
       - ".github/workflows/build-ara-female-equipment.yml"
       - "tools/ara/extract_garment_glb.py"
@@ -119,9 +119,13 @@ jobs:
               params.update(updates)
               params["name"] = "Ara runtime garment - " + name
               (root / (name + ".json")).write_text(json.dumps(params, indent=2) + "\n")
+          male_briefs = dict(base)
+          male_briefs.update({"gender": 1, "underBottom": "briefs", "underTop": "none", "name": "Ara runtime male classic briefs"})
+          (root / "male_briefs.json").write_text(json.dumps(male_briefs, indent=2) + "\n")
           PY
 
           mkdir -p /tmp/ara-garment-raw
+          mkdir -p art/characters/ara_runtime/garments
           for variant in bra briefs fatigue_shirt fatigue_pants combat_boots tunic long_tunic trousers wrapper_long wrapper_knee uniform_shirt tattered_shirt sandals; do
             mkdir -p "/tmp/ara-garment-raw/$variant"
             npm run export -- --params "/tmp/ara-garment-params/$variant.json" --detail high --formats glb --out "/tmp/ara-garment-raw/$variant"
@@ -170,6 +174,19 @@ jobs:
               --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/female_$variant.glb" \
               "${keep_args[@]}"
           done
+
+          # Build an independent male briefs mesh against the native male body skeleton.
+          mkdir -p /tmp/ara-garment-raw/male_briefs
+          npm run export -- --params "/tmp/ara-garment-params/male_briefs.json" --detail high --formats glb --out "/tmp/ara-garment-raw/male_briefs"
+          male_zip="$(find /tmp/ara-garment-raw/male_briefs -maxdepth 1 -type f -name "*.zip" -print -quit)"
+          test -n "$male_zip"
+          male_entry="$(unzip -Z1 "$male_zip" | grep -i glb | head -n 1)"
+          test -n "$male_entry"
+          unzip -p "$male_zip" "$male_entry" > /tmp/ara-garment-raw/male_briefs/source.glb
+          test -s /tmp/ara-garment-raw/male_briefs/source.glb
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" --source /tmp/ara-garment-raw/male_briefs/source.glb --selector "Briefs" --output /tmp/ara-garment-assembled-male-briefs.glb
+          blender --background --python-exit-code 1 --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- --input /tmp/ara-garment-assembled-male-briefs.glb --output /tmp/ara-garment-fitted-male-briefs.glb --profile none --adult --fit-existing
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" --strip-input /tmp/ara-garment-fitted-male-briefs.glb --keep-material "Briefs" --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_briefs.glb"
 
       - name: Build standalone female leather armour from existing integrated anatomy
         shell: bash
@@ -272,5 +289,9 @@ jobs:
             echo "Runtime equipment assets are already current."
             exit 0
           fi
-          git commit -m "Add separate Ara female runtime garments and armour"
-          git push origin "$GITHUB_REF_NAME"
+          git commit -m "Add separate Ara runtime garments and armour"
+          # The build can run while other feature-branch commits land. Rebase
+          # the generated asset commit on the latest branch head before pushing.
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

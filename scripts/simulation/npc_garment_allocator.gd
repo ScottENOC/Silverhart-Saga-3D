@@ -1,0 +1,118 @@
+class_name NpcGarmentAllocator
+extends RefCounted
+## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
+## Player equipment is never filtered by this allocator.
+
+const AUTO_EQUIPMENT_SLOTS := ["underBottom", "underTop", "shirt", "pants", "shoes"]
+
+static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) -> bool:
+	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
+		return false
+	var body_variant := _body_variant_for(state, npc_profile)
+	var wearer_category := "female" if body_variant == "female" else "male"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _stable_seed(state.id)
+	var changed := false
+	for slot in AUTO_EQUIPMENT_SLOTS:
+		changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
+	return changed
+
+static func _body_variant_for(state: CharacterState, npc_profile: Dictionary) -> String:
+	var params: Dictionary = npc_profile.get("params", {})
+	if params.has("gender"):
+		return "female" if int(params.get("gender", 1)) == 0 else "male"
+	var presentation := state.gender_presentation.to_lower()
+	return "female" if presentation in ["female", "feminine", "woman", "she/her"] else "male"
+
+static func _ensure_slot(state: CharacterState, slot: String, wearer_category: String, body_variant: String, rng: RandomNumberGenerator) -> bool:
+	if state.equipped_item_data.has(slot):
+		return false
+	# An existing unequipped item in this slot is reused rather than duplicated.
+	for item in state.inventory:
+		if String(item.get("equipment_slot", "")) != slot:
+			continue
+		var item_category := String(item.get("npc_wear_category", "unisex"))
+		if item_category != "unisex" and item_category != wearer_category:
+			continue
+		return state.equip_inventory_item(String(item.get("instance_id", "")))
+	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
+	if candidates.is_empty():
+		return false
+	var selected := _weighted_pick(candidates, rng, "npc_weight")
+	if selected.is_empty():
+		return false
+	var item_id := String(selected.get("item_id", ""))
+	var instance_id := "npc_%s_%s" % [state.id, slot]
+	var item := ItemCatalog.create_instance(item_id, instance_id)
+	if item.is_empty():
+		return false
+	item["garment_visual"] = String(selected.get("garment_visual", item.get("garment_visual", "")))
+	item["garment_style_id"] = String(selected.get("id", ""))
+	item["npc_wear_category"] = String(selected.get("wear_category", "unisex"))
+	item["garment_appearance"] = _make_appearance(selected, rng)
+	if not state.add_inventory_item(item):
+		return false
+	if not state.equip_inventory_item(instance_id):
+		state.remove_inventory_item(instance_id)
+		return false
+	return true
+
+static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var rare_weight := float(GarmentCatalog.get_npc_pool_weight(true))
+	var common_weight := float(GarmentCatalog.get_npc_pool_weight(false))
+	var rare_colour := rng.randf() * (rare_weight + common_weight) < rare_weight
+	var colours := GarmentCatalog.get_npc_colour_pool(rare_colour)
+	var colour := _weighted_pick(colours, rng, "npc_weight")
+	if colour.is_empty():
+		colour = {"id": "white", "hex": "#E9E5D9"}
+	var colour_id := String(colour.get("id", "white"))
+	var opacity_entry := _weighted_pick(GarmentCatalog.get_npc_opacity_choices(colour_id), rng, "weight")
+	var opacity := clampf(float(opacity_entry.get("opacity", 1.0)), 0.0, 1.0)
+	var default_material := String(garment.get("default_material", "solid"))
+	var material_id := default_material
+	if String(garment.get("material_selection", "npc_weighted")) == "npc_weighted":
+		material_id = _pick_material(rng)
+	var recipe_id := String(garment.get("recipe_id", ""))
+	var recipe := GarmentCatalog.get_recipe(recipe_id) if not recipe_id.is_empty() else {}
+	var recipe_regions: Dictionary = recipe.get("regions", {})
+	var regions: Dictionary = {}
+	for region_value in garment.get("regions", ["body"]):
+		var region_id := String(region_value)
+		var region_material := material_id
+		if recipe_regions.has(region_id):
+			region_material = String(recipe_regions[region_id].get("material", region_material))
+		var region_opacity := 1.0 if region_material == "open_lace" else opacity
+		regions[region_id] = {
+			"material_id": region_material,
+			"colour_id": colour_id,
+			"colour": String(colour.get("hex", "#E9E5D9")),
+			"opacity": region_opacity
+		}
+	return {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
+
+static func _pick_material(rng: RandomNumberGenerator) -> String:
+	var candidates: Array[Dictionary] = []
+	for material_id in GarmentCatalog.get_material_ids():
+		var material := GarmentCatalog.get_material(material_id)
+		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
+	var selected := _weighted_pick(candidates, rng, "npc_weight")
+	return String(selected.get("id", "solid"))
+
+static func _weighted_pick(entries: Array[Dictionary], rng: RandomNumberGenerator, weight_key: String) -> Dictionary:
+	var total := 0.0
+	for entry in entries:
+		total += maxf(0.0, float(entry.get(weight_key, 0.0)))
+	if total <= 0.0:
+		return {}
+	var roll := rng.randf() * total
+	for entry in entries:
+		roll -= maxf(0.0, float(entry.get(weight_key, 0.0)))
+		if roll <= 0.0:
+			return entry.duplicate(true)
+	return entries.back().duplicate(true)
+
+static func _stable_seed(value: String) -> int:
+	var seed_value: int = 2166136261
+	for byte_value in value.to_utf8_buffer():
+		seed_value = int((seed_value ^ int(byte_value)) * 16777619) & 0x7fffffff
+	return maxi(1, seed_value)
