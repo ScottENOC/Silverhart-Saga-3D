@@ -273,10 +273,14 @@ func start_prerequisite(quest_id: String, journal: CampaignJournal, party_ids: A
 			and history.is_empty()
 		)
 		if untouched_generic:
+			var initial_delta: Dictionary = {}
+			for axis_value in initial_relationship:
+				var axis := String(axis_value)
+				initial_delta[axis] = float(initial_relationship[axis_value]) - float(relationship_before.get(axis, 0.0))
 			companion_relationships.record_event(
 				companion_id,
 				"authored_start:" + quest_id,
-				initial_relationship,
+				initial_delta,
 				"applied authored starting relationship for " + String(definition.get("title", quest_id))
 			)
 	var initial_arc: Dictionary = definition.get("initial_arc", {})
