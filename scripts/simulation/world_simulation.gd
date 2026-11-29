@@ -1859,6 +1859,12 @@ func finish_interrupted_camp_night() -> Dictionary:
 
 
 func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
+    var escalation: Dictionary = NECROMANCER_HUNT_CONTENT.process_delayed_escalation(self, world_seconds)
+    if bool(escalation.get("newly_ready", false)):
+        action_committed.emit(SimulationEvent.new("corvin_lichdom_news_arrived", "", player_character_id, {
+            "quest_id": "necromancer_lichdom",
+            "message": "Word reaches you from Reddale: something crawled out of that crypt after all. It has a name now — Corvin Ashgrave — and it isn't finished."
+        }))
     # Guard direct/test-driven clock advancement as well as the normal
     # _process freeze: no TP or world tick work occurs during an active turn.
     if is_in_combat and (turn_scheduler.has_active_turn() or not pending_reaction.is_empty()):
