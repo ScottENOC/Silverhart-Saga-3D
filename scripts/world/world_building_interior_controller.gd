@@ -85,9 +85,10 @@ func is_interior_hex(hex: Vector2i) -> bool:
 func floor_plane_y_for_character(character_id: String) -> float:
 	var state := simulation.get_character(character_id) if simulation != null else null
 	var floor_definition: Dictionary = definition.get("floor", {})
+	var local_plane_y := 0.0
 	if state != null and is_interior_hex(state.axial):
-		return float(floor_definition.get("upper_elevation", 3.38))
-	return 0.0
+		local_plane_y = float(floor_definition.get("upper_elevation", 3.38))
+	return building_root.to_global(Vector3(0.0, local_plane_y, 0.0)).y if building_root != null else local_plane_y
 
 
 func world_position_to_hex(world_position: Vector3) -> Vector2i:

@@ -32,8 +32,13 @@ func _initialize() -> void:
 	var world_position := controller.world_position_for_hex(Vector2i(100, 100))
 	_check(is_equal_approx(world_position.y, 3.32), "Upper-floor world position must include authored floor elevation and actor offset")
 	var building_root := Node3D.new()
-	building_root.position = Vector3(20.0, 0.0, -8.0)
+	building_root.position = Vector3(20.0, 5.0, -8.0)
 	controller.building_root = building_root
+	var floor_picker_character := CharacterState.new("floor_picker_test", "Floor Picker", Vector2i(100, 100))
+	simulation.register_character(floor_picker_character)
+	_check(is_equal_approx(controller.floor_plane_y_for_character(floor_picker_character.id), 8.2), "Upper-floor picking plane must include the building world elevation")
+	floor_picker_character.axial = Vector2i.ZERO
+	_check(is_equal_approx(controller.floor_plane_y_for_character(floor_picker_character.id), 5.0), "Ground-floor picking plane must include the building world elevation")
 	var upper_world := building_root.to_global(HexGrid.axial_to_world(Vector2i.ZERO, HexGrid.DEFAULT_RADIUS_M, 3.2))
 	var upper_pick := controller.world_position_to_hex(upper_world)
 	_check(upper_pick == Vector2i(100, 100), "World-space upper-floor picking must restore the authored floor origin through the building transform")
