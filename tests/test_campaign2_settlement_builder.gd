@@ -194,6 +194,14 @@ func _initialize() -> void:
 	palace_simulation_builder.add_settlements_in_chunk(palace_runtime_chunk, Vector2i(0, -504), 24)
 	var queen_actor := palace_runtime_chunk.get_node_or_null("NPC_queen_seraphine_corrin") as Node3D
 	var queen_state := palace_simulation.get_character("queen_seraphine_corrin")
+	if not palace_simulation.building_registry.definitions.has("silverhart_grand_hall") or not palace_simulation.building_registry.definitions.has("silverhart_queens_bedroom"):
+		push_error("The production settlement builder must integrate the Palace's two linked buildings as one continuous compound.")
+		quit(1)
+		return
+	if palace_simulation.building_registry.get_door("grand_hall_front_door") == null or palace_simulation.building_registry.get_door("queen_chambers_rear_door") == null:
+		push_error("Both Palace room thresholds must register with shared door state through the production builder.")
+		quit(1)
+		return
 	if queen_actor == null or queen_state == null:
 		push_error("Streamed Queen Seraphine must have both a presentation actor and persistent CharacterState.")
 		quit(1)
@@ -237,6 +245,26 @@ func _initialize() -> void:
 			push_error("Silverhart Warrens feature or NPC was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+
+	# The production builder must merge the guild and hidden vault into the
+	# same continuous map while leaving the concealed door discovery-controlled.
+	var guild_simulation := WorldSimulation.new()
+	var guild_simulation_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, guild_simulation)
+	var guild_runtime_chunk := Node3D.new()
+	root.add_child(guild_runtime_chunk)
+	guild_simulation_builder.add_settlements_in_chunk(guild_runtime_chunk, Vector2i(0, -432), 24)
+	if not guild_simulation.building_registry.definitions.has("silverhart_thieves_guild") or not guild_simulation.building_registry.definitions.has("silverhart_thieves_guild_vault"):
+		push_error("The production settlement builder must integrate the Guild and hidden vault as one compound.")
+		quit(1)
+		return
+	if guild_simulation.building_registry.get_door("thieves_guild_front_door") == null or guild_simulation.building_registry.get_door("guild_hidden_vault_door") != null:
+		push_error("Guild entrance must be a shared door, while its concealed vault door remains undiscovered.")
+		quit(1)
+		return
+	if guild_simulation.map_data.is_walkable(Vector2i(19, -426)) or guild_simulation.map_data.is_walkable(Vector2i(21, -426)):
+		push_error("The concealed Guild vault must not become walkable before discovery.")
+		quit(1)
+		return
 
 	var vault_building := silverhart_warrens_chunk.get_node_or_null("silverhart_thieves_guild_vault")
 	if vault_building != null and vault_building.get_node_or_null("DoorFrame") != null:
