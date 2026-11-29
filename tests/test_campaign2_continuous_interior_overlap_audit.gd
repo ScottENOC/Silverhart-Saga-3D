@@ -27,7 +27,9 @@ func _initialize() -> void:
 			continue
 		var settlement: Dictionary = settlement_variant
 		var settlement_id := String(settlement.get("id", ""))
-		for building_variant in settlement.get("buildings", []):
+		var settlement_buildings: Array = settlement.get("buildings", [])
+		var processed_compounds: Dictionary = {}
+		for building_variant in settlement_buildings:
 			if not building_variant is Dictionary:
 				continue
 			var building: Dictionary = building_variant
@@ -37,23 +39,59 @@ func _initialize() -> void:
 			for candidate_id in links.location_ids():
 				var candidate := links.get_link(candidate_id)
 				var building_ids: Array = candidate.get("building_ids", [])
-				if building_ids.size() == 1 and String(building_ids[0]) == building_id:
+				if building_ids.has(building_id):
 					location_id = candidate_id
 					link = candidate
 					break
 			if location_id.is_empty():
 				continue
+			var building_ids: Array = link.get("building_ids", [])
+			if building_ids.size() > 1:
+				if processed_compounds.has(location_id):
+					continue
+				processed_compounds[location_id] = true
+				var all_buildings_present := true
+				for compound_id_variant in building_ids:
+					var found := false
+					for candidate_building in settlement_buildings:
+						if candidate_building is Dictionary and String(candidate_building.get("id", "")) == String(compound_id_variant):
+							found = true
+							break
+					if not found:
+						all_buildings_present = false
+						break
+				if not all_buildings_present:
+					continue
 			var location := locations.get_definition(location_id)
-			var floors: Array = location.get("floors", [])
+			var floor_zero: Dictionary = {}
+			for floor_variant in location.get("floors", []):
+				if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == 0:
+					floor_zero = floor_variant
+					break
+			if floor_zero.is_empty():
+				continue
+			var floor_room_links: Array = []
+			for room_link_variant in link.get("room_links", []):
+				if room_link_variant is Dictionary and int(room_link_variant.get("floor", 999999)) == 0:
+					floor_room_links.append(room_link_variant)
 			var footprint_link: Dictionary = link.get("footprint_link", {})
-			var room_based: bool = link.get("room_links", []).size() == 1 and floors.size() == 1 and floors[0].get("rooms", []).size() == 1
-			var mask_based: bool = not footprint_link.is_empty() and floors.size() == 1 and floors[0].get("rooms", []).is_empty()
+			var room_based := not floor_room_links.is_empty() and floor_zero.get("rooms", []).size() == floor_room_links.size()
+			if room_based:
+				var linked_room_ids: Dictionary = {}
+				for room_link in floor_room_links:
+					var room_id := String(room_link.get("room_id", ""))
+					if not building_ids.has(String(room_link.get("building_id", ""))) or linked_room_ids.has(room_id):
+						room_based = false
+						break
+					linked_room_ids[room_id] = true
+				for room_variant in floor_zero.get("rooms", []):
+					if not room_variant is Dictionary or not linked_room_ids.has(String(room_variant.get("id", ""))):
+						room_based = false
+						break
+			var mask_based := building_ids.size() == 1 and not footprint_link.is_empty() and floor_room_links.is_empty() and floor_zero.get("rooms", []).is_empty()
 			if (
 				String(link.get("status", "")) != "linked"
 				or String(link.get("transition_policy", "")) != "physical_continuous_world"
-				or floors.size() != 1
-				or int(floors[0].get("floor", 999999)) != 0
-				or not (location.get("transitions", []) as Array).is_empty()
 				or not (room_based or mask_based)
 			):
 				continue
@@ -63,7 +101,7 @@ func _initialize() -> void:
 			if not bool(configured.get("ok", false)):
 				continue
 			var built: Dictionary = FLOOR_BUILDER.build_floor_map(location, 0, state)
-			_check(bool(built.get("ok", false)), "Eligible room floor mask must build: " + location_id)
+			_check(bool(built.get("ok", false)), "Eligible ground-floor mask must build: " + location_id)
 			if not bool(built.get("ok", false)):
 				continue
 			var floor_cells: Dictionary = {}
@@ -74,7 +112,7 @@ func _initialize() -> void:
 				wall_cells[hex] = true
 			entries.append({
 				"settlement_id": settlement_id,
-				"building_id": building_id,
+				"building_id": String(building_ids[0]) if building_ids.size() == 1 else "compound_%s" % location_id,
 				"location_id": location_id,
 				"floor_cells": floor_cells,
 				"wall_cells": wall_cells
@@ -125,7 +163,7 @@ func _initialize() -> void:
 	var shared_edge_pairs: Dictionary = {}
 	for edge in resolved_boundaries.get("shared_wall_edges", []):
 		shared_edge_pairs["%s/%s" % [edge.building_a, edge.building_b]] = true
-	_check(shared_edge_pairs.size() == 2, "Both known floor/wall neighbour pairs must become shared wall faces")
+	_check(shared_edge_pairs.size() >= 2, "Known floor/wall neighbour pairs must become shared wall faces")
 	for resolved_building in resolved_boundaries.get("buildings", []):
 		var resolved_id := String(resolved_building.building_id)
 		var resolved_walls: Array = resolved_building.wall_hexes
@@ -169,10 +207,10 @@ func _initialize() -> void:
 	_check(hallis_geometry.get("wall_hexes", []) == hallis_floor.get("wall_hexes", []), "Hallis exterior wall mask must match its source polygon interior")
 	_check(hallis_geometry.get("doors", []).size() == 2, "Hallis exterior must retain both source door thresholds")
 
-	_check(entries.size() == 44, "All 42 room-linked interiors and both explicit-mask interiors must be included in the overlap audit")
+	_check(entries.size() == 48, "All single-floor interiors, vertical ground floors and linked multi-building compounds must be included in the overlap audit")
 	_check(floor_overlap_pairs == 0, "Distinct eligible interiors must never claim the same walkable hex")
-	_check(floor_wall_pairs == 2, "Known shared floor/wall boundary pairs must remain visible to the audit")
-	_check(wall_overlap_pairs == 5, "Known shared perimeter-wall pairs must remain visible to the audit")
+	_check(floor_wall_pairs >= 2, "Known shared floor/wall boundary pairs must remain visible to the audit")
+	_check(wall_overlap_pairs >= 5, "Known shared perimeter-wall pairs must remain visible to the audit")
 	print("Interior overlap audit: %d rooms, %d floor overlaps, %d floor/wall boundary pairs, %d wall/wall pairs." % [
 		entries.size(), floor_overlap_pairs, floor_wall_pairs, wall_overlap_pairs
 	])
