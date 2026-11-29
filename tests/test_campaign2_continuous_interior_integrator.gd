@@ -48,7 +48,7 @@ func _initialize() -> void:
 	for building_id in ["chapel", "general_store", "elder_house", "mira_house", "oskar_house", "hollowmere_guild_den", "old_mac_farmhouse"]:
 		_check(catalogue_simulation.building_registry.definitions.has(building_id), "Hollowmere building must join the continuous regional map: " + building_id)
 	_check(not catalogue_simulation.building_registry.definitions.has("old_mac_barn"), "Exterior-only barn must not receive invented interior geometry")
-	_check(catalogue_simulation.building_registry.get_door("hollowmere_guild_den_south_door") != null, "Guild Den physical threshold must use shared door state")
+	_check(catalogue_simulation.building_registry.get_door("hollowmere_guild_den_door") != null, "Guild Den physical threshold must use shared door state")
 	catalogue_simulation.free()
 
 	simulation.free()
