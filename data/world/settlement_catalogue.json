@@ -70,6 +70,24 @@
       "source_path": "res://data/world/campaign2_settlement_layouts.json",
       "source_collection": "settlements",
       "source_record_id": "skarnaks_hold"
+    },
+    {
+      "id": "abandoned_house_site",
+      "priority": 15,
+      "adapter_script": "res://scripts/world/settlement_definition_source_adapters.gd",
+      "adapter_method": "adapt_campaign2_layout",
+      "source_path": "res://data/world/campaign2_settlement_layouts.json",
+      "source_collection": "settlements",
+      "source_record_id": "abandoned_house_site"
+    },
+    {
+      "id": "silver_flame_chapterhouse_site",
+      "priority": 14,
+      "adapter_script": "res://scripts/world/settlement_definition_source_adapters.gd",
+      "adapter_method": "adapt_campaign2_layout",
+      "source_path": "res://data/world/campaign2_settlement_layouts.json",
+      "source_collection": "settlements",
+      "source_record_id": "silver_flame_chapterhouse_site"
     }
   ]
 }
