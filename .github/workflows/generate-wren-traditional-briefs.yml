@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/generate-wren-traditional-briefs.yml"
       - "tools/ara_native/generate-wren-bikini.ts"
+      - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
       - "tools/blender/export_wren_ara_body_surface.py"
       - "tools/blender/attach_wren_ara_bikini.py"
       - "tools/blender/render_wren_garment_review.py"
