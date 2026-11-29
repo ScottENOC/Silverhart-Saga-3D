@@ -46,6 +46,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
+	if npc_id in ["hendra_wells", "hendra"]:
+		return greeting_for_character(simulation, npc_id)
 	if npc_id == "wick_hallow":
 		var dialogue := STOLEN_DELIVERY_CONTENT.dialogue_for_npc(simulation, npc_id)
 		var pitch := IRONBOND_PITCH_CONTENT.record_wick_visit(simulation.campaign_journal if simulation != null else null)
