@@ -18,7 +18,7 @@ var failures := 0
 func _test_catalogue_loads_both_source_formats() -> void:
 	var registry = REGISTRY.new()
 	_check(registry.validation_errors.is_empty(), "Unified settlement catalogue should validate: %s" % str(registry.validation_errors))
-	_check(registry.settlement_ids() == ["hollowmere", "silverhart", "millbrook", "emberlode", "reddale", "old_mac_farmstead", "skarnaks_hold", "skarn_tooth_camp", "abandoned_house_site", "silver_flame_chapterhouse_site"], "Catalogue should load all canonical settlements and regional sites in deterministic priority order")
+	_check(registry.settlement_ids() == ["hollowmere", "silverhart", "millbrook", "emberlode", "reddale", "old_mac_farmstead", "skarnaks_hold", "skarn_tooth_camp", "abandoned_house_site", "silver_flame_chapterhouse_site", "northwatch_keep_site", "ridgehold_keep_site"], "Catalogue should load all canonical settlements and regional sites in deterministic priority order")
 	var hollowmere: Dictionary = registry.get_definition("hollowmere")
 	var millbrook: Dictionary = registry.get_definition("millbrook")
 	var silverhart: Dictionary = registry.get_definition("silverhart")
@@ -26,8 +26,11 @@ func _test_catalogue_loads_both_source_formats() -> void:
 	var orc_hold: Dictionary = registry.get_definition("skarnaks_hold")
 	var abandoned_site: Dictionary = registry.get_definition("abandoned_house_site")
 	var chapterhouse_site: Dictionary = registry.get_definition("silver_flame_chapterhouse_site")
+	var northwatch_keep_site: Dictionary = registry.get_definition("northwatch_keep_site")
+	var ridgehold_keep_site: Dictionary = registry.get_definition("ridgehold_keep_site")
 	_check(not hollowmere.is_empty() and not millbrook.is_empty() and not silverhart.is_empty() and not goblin_camp.is_empty() and not orc_hold.is_empty(), "All canonical definitions should be retrievable")
 	_check(not abandoned_site.is_empty() and not chapterhouse_site.is_empty(), "Abandoned House and Silver Flame Chapterhouse site definitions should be retrievable")
+	_check(not northwatch_keep_site.is_empty() and not ridgehold_keep_site.is_empty(), "Northwatch and Ridgehold keep integration-only site definitions should be retrievable")
 	_check(hollowmere.get("layout", {}).get("buildings", []).size() == 8, "Hollowmere canonical definition should include all buildings")
 	_check(millbrook.get("layout", {}).get("buildings", []).size() == 1, "Millbrook canonical definition should include its authored house")
 	_check(millbrook.get("placements", {}).get("characters", []).size() == 2, "Millbrook canonical definition should expose placements only")
@@ -36,6 +39,11 @@ func _test_catalogue_loads_both_source_formats() -> void:
 	_check(orc_hold.get("layout", {}).get("buildings", []).size() == 9, "Skarnak's Hold should expose its warlord hut, seven huts and central fire")
 	_check(abandoned_site.get("layout", {}).get("buildings", []).size() == 1 and String(abandoned_site.get("layout", {}).get("buildings", [])[0].get("id", "")) == "abandoned_house", "Abandoned House site should expose its stable exterior building")
 	_check(chapterhouse_site.get("layout", {}).get("buildings", []).size() == 1 and String(chapterhouse_site.get("layout", {}).get("buildings", [])[0].get("id", "")) == "silver_flame_chapterhouse", "Chapterhouse site should expose its stable exterior building")
+	var northwatch_building: Dictionary = northwatch_keep_site.get("layout", {}).get("buildings", [])[0] if not northwatch_keep_site.is_empty() else {}
+	var ridgehold_building: Dictionary = ridgehold_keep_site.get("layout", {}).get("buildings", [])[0] if not ridgehold_keep_site.is_empty() else {}
+	_check(String(northwatch_building.get("id", "")) == "northwatch_keep" and not bool(northwatch_building.get("render_shell", true)), "Northwatch keep should expose its stable integration-only identity without a duplicate shell")
+	_check(String(ridgehold_building.get("id", "")) == "ridgehold_keep" and not bool(ridgehold_building.get("render_shell", true)), "Ridgehold keep should expose its stable integration-only identity without a duplicate shell")
+	_check(northwatch_building.get("footprint_geometry", {}).get("floor_hexes", []).size() == 61 and ridgehold_building.get("footprint_geometry", {}).get("floor_hexes", []).size() == 15, "Both keep identities should retain their exact source floor masks")
 
 func _test_resolution_uses_explicit_origin_and_bounds() -> void:
 	var registry = REGISTRY.new()
