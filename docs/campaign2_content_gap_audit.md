@@ -1,8 +1,8 @@
 # Campaign 2 content gap audit — NPCs, dialogue and quests
 
 **Source:** [Hex-crpg](https://github.com/ScottENOC/Hex-crpg), `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
-**Target:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `bdad41d75a4042fcac447a51d83694bbb64604fb` (after the Toll-Taker and Missing Courier integrations)  
-**Audit date:** 2026-11-26  
+**Target:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `abf107a230d04e0a2ebf5763112ae1b2036b8a2c` (after the Missing Boy quest and profile integration)  
+**Audit date:** 2026-11-29  
 **Scope:** Named NPC roster, authored dialogue volume/coverage, explicit quest IDs and campaign-content migration status.
 
 This is the campaign-content companion to [the map-only gap audit](campaign2_gap_audit.md). The map audit owns *where* locations, actors and physical objects are placed and how the world is traversed. This document owns *who* the characters are, what they say and do, quest branches, relationship consequences, schedules, encounter behaviour and campaign-state changes. Do not copy these content gaps into the map audit.
@@ -11,7 +11,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 
 | Content area | Source baseline | Target `dev` evidence | Gap reading |
 |---|---:|---:|---|
-| Named NPC roster | 120 named NPCs across three explicit rosters | 72 of those names appear in target character profiles or settlement placements | **48 lack an active profile/placement record** |
+| Named NPC roster | 120 named NPCs across three explicit rosters | 73 of those names appear in target character profiles or settlement placements | **47 lack an active profile/placement record** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
 | Quests | 72 explicit source quest IDs | 30 explicit target quest IDs; 21 exact ID matches | **51 source IDs have no exact target ID** |
 
@@ -255,14 +255,14 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Ported the three-in-game-day outcome gate: approaching the encounter before the deadline requests Tam plus two wolves; at or after the deadline it requests the corpse marker. The quest service uses a stable encounter-location ID and receives proximity from the world layer rather than owning map coordinates.
 - [x] Preserved source rewards: live outcome +30 gold / +200 XP / +20 Hendra reputation / +20 knowledge; corpse outcome +10 gold / +80 XP / +5 Hendra reputation / +20 knowledge. Nature knowledge controls the corpse clue wording.
 - [x] Added regression coverage for both timing branches, invalid outcome rejection, journal save/restore and duplicate reward prevention. The existing `reyna_dire_wolf_hunt` / Tessa quest remains separate.
-- [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra already has a target NPC profile; Tam has a legacy appearance profile. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
+- [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra and Tam now have supplemental identity profiles; Tam's actual encounter spawn and Hendra's greeting still need the live world/NPC interaction adapter. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
 
 **Ore Road Reopened — `ore_road_reopened`
 
-- [x] A dedicated content module and central quest registration are implemented in open PR #539, preserving Corran Vale's post-Skarn-tooth-resolution offer, acceptance, departure and completed dialogue states.
+- [x] A dedicated content module and central quest registration are implemented in open PR #545, preserving Corran Vale's post-Skarn-tooth-resolution offer, acceptance, departure and completed dialogue states.
 - [x] The source diplomacy resolution completes the escort without an ambush. Assault/stealth-succession safe resolutions request two stable Skarn-tooth stragglers; the location adapter supplies their two spawn cells.
 - [x] The +40 gold / +60 XP reward is one-time. The source prosperity effects are preserved separately: cascade +8 Hollowmere prosperity and direct +15 Emberlode prosperity.
-- [ ] PR #539 remains unmerged and its Godot validation is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
+- [ ] The original PR #539 conflicted with the merged Missing Boy work and has been closed; clean replay PR #545 is open and its latest Godot validation run is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
 - [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
 
 **Oskar's Wager and The Tavern Brawl (`oskars_wager`, `tavern_brawl`)
@@ -270,20 +270,20 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Oskar's source dialogue and non-lethal spar are implemented in open PR #543: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
 - [x] The one-shot five-a-side follow-up is implemented as an encounter contract: Garrick, Mira and Oskar join as AI allies; Wren remains the real party member; five rowdy brawlers use improvised chairs; three loose-item piles are requested; victory awards +30 gold / +150 XP.
 - [ ] The world/combat adapter must call `resolve_oskar_duel` after damage and before death handling, supply five brawler cells and three loose-item cells, create the chair-equipped brawlers, and call `resolve_tavern_brawl` after combat. The service requires Wren's canonical simulation ID `companion_wren_talbot` in the party.
-- [ ] The Oskar/Tavern branch is stacked on PR #542; validation and merge remain pending. Both source IDs remain in the unmatched list until merge.
+- [ ] The Oskar/Tavern branch is stacked on PR #542; it needs retargeting/reconciliation after the earlier quest ports are rebased. Both source IDs remain in the unmatched list until merge.
 
 **Good for Business — Ironbond pitch (`ironbond_pitch`)
 
 - [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are implemented in open PR #542.
 - [x] Completion preserves the source +10 Ironbond merchant influence, +10 envoy standing / +15 knowledge, +20 gold and +60 XP, using persisted `CampaignJournal` state.
-- [ ] PR #542 is stacked on PR #541 and PR #539; validation and merge remain pending.
+- [ ] PR #542 is stacked on PR #541 and superseded PR #539; it needs retargeting/reconciliation after the clean Ore Road replay.
 
 **Wick Hallow — A Snatched Delivery (`stolen_delivery`)
 
 - [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #541.
 - [x] Wick's separate five-item mixed fish/fruit/herbs donation is ported with the source +3 Hollowmere prosperity delta.
 - [ ] The world adapter must register the neutral scout as `stolen_delivery_goblin_scout`, attach `potion_health` as its loot, and call the new Wick dialogue API. The shared world-effect adapter must apply the returned prosperity descriptor.
-- [ ] PR #541 is stacked on Ore Road PR #539 and remains open pending validation/review. The source ID remains in the unmatched list until merge.
+- [ ] PR #541 is still stacked on superseded PR #539; it needs retargeting/reconciliation after clean Ore Road PR #545 merges. The source ID remains in the unmatched list until merge.
 
 **Reyna's original recruitment — the grain-raiding bear (source hook; no source quest ID)
 
