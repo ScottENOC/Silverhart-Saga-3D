@@ -34,7 +34,13 @@ func _run() -> void:
 	mesh_instance.mesh = mesh
 	actor.model_root.add_child(mesh_instance)
 
-	actor.equipped_body_morph_deltas = {"breastlift": 0.2}
+	var bra_fit := actor._get_item_garment_fit_profile({
+		"id": "bra",
+		"garment_fit": {"body_morph_deltas": {"BreastLift": 0.2}}
+	})
+	var bra_morphs: Dictionary = bra_fit.get("body_morph_deltas", {})
+	assert(is_equal_approx(float(bra_morphs.get("BreastLift", 0.0)), 0.2), "Bra item fit data must resolve through its catalogue style")
+	actor.equipped_body_morph_deltas = {"breastlift": float(bra_morphs["BreastLift"])}
 	actor.apply_body_parameters({"breasts": 0.5})
 	assert(is_equal_approx(mesh_instance.get_blend_shape_value(0), 0.2), "Foundation garment should add its lift morph to the body")
 	actor.apply_body_parameters({"breasts": 0.5})
