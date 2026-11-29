@@ -266,6 +266,12 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [ ] PR #539 remains unmerged and its Godot validation is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
 - [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
 
+**Good for Business — Ironbond pitch (`ironbond_pitch`)
+
+- [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are implemented in open PR #542.
+- [x] Completion preserves the source +10 Ironbond merchant influence, +10 envoy standing / +15 knowledge, +20 gold and +60 XP, using persisted `CampaignJournal` state.
+- [ ] PR #542 is stacked on PR #541 and PR #539; validation and merge remain pending.
+
 **Wick Hallow — A Snatched Delivery (`stolen_delivery`)
 
 - [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #541.
