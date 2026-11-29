@@ -366,46 +366,86 @@ def add_barbell(socket, material):
 
 
 def add_nipple_barbell(socket, material):
-    """Horizontal two-ball barbell, anchored at Ara's original nipple socket.
+    """Build a horizontal barbell that visibly penetrates the nipple.
 
-    Build the connecting shaft as a sphere stretched along world X rather than
-    a rotated cylinder. This avoids the Blender/glTF axis conversion that made
-    the exported shaft appear vertical while its end beads stayed horizontal.
+    The exported socket is only an approximate landmark, not the skin surface.
+    Project its corrected position onto the actual evaluated skin mesh, then
+    deliberately embed the shaft into that surface. This is intentional
+    jewellery/body intersection, not a garment-clearance operation.
     """
     matrix = socket.matrix_world.copy()
     anchor = matrix.translation.copy()
-    normal = (matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    # The accepted Wren preview shows Ara's nipple socket sitting about 8 mm
-    # below the visible nipple centre. Correct the attachment point in the
-    # character's vertical axis before constructing the jewellery; moving only
-    # the shaft inward along the surface normal cannot fix that vertical error.
-    # Blender's imported Ara scene is Z-up, so positive world Z is upward.
+    # Ara's exported nipple socket is about 8 mm below the visible nipple
+    # centre in the accepted Wren body. Retain that landmark correction, but
+    # use the skin surface below to determine the actual penetration depth.
     anchor += Vector((0.0, 0.0, 0.008))
+
+    skin = find_skin()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = skin.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    world = skin.matrix_world
+    world_vertices = [world @ vertex.co for vertex in mesh.vertices]
+    polygons = [tuple(poly.vertices) for poly in mesh.polygons]
+    tree = BVHTree.FromPolygons(world_vertices, polygons, all_triangles=False)
+    evaluated.to_mesh_clear()
+
+    surface, surface_normal, face_index, distance = tree.find_nearest(anchor)
+    if surface is None or surface_normal is None:
+        raise RuntimeError("Could not project nipple piercing anchor onto Ara skin")
+    # Ensure the normal points away from the body, independent of mesh winding.
+    bounds_lo, bounds_hi = world_bounds(skin)
+    body_centre = (bounds_lo + bounds_hi) * 0.5
+    outward = surface_normal.normalized()
+    if outward.dot(surface - body_centre) < 0.0:
+        outward.negate()
+
+    # The shaft lies horizontally across the chest, projected onto the local
+    # tangent plane. Its centre is deliberately 1.2 mm inside the skin; with a
+    # 1.8 mm radius this gives substantial, visible intersection through tissue.
+    tangent = Vector((1.0, 0.0, 0.0)) - outward * outward.x
+    if tangent.length_squared < 1e-8:
+        tangent = Vector((0.0, 1.0, 0.0)) - outward * outward.y
+    tangent.normalize()
     shaft_radius = 0.0018
-    shaft_surface_inset = 0.0005
-    shaft_centre = anchor - normal * shaft_surface_inset
-    bead_centre = anchor + normal * 0.0012
+    shaft_centre = surface - outward * 0.0012
 
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
                                          radius=shaft_radius, location=shaft_centre)
     bar = bpy.context.object
     bar.name = "Piercing_SOCKET_Nipple_L_Bar"
     bar.scale = (6.0, 1.0, 1.0)
+    bar.rotation_mode = "QUATERNION"
+    bar.rotation_quaternion = Vector((1.0, 0.0, 0.0)).rotation_difference(tangent)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bar.data.materials.append(material)
     parent_preserve(bar, socket, bar.matrix_world.copy())
     bar["character_detail_type"] = "piercing"
+    bar["intentional_skin_intersection_mm"] = 1.2
 
+    # Place each end bead relative to the local skin surface at its own
+    # attachment point, so the beads remain visible without floating clear.
     for side in (-1.0, 1.0):
+        bead_probe = surface + tangent * (side * 0.0105)
+        bead_surface, bead_normal, bead_face, bead_distance = tree.find_nearest(bead_probe)
+        if bead_surface is None or bead_normal is None:
+            raise RuntimeError("Could not project nipple barbell bead onto Ara skin")
+        bead_outward = bead_normal.normalized()
+        if bead_outward.dot(bead_surface - body_centre) < 0.0:
+            bead_outward.negate()
+        bead_centre = bead_surface + bead_outward * 0.0024
         bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10,
-                                             radius=0.0035,
-                                             location=bead_centre + Vector((side * 0.0105, 0.0, 0.0)))
+                                             radius=0.0035, location=bead_centre)
         bead = bpy.context.object
         bead.name = "Piercing_SOCKET_Nipple_L_Bead"
         bead.data.materials.append(material)
         parent_preserve(bead, socket, bead.matrix_world.copy())
         bead["character_detail_type"] = "piercing"
-    print(f"BAKED_PIERCING Piercing_SOCKET_Nipple_L horizontal barbell socket={socket.name}")
+    print(
+        f"BAKED_PIERCING Piercing_SOCKET_Nipple_L "
+        f"surface_distance={distance:.5f} shaft_inset=0.0012 "
+        f"normal={tuple(round(v, 4) for v in outward)} socket={socket.name}"
+    )
 
 def add_piercings(entries):
     material = make_material("Ara_Piercing_Silver", "#C6CBD0", 0.82, 0.24)
