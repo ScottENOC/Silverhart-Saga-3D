@@ -554,6 +554,8 @@ func _test_disciple_exposed_source_flow() -> void:
 	assert(String(looked_closer.get("dialogue", {}).get("text", "")).contains("sigil"))
 	var suspected_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
 	assert(String(suspected_greeting.get("choices", [])[0].get("id", "")) == "disciple_conspire")
+	var confronted := LOCAL_QUEST_DIALOGUE.resolve_choice(suspicion_simulation, {"id": "disciple_confront"})
+	assert(String(confronted.get("dialogue", {}).get("text", "")).contains("I sell herbs"))
 	var conspired := LOCAL_QUEST_DIALOGUE.resolve_choice(suspicion_simulation, {"id": "disciple_conspire"})
 	assert(bool(conspired.get("ok", false)))
 	assert(suspicion_mirella.tags.has("disciple_conspired"))
