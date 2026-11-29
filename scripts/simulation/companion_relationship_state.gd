@@ -361,6 +361,26 @@ func set_agreement(companion_id: String, updates: Dictionary, world_seconds: flo
 	return {"ok": true, "agreement": agreement.duplicate(true)}
 
 
+func set_romance_state(companion_id: String, romance_state: String, reason: String = "") -> Dictionary:
+	var state := ensure(companion_id)
+	if state.is_empty():
+		return {"ok": false, "reason": "unknown_companion"}
+	if romance_state.strip_edges().is_empty():
+		return {"ok": false, "reason": "empty_romance_state"}
+	var previous := String(state.get("romance_state", "unspoken"))
+	if previous == romance_state:
+		return {"ok": true, "changed": false, "romance_state": romance_state}
+	state["romance_state"] = romance_state
+	state["romance_state_reason"] = reason
+	states[companion_id] = state
+	return {
+		"ok": true,
+		"changed": true,
+		"previous": previous,
+		"romance_state": romance_state
+	}
+
+
 func note_personal_dialogue(companion_id: String, dialogue_key: String) -> Dictionary:
 	var state := ensure(companion_id)
 	if state.is_empty():

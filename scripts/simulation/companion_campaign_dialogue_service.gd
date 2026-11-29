@@ -7,6 +7,7 @@ extends RefCounted
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
+const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -31,6 +32,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			"text":"What's on your mind?",
 			"choices":wren_choices
 		}
+	if canonical_id == "reyna_fletcher":
+		REYNA_EMPTY_BLIND_DIALOGUE.ensure_reyna_authored_start(simulation)
 	var player_state := simulation.get_character("player")
 	if player_state == null:
 		return {}
@@ -63,6 +66,13 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			_record_personal_dialogue(simulation, relationships, canonical_id, chapter_body)
 		for chapter_choice_value in chapter_dialogue.get("choices", []):
 			choices.append(chapter_choice_value.duplicate(true))
+	var reyna_quest_dialogue := REYNA_EMPTY_BLIND_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+	if not reyna_quest_dialogue.is_empty():
+		var reyna_body := String(reyna_quest_dialogue.get("body", ""))
+		if not reyna_body.is_empty():
+			body += "\n\n" + reyna_body
+		for reyna_choice_value in reyna_quest_dialogue.get("choices", []):
+			choices.append(reyna_choice_value.duplicate(true))
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -140,6 +150,9 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 	var journal := simulation.campaign_journal
 	var actor_key := actor_id.strip_edges().to_lower()
 	var name_key := actor_name.strip_edges().to_lower()
+	var reyna_consultation := REYNA_EMPTY_BLIND_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
+	if not reyna_consultation.is_empty():
+		return reyna_consultation
 	for chapter_value in chain.all_chapters():
 		var chapter: Dictionary = chapter_value
 		var expected_id := String(chapter.get("actor_id", "")).to_lower()
@@ -273,8 +286,17 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				}
 			}
 		return {"handled": true, "ok": false, "action": "show_wren_dialogue"}
+	if choice_id.begins_with("reyna_empty_blind_"):
+		return REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	return {"handled": false}
 
+
+static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near_hunting_blind: bool) -> Dictionary:
+	return REYNA_EMPTY_BLIND_DIALOGUE.proximity_action(simulation, near_hunting_blind)
+
+
+static func record_reyna_empty_blind_tamsin_spawned(simulation: WorldSimulation) -> Dictionary:
+	return REYNA_EMPTY_BLIND_DIALOGUE.record_tamsin_spawned(simulation)
 
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))

@@ -258,12 +258,45 @@ func start_prerequisite(quest_id: String, journal: CampaignJournal, party_ids: A
 	quest_state["resolution"] = ""
 	quest_state["description"] = String(definition.get("description", ""))
 	journal.quests[quest_id] = quest_state
+
+	# Some source companions enter their first personal quest with authored
+	# relationship/arc baselines. Apply those only to an untouched generic
+	# relationship so prior player choices are never overwritten.
+	var initial_relationship: Dictionary = definition.get("initial_relationship", {})
+	if not initial_relationship.is_empty():
+		var relationship_before := companion_relationships.ensure(companion_id)
+		var history: Array = relationship_before.get("history", [])
+		var untouched_generic := (
+			is_equal_approx(float(relationship_before.get("familiarity", 10.0)), 10.0)
+			and is_equal_approx(float(relationship_before.get("trust", 10.0)), 10.0)
+			and is_equal_approx(float(relationship_before.get("approval", 50.0)), 50.0)
+			and history.is_empty()
+		)
+		if untouched_generic:
+			var initial_delta: Dictionary = {}
+			for axis_value in initial_relationship:
+				var axis := String(axis_value)
+				initial_delta[axis] = float(initial_relationship[axis_value]) - float(relationship_before.get(axis, 0.0))
+			companion_relationships.record_event(
+				companion_id,
+				"authored_start:" + quest_id,
+				initial_delta,
+				"applied authored starting relationship for " + String(definition.get("title", quest_id))
+			)
+	var initial_arc: Dictionary = definition.get("initial_arc", {})
+	if not initial_arc.is_empty():
+		var arc_state: Dictionary = arc_states.get(companion_id, {})
+		for trait_value in initial_arc:
+			var trait_id := String(trait_value)
+			if not arc_state.has(trait_id):
+				arc_state[trait_id] = float(initial_arc[trait_value])
+		arc_states[companion_id] = arc_state
 	companion_relationships.note_conversation(companion_id, quest_id + ":opened", 3.0)
 	for clue_id_value in definition.get("clues", {}).keys():
 		var clue_id := String(clue_id_value)
 		var clue: Dictionary = definition.clues[clue_id]
 		if bool(clue.get("automatic", false)):
-			add_prerequisite_clue(quest_id, clue_id, "companion opening conversation", journal, world_seconds)
+			add_prerequisite_clue(quest_id, clue_id, String(definition.get("automatic_clue_source", "companion opening conversation")), journal, world_seconds)
 	return {"ok":true,"quest_id":quest_id,"quest":definition.duplicate(true),"quest_state":journal.quest_state(quest_id)}
 
 
@@ -296,6 +329,23 @@ func add_prerequisite_clue(quest_id: String, clue_id: String, source: String, jo
 	quest_state["clue_order"] = clue_order
 	journal.quests[quest_id] = quest_state
 	return {"ok":true,"changed":true,"clue":clues[clue_id].duplicate(true),"can_resolve":can_resolve_prerequisite(quest_id, journal)}
+
+
+func can_confront_prerequisite(quest_id: String, journal: CampaignJournal) -> bool:
+	var definition: Dictionary = prerequisite_quests.get(quest_id, {})
+	if definition.is_empty() or journal == null:
+		return false
+	var quest_state := journal.quest_state(quest_id)
+	if String(quest_state.get("status", "")) != "active":
+		return false
+	var clues: Dictionary = quest_state.get("clues", {})
+	var required_clues: Array = definition.get("confront_clues", [])
+	if required_clues.is_empty():
+		return false
+	for clue_id_value in required_clues:
+		if not clues.has(String(clue_id_value)):
+			return false
+	return true
 
 
 func can_resolve_prerequisite(quest_id: String, journal: CampaignJournal) -> bool:
