@@ -10,6 +10,16 @@ const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_co
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
 const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
+const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
+const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
+
+
+static func resolve_oskar_duel(simulation: WorldSimulation) -> Dictionary:
+	return OSKARS_WAGER_CONTENT.resolve_duel(simulation)
+
+
+static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
+	return TAVERN_BRAWL_CONTENT.resolve_brawl(simulation)
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
@@ -21,6 +31,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return dialogue
 	if npc_id == "ironbond_envoy" or npc_id == "factor_willem_drass":
 		return IRONBOND_PITCH_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id == "oskar_vinn":
+		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	return {}
 
 
@@ -37,6 +49,16 @@ static func resolve_choice(
 	var status_message := ""
 	var spawn_ogre := false
 	var spawn_goblins := false
+	var start_duel := false
+	var start_brawl := false
+	var nonlethal := false
+	var resolve_before_death := false
+	var end_at_health_fraction := 0.0
+	var ally_ai_controlled := false
+	var ally_ids: Array = []
+	var enemy_specs: Array = []
+	var loose_item_specs: Array = []
+	var wake_first_enemy_id := ""
 	var world_effects: Dictionary = {}
 
 	if choice_id.begins_with("farm_wolves_"):
@@ -86,6 +108,37 @@ static func resolve_choice(
 			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
 		else:
 			status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("oskar_wager_"):
+		result = OSKARS_WAGER_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		start_duel = bool(result.get("start_duel", false))
+		nonlethal = bool(result.get("nonlethal", false))
+		resolve_before_death = bool(result.get("resolve_before_death", false))
+		end_at_health_fraction = float(result.get("end_at_health_fraction", 0.0))
+		if result.has("status_message"):
+			status_message = String(result.get("status_message", ""))
+	elif choice_id == "tavern_brawl_start":
+		var spawn_hexes: Array[Vector2i] = []
+		for hex_value in choice.get("spawn_hexes", []):
+			if hex_value is Vector2i:
+				spawn_hexes.append(hex_value)
+		var loose_hexes: Array[Vector2i] = []
+		for hex_value in choice.get("loose_item_hexes", []):
+			if hex_value is Vector2i:
+				loose_hexes.append(hex_value)
+		result = TAVERN_BRAWL_CONTENT.begin(simulation, spawn_hexes, loose_hexes)
+		if not bool(result.get("ok", false)):
+			return {"handled":true,"ok":false,"reason":String(result.get("reason", "brawl_unavailable"))}
+		start_brawl = bool(result.get("start_brawl", false))
+		ally_ai_controlled = bool(result.get("ally_ai_controlled", false))
+		ally_ids = result.get("ally_ids", [])
+		enemy_specs = result.get("enemy_specs", [])
+		loose_item_specs = result.get("loose_item_specs", [])
+		wake_first_enemy_id = String(result.get("wake_first_enemy_id", ""))
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("ironbond_pitch_"):
 		result = IRONBOND_PITCH_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
@@ -124,6 +177,16 @@ static func resolve_choice(
 		"spawn_ogre": spawn_ogre,
 		"spawn_goblins": spawn_goblins,
 		"enemy_ids": result.get("enemy_ids", []),
+		"start_duel": start_duel,
+		"nonlethal": nonlethal,
+		"resolve_before_death": resolve_before_death,
+		"end_at_health_fraction": end_at_health_fraction,
+		"start_brawl": start_brawl,
+		"ally_ai_controlled": ally_ai_controlled,
+		"ally_ids": ally_ids,
+		"enemy_specs": enemy_specs,
+		"loose_item_specs": loose_item_specs,
+		"wake_first_enemy_id": wake_first_enemy_id,
 		"world_effects": world_effects,
 		"close": close_when_empty and bool(result.get("handled", false)) and not has_dialogue
 	}
