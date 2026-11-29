@@ -94,13 +94,21 @@ jobs:
               "  git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);",
               "  await git(['-C', dir, 'sparse-checkout', 'set', 'makehuman/data']);"
           )
-          old = "fetchMakeHumanData();\\nawait fetchSystemAssets();\\nawait fetchMocap();"
-          if old not in s:
-              raise SystemExit("Could not locate upstream setup sequence")
-          s = s.replace(
-              old,
-              "await Promise.all([fetchMakeHumanData(), fetchSystemAssets()]);\\n// Baked mocap data is committed; source takes are only needed by build-mocap."
+          # Match the actual three-line upstream tail without depending on
+          # Python string-escape spelling or the checkout's newline convention.
+          s, n = re.subn(
+              r"(?m)^fetchMakeHumanData\\(\\);\\r?\\nawait fetchSystemAssets\\(\\);\\r?\\nawait fetchMocap\\(\\);$",
+              "await Promise.all([fetchMakeHumanData(), fetchSystemAssets()]);\\n"
+              "// Baked mocap data is committed; source takes are only needed by build-mocap.",
+              s,
+              count=1
           )
+          if n != 1:
+              raise SystemExit("Could not locate upstream setup sequence")
+          if "await Promise.all([fetchMakeHumanData(), fetchSystemAssets()])" not in s:
+              raise SystemExit("Parallel asset setup patch did not apply")
+          if "await fetchMocap();" in s:
+              raise SystemExit("Unexpected mocap source download remains enabled")
           p.write_text(s)
           PY
           grep -F "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/" scripts/setup-assets.ts
