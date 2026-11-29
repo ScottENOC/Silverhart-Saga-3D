@@ -301,6 +301,7 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictio
 		return {"ok": false, "reason": "leader_not_in_party"}
 	var plan: Array[Dictionary] = []
 	var reserved_approaches: Dictionary = {}
+	var route_doors := _closed_doors_blocked_for_party_pathfinding()
 	for character_id in party_ids:
 		if not moving_ids.has(character_id):
 			continue
@@ -329,7 +330,7 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictio
 				return stair_distance_a < stair_distance_b
 			)
 			for candidate in candidates:
-				var candidate_route: Array[Vector2i] = [state.axial] if state.axial == candidate else simulation.find_path(character_id, candidate)
+				var candidate_route: Array[Vector2i] = [state.axial] if state.axial == candidate else _find_party_approach_path(state, candidate, route_doors)
 				if candidate_route.is_empty():
 					continue
 				route = candidate_route
@@ -339,6 +340,38 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictio
 				return {"ok": false, "reason": "party_cannot_reach_stair_approach", "character_id": character_id}
 		plan.append({"character_id": character_id, "approach_path": route})
 	return {"ok": true, "plan": plan}
+
+
+func _closed_doors_blocked_for_party_pathfinding() -> Dictionary:
+	var route_doors: Dictionary = {}
+	if simulation == null or simulation.building_registry == null:
+		return route_doors
+	for door_id_variant in simulation.building_registry.doors:
+		var door := simulation.building_registry.doors[door_id_variant] as BuildingDoorState
+		if door == null:
+			continue
+		var route_door := BuildingDoorState.new()
+		route_door.configure(door.id, door.building_id, door.hex, door.is_open(), door.locked, door.max_health)
+		if not door.is_open():
+			route_door.locked = true
+		route_doors[door_id_variant] = route_door
+	return route_doors
+
+
+func _find_party_approach_path(state: CharacterState, destination: Vector2i, route_doors: Dictionary) -> Array[Vector2i]:
+	if state == null or simulation == null:
+		return []
+	var movement_state := simulation._movement_state_for(state)
+	return HexPathfinder.find_path(
+		simulation.map_data,
+		simulation.occupied_hexes,
+		movement_state.axial,
+		destination,
+		movement_state,
+		simulation.characters,
+		simulation.is_in_combat,
+		route_doors
+	)
 
 
 func _begin_party_stair_traversal(party_plan: Array, from_floor: int, to_floor: int, stair_hex: Vector2i) -> void:
