@@ -697,8 +697,6 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
     // The front/back panels now meet directly at the two curved side seams.
     // Add a fine seam stitch on the shared edge; no separate side-wing fabric is generated.
-    const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
-    const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
     const seamStitches: PolyMesh[] = [];
     for (const col of [0, COLS - 1]) {
       const seam = frontLift.map((row) => row[col]);
