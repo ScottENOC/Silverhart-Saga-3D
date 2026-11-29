@@ -1236,34 +1236,64 @@
     {
       "location_id": "silverhart_outlying_house_1",
       "integration_kind": "building",
-      "status": "exterior_missing",
-      "building_ids": [],
-      "room_links": [],
+      "status": "linked",
+      "building_ids": [
+        "silverhart_outlying_house_1"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_outlying_house_1_room",
+          "building_id": "silverhart_outlying_house_1",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_silverhart_outlying_specs"
+        }
+      ],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "This numbered outlying residence has no matching exterior building centre/ID in the canonical Silverhart catalogue; do not alias it to a differently named house by proximity."
+        "Source buildSilverhartPalace outlyingSpecs[0]: throneCenter + (15,-50), south door + (0,2). Exterior centre and threshold have been corrected to match the source-authored interior room and door."
       ]
     },
     {
       "location_id": "silverhart_outlying_house_2",
       "integration_kind": "building",
-      "status": "exterior_missing",
-      "building_ids": [],
-      "room_links": [],
+      "status": "linked",
+      "building_ids": [
+        "silverhart_outlying_house_2"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_outlying_house_2_room",
+          "building_id": "silverhart_outlying_house_2",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_silverhart_outlying_specs"
+        }
+      ],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "This numbered outlying residence has no matching exterior building centre/ID in the canonical Silverhart catalogue; do not alias it to a differently named house by proximity."
+        "Source buildSilverhartPalace outlyingSpecs[1]: throneCenter + (40,-50), south door + (0,2). Exterior centre and threshold have been corrected to match the source-authored interior room and door."
       ]
     },
     {
       "location_id": "silverhart_outlying_house_3",
       "integration_kind": "building",
-      "status": "exterior_missing",
-      "building_ids": [],
-      "room_links": [],
+      "status": "linked",
+      "building_ids": [
+        "silverhart_outlying_house_3"
+      ],
+      "room_links": [
+        {
+          "floor": 0,
+          "room_id": "silverhart_outlying_house_3_room",
+          "building_id": "silverhart_outlying_house_3",
+          "source_catalogue": "campaign2_settlement_layouts",
+          "basis": "source_authored_silverhart_outlying_specs"
+        }
+      ],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "This numbered outlying residence has no matching exterior building centre/ID in the canonical Silverhart catalogue; do not alias it to a differently named house by proximity."
+        "Source buildSilverhartPalace outlyingSpecs[2]: throneCenter + (-40,20), east door + (2,0). Exterior centre and threshold have been corrected to match the source-authored interior room and door."
       ]
     }
   ]
