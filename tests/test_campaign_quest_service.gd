@@ -185,7 +185,11 @@ func _test_stolen_delivery_source_flow() -> void:
 	thief.alive = false
 	var missing_item_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
 	_assert_stolen_delivery(missing_item_dialogue, "Where's my delivery", "Killing the scout without recovering the delivery does not complete the quest.")
-	assert(not bool(missing_item_dialogue.get("choices", []).any(func(choice): return String(choice.get("id", "")) == "stolen_delivery_return")), "No turn-in choice appears without the recovered item.")
+	var turn_in_offered_without_item := false
+	for choice_value in missing_item_dialogue.get("choices", []):
+		if String(choice_value.get("id", "")) == "stolen_delivery_return":
+			turn_in_offered_without_item = true
+	assert(not turn_in_offered_without_item, "No turn-in choice appears without the recovered item.")
 
 	player.inventory.append({"id":"potion_health","quantity":1})
 	var ready_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
@@ -203,6 +207,17 @@ func _test_stolen_delivery_source_flow() -> void:
 	assert(not bool(repeated.get("ok", false)), "The delivery reward cannot be collected twice.")
 	var completed_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
 	_assert_stolen_delivery(completed_dialogue, "business is sorted", "Wick remembers the completed delivery after the turn-in.")
+
+	player.inventory.append({"id":"fish","quantity":2})
+	player.inventory.append({"id":"fruit","quantity":1})
+	var insufficient_donation := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wick_donate_stores"})
+	assert(not bool(insufficient_donation.get("ok", true)), "The store donation requires five food items.")
+	assert(player.inventory.size() == 2, "An insufficient donation does not consume any food.")
+	player.inventory.append({"id":"herbs","quantity":2})
+	var donation := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wick_donate_stores"})
+	assert(bool(donation.get("ok", false)))
+	assert(player.inventory.is_empty(), "The donation consumes five items across the supported food types.")
+	assert(int(donation.get("world_effects", {}).get("region_prosperity", {}).get("hollowmere", 0)) == 3, "The source donation adds three Hollowmere prosperity.")
 	var saved := simulation.campaign_journal.to_dict()
 	var restored := CampaignJournal.new()
 	STOLEN_DELIVERY_CONTENT.register_definition(restored)
