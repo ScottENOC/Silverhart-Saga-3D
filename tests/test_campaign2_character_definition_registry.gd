@@ -14,15 +14,16 @@ func _initialize() -> void:
 	var reyna := registry.get_character("reyna_fletcher")
 	var hendra := registry.get_character("hendra_wells")
 	var tam := registry.get_character("tam_wells")
-	if hendra.is_empty() or tam.is_empty():
+	var renn := registry.get_character("renn_ashby")
+	if hendra.is_empty() or tam.is_empty() or renn.is_empty():
 		push_error("Hendra and Tam must resolve from supplemental named NPC profiles without settlement placements.")
 		quit(1)
 		return
-	if String(hendra.get("dialogue_id", "")) != "hendra_wells" or String(tam.get("name", "")) != "Tam Wells":
+	if String(hendra.get("dialogue_id", "")) != "hendra_wells" or String(tam.get("name", "")) != "Tam Wells" or String(renn.get("name", "")) != "Renn Ashby":
 		push_error("The Missing Boy NPC identities and Hendra's dialogue ID must remain source-authored.")
 		quit(1)
 		return
-	if hendra.has("position") or tam.has("position"):
+	if hendra.has("position") or tam.has("position") or renn.has("position"):
 		push_error("Quest-spawned Hendra and Tam profiles must not invent world placement coordinates.")
 		quit(1)
 		return
