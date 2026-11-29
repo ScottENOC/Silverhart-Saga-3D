@@ -21,6 +21,8 @@ func _run() -> void:
 	simulation.register_character(male)
 	_check(male.equipped_item_data.has("underBottom"), "Male NPC should receive equipped briefs on registration")
 	_check(not male.equipped_item_data.has("underTop"), "Male NPC should not be automatically assigned a bra")
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "male")):
+		_check(male.equipped_item_data.has("shirt"), "Male NPC should receive the available unisex outer tunic as a separate layer")
 	var male_briefs: Dictionary = male.equipped_item_data.get("underBottom", {})
 	_check(String(male_briefs.get("id", "")) == "classic_briefs", "Male NPC should use the classic briefs style")
 	_check(material_ids.has(String(male_briefs.get("garment_appearance", {}).get("material_id", ""))), "Male briefs should reference a catalogue material")
@@ -31,6 +33,8 @@ func _run() -> void:
 	simulation.register_character(female)
 	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
 	_check(female.equipped_item_data.has("underTop"), "Female NPC should receive an equipped bra on registration")
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "female")):
+		_check(female.equipped_item_data.has("shirt"), "Female NPC should receive the tunic fitted over her bra as a separate layer")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
