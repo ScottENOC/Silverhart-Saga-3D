@@ -262,7 +262,7 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 
 - [x] Source quest content is ported in the isolated campaign branch for PR #533: post-recruitment/border-context gates, automatic frontier-fletching clue, Quartermaster Voss and Commander Hart investigations, Tamsin Vale confession, four resolution paths, companion viewpoints, arc and relationship consequences, and aftermath relationship modes.
 - [x] Uses the existing `CompanionQuestChainState`, `CompanionCampaignDialogueService` and `CompanionRelationshipState`; tests cover party gating, all clues/outcomes, save/restore, dialogue routing and elapsed world time.
-- [ ] PR #533 remains open pending validation/review. The world adapter still needs to spawn Tamsin at the authored hunting-blind location and acknowledge the spawn through the service API.
+- [x] Merged in PR #533. The world adapter still needs to spawn Tamsin at the authored hunting-blind location and acknowledge the spawn through the service API.
 - [ ] Keep this post-recruitment quest distinct from Reyna's original grain-raiding bear recruitment encounter below. It does not impose a recruitment deadline and cannot substitute for that encounter.
 
 **Reyna's recruitment — the grain-raiding bear**
