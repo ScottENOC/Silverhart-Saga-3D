@@ -9,6 +9,7 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const FARM_WOLVES = preload("res://scripts/simulation/farm_wolves_quest.gd")
+const MISSING_CHILD = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const ELDER_MARTA = preload("res://scripts/simulation/elder_marta_content.gd")
 const ALDENREACH_MESSAGE = preload("res://scripts/simulation/aldenreach_message_content.gd")
 const ABANDONED_HOUSE = preload("res://scripts/simulation/abandoned_house_clearing_quest.gd")
@@ -24,6 +25,7 @@ const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_
 const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "hollowmere_ironbond_shakedown", "register": Callable(CampaignQuestRegistry, "_register_hollowmere")},
 	{"id": "farm_wolves", "register": Callable(FARM_WOLVES, "register_definition")},
+	{"id": "missing_child", "register": Callable(MISSING_CHILD, "register_definition")},
 	{"id": "elder_locket", "register": Callable(ELDER_MARTA, "register_definition")},
 	{"id": "aldenreach_message", "register": Callable(ALDENREACH_MESSAGE, "register_definition")},
 	{"id": "abandoned_house_cleared", "register": Callable(ABANDONED_HOUSE, "register_definition")},
