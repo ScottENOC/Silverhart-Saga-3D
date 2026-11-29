@@ -156,6 +156,11 @@ var camp_lifecycle_controller: CampLifecycleController
 func _save_manager_service() -> Node:
 	return get_node_or_null("/root/SaveManager")
 
+func _exit_tree() -> void:
+	if building_interior_controller != null:
+		building_interior_controller.dispose()
+
+
 func _ready() -> void:
 	_create_materials()
 	_create_lighting()

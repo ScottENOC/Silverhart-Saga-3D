@@ -199,7 +199,7 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 			tween.set_trans(Tween.TRANS_SINE)
 			tween.set_ease(Tween.EASE_IN_OUT)
 			tween.tween_property(actor, "global_position", destination, 0.36)
-	if active_character_provider.is_valid() and character_id == String(active_character_provider.call()):
+	if active_character_provider.is_valid() and character_id == String(active_character_provider.call()) and not (stair_traversal_running and character_id == stair_traversal_character_id):
 		refresh_floor()
 	if character_id == stair_traversal_character_id and not is_instance_valid(actor):
 		_finish_stair_traversal()
