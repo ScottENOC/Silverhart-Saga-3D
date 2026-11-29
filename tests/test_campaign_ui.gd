@@ -6,7 +6,7 @@ const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map
 
 func _initialize() -> void:
 	await process_frame
-	_test_world_map_developer_controls_are_debug_only()
+	await _test_world_map_developer_controls_are_debug_only()
 	_test_combat_hud_presentation_and_actions()
 	_test_campaign_hud_composition_and_actions()
 	_test_nearby_interaction_panel_presentation_and_signals()
