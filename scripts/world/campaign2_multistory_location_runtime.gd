@@ -700,6 +700,7 @@ func _transfer_to_location(character_id: String, target_runtime: Campaign2MultiS
 		set_location_active(true)
 		return {"ok": false, "reason": "destination_unwalkable_or_occupied"}
 	unregister_character_actor(character_id)
+	target_runtime.unregister_character_actor(character_id)
 	if actor != null:
 		target_runtime.register_character_actor(character_id, actor)
 	return {"ok": true, "to_node": node_id, "position": destination_hex, "location_id": String(target_runtime.definition.get("id", ""))}
