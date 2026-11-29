@@ -15,6 +15,7 @@ const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_ques
 const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
+const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 
@@ -30,6 +31,7 @@ func _initialize() -> void:
 	_test_oskar_wager_and_tavern_brawl_source_flow()
 	_test_hidden_bodies_and_guild_investigator_source_flow()
 	_test_reddale_cut_source_flow()
+	_test_disciple_exposed_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -42,7 +44,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 19, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 20, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -531,6 +533,61 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 	assert(is_equal_approx(exposed_simulation.campaign_journal.faction_standings.get("ironbond_company", 0.0), 0.0))
 	exposed_simulation.free()
 
+
+
+func _test_disciple_exposed_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var captain := CharacterState.new("captain_ilsa_rennick", "Captain Ilsa Rennick")
+	simulation.register_character(captain)
+	var mirella := CharacterState.new("mirella_thorn", "Mirella Thorn")
+	simulation.register_character(mirella)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has("disciple_exposed"))
+	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(), "The Watch must not offer an accusation without the physical evidence.")
+
+	var evidence := DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
+	assert(bool(evidence.get("ok", false)) and bool(evidence.get("added", false)))
+	assert(player.inventory.size() == 1)
+	var duplicate_evidence := DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
+	assert(bool(duplicate_evidence.get("ok", false)) and not bool(duplicate_evidence.get("added", true)))
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("text", "")) == "Something on your mind?")
+	assert(offer.get("choices", []).size() == 2)
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "disciple_exposed_report")
+
+	var declined := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_decline"})
+	assert(bool(declined.get("ok", false)))
+	assert(player.inventory.size() == 1, "Declining must preserve the evidence note.")
+	assert(simulation.campaign_journal.quest_state("disciple_exposed").is_empty())
+
+	var reported := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_report"})
+	assert(bool(reported.get("ok", false)) and bool(reported.get("quest_completed", false)))
+	assert(player.inventory.is_empty(), "Reporting consumes the evidence note.")
+	assert(not mirella.alive, "The Watch removes Mirella from the living NPC roster.")
+	assert(player.gold == 30)
+	assert(player.experience == 150)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standings.get("necromancer_cult", 0.0), -25.0))
+	assert(is_equal_approx(simulation.campaign_journal.faction_knowledge.get("necromancer_cult", 0.0), 20.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_standings.get("captain_ilsa_rennick", 0.0), 15.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_knowledge.get("captain_ilsa_rennick", 0.0), 15.0))
+	var effects: Dictionary = reported.get("world_effects", {})
+	assert(effects.get("region_stat_deltas", []).size() == 1)
+	assert(String(effects.get("region_stat_deltas", [])[0].get("region_id", "")) == "hollowmere")
+	assert(int(effects.get("region_stat_deltas", [])[0].get("delta", 0)) == 5)
+	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_report"}).get("ok", true)), "The report and rewards are one-shot.")
+	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty())
+
+	var saved := simulation.campaign_journal.to_dict()
+	var restored := CampaignJournal.new()
+	DISCIPLE_EXPOSED_CONTENT.register_definition(restored)
+	restored.load_dict(saved)
+	var restored_state := restored.quest_state("disciple_exposed")
+	assert(String(restored_state.get("status", "")) == "completed")
+	assert(String(restored_state.get("decisions", {}).get("report", "")) == "reported_to_watch")
+	simulation.free()
 
 func _test_reddale_cut_source_flow() -> void:
 	var simulation := WorldSimulation.new()
