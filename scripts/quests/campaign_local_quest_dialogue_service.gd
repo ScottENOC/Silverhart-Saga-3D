@@ -310,6 +310,7 @@ static func resolve_choice(
 		"loose_item_specs": loose_item_specs,
 		"wake_first_enemy_id": wake_first_enemy_id,
 		"world_effects": world_effects,
+		"companion_fallout": bool(result.get("companion_fallout", false)),
 		"close": close_when_empty and bool(result.get("handled", false)) and not has_dialogue
 	}
 
