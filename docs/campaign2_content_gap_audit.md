@@ -11,7 +11,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 
 | Content area | Source baseline | Target `dev` evidence | Gap reading |
 |---|---:|---:|---|
-| Named NPC roster | 120 named NPCs across three explicit rosters | 73 of those names appear in target character profiles or settlement placements | **47 lack an active profile/placement record** |
+| Named NPC roster | 120 named NPCs across three explicit rosters | 74 of those names appear in target character profiles or settlement placements | **46 lack an active profile/placement record** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
 | Quests | 72 explicit source quest IDs | 30 explicit target quest IDs; 21 exact ID matches | **51 source IDs have no exact target ID** |
 
@@ -28,15 +28,14 @@ The explicit named-roster baseline is:
 - `emberlodeExpansion.js`: 10 named residents.
 - **Total: 120.**
 
-The target comparison checks the union of `data/characters/hollowmere_npcs.json`, `data/characters/campaign2_named_npc_profiles.json`, and NPC entries in `data/world/campaign2_settlement_layouts.json`. After PR #532 added the placement-free Tam Wells identity, this gives 78 unique target names, 73 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters; the supplemental quest-spawned profile file contains Hendra Wells and Tam Wells.
+The target comparison checks the union of `data/characters/hollowmere_npcs.json`, `data/characters/campaign2_named_npc_profiles.json`, and NPC entries in `data/world/campaign2_settlement_layouts.json`. After PR #532 added Tam Wells and PR #546 added Renn Ashby as placement-free supplemental identities, this gives 79 unique target names, 74 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters; the supplemental quest-spawned profile file contains Hendra Wells, Tam Wells and Renn Ashby.
 
-The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 47 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data. Renn Ashby's profile-only preparation is open in PR #546 and is not counted until it merges; her delayed spawn/dialogue trigger remains separate runtime work.
+The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 46 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data. Renn Ashby's profile is merged in PR #546; her delayed spawn/dialogue trigger remains separate runtime work.
 
 ### Missing from active profile/placement coverage
 
-**Core Campaign 2 roster — 25**
+**Core Campaign 2 roster — 24**
 
-- [ ] Renn Ashby
 - [ ] Chief Skarnub
 - [ ] Gralk the Bonecaster
 - [ ] Tomas Wren
