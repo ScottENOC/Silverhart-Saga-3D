@@ -224,14 +224,6 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
-		if bool(result.get("companion_fallout", false)):
-			simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_requested", player.id, "", {"source": "corvin_ashgrave"}))
-		if bool(result.get("quest_completed", false)):
-			simulation.action_committed.emit(SimulationEvent.new("necromancer_lichdom_completed", "corvin_ashgrave_lich", player.id, {
-				"resolution": String(result.get("resolution", "")),
-				"world_effects": world_effects,
-				"status_message": status_message
-			}))
 	elif choice_id.begins_with("reddale_cut_"):
 		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
@@ -285,6 +277,14 @@ static func resolve_choice(
 
 	if not world_effects.is_empty():
 		simulation.campaign_journal.apply_world_effects(world_effects, choice_id)
+	if choice_id.begins_with("lich_parley_") and bool(result.get("companion_fallout", false)):
+		simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_requested", player.id, "", {"source": "corvin_ashgrave"}))
+	if choice_id.begins_with("lich_parley_") and bool(result.get("quest_completed", false)):
+		simulation.action_committed.emit(SimulationEvent.new("necromancer_lichdom_completed", "corvin_ashgrave_lich", player.id, {
+			"resolution": String(result.get("resolution", "")),
+			"world_effects": world_effects,
+			"status_message": status_message
+		}))
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
 	var close_when_empty := choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait"]
