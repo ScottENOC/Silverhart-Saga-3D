@@ -7,6 +7,7 @@ const TOLL_TAKER = preload("res://scripts/simulation/toll_taker_quest_content.gd
 const CAMPAIGN_COORDINATOR = preload("res://scripts/campaign/campaign_coordinator.gd")
 const FARM_WOLVES = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const ORE_ROAD = preload("res://scripts/simulation/ore_road_reopened_content.gd")
+const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
 const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 
 
