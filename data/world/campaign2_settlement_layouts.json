@@ -17499,7 +17499,8 @@
                 },
                 "side": "east"
               }
-            ]
+            ],
+            "mode": "explicit_axial_mask"
           },
           "source": "Hex-crpg/campaign2World.js:buildNorthwatchFort; paired with source-authored northwatch_keep floor/wall masks"
         }
@@ -17680,7 +17681,8 @@
                 },
                 "side": "south"
               }
-            ]
+            ],
+            "mode": "explicit_axial_mask"
           },
           "source": "Hex-crpg/campaign2World.js:buildRidgeholdFort; paired with source-authored ridgehold_keep floor/wall masks"
         }
