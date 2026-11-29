@@ -1,6 +1,17 @@
 name: Generate Ara bikini locally on accepted Wren body
 
 on:
+  push:
+    branches: [feature/wren-ara-bikini-fit-on-accepted-body]
+    paths:
+      - ".github/workflows/test-wren-ara-bikini-fit.yml"
+      - "tools/ara_native/**"
+      - "tools/blender/attach_wren_ara_bikini.py"
+      - "tools/blender/inspect_wren_ara_surface.py"
+      - "tools/blender/export_wren_ara_body_surface.py"
+      - "tools/review/wren_native_preview.gd"
+      - "character-preview/wren-ara.json"
+      - "art/characters/companions/wren.glb"
   pull_request:
     branches: [dev]
     paths:
@@ -30,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.sha || 'dev' }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - uses: actions/setup-node@v6
         with:
