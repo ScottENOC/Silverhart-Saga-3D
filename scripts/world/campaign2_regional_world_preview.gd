@@ -47,6 +47,30 @@ var movement_controller: WorldPlayerMovementController
 var player_actor: Node3D
 var active_location_runtime: Campaign2MultiStoryLocationRuntime
 var mouse_travel_pressed := false
+var campaign_map_panel_mode := false
+var campaign_map_source_simulation: WorldSimulation
+var campaign_map_initial_hex := Vector2i(8, 24)
+
+
+func configure_map_panel(source_simulation: WorldSimulation) -> void:
+	campaign_map_panel_mode = true
+	campaign_map_source_simulation = source_simulation
+	if source_simulation != null:
+		var player_state := source_simulation.get_character(source_simulation.player_character_id)
+		if player_state != null:
+			campaign_map_initial_hex = player_state.axial
+
+
+func get_location_entries() -> Array:
+	return terrain_data.locations.duplicate(true) if terrain_data != null else []
+
+
+func focus_hex(hex: Vector2i) -> void:
+	if terrain_data == null:
+		return
+	target = _world_position_for_hex(hex)
+	_update_camera()
+	_update_streamed_chunks(true)
 
 # Lightweight runtime diagnostics. Reports slow frames and the cost of each
 # streamed chunk stage without printing every frame.
@@ -60,7 +84,7 @@ var _perf_sample_slowest_usec := 0
 func _ready() -> void:
 	terrain_data = TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
 	ecology_simulation = WorldSimulation.new()
-	ecology_simulation.name = "RegionalEcologySimulation"
+	ecology_simulation.name = "RegionalMapPresentationSimulation" if campaign_map_panel_mode else "RegionalEcologySimulation"
 	add_child(ecology_simulation)
 	settlement_builder = SETTLEMENT_BUILDER_SCRIPT.new(terrain_data.settlement_layouts, null, ecology_simulation) as Campaign2SettlementBuilder
 	if not _ensure_multistory_registry():
@@ -69,9 +93,12 @@ func _ready() -> void:
 	_create_environment()
 	_create_materials()
 	_create_camera()
-	_create_player()
-	_build_interface()
-	jump_to_location("hollowmere")
+	if campaign_map_panel_mode:
+		focus_hex(campaign_map_initial_hex)
+	else:
+		_create_player()
+		_build_interface()
+		jump_to_location("hollowmere")
 
 
 func _ensure_multistory_registry() -> bool:
@@ -634,7 +661,7 @@ func _update_camera() -> void:
 	camera.look_at(target, Vector3.UP)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey:
+	if not campaign_map_panel_mode and event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_ESCAPE:
@@ -653,7 +680,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
-		if button.button_index == MOUSE_BUTTON_LEFT:
+		if button.button_index == MOUSE_BUTTON_LEFT and not campaign_map_panel_mode:
 			if button.pressed:
 				mouse_travel_pressed = true
 			elif mouse_travel_pressed:
