@@ -93,13 +93,14 @@ func floor_plane_y_for_character(character_id: String) -> float:
 
 func world_position_to_hex(world_position: Vector3) -> Vector2i:
 	var local_position := building_root.to_local(world_position) if building_root != null else world_position
-	var hex := HexGrid.world_to_axial(local_position, float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M)))
+	var radius := float(definition.get("hex_radius", HexGrid.DEFAULT_RADIUS_M))
 	var floor_definition: Dictionary = definition.get("floor", {})
 	var upper_elevation := float(floor_definition.get("upper_elevation", 3.38))
 	if local_position.y > upper_elevation * 0.5:
+		var upper_hex := HexGrid.world_to_axial(local_position, radius)
 		var upper_origin: Vector2i = floor_definition.get("upper_origin", Vector2i.ZERO)
-		hex += upper_origin
-	return hex
+		return upper_hex + upper_origin
+	return HexGrid.world_to_axial(world_position, radius)
 
 
 func world_position_for_hex(hex: Vector2i) -> Vector3:

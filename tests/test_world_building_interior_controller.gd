@@ -48,8 +48,9 @@ func _initialize() -> void:
 	var ground_actor_world := controller.world_position_for_hex(Vector2i.ZERO)
 	var expected_ground_actor_world := building_root.to_global(HexGrid.axial_to_world(Vector2i.ZERO, HexGrid.DEFAULT_RADIUS_M, 0.12))
 	_check(ground_actor_world.is_equal_approx(expected_ground_actor_world), "Ground-floor actor positions must use the building transform when no world callback is supplied")
-	var ground_pick := controller.world_position_to_hex(building_root.to_global(Vector3.ZERO))
-	_check(ground_pick == Vector2i.ZERO, "World-space ground-floor picking must preserve regional axial coordinates through the building transform")
+	var ground_world_pick := HexGrid.axial_to_world(Vector2i(3, 2), HexGrid.DEFAULT_RADIUS_M, 5.0)
+	var ground_pick := controller.world_position_to_hex(ground_world_pick)
+	_check(ground_pick == Vector2i(3, 2), "Ground-floor picking must stay in the regional world grid when the building root is translated")
 	var ground_player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	ground_player.side = "player"
 	simulation.register_character(ground_player)
