@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_silverhart_city_composes_all_source_props()
 	_test_goblin_scout_note_composes_as_streamed_prop()
 	_test_shared_explicit_footprint_boundary_is_presented_once()
+	_test_corstane_source_mask_reaches_building_factory()
 	print("World settlement feature composer tests passed.")
 	quit(0)
 
@@ -208,4 +209,36 @@ func _test_shared_explicit_footprint_boundary_is_presented_once() -> void:
 	var shared_faces := parent.find_children("FootprintSharedWall_*", "MeshInstance3D", true, false)
 	assert(shared_faces.size() == 1, "An adjoining floor/wall pair must produce exactly one shared wall face")
 	assert(parent.find_children("FootprintWall_*", "MeshInstance3D", true, false).is_empty(), "The occupied perimeter wall cells must not also render as separate walls")
+	parent.free()
+
+func _test_corstane_source_mask_reaches_building_factory() -> void:
+	var terrain = TERRAIN_DATA.new()
+	var silverhart_entry: Dictionary = {}
+	for entry in terrain.settlement_layouts:
+		if String(entry.get("id", "")) == "silverhart":
+			silverhart_entry = entry
+			break
+	assert(not silverhart_entry.is_empty(), "Silverhart canonical layout must be available")
+	var corstane: Dictionary = {}
+	for building_variant in silverhart_entry.get("definition", {}).get("layout", {}).get("buildings", []):
+		if building_variant is Dictionary and String(building_variant.get("id", "")) == "silverhart_corstane_manor":
+			corstane = building_variant
+			break
+	assert(not corstane.is_empty(), "Corstane Manor must be in the canonical Silverhart building layout")
+	var centre := Vector2i(int(corstane.get("center", {}).get("q", 0)), int(corstane.get("center", {}).get("r", 0)))
+	var parent := Node3D.new()
+	var result: Dictionary = COMPOSER.compose_chunk(
+		parent,
+		silverhart_entry,
+		centre - Vector2i(8, 8),
+		16,
+		HexGrid.DEFAULT_RADIUS_M
+	)
+	assert(bool(result.get("ok", false)), "Corstane's source footprint should compose through the shared building pipeline: %s" % result)
+	var manor := parent.get_node_or_null("silverhart_corstane_manor")
+	assert(manor != null, "Corstane Manor should be owned by its centre chunk")
+	assert(manor.find_children("FootprintFloor_*", "MeshInstance3D", true, false).size() == 31, "All 31 source-authored Corstane floor cells must reach presentation")
+	assert(manor.find_children("FootprintWall_*", "MeshInstance3D", true, false).size() > 0, "Corstane perimeter walls must be generated from its explicit wall mask")
+	assert(manor.find_child("FootprintDoorFrame", true, false) != null, "Corstane's source entrance must be presented")
+	assert(manor.find_child("NorthWall_Plaster", true, false) == null, "Corstane must not fall back to the rectangular manor shell")
 	parent.free()
