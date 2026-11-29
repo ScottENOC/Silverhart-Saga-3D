@@ -31,6 +31,7 @@ static func create_npc_state(
     starting_loadouts: Dictionary
 ) -> CharacterState:
     var state := CharacterState.new(character_id, display_name, spawn_hex)
+    state.progression_mode = "npc"
     _apply_starting_loadout(state, starting_loadouts)
     _apply_npc_clothing_loadout(state, npc_profile)
 
