@@ -184,6 +184,7 @@ static func resolve_choice(
 		"start_brawl": start_brawl,
 		"brawl_triggered": bool(result.get("brawl_triggered", false)),
 		"ally_ai_controlled": ally_ai_controlled,
+		"required_party_member_id": String(result.get("required_party_member_id", "")),
 		"ally_ids": ally_ids,
 		"enemy_specs": enemy_specs,
 		"loose_item_specs": loose_item_specs,
