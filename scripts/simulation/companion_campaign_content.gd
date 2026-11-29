@@ -103,6 +103,28 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 	var quest_id := String(profile.quest)
 	var canonical_id := String(CANONICAL_IDS.get(character_id, character_id))
 	if party_ids.has(character_id) or party_ids.has(canonical_id):
+		if canonical_id == "reyna_fletcher":
+			var tessa_state := _state(journal, "reyna_dire_wolf_hunt")
+			var tessa_status := String(tessa_state.get("status", ""))
+			if tessa_status.is_empty():
+				return {
+					"speaker": name,
+					"text": "Good to have you with us. There's something else troubling Old Mac's farm: Tessa, his young niece, went missing near the pasture. A dire wolf has been taking livestock. I want to find her before it is too late.",
+					"choices": [
+						_choice("start:reyna_dire_wolf_hunt", "Tell me about the missing child."),
+						_choice("continue", "Carry on.")
+					]
+				}
+			if tessa_status == "active":
+				var tessa_objectives: Dictionary = tessa_state.get("objectives", {})
+				var trail_found := bool(tessa_objectives.get("trail_found", {}).get("completed", false))
+				var child_rescued := bool(tessa_objectives.get("child_rescued", {}).get("completed", false))
+				var tessa_body := "Tessa went missing after dusk. I found a scrap of her blue cloak on the broken pasture fence. The dire wolf has been taking livestock from these fields. Help me follow the trail."
+				if child_rescued:
+					tessa_body = "Tessa is back with Old Mac. Now we finish this. The dire wolf is still out there, and it will come back if we leave it alive."
+				elif trail_found:
+					tessa_body = "The tracks lead to an abandoned shepherd's shelter beyond the pasture. Tessa may still be alive, but the dire wolf is circling the place. We need to get her out."
+				return {"speaker": name, "text": tessa_body, "choices": [_choice("continue", "Let's keep looking.")]}
 		return {"speaker":name,"text":"Good to have you with us. What do you need?","choices":[_choice("continue","Carry on.")]}
 	var state := _state(journal, quest_id)
 	var choices: Array[Dictionary] = []
