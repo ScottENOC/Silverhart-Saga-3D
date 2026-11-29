@@ -266,6 +266,13 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [ ] PR #539 remains unmerged and its Godot validation is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
 - [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
 
+**Wick Hallow — A Snatched Delivery (`stolen_delivery`)
+
+- [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #541.
+- [x] Wick's separate five-item mixed fish/fruit/herbs donation is ported with the source +3 Hollowmere prosperity delta.
+- [ ] The world adapter must register the neutral scout as `stolen_delivery_goblin_scout`, attach `potion_health` as its loot, and call the new Wick dialogue API. The shared world-effect adapter must apply the returned prosperity descriptor.
+- [ ] PR #541 is stacked on Ore Road PR #539 and remains open pending validation/review. The source ID remains in the unmatched list until merge.
+
 **Reyna's original recruitment — the grain-raiding bear (source hook; no source quest ID)
 
 - [x] The source dialogue and recruitment gate are implemented in open PR #540: Reyna offers help with the bear, and only offers to join after the bear is dead.
