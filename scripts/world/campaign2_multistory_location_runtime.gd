@@ -410,16 +410,21 @@ func _start_party_stair_actor(actor_plan: Dictionary, destination_floor: int) ->
 		else:
 			_on_party_stair_actor_finished(character_id, destination_floor)
 	else:
+		var old_tween := character_actor_tweens.get(character_id) as Tween
+		if old_tween != null and old_tween.is_running():
+			old_tween.kill()
 		var tween := actor.create_tween()
 		tween.set_trans(Tween.TRANS_SINE)
 		tween.set_ease(Tween.EASE_IN_OUT)
 		var segment_duration := duration / float(maxi(1, path.size()))
 		for waypoint in path:
 			tween.tween_property(actor, "global_position", waypoint, segment_duration)
+		character_actor_tweens[character_id] = tween
 		tween.finished.connect(_on_party_stair_actor_finished.bind(character_id, destination_floor), CONNECT_ONE_SHOT)
 
 
 func _on_party_stair_actor_finished(character_id: String, destination_floor: int) -> void:
+	character_actor_tweens.erase(character_id)
 	character_actor_floors[character_id] = destination_floor
 	_party_stair_traversal_remaining = maxi(0, _party_stair_traversal_remaining - 1)
 	_refresh_floor_visibility()
@@ -743,6 +748,7 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 		character_actor_floors[character_id] = to_floor
 		_pending_stair_traversal.clear()
 		_refresh_floor_visibility()
+		stair_traversal_finished.emit()
 		return
 	var lower_floor := mini(from_floor, to_floor)
 	var staircase := staircase_nodes.get(_staircase_key(lower_floor, stair_position)) as Node3D
@@ -752,6 +758,7 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 		_set_actor_location(character_id, actor, to_floor)
 		_pending_stair_traversal.clear()
 		_refresh_floor_visibility()
+		stair_traversal_finished.emit()
 		return
 	var path: Array[Vector3] = []
 	var tread_count := 12
@@ -808,6 +815,7 @@ func _on_character_stair_traversal_finished(character_id: String, destination_fl
 	character_actor_floors[character_id] = destination_floor
 	_pending_stair_traversal.clear()
 	_refresh_floor_visibility()
+	stair_traversal_finished.emit()
 
 
 func _refresh_floor_visibility() -> void:
