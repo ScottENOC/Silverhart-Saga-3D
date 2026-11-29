@@ -1964,6 +1964,8 @@ func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
         return false
     if HexGrid.distance(state.axial, destination) != 1:
         return false
+    if map_data.is_edge_blocked(state.axial, destination):
+        return false
     if not map_data.is_walkable(destination):
         var door := building_registry.get_door_at(destination)
         if door == null or door.is_passable() or door.locked or not _door_cell_has_walkable_base(door):
