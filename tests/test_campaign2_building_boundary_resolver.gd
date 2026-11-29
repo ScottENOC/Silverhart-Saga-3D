@@ -24,6 +24,7 @@ func _initialize() -> void:
 		{"building_id": "c", "floor_hexes": [Vector2i(10, 10)], "wall_hexes": [Vector2i(11, 10)]},
 		{"building_id": "d", "floor_hexes": [Vector2i(20, 20)], "wall_hexes": [Vector2i(11, 10)]}
 	])
+	print("COINCIDENT RESOLVER RESULT: ", coincident)
 	_check(bool(coincident.get("ok", false)), "Coincident perimeter walls must resolve")
 	_check(coincident.get("shared_wall_cells", []).size() == 1, "Coincident perimeter wall geometry must be emitted once")
 	var duplicate_id := RESOLVER.resolve([
