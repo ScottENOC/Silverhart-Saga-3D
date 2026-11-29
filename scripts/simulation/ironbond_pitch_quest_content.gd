@@ -24,13 +24,15 @@ static func definition() -> Dictionary:
 static func register_definition(journal: CampaignJournal) -> Dictionary:
 	if journal == null:
 		return {"ok":false,"reason":"missing_journal"}
+	if not journal.merchant_influence.get(FACTION_ID, {}).has(KINGDOM_ID):
+		journal.seed_merchant_influence(FACTION_ID, KINGDOM_ID, 30.0)
 	if journal.quest_definitions.has(QUEST_ID):
 		return {"ok":true,"already_registered":true}
 	return journal.register_quest_definition(definition())
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
-	if simulation == null or simulation.campaign_journal == null:
+	if simulation == null or simulation.campaign_journal == null or npc_id not in [ENVOY_ID, "factor_willem_drass"]:
 		return {}
 	var journal := simulation.campaign_journal
 	register_definition(journal)
