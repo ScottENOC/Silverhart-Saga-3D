@@ -67,6 +67,11 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 		return {"ok":false,"reason":"wren_must_be_in_party"}
 	if not loose_item_hexes.is_empty() and loose_item_hexes.size() != 3:
 		return {"ok":false,"reason":"invalid_loose_item_count"}
+	for item_hex in loose_item_hexes:
+		if unique_hexes.has(item_hex):
+			return {"ok":false,"reason":"loose_item_overlaps_enemy_spawn"}
+		if loose_item_hexes.count(item_hex) > 1:
+			return {"ok":false,"reason":"duplicate_loose_item_hex"}
 	var registered := register_definition(journal)
 	if not bool(registered.get("ok", false)):
 		return registered
@@ -106,6 +111,7 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 		"ok":true,
 		"quest_started":true,
 		"brawl_triggered":true,
+		"close":true,
 		"ally_ids":ALLY_IDS.duplicate(),
 		"enemy_ids":ENEMY_IDS.duplicate(),
 		"enemy_specs":enemy_specs,
