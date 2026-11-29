@@ -175,13 +175,12 @@ jobs:
               "${keep_args[@]}"
           done
 
-          # The male body uses the same item/equipment contract, with its own
-          # fitted skinned briefs mesh and skeleton binding.
+          # Build an independent male briefs mesh against the native male body skeleton.
           mkdir -p /tmp/ara-garment-raw/male_briefs
           npm run export -- --params "/tmp/ara-garment-params/male_briefs.json" --detail high --formats glb --out "/tmp/ara-garment-raw/male_briefs"
           male_zip="$(find /tmp/ara-garment-raw/male_briefs -maxdepth 1 -type f -name '*.zip' -print -quit)"
           test -n "$male_zip"
-          male_entry="$(unzip -Z1 "$male_zip" | grep -E '\\.glb
+          male_entry="$(unzip -Z1 "$male_zip" | grep -E '\.glb
         shell: bash
         run: |
           set -euo pipefail
@@ -288,19 +287,19 @@ jobs:
           test -n "$male_entry"
           unzip -p "$male_zip" "$male_entry" > /tmp/ara-garment-raw/male_briefs/source.glb
           test -s /tmp/ara-garment-raw/male_briefs/source.glb
-          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \\
-            --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" \\
-            --source /tmp/ara-garment-raw/male_briefs/source.glb \\
-            --selector "Briefs" \\
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" \
+            --source /tmp/ara-garment-raw/male_briefs/source.glb \
+            --selector "Briefs" \
             --output /tmp/ara-garment-assembled-male-briefs.glb
-          blender --background --python-exit-code 1 \\
-            --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- \\
-            --input /tmp/ara-garment-assembled-male-briefs.glb \\
-            --output /tmp/ara-garment-fitted-male-briefs.glb \\
+          blender --background --python-exit-code 1 \
+            --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- \
+            --input /tmp/ara-garment-assembled-male-briefs.glb \
+            --output /tmp/ara-garment-fitted-male-briefs.glb \
             --profile none --adult --fit-existing
-          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \\
-            --strip-input /tmp/ara-garment-fitted-male-briefs.glb \\
-            --keep-material "Briefs" \\
+          python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \
+            --strip-input /tmp/ara-garment-fitted-male-briefs.glb \
+            --keep-material "Briefs" \
             --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_briefs.glb"
 
       - name: Build standalone female leather armour from existing integrated anatomy
