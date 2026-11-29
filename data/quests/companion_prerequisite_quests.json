@@ -438,7 +438,8 @@
           "actor_id": "petra_hollis",
           "speaker": "Petra Hollis",
           "dialogue": "“Mara and Galen Talbot?” Petra frowns, then nods slowly. “Yes. They took winter ledger work for Harl Venn, the freight foreman. Nice pair. Too honest for that job, maybe. They accused him of relief grain going missing, then they were gone within the week.”",
-          "access": "ordinary"
+          "access": "ordinary",
+          "choice_label": "Ask Petra what she remembers."
         },
         "village_gossip": {
           "label": "The miller saw Venn’s wagon",
@@ -449,7 +450,8 @@
           "requires_clues": [
             "petra_memory"
           ],
-          "access": "ordinary"
+          "access": "ordinary",
+          "choice_label": "Ask around among Millbrook’s older residents."
         },
         "chapel_register": {
           "label": "Two unknown spouses were buried together",
@@ -457,7 +459,10 @@
           "actor_id": "millbrook_chapel_register",
           "speaker": "Millbrook chapel register",
           "dialogue": "The chapel’s oldest burial book is badly water-stained. One entry survives clearly enough: “two unknown travelers, man and wife, recovered after thaw; buried together beside the north wall.” The date is only days after the Talbots vanished.",
-          "access": "ordinary_or_religion"
+          "access": "ordinary_or_religion",
+          "choice_label": "Search the old chapel burial book.",
+          "skill_choice_label": "[Knowledge: Religion] Read the chapel burial notation properly.",
+          "skill_dialogue": "The burial shorthand means more to you than it would to most. The priest used the old paired-knot notation reserved for spouses whose names were unknown, and noted a mended wedding cord embroidered with a single “T”. This was not a random pair of travelers."
         },
         "north_switchback": {
           "label": "The north-road scene was an ambush",
@@ -465,7 +470,10 @@
           "actor_id": "north_switchback",
           "speaker": "Old north switchback",
           "dialogue": "At the old north switchback, the place is too weathered to tell a clean story, but the old villagers’ directions lead to a collapsed roadside cairn and the remains of a wagon pull-off. Whatever happened here was hidden away from the main road.",
-          "access": "ordinary_or_nature"
+          "access": "ordinary_or_nature",
+          "choice_label": "Walk the old north switchback and look for the site.",
+          "skill_choice_label": "[Knowledge: Nature] Reconstruct what happened at the north switchback.",
+          "skill_dialogue": "Years have softened the site, but not erased it. The wagon stopped deliberately on level ground; old axe scars mark where someone fought beside it, and the disturbed slope below is consistent with two bodies dragged away after the struggle. This was an ambush, not a crash or animal attack."
         },
         "insight_coverup": {
           "label": "Petra admits the old village leadership buried the story",
@@ -474,7 +482,8 @@
           "speaker": "Petra Hollis",
           "dialogue": "You let Petra finish, then wait. She looks toward the chapel instead of at Wren. “Fine. There was more. Two bodies came out of the thaw that spring. The old reeve called them strangers and told everyone to leave it alone. Venn had friends with money. People were frightened.”",
           "skill_gate": "insight",
-          "access": "skill"
+          "access": "skill",
+          "choice_label": "[Insight] Petra is leaving something out."
         },
         "council_ledger": {
           "label": "The council ledger links the dates",
@@ -486,7 +495,8 @@
           "requires_clues": [
             "petra_memory"
           ],
-          "access": "skill"
+          "access": "skill",
+          "choice_label": "[Persuasion] Ask Petra to trust you with the old council records."
         },
         "erased_names": {
           "label": "Scraped-out names remain in the ledger",
@@ -495,7 +505,8 @@
           "speaker": "Millbrook chapel register",
           "dialogue": "The council ledger looks ordinary until the light catches shallow scratches in the parchment. Beneath the scraped-out “unknown” entry you can still make out the first strokes of two names: M. Talbot and G. Talbot.",
           "skill_gate": "perception",
-          "access": "skill"
+          "access": "skill",
+          "choice_label": "[Keen Perception] Examine the old ledger for alterations."
         },
         "hidden_freight_tally": {
           "label": "A hidden freight tally proves motive and payment",
@@ -504,7 +515,8 @@
           "speaker": "Millbrook records store",
           "dialogue": "After dark you slip into the sealed records store without waking the neighbouring cottages. Behind a false stack of spoiled invoices is Venn’s duplicate freight tally: missing relief grain, false weights, and one final payment to two hired hands marked “two witnesses — silence.”",
           "skill_gate": "stealth",
-          "access": "skill"
+          "access": "skill",
+          "choice_label": "[Stealth] Slip into the sealed records store after dark."
         }
       },
       "resolutions": {
