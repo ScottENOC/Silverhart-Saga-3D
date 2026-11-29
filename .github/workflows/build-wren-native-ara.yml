@@ -2,7 +2,7 @@ name: Build Wren with native Ara generator
 
 on:
   push:
-    branches: [dev]
+    branches: [feature/character-equipment-piercing-integration]
     paths:
       - "character-preview/wren-ara.json"
       - ".github/workflows/build-wren-native-ara.yml"
@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.sha || 'dev' }}
+          ref: ${{ github.event.pull_request.head.sha || 'feature/character-equipment-piercing-integration' }}
 
       - uses: actions/setup-node@v6
         with:
@@ -104,29 +104,20 @@ jobs:
           python tools/review/add_aldric_body_hair.py --model build/wren-native/Wren.glb --seed 4404 --coverage wren --hair-colour "#287BFF"
           test -s build/wren-native/Wren.glb
 
-      - name: Bake Wren's left nipple piercing into the exported GLB
-        shell: bash
+      - name: Keep character piercings as shared runtime accessories
         run: |
           set -euo pipefail
-          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          blender --background --python-exit-code 1 \
-            --python tools/blender/add_character_details.py -- \
-            --input build/wren-native/Wren.glb \
-            --output build/wren-native/Wren-details.glb \
-            --profile character-preview/wren-ara.json \
-            2>&1 | tee build/wren-native/character-details-build.log
-          test -s build/wren-native/Wren-details.glb
-          grep -q "BAKED_PIERCING Piercing_SOCKET_Nipple_L" build/wren-native/character-details-build.log
-          mv build/wren-native/Wren-details.glb build/wren-native/Wren.glb
+          printf '%s\\n' 'Wren piercings are attached by AraCharacterDetails and AccessoryAttachment at runtime; they are not baked into the body GLB.' > build/wren-native/character-details-build.log
 
       - name: Assemble an isolated Godot preview project
         run: |
           set -euo pipefail
           preview=build/wren-native-preview-project
-          mkdir -p "$preview/scripts/presentation" "$preview/build/wren-native" "$preview/tools/review"
+          mkdir -p "$preview/scripts/presentation" "$preview/scripts/characters" "$preview/build/wren-native" "$preview/tools/review"
           cp build/wren-native/Wren.glb "$preview/build/wren-native/Wren.glb"
           cp tools/review/wren_native_preview.gd "$preview/tools/review/wren_native_preview.gd"
           cp scripts/presentation/ara_character_details.gd "$preview/scripts/presentation/ara_character_details.gd"
+          cp scripts/characters/accessory_attachment.gd "$preview/scripts/characters/accessory_attachment.gd"
           cat > "$preview/project.godot" <<'EOF'
           ; Isolated preview project: no game scenes, scripts, or autoloads.
           config_version=5
@@ -181,7 +172,7 @@ jobs:
           Wren.glb is the final rigged GLB generated from wren-ara.json and then
           passed through the repository's integrated adult female anatomy sculpt.
           The model retains Ara's game skeleton and facial expression / speech
-          blend shapes. The body settings and profile skin/hair colours are baked into this export.
+          blend shapes. The body settings and profile skin/hair colours are baked into this export. Piercings are attached at runtime through the shared AccessoryAttachment fitting path.
           
           To regenerate: run the Build Wren with native Ara generator workflow
           on dev. The workflow uses Ara 3D Gen and tools/blender/add_female_anatomy_surface.py.
