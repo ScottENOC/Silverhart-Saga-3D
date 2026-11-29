@@ -784,6 +784,7 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
         }))
         return
     if bool(necromancer_result.get("quest_completed", false)):
+        campaign_journal.apply_world_effects(necromancer_result.get("world_effects", {}), "character_defeated:%s" % character_id)
         var completed_quest_id := "necromancer_lichdom" if state.tags.has("corvin_ashgrave_lich") else "necromancer_hunt"
         var completion_event_type := "necromancer_lichdom_completed" if completed_quest_id == "necromancer_lichdom" else "necromancer_hunt_completed"
         action_committed.emit(SimulationEvent.new(completion_event_type, character_id, player_character_id, {
