@@ -2893,7 +2893,8 @@
               },
               "hidden": true,
               "concealment": 75,
-              "discovery_message": "A section of the wall doesn't quite match the rest — a hidden door swings open onto a guild vault."
+              "discovery_message": "A section of the wall doesn't quite match the rest — a hidden door swings open onto a guild vault.",
+              "building_id": "silverhart_thieves_guild_vault"
             },
             {
               "id": "guild_vault_fireplace",
