@@ -5,6 +5,7 @@ const LOCATION_REGISTRY = preload("res://scripts/world/campaign2_multistory_loca
 const LINK_REGISTRY = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
 const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
 const BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
+const SETTLEMENT_LAYOUTS_PATH := "res://data/world/campaign2_settlement_layouts.json"
 
 var failures: int = 0
 
@@ -41,6 +42,51 @@ func _initialize() -> void:
 	var rejected := INTEGRATOR.integrate_building(simulation, building, invalid_link, location_definition, state)
 	_check(not bool(rejected.get("ok", false)), "Non-continuous transition policy must not be integrated as a building")
 
+
+
+	var regional_simulation := WorldSimulation.new()
+	var settlement_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTLEMENT_LAYOUTS_PATH))
+	_check(settlement_data is Dictionary, "Canonical settlement building catalogue must parse")
+	var regional_integrated := 0
+	if settlement_data is Dictionary:
+		for settlement in settlement_data.get("settlements", []):
+			for regional_building_variant in settlement.get("buildings", []):
+				if not regional_building_variant is Dictionary:
+					continue
+				var regional_building: Dictionary = regional_building_variant.duplicate(true)
+				var regional_building_id := String(regional_building.get("id", ""))
+				var regional_location_id := ""
+				var regional_link: Dictionary = {}
+				for location_id in links.location_ids():
+					var candidate_link := links.get_link(location_id)
+					var candidate_ids: Array = candidate_link.get("building_ids", [])
+					if candidate_ids.size() == 1 and String(candidate_ids[0]) == regional_building_id:
+						regional_location_id = location_id
+						regional_link = candidate_link
+						break
+				if regional_location_id.is_empty():
+					continue
+				var regional_location := locations.get_definition(regional_location_id)
+				var regional_floors: Array = regional_location.get("floors", [])
+				if (
+					String(regional_link.get("status", "")) != "linked"
+					or String(regional_link.get("transition_policy", "")) != "physical_continuous_world"
+					or regional_link.get("room_links", []).size() != 1
+					or regional_floors.size() != 1
+					or not (regional_location.get("transitions", []) as Array).is_empty()
+					or regional_floors[0].get("rooms", []).size() != 1
+				):
+					continue
+			var regional_state := LOCATION_STATE.new()
+				_check(bool(regional_state.configure(regional_location).get("ok", false)), "Regional ground-floor location state must configure: " + regional_location_id)
+				var regional_result: Dictionary = INTEGRATOR.integrate_building(
+					regional_simulation, regional_building, regional_link, regional_location, regional_state
+				)
+				_check(bool(regional_result.get("ok", false)), "Eligible regional building must integrate by stable ID: %s (%s)" % [regional_building_id, regional_result])
+				if bool(regional_result.get("ok", false)):
+					regional_integrated += 1
+	_check(regional_integrated >= 10, "At least ten ordinary canonical settlement interiors must integrate in the first batch")
+	regional_simulation.free()
 
 	var catalogue_simulation := WorldSimulation.new()
 	var catalogue_result: Dictionary = INTEGRATOR.integrate_catalogue(catalogue_simulation, BUILDINGS.BUILDINGS)
