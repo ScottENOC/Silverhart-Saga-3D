@@ -13,7 +13,7 @@ This document distinguishes existing target functionality from the source system
 
 | Area | Existing target implementation | Current assessment |
 |---|---|---|
-| Campaign quest state | `scripts/simulation/campaign_journal.gd` | Basic quest lifecycle, objectives, decisions, faction/NPC standings, merchant influence and serialization exist. The stacked necromancer port extends this with persistent campaign world flags and regional-stat deltas, plus clock-driven delayed escalation. It remains a foundation, not yet a complete event-driven quest engine. |
+| Campaign quest state | `scripts/simulation/campaign_journal.gd` | Basic quest lifecycle, objectives, decisions, faction/NPC standings, merchant influence and serialization exist. The stacked necromancer port extends this with persistent campaign world flags and source-initialized regional security/prosperity values, plus clock-driven delayed escalation. It remains a foundation, not yet a complete event-driven quest engine. |
 | Hollowmere opening | `scripts/simulation/hollowmere_campaign_content.gd` | The Ironbond shakedown has opening lines, three response choices, reputation cascades and conditional greetings. The full source dialogue/event chain still needs comparison and migration. |
 | Companion first contact | `scripts/simulation/companion_campaign_content.gd` | First-contact and recruitment gates exist for eight companions, with several companion quests. This is not the same as porting their full personal quest chains or relationship stories. |
 | Farm quest | `scripts/simulation/farm_wolves_quest.gd` | A 3D wolf/farm quest adaptation exists. |
