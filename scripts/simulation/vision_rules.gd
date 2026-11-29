@@ -82,10 +82,15 @@ static func has_line_of_sight(
 	var origin_eye := map_data.elevation_at(origin) + eye_height_m
 	var target_eye := map_data.elevation_at(target) + eye_height_m
 
-	# Endpoints are deliberately excluded: an entity can see out of its own
-	# occupied hex and can see a target standing in an opaque-terrain hex.
-	for index in range(1, ray.size() - 1):
+	# Endpoints are deliberately excluded for opaque-cell checks, but shared
+	# wall edges block the ray even when both endpoint cells are walkable.
+	for index in range(1, ray.size()):
+		var previous_hex: Vector2i = ray[index - 1]
 		var hex: Vector2i = ray[index]
+		if map_data.is_edge_blocked(previous_hex, hex):
+			return false
+		if index == ray.size() - 1:
+			continue
 		if not map_data.has_cell(hex):
 			return false
 
