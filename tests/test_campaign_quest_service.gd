@@ -321,6 +321,8 @@ func _test_necromancer_hunt_source_flow() -> void:
 	assert(completion_event_found, "Final defeat emits the Hollowmere security consequence for the world adapter.")
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 10.0),
 		"The final Malachar defeat applies the persistent Hollowmere security +10 effect.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 60.0),
+		"Hollowmere security starts at the source value of 50 and rises to 60.")
 	var knowledge_before_boss := 5.0
 	var standing_after_boss_minion_kill := -5.0 + -5.0 * (1.0 - knowledge_before_boss / 100.0 * 0.7)
 	var expected_final_standing := standing_after_boss_minion_kill + NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA * (1.0 - 10.0 / 100.0 * 0.7)
@@ -337,6 +339,7 @@ func _test_necromancer_hunt_source_flow() -> void:
 		"The Malachar defeat timestamp survives campaign journal save/load.")
 	assert(is_equal_approx(restored.campaign_journal.region_stat_delta("hollowmere", "security"), 10.0),
 		"The Hollowmere security consequence survives campaign journal save/load.")
+	assert(is_equal_approx(restored.campaign_journal.region_stat_value("hollowmere", "security"), 60.0))
 	simulation.free()
 	restored.free()
 
@@ -480,6 +483,7 @@ func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
 	assert(completion_found, "Defeating Corvin after destroying the core emits the +15 security outcome.")
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 20.0),
 		"The destroyed-core +5 and final-defeat +15 security consequences both persist.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 70.0))
 	simulation.free()
 
 
@@ -503,6 +507,7 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(player.gold == NECROMANCER_HUNT_CONTENT.LICH_KILL_GOLD)
 	assert(player.experience == NECROMANCER_HUNT_CONTENT.LICH_KILL_EXPERIENCE)
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 15.0))
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 65.0))
 	simulation.free()
 
 
@@ -523,6 +528,7 @@ func _test_corvin_lichdom_parley_alliance() -> void:
 	assert(simulation.campaign_journal.faction_standing("silverhart_kingdom") < kingdom_before)
 	assert(int(parley.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == -10)
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), -10.0))
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 40.0))
 	simulation.free()
 
 
