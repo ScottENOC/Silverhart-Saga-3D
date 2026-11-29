@@ -228,7 +228,6 @@ func reveal_secret_door(character_id: String, secret_id: String) -> Dictionary:
 		_activate_floor(location_state.current_floor)
 		if not secret_building_id.is_empty():
 			simulation.sync_door_map_state(secret_id)
-			_persist_discovered_secret_floor(secret_hex, secret_id)
 	return {"ok": true, "already_discovered": bool(discovery.get("already_discovered", false)), "secret_id": secret_id}
 
 
@@ -777,6 +776,7 @@ func _activate_floor(floor_number: int) -> void:
 		simulation.map_data.cells[hex] = (active_map.cells[hex] as Dictionary).duplicate(true)
 		_active_floor_cells.append(hex)
 	_sync_registered_floor_doors(floor_number)
+	_persist_discovered_secret_floors(floor_number)
 
 
 ## The floor builder supplies authored door tiles, while BuildingRegistry owns
@@ -800,6 +800,24 @@ func _sync_registered_floor_doors(floor_number: int) -> void:
 		var discovered_secret_door := object_type == "secret_door" and location_state.is_secret_discovered(door_id)
 		if (ordinary_door or discovered_secret_door) and not door_id.is_empty() and simulation.building_registry.get_door(door_id) != null:
 			simulation.sync_door_map_state(door_id)
+
+
+func _persist_discovered_secret_floors(floor_number: int) -> void:
+	if location_state == null:
+		return
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary or int(floor_variant.get("floor", 999999)) != floor_number:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if not object_variant is Dictionary:
+				continue
+			var object: Dictionary = object_variant
+			var secret_id := String(object.get("id", ""))
+			if String(object.get("type", "")) != "secret_door" or not location_state.is_secret_discovered(secret_id):
+				continue
+			var position: Dictionary = object.get("position", {})
+			var secret_hex := Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
+			_persist_discovered_secret_floor(secret_hex, secret_id)
 
 
 ## A newly discovered secret room is now part of the continuous world,
