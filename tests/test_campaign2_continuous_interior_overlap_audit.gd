@@ -45,14 +45,16 @@ func _initialize() -> void:
 				continue
 			var location := locations.get_definition(location_id)
 			var floors: Array = location.get("floors", [])
+			var footprint_link: Dictionary = link.get("footprint_link", {})
+			var room_based := link.get("room_links", []).size() == 1 and floors.size() == 1 and floors[0].get("rooms", []).size() == 1
+			var mask_based := not footprint_link.is_empty() and floors.size() == 1 and floors[0].get("rooms", []).is_empty()
 			if (
 				String(link.get("status", "")) != "linked"
 				or String(link.get("transition_policy", "")) != "physical_continuous_world"
-				or link.get("room_links", []).size() != 1
 				or floors.size() != 1
 				or int(floors[0].get("floor", 999999)) != 0
 				or not (location.get("transitions", []) as Array).is_empty()
-				or floors[0].get("rooms", []).size() != 1
+				or not (room_based or mask_based)
 			):
 				continue
 			var state := LOCATION_STATE.new() as Campaign2MultiStoryLocationState
@@ -167,7 +169,7 @@ func _initialize() -> void:
 	_check(hallis_geometry.get("wall_hexes", []) == hallis_floor.get("wall_hexes", []), "Hallis exterior wall mask must match its source polygon interior")
 	_check(hallis_geometry.get("doors", []).size() == 2, "Hallis exterior must retain both source door thresholds")
 
-	_check(entries.size() == 42, "All 42 currently eligible regional interiors must be included in the overlap audit")
+	_check(entries.size() == 44, "All 42 room-linked interiors and both explicit-mask interiors must be included in the overlap audit")
 	_check(floor_overlap_pairs == 0, "Distinct eligible interiors must never claim the same walkable hex")
 	_check(floor_wall_pairs == 2, "Known shared floor/wall boundary pairs must remain visible to the audit")
 	_check(wall_overlap_pairs == 5, "Known shared perimeter-wall pairs must remain visible to the audit")
