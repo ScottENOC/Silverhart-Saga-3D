@@ -168,10 +168,10 @@ static func resolve_choice(
 			return {
 				"ok": true,
 				"handled": true,
-				"dialogue": _response("Thank you. He was headed west, past the crossroads. Please hurry.", "I'll find him.")
+				"message": "Quest added: The Missing Boy."
 			}
 		"missing_child_decline":
-			return {"ok": true, "handled": true, "dialogue": _response("I hope you're right. I can't stop worrying.", "Continue")}
+			return {"ok": true, "handled": true}
 		"missing_child_wait":
 			return {"ok": true, "handled": true}
 		"missing_child_live_turn_in":
