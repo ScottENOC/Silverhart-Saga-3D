@@ -284,7 +284,7 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] The source dialogue and recruitment gate are implemented in open PR #540: Reyna offers help with the bear, and only offers to join after the bear is dead.
 - [x] Waiting or declining has no deadline. The hook is separate from the Tessa/dire-wolf story and from Reyna's post-recruitment Empty Blind quest.
 - [ ] The world adapter must place/register the neutral bear using stable simulation ID `grain_raiding_bear` and persist its alive/dead state. PR #540 deliberately does not author map coordinates.
-- [ ] PR #540 remains open pending Godot validation/review.
+- [x] Merged into `dev` as PR #540 after Godot 4.7.2, combat preview and GDScript indentation checks passed.
 
 **Reyna's first personal quest — The Empty Blind (`reyna_empty_blind`)
 
