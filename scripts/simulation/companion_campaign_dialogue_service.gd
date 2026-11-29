@@ -354,6 +354,8 @@ static func _reyna_border_context_ready(simulation: WorldSimulation) -> bool:
 static func _reyna_empty_blind_dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if companion_id != "reyna_fletcher" or simulation == null or simulation.campaign_journal == null:
 		return {}
+	if not _is_party_companion(simulation, "reyna_fletcher"):
+		return {}
 	var journal := simulation.campaign_journal
 	var quest_state := journal.quest_state(REYNA_EMPTY_BLIND_QUEST_ID)
 	var status := String(quest_state.get("status", ""))
