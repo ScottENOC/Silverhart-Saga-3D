@@ -72,6 +72,8 @@ jobs:
           assert r["piercingObjects"], r
           assert r["piercingFaceIndices"], r
           assert len(r["piercingFaceIndices"]) > 100, r
+          assert r["fittingLandmarks"]["source"].startswith("accepted anatomical skin surface"), r
+          assert r["piercingLandmarks"]["leftNipple"] and r["piercingLandmarks"]["rightNipple"], r
           assert r["skinVertexCount"] > 10000, r
           assert r["totalSurfaceVertexCount"] > r["skinVertexCount"], r
           assert r["unknownSkinRegionVertexCount"] < r["skinVertexCount"] * 0.08, r
