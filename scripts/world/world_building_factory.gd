@@ -281,7 +281,10 @@ static func _footprint_hex(value: Variant) -> Vector2i:
 	if value is Vector2i:
 		return value
 	if value is Dictionary and value.has("q") and value.has("r"):
-		return Vector2i(int(value.q), int(value.r))
+		var q_value: Variant = value.q
+		var r_value: Variant = value.r
+		if typeof(q_value) in [TYPE_INT, TYPE_FLOAT] and typeof(r_value) in [TYPE_INT, TYPE_FLOAT]:
+			return Vector2i(int(q_value), int(r_value))
 	return Vector2i(2147483647, 2147483647)
 
 static func _footprint_hex_less(a: Vector2i, b: Vector2i) -> bool:
