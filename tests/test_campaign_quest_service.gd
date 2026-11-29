@@ -536,6 +536,46 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 
 
 func _test_disciple_exposed_source_flow() -> void:
+	var suspicion_simulation := WorldSimulation.new()
+	var suspicion_player := CharacterState.new("player", "Player")
+	suspicion_simulation.register_character(suspicion_player)
+	var suspicion_mirella := CharacterState.new("mirella_thorn", "Mirella Thorn")
+	suspicion_simulation.register_character(suspicion_mirella)
+	QUEST_REGISTRY.register_definitions(suspicion_simulation)
+	var ordinary_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	assert(ordinary_greeting.get("choices", []).size() == 1)
+	assert(String(ordinary_greeting.get("choices", [])[0].get("label", "")) == "Nothing, thanks.")
+
+	suspicion_player.skills["knowledge_religion"] = 1
+	var knowledge_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	assert(String(knowledge_greeting.get("choices", [])[0].get("label", "")) == "Look closer at her wares.")
+	var looked_closer := LOCAL_QUEST_DIALOGUE.resolve_choice(suspicion_simulation, {"id": "disciple_look_closer"})
+	assert(bool(looked_closer.get("ok", false)))
+	assert(String(looked_closer.get("dialogue", {}).get("text", "")).contains("sigil"))
+	var suspected_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	assert(String(suspected_greeting.get("choices", [])[0].get("id", "")) == "disciple_conspire")
+	var conspired := LOCAL_QUEST_DIALOGUE.resolve_choice(suspicion_simulation, {"id": "disciple_conspire"})
+	assert(bool(conspired.get("ok", false)))
+	assert(suspicion_mirella.tags.has("disciple_conspired"))
+	assert(is_equal_approx(suspicion_simulation.campaign_journal.faction_standing("necromancer_cult"), 15.0))
+	assert(is_equal_approx(suspicion_simulation.campaign_journal.faction_standing("silverhart_kingdom"), -10.0))
+	var after_conspiracy := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	assert(not after_conspiracy.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "disciple_conspire"))
+	suspicion_simulation.free()
+
+	var spell_simulation := WorldSimulation.new()
+	var spell_player := CharacterState.new("player", "Player")
+	spell_player.unlocked_base_spells.append("smite_evil")
+	spell_simulation.register_character(spell_player)
+	var spell_mirella := CharacterState.new("mirella_thorn", "Mirella Thorn")
+	spell_simulation.register_character(spell_mirella)
+	QUEST_REGISTRY.register_definitions(spell_simulation)
+	var sensed := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(spell_simulation, "mirella_thorn")
+	assert(String(sensed.get("choices", [])[0].get("label", "")) == "Something about her unsettles you.")
+	var sensed_reveal := LOCAL_QUEST_DIALOGUE.resolve_choice(spell_simulation, {"id": "disciple_look_closer"})
+	assert(String(sensed_reveal.get("dialogue", {}).get("text", "")).contains("cold prickle"))
+	spell_simulation.free()
+
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
@@ -551,7 +591,7 @@ func _test_disciple_exposed_source_flow() -> void:
 	var evidence := LOCAL_QUEST_DIALOGUE.grant_disciple_evidence(simulation)
 	assert(bool(evidence.get("ok", false)) and bool(evidence.get("added", false)))
 	assert(player.inventory.size() == 1)
-	var duplicate_evidence := DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
+	var duplicate_evidence := LOCAL_QUEST_DIALOGUE.grant_disciple_evidence(simulation)
 	assert(bool(duplicate_evidence.get("ok", false)) and not bool(duplicate_evidence.get("added", true)))
 	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
 	assert(String(offer.get("text", "")) == "Something on your mind?")
@@ -588,6 +628,7 @@ func _test_disciple_exposed_source_flow() -> void:
 	assert(String(restored_state.get("status", "")) == "completed")
 	assert(String(restored_state.get("decisions", {}).get("report", "")) == "reported_to_watch")
 	simulation.free()
+
 
 func _test_reddale_cut_source_flow() -> void:
 	var simulation := WorldSimulation.new()
