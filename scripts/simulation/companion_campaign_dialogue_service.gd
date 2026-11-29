@@ -311,6 +311,401 @@ static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near
 	}
 
 
+
+static func _reyna_border_context_ready(simulation: WorldSimulation) -> bool:
+	if simulation == null or simulation.campaign_journal == null:
+		return false
+	for quest_id in ["eyes_on_border", "border_war"]:
+		if not simulation.campaign_journal.quest_state(quest_id).is_empty():
+			return true
+	return bool(simulation.get_meta("border_war_sally_active", false))
+
+
+static func _reyna_empty_blind_dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
+	if companion_id != "reyna_fletcher" or simulation == null or simulation.campaign_journal == null:
+		return {}
+	var journal := simulation.campaign_journal
+	var quest_state := journal.quest_state(REYNA_EMPTY_BLIND_QUEST_ID)
+	var status := String(quest_state.get("status", ""))
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	if status.is_empty():
+		if not _reyna_border_context_ready(simulation):
+			return {}
+		return {
+			"body": "Reyna has been studying the arrows taken from the border scouts. She recognises something in the fletching.",
+			"choices": [{
+				"id": "reyna_empty_blind_start",
+				"label": "You’ve been staring at those border arrows. Recognise something?"
+			}]
+		}
+	if status == "active":
+		if chain.can_resolve_prerequisite(REYNA_EMPTY_BLIND_QUEST_ID, journal):
+			var resolution := _reyna_resolution_dialogue(simulation)
+			return {"body": String(resolution.get("text", "")), "choices": resolution.get("choices", [])}
+		var clues: Dictionary = quest_state.get("clues", {})
+		if chain.can_confront_prerequisite(REYNA_EMPTY_BLIND_QUEST_ID, journal):
+			return {
+				"body": "The trail points to Reyna’s old hunting partner. The abandoned blind above the east road is the last place Tamsin would go willingly. Find her there.",
+				"choices": [{"id": "continue", "label": "We’ll find the blind."}]
+			}
+		var hint := "Trace the missing frontier trackers through Northwatch’s records and the raiders’ leaked patrol routes."
+		if clues.has("missing_trackers") and not clues.has("leaked_routes"):
+			hint = "Voss confirms the trackers vanished. Hart’s patrol logs should tell us whether the raiders started using their routes afterward."
+		elif clues.has("leaked_routes") and not clues.has("missing_trackers"):
+			hint = "Hart confirms somebody leaked current routes. Voss’s civilian contracts will tell us whether Tamsin was in a position to know them."
+		return {
+			"body": hint,
+			"choices": [{"id": "continue", "label": "Right."}]
+		}
+	if status == "completed":
+		return {
+			"body": "The trackers’ fate is settled. Reyna has not quite decided what it means for her and Tamsin.",
+			"choices": [{
+				"id": "reyna_empty_blind_aftermath_prompt",
+				"label": "What did Tamsin change for you?"
+			}]
+		}
+	return {}
+
+
+static func _reyna_empty_blind_consult_for_actor(
+	simulation: WorldSimulation,
+	actor_key: String,
+	name_key: String
+) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	var journal := simulation.campaign_journal
+	var quest_state := journal.quest_state(REYNA_EMPTY_BLIND_QUEST_ID)
+	if String(quest_state.get("status", "")) != "active":
+		return {}
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	var definition := chain.prerequisite_for(REYNA_EMPTY_BLIND_QUEST_ID)
+	var clues: Dictionary = quest_state.get("clues", {})
+	var clue_id := ""
+	if actor_key == "border_war_quartermaster" or actor_key.contains("quartermaster") or name_key.contains("quartermaster voss"):
+		clue_id = "missing_trackers"
+	elif actor_key == "northwatch_commander" or name_key.contains("commander hart"):
+		clue_id = "leaked_routes"
+	elif actor_key == "tamsin_vale" or name_key.contains("tamsin vale"):
+		if chain.can_confront_prerequisite(REYNA_EMPTY_BLIND_QUEST_ID, journal):
+			clue_id = "coercion"
+	if clue_id.is_empty() or clues.has(clue_id):
+		return {}
+	if clue_id == "coercion" and not chain.can_confront_prerequisite(REYNA_EMPTY_BLIND_QUEST_ID, journal):
+		return {}
+	var clue_definitions: Dictionary = definition.get("clues", {})
+	var clue: Dictionary = clue_definitions.get(clue_id, {})
+	var source := name_key if not name_key.is_empty() else actor_key
+	var added := chain.add_prerequisite_clue(
+		REYNA_EMPTY_BLIND_QUEST_ID,
+		clue_id,
+		source,
+		journal,
+		simulation.clock.world_seconds
+	)
+	if not bool(added.get("ok", false)):
+		return {}
+	var speaker := String(clue.get("speaker", "Reyna Fletcher"))
+	return {
+		"ok": true,
+		"actor": speaker,
+		"text": String(clue.get("dialogue", clue.get("text", ""))),
+		"prompt": String(clue.get("response", clue.get("choice_label", "Understood."))),
+		"clue_id": clue_id
+	}
+
+
+static func _reyna_resolution_dialogue(simulation: WorldSimulation) -> Dictionary:
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var journal := simulation.campaign_journal
+	var player := simulation.get_character(simulation.player_character_id)
+	var choices: Array[Dictionary] = []
+	for option_value in chain.prerequisite_resolution_options(REYNA_EMPTY_BLIND_QUEST_ID, player):
+		var option: Dictionary = option_value
+		choices.append({
+			"id": "reyna_empty_blind_resolve",
+			"resolution_id": String(option.get("id", "")),
+			"label": String(option.get("label", "Choose")),
+			"available": bool(option.get("available", true)),
+			"unavailable_reason": String(option.get("unavailable_reason", ""))
+		})
+	for view_value in _reyna_companion_view_lines(simulation):
+		var view: Dictionary = view_value
+		choices.append({
+			"id": "reyna_empty_blind_companion_view",
+			"view_id": String(view.get("id", "")),
+			"label": String(view.get("label", "Ask for their view."))
+		})
+	choices.append({"id": "continue", "label": "Not yet."})
+	return {
+		"text": "Reyna keeps her voice low. “Tamsin and the others got people killed. They were also prisoners when this started, and now they know the raiders’ routes better than half the garrison. There is no version where I get my old hunting partner back untouched. So: what do we do with the person she is now?”",
+		"choices": choices
+	}
+
+
+static func _is_party_companion(simulation: WorldSimulation, companion_id: String) -> bool:
+	if simulation == null:
+		return false
+	for member_id_value in simulation.get_party_member_ids():
+		if _canonical_companion_id(String(member_id_value)) == companion_id:
+			return true
+	return false
+
+
+static func _reyna_companion_view_lines(simulation: WorldSimulation) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if simulation == null:
+		return result
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	var journal := simulation.campaign_journal
+	if _is_party_companion(simulation, "ser_aldric_thorne"):
+		var broken := journal.quest_state("aldric_broken_vigil")
+		var resolution := String(broken.get("resolution", broken.get("decisions", {}).get("resolution", "")))
+		var line := "“Bring them in alive. Truth first, judgement second. I have learned the cost of reversing that order.”"
+		if resolution == "spare_patrol":
+			line = "“They gave information that got people hurt. That matters. So does being captured and tortured into the first betrayal. Hold them accountable for what they chose after that—not for pretending fear never existed.”"
+		elif resolution == "public_accountability":
+			line = "“Bring the truth into the open. Coercion explains a choice; it does not make the dead less dead. But judgement belongs after the facts, not before them.”"
+		result.append({"id":"aldric","label":"Ask Aldric what he thinks.","speaker":"Ser Aldric Thorne","text":line})
+	if _is_party_companion(simulation, "fenn_oakheart"):
+		var fenn_arc: Dictionary = chain.arc_states.get("fenn_oakheart", {})
+		var fenn_line := "“Cornered animals make ugly choices. People too. I would give them a path out if we can do it without putting everyone else back in the trap.”"
+		if float(fenn_arc.get("stewardship", 0.0)) >= 10.0:
+			fenn_line = "“They are part of the problem now, which also means they can be part of repairing it. Give them a way to change what happens next instead of only deciding what they deserve for yesterday.”"
+		result.append({"id":"fenn","label":"Ask Fenn what he thinks.","speaker":"Fenn Oakheart","text":fenn_line})
+	if _is_party_companion(simulation, "mirabel_quill"):
+		var mirabel_arc: Dictionary = chain.arc_states.get("mirabel_quill", {})
+		var mirabel_line := "“They have current access to the raiders and the raiders still trust their maps. Morally complicated, yes. Also an intelligence asset we would be fools not to notice.”"
+		if float(mirabel_arc.get("restraint", 0.0)) >= 15.0:
+			mirabel_line = "“Do not keep coercing people simply because the previous coercer made them useful. Protection for testimony is defensible. Turning them straight back into tools is rather less so.”"
+		result.append({"id":"mirabel","label":"Ask Mirabel what she thinks.","speaker":"Mirabel Quill","text":mirabel_line})
+	if _is_party_companion(simulation, "wren_talbot"):
+		var wren_arc := RUNTIME_STORE.wren_arc_state_for(simulation)
+		var wren_state: Dictionary = wren_arc.snapshot().get("wren", {}) if wren_arc != null else {}
+		var loyalty := float(wren_state.get("personalLoyalty", 0.0))
+		var mercy := float(wren_state.get("mercy", 0.0))
+		var wren_line := "“I would not trust them because they are sorry. I might trust them because we know exactly what they are afraid of now.”"
+		if loyalty >= 25.0 and mercy < 0.0:
+			wren_line = "“If Tamsin is Reyna’s, give her one chance to make this right. One. If she sells us out again, I stop caring why.”"
+		elif mercy >= 20.0:
+			wren_line = "“They were frightened and then got trapped inside the first bad choice. Give them a way to tell the truth without pretending nobody was hurt.”"
+		result.append({"id":"wren","label":"Ask Wren what she thinks.","speaker":"Wren Talbot","text":wren_line})
+	return result
+
+
+static func _reyna_aftermath_mode(relationships: CompanionRelationshipState) -> String:
+	if relationships == null:
+		return "guarded"
+	var state := relationships.snapshot("reyna_fletcher")
+	var friendship := float(state.get("friendship", 0.0))
+	var romance := float(state.get("romantic_bond", 0.0))
+	var attraction := float(state.get("attraction", 0.0))
+	var trust := float(state.get("trust", 0.0))
+	if romance >= 35.0 and friendship >= 40.0 and trust >= 30.0:
+		return "romantic"
+	if friendship >= 50.0 and attraction >= 35.0 and romance < 30.0:
+		return "friends_with_benefits"
+	if attraction >= 50.0 and friendship < 40.0 and romance < 25.0:
+		return "casual"
+	if friendship >= 45.0:
+		return "close_friend"
+	return "guarded"
+
+
+static func _reyna_aftermath_dialogue(simulation: WorldSimulation) -> Dictionary:
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	match _reyna_aftermath_mode(relationships):
+		"romantic":
+			return {
+				"speaker":"Reyna Fletcher",
+				"text":"Reyna looks uncomfortable in the particular way she gets when the thing in front of her cannot be solved with a clean shot. “I love my freedom. I am not asking you to belong to me, and I do not want to belong to you like property.” She meets your eyes. “But open does not mean optional. If we say we are there for each other, I need that sentence to mean something.”",
+				"choices":[
+					{"id":"reyna_empty_blind_commitment","label":"“It does. Freedom doesn’t make you disposable.”"},
+					{"id":"reyna_empty_blind_limits","label":"“I care about you, but I can’t promise that kind of reliance.”"}
+				]
+			}
+		"friends_with_benefits":
+			return {
+				"speaker":"Reyna Fletcher",
+				"text":"Reyna gives you a sidelong look. “We work well together. I trust you. I also happen to enjoy looking at you.” A quick grin. “Those facts can coexist without us inventing ownership. If friends and sex is what we want, say it plainly and keep it honest.”",
+				"choices":[
+					{"id":"reyna_empty_blind_fwb_yes","label":"“Plainly: yes.”"},
+					{"id":"reyna_empty_blind_fwb_no","label":"“I’d rather keep the friendship uncomplicated.”"}
+				]
+			}
+		"casual":
+			return {
+				"speaker":"Reyna Fletcher",
+				"text":"Reyna catches your eye and does not look away. “You are attractive. I am attracted. That is enough information for one evening.” She shrugs. “If we ever act on it, I am not going to pretend one night is a marriage proposal.”",
+				"choices":[{"id":"reyna_empty_blind_casual_yes","label":"“Works for me.”"}]
+			}
+		"close_friend":
+			return {
+				"speaker":"Reyna Fletcher",
+				"text":"Reyna sits beside you in companionable silence. “I used to think hunting alone meant fewer mistakes. Mostly it meant nobody was close enough to notice mine.” She nudges your boot. “You are inconveniently observant.”",
+				"choices":[{"id":"reyna_empty_blind_friendship","label":"“You’re stuck with me noticing.”"}]
+			}
+		_:
+			return {
+				"speaker":"Reyna Fletcher",
+				"text":"“Tamsin was right about one thing,” Reyna says. “I am very good at disappearing before I need anybody. I have not decided whether travelling with you is curing that or just making it harder.”",
+				"choices":[{"id":"continue","label":"Give her space."}]
+			}
+
+
+static func _resolve_reyna_empty_blind_choice(simulation: WorldSimulation, choice: Dictionary) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled":true,"ok":false,"reason":"missing_campaign"}
+	var choice_id := String(choice.get("id", ""))
+	var journal := simulation.campaign_journal
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var companion_id := "reyna_fletcher"
+	if choice_id == "reyna_empty_blind_start":
+		var party_ids: Array[String] = []
+		for member_id_value in simulation.get_party_member_ids():
+			party_ids.append(String(member_id_value))
+		var started := chain.start_prerequisite(
+			REYNA_EMPTY_BLIND_QUEST_ID,
+			journal,
+			party_ids,
+			relationships,
+			simulation.clock.world_seconds
+		)
+		if not bool(started.get("ok", false)):
+			return _choice_failure("Reyna Fletcher", "We cannot start that just now: %s." % String(started.get("reason", "unknown reason")).replace("_", " "))
+		var definition: Dictionary = started.get("quest", {})
+		var opening_choices: Array[Dictionary] = []
+		for choice_value in definition.get("opening_choices", []):
+			var opening_choice: Dictionary = choice_value
+			opening_choices.append({
+				"id":String(opening_choice.get("id", "continue")),
+				"label":String(opening_choice.get("label", "Continue"))
+			})
+		return {
+			"handled":true,
+			"ok":true,
+			"dialogue":{
+				"speaker":"Reyna Fletcher",
+				"text":String(definition.get("opening", "")),
+				"choices":opening_choices
+			}
+		}
+	if choice_id in ["reyna_empty_blind_find_tamsin", "reyna_empty_blind_suspicion"]:
+		var definition := chain.prerequisite_for(REYNA_EMPTY_BLIND_QUEST_ID)
+		var opening_choice := {}
+		for choice_value in definition.get("opening_choices", []):
+			var option: Dictionary = choice_value
+			if String(option.get("id", "")) == choice_id:
+				opening_choice = option
+				break
+		var response := String(opening_choice.get("response", "Reyna gives a short nod. “Then we find her.”"))
+		return {
+			"handled":true,
+			"ok":true,
+			"dialogue":{"speaker":"Reyna Fletcher","text":response,"choices":[{"id":"continue","label":"Right."}]}
+		}
+	if choice_id == "reyna_empty_blind_resolve":
+		var resolution_id := String(choice.get("resolution_id", ""))
+		var resolved := chain.resolve_prerequisite(
+			REYNA_EMPTY_BLIND_QUEST_ID,
+			resolution_id,
+			journal,
+			relationships,
+			simulation.clock.world_seconds,
+			simulation.get_character(simulation.player_character_id)
+		)
+		if not bool(resolved.get("ok", false)):
+			return _choice_failure("Reyna Fletcher", "That decision cannot be recorded: %s." % String(resolved.get("reason", "unknown reason")).replace("_", " "))
+		var resolution_line := String(resolved.get("line", "The decision is made."))
+		_record_personal_dialogue(simulation, relationships, companion_id, resolution_line)
+		return {
+			"handled":true,
+			"ok":true,
+			"dialogue":{
+				"speaker":"Reyna Fletcher",
+				"text":resolution_line,
+				"choices":[
+					{"id":"reyna_empty_blind_aftermath_prompt","label":"“And what does that make us?”"},
+					{"id":"continue","label":"Leave it there."}
+				]
+			}
+		}
+	if choice_id == "reyna_empty_blind_companion_view":
+		var view_id := String(choice.get("view_id", ""))
+		for view_value in _reyna_companion_view_lines(simulation):
+			var view: Dictionary = view_value
+			if String(view.get("id", "")) == view_id:
+				return {
+					"handled":true,
+					"ok":true,
+					"dialogue":{
+						"speaker":String(view.get("speaker", "Companion")),
+						"text":String(view.get("text", "")),
+						"choices":[{"id":"reyna_empty_blind_back_to_resolution","label":"Back to Reyna."}]
+					}
+				}
+		return _choice_failure("Reyna Fletcher", "They have nothing to add just now.")
+	if choice_id == "reyna_empty_blind_back_to_resolution":
+		var resolution_dialogue := _reyna_resolution_dialogue(simulation)
+		return {
+			"handled":true,
+			"ok":true,
+			"dialogue":{
+				"speaker":"Reyna Fletcher",
+				"text":String(resolution_dialogue.get("text", "")),
+				"choices":resolution_dialogue.get("choices", [])
+			}
+		}
+	if choice_id == "reyna_empty_blind_aftermath_prompt":
+		return {"handled":true,"ok":true,"dialogue":_reyna_aftermath_dialogue(simulation)}
+	if choice_id.begins_with("reyna_empty_blind_"):
+		var aftermath_result := _apply_reyna_aftermath_choice(simulation, relationships, choice_id)
+		if bool(aftermath_result.get("handled", false)):
+			return aftermath_result
+	return {"handled":false}
+
+
+static func _apply_reyna_aftermath_choice(
+	simulation: WorldSimulation,
+	relationships: CompanionRelationshipState,
+	choice_id: String
+) -> Dictionary:
+	if simulation == null or relationships == null:
+		return {"handled":true,"ok":false,"reason":"missing_relationship_state"}
+	var response := "Reyna gives you a small, thoughtful nod."
+	match choice_id:
+		"reyna_empty_blind_commitment":
+			relationships.record_event("reyna_fletcher", "reyna_aftermath:commitment", {"friendship":3,"romantic_bond":5}, "affirmed Reyna’s non-possessive commitment")
+			relationships.set_romance_state("reyna_fletcher", "mutual_interest_open", "Reyna and the player acknowledged a serious consensually non-monogamous romantic bond")
+			response = "Reyna’s shoulders ease. “Good. That is all I wanted to know.”"
+		"reyna_empty_blind_limits":
+			relationships.record_event("reyna_fletcher", "reyna_aftermath:limits", {"friendship":2,"romantic_bond":-3}, "answered Reyna honestly about limits")
+			relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "player chose not to deepen romance with Reyna")
+			response = "Reyna nods. “Thank you for saying it plainly.”"
+		"reyna_empty_blind_fwb_yes":
+			relationships.set_romance_state("reyna_fletcher", "friends_with_benefits_open", "Reyna and the player agreed to an open friends-with-benefits relationship")
+		"reyna_empty_blind_fwb_no":
+			relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "player kept Reyna relationship platonic")
+		"reyna_empty_blind_casual_yes":
+			relationships.set_romance_state("reyna_fletcher", "casual_interest", "Reyna and the player acknowledged casual attraction")
+		"reyna_empty_blind_friendship":
+			relationships.record_event("reyna_fletcher", "reyna_aftermath:friendship", {"friendship":3}, "affirmed close friendship with Reyna")
+		_:
+			return {"handled":false}
+	return {
+		"handled":true,
+		"ok":true,
+		"dialogue":{
+			"speaker":"Reyna Fletcher",
+			"text":response,
+			"choices":[{"id":"continue","label":"Continue."}]
+		}
+	}
+
+
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
 
