@@ -311,8 +311,7 @@ func _test_necromancer_hunt_source_flow() -> void:
 		assert(int(region_deltas[0].get("delta", 0)) == NECROMANCER_HUNT_CONTENT.HOLLOWMERE_SECURITY_DELTA)
 	assert(completion_event_found, "Final defeat emits the Hollowmere security consequence for the world adapter.")
 	var knowledge_before_boss := 5.0
-	var standing_after_boss_minion_kill := -5.0 + NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA * 0.0
-	standing_after_boss_minion_kill += -5.0 * (1.0 - knowledge_before_boss / 100.0 * 0.7)
+	var standing_after_boss_minion_kill := -5.0 + -5.0 * (1.0 - knowledge_before_boss / 100.0 * 0.7)
 	var expected_final_standing := standing_after_boss_minion_kill + NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA * (1.0 - 10.0 / 100.0 * 0.7)
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), expected_final_standing))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
