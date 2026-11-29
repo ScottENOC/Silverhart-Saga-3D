@@ -34,14 +34,23 @@ static func apply_to(meshes: Array, appearance: Dictionary) -> int:
 			var material := _duplicate_standard(source)
 			var colour := String(region.get("colour", appearance.get("colour", "#E9E5D9")))
 			var opacity := clampf(float(region.get("opacity", appearance.get("opacity", 1.0))), 0.0, 1.0)
-			material.albedo_color = Color.from_string(colour, material.albedo_color)
-			material.albedo_color.a = opacity
+			var source_base := source as BaseMaterial3D
+			var source_alpha := source_base.albedo_color.a if source_base != null else 1.0
+			var source_transparency := source_base.transparency if source_base != null else BaseMaterial3D.TRANSPARENCY_DISABLED
+			var tinted_colour := Color.from_string(colour, material.albedo_color)
+			tinted_colour.a = source_alpha * opacity
+			material.albedo_color = tinted_colour
 			material.roughness = clampf(float(profile.get("roughness", material.roughness)), 0.0, 1.0)
 			material.metallic = clampf(float(profile.get("metallic", material.metallic)), 0.0, 1.0)
 			var texture_path := String(profile.get("texture_path", ""))
 			if not texture_path.is_empty() and ResourceLoader.exists(texture_path):
 				material.albedo_texture = load(texture_path) as Texture2D
-			if opacity < 1.0 or bool(profile.get("uses_alpha_pattern", false)):
+			var normal_texture_path := String(profile.get("normal_texture_path", ""))
+			if not normal_texture_path.is_empty() and ResourceLoader.exists(normal_texture_path):
+				material.normal_enabled = true
+				material.normal_texture = load(normal_texture_path) as Texture2D
+				material.normal_scale = float(profile.get("normal_scale", 0.35))
+			if opacity < 1.0 or bool(profile.get("uses_alpha_pattern", false)) or source_transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			else:
 				material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
