@@ -118,6 +118,8 @@ static func resolve_duel(simulation: WorldSimulation) -> Dictionary:
 	oskar.unconscious = false
 	oskar.time_points = 0.0
 	oskar.tags.erase("oskar_wager_duel")
+	if simulation.is_in_combat:
+		simulation.end_combat()
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.gold += REWARD_GOLD
