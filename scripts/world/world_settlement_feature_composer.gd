@@ -229,6 +229,17 @@ static func _translate_explicit_footprint(building: Dictionary, origin: Vector2i
 		translated[key] = values
 	if translated.has("door"):
 		translated["door"] = _read_hex(translated["door"]) + origin
+	var door_records: Variant = translated.get("doors", [])
+	if door_records is Array:
+		var translated_doors: Array = []
+		for door_variant in door_records:
+			if not door_variant is Dictionary:
+				continue
+			var door_data: Dictionary = door_variant.duplicate(true)
+			if door_data.has("position"):
+				door_data["position"] = _read_hex(door_data["position"]) + origin
+			translated_doors.append(door_data)
+		translated["doors"] = translated_doors
 	building["footprint_geometry"] = translated
 
 static func _footprint_hex_array(values: Variant) -> Array[Vector2i]:
