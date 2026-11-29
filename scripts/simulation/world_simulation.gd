@@ -210,8 +210,7 @@ func register_character(state: CharacterState) -> void:
     if occupied_hexes.has(state.axial):
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
-    if _should_auto_allocate_npc_garments(state):
-        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+    ensure_npc_garments(state)
     state.sync_skill_effects()
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
@@ -265,8 +264,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         var restored := candidate_characters[character_id] as CharacterState
         if restored.id != player_character_id and restored.progression_mode == "player" and (restored.tags.has("campaign_npc") or restored.tags.has("campaign2_streamed_npc")):
             restored.progression_mode = "companion" if restored.side == "player" else "npc"
-        if _should_auto_allocate_npc_garments(restored):
-            NPC_GARMENT_ALLOCATOR.apply_to_state(restored)
+        ensure_npc_garments(restored)
         characters[character_id] = restored
         _attach_character_lifecycle(restored)
 
@@ -867,6 +865,11 @@ func pick_up_dropped_item(drop_id: String, character_id: String) -> bool:
         }))
         return true
     return false
+
+
+func ensure_npc_garments(state: CharacterState) -> void:
+    if _should_auto_allocate_npc_garments(state):
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
 
 
 func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
@@ -2243,8 +2246,7 @@ func load_dict(data: Dictionary) -> void:
             continue
         if restored_state.progression_mode == "player" and (restored_state.tags.has("campaign_npc") or restored_state.tags.has("campaign2_streamed_npc")):
             restored_state.progression_mode = "companion" if restored_state.side == "player" else "npc"
-        if _should_auto_allocate_npc_garments(restored_state):
-            NPC_GARMENT_ALLOCATOR.apply_to_state(restored_state)
+        ensure_npc_garments(restored_state)
     for member_id in data.get("party_member_ids", []):
         var saved_member_id := String(member_id)
         if characters.has(saved_member_id) and not party_member_ids.has(saved_member_id):
