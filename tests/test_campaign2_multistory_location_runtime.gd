@@ -50,7 +50,7 @@ func _run() -> void:
 	_check(runtime.has_stair_at(0, Vector2i(908, -610)), "The active floor must expose the authored stair as a clickable interaction target")
 	var runtime_anchor_data: Dictionary = runtime.definition.get("anchor", {})
 	var runtime_anchor := Vector2i(int(runtime_anchor_data.get("q", 0)), int(runtime_anchor_data.get("r", 0)))
-	var stair_world_position := runtime.to_global(HexGrid.axial_to_world(Vector2i(908, -610) - runtime_anchor, HexGrid.DEFAULT_RADIUS_M, 0.09))
+	var stair_world_position: Vector3 = runtime.to_global(HexGrid.axial_to_world(Vector2i(908, -610) - runtime_anchor, HexGrid.DEFAULT_RADIUS_M, 0.09))
 	_check(runtime.world_position_to_location_hex(stair_world_position) == Vector2i(908, -610), "World-space stair clicks must resolve to the authored axial cell")
 	_check(not runtime.has_floor_object(-1, "gate_stair_up"), "The old cylindrical stair marker must be replaced by physical staircase geometry")
 
