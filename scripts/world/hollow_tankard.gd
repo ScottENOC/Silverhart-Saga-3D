@@ -1502,6 +1502,15 @@ func _interact_with_character(character_id: String) -> void:
 	if character_id in ["companion_wren_talbot", "wren_talbot"]:
 		_show_companion_dialogue("wren_talbot")
 		return
+	if character_id in ["reddale_captain", "captain_ilsa_rennick", "mirella_thorn"]:
+		var quest_npc_dialogue := CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, character_id)
+		if not quest_npc_dialogue.is_empty():
+			_show_dialogue(
+				String(quest_npc_dialogue.get("speaker", target_state.display_name)),
+				String(quest_npc_dialogue.get("text", "")),
+				quest_npc_dialogue.get("choices", [])
+			)
+			return
 	var chapter_consultation := COMPANION_DIALOGUE_SERVICE.consult_for_actor(simulation, character_id, target_state.display_name)
 	if bool(chapter_consultation.get("ok", false)):
 		var consultation_text := String(chapter_consultation.get("text", ""))
