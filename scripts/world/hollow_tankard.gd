@@ -2568,7 +2568,7 @@ func _refresh_resource_visuals() -> void:
 			visual.refresh(simulation.ensure_resource_at(hex), month_index)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stair_traversal_running:
+	if stair_traversal_running or (is_instance_valid(active_multistory_runtime) and active_multistory_runtime.is_stair_traversal_running()):
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
@@ -2672,7 +2672,7 @@ func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	return hex
 
 func _toggle_group_movement() -> void:
-	if movement_controller == null or simulation == null or simulation.is_in_combat:
+	if movement_controller == null or simulation == null or simulation.is_in_combat or movement_controller.group_movement_suspended:
 		return
 	movement_controller.set_group_movement_enabled(not movement_controller.is_group_movement_enabled())
 	_refresh_group_movement_button()
@@ -2683,7 +2683,7 @@ func _refresh_group_movement_button() -> void:
 		return
 	var enabled: bool = movement_controller != null and movement_controller.is_group_movement_enabled()
 	group_movement_button.text = "Group Move: ON" if enabled else "Group Move: OFF"
-	group_movement_button.disabled = simulation != null and simulation.is_in_combat
+	group_movement_button.disabled = (simulation != null and simulation.is_in_combat) or (movement_controller != null and movement_controller.group_movement_suspended)
 	group_movement_button.tooltip_text = "Party follows the active character during exploration." if not group_movement_button.disabled else "Group movement is unavailable during turn-based combat."
 
 
@@ -2901,14 +2901,14 @@ func _complete_pending_multistory_stair_interaction(character_id: String, stair_
 		return
 	var group_enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
 	active_multistory_runtime.configure_group_stair_traversal(group_enabled, simulation.get_party_member_ids())
-	if group_enabled and movement_controller != null:
+	if movement_controller != null:
 		movement_controller.set_group_movement_suspended(true)
 	var result: Dictionary = active_multistory_runtime.interact_with_stair(character_id, stair_hex)
 	if bool(result.get("ok", false)):
 		if movement_controller != null:
 			movement_controller.clear_path()
 		return
-	if group_enabled and movement_controller != null:
+	if movement_controller != null:
 		movement_controller.set_group_movement_suspended(false)
 	_show_dialogue("Stairs", "You cannot use those stairs: %s." % String(result.get("reason", "travel_failed")).replace("_", " "), [{"id": "continue", "label": "Continue", "text": ""}])
 
@@ -2972,14 +2972,14 @@ func _interact_with_multistory_tunnels() -> bool:
 		# level → tunnel junction. Keep this on the same F-key interaction path.
 		var group_enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
 		active_multistory_runtime.configure_group_stair_traversal(group_enabled, simulation.get_party_member_ids())
-		if group_enabled:
+		if movement_controller != null:
 			movement_controller.set_group_movement_suspended(true)
 		var stair_result: Dictionary = active_multistory_runtime.interact_with_stair(active_character_id)
 		if bool(stair_result.get("ok", false)):
 			if movement_controller != null:
 				movement_controller.clear_path()
 			return true
-		if group_enabled and movement_controller != null:
+		if movement_controller != null:
 			movement_controller.set_group_movement_suspended(false)
 		if String(stair_result.get("reason", "")) != "no_stair_nearby":
 			_show_dialogue("Passage", "You cannot use those stairs: %s." % String(stair_result.get("reason", "travel_failed")).replace("_", " "), [{"id": "continue", "label": "Continue", "text": ""}])
