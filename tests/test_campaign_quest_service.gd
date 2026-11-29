@@ -387,6 +387,9 @@ func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
 	)
 	assert(not bool(too_soon.get("ready", false)),
 		"Corvin's news must not break before three full in-game days.")
+	var early_ilsa_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "reddale_captain")
+	assert(not String(early_ilsa_dialogue.get("text", "")).contains("Corvin Ashgrave"),
+		"Captain Ilsa must not reveal Corvin before the delayed news arrives.")
 	assert(not bool(simulation.campaign_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)))
 	simulation.clock.set_world_seconds(100.0 + NECROMANCER_HUNT_CONTENT.LICH_NEWS_DELAY_SECONDS - 0.4)
 	simulation.clock.advance_world_seconds(0.4)
@@ -397,6 +400,9 @@ func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
 		if event.event_type == "corvin_lichdom_news_arrived":
 			news_events += 1
 	assert(news_events == 1, "The delayed escalation should announce itself exactly once.")
+	var already_ready := NECROMANCER_HUNT_CONTENT.process_delayed_escalation(simulation, simulation.clock.world_seconds)
+	assert(bool(already_ready.get("ready", false)) and not bool(already_ready.get("newly_ready", true)),
+		"Repeated clock ticks must not replay the news announcement.")
 	var journal_save := simulation.campaign_journal.to_dict()
 	var restored_simulation := WorldSimulation.new()
 	assert(bool(QUEST_REGISTRY.register_definitions(restored_simulation).get("ok", false)))
@@ -457,7 +463,7 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	var boss := _make_corvin(simulation)
 	assert(boss.apply_damage(1000) == "died")
 	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
-		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "bound")
+		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "claimed")
 	assert(player.gold == NECROMANCER_HUNT_CONTENT.LICH_KILL_GOLD)
 	assert(player.experience == NECROMANCER_HUNT_CONTENT.LICH_KILL_EXPERIENCE)
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 15.0))
