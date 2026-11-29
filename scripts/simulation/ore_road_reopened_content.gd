@@ -176,7 +176,8 @@ static func _complete(journal: CampaignJournal, player: CharacterState, route: S
 		"gold": REWARD_GOLD,
 		"experience": REWARD_EXPERIENCE,
 		"world_effects": {
-			"region_prosperity": {"hollowmere": 8, "emberlode": 15}
+			"cascade_region_prosperity": {"hollowmere": 8},
+			"region_prosperity": {"emberlode": 15}
 		},
 		"message": "The wagon rolls safely into Hollowmere — Emberlode's ore is moving again."
 	}
