@@ -31,6 +31,7 @@ const openworkArg = args.includes("--openwork") ? arg("--openwork") as "lace" | 
 const openwork = openworkArg ?? (selectedPattern === "fishnet" ? "fishnet" : undefined);
 const gussetPattern = args.includes("--gusset-material") ? arg("--gusset-material") as Pattern : undefined;
 const bottomCut = args.includes("--bottom-cut") ? arg("--bottom-cut") as "brief" | "string" : undefined;
+const onlyBottom = args.includes("--only-bottom");
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
 if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
 if (bottomCut && !["brief", "string"].includes(bottomCut)) throw new Error("Unsupported bikini bottom cut: " + bottomCut);
@@ -75,13 +76,17 @@ const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedCol
 const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
-const parts = [
-  ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
-  ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
-];
+const parts = onlyBottom
+  ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" }))
+  : [
+      ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
+      ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
+    ];
+if (onlyBottom && bottomCut !== "brief") throw new Error("--only-bottom is reserved for the traditional brief cut");
 if (parts.length < 3) throw new Error("Ara returned too few garment parts; expected top, panels, gusset and strings");
 const materials = new Map<string, any>();
-const obj: string[] = ["# Ara 3D Gen bikini source port fitted to accepted Wren surface", "mtllib Wren_Ara_Bikini.mtl"];
+const outputStem = onlyBottom ? "Wren_Ara_Traditional_Briefs" : "Wren_Ara_Bikini";
+const obj: string[] = ["# Ara 3D Gen garment source fitted to accepted Wren surface", "mtllib " + outputStem + ".mtl"];
 const mtl: string[] = [];
 let vertexOffset = 0, uvOffset = 0;
 const partReport: any[] = [];
@@ -117,11 +122,12 @@ for (let pi = 0; pi < parts.length; pi++) {
   }
   partReport.push({ garment: part.sourceGarment, part: pi, vertices: mesh.positions.length / 3, faces: mesh.faceSizes.length, hasSkinHideMask: !!part.hides });
 }
-writeFileSync(join(outDir, "Wren_Ara_Bikini.obj"), obj.join("\n") + "\n");
-writeFileSync(join(outDir, "Wren_Ara_Bikini.mtl"), mtl.join("\n") + "\n");
+writeFileSync(join(outDir, outputStem + ".obj"), obj.join("\n") + "\n");
+writeFileSync(join(outDir, outputStem + ".mtl"), mtl.join("\n") + "\n");
 const report = {
   schema: 2,
   generator: "Ara 3D Gen native swimwear source",
+  outputKind: onlyBottom ? "traditional_briefs_only" : "bikini_set",
   sourceCommit: "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395",
   characterName,
   bodySource: "accepted " + characterName + " GLB geometry",
@@ -147,7 +153,11 @@ const report = {
   piercingGeometryUsedDuringGeneration: (surface.piercingObjects ?? []).length > 0,
   araHidesMasksApplied: false,
 };
-if (!partReport.some(x => x.garment === "bikini_bottom") || !partReport.some(x => x.garment === "bikini_top"))
-  throw new Error("Generated output did not contain both Ara bikini pieces");
+if (!partReport.some(x => x.garment === "bikini_bottom"))
+  throw new Error("Generated output did not contain the Ara bottom garment");
+if (!onlyBottom && !partReport.some(x => x.garment === "bikini_top"))
+  throw new Error("Generated bikini set did not contain the Ara top garment");
+if (onlyBottom && partReport.some(x => x.garment !== "bikini_bottom"))
+  throw new Error("Traditional briefs-only output unexpectedly contains another garment");
 writeFileSync(join(outDir, "generation-report.json"), JSON.stringify(report, null, 2) + "\n");
 console.log("ARA_NATIVE_WREN_BIKINI_OK", JSON.stringify(report));
