@@ -113,6 +113,22 @@ func configure(manifest: Dictionary) -> Dictionary:
 				validation_errors.append("%s: room %s requires source catalogue and link basis." % [location_id, room_id])
 			if room_link.has("origin_offset") and not _is_axial_offset(room_link.get("origin_offset")):
 				validation_errors.append("%s: room %s origin_offset must contain numeric q and r values." % [location_id, room_id])
+		var footprint_link: Variant = record.get("footprint_link", {})
+		if not footprint_link is Dictionary:
+			validation_errors.append("%s: footprint_link must be an object." % location_id)
+		elif not footprint_link.is_empty():
+			var footprint: Dictionary = footprint_link
+			var footprint_building_id := String(footprint.get("building_id", "")).strip_edges()
+			if not local_ids.has(footprint_building_id):
+				validation_errors.append("%s: explicit footprint references unbound building ID %s." % [location_id, footprint_building_id])
+			if int(footprint.get("floor", 999999)) != 0:
+				validation_errors.append("%s: explicit footprint link must target ground floor 0." % location_id)
+			if String(footprint.get("geometry_kind", "")) != "explicit_axial_mask":
+				validation_errors.append("%s: explicit footprint link requires explicit_axial_mask geometry." % location_id)
+			if String(footprint.get("source_catalogue", "")).is_empty() or String(footprint.get("basis", "")).is_empty():
+				validation_errors.append("%s: explicit footprint link requires source catalogue and link basis." % location_id)
+			if not room_links.is_empty():
+				validation_errors.append("%s: explicit footprint link cannot also declare room links." % location_id)
 		if not String(record.get("transition_policy", "")).is_empty() and not VALID_STATUSES.has(status):
 			validation_errors.append("%s: transition policy cannot compensate for an invalid status." % location_id)
 		_links[location_id] = record.duplicate(true)
