@@ -118,7 +118,8 @@ func refresh_floor() -> void:
 		return
 	var party_ids := simulation.get_party_member_ids()
 	if party_ids.is_empty():
-		party_ids.append(simulation.player_character_id)
+		var fallback_character_id := String(active_character_provider.call()) if active_character_provider.is_valid() else simulation.player_character_id
+		party_ids.append(fallback_character_id)
 	var upstairs := false
 	for character_id in party_ids:
 		var state := simulation.get_character(character_id)
