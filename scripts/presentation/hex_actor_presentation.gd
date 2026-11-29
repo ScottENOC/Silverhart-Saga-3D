@@ -33,6 +33,34 @@ func present_move_to(
 	movement_tween.tween_callback(_finish_locomotion)
 
 
+func present_move_along_path(
+	world_positions: Array[Vector3],
+	duration_override: float = -1.0,
+	facing_rotation: float = NAN
+) -> void:
+	if world_positions.is_empty():
+		return
+	if movement_tween != null and movement_tween.is_running():
+		movement_tween.kill()
+	var duration := movement_duration if duration_override <= 0.0 else maxf(0.01, duration_override)
+	_set_locomotion(true)
+	movement_tween = create_tween()
+	movement_tween.set_trans(Tween.TRANS_SINE)
+	movement_tween.set_ease(Tween.EASE_IN_OUT)
+	var segment_duration := duration / float(world_positions.size())
+	for world_position in world_positions:
+		movement_tween.tween_property(self, "global_position", world_position, segment_duration)
+	if not is_nan(facing_rotation):
+		var shortest_turn := wrapf(facing_rotation - global_rotation.y, -PI, PI)
+		movement_tween.parallel().tween_property(
+			self,
+			"global_rotation:y",
+			global_rotation.y + shortest_turn,
+			minf(0.16, duration * 0.6)
+		)
+	movement_tween.tween_callback(_finish_locomotion)
+
+
 func stop_moving() -> void:
 	if movement_tween != null and movement_tween.is_running():
 		movement_tween.kill()
