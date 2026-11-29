@@ -75,7 +75,7 @@ func _run() -> void:
 
 	# The live Hollowmere interaction controller delegates location entry to the
 	# WorldRoot-owned host and supplies the whole active party actor set.
-	var tavern_controller := TAVERN_SCRIPT.new() as Node3D
+	var tavern_controller := TAVERN_SCRIPT.new() as HollowTankard
 	tavern_controller.simulation = simulation
 	tavern_controller.actor_by_id = actors_by_id
 	tavern_controller.configure_multistory_runtime_host(runtime_host)
