@@ -41,6 +41,16 @@ func _initialize() -> void:
 	var rejected := INTEGRATOR.integrate_building(simulation, building, invalid_link, location_definition, state)
 	_check(not bool(rejected.get("ok", false)), "Non-continuous transition policy must not be integrated as a building")
 
+
+	var catalogue_simulation := WorldSimulation.new()
+	var catalogue_result: Dictionary = INTEGRATOR.integrate_catalogue(catalogue_simulation, BUILDINGS.BUILDINGS)
+	_check(bool(catalogue_result.get("ok", false)), "Hollowmere interior catalogue must integrate without failures")
+	for building_id in ["chapel", "general_store", "elder_house", "mira_house", "oskar_house", "hollowmere_guild_den", "old_mac_farmhouse"]:
+		_check(catalogue_simulation.building_registry.definitions.has(building_id), "Hollowmere building must join the continuous regional map: " + building_id)
+	_check(not catalogue_simulation.building_registry.definitions.has("old_mac_barn"), "Exterior-only barn must not receive invented interior geometry")
+	_check(catalogue_simulation.building_registry.get_door("hollowmere_guild_den_south_door") != null, "Guild Den physical threshold must use shared door state")
+	catalogue_simulation.free()
+
 	simulation.free()
 	quit(1 if failures > 0 else 0)
 
