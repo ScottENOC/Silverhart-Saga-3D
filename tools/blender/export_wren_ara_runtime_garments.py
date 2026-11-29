@@ -53,6 +53,13 @@ def read_mtl(path):
 
 
 def make_material(spec, folder):
+    # The top and bottom are exported sequentially in one Blender scene.
+    # Reuse the already-created material datablocks so Blender does not
+    # suffix duplicate names (e.g. Bikini_bottom_3.001), which would break
+    # the OBJ material-name lookup on the second garment.
+    existing = bpy.data.materials.get(spec["name"])
+    if existing is not None:
+        return existing
     mat = bpy.data.materials.new(spec["name"])
     mat.diffuse_color = (*spec["colour"], spec["opacity"])
     mat.use_nodes = True
