@@ -155,13 +155,14 @@ static func encounter_spawn_plan(outcome: String) -> Dictionary:
 static func resolve_choice(
 	journal: CampaignJournal,
 	player: CharacterState,
-	choice_id: String
+	choice_id: String,
+	world_seconds: float = 0.0
 ) -> Dictionary:
 	if journal == null:
 		return {"ok": false, "handled": false, "reason": "missing_journal"}
 	match choice_id:
 		"missing_child_accept":
-			var started := accept(journal, 0.0)
+			var started := accept(journal, world_seconds)
 			if not bool(started.get("ok", false)):
 				return {"ok": false, "handled": true, "reason": String(started.get("reason", "could_not_start"))}
 			return {
@@ -179,10 +180,6 @@ static func resolve_choice(
 			return _complete_outcome(journal, player, "corpse")
 		_:
 			return {"ok": false, "handled": false, "reason": "unknown_choice"}
-
-
-static func accept_at_time(journal: CampaignJournal, world_seconds: float) -> Dictionary:
-	return accept(journal, world_seconds)
 
 
 static func _complete_outcome(journal: CampaignJournal, player: CharacterState, expected_outcome: String) -> Dictionary:
