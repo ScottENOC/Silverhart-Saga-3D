@@ -24,7 +24,7 @@ concurrency:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
 
@@ -37,34 +37,45 @@ jobs:
       - name: Validate harness syntax
         run: python3 -m py_compile tools/blender/compare_wren_garment_fitting.py
 
-      - name: Run both fitting representations on accepted Wren
+      - name: Run garment pattern and body-shape stress tests on accepted Wren
         run: |
           set -euo pipefail
           mkdir -p build/wren-fitting-comparison
-          OFFSET="${{ inputs.offset_mm || '2.5' }}"
+          OFFSET="\${{ inputs.offset_mm || '2.5' }}"
           blender --background --python-exit-code 1 \
             --python tools/blender/compare_wren_garment_fitting.py -- \
             --input-glb art/characters/companions/wren.glb \
             --output-dir build/wren-fitting-comparison \
             --offset-mm "$OFFSET"
-          test -s build/wren-fitting-comparison/body_surface_patch.glb
-          test -s build/wren-fitting-comparison/barycentric_bound_patch.glb
+          test -s build/wren-fitting-comparison/surface_derived_briefs.glb
+          test -s build/wren-fitting-comparison/barycentric_briefs.glb
           test -s build/wren-fitting-comparison/comparison.json
           python3 - <<'PY'
-          import json
+          import json, math
           from pathlib import Path
           r=json.loads(Path("build/wren-fitting-comparison/comparison.json").read_text())
-          assert r["patch_vertices"] > 100
-          assert r["patch_faces_after_triangulation"] > 100
-          assert r["barycentric_binding"]["records"] == r["patch_vertices"]
-          assert r["barycentric_binding"]["all_weights_finite"]
-          assert r["barycentric_binding"]["max_reconstruction_error_mm"] < 0.05, r
-          print("WREN_FITTING_COMPARISON_VALIDATED", json.dumps(r, indent=2))
+          p=r["briefs_pattern"]
+          assert p["vertices"] > 100 and p["triangles"] > 100, p
+          assert p["boundary_edges"] > 0, p
+          n=r["neutral_pose"]
+          assert n["barycentric_binding_records"] == p["vertices"], n
+          assert n["all_weights_finite"], n
+          assert n["max_barycentric_round_trip_error_mm"] < 0.05, n
+          assert set(r["controlled_body_shape_tests"]) == {
+              "waist_plus_8","hips_plus_10","thighs_plus_12","combined"}
+          for shape, methods in r["controlled_body_shape_tests"].items():
+              for method, metrics in methods.items():
+                  if method.endswith("_vertices"):
+                      continue
+                  assert metrics["sample_count"] == p["vertices"], (shape,method,metrics)
+                  assert all(math.isfinite(metrics[k]) for k in (
+                      "min_surface_distance_mm","mean_surface_distance_mm","max_surface_distance_mm"))
+          print("WREN_GARMENT_MORPH_COMPARISON_VALIDATED", json.dumps(r, indent=2))
           PY
 
       - uses: actions/upload-artifact@v6
         with:
-          name: wren-garment-fitting-comparison
+          name: wren-garment-morph-comparison
           path: build/wren-fitting-comparison/
           if-no-files-found: error
           retention-days: 14
