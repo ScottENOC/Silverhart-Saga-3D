@@ -186,9 +186,24 @@ func reveal_secret_door(character_id: String, secret_id: String) -> Dictionary:
 	var discovery: Dictionary = location_state.discover_secret(secret_id)
 	if not bool(discovery.get("ok", false)):
 		return discovery
+	var secret_building_id := String(secret_object.get("building_id", "")).strip_edges()
+	if not secret_building_id.is_empty():
+		if not simulation.building_registry.definitions.has(secret_building_id):
+			return {"ok": false, "reason": "secret_door_building_not_registered", "building_id": secret_building_id}
+		var registered_secret_door := simulation.building_registry.get_door(secret_id)
+		if registered_secret_door == null:
+			if not simulation.building_registry.register_door(
+				secret_id, secret_building_id, secret_hex, false, false, int(secret_object.get("durability", 20))
+			):
+				return {"ok": false, "reason": "secret_door_registration_failed", "secret_id": secret_id}
+		elif registered_secret_door.building_id != secret_building_id or registered_secret_door.hex != secret_hex:
+			return {"ok": false, "reason": "secret_door_registration_mismatch", "secret_id": secret_id}
 	if not bool(discovery.get("already_discovered", false)):
 		_rebuild_floor_presentation(secret_floor)
 		_activate_floor(location_state.current_floor)
+		if not secret_building_id.is_empty():
+			simulation.sync_door_map_state(secret_id)
+			_persist_discovered_secret_floor(secret_hex)
 	return {"ok": true, "already_discovered": bool(discovery.get("already_discovered", false)), "secret_id": secret_id}
 
 
@@ -760,6 +775,31 @@ func _sync_registered_floor_doors(floor_number: int) -> void:
 		var discovered_secret_door := object_type == "secret_door" and location_state.is_secret_discovered(door_id)
 		if (ordinary_door or discovered_secret_door) and not door_id.is_empty() and simulation.building_registry.get_door(door_id) != null:
 			simulation.sync_door_map_state(door_id)
+
+
+## A newly discovered secret room is now part of the continuous world,
+## not just the temporary floor overlay. Preserve newly revealed cells and the
+## discovered door in the underlying map when this runtime is deactivated.
+func _persist_discovered_secret_floor(secret_hex: Vector2i) -> void:
+	if simulation == null:
+		return
+	for hex in _active_floor_cells:
+		var previous: Variant = _previous_map_cells.get(hex, null)
+		if previous != null:
+			continue
+		var current: Variant = simulation.map_data.cells.get(hex, null)
+		if current is Dictionary:
+			_previous_map_cells[hex] = current.duplicate(true)
+	var secret_cell_variant: Variant = simulation.map_data.cells.get(secret_hex, null)
+	if secret_cell_variant is Dictionary:
+		var secret_cell: Dictionary = secret_cell_variant.duplicate(true)
+		secret_cell["door_base_walkable"] = true
+		var door := simulation.building_registry.get_door(String(secret_cell.get("door_id", "")))
+		secret_cell["walkable"] = false if door == null else door.is_passable()
+		secret_cell["blocks_vision"] = true if door == null else not door.is_passable()
+		secret_cell["vision_block_height"] = 2.2
+		simulation.map_data.cells[secret_hex] = secret_cell
+		_previous_map_cells[secret_hex] = secret_cell.duplicate(true)
 
 
 ## If a door changes while this floor is active, preserve the same state in
