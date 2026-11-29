@@ -17,7 +17,8 @@ static func proximity_action(simulation: WorldSimulation, near_hunting_blind: bo
 	if not chain.can_confront_prerequisite(REYNA_EMPTY_BLIND_QUEST_ID, journal):
 		return {"ok": true, "action": "none"}
 	var clues: Dictionary = quest_state.get("clues", {})
-	if clues.has("coercion"):
+	var decisions: Dictionary = quest_state.get("decisions", {})
+	if clues.has("coercion") or String(decisions.get("tamsin_spawned", "")) == "yes":
 		return {"ok": true, "action": "none"}
 	var definition := chain.prerequisite_for(REYNA_EMPTY_BLIND_QUEST_ID)
 	return {
@@ -26,6 +27,25 @@ static func proximity_action(simulation: WorldSimulation, near_hunting_blind: bo
 		"location_id": String(definition.get("encounter_location_id", "northwatch_east_hunting_blind")),
 		"character_id": "tamsin_vale"
 	}
+
+static func record_tamsin_spawned(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	var quest_state := journal.quest_state(REYNA_EMPTY_BLIND_QUEST_ID)
+	if String(quest_state.get("status", "")) != "active":
+		return {"ok": false, "reason": "quest_not_active"}
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	if not chain.can_confront_prerequisite(REYNA_EMPTY_BLIND_QUEST_ID, journal):
+		return {"ok": false, "reason": "investigation_incomplete"}
+	var clues: Dictionary = quest_state.get("clues", {})
+	if clues.has("coercion"):
+		return {"ok": false, "reason": "tamsin_already_confronted"}
+	var decisions: Dictionary = quest_state.get("decisions", {})
+	if String(decisions.get("tamsin_spawned", "")) == "yes":
+		return {"ok": true, "already_recorded": true}
+	return journal.record_decision(REYNA_EMPTY_BLIND_QUEST_ID, "tamsin_spawned", "yes")
+
 
 static func ensure_reyna_authored_start(simulation: WorldSimulation) -> void:
 	if simulation == null or not _is_party_companion(simulation, "reyna_fletcher"):
