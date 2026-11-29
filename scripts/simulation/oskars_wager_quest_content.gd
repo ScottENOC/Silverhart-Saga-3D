@@ -69,11 +69,13 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			var registered := register_definition(journal)
 			if not bool(registered.get("ok", false)):
 				return _failure(String(registered.get("reason", "registration_failed")))
+			var quest_started := false
 			if String(journal.quest_state(QUEST_ID).get("status", "")) != "active":
 				var started := journal.start_quest(QUEST_ID)
 				if not bool(started.get("ok", false)):
 					return _failure(String(started.get("reason", "quest_start_failed")))
 				journal.record_decision(QUEST_ID, "duel_started", "yes")
+				quest_started = true
 			oskar.alive = true
 			oskar.unconscious = false
 			oskar.health = oskar.max_health
@@ -86,6 +88,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 				"handled":true,
 				"ok":true,
 				"close":true,
+				"quest_started":quest_started,
 				"start_duel":true,
 				"enemy_ids":[OSKAR_ID],
 				"nonlethal":true,
