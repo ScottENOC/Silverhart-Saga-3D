@@ -4,15 +4,51 @@ extends Node3D
 ## Location presentations are children of this host, not of a settlement/tavern.
 
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 
 var simulation: WorldSimulation
+var location_registry: Campaign2MultiStoryLocationRegistry
 var runtimes_by_location: Dictionary = {}
 var active_runtime: Campaign2MultiStoryLocationRuntime
 
 
 func configure(campaign_simulation: WorldSimulation) -> void:
 	simulation = campaign_simulation
+	location_registry = LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
+	if not location_registry.validation_errors.is_empty():
+		push_error("Campaign multi-story runtime host could not validate the location registry: %s" % location_registry.validation_errors)
+
+
+func find_nearby_transition(position: Vector2i, floor_number: int = 0, max_distance: int = 1) -> Dictionary:
+	if location_registry == null or not location_registry.validation_errors.is_empty():
+		return {}
+	var nearest: Dictionary = {}
+	var nearest_distance := 2147483647
+	for location_id in location_registry.location_ids():
+		var definition := location_registry.get_definition(location_id)
+		for transition_variant in definition.get("transitions", []):
+			if not transition_variant is Dictionary:
+				continue
+			var transition: Dictionary = transition_variant
+			if int(transition.get("from_floor", 999999)) != floor_number:
+				continue
+			var position_data: Dictionary = transition.get("position", {})
+			var stair_hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
+			var distance := HexGrid.distance(position, stair_hex)
+			if distance > max_distance or distance > nearest_distance:
+				continue
+			if distance == nearest_distance and not nearest.is_empty() and location_id > String(nearest.get("location_id", "")):
+				continue
+			nearest_distance = distance
+			nearest = {
+				"location_id": location_id,
+				"position": stair_hex,
+				"to_floor": int(transition.get("to_floor", 999999)),
+				"transition": transition.duplicate(true),
+				"distance": distance
+			}
+	return nearest
 
 
 func get_active_runtime() -> Campaign2MultiStoryLocationRuntime:
