@@ -63,7 +63,14 @@ jobs:
           r=json.loads(Path("build/wren-fitting-comparison/comparison.json").read_text())
           p=r["briefs_pattern"]
           assert p["vertices"] > 100 and p["triangles"] > 100, p
-          assert p["boundary_edges"] > 0, p
+          assert p["boundary_edges"] > 0 and p["boundary_paths"] > 0, p
+          expected_previews = [
+              f"{method}_{view}.png"
+              for method in ("surface_derived","barycentric")
+              for view in ("front","side","back")
+          ]
+          for filename in expected_previews:
+              assert Path("build/wren-fitting-comparison", filename).is_file(), filename
           n=r["neutral_pose"]
           assert n["barycentric_binding_records"] == p["vertices"], n
           assert n["all_weights_finite"], n
