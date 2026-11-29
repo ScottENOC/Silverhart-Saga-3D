@@ -2,6 +2,7 @@ class_name CharacterState
 extends RefCounted
 
 signal lifecycle_changed(character_id: String, transition: String)
+signal equipment_changed
 
 var id: String
 var display_name: String
@@ -217,6 +218,7 @@ func equip_inventory_item(instance_id: String) -> bool:
         equipment[slot] = item_id
         equipped_item_data[slot] = item.duplicate(true)
         inventory.remove_at(index)
+        equipment_changed.emit()
         return true
     return false
 
@@ -228,6 +230,7 @@ func unequip_equipment_slot(slot: String) -> bool:
     inventory.append(item.duplicate(true))
     equipped_item_data.erase(slot)
     equipment.erase(slot)
+    equipment_changed.emit()
     return true
 
 
