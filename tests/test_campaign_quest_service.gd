@@ -137,7 +137,7 @@ func _test_ore_road_reopened_source_flow() -> void:
 	for enemy_id in ORE_ROAD.AMBUSH_IDS:
 		var enemy := ambush_simulation.get_character(enemy_id)
 		assert(enemy != null)
-		enemy.health = 0
+		enemy.alive = false
 	var completed := ORE_ROAD.resolve_ambush(ambush_simulation)
 	assert(bool(completed.get("ok", false)) and bool(completed.get("quest_completed", false)))
 	assert(String(ambush_simulation.campaign_journal.quest_state(ORE_ROAD.QUEST_ID).get("status", "")) == "completed")
