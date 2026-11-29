@@ -967,6 +967,10 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	set_meta("body_morph_parameters_applied", applied_parameters)
 
 
+func apply_character_details(details: Dictionary) -> void:
+	_apply_appearance_details(details)
+
+
 func _apply_appearance_details(profile: Dictionary) -> void:
 	if appearance_details != null and is_instance_valid(appearance_details):
 		appearance_details.free()
