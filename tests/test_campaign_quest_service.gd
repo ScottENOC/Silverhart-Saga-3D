@@ -560,7 +560,11 @@ func _test_disciple_exposed_source_flow() -> void:
 	assert(is_equal_approx(suspicion_simulation.campaign_journal.faction_standing("necromancer_cult"), 15.0))
 	assert(is_equal_approx(suspicion_simulation.campaign_journal.faction_standing("silverhart_kingdom"), -10.0))
 	var after_conspiracy := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
-	assert(not after_conspiracy.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "disciple_conspire"))
+	var conspire_option_remains := false
+	for choice in after_conspiracy.get("choices", []):
+		if String(choice.get("id", "")) == "disciple_conspire":
+			conspire_option_remains = true
+	assert(not conspire_option_remains)
 	suspicion_simulation.free()
 
 	var spell_simulation := WorldSimulation.new()
