@@ -20,6 +20,7 @@ const DWARVEN_AMBASSADOR = preload("res://scripts/simulation/dwarven_ambassador_
 const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_content.gd")
 const ORE_ROAD_REOPENED = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
+const IRONBOND_PITCH = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -37,6 +38,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
 	{"id": "stolen_delivery", "register": Callable(STOLEN_DELIVERY, "register_definition")},
+	{"id": "ironbond_pitch", "register": Callable(IRONBOND_PITCH, "register_definition")},
 ]
 
 
