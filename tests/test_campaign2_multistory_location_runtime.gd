@@ -71,6 +71,8 @@ func _run() -> void:
 	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
 	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
 	_check(runtime.character_actor_nodes.size() == 3, "Campaign host must register every active party actor, not only the selected character")
+	var nearby_stair: Dictionary = runtime_host.find_nearby_transition(Vector2i(908, -609), 0, 1)
+	_check(String(nearby_stair.get("location_id", "")) == "kragmoor" and nearby_stair.get("position", Vector2i.ZERO) == Vector2i(908, -610), "Campaign host must resolve the nearest authored ground-floor stair by world hex")
 	var down: Dictionary = runtime.interact_with_stair("test_player")
 	_check(bool(down.get("ok", false)) and runtime.get_current_floor() == -1, "Interacting beside the Gate Hall stair must activate the Great Hall")
 	_check(simulation.map_data.active_floor == -1, "Underground descent must switch the shared map's active edge-blocker floor")
