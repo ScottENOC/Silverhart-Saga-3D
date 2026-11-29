@@ -224,7 +224,7 @@ func _initialize() -> void:
 		return
 	var old_queen_chunk := Node3D.new()
 	root.add_child(old_queen_chunk)
-	palace_simulation_builder.add_settlements_in_chunk(old_queen_chunk, Vector2i(0, -504), 24)
+	builder.add_settlements_in_chunk(old_queen_chunk, Vector2i(0, -504), 24)
 	if old_queen_chunk.get_node_or_null("NPC_queen_seraphine_corrin") != null:
 		push_error("A moved streamed NPC must not be duplicated at its authored starting chunk.")
 		quit(1)
