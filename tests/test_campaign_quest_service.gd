@@ -361,7 +361,7 @@ func _test_oskar_wager_and_tavern_brawl_source_flow() -> void:
 	simulation.register_character(player)
 	var oskar := CharacterState.new("oskar_vinn", "Oskar Vinn", Vector2i(1, 0))
 	simulation.register_character(oskar)
-	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(2, 0))
+	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(11, 10))
 	simulation.register_character(garrick)
 	var mira := CharacterState.new("mira_ashbrook", "Mira Ashbrook", Vector2i(3, 0))
 	simulation.register_character(mira)
@@ -458,7 +458,7 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
-	var dray := CharacterState.new("dray_coltayne", "Dray Coltayne", Vector2i(1, 0))
+	var dray := CharacterState.new("dray_coltayne", "Dray Coltayne", Vector2i(10, 10))
 	dray.alive = false
 	simulation.register_character(dray)
 	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(2, 0))
