@@ -36,15 +36,21 @@ func _run() -> void:
 			for mesh in attachments[visual]:
 				assert(is_instance_valid(mesh) and mesh.visible, "Settlement actor did not display equipped %s item" % slot)
 
-	# Equipping a new item after actor creation must refresh the visible body.
-	var spare := ItemCatalog.create_instance("bikini_bottom", "render_test_bikini_bottom")
-	if not spare.is_empty():
-		assert(state.add_inventory_item(spare), "Could not add optional garment to NPC inventory")
-		assert(state.equip_inventory_item("render_test_bikini_bottom"), "Could not equip optional garment")
-		await process_frame
-		var refreshed: Dictionary = model.get("garment_attachments")
-		assert(refreshed.has("bikini_bottom"), "Equipment-changed signal did not refresh the actor's garment attachment")
-
+	# Unequipping and re-equipping must refresh the visible body through the
+	# CharacterState equipment_changed signal.
+	var briefs: Dictionary = state.equipped_item_data.get("underBottom", {})
+	var briefs_instance := String(briefs.get("instance_id", ""))
+	assert(not briefs_instance.is_empty(), "NPC briefs should have a persistent item instance ID")
+	assert(state.unequip_equipment_slot("underBottom"), "Could not unequip NPC briefs")
+	await process_frame
+	var refreshed: Dictionary = model.get("garment_attachments")
+	if refreshed.has("briefs"):
+		assert(not refreshed["briefs"][0].visible, "Unequipped briefs remained visible on the actor")
+	assert(state.equip_inventory_item(briefs_instance), "Could not re-equip NPC briefs")
+	await process_frame
+	refreshed = model.get("garment_attachments")
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("briefs", "female")):
+		assert(refreshed.has("briefs") and refreshed["briefs"][0].visible, "Equipment-changed signal did not restore the equipped briefs")
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
 	actor.queue_free()
 	quit(0)
