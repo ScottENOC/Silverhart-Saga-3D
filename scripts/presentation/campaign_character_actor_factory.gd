@@ -177,6 +177,10 @@ static func apply_npc_parameters(actor: Node3D, params: Dictionary) -> void:
 		var has_baked_appearance := ara.loaded_asset_path.contains("/companions/") or ara.loaded_asset_path.contains("/hollowmere/")
 		if not has_baked_appearance:
 			ara.apply_npc_parameters(params)
+		else:
+			# Companion bodies keep their authored morphs, but piercings are runtime
+			# accessories so Wren and the player share the exact same fit code.
+			ara.apply_character_details({"piercings": params.get("piercings", [])})
 
 
 
