@@ -89,6 +89,9 @@ static func resolve_choice(
 			status_message = String(result.get("status_message", "Quest added: A Snatched Delivery."))
 		elif bool(result.get("quest_completed", false)):
 			status_message = String(result.get("status_message", "Quest complete: A Snatched Delivery."))
+		elif result.has("status_message"):
+			status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
 	else:
 		return {"handled": false}
 
