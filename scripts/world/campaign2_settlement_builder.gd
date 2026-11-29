@@ -141,40 +141,63 @@ func _integrate_continuous_interiors(
 		_interior_boundary_cache[cache_key] = boundary_result
 	var boundary_data: Dictionary = _interior_boundary_cache[cache_key]
 	CONTINUOUS_INTERIOR_INTEGRATOR.apply_boundary_data(simulation, boundary_data)
+	var processed_compounds: Dictionary = {}
 	for building_variant in layout.get("buildings", []):
 		if not building_variant is Dictionary:
 			continue
-		var building: Dictionary = building_variant.duplicate(true)
-		var building_id := String(building.get("id", "")).strip_edges()
+		var source_building: Dictionary = building_variant
+		var building_id := String(source_building.get("id", "")).strip_edges()
 		if building_id.is_empty() or not _location_id_by_building.has(building_id):
-			continue
-		var building_centre := _read_hex(building.get("center", Vector2i.ZERO)) + origin
-		if not _contains_chunk(building_centre, chunk_min, chunk_size):
 			continue
 		var location_id := String(_location_id_by_building[building_id])
 		var link := _interior_links.get_link(location_id)
 		var location_definition := _interior_locations.get_definition(location_id)
 		if location_definition.is_empty():
 			continue
-		var door_hex := _read_hex(building.get("door", Vector2i.ZERO)) + origin
-		building["center"] = building_centre
-		building["door"] = door_hex
-		var footprint_geometry: Dictionary = building.get("footprint_geometry", {})
-		if not footprint_geometry.is_empty():
-			footprint_geometry = footprint_geometry.duplicate(true)
-			if footprint_geometry.has("door"):
-				footprint_geometry["door"] = _read_hex(footprint_geometry["door"]) + origin
-			var footprint_doors: Variant = footprint_geometry.get("doors", [])
-			if footprint_doors is Array:
-				for door_index in range(footprint_doors.size()):
-					if not footprint_doors[door_index] is Dictionary:
-						continue
-					var footprint_door: Dictionary = footprint_doors[door_index]
-					if footprint_door.has("position"):
-						footprint_door["position"] = _read_hex(footprint_door["position"]) + origin
-					footprint_doors[door_index] = footprint_door
-				footprint_geometry["doors"] = footprint_doors
-			building["footprint_geometry"] = footprint_geometry
+		var linked_building_ids: Array = link.get("building_ids", [])
+		if linked_building_ids.size() > 1:
+			if processed_compounds.has(location_id):
+				continue
+			processed_compounds[location_id] = true
+			var compound_buildings: Array[Dictionary] = []
+			var compound_in_chunk := false
+			var all_compound_buildings_integrated := true
+			for compound_id_variant in linked_building_ids:
+				var compound_id := String(compound_id_variant)
+				var matched_source: Dictionary = {}
+				for candidate_variant in layout.get("buildings", []):
+					if candidate_variant is Dictionary and String(candidate_variant.get("id", "")) == compound_id:
+						matched_source = candidate_variant
+						break
+				if matched_source.is_empty():
+					push_warning("Compound interior %s is missing exterior building definition %s." % [location_id, compound_id])
+					compound_buildings.clear()
+					break
+				var world_building := _world_building_definition(matched_source, origin)
+				compound_buildings.append(world_building)
+				var world_centre: Vector2i = world_building.get("center", Vector2i.ZERO)
+				if _contains_chunk(world_centre, chunk_min, chunk_size):
+					compound_in_chunk = true
+				if not simulation.building_registry.definitions.has(compound_id):
+					all_compound_buildings_integrated = false
+			if compound_buildings.is_empty() or all_compound_buildings_integrated or not compound_in_chunk:
+				continue
+			var compound_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
+			var compound_state_result: Dictionary = compound_state.configure(location_definition)
+			if not bool(compound_state_result.get("ok", false)):
+				push_warning("Could not configure compound interior state %s: %s" % [location_id, compound_state_result])
+				continue
+			var compound_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_compound_location(
+				simulation, compound_buildings, link, location_definition, compound_state, boundary_data
+			)
+			if not bool(compound_result.get("ok", false)):
+				push_warning("Continuous compound interior integration skipped %s: %s" % [location_id, compound_result])
+			continue
+
+		var building_centre := _read_hex(source_building.get("center", Vector2i.ZERO)) + origin
+		if not _contains_chunk(building_centre, chunk_min, chunk_size):
+			continue
+		var building := _world_building_definition(source_building, origin)
 		var location_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
 		var state_result: Dictionary = location_state.configure(location_definition)
 		if not bool(state_result.get("ok", false)):
@@ -183,8 +206,32 @@ func _integrate_continuous_interiors(
 		var result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_building(
 			simulation, building, link, location_definition, location_state, boundary_data
 		)
-		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_") and String(result.get("reason", "")) not in ["link_not_eligible", "location_has_floor_transitions"]:
+		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_") and String(result.get("reason", "")) not in ["link_not_eligible"]:
 			push_warning("Continuous interior integration skipped %s: %s" % [location_id, result])
+
+
+func _world_building_definition(source_building: Dictionary, origin: Vector2i) -> Dictionary:
+	var building := source_building.duplicate(true)
+	building["center"] = _read_hex(building.get("center", Vector2i.ZERO)) + origin
+	if building.has("door"):
+		building["door"] = _read_hex(building["door"]) + origin
+	var footprint_geometry: Variant = building.get("footprint_geometry", {})
+	if footprint_geometry is Dictionary and not footprint_geometry.is_empty():
+		footprint_geometry = footprint_geometry.duplicate(true)
+		if footprint_geometry.has("door"):
+			footprint_geometry["door"] = _read_hex(footprint_geometry["door"]) + origin
+		var footprint_doors: Variant = footprint_geometry.get("doors", [])
+		if footprint_doors is Array:
+			for door_index in range(footprint_doors.size()):
+				if not footprint_doors[door_index] is Dictionary:
+					continue
+				var footprint_door: Dictionary = footprint_doors[door_index]
+				if footprint_door.has("position"):
+					footprint_door["position"] = _read_hex(footprint_door["position"]) + origin
+				footprint_doors[door_index] = footprint_door
+			footprint_geometry["doors"] = footprint_doors
+		building["footprint_geometry"] = footprint_geometry
+	return building
 
 func _add_creatures_in_chunk(
 	parent: Node3D,
