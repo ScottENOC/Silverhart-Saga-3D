@@ -53,9 +53,7 @@ func _test_death_drops_carried_and_equipped_items() -> void:
 	_check(restored_drops.size() == expected_ids.size(), "Ground drops should survive save/load")
 	var living := CharacterState.new("looter", "Looter", Vector2i(4, 4))
 	restored.register_character(living)
-	# The death hex is occupied by the corpse; this test places the looter at the loot hex
-	# directly because spatial corpse/interaction rules are covered by world movement tests.
-	living.axial = Vector2i(3, 4)
+	# The corpse keeps its occupied cell; adjacent-hex interaction makes the loot reachable.
 	var drop_id := String(restored_drops[0].get("drop_id", ""))
 	_check(restored.pick_up_dropped_item(drop_id, living.id), "Living character at the loot hex should pick up a dropped item")
 	_check(living.inventory.size() == 1, "Picked up item should return to ordinary inventory")
