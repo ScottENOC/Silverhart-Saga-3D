@@ -94,7 +94,7 @@ func _build_panel() -> void:
 	side_panel.add_child(side_layout)
 
 	var locations_heading := Label.new()
-	locations_heading.text = "JUMP TO LOCATION"
+	locations_heading.text = "DEVELOPER TELEPORT — NOT FOR RELEASE"
 	locations_heading.add_theme_font_size_override("font_size", 15)
 	side_layout.add_child(locations_heading)
 
@@ -104,7 +104,7 @@ func _build_panel() -> void:
 	location_selector.item_selected.connect(_on_location_selected)
 
 	var help := Label.new()
-	help.text = "Choose a location to centre the regional view. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
+	help.text = "Selecting a destination teleports the complete party to the nearest safe exterior arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.add_theme_font_size_override("font_size", 12)
 	help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
@@ -116,12 +116,6 @@ func _build_panel() -> void:
 		developer_heading.add_theme_font_size_override("font_size", 11)
 		developer_heading.add_theme_color_override("font_color", Color("#d7a66c"))
 		side_layout.add_child(developer_heading)
-
-		var teleport_button := Button.new()
-		teleport_button.text = "Teleport party here"
-		teleport_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		teleport_button.pressed.connect(_teleport_party_to_selected_location)
-		side_layout.add_child(teleport_button)
 
 		developer_status = Label.new()
 		developer_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -142,16 +136,15 @@ func _on_location_selected(index: int) -> void:
 	if regional_map == null or index < 0 or index >= location_selector.item_count:
 		return
 	var location_id := String(location_selector.get_item_metadata(index))
-	regional_map.call("jump_to_location", location_id)
+	if DEVELOPER_TELEPORT_ENABLED:
+		_teleport_party_to_location(location_id)
+	else:
+		regional_map.call("jump_to_location", location_id)
 
 
-func _teleport_party_to_selected_location() -> void:
+func _teleport_party_to_location(location_id: String) -> void:
 	if not DEVELOPER_TELEPORT_ENABLED or campaign_simulation == null:
 		return
-	var index := location_selector.selected
-	if index < 0 or index >= location_selector.item_count:
-		return
-	var location_id := String(location_selector.get_item_metadata(index))
 	var location: Dictionary = location_data_by_id.get(location_id, {})
 	if location.is_empty():
 		if developer_status != null:
