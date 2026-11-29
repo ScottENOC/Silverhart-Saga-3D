@@ -37,8 +37,20 @@ def signature():
     maximum = [max(point[i] for point in bounds) for i in range(3)]
     shape_keys = skin.data.shape_keys
     blend_shapes = len(shape_keys.key_blocks) - 1 if shape_keys else 0
+    unique_vertices = set()
+    skin_weights = set()
+    group_names = {group.index: group.name for group in skin.vertex_groups}
+    for vertex in skin.data.vertices:
+        position = tuple(round(float(value), 5) for value in vertex.co)
+        unique_vertices.add(position)
+        for assignment in vertex.groups:
+            group_name = group_names.get(assignment.group, "")
+            if group_name:
+                skin_weights.add((position, group_name, round(float(assignment.weight), 4)))
     return {
         "vertices": len(skin.data.vertices),
+        "unique_vertices": sorted(unique_vertices),
+        "skin_weights": sorted(skin_weights),
         "polygons": len(skin.data.polygons),
         "bones": sorted(bone.name for bone in armature.data.bones),
         "blend_shapes": blend_shapes,
@@ -94,15 +106,15 @@ def main():
     bpy.ops.object.delete(use_global=False)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.output))
     after = signature()
-    for key in ("vertices", "polygons", "bones", "blend_shapes"):
+    for key in ("unique_vertices", "skin_weights", "polygons", "bones", "blend_shapes"):
         if before[key] != after[key]:
-            raise RuntimeError(f"Wren body changed while stripping piercings: {key} {before[key]} != {after[key]}")
+            raise RuntimeError(f"Wren body changed while stripping piercings: {key} differs after export/import")
     if any(abs(a - b) > 0.0001 for a, b in zip(before["bounds"], after["bounds"])):
         raise RuntimeError("Wren body bounds changed while stripping piercings")
     print(
         "WREN_RUNTIME_PIERCING_STRIP_PASS "
-        f"removed={len(piercing_objects)} vertices={after['vertices']} "
-        f"polygons={after['polygons']} bones={len(after['bones'])} "
+        f"removed={len(piercing_objects)} vertices={before['vertices']}->{after['vertices']} "
+        f"unique={len(after['unique_vertices'])} polygons={after['polygons']} bones={len(after['bones'])} "
         f"blend_shapes={after['blend_shapes']}"
     )
 
