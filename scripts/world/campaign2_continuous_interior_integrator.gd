@@ -73,7 +73,7 @@ static func integrate_building(
 		if String(object.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
 			door_objects.append(object)
 	if door_objects.is_empty():
-		return {"ok": false, "reason": "physical_door_missing"}
+		return {"ok": false, "reason": "requires_physical_door"}
 	if not mask_based and door_objects.size() != 1:
 		return {"ok": false, "reason": "requires_one_physical_door"}
 
