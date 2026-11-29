@@ -1,5 +1,7 @@
 class_name CompanionCampaignContent
 extends RefCounted
+
+const REYNA_RECRUITMENT = preload("res://scripts/simulation/reyna_recruitment_content.gd")
 ## Source-derived first-contact dialogue and recruitment gates for the eight
 ## original campaign companions. Quest completion is event-driven: map/combat
 ## systems call complete_objective when the relevant world event exists.
@@ -22,8 +24,8 @@ const PROFILES := {
 	"companion_nix_sharpear":{"name":"Nix Sharpear","quest":"goblin_threat"},
 	"warlord_grukk_ironhide":{"name":"Warlord Grukk Ironhide","quest":"orc_stronghold_trust"},
 	"companion_warlord_grukk":{"name":"Warlord Grukk Ironhide","quest":"orc_stronghold_trust"},
-	"reyna_fletcher":{"name":"Reyna Fletcher","quest":"reyna_dire_wolf_hunt"},
-	"companion_reyna_fletcher":{"name":"Reyna Fletcher","quest":"reyna_dire_wolf_hunt"},
+	"reyna_fletcher":{"name":"Reyna Fletcher","quest":REYNA_RECRUITMENT.QUEST_ID},
+	"companion_reyna_fletcher":{"name":"Reyna Fletcher","quest":REYNA_RECRUITMENT.QUEST_ID},
 	"mirabel_quill":{"name":"Mirabel Quill","quest":"mirabel_spider_ruin"},
 	"companion_mirabel_quill":{"name":"Mirabel Quill","quest":"mirabel_spider_ruin"},
 	"fenn_oakheart":{"name":"Fenn Oakheart","quest":"fenn_herb_gathering"},
@@ -55,6 +57,7 @@ static func register_quest_definitions(journal: CampaignJournal) -> void:
 		var definition: Dictionary = definition_value
 		if not journal.quest_definitions.has(String(definition.id)):
 			journal.register_quest_definition(definition)
+	REYNA_RECRUITMENT.register_definition(journal)
 
 static func complete_with_decision(journal: CampaignJournal, quest_id: String, objective_id: String, decision_id: String, choice_id: String) -> Dictionary:
 	if journal == null:
@@ -100,6 +103,28 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 	var quest_id := String(profile.quest)
 	var canonical_id := String(CANONICAL_IDS.get(character_id, character_id))
 	if party_ids.has(character_id) or party_ids.has(canonical_id):
+		if canonical_id == "reyna_fletcher":
+			var tessa_state := _state(journal, "reyna_dire_wolf_hunt")
+			var tessa_status := String(tessa_state.get("status", ""))
+			if tessa_status.is_empty():
+				return {
+					"speaker": name,
+					"text": "Good to have you with us. There's something else troubling Old Mac's farm: Tessa, his young niece, went missing near the pasture. A dire wolf has been taking livestock. I want to find her before it is too late.",
+					"choices": [
+						_choice("start:reyna_dire_wolf_hunt", "Tell me about the missing child."),
+						_choice("continue", "Carry on.")
+					]
+				}
+			if tessa_status == "active":
+				var tessa_objectives: Dictionary = tessa_state.get("objectives", {})
+				var trail_found := bool(tessa_objectives.get("trail_found", {}).get("completed", false))
+				var child_rescued := bool(tessa_objectives.get("child_rescued", {}).get("completed", false))
+				var tessa_body := "Tessa went missing after dusk. I found a scrap of her blue cloak on the broken pasture fence. The dire wolf has been taking livestock from these fields. Help me follow the trail."
+				if child_rescued:
+					tessa_body = "Tessa is back with Old Mac. Now we finish this. The dire wolf is still out there, and it will come back if we leave it alive."
+				elif trail_found:
+					tessa_body = "The tracks lead to an abandoned shepherd's shelter beyond the pasture. Tessa may still be alive, but the dire wolf is circling the place. We need to get her out."
+				return {"speaker": name, "text": tessa_body, "choices": [_choice("continue", "Let's keep looking.")]}
 		return {"speaker":name,"text":"Good to have you with us. What do you need?","choices":[_choice("continue","Carry on.")]}
 	var state := _state(journal, quest_id)
 	var choices: Array[Dictionary] = []
@@ -138,22 +163,16 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 				body = "Humans don't usually walk in here and expect to walk out. Something's been picking off our scouts and cattle east of the stockade — a troll, denned in the rocks. Kill it, and maybe you're worth talking to."
 				choices.append(_choice("start:"+quest_id,"I'll deal with the troll."))
 		"reyna_fletcher":
-			recruit_ready = _completed(journal, quest_id)
+			recruit_ready = REYNA_RECRUITMENT.is_recruitment_ready(journal)
 			if recruit_ready:
-				body = "Tessa is safe, and that thing will never trouble Old Mac again. I owe you more than I can say. I've spent years watching these woods swallow people who wander too far. I think it's time I saw what lies beyond them. If you'll have me, I'll travel with you."
-			elif _started(journal, quest_id):
-				var objectives: Dictionary = state.get("objectives", {})
-				var trail_found := bool(objectives.get("trail_found", {}).get("completed", false))
-				var child_rescued := bool(objectives.get("child_rescued", {}).get("completed", false))
-				if child_rescued:
-					body = "Tessa is back with Old Mac. Now we finish this. The dire wolf is still out there, and it will come back if we leave it alive."
-				elif trail_found:
-					body = "The tracks lead to an abandoned shepherd's shelter beyond the pasture. Tessa may still be alive, but the dire wolf is circling the place. We need to get her out."
-				else:
-					body = "Tessa, Old Mac's young niece, went missing after dusk. I found a scrap of her blue cloak caught on the broken pasture fence. The dire wolf has been taking livestock from these fields. Help me follow the trail."
+				body = "That's the last of it dead, then. Good riddance — it's cost Old Mac more grain than he can spare. I owe you for the help. I've been meaning to travel further than these woods for a while now — mind the company?"
 			else:
-				body = "A child is missing. Tessa — Old Mac's young niece — went out near the pasture before dusk and never came home. I found a scrap of her blue cloak on the broken fence. There's a dire wolf taking livestock from these fields, and I fear it has her. I'm going after her, but I could use help. Find Tessa with me, and then we end this."
-				choices.append(_choice("start:"+quest_id,"I'll help you find Tessa."))
+				body = "Careful — there's a bear gone bold, raiding the grain stores at night. I've been tracking it a few days now. Help me finish it and I might just travel on with you afterward."
+				if not _started(journal, quest_id):
+					choices.append(_choice("start:"+quest_id,"I'll help."))
+					choices.append(_choice("continue","Not my business."))
+				else:
+					choices.append(_choice("continue","I'll keep looking."))
 		"mirabel_quill":
 			recruit_ready = _completed(journal, quest_id)
 			if recruit_ready:
@@ -240,6 +259,9 @@ static func recruit_staged_companion(simulation: WorldSimulation, character_id: 
 	if player == null:
 		return {"ok": false, "reason": "missing_player"}
 	var canonical_id := String(CANONICAL_IDS.get(character_id, character_id))
+	var is_reyna := canonical_id == "reyna_fletcher"
+	if is_reyna and not REYNA_RECRUITMENT.is_recruitment_ready(simulation.campaign_journal):
+		return {"ok": false, "reason": "reyna_bear_not_defeated", "character": state}
 	var is_fenn := canonical_id == "fenn_oakheart"
 	if is_fenn:
 		var quest_state := simulation.campaign_journal.quest_state("fenn_herb_gathering")
