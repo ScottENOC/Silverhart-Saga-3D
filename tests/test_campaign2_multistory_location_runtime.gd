@@ -251,6 +251,7 @@ func _run() -> void:
 			_check(party_runtime.is_floor_visible(0) and party_runtime.is_floor_visible(1), "Both floors must remain visible while the party is using the stairs")
 			await create_timer(4.0).timeout
 			_check(party_leader.axial != party_companion.axial, "Party members must receive distinct landing hexes")
+			_check(party_leader.axial != party_stair and party_companion.axial != party_stair, "Party members must clear the stair tile and spread into the landing")
 			_check(party_simulation.occupied_hexes.get(party_leader.axial, "") == party_leader.id, "Leader landing occupancy must remain authoritative")
 			_check(party_simulation.occupied_hexes.get(party_companion.axial, "") == party_companion.id, "Companion landing occupancy must remain authoritative")
 			_check(is_equal_approx(leader_actor.global_position.y, 3.3) and is_equal_approx(companion_actor.global_position.y, 3.3), "Every party actor must finish on the destination floor height")

@@ -390,7 +390,7 @@ func _begin_party_stair_traversal(party_plan: Array, from_floor: int, to_floor: 
 	var candidates: Array[Vector2i] = []
 	for hex_variant in simulation.map_data.cells.keys():
 		var candidate: Vector2i = hex_variant
-		if not simulation.map_data.is_walkable(candidate):
+		if not simulation.map_data.is_walkable(candidate) or candidate == stair_hex:
 			continue
 		var landing_door := simulation.building_registry.get_door_at(candidate) as BuildingDoorState
 		if landing_door != null and not landing_door.is_passable():
