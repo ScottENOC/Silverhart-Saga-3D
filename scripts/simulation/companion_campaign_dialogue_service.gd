@@ -187,8 +187,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"That resolution could not be recorded: %s." % String(resolution_result.get("reason", "unknown reason")).replace("_", " ")
 			)
 		var reward_text := String(resolution_result.get("line", "The decision is made."))
-		var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-		_record_personal_dialogue(simulation, relationships, COMPANION_CAMPAIGN_CONTENT.canonical_id(String(choice.get("companion_id", ""))), reward_text)
+		var chapter_relationships := RUNTIME_STORE.relationship_state_for(simulation)
+		_record_personal_dialogue(simulation, chapter_relationships, COMPANION_CAMPAIGN_CONTENT.canonical_id(String(choice.get("companion_id", ""))), reward_text)
 		var xp_reward := int(resolution_result.get("xp_reward", 0))
 		var player_state := simulation.get_character("player")
 		if player_state != null and xp_reward > 0:
