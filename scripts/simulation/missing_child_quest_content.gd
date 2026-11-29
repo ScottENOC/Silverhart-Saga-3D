@@ -1,4 +1,3 @@
-class_name MissingChildQuestContent
 extends RefCounted
 ## Source-faithful port of Hex-crpg's "The Missing Boy" quest.
 ## Spatial proximity and actor presentation are supplied by the world adapter;
@@ -99,7 +98,7 @@ static func accept(journal: CampaignJournal, world_seconds: float) -> Dictionary
 	var accepted := journal.record_decision(QUEST_ID, "accepted", "yes")
 	if not bool(accepted.get("ok", false)):
 		return accepted
-	var offered_at := journal.record_decision(QUEST_ID, "offered_at", String.num(world_seconds, 3))
+	var offered_at := journal.record_decision(QUEST_ID, "offered_at", str(world_seconds))
 	if not bool(offered_at.get("ok", false)):
 		return offered_at
 	return {"ok": true, "quest_started": true, "offered_at": world_seconds}
