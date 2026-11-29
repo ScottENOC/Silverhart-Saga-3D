@@ -13,6 +13,7 @@ const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 const FLOOR_HEIGHT: float = 3.2
 
 signal floor_changed(location_id: String, previous_floor: int, current_floor: int, stair_position: Vector2i)
+signal stair_traversal_finished
 
 var definition: Dictionary = {}
 var character_registry: Campaign2CharacterDefinitionRegistry
@@ -26,6 +27,10 @@ var character_actor_floors: Dictionary = {}
 var character_actor_tweens: Dictionary = {}
 var staircase_nodes: Dictionary = {}
 var _pending_stair_traversal: Dictionary = {}
+var group_stair_traversal_enabled: bool = false
+var group_stair_party_ids: Array[String] = []
+var _party_stair_traversal_remaining: int = 0
+var _suppress_actor_movement: bool = false
 var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
 var _configured_location := false
@@ -107,6 +112,11 @@ func unregister_character_actor(character_id: String) -> void:
 func has_character_actor(character_id: String) -> bool:
 	var actor := character_actor_nodes.get(character_id) as Node3D
 	return actor != null and is_instance_valid(actor)
+
+
+func configure_group_stair_traversal(enabled: bool, party_ids: Array[String]) -> void:
+	group_stair_traversal_enabled = enabled
+	group_stair_party_ids = party_ids.duplicate()
 
 
 ## Present an ordinary same-floor movement event using this location's floor
@@ -208,11 +218,18 @@ func interact_with_stair(character_id: String) -> Dictionary:
 		return {"ok": false, "reason": "stair_occupied_or_unwalkable"}
 	var from_floor := location_state.current_floor
 	var to_floor := int(candidate.get("to_floor", 999999))
+	var party_plan: Array[Dictionary] = []
+	if group_stair_traversal_enabled:
+		var plan_result: Dictionary = _prepare_party_stair_plan(character_id, stair_hex)
+		if not bool(plan_result.get("ok", false)):
+			return plan_result
+		party_plan = plan_result.get("plan", [])
 	_pending_stair_traversal = {
 		"character_id": character_id,
 		"from_floor": from_floor,
 		"to_floor": to_floor,
-		"stair_position": stair_hex
+		"stair_position": stair_hex,
+		"party_plan": party_plan
 	}
 	var transition_result := try_transition_at_stair(to_floor, stair_hex)
 	if not bool(transition_result.get("ok", false)):
@@ -220,8 +237,203 @@ func interact_with_stair(character_id: String) -> Dictionary:
 	return transition_result
 
 func _on_simulation_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
+	if _suppress_actor_movement:
+		return
 	if has_character_actor(character_id):
 		present_character_movement(character_id, from_hex, to_hex)
+
+
+func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictionary:
+	var party_ids := group_stair_party_ids.duplicate()
+	if not party_ids.has(leader_id):
+		party_ids.push_front(leader_id)
+	var moving_ids: Dictionary = {}
+	for character_id in party_ids:
+		var state := simulation.get_character(character_id)
+		if state == null:
+			continue
+		if not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
+			return {"ok": false, "reason": "party_member_mounted", "character_id": character_id}
+		moving_ids[character_id] = true
+	if not moving_ids.has(leader_id):
+		return {"ok": false, "reason": "leader_not_in_party"}
+	var plan: Array[Dictionary] = []
+	var reserved_approaches: Dictionary = {}
+	for character_id in party_ids:
+		if not moving_ids.has(character_id):
+			continue
+		var state := simulation.get_character(character_id)
+		var route: Array[Vector2i] = []
+		if character_id == leader_id:
+			route.append(stair_hex)
+		else:
+			var candidates: Array[Vector2i] = []
+			for hex_variant in simulation.map_data.cells.keys():
+				var candidate: Vector2i = hex_variant
+				var distance_to_stair := HexGrid.distance(candidate, stair_hex)
+				if distance_to_stair < 1 or distance_to_stair > 3 or reserved_approaches.has(candidate):
+					continue
+				if not simulation.map_data.is_walkable(candidate):
+					continue
+				var occupant_id := String(simulation.occupied_hexes.get(candidate, ""))
+				if not occupant_id.is_empty() and occupant_id != character_id:
+					continue
+				candidates.append(candidate)
+			candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+				var distance_a := HexGrid.distance(state.axial, a)
+				var distance_b := HexGrid.distance(state.axial, b)
+				if distance_a == distance_b:
+					return HexGrid.distance(a, stair_hex) < HexGrid.distance(b, stair_hex)
+				return distance_a < distance_b
+			)
+			for candidate in candidates:
+				var candidate_route: Array[Vector2i] = [state.axial] if state.axial == candidate else simulation.find_path(character_id, candidate)
+				if candidate_route.is_empty():
+					continue
+				route = candidate_route
+				reserved_approaches[candidate] = true
+				break
+			if route.is_empty():
+				return {"ok": false, "reason": "party_cannot_reach_stair_approach", "character_id": character_id}
+		plan.append({"character_id": character_id, "approach_path": route})
+	return {"ok": true, "plan": plan}
+
+
+func _begin_party_stair_traversal(party_plan: Array, from_floor: int, to_floor: int, stair_hex: Vector2i) -> void:
+	var moving_ids: Dictionary = {}
+	for entry_variant in party_plan:
+		if entry_variant is Dictionary:
+			moving_ids[String(entry_variant.get("character_id", ""))] = true
+	var candidates: Array[Vector2i] = []
+	for hex_variant in simulation.map_data.cells.keys():
+		var candidate: Vector2i = hex_variant
+		if simulation.map_data.is_walkable(candidate):
+			candidates.append(candidate)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var distance_a := HexGrid.distance(a, stair_hex)
+		var distance_b := HexGrid.distance(b, stair_hex)
+		if distance_a == distance_b:
+			if a.x == b.x:
+				return a.y < b.y
+			return a.x < b.x
+		return distance_a < distance_b
+	)
+	var destinations: Dictionary = {}
+	var reserved_landings: Dictionary = {}
+	for entry_variant in party_plan:
+		var entry: Dictionary = entry_variant
+		var character_id := String(entry.get("character_id", ""))
+		for candidate in candidates:
+			if reserved_landings.has(candidate):
+				continue
+			var occupant_id := String(simulation.occupied_hexes.get(candidate, ""))
+			if not occupant_id.is_empty() and not moving_ids.has(occupant_id):
+				continue
+			destinations[character_id] = candidate
+			reserved_landings[candidate] = true
+			break
+	if destinations.size() != party_plan.size():
+		_rollback_failed_party_stair_traversal(from_floor)
+		return
+	_suppress_actor_movement = true
+	var relocated := simulation.relocate_characters(destinations)
+	_suppress_actor_movement = false
+	if not relocated:
+		_rollback_failed_party_stair_traversal(from_floor)
+		return
+	var actor_plans: Array[Dictionary] = []
+	for entry_variant in party_plan:
+		var entry: Dictionary = entry_variant
+		var character_id := String(entry.get("character_id", ""))
+		if not has_character_actor(character_id):
+			continue
+		var landing: Vector2i = destinations[character_id]
+		var path: Array[Vector3] = _build_party_stair_world_path(entry, from_floor, to_floor, stair_hex, landing)
+		var duration := maxf(1.4, float(path.size()) * 0.12)
+		actor_plans.append({"character_id": character_id, "path": path, "duration": duration})
+	_party_stair_traversal_remaining = actor_plans.size()
+	if actor_plans.is_empty():
+		_pending_stair_traversal.clear()
+		stair_traversal_finished.emit()
+		_refresh_floor_visibility()
+		return
+	var timeline := create_tween()
+	for actor_plan in actor_plans:
+		timeline.tween_callback(_start_party_stair_actor.bind(actor_plan, to_floor))
+		timeline.tween_interval(float(actor_plan.get("duration", 1.4)))
+
+
+func _build_party_stair_world_path(entry: Dictionary, from_floor: int, to_floor: int, stair_hex: Vector2i, landing_hex: Vector2i) -> Array[Vector3]:
+	var path: Array[Vector3] = []
+	var anchor_data: Dictionary = definition.get("anchor", {})
+	var anchor := Vector2i(int(anchor_data.get("q", 0)), int(anchor_data.get("r", 0)))
+	var approach_path: Array = entry.get("approach_path", [])
+	for index in range(1, approach_path.size()):
+		var hex: Vector2i = approach_path[index]
+		path.append(to_global(HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, float(from_floor) * FLOOR_HEIGHT + 0.1)))
+	var lower_floor := mini(from_floor, to_floor)
+	var staircase := staircase_nodes.get(_staircase_key(lower_floor, stair_hex)) as Node3D
+	if staircase == null:
+		path.append(to_global(HexGrid.axial_to_world(landing_hex - anchor, HEX_RADIUS, float(to_floor) * FLOOR_HEIGHT + 0.1)))
+		return path
+	var tread_count := 12
+	var orbit_radius := HEX_RADIUS * 0.34
+	if to_floor > from_floor:
+		path.append(to_global(staircase.position + Vector3(0.0, 0.1, 0.0)))
+		for tread_index in range(tread_count):
+			var angle := TAU * float(tread_index) / float(tread_count)
+			path.append(to_global(staircase.position + Vector3(cos(angle) * orbit_radius, (float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1, sin(angle) * orbit_radius)))
+		path.append(to_global(staircase.position + Vector3(0.0, FLOOR_HEIGHT + 0.1, 0.0)))
+	else:
+		path.append(to_global(staircase.position + Vector3(0.0, FLOOR_HEIGHT + 0.1, 0.0)))
+		for tread_index in range(tread_count - 1, -1, -1):
+			var angle := TAU * float(tread_index) / float(tread_count)
+			path.append(to_global(staircase.position + Vector3(cos(angle) * orbit_radius, (float(tread_index) + 1.0) * FLOOR_HEIGHT / float(tread_count) + 0.1, sin(angle) * orbit_radius)))
+		path.append(to_global(staircase.position + Vector3(0.0, 0.1, 0.0)))
+	path.append(to_global(HexGrid.axial_to_world(landing_hex - anchor, HEX_RADIUS, float(to_floor) * FLOOR_HEIGHT + 0.1)))
+	return path
+
+
+func _start_party_stair_actor(actor_plan: Dictionary, destination_floor: int) -> void:
+	var character_id := String(actor_plan.get("character_id", ""))
+	var actor := character_actor_nodes.get(character_id) as Node3D
+	var path: Array[Vector3] = actor_plan.get("path", [])
+	var duration := float(actor_plan.get("duration", 1.4))
+	if actor == null or not is_instance_valid(actor):
+		_on_party_stair_actor_finished(character_id, destination_floor)
+		return
+	if actor is HexActorPresentation:
+		var presentation := actor as HexActorPresentation
+		presentation.present_move_along_path(path, duration, 0.0 if destination_floor > int(character_actor_floors.get(character_id, get_current_floor())) else PI)
+		if presentation.movement_tween != null:
+			presentation.movement_tween.finished.connect(_on_party_stair_actor_finished.bind(character_id, destination_floor), CONNECT_ONE_SHOT)
+		else:
+			_on_party_stair_actor_finished(character_id, destination_floor)
+	else:
+		var tween := actor.create_tween()
+		tween.set_trans(Tween.TRANS_SINE)
+		tween.set_ease(Tween.EASE_IN_OUT)
+		var segment_duration := duration / float(maxi(1, path.size()))
+		for waypoint in path:
+			tween.tween_property(actor, "global_position", waypoint, segment_duration)
+		tween.finished.connect(_on_party_stair_actor_finished.bind(character_id, destination_floor), CONNECT_ONE_SHOT)
+
+
+func _on_party_stair_actor_finished(character_id: String, destination_floor: int) -> void:
+	character_actor_floors[character_id] = destination_floor
+	_party_stair_traversal_remaining = maxi(0, _party_stair_traversal_remaining - 1)
+	_refresh_floor_visibility()
+	if _party_stair_traversal_remaining == 0:
+		_pending_stair_traversal.clear()
+		stair_traversal_finished.emit()
+
+
+func _rollback_failed_party_stair_traversal(previous_floor: int) -> void:
+	_pending_stair_traversal.clear()
+	if location_state != null:
+		location_state.set_current_floor_for_network_travel(previous_floor)
+	_activate_floor(previous_floor)
+	stair_traversal_finished.emit()
 
 
 ## Reveal a source-authored concealed door after the caller has completed its search/check.
@@ -508,7 +720,11 @@ func _on_state_floor_changed(previous_floor: int, current_floor: int, stair_posi
 	var pending_to_floor := int(_pending_stair_traversal.get("to_floor", 999999))
 	var pending_stair: Vector2i = _pending_stair_traversal.get("stair_position", Vector2i(2147483647, 2147483647))
 	if not pending_character_id.is_empty() and pending_from_floor == previous_floor and pending_to_floor == current_floor and pending_stair == stair_position:
-		_animate_character_stair_traversal(pending_character_id, previous_floor, current_floor, stair_position)
+		var party_plan: Array = _pending_stair_traversal.get("party_plan", [])
+		if party_plan.size() > 1:
+			_begin_party_stair_traversal(party_plan, previous_floor, current_floor, stair_position)
+		else:
+			_animate_character_stair_traversal(pending_character_id, previous_floor, current_floor, stair_position)
 	else:
 		# Direct state transitions used by quest/save logic may reposition the
 		# one registered actor actually standing on this stair, never every actor.
