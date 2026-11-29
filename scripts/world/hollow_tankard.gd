@@ -477,12 +477,9 @@ func _present_interior_layout() -> void:
 		"building_id": HOLLOW_TANKARD_LAYOUT.BUILDING_ID, "door_id": HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID,
 		"hex_radius": HEX_RADIUS, "presentation": HOLLOW_TANKARD_LAYOUT.DEFINITION,
 		"logical_definition": HOLLOW_TANKARD_LAYOUT.LOGICAL_DEFINITION,
-		"floor": {"upper_origin": HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_ORIGIN,
-			"upper_q_min": -4, "upper_q_max": 4, "upper_r_min": -4, "upper_r_max": 4,
-			"upper_elevation": HOLLOW_TANKARD_LAYOUT.UPPER_FLOOR_Y,
-			"ground_stair": HOLLOW_TANKARD_LAYOUT.STAIR_GROUND_HEX,
-			"upper_stair": HOLLOW_TANKARD_LAYOUT.STAIR_UPPER_HEX},
-		"stair_duration": 1.4, "door_open_angle_degrees": 82.0
+		"floor": HOLLOW_TANKARD_LAYOUT.FLOOR_RUNTIME,
+		"stair_duration": HOLLOW_TANKARD_LAYOUT.STAIR_TRAVERSAL_DURATION,
+		"door_open_angle_degrees": HOLLOW_TANKARD_LAYOUT.DOOR_OPEN_ANGLE_DEGREES
 	}
 	building_interior_controller.configure(simulation, runtime_definition,
 		Callable(self, "_get_actor_for_building_runtime"),
