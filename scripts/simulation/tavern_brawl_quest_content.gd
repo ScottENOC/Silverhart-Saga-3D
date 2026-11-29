@@ -65,7 +65,7 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 			return {"ok":false,"reason":"missing_tavern_ally","character_id":ally_id}
 	if not simulation.is_party_member(WREN_ID):
 		return {"ok":false,"reason":"wren_must_be_in_party"}
-	if not loose_item_hexes.is_empty() and loose_item_hexes.size() != 3:
+	if loose_item_hexes.size() != 3:
 		return {"ok":false,"reason":"invalid_loose_item_count"}
 	for item_hex in loose_item_hexes:
 		if unique_hexes.has(item_hex):
