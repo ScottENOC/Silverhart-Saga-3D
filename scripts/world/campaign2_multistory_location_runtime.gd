@@ -378,7 +378,9 @@ func _begin_party_stair_traversal(party_plan: Array, from_floor: int, to_floor: 
 		var path: Array[Vector3] = _build_party_stair_world_path(entry, from_floor, to_floor, stair_hex, landing)
 		var duration := maxf(1.4, float(path.size()) * 0.12)
 		actor_plans.append({"character_id": character_id, "path": path, "duration": duration})
-	_party_stair_actor_queue = actor_plans.duplicate()
+	_party_stair_actor_queue.clear()
+	for actor_plan in actor_plans:
+		_party_stair_actor_queue.append(actor_plan)
 	_party_stair_traversal_remaining = actor_plans.size()
 	if actor_plans.is_empty():
 		_pending_stair_traversal.clear()
