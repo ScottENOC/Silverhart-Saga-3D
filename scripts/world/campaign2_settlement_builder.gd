@@ -9,6 +9,7 @@ const FEATURE_COMPOSER = preload("res://scripts/world/world_settlement_feature_c
 const VEGETATION_GENERATOR = preload("res://scripts/world/world_vegetation_generator.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 var settlements: Array = []
 var character_registry: Campaign2CharacterDefinitionRegistry
@@ -173,6 +174,14 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 	if simulation != null and state == null:
 		push_warning("Could not register streamed campaign NPC: %s" % character_id)
 		return
+	if state != null and state.race != "animal":
+		var appearance: Dictionary = character.get("appearance", {})
+		var gender_text := str(character.get("gender", appearance.get("gender_presentation", "male"))).to_lower()
+		var gender := 1 if gender_text in ["male", "masculine", "man"] else 0
+		NPC_GARMENT_ALLOCATOR.apply_to_state(state, {
+			"params": {"gender": gender},
+			"role": str(character.get("role", "villager"))
+		})
 
 	# A location-owned actor (for example Old Mac in the opening farmstead)
 	# may already represent this same persistent NPC. Never create a second body
@@ -194,9 +203,22 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 			existing_actor.position = HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
 			return
 
-	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
-		character,
-		HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+	var appearance: Dictionary = character.get("appearance", {})
+	var gender_text := str(character.get("gender", appearance.get("gender_presentation", "male"))).to_lower()
+	var gender := 1 if gender_text in ["male", "masculine", "man"] else 0
+	var npc_params := appearance.duplicate(true)
+	npc_params["gender"] = gender
+	npc_params["hair"] = str(appearance.get("hair_style", "short02"))
+	npc_params["seed"] = character_id
+	var npc_profile := {"params": npc_params, "appearance": appearance}
+	var actor := CHARACTER_ACTOR_FACTORY.create_actor(
+		state,
+		HexGrid.axial_to_world(actor_hex, HEX_RADIUS),
+		false,
+		{},
+		npc_profile,
+		"",
+		""
 	)
 	if actor == null:
 		return
@@ -223,6 +245,10 @@ func _create_streamed_npc_state(character: Dictionary, character_id: String, wor
 	var profile := {
 		"progression": progression,
 		"extra_inventory": equipment,
+		"params": {
+			"gender": 1 if str(character.get("gender", "male")).to_lower() in ["male", "masculine", "man"] else 0
+		},
+		"role": str(character.get("role", "villager")),
 		"party": {"starts_in_party": false}
 	}
 	var spawn_hex := _resolve_npc_spawn_hex(world_hex, character_id)

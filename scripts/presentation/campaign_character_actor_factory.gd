@@ -4,6 +4,7 @@ extends RefCounted
 ## Simulation state and world placement remain owned by the caller.
 
 const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
@@ -65,6 +66,7 @@ static func create_actor(
 	)
 	var ara_model := _get_ara_actor(actor) if actor != null else null
 	if ara_model != null:
+		ara_model.bind_character_state(state)
 		state.portrait_texture = ara_model.get_portrait_texture()
 	return actor
 
@@ -102,7 +104,11 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3) ->
 	else:
 		body_variant = _hollowmere_body_variant_for(character_id, body_variant)
 	var model_path := _resolve_character_model_path(character_id, npc, body_variant)
-	var equipment: Dictionary = npc.get("visual_equipment", {})
+	var equipment: Dictionary = npc.get("visual_equipment", {}).duplicate(true)
+	var wearer_category := "male" if body_variant == "male" else "female"
+	var automatic_garments := NPC_GARMENT_ALLOCATOR.build_visual_loadout(character_id, wearer_category, body_variant, String(npc.get("role", "villager")))
+	for garment_slot in automatic_garments:
+		equipment[garment_slot] = automatic_garments[garment_slot]
 	var actor := _create_actor_presentation(
 		character_id,
 		display_name,

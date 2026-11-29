@@ -34,6 +34,10 @@ KNOWN_TATTOOS_FALLBACK = {
 KNOWN_WEAPONS_FALLBACK = {"none", "rifle", "pistol", "sword", "knife"}
 KNOWN_CARRY_FALLBACK = {"none", "straw_tote", "handbag", "briefcase", "backpack"}
 
+# These characters already have canonical companion GLBs under art/characters/companions.
+# Do not generate second, competing copies in the Hollowmere NPC asset directory.
+APPROVED_COMPANION_IDS = {"wren_talbot", "ser_aldric_thorne", "dagna_stoneward"}
+
 
 def source_ids(path: str, pattern: str) -> set[str]:
     file = ARA_ROOT / path
@@ -149,6 +153,41 @@ def main() -> None:
         params.setdefault("faceShapes", True)
         params.setdefault("speechShapes", False)
         params.setdefault("expression", "neutral")
+
+        if character_id in APPROVED_COMPANION_IDS:
+            # The runtime factory resolves these identities to their one canonical
+            # companion asset. Remove any legacy Hollowmere copies so they cannot
+            # drift into a second, visually different version of the same character.
+            legacy_assets = [
+                args.out / f"{character_id}.glb",
+                args.out / f"{character_id}.glb.import",
+                args.out / f"{character_id}.params.json",
+                *args.out.glob(f"{character_id}_*"),
+            ]
+            for legacy in legacy_assets:
+                if legacy.is_file():
+                    legacy.unlink()
+            character_record = {
+                "id": character_id,
+                "game_id": profile["game_id"],
+                "name": profile["name"],
+                "role": profile["role"],
+                "dialogue_id": profile.get("dialogue_id", ""),
+                "detail": detail,
+                "model": "",
+                "params": params,
+            }
+            if isinstance(profile.get("anatomy_size"), dict):
+                character_record["anatomy_size"] = dict(profile["anatomy_size"])
+            hex_value = profile.get(
+                "hex",
+                previous_hex_by_identity.get(character_id, previous_hex_by_identity.get(profile["game_id"])),
+            )
+            if isinstance(hex_value, list) and len(hex_value) == 2:
+                character_record["hex"] = hex_value
+            built.append(character_record)
+            print(f"Using canonical companion asset for {profile['name']}; skipped duplicate Hollowmere GLB.", flush=True)
+            continue
 
         params_path = args.out / f"{character_id}.params.json"
         params_path.write_text(json.dumps(params, indent=2) + "\n")

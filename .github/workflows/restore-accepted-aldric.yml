@@ -1,0 +1,88 @@
+name: Restore accepted Aldric companion body
+
+on:
+  push:
+    branches: [feature/wren-ara-bikini-fit-on-accepted-body]
+    paths:
+      - ".github/workflows/restore-accepted-aldric.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: restore-accepted-aldric-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Restore frozen accepted Aldric build 125
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Download the approved build 125 artifact
+        uses: actions/download-artifact@v8
+        with:
+          repository: ${{ github.repository }}
+          run-id: 44641513062
+          github-token: ${{ github.token }}
+          name: aldric-native-ara-125
+          path: build/accepted-aldric
+
+      - name: Verify and install the exact approved GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build/accepted-aldric/Aldric.glb
+          actual="$(sha256sum build/accepted-aldric/Aldric.glb | cut -d' ' -f1)"
+          expected="8b395bc6d7061ff9f4ce4d3b84f3537c926f0a3ee56e32161e36503592d7c22b"
+          test "$actual" = "$expected" || { echo "Build 125 hash mismatch: $actual"; exit 1; }
+          install -m 0644 build/accepted-aldric/Aldric.glb art/characters/companions/aldric.glb
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          path = Path("art/characters/companions/aldric.glb")
+          digest = hashlib.sha256(path.read_bytes()).hexdigest()
+          assert digest == "8b395bc6d7061ff9f4ce4d3b84f3537c926f0a3ee56e32161e36503592d7c22b"
+          manifest_path = Path("art/characters/companions/manifest.json")
+          manifest = json.loads(manifest_path.read_text())
+          manifest["assets"]["aldric.glb"] = {
+              "character": "Ser Aldric Thorne",
+              "workflow_run": 44641513062,
+              "build": 125,
+              "accepted_source_commit": "8681bc9f6ad4e2c651d6fd8bf937fdfc95538555",
+              "size_bytes": path.stat().st_size,
+              "sha256": digest
+          }
+          manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+          print("Restored accepted Aldric build 125:", path.stat().st_size, digest)
+          PY
+
+      - name: Commit accepted body to this feature branch
+        shell: bash
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/companions/aldric.glb art/characters/companions/manifest.json
+          if git diff --cached --quiet; then
+            echo "The accepted Aldric build is already installed."
+            exit 0
+          fi
+          git commit -m "Restore accepted Aldric companion build 125"
+          for attempt in 1 2 3; do
+            git fetch origin "$BRANCH"
+            git rebase "origin/$BRANCH"
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Could not push the accepted Aldric asset after three retries."
+              exit 1
+            fi
+          done

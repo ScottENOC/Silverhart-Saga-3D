@@ -1,26 +1,16 @@
 name: Build Aldric native Ara character
 
+# Aldric's body is frozen at the explicitly accepted native Ara build 125.
+# Never regenerate or overwrite the companion asset on ordinary pushes or PRs.
+# A replacement build is possible only through a deliberate manual dispatch.
 on:
-  push:
-    branches: [dev]
-    paths:
-      - "character-preview/aldric-ara.json"
-      - "data/characters/hollowmere_npcs.json"
-      - ".github/workflows/build-aldric-native-ara.yml"
-      - "tools/review/aldric_native_preview.gd"
-      - "tools/review/recolor_wren_glb.py"
-      - "tools/blender/add_male_anatomy.py"
-      - "tools/blender/add_abdominal_definition.py"
-      - "tools/blender/add_character_details.py"
-      - "tools/review/add_aldric_body_hair.py"
-      - "tools/blender/add_abdominal_definition.py"
-  pull_request:
-    branches: [dev]
-    paths:
-      - "tools/review/add_aldric_body_hair.py"
-      - "tools/blender/add_character_details.py"
-      - ".github/workflows/build-aldric-native-ara.yml"
   workflow_dispatch:
+    inputs:
+      explicit_replacement_approval:
+        description: "I explicitly approve replacing the frozen accepted Aldric body with a new build"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,6 +21,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ inputs.explicit_replacement_approval == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

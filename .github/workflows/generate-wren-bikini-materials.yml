@@ -1,0 +1,318 @@
+name: Generate all Ara bikini material GLBs
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/generate-wren-bikini-materials.yml"
+      - "tools/ara_native/**"
+      - "tools/blender/attach_wren_ara_bikini.py"
+      - "tools/blender/export_wren_ara_garment_glb.py"
+      - "tools/blender/export_wren_ara_body_surface.py"
+      - "character-preview/wren-ara.json"
+      - "art/characters/companions/wren.glb"
+      - "character-preview/aldric-ara.json"
+      - "art/characters/companions/aldric.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara-wren-material-gallery-${{ github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  material-gallery:
+    name: Export all Ara bikini material variants
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || 'dev' }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install Ara source runtime
+        working-directory: tools/ara_native
+        run: npm install --no-audit --no-fund
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+
+      - name: Export the accepted Wren fitting surface once
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-materials
+          python -m py_compile tools/blender/export_wren_ara_body_surface.py tools/blender/attach_wren_ara_bikini.py tools/blender/export_wren_ara_garment_glb.py
+          blender --background --python-exit-code 1 --python tools/blender/export_wren_ara_body_surface.py -- --input-glb art/characters/companions/wren.glb --output build/wren-materials/wren-ara-body-surface.json.gz --report build/wren-materials/body-surface-report.json
+          test -s build/wren-materials/wren-ara-body-surface.json.gz
+
+      - name: Generate and export every registered Ara pattern as a separate garment GLB
+        run: |
+          set -euo pipefail
+          cd tools/ara_native
+          materials="$(npx tsx -e 'import { PATTERNS } from "./vendor/src/core/garments/textures.ts"; console.log(PATTERNS.join(" "))')"
+          count=0
+          for material in $materials; do
+            out="../../build/wren-materials/$material"
+            mkdir -p "$out"
+            echo "Generating Ara bikini material: $material"
+            npx tsx generate-wren-bikini.ts \
+              --profile ../../character-preview/wren-ara.json \
+              --body-surface ../../build/wren-materials/wren-ara-body-surface.json.gz \
+              --out "$out" --material "$material" --color "#09090B" --accent "#17171C"
+            blender --background --python-exit-code 1 \
+              --python ../blender/export_wren_ara_garment_glb.py -- \
+              --accepted-wren-glb ../../art/characters/companions/wren.glb \
+              --garment-obj "$out/Wren_Ara_Bikini.obj" \
+              --generation-report "$out/generation-report.json" \
+              --output-glb "$out/Wren_Ara_Bikini_$material.glb" \
+              --report "$out/glb-report.json"
+            test -s "$out/Wren_Ara_Bikini_$material.glb"
+            count=$((count + 1))
+          done
+          echo "ARA_MATERIAL_GLB_COUNT=$count"
+          test "$count" -eq 32
+          printf '%s\n' $materials > ../../build/wren-materials/material-list.txt
+
+          # Two custom open-lace variants using the earlier real 3D strand construction.
+          for variant in open_lace open_lace_jersey_gusset; do
+            out="../../build/wren-materials/$variant"
+            mkdir -p "$out"
+            extra=()
+            if [ "$variant" = "open_lace_jersey_gusset" ]; then
+              extra+=(--gusset-material jersey)
+            fi
+            npx tsx generate-wren-bikini.ts \
+              --profile ../../character-preview/wren-ara.json \
+              --body-surface ../../build/wren-materials/wren-ara-body-surface.json.gz \
+              --out "$out" --material jersey --openwork lace \
+              --color "#09090B" --accent "#17171C" "${extra[@]}"
+            blender --background --python-exit-code 1 \
+              --python ../blender/export_wren_ara_garment_glb.py -- \
+              --accepted-wren-glb ../../art/characters/companions/wren.glb \
+              --garment-obj "$out/Wren_Ara_Bikini.obj" \
+              --generation-report "$out/generation-report.json" \
+              --output-glb "$out/Wren_Ara_Bikini_$variant.glb" \
+              --report "$out/glb-report.json"
+            test -s "$out/Wren_Ara_Bikini_$variant.glb"
+          done
+
+      - name: Validate the 34 standalone GLBs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/wren-materials")
+          materials = [x.strip() for x in (root / "material-list.txt").read_text().splitlines() if x.strip()]
+          assert len(materials) == 32, materials
+          for material in materials:
+              folder = root / material
+              glb = folder / f"Wren_Ara_Bikini_{material}.glb"
+              report = json.loads((folder / "glb-report.json").read_text())
+              generation = json.loads((folder / "generation-report.json").read_text())
+              assert glb.is_file() and glb.stat().st_size > 1000, material
+              assert report["standalone_garment_only"] is True, report
+              assert report["body_mesh_included"] is False, report
+              assert report["static_fit_preview_not_skinned"] is True, report
+              assert report["selected_material"] == material, report
+              assert generation["selectedMaterial"] == material, generation
+              assert generation["bodySkinPreserved"] is True, generation
+              assert generation["piercingGeometryUsedDuringGeneration"] is True, generation
+          for variant in ("open_lace", "open_lace_jersey_gusset"):
+              folder = root / variant
+              glb = folder / f"Wren_Ara_Bikini_{variant}.glb"
+              report = json.loads((folder / "glb-report.json").read_text())
+              generation = json.loads((folder / "generation-report.json").read_text())
+              assert glb.is_file() and glb.stat().st_size > 1000, variant
+              assert report["standalone_garment_only"] is True, report
+              assert report["body_mesh_included"] is False, report
+              assert generation["openwork"] == "lace", generation
+              assert generation["bodySkinPreserved"] is True, generation
+              if variant == "open_lace_jersey_gusset":
+                  assert generation["gussetPattern"] == "jersey", generation
+          print("ARA_ALL_34_STANDALONE_GARMENT_GLB_OK", materials + ["open_lace", "open_lace_jersey_gusset"])
+          PY
+
+      - name: Upload the 32 material GLBs and reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: wren-ara-bikini-all-materials-and-open-lace-${{ github.run_number }}
+          path: |
+            build/wren-materials/*/Wren_Ara_Bikini_*.glb
+            build/wren-materials/*/glb-report.json
+            build/wren-materials/*/generation-report.json
+            build/wren-materials/material-list.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  aldric-preview:
+    name: Fit Ara bikini to accepted Aldric body
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || 'dev' }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Install Ara source runtime
+        working-directory: tools/ara_native
+        run: npm install --no-audit --no-fund
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+
+      - name: Verify the accepted Aldric asset identity
+        run: |
+          set -euo pipefail
+          test -s art/characters/companions/aldric.glb
+          actual="$(sha256sum art/characters/companions/aldric.glb | cut -d' ' -f1)"
+          expected="8b395bc6d7061ff9f4ce4d3b84f3537c926f0a3ee56e32161e36503592d7c22b"
+          test "$actual" = "$expected" || { echo "Accepted Aldric build 125 hash mismatch: $actual"; exit 1; }
+          echo "Using frozen accepted Aldric build 125: $actual"
+
+      - name: Export immutable accepted Aldric body surface
+        run: |
+          set -euo pipefail
+          mkdir -p build/aldric-bikini/body
+          python -m py_compile tools/blender/export_wren_ara_body_surface.py tools/blender/attach_wren_ara_bikini.py
+          blender --background --python-exit-code 1 \
+            --python tools/blender/export_wren_ara_body_surface.py -- \
+            --input-glb art/characters/companions/aldric.glb \
+            --output build/aldric-bikini/body/aldric-ara-body-surface.json.gz \
+            --report build/aldric-bikini/body/body-surface-report.json
+          test -s build/aldric-bikini/body/aldric-ara-body-surface.json.gz
+
+      - name: Generate black jersey bikini and sheer lace variants
+        run: |
+          set -euo pipefail
+          cd tools/ara_native
+          for variant in black_jersey fine_sheer_lace; do
+            out="../../build/aldric-bikini/$variant"
+            mkdir -p "$out"
+            extra=()
+            colour="#09090B"
+            accent="#29252A"
+            if [ "$variant" = "fine_sheer_lace" ]; then
+              extra+=(--openwork lace --gusset-material jersey)
+              # Match the deep navy reference brief; the jersey comparison remains black.
+              colour="#162D68"
+              accent="#294A91"
+            fi
+            npx tsx generate-wren-bikini.ts \
+              --profile ../../character-preview/aldric-ara.json \
+              --body-surface ../../build/aldric-bikini/body/aldric-ara-body-surface.json.gz \
+              --out "$out" --material jersey --bottom-cut brief --color "$colour" --accent "$accent" "${extra[@]}"
+            blender --background --python-exit-code 1 \
+              --python ../blender/attach_wren_ara_bikini.py -- \
+              --input-glb ../../art/characters/companions/aldric.glb \
+              --garment-obj "$out/Wren_Ara_Bikini.obj" \
+              --generation-report "$out/generation-report.json" \
+              --output-glb "$out/Aldric_Ara_Bikini_$variant.glb" \
+              --report "$out/preview-report.json"
+            test -s "$out/Aldric_Ara_Bikini_$variant.glb"
+          done
+
+      - name: Validate both full-character previews preserve Aldric
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/aldric-bikini")
+          for variant in ("black_jersey", "fine_sheer_lace"):
+              folder = root / variant
+              glb = folder / f"Aldric_Ara_Bikini_{variant}.glb"
+              report = json.loads((folder / "preview-report.json").read_text())
+              generation = json.loads((folder / "generation-report.json").read_text())
+              assert glb.is_file() and glb.stat().st_size > 1000, variant
+              assert report["accepted_character"] == "Ser Aldric Thorne", report
+              assert report["garment_generated_against_accepted_body"] is True, report
+              assert report["body_meshes_modified"] is False, report
+              assert report["body_meshes_hidden_or_deleted"] is False, report
+              assert report["original_armature_preserved"] is True, report
+              assert generation["bodySkinPreserved"] is True, generation
+              assert generation["characterName"] == "Ser Aldric Thorne", generation
+              assert generation["bottomCut"] == "brief", generation
+              assert any(x["garment"] == "bikini_top" for x in generation["garments"]), generation
+              assert any(x["garment"] == "bikini_bottom" for x in generation["garments"]), generation
+              if variant == "fine_sheer_lace":
+                  assert generation["openwork"] == "lace", generation
+                  assert generation["gussetPattern"] == "jersey", generation
+          print("ALDRIC_ACCEPTED_BODY_BIKINI_PREVIEWS_OK")
+          PY
+
+      - name: Assemble isolated Aldric visual-review project
+        run: |
+          set -euo pipefail
+          preview=build/aldric-preview-project
+          mkdir -p "$preview/build/aldric-preview" "$preview/tools/review"
+          cp build/aldric-bikini/black_jersey/Aldric_Ara_Bikini_black_jersey.glb "$preview/build/aldric-preview/"
+          cp build/aldric-bikini/fine_sheer_lace/Aldric_Ara_Bikini_fine_sheer_lace.glb "$preview/build/aldric-preview/"
+          cp tools/review/aldric_bikini_preview.gd "$preview/tools/review/aldric_bikini_preview.gd"
+          cat > "$preview/project.godot" <<'EOF'
+          ; Isolated Aldric bikini review project.
+          config_version=5
+          [application]
+          config/name="Aldric Ara Bikini Preview"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          renderer/rendering_method.web="gl_compatibility"
+          EOF
+
+      - name: Install Godot 4.7.2 for visual review
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Install virtual display and software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Import both Aldric bikini GLBs into Godot
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path build/aldric-preview-project --quit
+
+      - name: Render black jersey and fine sheer lace on Aldric
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          for variant in black_jersey fine_sheer_lace; do
+            ALDRIC_VARIANT="$variant" xvfb-run -a -s "-screen 0 1280x1024x24" \
+              godot --path build/aldric-preview-project \
+              --rendering-method gl_compatibility \
+              --rendering-driver opengl3 \
+              --script res://tools/review/aldric_bikini_preview.gd
+            for view in front threequarter side chest pelvis; do
+              test -s "build/aldric-preview-project/build/aldric-preview/$variant/$view.png"
+            done
+          done
+
+      - name: Upload full-character Aldric bikini previews
+        uses: actions/upload-artifact@v7
+        with:
+          name: aldric-ara-bikini-previews-${{ github.run_number }}
+          path: |
+            build/aldric-bikini/*/Aldric_Ara_Bikini_*.glb
+            build/aldric-bikini/*/preview-report.json
+            build/aldric-bikini/*/generation-report.json
+            build/aldric-bikini/body/body-surface-report.json
+            build/aldric-preview-project/build/aldric-preview/
+          if-no-files-found: error
+          retention-days: 30
