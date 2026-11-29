@@ -23,6 +23,7 @@ def arguments():
     p.add_argument("--generation-report", required=True)
     p.add_argument("--output-glb", required=True)
     p.add_argument("--report", required=True)
+    p.add_argument("--remove-piercings", action="store_true", help="Export a control Wren without piercing mesh objects")
     return p.parse_args(raw)
 
 
@@ -143,6 +144,11 @@ def main():
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=body_path)
     body_objects = list(bpy.context.scene.objects)
+    if opt.remove_piercings:
+        for obj in list(body_objects):
+            if obj.type == "MESH" and (obj.name.lower().startswith("piercing") or any(slot.material and "piercing" in slot.material.name.lower() for slot in obj.material_slots)):
+                bpy.data.objects.remove(obj, do_unlink=True)
+        body_objects = list(bpy.context.scene.objects)
     body_meshes = [o for o in body_objects if o.type == "MESH"]
     armatures = [o for o in body_objects if o.type == "ARMATURE"]
     if not body_meshes or not armatures:
