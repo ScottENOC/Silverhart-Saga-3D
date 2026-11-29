@@ -84,6 +84,8 @@ jobs:
         run: |
           godot --version
           godot --headless --editor --path . --quit
+      - name: Run Ara garment body morph stacking tests
+        run: godot --headless --path . --script res://tests/test_ara_body_morph_stack.gd
       - name: Run simulation encounter service tests
         run: godot --headless --path . --script res://tests/test_combat_encounter_service.gd
       - name: Run player body asset import regression test when generated assets are present
