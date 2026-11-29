@@ -167,6 +167,8 @@ func _load_garment_attachment(garment_id: String) -> bool:
 	var path := GarmentCatalog.get_asset_path(garment_id, body_variant)
 	if path.is_empty():
 		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
+	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
+		path = GarmentCatalog.get_asset_path("tunic", "male")
 	if not ResourceLoader.exists(path):
 		push_warning("Ara garment '%s' is not installed at %s" % [garment_id, path])
 		return false
@@ -243,7 +245,7 @@ func _surface_label(mesh_instance: MeshInstance3D, surface: int) -> String:
 func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, visible: bool) -> void:
 	var key := "ara_modular_original_%d_%d" % [mesh_instance.get_instance_id(), surface]
 	if not mesh_instance.has_meta(key):
-		mesh_instance.set_meta(key, mesh_instance.mesh.surface_get_material(surface))
+		mesh_instance.set_meta(key, mesh_instance.get_active_material(surface))
 	var original := mesh_instance.get_meta(key) as Material
 	if visible:
 		mesh_instance.set_surface_override_material(surface, original)
