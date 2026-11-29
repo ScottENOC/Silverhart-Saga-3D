@@ -82,6 +82,9 @@ func is_floor_visible(floor_number: int) -> bool:
 	var group := floor_groups.get(floor_number) as Node3D
 	return group != null and group.visible
 
+func is_stair_traversal_running() -> bool:
+	return not _pending_stair_traversal.is_empty()
+
 func has_floor_actor(floor_number: int, character_id: String) -> bool:
 	var group := floor_groups.get(floor_number) as Node3D
 	if group == null:
