@@ -291,7 +291,7 @@ func start_prerequisite(quest_id: String, journal: CampaignJournal, party_ids: A
 		var clue_id := String(clue_id_value)
 		var clue: Dictionary = definition.clues[clue_id]
 		if bool(clue.get("automatic", false)):
-			add_prerequisite_clue(quest_id, clue_id, "companion opening conversation", journal, world_seconds)
+			add_prerequisite_clue(quest_id, clue_id, String(definition.get("automatic_clue_source", "companion opening conversation")), journal, world_seconds)
 	return {"ok":true,"quest_id":quest_id,"quest":definition.duplicate(true),"quest_state":journal.quest_state(quest_id)}
 
 
