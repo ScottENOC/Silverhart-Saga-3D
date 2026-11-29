@@ -233,8 +233,8 @@ func _test_integration_only_fort_buildings_do_not_duplicate_exterior_shells() ->
 			parent, site_entry, centre - Vector2i(12, 12), 24, HexGrid.DEFAULT_RADIUS_M
 		)
 		assert(bool(result.get("ok", false)), site_id + " should compose without a duplicate shell: %s" % result)
-		assert(int(result.get("buildings", 0)) == 0, site_id + " should not render a second building shell over WorldBorderFortPresentation")
-		assert(parent.get_child_count() == 0, site_id + " should leave exterior fort presentation ownership unchanged")
+		assert(int(result.get("buildings", 0)) == 0, site_id + " should not render a second building shell over the source-authored fort terrain geometry")
+		assert(parent.get_child_count() == 0, site_id + " should leave existing fort terrain presentation ownership unchanged")
 		parent.free()
 
 
