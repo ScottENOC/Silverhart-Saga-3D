@@ -190,15 +190,6 @@ func _set_actor_location(character_id: String, actor: Node3D, floor_number: int)
 	if location_state != null:
 		location_state.set_character_floor(character_id, floor_number)
 
-func _sync_registered_character_actor_floors(floor_number: int) -> void:
-	for character_id_variant in character_actor_nodes.keys():
-		var character_id := String(character_id_variant)
-		var actor := character_actor_nodes[character_id] as Node3D
-		if actor == null or not is_instance_valid(actor):
-			character_actor_nodes.erase(character_id)
-			continue
-		_set_actor_location(character_id, actor, floor_number)
-
 func has_floor_object(floor_number: int, object_id: String) -> bool:
 	var group := floor_groups.get(floor_number) as Node3D
 	if group == null:
@@ -526,6 +517,8 @@ func _start_party_stair_actor(actor_plan: Dictionary, destination_floor: int) ->
 func _on_party_stair_actor_finished(character_id: String, destination_floor: int) -> void:
 	character_actor_tweens.erase(character_id)
 	character_actor_floors[character_id] = destination_floor
+	if location_state != null:
+		location_state.set_character_floor(character_id, destination_floor)
 	_party_stair_traversal_remaining = maxi(0, _party_stair_traversal_remaining - 1)
 	_refresh_floor_visibility()
 	if _party_stair_traversal_remaining == 0:
@@ -925,6 +918,8 @@ func _animate_character_stair_traversal(character_id: String, from_floor: int, t
 func _on_character_stair_traversal_finished(character_id: String, destination_floor: int) -> void:
 	character_actor_tweens.erase(character_id)
 	character_actor_floors[character_id] = destination_floor
+	if location_state != null:
+		location_state.set_character_floor(character_id, destination_floor)
 	_pending_stair_traversal.clear()
 	_refresh_floor_visibility()
 	stair_traversal_finished.emit()
