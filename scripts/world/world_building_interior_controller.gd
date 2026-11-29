@@ -66,8 +66,12 @@ func dispose() -> void:
 func is_interior_hex(hex: Vector2i) -> bool:
 	var floor_definition: Dictionary = definition.get("floor", {})
 	var origin: Vector2i = floor_definition.get("upper_origin", Vector2i.ZERO)
-	var radius := int(floor_definition.get("upper_radius", 0))
-	return radius > 0 and HexGrid.distance(origin, hex) <= radius and simulation != null and simulation.map_data.has_cell(hex)
+	var q_min := int(floor_definition.get("upper_q_min", -4))
+	var q_max := int(floor_definition.get("upper_q_max", 4))
+	var r_min := int(floor_definition.get("upper_r_min", -4))
+	var r_max := int(floor_definition.get("upper_r_max", 4))
+	var local_hex := hex - origin
+	return local_hex.x >= q_min and local_hex.x <= q_max and local_hex.y >= r_min and local_hex.y <= r_max and simulation != null and simulation.map_data.has_cell(hex)
 
 
 func world_position_for_hex(hex: Vector2i) -> Vector3:
