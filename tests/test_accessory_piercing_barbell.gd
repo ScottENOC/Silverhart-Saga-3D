@@ -35,7 +35,8 @@ func _run() -> void:
 		var socket := root_node.get_node(socket_name)
 		var found := false
 		for child in socket.get_children():
-			if child is Node3D and String(child.get_meta("accessory_id", "")).begins_with("nipple_piercing") or String(child.get_meta("accessory_id", "")) == "clitoral_hood_piercing":
+			var accessory_id := String(child.get_meta("accessory_id", "")) if child is Node3D else ""
+			if accessory_id.begins_with("nipple_piercing") or accessory_id == "clitoral_hood_piercing":
 				found = true
 		assert(found, "AraCharacterDetails did not use the shared runtime attachment for %s" % socket_name)
 
