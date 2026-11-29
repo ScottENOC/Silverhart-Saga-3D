@@ -1,0 +1,143 @@
+extends SceneTree
+
+const INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
+const LOCATION_REGISTRY = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const LINK_REGISTRY = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
+const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
+const BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
+const BUILDING_REGISTRY = preload("res://scripts/world/building_registry.gd")
+const SETTLEMENT_LAYOUTS_PATH := "res://data/world/campaign2_settlement_layouts.json"
+
+var failures: int = 0
+
+func _initialize() -> void:
+	var simulation := WorldSimulation.new()
+	var locations := LOCATION_REGISTRY.new()
+	var links := LINK_REGISTRY.new()
+	var location_definition := locations.get_definition("hollowmere_general_store")
+	var link := links.get_link("hollowmere_general_store")
+	var building: Dictionary = {}
+	for candidate in BUILDINGS.BUILDINGS:
+		if String(candidate.get("id", "")) == "general_store":
+			building = candidate.duplicate(true)
+			break
+	_check(not building.is_empty(), "Hollowmere general store exterior definition must exist")
+	var state := LOCATION_STATE.new()
+	_check(bool(state.configure(location_definition).get("ok", false)), "General store floor state must configure")
+	var result: Dictionary = INTEGRATOR.integrate_building(simulation, building, link, location_definition, state)
+	_check(bool(result.get("ok", false)), "General store ground floor must integrate into the regional map")
+	_check(simulation.building_registry.definitions.has("general_store"), "Integrated building must use the shared BuildingRegistry")
+	_check(simulation.building_registry.get_door("hollowmere_general_store_north_door") != null, "Interior threshold must register as a shared world door")
+	_check(simulation.map_data.is_walkable(Vector2i(0, 17)), "Interior room cells must be walkable in the regional map")
+	_check(not simulation.map_data.is_walkable(Vector2i(0, 14)), "Interior perimeter walls must block regional pathfinding")
+	_check(simulation.map_data.is_walkable(Vector2i(0, 15)), "Open doorway must initially be traversable")
+	_check(simulation.building_registry.set_door_open("hollowmere_general_store_north_door", false), "Shared door authority must close the integrated door")
+	_check(not simulation.map_data.is_walkable(Vector2i(0, 15)), "Closed integrated door must block movement")
+	_check(simulation.building_registry.set_door_open("hollowmere_general_store_north_door", true), "Shared door authority must reopen the integrated door")
+	_check(simulation.map_data.is_walkable(Vector2i(0, 15)), "Reopened integrated door must restore movement")
+	var duplicate := INTEGRATOR.integrate_building(simulation, building, link, location_definition, state)
+	_check(bool(duplicate.get("ok", false)) and bool(duplicate.get("already_integrated", false)), "Chunk reload must not register the same building or door twice")
+
+	var invalid_link := link.duplicate(true)
+	invalid_link["transition_policy"] = "streamed_transition"
+	var rejected := INTEGRATOR.integrate_building(simulation, building, invalid_link, location_definition, state)
+	_check(not bool(rejected.get("ok", false)), "Non-continuous transition policy must not be integrated as a building")
+
+
+
+	var regional_simulation := WorldSimulation.new()
+	var settlement_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTLEMENT_LAYOUTS_PATH))
+	_check(settlement_data is Dictionary, "Canonical settlement building catalogue must parse")
+	var regional_integrated := 0
+	if settlement_data is Dictionary:
+		for settlement in settlement_data.get("settlements", []):
+			for regional_building_variant in settlement.get("buildings", []):
+				if not regional_building_variant is Dictionary:
+					continue
+				var regional_building: Dictionary = regional_building_variant.duplicate(true)
+				var regional_building_id := String(regional_building.get("id", ""))
+				var regional_location_id := ""
+				var regional_link: Dictionary = {}
+				for location_id in links.location_ids():
+					var candidate_link := links.get_link(location_id)
+					var candidate_ids: Array = candidate_link.get("building_ids", [])
+					if candidate_ids.size() == 1 and String(candidate_ids[0]) == regional_building_id:
+						regional_location_id = location_id
+						regional_link = candidate_link
+						break
+				if regional_location_id.is_empty():
+					continue
+				var regional_location := locations.get_definition(regional_location_id)
+				var regional_floors: Array = regional_location.get("floors", [])
+				if (
+					String(regional_link.get("status", "")) != "linked"
+					or String(regional_link.get("transition_policy", "")) != "physical_continuous_world"
+					or regional_link.get("room_links", []).size() != 1
+					or regional_floors.size() != 1
+					or not (regional_location.get("transitions", []) as Array).is_empty()
+					or regional_floors[0].get("rooms", []).size() != 1
+				):
+					continue
+				var regional_state := LOCATION_STATE.new()
+				_check(bool(regional_state.configure(regional_location).get("ok", false)), "Regional ground-floor location state must configure: " + regional_location_id)
+				var regional_result: Dictionary = INTEGRATOR.integrate_building(
+					regional_simulation, regional_building, regional_link, regional_location, regional_state
+				)
+				_check(bool(regional_result.get("ok", false)), "Eligible regional building must integrate by stable ID: %s (%s)" % [regional_building_id, regional_result])
+				if bool(regional_result.get("ok", false)):
+					regional_integrated += 1
+	var corvane_door_state := regional_simulation.building_registry.get_door("silverhart_corvane_embassy_west_door")
+	_check(corvane_door_state != null, "Corvane's explicitly offset interior must connect through its exterior threshold")
+	if corvane_door_state != null:
+		_check(corvane_door_state.hex == Vector2i(13, -462), "Corvane door authority must remain at the exterior-authored threshold")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Corvane's exterior threshold must be a continuous walkable connector cell")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Corvane's source-authored interior threshold must remain in place")
+	_check(regional_simulation.building_registry.set_door_open("silverhart_corvane_embassy_west_door", false), "Corvane's shared exterior door must close")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Closing Corvane's door must block the exterior threshold")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Closing Corvane's exterior door must not erase the source interior landing")
+	_check(regional_integrated == 42, "All 42 eligible ordinary canonical settlement interiors must integrate into the regional map")
+	_check(regional_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Old Mac farmhouse must integrate after the regional settlement origin is applied")
+	regional_simulation.free()
+
+	var streamed_registry := BUILDING_REGISTRY.new()
+	streamed_registry.load_dict({
+		"doors": {
+			"late_streamed_door": {
+				"id": "late_streamed_door",
+				"building_id": "late_streamed_building",
+				"hex": [99, 99],
+				"condition": "closed",
+				"locked": true,
+				"health": 11,
+				"max_health": 20
+			}
+		}
+	})
+	_check(streamed_registry.pending_door_states.has("late_streamed_door"), "Save restore must retain door state before its building chunk loads")
+	_check(streamed_registry.register_building({"id": "late_streamed_building", "entrance_hex": Vector2i(7, 9)}), "Late streamed building must register")
+	_check(streamed_registry.register_door("late_streamed_door", "late_streamed_building", Vector2i(7, 9), true, false), "Late streamed door must register")
+	var restored_late_door := streamed_registry.get_door("late_streamed_door")
+	_check(restored_late_door != null and not restored_late_door.is_passable(), "Late streamed door must restore its saved closed state")
+	_check(restored_late_door != null and restored_late_door.locked and restored_late_door.health == 11, "Late streamed door must restore lock and durability")
+	_check(restored_late_door != null and restored_late_door.hex == Vector2i(7, 9), "Save restore must preserve the current authored door coordinate rather than a stale saved coordinate")
+	_check(streamed_registry.pending_door_states.is_empty(), "Applied streamed door state must leave the pending registry")
+	_check(String(streamed_registry.to_dict().get("doors", {}).get("late_streamed_door", {}).get("condition", "")) == "closed", "Streamed door state must remain saveable after registration")
+
+	var catalogue_simulation := WorldSimulation.new()
+	var catalogue_result: Dictionary = INTEGRATOR.integrate_catalogue(catalogue_simulation, BUILDINGS.BUILDINGS)
+	_check(bool(catalogue_result.get("ok", false)), "Hollowmere interior catalogue must integrate without failures")
+	for building_id in ["chapel", "general_store", "elder_house", "mira_house", "oskar_house", "hollowmere_guild_den"]:
+		_check(catalogue_simulation.building_registry.definitions.has(building_id), "Hollowmere building must join the continuous regional map: " + building_id)
+	_check(not catalogue_simulation.building_registry.definitions.has("old_mac_barn"), "Exterior-only barn must not receive invented interior geometry")
+	_check(not catalogue_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Farmstead-relative records must wait for the regional builder to apply their world origin")
+	_check(catalogue_simulation.building_registry.get_door("hollowmere_guild_den_door") != null, "Guild Den physical threshold must use shared door state")
+	catalogue_simulation.free()
+
+	simulation.free()
+	quit(1 if failures > 0 else 0)
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error("FAIL: " + message)

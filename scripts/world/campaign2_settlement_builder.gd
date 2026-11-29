@@ -9,10 +9,17 @@ const FEATURE_COMPOSER = preload("res://scripts/world/world_settlement_feature_c
 const VEGETATION_GENERATOR = preload("res://scripts/world/world_vegetation_generator.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const INTERIOR_LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
+const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const LOCATION_STATE_SCRIPT = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
+const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 
 var settlements: Array = []
 var character_registry: Campaign2CharacterDefinitionRegistry
 var simulation: WorldSimulation
+var _interior_links: Campaign2InteriorExteriorLinkRegistry
+var _interior_locations: Campaign2MultiStoryLocationRegistry
+var _location_id_by_building: Dictionary = {}
 
 func _init(
 	canonical_entries: Array = [],
@@ -24,6 +31,7 @@ func _init(
 	simulation = source_simulation
 	if character_registry == null:
 		character_registry = CHARACTER_REGISTRY_SCRIPT.new()
+	_configure_interior_catalogues()
 
 ## The simulation outlives chunk nodes. Reattaching it here restores animal
 ## positions after a chunk is rebuilt instead of resetting them to authored starts.
@@ -64,6 +72,7 @@ func add_settlements_in_chunk(parent: Node3D, chunk_min: Vector2i, chunk_size: i
 		)
 		if not bool(composition.get("ok", false)):
 			push_warning("Settlement feature composition failed for %s: %s" % [settlement_id, composition])
+		_integrate_continuous_interiors(definition, origin, chunk_min, chunk_size)
 
 		var vegetation: Dictionary = presentation.get("vegetation", {})
 		var vegetation_result: Dictionary = VEGETATION_GENERATOR.generate_settlement_chunk(
@@ -85,6 +94,63 @@ func add_settlements_in_chunk(parent: Node3D, chunk_min: Vector2i, chunk_size: i
 			var presentation_hex := existing_state.axial if existing_state != null else world_hex
 			if _contains_chunk(presentation_hex, chunk_min, chunk_size):
 				_add_character(parent, character_id, world_hex)
+
+
+## The regional map owns eligible ground-floor interiors. Only explicit stable-ID
+## links with one room/building and no floor transitions are integrated here;
+## multi-room compounds and vertical sites remain on their dedicated path.
+func _configure_interior_catalogues() -> void:
+	if _interior_links != null and _interior_locations != null:
+		return
+	_interior_links = INTERIOR_LINK_REGISTRY_SCRIPT.new() as Campaign2InteriorExteriorLinkRegistry
+	_interior_locations = LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
+	_location_id_by_building.clear()
+	if not _interior_links.validation_errors.is_empty() or not _interior_locations.validation_errors.is_empty():
+		push_warning("Continuous interior catalogues are invalid; no building interiors will be integrated.")
+		return
+	for location_id in _interior_links.location_ids():
+		var link: Dictionary = _interior_links.get_link(location_id)
+		for building_id_variant in link.get("building_ids", []):
+			_location_id_by_building[String(building_id_variant)] = location_id
+
+
+func _integrate_continuous_interiors(
+	definition: Dictionary,
+	origin: Vector2i,
+	chunk_min: Vector2i,
+	chunk_size: int
+) -> void:
+	if simulation == null or _interior_links == null or _interior_locations == null or not _location_id_by_building.size():
+		return
+	var layout: Dictionary = definition.get("layout", {})
+	for building_variant in layout.get("buildings", []):
+		if not building_variant is Dictionary:
+			continue
+		var building: Dictionary = building_variant.duplicate(true)
+		var building_id := String(building.get("id", "")).strip_edges()
+		if building_id.is_empty() or not _location_id_by_building.has(building_id):
+			continue
+		var building_centre := _read_hex(building.get("center", Vector2i.ZERO)) + origin
+		if not _contains_chunk(building_centre, chunk_min, chunk_size):
+			continue
+		var location_id := String(_location_id_by_building[building_id])
+		var link := _interior_links.get_link(location_id)
+		var location_definition := _interior_locations.get_definition(location_id)
+		if location_definition.is_empty():
+			continue
+		var door_hex := _read_hex(building.get("door", Vector2i.ZERO)) + origin
+		building["center"] = building_centre
+		building["door"] = door_hex
+		var location_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
+		var state_result: Dictionary = location_state.configure(location_definition)
+		if not bool(state_result.get("ok", false)):
+			push_warning("Could not configure interior state %s: %s" % [location_id, state_result])
+			continue
+		var result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_building(
+			simulation, building, link, location_definition, location_state
+		)
+		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_") and String(result.get("reason", "")) not in ["link_not_eligible", "location_has_floor_transitions"]:
+			push_warning("Continuous interior integration skipped %s: %s" % [location_id, result])
 
 func _add_creatures_in_chunk(
 	parent: Node3D,
