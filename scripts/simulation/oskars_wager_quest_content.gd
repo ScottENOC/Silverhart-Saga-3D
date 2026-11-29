@@ -78,6 +78,8 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			oskar.unconscious = false
 			oskar.health = oskar.max_health
 			oskar.side = "enemy"
+			oskar.combat_dormant = false
+			oskar.time_points = 100.0
 			if not oskar.tags.has("oskar_wager_duel"):
 				oskar.tags.append("oskar_wager_duel")
 			return {
@@ -117,6 +119,7 @@ static func resolve_duel(simulation: WorldSimulation) -> Dictionary:
 	oskar.alive = true
 	oskar.unconscious = false
 	oskar.time_points = 0.0
+	oskar.combat_dormant = false
 	oskar.tags.erase("oskar_wager_duel")
 	if simulation.is_in_combat:
 		simulation.end_combat()
