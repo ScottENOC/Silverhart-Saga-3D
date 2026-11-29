@@ -238,7 +238,6 @@ func _test_ironbond_pitch_source_flow() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
-	simulation.campaign_journal.seed_merchant_influence("ironbond_company", "silverhart_kingdom", 30.0)
 	simulation.campaign_journal.seed_npc_reputation("ironbond_envoy", 0.0, 0.0)
 
 	var opening := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "ironbond_envoy")
