@@ -30,6 +30,7 @@ var _pending_stair_traversal: Dictionary = {}
 var group_stair_traversal_enabled: bool = false
 var group_stair_party_ids: Array[String] = []
 var _party_stair_traversal_remaining: int = 0
+var _party_stair_actor_queue: Array[Dictionary] = []
 var _suppress_actor_movement: bool = false
 var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
@@ -377,16 +378,14 @@ func _begin_party_stair_traversal(party_plan: Array, from_floor: int, to_floor: 
 		var path: Array[Vector3] = _build_party_stair_world_path(entry, from_floor, to_floor, stair_hex, landing)
 		var duration := maxf(1.4, float(path.size()) * 0.12)
 		actor_plans.append({"character_id": character_id, "path": path, "duration": duration})
+	_party_stair_actor_queue = actor_plans.duplicate()
 	_party_stair_traversal_remaining = actor_plans.size()
 	if actor_plans.is_empty():
 		_pending_stair_traversal.clear()
 		stair_traversal_finished.emit()
 		_refresh_floor_visibility()
 		return
-	var timeline := create_tween()
-	for actor_plan in actor_plans:
-		timeline.tween_callback(_start_party_stair_actor.bind(actor_plan, to_floor))
-		timeline.tween_interval(float(actor_plan.get("duration", 1.4)))
+	_start_next_party_stair_actor(to_floor)
 
 
 func _build_party_stair_world_path(entry: Dictionary, from_floor: int, to_floor: int, stair_hex: Vector2i, landing_hex: Vector2i) -> Array[Vector3]:
@@ -418,6 +417,13 @@ func _build_party_stair_world_path(entry: Dictionary, from_floor: int, to_floor:
 		path.append(to_global(staircase.position + Vector3(0.0, 0.1, 0.0)))
 	path.append(to_global(HexGrid.axial_to_world(landing_hex - anchor, HEX_RADIUS, float(to_floor) * FLOOR_HEIGHT + 0.1)))
 	return path
+
+
+func _start_next_party_stair_actor(destination_floor: int) -> void:
+	if _party_stair_actor_queue.is_empty():
+		return
+	var actor_plan: Dictionary = _party_stair_actor_queue.pop_front()
+	_start_party_stair_actor(actor_plan, destination_floor)
 
 
 func _start_party_stair_actor(actor_plan: Dictionary, destination_floor: int) -> void:
@@ -455,8 +461,11 @@ func _on_party_stair_actor_finished(character_id: String, destination_floor: int
 	_party_stair_traversal_remaining = maxi(0, _party_stair_traversal_remaining - 1)
 	_refresh_floor_visibility()
 	if _party_stair_traversal_remaining == 0:
+		_party_stair_actor_queue.clear()
 		_pending_stair_traversal.clear()
 		stair_traversal_finished.emit()
+	else:
+		_start_next_party_stair_actor(destination_floor)
 
 
 func _rollback_failed_party_stair_traversal(previous_floor: int) -> void:
