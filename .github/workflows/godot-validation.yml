@@ -94,7 +94,7 @@ jobs:
         if: ${{ hashFiles('art/characters/companions/wren_runtime_piercing.json', 'art/characters/companions/wren.glb') != '' }}
         run: godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
       - name: Test inventory-backed NPC garment allocation when runtime garments are installed
-        if: ${{ hashFiles('art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb') != '' }}
+        if: ${{ hashFiles('art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb', 'art/characters/ara_runtime/garments/female_tunic_over_bra.glb', 'art/characters/ara_runtime/garments/male_tunic.glb', 'art/characters/ara_runtime/garments/female_trousers.glb', 'art/characters/ara_runtime/garments/male_trousers.glb') != '' }}
         run: godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
       - name: Test Wren bikini attachments when their separate runtime assets are installed
         if: ${{ hashFiles('art/characters/companions/wren.glb', 'art/characters/ara_runtime/garments/female_bikini_top.glb', 'art/characters/ara_runtime/garments/female_bikini_bottom.glb', 'art/characters/ara_runtime/garments/female_fatigue_shirt.glb', 'art/characters/ara_runtime/garments/female_fatigue_pants.glb', 'art/characters/ara_runtime/garments/female_combat_boots.glb') != '' }}
