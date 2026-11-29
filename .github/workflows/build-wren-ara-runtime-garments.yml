@@ -1,6 +1,11 @@
 name: Build Wren Ara bikini runtime garments
 
 on:
+  push:
+    branches: [feature/wren-runtime-bikini-integration]
+    paths:
+      - ".github/workflows/build-wren-ara-runtime-garments.yml"
+      - "tools/blender/export_wren_ara_runtime_garments.py"
   workflow_dispatch:
     inputs:
       source_run_id:
