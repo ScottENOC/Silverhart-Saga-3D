@@ -1155,59 +1155,35 @@
     {
       "location_id": "silverhart_outlying_house_east",
       "integration_kind": "building",
-      "status": "linked",
-      "building_ids": [
-        "silverhart_outlying_house_1"
-      ],
-      "room_links": [
-        {
-          "floor": 0,
-          "room_id": "silverhart_outlying_house_east_room",
-          "building_id": "silverhart_outlying_house_1",
-          "source_catalogue": "campaign2_settlement_layouts",
-          "basis": "authored_room_and_exterior_centres_match"
-        }
-      ],
+      "status": "exterior_missing",
+      "building_ids": [],
+      "room_links": [],
       "transition_policy": "physical_continuous_world",
-      "notes": []
+      "notes": [
+        "This legacy-named interior record is spatially distinct from the three source-matched numbered outlying houses. No exterior building ID is assigned until its own source exterior is identified; retain physical continuous-world policy and do not alias it to another house."
+      ]
     },
     {
       "location_id": "silverhart_outlying_house_far_east",
       "integration_kind": "building",
-      "status": "linked",
-      "building_ids": [
-        "silverhart_outlying_house_2"
-      ],
-      "room_links": [
-        {
-          "floor": 0,
-          "room_id": "silverhart_outlying_house_far_east_room",
-          "building_id": "silverhart_outlying_house_2",
-          "source_catalogue": "campaign2_settlement_layouts",
-          "basis": "authored_room_and_exterior_centres_match"
-        }
-      ],
+      "status": "exterior_missing",
+      "building_ids": [],
+      "room_links": [],
       "transition_policy": "physical_continuous_world",
-      "notes": []
+      "notes": [
+        "This legacy-named interior record is spatially distinct from the three source-matched numbered outlying houses. No exterior building ID is assigned until its own source exterior is identified; retain physical continuous-world policy and do not alias it to another house."
+      ]
     },
     {
       "location_id": "silverhart_outlying_house_west",
       "integration_kind": "building",
-      "status": "linked",
-      "building_ids": [
-        "silverhart_outlying_house_3"
-      ],
-      "room_links": [
-        {
-          "floor": 0,
-          "room_id": "silverhart_outlying_house_west_room",
-          "building_id": "silverhart_outlying_house_3",
-          "source_catalogue": "campaign2_settlement_layouts",
-          "basis": "authored_room_and_exterior_centres_match"
-        }
-      ],
+      "status": "exterior_missing",
+      "building_ids": [],
+      "room_links": [],
       "transition_policy": "physical_continuous_world",
-      "notes": []
+      "notes": [
+        "This legacy-named interior record is spatially distinct from the three source-matched numbered outlying houses. No exterior building ID is assigned until its own source exterior is identified; retain physical continuous-world policy and do not alias it to another house."
+      ]
     },
     {
       "location_id": "silverhart_builder_house",
