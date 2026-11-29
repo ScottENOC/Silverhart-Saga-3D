@@ -258,6 +258,13 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Added regression coverage for both timing branches, invalid outcome rejection, journal save/restore and duplicate reward prevention. The existing `reyna_dire_wolf_hunt` / Tessa quest remains separate.
 - [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra already has a target NPC profile; Tam has a legacy appearance profile. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
 
+**Reyna's recruitment — the grain-raiding bear**
+
+- [x] Verified the original source path in `campaign2World.js::buildSideQuestContent` and `campaign2Dialogue.js::reyna_fletcher`: the bear and Reyna are staged beside Old Mac's farm; while the bear lives, Reyna asks the player to help; once it is dead, she offers to join.
+- [x] Confirmed there is **no time limit** or deadline check on this recruitment. Declining the request does not fail or close the opportunity; speaking to her again remains possible.
+- [ ] The current target `reyna_dire_wolf_hunt` is a separate Tessa rescue story, not the source bear/recruitment hook. Decouple Reyna's recruitment from that quest rather than treating it as a replacement.
+- [ ] Port the bear encounter/recruitment gate as its own content and connect it through the shared actor/dialogue interfaces. Keep `reyna_empty_blind` separate: it is Reyna's first post-recruitment companion quest and assumes she is already in the party.
+
 **The Toll-Taker — `toll_ogre`**
 
 - [x] Added the standalone quest content resource for Petra Hollis's source offer, active/defeated/completed dialogue states, the ogre-defeated objective and source rewards (+30 gold, +120 experience, +10 Silverhart reputation / knowledge).
