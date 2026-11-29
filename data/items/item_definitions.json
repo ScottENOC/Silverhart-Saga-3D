@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 76,
+  "item_count": 83,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -892,6 +892,76 @@
       "equipment_slot": "shoes",
       "garment_visual": "combat_boots",
       "weight": 1.5
+    },
+    "classic_briefs": {
+      "id": "classic_briefs",
+      "name": "Classic Briefs",
+      "type": "clothing",
+      "equipment_slot": "underBottom",
+      "garment_visual": "briefs",
+      "garment_style_id": "classic_briefs",
+      "npc_wear_category": "unisex",
+      "weight": 0.35
+    },
+    "lace_briefs": {
+      "id": "lace_briefs",
+      "name": "Lace Briefs",
+      "type": "clothing",
+      "equipment_slot": "underBottom",
+      "garment_visual": "lace_briefs",
+      "garment_style_id": "lace_briefs",
+      "npc_wear_category": "female",
+      "weight": 0.3
+    },
+    "fishnet_briefs": {
+      "id": "fishnet_briefs",
+      "name": "Fishnet Briefs",
+      "type": "clothing",
+      "equipment_slot": "underBottom",
+      "garment_visual": "fishnet_briefs",
+      "garment_style_id": "fishnet_briefs",
+      "npc_wear_category": "female",
+      "weight": 0.3
+    },
+    "lace_bra": {
+      "id": "lace_bra",
+      "name": "Lace Halter Bra",
+      "type": "clothing",
+      "equipment_slot": "underTop",
+      "garment_visual": "halter_bra_lace",
+      "garment_style_id": "lace_bra",
+      "npc_wear_category": "female",
+      "weight": 0.4
+    },
+    "fishnet_bra": {
+      "id": "fishnet_bra",
+      "name": "Fishnet Halter Bra",
+      "type": "clothing",
+      "equipment_slot": "underTop",
+      "garment_visual": "halter_bra_fishnet",
+      "garment_style_id": "fishnet_bra",
+      "npc_wear_category": "female",
+      "weight": 0.4
+    },
+    "bikini_top": {
+      "id": "bikini_top",
+      "name": "Bikini top",
+      "type": "clothing",
+      "equipment_slot": "underTop",
+      "garment_visual": "bikini_top",
+      "garment_style_id": "bikini_top",
+      "npc_wear_category": "female",
+      "weight": 0.3
+    },
+    "bikini_bottom": {
+      "id": "bikini_bottom",
+      "name": "Bikini bottom",
+      "type": "clothing",
+      "equipment_slot": "underBottom",
+      "garment_visual": "bikini_bottom",
+      "garment_style_id": "bikini_bottom",
+      "npc_wear_category": "female",
+      "weight": 0.3
     }
   }
 }
