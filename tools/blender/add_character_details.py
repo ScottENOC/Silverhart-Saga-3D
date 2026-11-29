@@ -402,7 +402,7 @@ def add_nipple_barbell(socket, material):
 
     # The shaft lies horizontally across the chest, projected onto the local
     # tangent plane. Fit its embed depth to this body's actual skin surface:
-    # the target is 50% of the shaft mesh vertices inside the skin, not a
+    # the target is 80% of the shaft mesh vertices inside the skin, not a
     # fixed millimetre offset that only suits one body.
     tangent = Vector((1.0, 0.0, 0.0)) - outward * outward.x
     if tangent.length_squared < 1e-8:
@@ -442,15 +442,15 @@ def add_nipple_barbell(socket, material):
     low, high = -0.008, 0.012
     low_fraction = shaft_inside_fraction(low)
     high_fraction = shaft_inside_fraction(high)
-    if low_fraction > 0.5 or high_fraction < 0.5:
+    if low_fraction > 0.8 or high_fraction < 0.8:
         raise RuntimeError(
-            "Could not bracket 50% nipple-bar intersection on this skin surface "
+            "Could not bracket 80% nipple-bar intersection on this skin surface "
             f"(outside={low_fraction:.3f}, inside={high_fraction:.3f})"
         )
     for _ in range(18):
         middle = (low + high) * 0.5
         fraction = shaft_inside_fraction(middle)
-        if fraction < 0.5:
+        if fraction < 0.8:
             low = middle
         else:
             high = middle
@@ -459,7 +459,7 @@ def add_nipple_barbell(socket, material):
     bar.data.materials.append(material)
     parent_preserve(bar, socket, bar.matrix_world.copy())
     bar["character_detail_type"] = "piercing"
-    bar["target_skin_intersection_ratio"] = 0.5
+    bar["target_skin_intersection_ratio"] = 0.8
     bar["measured_skin_intersection_ratio"] = final_fraction
     bar["skin_intersection_inset_mm"] = shaft_inset * 1000.0
 
