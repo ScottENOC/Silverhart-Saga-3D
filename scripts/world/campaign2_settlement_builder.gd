@@ -20,6 +20,7 @@ var simulation: WorldSimulation
 var _interior_links: Campaign2InteriorExteriorLinkRegistry
 var _interior_locations: Campaign2MultiStoryLocationRegistry
 var _location_id_by_building: Dictionary = {}
+var _interior_boundary_cache: Dictionary = {}
 
 func _init(
 	canonical_entries: Array = [],
@@ -105,6 +106,7 @@ func _configure_interior_catalogues() -> void:
 	_interior_links = INTERIOR_LINK_REGISTRY_SCRIPT.new() as Campaign2InteriorExteriorLinkRegistry
 	_interior_locations = LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
 	_location_id_by_building.clear()
+	_interior_boundary_cache.clear()
 	if not _interior_links.validation_errors.is_empty() or not _interior_locations.validation_errors.is_empty():
 		push_warning("Continuous interior catalogues are invalid; no building interiors will be integrated.")
 		return
@@ -123,6 +125,22 @@ func _integrate_continuous_interiors(
 	if simulation == null or _interior_links == null or _interior_locations == null or not _location_id_by_building.size():
 		return
 	var layout: Dictionary = definition.get("layout", {})
+	var cache_identity := String(definition.get("id", ""))
+	if cache_identity.is_empty() and not layout.get("buildings", []).is_empty():
+		cache_identity = String(layout.get("buildings", [])[0].get("id", ""))
+	var cache_key := "%s:%d:%d" % [cache_identity, origin.x, origin.y]
+	if not _interior_boundary_cache.has(cache_key):
+		var boundary_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.resolve_catalogue_boundaries(
+			layout.get("buildings", []),
+			_interior_links,
+			_interior_locations
+		)
+		if not bool(boundary_result.get("ok", false)):
+			push_warning("Continuous interior boundary resolution failed for %s: %s" % [cache_identity, boundary_result])
+			return
+		_interior_boundary_cache[cache_key] = boundary_result
+	var boundary_data: Dictionary = _interior_boundary_cache[cache_key]
+	CONTINUOUS_INTERIOR_INTEGRATOR.apply_boundary_data(simulation, boundary_data)
 	for building_variant in layout.get("buildings", []):
 		if not building_variant is Dictionary:
 			continue
