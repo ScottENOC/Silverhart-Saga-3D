@@ -9,11 +9,18 @@ const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missi
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
+const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if npc_id == "wick_hallow":
-		return STOLEN_DELIVERY_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var dialogue := STOLEN_DELIVERY_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var pitch := IRONBOND_PITCH_CONTENT.record_wick_visit(simulation.campaign_journal if simulation != null else null)
+		if bool(pitch.get("recorded", false)):
+			dialogue["status_message"] = String(pitch.get("status_message", "You put in a word for the Ironbond Company with Wick Hallow."))
+		return dialogue
+	if npc_id == "ironbond_envoy" or npc_id == "factor_willem_drass":
+		return IRONBOND_PITCH_CONTENT.dialogue_for_npc(simulation, npc_id)
 	return {}
 
 
@@ -78,6 +85,14 @@ static func resolve_choice(
 		elif bool(result.get("quest_completed", false)):
 			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
 		else:
+			status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("ironbond_pitch_"):
+		result = IRONBOND_PITCH_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		if bool(result.get("quest_started", false)) or bool(result.get("quest_completed", false)):
 			status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("stolen_delivery_") or choice_id == "wick_donate_stores":
 		result = STOLEN_DELIVERY_CONTENT.resolve_choice(simulation, choice_id)
