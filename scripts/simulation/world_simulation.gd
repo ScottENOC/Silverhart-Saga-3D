@@ -3,6 +3,7 @@ extends Node
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+var _active_damage_source_id: String = ""
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
@@ -775,6 +776,11 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     var state := get_character(character_id)
     if state == null:
         return
+    var damage_source_id := _active_damage_source_id
+    if damage_source_id.is_empty():
+        damage_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
+    var damage_source := get_character(damage_source_id)
+    NECROMANCER_HUNT_CONTENT.record_crypt_minion_kill(self, damage_source, state)
     var necromancer_result: Dictionary = NECROMANCER_HUNT_CONTENT.handle_character_lifecycle(self, state, transition)
     if bool(necromancer_result.get("revived", false)):
         action_committed.emit(SimulationEvent.new("character_revived", character_id, "", {
@@ -941,7 +947,9 @@ func _complete_spell_cast(context: Dictionary) -> Dictionary:
         context.get("request_options", {})
     )
     var cast_id := "%s:%d:%s:%d" % [caster.id, clock.tick_index, spell_id, int(context.get("random_seed", 0))]
+    _active_damage_source_id = caster.id
     var effect_payload: Dictionary = _spell_effect_rules.apply(self, caster, target, prepared, variant, request, cast_id)
+    _active_damage_source_id = ""
     effect_payload["spell_id"] = spell_id
     effect_payload["spell_name"] = String(variant.get("name", spell_id))
     effect_payload["mana_cost"] = total_mana_cost
@@ -1521,7 +1529,9 @@ func _resolve_attack_action(attacker_id: String, target_id: String, options: Dic
     var weapon_id := String(attacker.equipment.get("weapon", ""))
     if not fury.is_empty() and weapon_id.is_empty():
         resolved_options["wild_fury_bonus"] = int(fury.get("magnitude", 0))
+    _active_damage_source_id = attacker_id
     var result := CombatRules.resolve_attack(attacker, target, resolved_options, rng)
+    _active_damage_source_id = ""
     if bool(result.get("ok", false)):
         _apply_spell_protection_triggers(attacker, target)
         attacker.remove_spell_effect("sanctuary")
