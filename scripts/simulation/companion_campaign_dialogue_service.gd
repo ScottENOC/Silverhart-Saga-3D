@@ -576,6 +576,14 @@ static func _resolve_reyna_empty_blind_choice(simulation: WorldSimulation, choic
 		)
 		if not bool(started.get("ok", false)):
 			return _choice_failure("Reyna Fletcher", "We cannot start that just now: %s." % String(started.get("reason", "unknown reason")).replace("_", " "))
+		var started_state := journal.quest_state(REYNA_EMPTY_BLIND_QUEST_ID)
+		var started_clues: Dictionary = started_state.get("clues", {})
+		if started_clues.has("frontier_fletching"):
+			var fletching_clue: Dictionary = started_clues["frontier_fletching"]
+			fletching_clue["source"] = "arrows recovered during Eyes on the Border" if not journal.quest_state("eyes_on_border").is_empty() else "border-raider gear"
+			started_clues["frontier_fletching"] = fletching_clue
+			started_state["clues"] = started_clues
+			journal.quests[REYNA_EMPTY_BLIND_QUEST_ID] = started_state
 		var definition: Dictionary = started.get("quest", {})
 		var opening_choices: Array[Dictionary] = []
 		for choice_value in definition.get("opening_choices", []):
