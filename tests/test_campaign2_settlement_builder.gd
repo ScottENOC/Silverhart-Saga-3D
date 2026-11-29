@@ -237,6 +237,27 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	# Outlying residences were present in the settlement catalogue but their
+	# centres had drifted away from the source interior coordinates. The
+	# corrected positions must stream and integrate as physical houses.
+	var outlying_specs := [
+		{"id": "silverhart_outlying_house_1", "chunk": Vector2i(0, -552), "door": "silverhart_outlying_house_1_south_door"},
+		{"id": "silverhart_outlying_house_2", "chunk": Vector2i(48, -552), "door": "silverhart_outlying_house_2_south_door"},
+		{"id": "silverhart_outlying_house_3", "chunk": Vector2i(-48, -480), "door": "silverhart_outlying_house_3_east_door"}
+	]
+	for spec in outlying_specs:
+		var outlying_chunk := Node3D.new()
+		root.add_child(outlying_chunk)
+		palace_simulation_builder.add_settlements_in_chunk(outlying_chunk, spec.chunk, 24)
+		if outlying_chunk.get_node_or_null(spec.id) == null:
+			push_error("Source-corrected outlying house did not stream in its owning chunk: " + String(spec.id))
+			quit(1)
+			return
+		if palace_simulation.building_registry.get_door(String(spec.door)) == null:
+			push_error("Source-corrected outlying house did not integrate its physical door: " + String(spec.door))
+			quit(1)
+			return
+
 	var silverhart_warrens_chunk := Node3D.new()
 	root.add_child(silverhart_warrens_chunk)
 	builder.add_settlements_in_chunk(silverhart_warrens_chunk, Vector2i(0, -432), 24)
