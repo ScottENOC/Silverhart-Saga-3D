@@ -154,14 +154,23 @@ static func encounter_for_approach(
 	}
 
 
-static func record_encounter_state(journal: CampaignJournal, encounter_state: String) -> Dictionary:
-	if journal == null:
-		return {"ok": false, "reason": "missing_journal"}
+static func record_encounter_state(simulation: WorldSimulation, encounter_state: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
 	if not ["wolves", "corpse"].has(encounter_state):
 		return {"ok": false, "reason": "invalid_encounter_state"}
+	var journal := simulation.campaign_journal
 	var quest := journal.quest_state(QUEST_ID)
 	if String(quest.get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
+	var decisions: Dictionary = quest.get("decisions", {})
+	if not String(decisions.get("encounter_state", "")).is_empty():
+		return {"ok": false, "reason": "encounter_already_recorded"}
+	var offered_at := float(String(decisions.get("offered_at", "0")))
+	var elapsed := maxf(0.0, simulation.clock.world_seconds - offered_at)
+	var expected_state := "wolves" if elapsed < ALIVE_WINDOW_SECONDS else "corpse"
+	if encounter_state != expected_state:
+		return {"ok": false, "reason": "encounter_outcome_mismatch", "expected": expected_state}
 	return journal.record_decision(QUEST_ID, "encounter_state", encounter_state)
 
 
