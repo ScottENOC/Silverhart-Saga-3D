@@ -5,13 +5,13 @@ This policy applies to **automatic NPC outfit generation only**. It does not res
 ## Material catalogue
 
 The material catalogue contains 33 actual materials:
-- 31 original Ara fabric/material entries, retained as distinct source materials;
-- lace, a separately authored material;
-- fishnet, a separately authored material.
+- 31 original Ara fabric patterns: `solid`, `khaki`, `camo`, `kente`, `asooke`, `ankara`, `ankara_floral`, `ankara_web`, `adire`, `adire_panel`, `lace`, `damask`, `pleated`, `foil`, `denim`, `jersey`, `workwear`, `tropical`, `linen`, `suiting`, `nappa`, `patent`, `shemagh`, `satin`, `striped`, `shuka`, `leather`, `hide`, `leopard`, `techwear`, and `tattered`;
+- `open_lace`, the additional lace-openwork material (distinct from Ara's original `lace` pattern);
+- `fishnet`, the additional fishnet-openwork material.
 
-A garment recipe is not itself a material. For example, lace briefs with a separately specified gusset material are one garment recipe referencing lace for the body panels and another existing material for the gusset. Do not add that combination as a 34th material.
+A garment recipe is not itself a material. For example, `open_lace_jersey_gusset` is one briefs recipe: open lace for the body/waistband and Ara's `jersey` material for the gusset. Do not add that combination as a 34th material.
 
-Preserve source material names and source identity. Do not collapse the 31 Ara entries into generic cotton/cloth/leather buckets or invent replacement names where the original material name is not yet verified. The catalogue may add human-readable descriptions and rarity metadata alongside each source entry.
+Preserve all 31 Ara source IDs. Do not collapse them into generic cotton/cloth/leather buckets. Rarity metadata is separate from availability: every material remains selectable by the player even when NPC weighting makes it rare.
 
 ## Medieval-fantasy wardrobe defaults
 
@@ -29,7 +29,7 @@ Preserve source material names and source identity. Do not collapse the 31 Ara e
 | Fabric selection | All 33 materials have explicit rarity tiers/weights; common everyday fabrics dominate, niche and luxury materials remain uncommon |
 | Ordinary opacity | Prefer fully opaque material instances |
 | White opacity | May be selected down to 0.80 opacity (at most 20% transparency) |
-| Other colours | Default to 1.0 opacity; transparency should be exceptional and capped at 0.05 unless a specific rare garment/material explicitly permits more |
+| Other colours | Default to 1.0 opacity; any transparency is exceptional and limited to a very small amount for NPC defaults |
 | Sheer/mesh materials | Very low NPC selection weight; never the default for ordinary underwear |
 
 ## Data model requirements
