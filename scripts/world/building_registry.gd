@@ -7,6 +7,8 @@ signal door_state_changed(door_id: String)
 
 var definitions: Dictionary = {}
 var doors: Dictionary = {}
+## Saved door states for buildings whose chunks have not been streamed yet.
+var pending_door_states: Dictionary = {}
 
 func register_building(definition: Dictionary) -> bool:
     var building_id := String(definition.get("id", "")).strip_edges()
@@ -71,16 +73,22 @@ func damage_door(door_id: String, amount: int) -> bool:
     return broken
 
 func to_dict() -> Dictionary:
-    var saved_doors: Dictionary = {}
+    var saved_doors: Dictionary = pending_door_states.duplicate(true)
     for door_id in doors:
         saved_doors[door_id] = (doors[door_id] as BuildingDoorState).to_dict()
     return {"doors": saved_doors}
 
 func load_dict(data: Dictionary) -> void:
+    pending_door_states.clear()
     var saved_doors: Dictionary = data.get("doors", {})
-    for door_id in saved_doors:
-        var door := get_door(String(door_id))
-        var saved_state: Variant = saved_doors[door_id]
-        if door != null and saved_state is Dictionary:
+    for door_id_variant in saved_doors:
+        var door_id := String(door_id_variant)
+        var saved_state: Variant = saved_doors[door_id_variant]
+        if not saved_state is Dictionary:
+            continue
+        var door := get_door(door_id)
+        if door != null:
             door.load_dict(saved_state)
-            door_state_changed.emit(String(door_id))
+            door_state_changed.emit(door_id)
+        else:
+            pending_door_states[door_id] = saved_state.duplicate(true)
