@@ -1539,6 +1539,16 @@ func _interact_with_character(character_id: String) -> void:
 				quest_npc_dialogue.get("choices", [])
 			)
 			return
+		if character_id == "captain_ilsa_rennick":
+			var ilsa_relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
+			var ilsa_conversation := ILSA_WATCH_CAPTAIN_CONTENT_SCRIPT.greeting(simulation.campaign_journal, ilsa_relationships)
+			if bool(ilsa_conversation.get("ok", false)):
+				_show_dialogue(
+					String(ilsa_conversation.get("speaker", target_state.display_name)),
+					String(ilsa_conversation.get("text", "")),
+					ilsa_conversation.get("choices", [])
+				)
+				return
 	var chapter_consultation := COMPANION_DIALOGUE_SERVICE.consult_for_actor(simulation, character_id, target_state.display_name)
 	if bool(chapter_consultation.get("ok", false)):
 		var consultation_text := String(chapter_consultation.get("text", ""))
