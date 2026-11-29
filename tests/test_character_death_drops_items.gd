@@ -20,6 +20,9 @@ func _check(condition: bool, message: String) -> void:
 func _test_death_drops_carried_and_equipped_items() -> void:
 	var simulation := WorldSimulation.new()
 	var state := CharacterState.new("fallen_guard", "Fallen Guard", Vector2i(3, 4))
+	state.progression_mode = "npc"
+	state.gender_presentation = "Feminine"
+	state.tags.append("campaign_npc")
 	var expected_ids := ["fallen_sword", "fallen_tunic", "fallen_potion"]
 	var sword := ItemCatalog.create_instance("sword", expected_ids[0])
 	var shirt := ItemCatalog.create_instance("tunic", expected_ids[1])
@@ -30,6 +33,10 @@ func _test_death_drops_carried_and_equipped_items() -> void:
 	_check(state.equip_inventory_item(expected_ids[1]), "Tunic should equip")
 	_check(state.add_inventory_item(potion), "Potion should enter inventory")
 	simulation.register_character(state)
+	for carried_item in state.inventory:
+		expected_ids.append(String(carried_item.get("instance_id", "")))
+	for equipped_item in state.equipped_item_data.values():
+		expected_ids.append(String(equipped_item.get("instance_id", "")))
 	_check(state.apply_damage(151) == "died", "Lethal damage should kill the guard")
 	_check(state.inventory.is_empty(), "Death should clear carried inventory into ground drops")
 	_check(state.equipped_item_data.is_empty(), "Death should clear equipped item ownership into ground drops")
@@ -54,10 +61,17 @@ func _test_death_drops_carried_and_equipped_items() -> void:
 	var living := CharacterState.new("looter", "Looter", Vector2i(4, 4))
 	restored.register_character(living)
 	# The corpse keeps its occupied cell; adjacent-hex interaction makes the loot reachable.
-	var drop_id := String(restored_drops[0].get("drop_id", ""))
-	_check(restored.pick_up_dropped_item(drop_id, living.id), "Living character at the loot hex should pick up a dropped item")
-	_check(living.inventory.size() == 1, "Picked up item should return to ordinary inventory")
-	_check(restored.get_dropped_items_at(Vector2i(3, 4)).size() == 2, "Picked up ground item should be removed")
+	for drop in restored_drops:
+		var drop_id := String(drop.get("drop_id", ""))
+		_check(restored.pick_up_dropped_item(drop_id, living.id), "Living character at the loot hex should pick up each dropped item")
+	_check(living.inventory.size() == expected_ids.size(), "Every dropped item should return to ordinary inventory")
+	_check(restored.get_dropped_items_at(Vector2i(3, 4)).is_empty(), "All picked-up ground items should be removed")
+	var recovered_ids: Array[String] = []
+	for item in living.inventory:
+		recovered_ids.append(String(item.get("instance_id", "")))
+	recovered_ids.sort()
+	expected_ids.sort()
+	_check(recovered_ids == expected_ids, "Pickup should preserve every carried and equipped item instance")
 
 func _test_poison_death_drops_items() -> void:
 	var simulation := WorldSimulation.new()
