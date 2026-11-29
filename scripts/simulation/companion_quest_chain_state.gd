@@ -264,7 +264,7 @@ func start_prerequisite(quest_id: String, journal: CampaignJournal, party_ids: A
 	# relationship so prior player choices are never overwritten.
 	var initial_relationship: Dictionary = definition.get("initial_relationship", {})
 	if not initial_relationship.is_empty():
-		var relationship_before := companion_relationships.snapshot(companion_id)
+		var relationship_before := companion_relationships.ensure(companion_id)
 		var history: Array = relationship_before.get("history", [])
 		var untouched_generic := (
 			is_equal_approx(float(relationship_before.get("familiarity", 10.0)), 10.0)
