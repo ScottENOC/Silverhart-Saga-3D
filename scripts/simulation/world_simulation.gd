@@ -2142,6 +2142,11 @@ func load_dict(data: Dictionary) -> void:
     if party_member_ids.is_empty() and characters.has(player_character_id):
         party_member_ids.append(player_character_id)
 
+    # Legacy saves may predate inventory-backed NPC garments. Backfill only
+    # NPCs; player loadouts remain exactly as saved.
+    for value in characters.values():
+        ensure_npc_garments(value as CharacterState)
+
     # Do not restore transient UI reaction waits or half-finished turns.
     pending_reaction.clear()
     next_reaction_request_id = 1
