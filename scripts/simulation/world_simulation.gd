@@ -579,6 +579,148 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
     character_moved.emit(character_id, origin, destination)
     return true
 
+## Developer-only relocation for the complete active party. The entire party
+## formation is validated before any state is changed, so a failed arrival
+## cannot leave only part of the party at the destination.
+func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
+    if is_in_combat or has_pending_reaction():
+        return {"ok": false, "reason": "party_teleport_unavailable_during_combat"}
+    if _is_virtual_building_floor_hex(destination):
+        return {"ok": false, "reason": "destination_is_an_interior_floor"}
+
+    ensure_exploration_region(destination, 1)
+
+    var ordered_party_ids: Array[String] = [player_character_id]
+    for party_id in party_member_ids:
+        if not ordered_party_ids.has(party_id):
+            ordered_party_ids.append(party_id)
+
+    var groups: Array[Dictionary] = []
+    var party_occupancy_ids: Dictionary = {}
+    var seen_character_ids: Dictionary = {}
+    for party_id in ordered_party_ids:
+        var state := get_character(party_id)
+        if state == null or seen_character_ids.has(state.id):
+            continue
+        # A mounted animal shares its rider's position and is handled as part
+        # of that rider's movement group, not as a second party formation slot.
+        if not state.mounted_by_id.is_empty():
+            continue
+
+        var group_states: Array[CharacterState] = [state]
+        var occupancy_state := state
+        if not state.mounted_animal_id.is_empty():
+            var mount := get_character(state.mounted_animal_id)
+            if mount == null or mount.mounted_by_id != state.id:
+                return {"ok": false, "reason": "invalid_mounted_party_pair", "character_id": state.id}
+            group_states.append(mount)
+            occupancy_state = mount
+            seen_character_ids[mount.id] = true
+            party_occupancy_ids[mount.id] = true
+
+        seen_character_ids[state.id] = true
+        party_occupancy_ids[state.id] = true
+        groups.append({
+            "occupancy_id": occupancy_state.id,
+            "origin": occupancy_state.axial,
+            "states": group_states
+        })
+
+    if groups.is_empty():
+        return {"ok": false, "reason": "party_has_no_relocatable_members"}
+
+    # Search outward from the requested marker. The map marker itself may be
+    # inside a building or on blocked terrain, so arrivals use nearby walkable
+    # exterior cells instead of placing the party inside a structure.
+    var candidates: Array[Vector2i] = []
+    var frontier: Array[Vector2i] = [destination]
+    var visited: Dictionary = {_party_teleport_hex_key(destination): true}
+    for _radius in range(0, 11):
+        var next_frontier: Array[Vector2i] = []
+        for candidate in frontier:
+            if map_data.has_cell(candidate) and map_data.is_walkable(candidate):
+                var occupant_id := String(occupied_hexes.get(candidate, ""))
+                if occupant_id.is_empty() or party_occupancy_ids.has(occupant_id):
+                    candidates.append(candidate)
+            for neighbour in HexGrid.neighbors(candidate):
+                var neighbour_key := _party_teleport_hex_key(neighbour)
+                if visited.has(neighbour_key):
+                    continue
+                visited[neighbour_key] = true
+                next_frontier.append(neighbour)
+        frontier = next_frontier
+        if frontier.is_empty():
+            break
+
+    candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+        var distance_a := HexGrid.distance(destination, a)
+        var distance_b := HexGrid.distance(destination, b)
+        if distance_a != distance_b:
+            return distance_a < distance_b
+        return a.x < b.x if a.x != b.x else a.y < b.y
+    )
+
+    var assignments: Array[Dictionary] = []
+    var reserved_hexes: Dictionary = {}
+    for group in groups:
+        var assigned_hex := Vector2i(2147483647, 2147483647)
+        for candidate in candidates:
+            var candidate_key := _party_teleport_hex_key(candidate)
+            if reserved_hexes.has(candidate_key):
+                continue
+            var occupant_id := String(occupied_hexes.get(candidate, ""))
+            if not occupant_id.is_empty() and not party_occupancy_ids.has(occupant_id):
+                continue
+            assigned_hex = candidate
+            reserved_hexes[candidate_key] = true
+            break
+        if assigned_hex.x == 2147483647:
+            return {"ok": false, "reason": "not_enough_walkable_arrival_hexes", "party_size": groups.size()}
+        assignments.append({
+            "destination": assigned_hex,
+            "occupancy_id": String(group["occupancy_id"]),
+            "states": group["states"]
+        })
+
+    # Commit atomically: clear every old occupied cell before assigning any
+    # destination, then notify presentation listeners for each moved state.
+    for group in groups:
+        var origin: Vector2i = group["origin"]
+        occupied_hexes.erase(origin)
+
+    var movement_events: Array[Dictionary] = []
+    for assignment in assignments:
+        var arrival: Vector2i = assignment["destination"]
+        for state in assignment["states"]:
+            var previous_hex: Vector2i = state.axial
+            state.axial = arrival
+            if previous_hex != arrival:
+                movement_events.append({
+                    "character_id": state.id,
+                    "from_hex": previous_hex,
+                    "to_hex": arrival
+                })
+        occupied_hexes[arrival] = String(assignment["occupancy_id"])
+
+    for movement_event in movement_events:
+        character_moved.emit(
+            String(movement_event["character_id"]),
+            movement_event["from_hex"],
+            movement_event["to_hex"]
+        )
+
+    return {
+        "ok": true,
+        "destination": destination,
+        "party_groups_moved": assignments.size(),
+        "characters_moved": movement_events.size()
+    }
+
+
+func _party_teleport_hex_key(hex: Vector2i) -> String:
+    return "%d,%d" % [hex.x, hex.y]
+
+
 
 ## Player and recruited companion points remain unspent; ordinary NPCs auto-allocate.
 func grant_character_level(character_id: String, class_id: String, grant_id: String) -> Dictionary:
