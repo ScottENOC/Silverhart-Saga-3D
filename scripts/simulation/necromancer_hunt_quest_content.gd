@@ -273,15 +273,15 @@ static func resolve_parley(simulation: WorldSimulation, character: CharacterStat
 	var quest := simulation.campaign_journal.quest_state(LICH_QUEST_ID)
 	if String(quest.get("status", "")) != "active" or not character.tags.has("corvin_ashgrave_lich"):
 		return {"handled": true, "ok": false, "reason": "lich_parley_unavailable"}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"handled": true, "ok": false, "reason": "missing_player"}
 	var recorded := simulation.campaign_journal.record_decision(LICH_QUEST_ID, LICH_RESOLUTION_DECISION, "allied")
 	if not bool(recorded.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "resolution_record_failed"))}
 	var completed := simulation.campaign_journal.complete_quest(LICH_QUEST_ID)
 	if not bool(completed.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
-	var player := simulation.get_character(simulation.player_character_id)
-	if player == null:
-		return {"handled": true, "ok": false, "reason": "missing_player"}
 	simulation.campaign_journal.set_world_flag("necromancer_allied", true)
 	simulation.campaign_journal.set_world_flag("player_is_lich", true)
 	simulation.campaign_journal.set_world_flag("lich_became_known_at", simulation.clock.world_seconds)
@@ -354,6 +354,9 @@ static func _resolve_lich_boss_death(simulation: WorldSimulation, character: Cha
 			"handled": true, "ok": true, "quest_completed": false,
 			"status_message": "Ashgrave's body collapses — but the shard you never found is still out there, humming. He isn't done."
 		}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"handled": true, "ok": false, "reason": "missing_player"}
 	var recorded := simulation.campaign_journal.record_decision(
 		LICH_QUEST_ID, LICH_RESOLUTION_DECISION, core_resolution
 	)
@@ -362,9 +365,6 @@ static func _resolve_lich_boss_death(simulation: WorldSimulation, character: Cha
 	var completed := simulation.campaign_journal.complete_quest(LICH_QUEST_ID)
 	if not bool(completed.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
-	var player := simulation.get_character(simulation.player_character_id)
-	if player == null:
-		return {"handled": true, "ok": false, "reason": "missing_player"}
 	player.gold += LICH_KILL_GOLD
 	player.experience += LICH_KILL_EXPERIENCE
 	simulation.campaign_journal.adjust_faction_reputation(CULT_FACTION_ID, -50.0, 30.0, "corvin_ashgrave_defeated")
