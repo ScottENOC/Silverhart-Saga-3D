@@ -338,3 +338,5 @@ jobs:
             build/wren-no-piercing-preview/build/wren-native/preview/chest_threequarter.png
           if-no-files-found: error
           retention-days: 30
+
+# Manual A/B comparison trigger: keep the workflow path in the PR change set.
