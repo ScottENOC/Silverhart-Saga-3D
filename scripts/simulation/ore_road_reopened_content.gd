@@ -152,7 +152,7 @@ static func resolve_ambush(simulation: WorldSimulation) -> Dictionary:
 		if enemy == null:
 			continue
 		found_enemy = true
-		if enemy.can_act():
+		if enemy.alive:
 			return {"ok": true, "resolved": false, "remaining": 1}
 	if not found_enemy:
 		return {"ok": false, "reason": "ambush_not_spawned"}
