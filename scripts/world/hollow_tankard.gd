@@ -2816,7 +2816,15 @@ func _interact_with_multistory_tunnels() -> bool:
 				_show_dialogue(String(prompt.title), String(prompt.body), prompt.choices)
 				return true
 	if not is_instance_valid(active_multistory_runtime):
-		return false
+		if multistory_runtime_host == null:
+			return false
+		var nearby_transition: Dictionary = multistory_runtime_host.find_nearby_transition(player_state.axial, 0, 1)
+		if nearby_transition.is_empty():
+			return false
+		var entered_location := enter_multistory_location(String(nearby_transition.get("location_id", "")))
+		if not bool(entered_location.get("ok", false)):
+			_show_dialogue("Passage", "This location cannot be entered right now.", [{"id": "continue", "label": "Continue", "text": ""}])
+			return true
 	var entry_node := active_multistory_runtime.get_tunnel_entry_node(active_character_id)
 	if not entry_node.is_empty():
 		var prompt: Dictionary = TUNNEL_INTERACTION_CONTENT.entry_prompt(entry_node)
@@ -2829,8 +2837,17 @@ func _interact_with_multistory_tunnels() -> bool:
 		return true
 	var junction_node := active_multistory_runtime.get_tunnel_junction_node(active_character_id)
 	if junction_node.is_empty():
-		# The wilderness node uses ordinary authored stairs: surface → cave
-		# level → tunnel junction. Keep this on the same F-key interaction path.
+		# Surface-floor stairs can activate any registered multi-story site, not
+		# just the special tunnel locations. Ordinary movement still reaches the
+		# authored stair cell; F only performs the vertical transition.
+		if active_multistory_runtime.get_current_floor() == 0 and multistory_runtime_host != null:
+			var nearby_transition: Dictionary = multistory_runtime_host.find_nearby_transition(player_state.axial, 0, 1)
+			var nearby_location_id := String(nearby_transition.get("location_id", ""))
+			if not nearby_location_id.is_empty() and nearby_location_id != String(active_multistory_runtime.definition.get("id", "")):
+				var entered_location := enter_multistory_location(nearby_location_id)
+				if not bool(entered_location.get("ok", false)):
+					_show_dialogue("Passage", "This location cannot be entered right now.", [{"id": "continue", "label": "Continue", "text": ""}])
+					return true
 		if multistory_runtime_host != null:
 			multistory_runtime_host.sync_party_actor_registrations(actor_by_id, simulation.get_party_member_ids())
 		var stair_result: Dictionary = active_multistory_runtime.interact_with_stair(active_character_id)
