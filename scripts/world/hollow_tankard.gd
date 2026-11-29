@@ -1349,6 +1349,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 			resource_status_label.text = local_status
 		if bool(local_quest_result.get("quest_completed", false)):
 			_check_encounter_resolution()
+			return
 		var local_dialogue: Variant = local_quest_result.get("dialogue", {})
 		if local_dialogue is Dictionary and not local_dialogue.is_empty():
 			_show_dialogue(
