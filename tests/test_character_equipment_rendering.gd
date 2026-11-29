@@ -13,6 +13,8 @@ func _run() -> void:
 	simulation.register_character(state)
 	assert(state.equipped_item_data.has("underBottom"), "Registered NPC state should have equipped underwear")
 	assert(state.equipped_item_data.has("underTop"), "Registered female NPC state should have an equipped bra")
+	assert(state.equipped_item_data.has("shirt"), "Registered female NPC state should have a fitted tunic")
+	assert(state.equipped_item_data.has("pants"), "Registered female NPC state should have fitted trousers")
 
 	var npc := {
 		"id": state.id,
