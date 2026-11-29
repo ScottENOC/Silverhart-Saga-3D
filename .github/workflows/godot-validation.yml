@@ -88,6 +88,9 @@ jobs:
         run: godot --headless --path . --script res://tests/test_combat_encounter_service.gd
       - name: Test shared barbell piercing geometry
         run: godot --headless --path . --script res://tests/test_accessory_piercing_barbell.gd
+      - name: Test Wren uses the shared runtime piercing fitting
+        if: ${{ hashFiles('art/characters/companions/wren_runtime_piercing.json', 'art/characters/companions/wren.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
       - name: Test inventory-backed NPC garment allocation when runtime garments are installed
         if: ${{ hashFiles('art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb') != '' }}
         run: godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
