@@ -12,7 +12,7 @@ The harness now builds a surface-derived briefs prototype with:
 
 Both fitting methods now use normals and nearest-surface measurements from the **full Wren body topology**, rather than comparing against only the selected garment patch. This distinction matters: the earlier patch-only clearance calculation was not a valid test of body penetration or float.
 
-The harness also renders each candidate on the visible Wren body from front, side, and back. Six PNG previews are included in the workflow artifact.
+The local harness renders each candidate on the visible Wren body from front, side, and back. Headless CI skips EEVEE preview rendering because Blender 5.0.1 can segfault during shutdown after successfully saving all six images; geometry and numeric checks run separately in CI. The successful preview artifact from run 32 is available for visual review.
 
 The two representations are:
 
@@ -20,6 +20,12 @@ The two representations are:
 2. **Barycentric binding** — store three body vertex indices, barycentric weights, and a normal offset for each garment vertex, then reconstruct it from those body triangles.
 
 This is deliberately still a surface-derived prototype. It is not yet an independently authored fabric pattern, sewn garment, cloth simulation, or production-ready briefs model. The silhouette is selected from body topology using explicit pattern boundaries; the current face-level boundary selection may still need refinement to eliminate a faceted cut edge. Boundary piping is now emitted as connected paths instead of hundreds of independent two-point segments. The harness reports both boundary-edge and path counts; small boundary loops still need inspection before the cut lines can be considered final.
+
+## First measured results (accepted Wren)
+
+The first complete numeric run generated 11,464 garment vertices and 22,422 triangles. Both methods maintained a mean nearest-surface distance of approximately 2.43–2.48 mm across neutral and four deformed shapes. However, the signed-normal diagnostic found negative samples in every case (74–224 samples per 11,464 vertices), so neither method currently passes a no-penetration gate. The barycentric method was not consistently superior: it had fewer negative samples for the widened-hip and combined cases, but more for the narrowed-waist case. This is not enough evidence to select a winner.
+
+Visual review also rejects the current pattern as a finished briefs design: its face-selected boundaries are stepped, its crotch follows the body too closely, and the overall silhouette is too broad. This confirms that a fitting method cannot substitute for garment pattern design.
 
 ## Body-shape stress tests
 
@@ -51,9 +57,9 @@ blender --background --python-exit-code 1 \\
 
 ## Validation gates before adoption
 
-1. Review the briefs prototype from front, side, and back; confirm waistband and leg openings are clean and coverage is continuous.
+1. Reject the current visual pattern as a finished garment; use its render only as a diagnostic for surface coverage and boundary defects.
 2. Compare clearance across all four body-shape stress tests; investigate any penetration, excessive float, or method divergence.
-3. Refine the pattern boundaries into smooth cut curves and separate front/back/gusset panels with explicit seam construction.
+3. Replace face-centroid selection with continuous curve clipping, then construct separate front/back/gusset panels with explicit seam allowances and stitched joins. Design coverage and leg openings independently of body-surface fitting.
 4. Test actual Ara body morph presets and animation/skin weights.
 5. Add and validate body-hide masks so skin does not show through or poke through the garment.
 6. Only then connect a validated garment asset to the modular equipment pipeline.
