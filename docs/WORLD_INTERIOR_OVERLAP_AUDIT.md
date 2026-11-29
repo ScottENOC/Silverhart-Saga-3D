@@ -1,6 +1,6 @@
 # Continuous interior overlap audit
 
-Audit scope: 50 currently eligible single-building, single-ground-floor interiors in the regional settlement catalogue, generated through the production floor-map builder. This includes Northwatch and Ridgehold keeps, whose existing fort presentation owns the exterior shell while the shared building registry owns their continuous ground-floor masks. The two multi-building compounds (Silverhart Palace and the Thieves Guild/vault) are audited separately and bring the regional overlap-audit total to 52 entries.
+Audit scope: 50 currently eligible single-building, single-ground-floor interiors in the regional settlement catalogue, generated through the production floor-map builder. This includes Northwatch and Ridgehold keeps, whose source-authored regional fort terrain features supply the visible floors, walls and gates while the shared building registry owns their continuous ground-floor masks. The two multi-building compounds (Silverhart Palace and the Thieves Guild/vault) are audited separately and bring the regional overlap-audit total to 52 entries.
 
 ## Findings
 
@@ -20,6 +20,14 @@ The overlap audit feeds its complete eligible batch through this resolver and ve
 The shared settlement feature composer now resolves explicit axial footprint masks as a batch before chunk presentation. It assigns each shared edge to one building, and the generic `WorldBuildingFactory` emits that wall face once. Corstane Manor's exact source floor/wall masks now drive its rendered hex-tile foundation/floor and perimeter wall faces; the source entrance threshold is used for its door presentation. The rectangular shell is not emitted for an explicit-mask building.
 
 This is presentation geometry, not a new physics-collision implementation. Gameplay movement and door blocking continue to be governed by the authoritative simulation map and building/door registry. Roof dimensions remain the existing archetype values and need an in-game fit check against the corrected footprint. Roof overhangs, wall thickness, furniture, and neighbouring terrain props are outside this axial-mask audit.
+
+## Interior transition policy
+
+Ordinary buildings use physical, continuous-world entrances. A house, shop, inn, keep or other conventional building must not become a teleport destination merely because a separate interior scene is easier to implement.
+
+A separate streamed floor or scene remains an explicit exception for locations whose scale or complexity makes a continuous rendered space impractical. The preferred exception still has a physical, source-matched surface entrance; the transition occurs beyond that entrance and is recorded on the location link rather than inferred from a generic door. Existing examples include streamed deep floors for Kragmoor, Emberlode Mine and Thieves' Cove, plus the deliberately named secret-tunnel network shortcut. A multi-room crypt is assessed on its actual geometry and gameplay needs; complexity permits an exception but does not automatically require one.
+
+Northwatch and Ridgehold keep interiors are ordinary single-floor continuous spaces. The existing regional fort terrain features own their floor/wall presentation, while the shared building and door registries own movement and entrance state. No duplicate keep shell is generated.
 
 ## Multi-room and multi-storey geometry audit
 
