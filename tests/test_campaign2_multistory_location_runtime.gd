@@ -26,9 +26,11 @@ func _run() -> void:
 		var tree_entry: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_entry.get("ok", false)) and tree_runtime.get_current_floor() == 1, "Pressing the interaction action at the great-tree stair must enter the Lower Canopy")
 		_check(tree_player.axial == Vector2i(-252, 932), "Entering the tree must place the player on the authored entrance stair")
-		_check(is_equal_approx(tree_actor.global_position.y, 3.3), "Tree interior must raise the shared player actor to the authored upper floor")
+		await create_timer(1.6).timeout
+		_check(is_equal_approx(tree_actor.global_position.y, 3.3), "Tree interior must animate the shared player actor to the authored upper floor")
 		var tree_exit: Dictionary = tree_runtime.interact_with_stair("tree_test_player")
 		_check(bool(tree_exit.get("ok", false)) and tree_runtime.get_current_floor() == 0, "The same stair must return the player from the Lower Canopy to the regional surface")
+		await create_timer(1.6).timeout
 		_check(is_equal_approx(tree_actor.global_position.y, 0.1), "Returning outside must restore the player actor to surface height")
 
 	# Exterior building doors are ordinary continuous-world movement; there is
@@ -55,7 +57,8 @@ func _run() -> void:
 	var down: Dictionary = runtime.interact_with_stair("test_player")
 	_check(bool(down.get("ok", false)) and runtime.get_current_floor() == -1, "Interacting beside the Gate Hall stair must activate the Great Hall")
 	_check(player_state.axial == Vector2i(908, -610), "Stair interaction must move the character onto the authored stair hex")
-	_check(is_equal_approx(player_actor.global_position.y, -3.1), "Player presentation must move vertically to the destination floor")
+	await create_timer(1.6).timeout
+	_check(is_equal_approx(player_actor.global_position.y, -3.1), "Player presentation must animate down the physical staircase to the destination floor")
 	_check(not runtime.is_floor_visible(0) and runtime.is_floor_visible(-1), "Floor presentation must switch with traversal")
 	_check(simulation.map_data.is_walkable(Vector2i(908, -627)), "Active floor geometry must be registered as logical walkable cells")
 	_check(not simulation.map_data.is_walkable(Vector2i(908, -608)), "Inactive floor-only cells must be removed from logical movement")
