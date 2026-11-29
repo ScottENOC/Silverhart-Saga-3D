@@ -62,12 +62,23 @@ def make_material(spec, folder):
     bsdf.inputs["Metallic"].default_value = spec["metallic"]
     if spec.get("texture"):
         path = os.path.join(folder, spec["texture"])
-        if not os.path.isfile(path):
-            raise FileNotFoundError(path)
-        image = bpy.data.images.load(path, check_existing=True)
-        tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
-        tex.image = image
-        mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        if os.path.isfile(path):
+            image = bpy.data.images.load(path, check_existing=True)
+            tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+            tex.image = image
+            mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        else:
+            # The fit artifact intentionally carries the OBJ/MTL but not Ara's
+            # generated texture PNGs. Recover the selected jersey colour from
+            # the deterministic texture basename (e.g. jersey_#09090B_#17171C)
+            # instead of failing or silently exporting white fabric.
+            import re
+            colours = re.findall(r"#[0-9A-Fa-f]{6}", os.path.basename(spec["texture"]))
+            if not colours:
+                raise FileNotFoundError(path)
+            rgb = tuple(int(colours[0][i:i + 2], 16) / 255.0 for i in (1, 3, 5))
+            mat.diffuse_color = (*rgb, spec["opacity"])
+            bsdf.inputs["Base Color"].default_value = (*rgb, spec["opacity"])
     if spec["opacity"] < 1:
         mat.surface_render_method = "DITHERED"
         bsdf.inputs["Alpha"].default_value = spec["opacity"]
