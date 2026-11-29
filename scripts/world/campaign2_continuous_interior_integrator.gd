@@ -1,0 +1,128 @@
+class_name Campaign2ContinuousInteriorIntegrator
+extends RefCounted
+## Merges eligible source-authored ground-floor room cells into the regional
+## gameplay map. It does not create a second map or own mutable door state.
+
+const FLOOR_BUILDER = preload("res://scripts/world/campaign2_multistory_floor_map_builder.gd")
+
+static func integrate_building(
+	simulation: WorldSimulation,
+	building_definition: Dictionary,
+	link: Dictionary,
+	location_definition: Dictionary,
+	location_state: Campaign2MultiStoryLocationState
+) -> Dictionary:
+	if simulation == null or building_definition.is_empty() or link.is_empty() or location_definition.is_empty():
+		return {"ok": false, "reason": "invalid_integration_input"}
+	if String(link.get("status", "")) != "linked" or String(link.get("transition_policy", "")) != "physical_continuous_world":
+		return {"ok": false, "reason": "link_not_eligible"}
+	var building_ids: Array = link.get("building_ids", [])
+	var room_links: Array = link.get("room_links", [])
+	if building_ids.size() != 1 or room_links.size() != 1:
+		return {"ok": false, "reason": "requires_one_building_and_one_room_link"}
+	var building_id := String(building_ids[0])
+	if String(building_definition.get("id", "")) != building_id:
+		return {"ok": false, "reason": "building_id_mismatch"}
+	var floors: Array = location_definition.get("floors", [])
+	if floors.size() != 1 or int(floors[0].get("floor", 999999)) != 0:
+		return {"ok": false, "reason": "requires_single_ground_floor"}
+	if not (location_definition.get("transitions", []) as Array).is_empty():
+		return {"ok": false, "reason": "location_has_floor_transitions"}
+	var floor_definition: Dictionary = floors[0]
+	var rooms: Array = floor_definition.get("rooms", [])
+	var room_link: Dictionary = room_links[0]
+	if int(room_link.get("floor", 999999)) != 0 or rooms.size() != 1:
+		return {"ok": false, "reason": "requires_one_ground_floor_room"}
+	if String(rooms[0].get("id", "")) != String(room_link.get("room_id", "")):
+		return {"ok": false, "reason": "room_link_mismatch"}
+	if simulation.building_registry.definitions.has(building_id):
+		return {"ok": true, "already_integrated": true, "building_id": building_id}
+
+	var floor_result: Dictionary = FLOOR_BUILDER.build_floor_map(location_definition, 0, location_state)
+	if not bool(floor_result.get("ok", false)):
+		return {"ok": false, "reason": "floor_map_build_failed", "detail": floor_result}
+	var floor_map := floor_result.get("map_data") as HexMapData
+	if floor_map == null or floor_map.cells.is_empty():
+		return {"ok": false, "reason": "floor_map_is_empty"}
+
+	var exterior_door := _read_hex(building_definition.get("door", {}))
+	var door_objects: Array[Dictionary] = []
+	for object_variant in floor_result.get("tile_objects", []):
+		if not object_variant is Dictionary:
+			continue
+		var object: Dictionary = object_variant
+		if String(object.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
+			door_objects.append(object)
+	if door_objects.size() != 1:
+		return {"ok": false, "reason": "requires_one_physical_door"}
+	var door_object: Dictionary = door_objects[0]
+	var door_hex := _read_hex(door_object.get("position", {}))
+	if door_hex != exterior_door:
+		return {
+			"ok": false,
+			"reason": "interior_exterior_threshold_mismatch",
+			"interior_door": door_hex,
+			"exterior_door": exterior_door
+		}
+	if not floor_map.is_walkable(door_hex):
+		return {"ok": false, "reason": "door_threshold_is_not_walkable"}
+	var door_id := String(door_object.get("id", "")).strip_edges()
+	if door_id.is_empty() or simulation.building_registry.doors.has(door_id):
+		return {"ok": false, "reason": "door_id_empty_or_already_registered"}
+	if simulation.building_registry.get_door_at(door_hex) != null:
+		return {"ok": false, "reason": "door_threshold_already_owned"}
+
+	var previous_cells: Dictionary = {}
+	for hex_variant in floor_map.cells:
+		var hex: Vector2i = hex_variant
+		previous_cells[hex] = simulation.map_data.cells.get(hex, null)
+		var cell: Dictionary = floor_map.cells[hex]
+		simulation.map_data.add_cell(
+			hex,
+			float(cell.get("elevation", 0.0)),
+			bool(cell.get("walkable", false)),
+			String(cell.get("terrain_id", "wood_floor")),
+			float(cell.get("movement_multiplier", -1.0))
+		)
+
+	var registered_building := building_definition.duplicate(true)
+	registered_building["id"] = building_id
+	registered_building["entrance_hex"] = exterior_door
+	registered_building["continuous_interior_location_id"] = String(location_definition.get("id", ""))
+	if not simulation.building_registry.register_building(registered_building):
+		_restore_cells(simulation, previous_cells)
+		return {"ok": false, "reason": "building_registration_failed"}
+	var starts_open := String(door_object.get("type", "")) == "door_open"
+	var starts_locked := String(door_object.get("type", "")) == "door_locked"
+	if not simulation.building_registry.register_door(door_id, building_id, door_hex, starts_open, starts_locked):
+		simulation.building_registry.definitions.erase(building_id)
+		_restore_cells(simulation, previous_cells)
+		return {"ok": false, "reason": "door_registration_failed"}
+	var door_cell: Dictionary = simulation.map_data.cells[door_hex]
+	door_cell["door_base_walkable"] = true
+	simulation.map_data.cells[door_hex] = door_cell
+	simulation.sync_door_map_state(door_id)
+	return {
+		"ok": true,
+		"building_id": building_id,
+		"location_id": String(location_definition.get("id", "")),
+		"door_id": door_id,
+		"walkable_cells": floor_result.get("walkable_hexes", []).size(),
+		"wall_cells": floor_result.get("wall_hexes", []).size()
+	}
+
+static func _restore_cells(simulation: WorldSimulation, previous_cells: Dictionary) -> void:
+	for hex_variant in previous_cells:
+		var hex: Vector2i = hex_variant
+		var previous: Variant = previous_cells[hex]
+		if previous == null:
+			simulation.map_data.cells.erase(hex)
+		else:
+			simulation.map_data.cells[hex] = previous
+
+static func _read_hex(value: Variant) -> Vector2i:
+	if value is Vector2i:
+		return value
+	if value is Dictionary:
+		return Vector2i(int(value.get("q", 0)), int(value.get("r", 0)))
+	return Vector2i(2147483647, 2147483647)
