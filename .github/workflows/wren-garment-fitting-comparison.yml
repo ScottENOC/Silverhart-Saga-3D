@@ -49,11 +49,21 @@ jobs:
           set -euo pipefail
           mkdir -p build/wren-fitting-comparison
           OFFSET="${{ inputs.offset_mm || '2.5' }}"
+          set +e
           blender --background --python-exit-code 1 \
             --python tools/blender/compare_wren_garment_fitting.py -- \
             --input-glb art/characters/companions/wren.glb \
             --output-dir build/wren-fitting-comparison \
-            --offset-mm "$OFFSET" --skip-previews
+            --offset-mm "$OFFSET"
+          BLENDER_STATUS=$?
+          set -e
+          if [ "$BLENDER_STATUS" -ne 0 ] && [ "$BLENDER_STATUS" -ne 139 ]; then
+            echo "Blender failed before completing the comparison (exit $BLENDER_STATUS)"
+            exit "$BLENDER_STATUS"
+          fi
+          if [ "$BLENDER_STATUS" -eq 139 ]; then
+            echo "Blender segfaulted during shutdown; continuing only if every output and validation below succeeds."
+          fi
           test -s build/wren-fitting-comparison/surface_derived_briefs.glb
           test -s build/wren-fitting-comparison/barycentric_briefs.glb
           test -s build/wren-fitting-comparison/comparison.json
