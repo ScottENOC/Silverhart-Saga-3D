@@ -29,7 +29,6 @@ func _init(
 	settlements = canonical_entries.duplicate(true)
 	character_registry = source_character_registry
 	simulation = source_simulation
-	_configure_interior_catalogues()
 	if character_registry == null:
 		character_registry = CHARACTER_REGISTRY_SCRIPT.new()
 	_configure_interior_catalogues()
@@ -150,7 +149,7 @@ func _integrate_continuous_interiors(
 		var result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_building(
 			simulation, building, link, location_definition, location_state
 		)
-		if not bool(result.get("ok", false)) and String(result.get("reason", "")) != "requires_one_building_and_one_room_link":
+		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_"):
 			push_warning("Continuous interior integration skipped %s: %s" % [location_id, result])
 
 func _add_creatures_in_chunk(
