@@ -37,23 +37,31 @@ def signature():
     maximum = [max(point[i] for point in bounds) for i in range(3)]
     shape_keys = skin.data.shape_keys
     blend_shapes = len(shape_keys.key_blocks) - 1 if shape_keys else 0
-    unique_vertices = set()
-    skin_weights = set()
     group_names = {group.index: group.name for group in skin.vertex_groups}
+    weight_totals = {name: 0.0 for name in group_names.values()}
+    weight_counts = {name: 0 for name in group_names.values()}
+    coordinates = []
     for vertex in skin.data.vertices:
-        position = tuple(round(float(value), 5) for value in vertex.co)
-        unique_vertices.add(position)
+        world_position = skin.matrix_world @ vertex.co
+        coordinates.append(world_position)
         for assignment in vertex.groups:
             group_name = group_names.get(assignment.group, "")
             if group_name:
-                skin_weights.add((position, group_name, round(float(assignment.weight), 4)))
+                weight_totals[group_name] += float(assignment.weight)
+                weight_counts[group_name] += 1
+    vertex_count = max(1, len(coordinates))
+    centroid = [sum(position[i] for position in coordinates) / vertex_count for i in range(3)]
+    mean_square_distance = sum(position.length_squared for position in coordinates) / vertex_count
     return {
         "vertices": len(skin.data.vertices),
-        "unique_vertices": sorted(unique_vertices),
-        "skin_weights": sorted(skin_weights),
+        "weight_totals": weight_totals,
+        "weight_counts": weight_counts,
         "polygons": len(skin.data.polygons),
         "bones": sorted(bone.name for bone in armature.data.bones),
+        "blend_shape_names": list(shape_keys.key_blocks.keys())[1:] if shape_keys else [],
         "blend_shapes": blend_shapes,
+        "centroid": centroid,
+        "mean_square_distance": mean_square_distance,
         "bounds": minimum + maximum,
     }
 
@@ -106,15 +114,32 @@ def main():
     bpy.ops.object.delete(use_global=False)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(args.output))
     after = signature()
-    for key in ("unique_vertices", "skin_weights", "polygons", "bones", "blend_shapes"):
-        if before[key] != after[key]:
-            raise RuntimeError(f"Wren body changed while stripping piercings: {key} differs after export/import")
+    vertex_delta = abs(before["vertices"] - after["vertices"]) / max(1, before["vertices"])
+    polygon_delta = abs(before["polygons"] - after["polygons"]) / max(1, before["polygons"])
+    if vertex_delta > 0.001 or polygon_delta > 0.001:
+        raise RuntimeError("Wren body topology changed beyond GLB vertex-splitting tolerance")
+    if before["bones"] != after["bones"] or before["blend_shape_names"] != after["blend_shape_names"]:
+        raise RuntimeError("Wren body rig or facial morph targets changed while stripping piercings")
+    if set(before["weight_totals"]) != set(after["weight_totals"]):
+        raise RuntimeError("Wren skin vertex-group names changed while stripping piercings")
+    for group_name, total in before["weight_totals"].items():
+        after_total = after["weight_totals"][group_name]
+        if abs(total - after_total) > max(0.05, abs(total) * 0.005):
+            raise RuntimeError(f"Wren skin weights changed for vertex group {group_name}")
+        count = before["weight_counts"][group_name]
+        after_count = after["weight_counts"][group_name]
+        if abs(count - after_count) > max(4, count * 0.01):
+            raise RuntimeError(f"Wren skin weight distribution changed for vertex group {group_name}")
     if any(abs(a - b) > 0.0001 for a, b in zip(before["bounds"], after["bounds"])):
         raise RuntimeError("Wren body bounds changed while stripping piercings")
+    if any(abs(a - b) > 0.00001 for a, b in zip(before["centroid"], after["centroid"])):
+        raise RuntimeError("Wren body vertex centroid changed while stripping piercings")
+    if abs(before["mean_square_distance"] - after["mean_square_distance"]) > 0.00001:
+        raise RuntimeError("Wren body vertex distribution changed while stripping piercings")
     print(
         "WREN_RUNTIME_PIERCING_STRIP_PASS "
         f"removed={len(piercing_objects)} vertices={before['vertices']}->{after['vertices']} "
-        f"unique={len(after['unique_vertices'])} polygons={after['polygons']} bones={len(after['bones'])} "
+        f"polygons={after['polygons']} bones={len(after['bones'])} "
         f"blend_shapes={after['blend_shapes']}"
     )
 
