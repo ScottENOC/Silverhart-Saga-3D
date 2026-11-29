@@ -2,11 +2,16 @@ extends SceneTree
 
 var _failures: int = 0
 
+const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+
 
 func _initialize() -> void:
 	_test_authored_fenn_quest_data()
 	_test_clue_gates_and_managed_spillway()
 	_test_compensation_cost_is_atomic()
+	_test_reyna_empty_blind_source_data_and_resolution()
+	_test_reyna_empty_blind_dialogue_integration()
 	if _failures > 0:
 		push_error("%d companion prerequisite quest assertion(s) failed." % _failures)
 		quit(1)
@@ -118,3 +123,122 @@ func _test_compensation_cost_is_atomic() -> void:
 	_check(bool(completed.get("ok", false)))
 	_check(player.gold == 0, "The 60 gold compensation is deducted exactly once")
 	_check(bool(completed.get("outcome_flags", {}).get("compensated_farm", false)))
+
+
+func _test_reyna_empty_blind_source_data_and_resolution() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var definition: Dictionary = chains.prerequisite_for("reyna_empty_blind")
+	_check(not definition.is_empty(), "The Empty Blind is loaded from source-authored prerequisite data")
+	_check(String(definition.get("title", "")) == "The Empty Blind")
+	_check(definition.get("clues", {}).size() == 4, "All four source clues are present")
+	_check(definition.get("resolutions", {}).size() == 4, "All four source resolution paths are present")
+	_check(definition.get("confront_clues", []).size() == 3, "Tamsin can only be confronted after the three investigation clues")
+	_check(float(definition.get("initial_arc", {}).get("interdependence", 0.0)) == -25.0)
+	_check(float(definition.get("initial_arc", {}).get("institutionalTrust", 0.0)) == -20.0)
+
+	var journal := CampaignJournal.new()
+	chains.register_quest_definitions(journal)
+	var relationships := CompanionRelationshipState.new()
+	var no_party: Array[String] = []
+	var denied := chains.start_prerequisite("reyna_empty_blind", journal, no_party, relationships, 1000.0)
+	_check(String(denied.get("reason", "")) == "companion_not_in_party", "The first Reyna personal quest requires her to be recruited")
+	var party_ids: Array[String] = ["reyna_fletcher"]
+	var started := chains.start_prerequisite("reyna_empty_blind", journal, party_ids, relationships, 1000.0)
+	_check(bool(started.get("ok", false)), "Reyna can start The Empty Blind once she is in the party")
+	var relationship := relationships.snapshot("reyna_fletcher")
+	_check(float(relationship.get("approval", 0.0)) == 55.0, "The authored starting approval is applied only to a fresh relationship")
+	_check(float(relationship.get("trust", 0.0)) == 20.0, "The authored starting trust is preserved")
+	_check(float(relationship.get("familiarity", 0.0)) == 19.0, "Opening the quest also records the source conversation familiarity")
+	var arc: Dictionary = chains.arc_states.get("reyna_fletcher", {})
+	_check(float(arc.get("interdependence", 0.0)) == -25.0)
+	_check(float(arc.get("institutionalTrust", 0.0)) == -20.0)
+	var quest_state := journal.quest_state("reyna_empty_blind")
+	_check(quest_state.get("clues", {}).has("frontier_fletching"), "The recovered border arrows are the automatic opening clue")
+	_check(String(quest_state.get("clues", {}).get("frontier_fletching", {}).get("source", "")) == "border-raider gear")
+
+	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
+	chains.add_prerequisite_clue("reyna_empty_blind", "missing_trackers", "Quartermaster Voss", journal, 1100.0)
+	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
+	chains.add_prerequisite_clue("reyna_empty_blind", "leaked_routes", "Commander Hart", journal, 1200.0)
+	_check(chains.can_confront_prerequisite("reyna_empty_blind", journal), "The three source investigation clues unlock the hunting blind")
+	_check(not chains.can_resolve_prerequisite("reyna_empty_blind", journal), "Tamsin's coercion account is required before the four-way resolution")
+	chains.add_prerequisite_clue("reyna_empty_blind", "coercion", "Tamsin Vale", journal, 1300.0)
+	_check(chains.can_resolve_prerequisite("reyna_empty_blind", journal))
+
+	var player := CharacterState.new("player", "Player")
+	var resolved := chains.resolve_prerequisite("reyna_empty_blind", "witness_deal", journal, relationships, 1400.0, player)
+	_check(bool(resolved.get("ok", false)), "The witness-deal resolution completes the quest")
+	_check(String(journal.quest_state("reyna_empty_blind").get("status", "")) == "completed")
+	_check(bool(resolved.get("outcome_flags", {}).get("trackers_protected", false)))
+	_check(float(resolved.get("arc_state", {}).get("interdependence", 0.0)) == -10.0)
+	_check(float(resolved.get("arc_state", {}).get("institutionalTrust", 0.0)) == -8.0)
+	var after_relationship := relationships.snapshot("reyna_fletcher")
+	_check(float(after_relationship.get("approval", 0.0)) == 65.0)
+	_check(float(after_relationship.get("trust", 0.0)) == 32.0)
+	_check(float(after_relationship.get("friendship", 0.0)) == 24.0)
+	_check(float(after_relationship.get("romantic_bond", 0.0)) == 3.0)
+	_check(float(after_relationship.get("attraction", 0.0)) == 1.0)
+
+	var saved_journal := journal.to_dict()
+	var restored_journal := CampaignJournal.new()
+	chains.register_quest_definitions(restored_journal)
+	restored_journal.load_dict(saved_journal)
+	var saved_chain := chains.to_dict()
+	var restored_chain: Variant = _new_chain_state()
+	restored_chain.from_dict(saved_chain)
+	_check(String(restored_journal.quest_state("reyna_empty_blind").get("status", "")) == "completed", "The clue and resolution state survives journal save/restore")
+	_check(float(restored_chain.arc_states.get("reyna_fletcher", {}).get("interdependence", 0.0)) == -10.0, "Reyna's character arc survives companion runtime save/restore")
+
+
+func _test_reyna_empty_blind_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	reyna.side = "player"
+	simulation.register_character(reyna)
+	if not simulation.party_member_ids.has("reyna_fletcher"):
+		simulation.party_member_ids.append("reyna_fletcher")
+	simulation.set_meta("border_war_sally_active", true)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads the prerequisite quest data")
+	var conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var start_choice_found := false
+	for choice_value in conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_start":
+			start_choice_found = true
+	_check(start_choice_found, "Reyna offers The Empty Blind when border-war context exists and she is in the party")
+
+	var opened := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_start"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The existing companion choice resolver starts the quest")
+	_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Reyna Fletcher")
+	var voss := COMPANION_DIALOGUE.consult_for_actor(simulation, "border_war_quartermaster", "Quartermaster Voss")
+	_check(bool(voss.get("ok", false)) and String(voss.get("text", "")).contains("Tamsin Vale"), "The quartermaster interaction records the missing trackers clue")
+	var hart := COMPANION_DIALOGUE.consult_for_actor(simulation, "northwatch_commander", "Commander Hart")
+	_check(bool(hart.get("ok", false)) and String(hart.get("text", "")).contains("patrol maps"), "The commander interaction records the leaked routes clue")
+	var approach := COMPANION_DIALOGUE.reyna_empty_blind_proximity_action(simulation, true)
+	_check(String(approach.get("action", "")) == "spawn_tamsin", "The hunting-blind proximity API requests Tamsin only after all three investigation clues")
+	var tamsin := COMPANION_DIALOGUE.consult_for_actor(simulation, "tamsin_vale", "Tamsin Vale")
+	_check(bool(tamsin.get("ok", false)) and String(tamsin.get("actor", "")) == "Reyna Fletcher", "Tamsin's confession is presented through Reyna")
+	var ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var resolution_choice_found := false
+	for choice_value in ready_conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_resolve":
+			resolution_choice_found = true
+	_check(resolution_choice_found, "The four resolutions are offered after Tamsin's confession")
+	var resolved := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {
+		"id":"reyna_empty_blind_resolve",
+		"resolution_id":"witness_deal"
+	})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)))
+	var aftermath := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_aftermath_prompt"})
+	_check(bool(aftermath.get("handled", false)) and bool(aftermath.get("ok", false)), "The post-quest relationship conversation is reachable")
+	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var changed := relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "test transition")
+	_check(bool(changed.get("ok", false)))
+	_check(String(relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice")
+	simulation.free()
