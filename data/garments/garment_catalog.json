@@ -317,21 +317,21 @@
       "source": "silverhart",
       "kind": "openwork",
       "rarity": "very_rare",
-      "npc_weight": 0.08,
+      "npc_weight": 0,
       "roughness": 0.78,
       "metallic": 0,
       "default_opacity": 1,
-      "uses_alpha_pattern": true
+      "uses_alpha_pattern": false
     },
     "fishnet": {
       "source": "silverhart",
       "kind": "openwork",
       "rarity": "very_rare",
-      "npc_weight": 0.03,
+      "npc_weight": 0,
       "roughness": 0.72,
       "metallic": 0,
       "default_opacity": 1,
-      "uses_alpha_pattern": true
+      "uses_alpha_pattern": false
     }
   },
   "colours": {
@@ -490,7 +490,8 @@
         "waistband",
         "gusset"
       ],
-      "recipe_id": "open_lace_jersey_gusset"
+      "recipe_id": "open_lace_jersey_gusset",
+      "material_selection": "fixed"
     },
     {
       "id": "fishnet_briefs",
@@ -509,7 +510,8 @@
         "body",
         "waistband",
         "gusset"
-      ]
+      ],
+      "material_selection": "fixed"
     },
     {
       "id": "lace_bra",
@@ -528,7 +530,8 @@
         "cups",
         "band",
         "straps"
-      ]
+      ],
+      "material_selection": "fixed"
     },
     {
       "id": "fishnet_bra",
@@ -546,7 +549,8 @@
       "regions": [
         "cups",
         "straps"
-      ]
+      ],
+      "material_selection": "fixed"
     }
   ],
   "recipes": {
