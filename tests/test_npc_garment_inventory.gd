@@ -1,5 +1,7 @@
 extends SceneTree
 
+const PLAYER_CREATION = preload("res://scripts/simulation/character_creation_rules.gd")
+
 var _failures := 0
 
 func _initialize() -> void:
@@ -23,6 +25,10 @@ func _run() -> void:
 	_check(not male.equipped_item_data.has("underTop"), "Male NPC should not be automatically assigned a bra")
 	var male_briefs: Dictionary = male.equipped_item_data.get("underBottom", {})
 	_check(String(male_briefs.get("id", "")) == "classic_briefs", "Male NPC should use the classic briefs style")
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "male")):
+		_check(male.equipped_item_data.has("shirt"), "Male NPC should receive a fitted tunic when its asset is installed")
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "male")):
+		_check(male.equipped_item_data.has("pants"), "Male NPC should receive fitted trousers when its asset is installed")
 	_check(material_ids.has(String(male_briefs.get("garment_appearance", {}).get("material_id", ""))), "Male briefs should reference a catalogue material")
 
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
@@ -31,6 +37,10 @@ func _run() -> void:
 	simulation.register_character(female)
 	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
 	_check(female.equipped_item_data.has("underTop"), "Female NPC should receive an equipped bra on registration")
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "female")):
+		_check(female.equipped_item_data.has("shirt"), "Female NPC should receive a fitted tunic when its asset is installed")
+	if ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "female")):
+		_check(female.equipped_item_data.has("pants"), "Female NPC should receive fitted trousers when its asset is installed")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
@@ -55,6 +65,16 @@ func _run() -> void:
 	_check(player.equip_inventory_item("player_fishnet_bra"), "Player should be able to equip a female-category garment on a male body")
 	simulation.register_character(player)
 	_check(player.equipped_item_data.has("underTop") and not player.equipped_item_data.has("underBottom"), "Player registration should not auto-assign NPC underwear")
+
+	var player_start := PLAYER_CREATION.create_player_state({
+		"name": "Starter",
+		"body_variant": "female",
+		"gender_presentation": "Feminine"
+	}, "player_start_test", Vector2i(6, 1))
+	_check(player_start.equipped_item_data.has("underBottom"), "New female player should start with equipped briefs")
+	_check(player_start.equipped_item_data.has("underTop"), "New female player should start with an equipped bra")
+	_check(player_start.equipped_item_data.has("shirt"), "New female player should start with an equipped tunic")
+	_check(player_start.equipped_item_data.has("pants"), "New female player should start with equipped trousers")
 
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
