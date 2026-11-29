@@ -19,7 +19,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			return {}
 		if relationships != null:
 			arc.sync_story_events(relationships)
-			_record_personal_dialogue(relationships, "wren_talbot", "What's on your mind?")
+			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
 		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
@@ -41,7 +41,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var authored_body := String(conversation.get("text", ""))
 	var body := authored_body
 	if relationships != null and relationships.has_profile(canonical_id):
-		_record_personal_dialogue(relationships, canonical_id, authored_body)
+		_record_personal_dialogue(simulation, relationships, canonical_id, authored_body)
 		var relationship_line := String(relationships.interpret_relationship(canonical_id).get("line", ""))
 		if not relationship_line.is_empty():
 			body += "\n\n" + relationship_line
@@ -56,7 +56,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		var chapter_body := String(chapter_dialogue.get("body", ""))
 		body += chapter_body
 		if relationships != null:
-			_record_personal_dialogue(relationships, canonical_id, chapter_body)
+			_record_personal_dialogue(simulation, relationships, canonical_id, chapter_body)
 		for chapter_choice_value in chapter_dialogue.get("choices", []):
 			choices.append(chapter_choice_value.duplicate(true))
 	return {
@@ -188,7 +188,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			)
 		var reward_text := String(resolution_result.get("line", "The decision is made."))
 		var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-		_record_personal_dialogue(relationships, COMPANION_CAMPAIGN_CONTENT.canonical_id(String(choice.get("companion_id", ""))), reward_text)
+		_record_personal_dialogue(simulation, relationships, COMPANION_CAMPAIGN_CONTENT.canonical_id(String(choice.get("companion_id", ""))), reward_text)
 		var xp_reward := int(resolution_result.get("xp_reward", 0))
 		var player_state := simulation.get_character("player")
 		if player_state != null and xp_reward > 0:
@@ -212,7 +212,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		if topic_arc == null:
 			return {"handled": true, "ok": false, "reason": "missing_wren_arc"}
 		var topic_body := topic_arc.why_stays_line(topic_relationships) if topic_id == "why_stay" else topic_arc.parents_reflection_line()
-		_record_personal_dialogue(topic_relationships, "wren_talbot", topic_body)
+		_record_personal_dialogue(simulation, topic_relationships, "wren_talbot", topic_body)
 		var topic_choices := topic_arc.dialogue_options_for_topic(topic_id)
 		if topic_choices.is_empty():
 			topic_choices.append({"id":"continue","label":"I understand.","text":""})
@@ -234,7 +234,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		var applied := wren_arc.apply_dialogue_choice(wren_choice_id, relationships)
 		if bool(applied.get("ok", false)):
 			var response_text := wren_arc.dialogue_response_for(wren_choice_id)
-			_record_personal_dialogue(relationships, "wren_talbot", response_text)
+			_record_personal_dialogue(simulation, relationships, "wren_talbot", response_text)
 			return {
 				"handled": true,
 				"ok": true,
@@ -248,10 +248,17 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	return {"handled": false}
 
 
-static func _record_personal_dialogue(relationships: CompanionRelationshipState, companion_id: String, text: String) -> void:
-	if relationships == null or companion_id.is_empty() or text.strip_edges().is_empty():
+static func _record_personal_dialogue(simulation: WorldSimulation, relationships: CompanionRelationshipState, companion_id: String, text: String) -> void:
+	if simulation == null or relationships == null or companion_id.is_empty() or text.strip_edges().is_empty():
 		return
 	if not relationships.has_profile(companion_id):
+		return
+	var is_party_companion := false
+	for member_id_value in simulation.get_party_member_ids():
+		if COMPANION_CAMPAIGN_CONTENT.canonical_id(String(member_id_value)) == companion_id:
+			is_party_companion = true
+			break
+	if not is_party_companion:
 		return
 	relationships.note_personal_dialogue(companion_id, str(text.hash()))
 
