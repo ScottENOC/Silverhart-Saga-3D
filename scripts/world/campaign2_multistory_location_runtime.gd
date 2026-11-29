@@ -622,6 +622,12 @@ func _on_transition_unlocked(location_id: String, _quest_id: String, transitions
 
 func _rebuild_floor_presentation(floor_number: int) -> void:
 	_restore_active_map_cells()
+	for staircase_key_variant in staircase_nodes.keys():
+		var staircase_key := String(staircase_key_variant)
+		var staircase := staircase_nodes[staircase_key] as Node3D
+		if staircase != null and int(staircase.get_meta("from_floor", 999999)) == floor_number:
+			staircase.queue_free()
+			staircase_nodes.erase(staircase_key)
 	var old_group := floor_groups.get(floor_number) as Node3D
 	if old_group != null:
 		old_group.free()
@@ -754,7 +760,7 @@ func _present_floor_staircases(tile_objects: Array, anchor: Vector2i, floor_numb
 			tread.mesh = tread_mesh
 			tread.material_override = tread_material
 			tread.position = Vector3(cos(angle) * orbit_radius, (float(tread_index) + 0.5) * FLOOR_HEIGHT / float(tread_count), sin(angle) * orbit_radius)
-			tread.rotation.y = angle + PI * 0.5
+			tread.rotation.y = angle
 			staircase.add_child(tread)
 
 		var central_post := MeshInstance3D.new()
