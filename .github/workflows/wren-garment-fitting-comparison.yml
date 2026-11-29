@@ -1,0 +1,69 @@
+name: Wren garment fitting comparison (research)
+
+on:
+  workflow_dispatch:
+    inputs:
+      offset_mm:
+        description: Surface clearance offset in millimetres
+        required: true
+        default: "2.5"
+  push:
+    branches: [experiment/wren-garment-fitting-comparison]
+    paths:
+      - ".github/workflows/wren-garment-fitting-comparison.yml"
+      - "tools/blender/compare_wren_garment_fitting.py"
+      - "art/characters/companions/wren.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-garment-fitting-comparison
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender libegl1 libgl1-mesa-dri
+
+      - name: Validate harness syntax
+        run: python3 -m py_compile tools/blender/compare_wren_garment_fitting.py
+
+      - name: Run both fitting representations on accepted Wren
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-fitting-comparison
+          OFFSET="${{ inputs.offset_mm || '2.5' }}"
+          blender --background --python-exit-code 1 \
+            --python tools/blender/compare_wren_garment_fitting.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --output-dir build/wren-fitting-comparison \
+            --offset-mm "$OFFSET"
+          test -s build/wren-fitting-comparison/body_surface_patch.glb
+          test -s build/wren-fitting-comparison/barycentric_bound_patch.glb
+          test -s build/wren-fitting-comparison/comparison.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("build/wren-fitting-comparison/comparison.json").read_text())
+          assert r["patch_vertices"] > 100
+          assert r["patch_faces_after_triangulation"] > 100
+          assert r["barycentric_binding"]["records"] == r["patch_vertices"]
+          assert r["barycentric_binding"]["all_weights_finite"]
+          assert r["barycentric_binding"]["max_reconstruction_error_mm"] < 0.05, r
+          print("WREN_FITTING_COMPARISON_VALIDATED", json.dumps(r, indent=2))
+          PY
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wren-garment-fitting-comparison
+          path: build/wren-fitting-comparison/
+          if-no-files-found: error
+          retention-days: 14
