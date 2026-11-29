@@ -13,7 +13,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 |---|---:|---:|---|
 | Named NPC roster | 120 named NPCs across three explicit rosters | 74 of those names appear in target character profiles or settlement placements | **46 lack an active profile/placement record** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
-| Quests | 72 explicit source quest IDs | 35 explicit target quest IDs; 26 exact ID matches | **46 enumerated source IDs have no exact target ID** |
+| Quests | 72 explicit source quest IDs | 36 explicit target quest IDs; 27 exact ID matches | **46 enumerated source IDs have no exact target ID** |
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
 
@@ -143,9 +143,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **35 explicit quest IDs** on `dev` after PR #548 merged.
-- Exact ID overlap: **26**.
-- Source IDs without an exact target ID: **46 enumerated IDs**.
+- Target: **36 explicit quest IDs** on `dev` after PR #550 merged.
+- Exact ID overlap: **27**.
+- Source IDs without an exact target ID: **45 enumerated IDs**.
 - Target-only IDs: **9**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -165,9 +165,9 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** six source quest IDs (`missing_child`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`) now have exact target definitions and content-state ports on `dev`; 46 source IDs remain without an exact target ID. PR #550 adds `hidden_bodies` but is still pending validation/merge, so it remains in the unmatched list until merged. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The 72-ID source census now reconciles: 26 exact matches plus 46 unmatched IDs.
+**Net result:** seven source quest IDs (`missing_child`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`, `hidden_bodies`) now have exact target definitions and content-state ports on `dev`; 45 source IDs remain without an exact target ID. PR #552 adds `reddale_cut` but is still pending validation/merge, so it remains in the unmatched list until merged. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The 72-ID source census now reconciles: 27 exact matches plus 45 unmatched IDs.
 
-### Source IDs without an exact target ID — 46
+### Source IDs without an exact target ID — 45
 
 **Campaign 2 dialogue/index IDs — 37**
 - [ ] `border_war`
@@ -187,30 +187,26 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `guild_favor`
 - [ ] `guild_initiation`
 - [ ] `guild_sunken_cache`
-- [ ] `hidden_bodies` (content implementation in open PR #550; not yet merged)
-- [x] `ironbond_pitch` (content port merged in PR #548; generic NPC greeting/runtime adapter remains outstanding)
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
-- [x] `oskars_wager` (content port merged in PR #548; combat callback/runtime adapter remains outstanding)
-- [ ] `reddale_cut`
+- [ ] `reddale_cut` (content port in open PR #552; pending validation/merge)
 - [ ] `reddale_missing_watch`
 - [ ] `silver_accord`
 - [ ] `silverleaf_tonic`
 - [ ] `spy_on_baron`
 - [ ] `spy_on_guild`
-- [x] `stolen_delivery` (content port merged in PR #548; scout spawn/loot, greeting and world-effect adapter remain outstanding)
 - [ ] `sylvan_bowmaster_teach`
-- [x] `tavern_brawl` (content port merged in PR #548; brawl actor/combat adapter remains outstanding)
 - [ ] `unicorn_tracking`
 - [ ] `wizard_vendetta`
 
-**Additional named character arcs — 10**
+**Additional named character arcs — 11**
 
 - [ ] `aelwen_living_accord`
 - [ ] `alden_uncounted`
+- [ ] `fenn_living_boundary`
 - [ ] `aldric_broken_vigil`
 - [ ] `aldric_measure_of_oath`
 - [ ] `balrik_last_hold`
@@ -226,9 +222,9 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `seraphine_border_decree`
 - [ ] `seraphine_what_crown_may_hide`
 
-### Exact ID matches already present — 26
+### Exact ID matches already present — 27
 
-`a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`.
+`a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`, `hidden_bodies`.
 
 These are exact-ID matches only. Their runtime triggers, all choices, completion conditions, rewards and consequences still need to pass their own parity checks.
 
@@ -323,6 +319,64 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Added headless regression coverage for the quest flow, missing-gem retry, journal-read gate, rumour response, item consumption and duplicate-reward prevention.
 - [x] Connected the `reddale_innkeeper` streamed actor dialogue route and `nella_*` choice handling in `HollowTankard`.
 - [x] Wire the source `abandonedHouseJournalRead` world flag into the optional alternate greeting. Reading the abandoned-house journal now records the flag in the Hollow Tankard save snapshot and restores it on load; Nella's streamed greeting consumes the saved flag.
+
+**Coin for the Deepholds**
+
+- [x] Added `DwarvenAmbassadorContent` with the source toll dialogue, 15-gold payment, quest completion, +60 experience and +10 standing / +15 knowledge for Brokk and the dwarven kingdom.
+- [x] Added headless regression coverage for acceptance, insufficient funds, exact payment, rewards, reputation/knowledge and duplicate-payment prevention.
+- [x] Confirmed Brokk is an authored Silverhart settlement NPC (`ambassador_brokk_stonehammer`, dialogue ID `dwarven_ambassador`) and connected his streamed greeting, toll choices, quest registration and completion feedback to the live interaction dispatcher. Added runtime-wiring regression coverage.
+
+**Eyes on the Border**
+
+- [x] Added `CorvaneAmbassadorContent` with source start/wait/report/completed dialogue, gated on the `goblin_threat` quest leaving its active state.
+- [x] Added headless regression coverage for the active-threat gate, integration with the existing goblin resolution service, +15 gold, +60 experience, +10 standing / +15 knowledge and duplicate-claim prevention.
+- [x] Confirmed Toren is an authored Silverhart settlement NPC (`ambassador_toren_aldwyn`, dialogue ID `corvane_ambassador`) and connected his streamed greeting, report choices, quest registration and completion feedback to the live interaction dispatcher. Added runtime-wiring regression coverage.
+
+**A Missing Locket**
+
+- [x] Added `ElderMartaContent` with the source accept/active/turn-in flow and the source's pre-found-item shortcut.
+- [x] Added headless regression coverage for both normal acceptance and finding the locket before speaking to Marta, including item consumption, +20 gold, +100 experience, +15 reputation / +20 knowledge and duplicate-reward prevention.
+- [x] Confirmed Elder Marta's existing Ara profile/model and authored Hollowmere placement at `Vector2i(0, -9)`; added explicit regression assertions for both.
+- [x] Connected her greeting and choice handling to the live Hollow Tankard NPC interaction dispatcher and registered the quest with the campaign journal at startup.
+- [x] Added a visible Tarnished Locket pickup at the source-authored chapel hex `(-14, 0)`, reachable with the normal F-key interaction. The pickup grants one stable `elder_locket` inventory instance, is idempotent, and persists its collected flag through Hollow Tankard save/restore (also recognising an already-carried locket in older saves). Added regression coverage for item grant, duplicate prevention, authored position and save-state wiring.
+
+**A Quiet Word**
+
+- [x] Added `AldenreachMessageContent` for the source's accept, waiting, delivered-to-elder and report-back states.
+- [x] Connected Cassia's existing streamed actor dialogue route and Elder Marta's existing local interaction route; delivery is recorded when the player speaks to Marta.
+- [x] Added regression coverage for the two-stage delivery, rewards (+15 gold, +60 experience, +10 Cassia reputation / +15 knowledge) and duplicate-claim prevention.
+- [x] Applied source-authored Ara appearance profiles directly to the Silverhart diplomatic-quarter envoys: Cassia Wren, Elarion, Brokk Stonehammer and Toren Aldwyn. The existing settlement actor factory consumes their eye/hair colours, hairstyles, skin tones and body proportions when creating streamed Ara actors; regression coverage checks the four profiles and Cassia's dialogue identity. This uses the shared Ara base bodies, not bespoke generated GLBs.
+
+## 4. Work order — smallest verifiable steps first
+
+1. [ ] **NPC reconciliation:** resolve the 48 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
+2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 46 of the 72 source IDs.
+3. [ ] **Quest branch parity:** for each source quest, compare start gates, objectives, decision branches, completion, failure/alternate outcomes, rewards and world-state consequences.
+4. [ ] **Dialogue tree mapping:** reconcile the 69 dialogue IDs and then map each source call-site/branch to target nodes and typed effects.
+5. [ ] **Runtime integration:** verify persistence, actor spawning, interaction routing, schedules, companion reactivity and save/load. Static data alone does not close a row.
+6. [ ] **Regression coverage:** add source-derived tests for each consequential branch and replay/save-load/idempotency behaviour.
+
+## 5. Related records and source references
+
+- [Campaign source-port status](CAMPAIGN_SOURCE_PORT_STATUS.md) — current system-level migration status and ownership boundaries.
+- [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md) — source display-name and dialogue-ID inventory.
+- [Chief Skarnub dialogue and trust port](skarnub_campaign_dialogue_port.md) — detailed goblin chief content and remaining runtime wiring.
+- [Campaign 2 map gap audit](campaign2_gap_audit.md) — spatial work only; do not move dialogue/quest gaps into it.
+- [Campaign 2 source inventory](campaign2_source_inventory.md) — source builder and content extraction context.
+
+Pinned source files: [campaign2Content.js](https://github.com/ScottENOC/Hex-crpg/blob/4de96f16889d43cae91e03832c8eb1c1b4b00e42/campaign2Content.js), [millbrookContent.js](https://github.com/ScottENOC/Hex-crpg/blob/4de96f16889d43cae91e03832c8eb1c1b4b00e42/millbrookContent.js), [emberlodeExpansion.js](https://github.com/ScottENOC/Hex-crpg/blob/4de96f16889d43cae91e03832c8eb1c1b4b00e42/emberlodeExpansion.js), [campaign2Dialogue.js](https://github.com/ScottENOC/Hex-crpg/blob/4de96f16889d43cae91e03832c8eb1c1b4b00e42/campaign2Dialogue.js).
+
+---
+
+**Audit limitation:** this is a source-to-target static inventory at the pinned commits above. It does not claim that every source function, runtime actor, ambient conversation, generated dialogue branch or dynamically created quest has been exhaustively enumerated. As migrations land, update the individual checklist items with target file/test evidence and retain unresolved semantic mappings as unresolved.
+
+**Reddale's Cut — `reddale_cut`**
+
+- [x] Added `ReddaleCutQuestContent` with Reeve Aldous Finch's source-authored offer gated on Ironbond merchant influence of at least 40 in Silverhart.
+- [x] Preserved the active follow-up and both mutually exclusive resolutions: resist (-15 Ironbond standing, +15 knowledge, -15 merchant influence, +20 Reeve standing / +20 knowledge) or broker (+50 gold, +20 Ironbond standing / +15 knowledge, +15 merchant influence, -10 Reeve standing / +15 knowledge).
+- [x] Added the stable `reddale_reeve` interaction route through the shared local quest dialogue service and central quest registration. Reuses the existing authored Reeve placement; no new actor or map coordinates are introduced.
+- [x] Added regression coverage for the 40-point gate, quest acceptance, active follow-up, both outcomes, one-shot completion and journal save/restore.
+- [ ] The source quest port is in open PR #552, stacked on #550, and awaits Godot validation/merge. The generic scene interaction dispatcher still needs to call the shared service for the Reeve if it does not already do so.
 
 **Coin for the Deepholds**
 

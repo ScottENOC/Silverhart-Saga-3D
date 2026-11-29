@@ -14,6 +14,7 @@ const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_
 const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
 const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
+const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -63,6 +64,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return IRONBOND_PITCH_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "oskar_vinn":
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id == "reeve_aldous_finch":
+		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	return {}
 
 
@@ -185,6 +188,14 @@ static func resolve_choice(
 		end_at_health_fraction = float(result.get("end_at_health_fraction", 0.0))
 		if result.has("status_message"):
 			status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("reddale_cut_"):
+		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
 	elif choice_id == "tavern_brawl_start":
 		var brawl_spawn_hexes: Array[Vector2i] = []
 		for hex_value in choice.get("spawn_hexes", []):

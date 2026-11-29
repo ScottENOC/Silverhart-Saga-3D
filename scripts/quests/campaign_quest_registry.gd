@@ -25,6 +25,7 @@ const IRONBOND_PITCH = preload("res://scripts/simulation/ironbond_pitch_quest_co
 const OSKARS_WAGER = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
 const TAVERN_BRAWL = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const HIDDEN_BODIES = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
+const REDDALE_CUT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -47,6 +48,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "oskars_wager", "register": Callable(OSKARS_WAGER, "register_definition")},
 	{"id": "tavern_brawl", "register": Callable(TAVERN_BRAWL, "register_definition")},
 	{"id": "hidden_bodies", "register": Callable(HIDDEN_BODIES, "register_definition")},
+	{"id": "reddale_cut", "register": Callable(REDDALE_CUT, "register_definition")},
 ]
 
 
