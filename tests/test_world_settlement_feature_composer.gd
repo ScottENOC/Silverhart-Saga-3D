@@ -224,7 +224,9 @@ func _test_integration_only_fort_buildings_do_not_duplicate_exterior_shells() ->
 				site_entry = entry
 				break
 		assert(not site_entry.is_empty(), site_id + " must be available to the chunk composer")
-		var centre_data: Dictionary = site_entry.get("definition", {}).get("center", {})
+		var site_buildings: Array = site_entry.get("definition", {}).get("layout", {}).get("buildings", [])
+		assert(site_buildings.size() == 1, site_id + " should expose exactly one integration-only keep identity")
+		var centre_data: Dictionary = site_buildings[0].get("center", {})
 		var centre := Vector2i(int(centre_data.get("q", 0)), int(centre_data.get("r", 0)))
 		var parent := Node3D.new()
 		var result: Dictionary = COMPOSER.compose_chunk(
