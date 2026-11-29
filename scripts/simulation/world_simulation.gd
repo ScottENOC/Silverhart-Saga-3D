@@ -842,7 +842,10 @@ func pick_up_dropped_item(drop_id: String, character_id: String) -> bool:
         var saved_hex: Variant = record.get("hex", [])
         if not saved_hex is Array or saved_hex.size() < 2:
             return false
-        if Vector2i(int(saved_hex[0]), int(saved_hex[1])) != state.axial:
+        var loot_hex := Vector2i(int(saved_hex[0]), int(saved_hex[1]))
+        # Corpses retain their occupied cell. Allow interaction from an adjacent
+        # hex so dropped items remain reachable without walking through the corpse.
+        if hex_distance(state.axial, loot_hex) > 1:
             return false
         var item_value: Variant = record.get("item", {})
         if not item_value is Dictionary:
