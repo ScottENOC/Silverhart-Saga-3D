@@ -33,8 +33,6 @@ var chunk_nodes: Dictionary = {}
 var target := Vector3.ZERO
 var last_stream_centre := Vector2i(999999, 999999)
 var materials: Dictionary = {}
-var terrain_meshes: Dictionary = {}
-var marker_locations: Dictionary = {}
 var active_location_runtime: Campaign2MultiStoryLocationRuntime
 var _perf_sample_elapsed := 0.0
 var _perf_sample_frames := 0
