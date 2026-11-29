@@ -31,7 +31,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ github.event.inputs.source_run_id || '46252360537' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           name: wren-native-ara-bikini-204
           path: build/wren-fit
