@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_hollowmere_location_uses_shared_composer()
 	_test_silverhart_city_composes_all_source_props()
 	_test_goblin_scout_note_composes_as_streamed_prop()
+	_test_shared_explicit_footprint_boundary_is_presented_once()
 	print("World settlement feature composer tests passed.")
 	quit(0)
 
@@ -170,4 +171,41 @@ func _test_empty_chunk_is_valid() -> void:
 	var result := COMPOSER.compose_chunk(parent, entry, Vector2i(40, 40), 4)
 	assert(bool(result.get("ok", false)), "A chunk with no settlement features should be a valid empty composition")
 	assert(parent.get_child_count() == 0, "Empty chunks should not receive stray presentation nodes")
+	parent.free()
+
+func _test_shared_explicit_footprint_boundary_is_presented_once() -> void:
+	var entry := {
+		"id": "shared_wall_test",
+		"origin": Vector2i.ZERO,
+		"definition": {
+			"presentation": {"mode": "chunked"},
+			"layout": {
+				"buildings": [
+					{
+						"id": "BuildingA", "archetype": "manor", "center": {"q": 0, "r": 0},
+						"footprint_geometry": {
+							"mode": "explicit_axial_mask",
+							"floor_hexes": [{"q": 0, "r": 0}],
+							"wall_hexes": [{"q": 1, "r": 0}]
+						}
+					},
+					{
+						"id": "BuildingB", "archetype": "manor", "center": {"q": 1, "r": 0},
+						"footprint_geometry": {
+							"mode": "explicit_axial_mask",
+							"floor_hexes": [{"q": 1, "r": 0}],
+							"wall_hexes": [{"q": 0, "r": 0}]
+						}
+					}
+				],
+				"paths": [], "bridges": [], "fields": [], "props": []
+			}
+		}
+	}
+	var parent := Node3D.new()
+	var result: Dictionary = COMPOSER.compose_chunk(parent, entry, Vector2i.ZERO, 8)
+	assert(bool(result.get("ok", false)), "Adjacent explicit building masks should compose: %s" % result)
+	var shared_faces := parent.find_children("FootprintSharedWall_*", "MeshInstance3D", true, false)
+	assert(shared_faces.size() == 1, "An adjoining floor/wall pair must produce exactly one shared wall face")
+	assert(parent.find_children("FootprintWall_*", "MeshInstance3D", true, false).is_empty(), "The occupied perimeter wall cells must not also render as separate walls")
 	parent.free()
