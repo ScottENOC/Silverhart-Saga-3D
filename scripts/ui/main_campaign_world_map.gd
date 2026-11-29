@@ -117,15 +117,6 @@ func _build_panel() -> void:
 		developer_status.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
 		side_layout.add_child(developer_status)
 
-	if location_selector.item_count > 0:
-		var initial_index := 0
-		for index in range(location_selector.item_count):
-			if String(location_selector.get_item_metadata(index)) == "hollowmere":
-				initial_index = index
-				break
-		location_selector.select(initial_index)
-
-
 func _on_location_selected(index: int) -> void:
 	if regional_map == null or index < 0 or index >= location_selector.item_count:
 		return
