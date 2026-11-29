@@ -99,7 +99,8 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 	var name := String(profile.name)
 	var quest_id := String(profile.quest)
 	var canonical_id := String(CANONICAL_IDS.get(character_id, character_id))
-	if party_ids.has(character_id) or party_ids.has(canonical_id):
+	var reyna_is_in_party := canonical_id == "reyna_fletcher" and (party_ids.has(character_id) or party_ids.has(canonical_id))
+	if (party_ids.has(character_id) or party_ids.has(canonical_id)) and not reyna_is_in_party:
 		return {"speaker":name,"text":"Good to have you with us. What do you need?","choices":[_choice("continue","Carry on.")]}
 	var state := _state(journal, quest_id)
 	var choices: Array[Dictionary] = []
@@ -139,7 +140,25 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 				choices.append(_choice("start:"+quest_id,"I'll deal with the troll."))
 		"reyna_fletcher":
 			recruit_ready = _completed(journal, quest_id)
-			if recruit_ready:
+			if reyna_is_in_party:
+				recruit_ready = false
+				if _completed(journal, quest_id):
+					body = "Tessa is safe, and that thing will never trouble Old Mac again. I'm glad we saw it through together."
+					choices.append(_choice("continue","I'm glad she's home."))
+				elif _started(journal, quest_id):
+					var objectives: Dictionary = state.get("objectives", {})
+					var trail_found := bool(objectives.get("trail_found", {}).get("completed", false))
+					var child_rescued := bool(objectives.get("child_rescued", {}).get("completed", false))
+					if child_rescued:
+						body = "Tessa is back with Old Mac. Now we finish this. The dire wolf is still out there, and it will come back if we leave it alive."
+					elif trail_found:
+						body = "The tracks lead to an abandoned shepherd's shelter beyond the pasture. Tessa may still be alive, but the dire wolf is circling the place. We need to get her out."
+					else:
+						body = "Tessa, Old Mac's young niece, went missing after dusk. I found a scrap of her blue cloak caught on the broken pasture fence. The dire wolf has been taking livestock from these fields. Help me follow the trail."
+				else:
+					body = "A child is missing. Tessa — Old Mac's young niece — went out near the pasture before dusk and never came home. I found a scrap of her blue cloak on the broken fence. There's a dire wolf taking livestock from these fields, and I fear it has her. I'm going after her, but I could use help. Find Tessa with me, and then we end this."
+					choices.append(_choice("start:"+quest_id,"I'll help you find Tessa."))
+			elif recruit_ready:
 				body = "Tessa is safe, and that thing will never trouble Old Mac again. I owe you more than I can say. I've spent years watching these woods swallow people who wander too far. I think it's time I saw what lies beyond them. If you'll have me, I'll travel with you."
 			elif _started(journal, quest_id):
 				var objectives: Dictionary = state.get("objectives", {})

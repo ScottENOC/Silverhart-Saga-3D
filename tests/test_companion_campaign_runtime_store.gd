@@ -4,6 +4,7 @@ const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runti
 const DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const MOMENT_SERVICE = preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const MOMENT_CONTENT = preload("res://scripts/simulation/companion_relationship_moment_content.gd")
+const REYNA_BEAR = preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 var _failures: int = 0
 
@@ -18,6 +19,7 @@ func _initialize() -> void:
 	_test_shared_party_familiarity_runtime()
 	_test_companion_relationship_moments()
 	_test_companion_chapter_dialogue_flow()
+	_test_reyna_grain_bear_recruitment()
 	if _failures > 0:
 		push_error("%d companion campaign runtime assertion(s) failed." % _failures)
 		quit(1)
@@ -313,3 +315,60 @@ func _test_wren_authored_event_runtime_store() -> void:
 	_check(arc.known_event_keys.count("story:hollowmere_shakedown:fight") == 1, "Repeated application does not duplicate the Wren character-arc consequence")
 	var unknown := RUNTIME_STORE.apply_wren_authored_event(simulation, "not_a_wren_event")
 	_check(not bool(unknown.get("ok", true)) and String(unknown.get("reason", "")) == "unknown_wren_event", "Unknown Wren events remain safely rejected")
+
+
+
+func _test_reyna_grain_bear_recruitment() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(1, 0))
+	simulation.register_character(reyna)
+	var bear := CharacterState.new(REYNA_BEAR.BEAR_ID, "Grain-Raiding Bear", Vector2i(2, 0))
+	bear.side = "neutral"
+	simulation.register_character(bear)
+
+	var opening := DIALOGUE_SERVICE.conversation_for_companion(simulation, reyna.id)
+	_check(String(opening.get("text", "")).contains("bear gone bold"), "Reyna's original recruitment conversation is about the grain-raiding bear")
+	_check(not String(opening.get("text", "")).contains("Tessa"), "The Tessa rescue story is not substituted for the source bear hook")
+	var help_choice_found := false
+	var decline_choice_found := false
+	for choice_value in opening.get("choices", []):
+		var choice: Dictionary = choice_value
+		help_choice_found = help_choice_found or String(choice.get("id", "")) == "reyna_bear_help"
+		decline_choice_found = decline_choice_found or String(choice.get("id", "")) == "reyna_bear_decline"
+	_check(help_choice_found and decline_choice_found, "The source help/decline choices are preserved")
+
+	var helped := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"reyna_bear_help","companion_id":reyna.id})
+	_check(bool(helped.get("handled", false)) and bool(helped.get("ok", false)), "Agreeing to help leaves the encounter open without creating a replacement quest")
+	_check(simulation.campaign_journal.quest_state("reyna_dire_wolf_hunt").is_empty(), "The bear hook does not start the separate Tessa quest")
+	var declined := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"reyna_bear_decline","companion_id":reyna.id})
+	_check(bool(declined.get("ok", false)) and not simulation.is_party_member(reyna.id), "Declining does not recruit Reyna or close the opportunity")
+
+	simulation.clock.world_seconds += 10.0 * 365.0 * 86400.0
+	var after_years := DIALOGUE_SERVICE.conversation_for_companion(simulation, reyna.id)
+	_check(String(after_years.get("text", "")).contains("bear gone bold"), "The original recruitment opportunity has no time deadline")
+
+	bear.alive = false
+	var ready := DIALOGUE_SERVICE.conversation_for_companion(simulation, reyna.id)
+	_check(String(ready.get("text", "")).contains("last of it dead"), "Defeating the bear unlocks Reyna's source recruitment offer")
+	var recruit_choice: Dictionary = {}
+	for choice_value in ready.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_bear_recruit":
+			recruit_choice = choice
+	_check(not recruit_choice.is_empty(), "The source Join me choice is offered only after the bear is dead")
+	var recruited := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, recruit_choice)
+	_check(bool(recruited.get("handled", false)) and bool(recruited.get("ok", false)), "The existing companion recruitment path adds Reyna to the party")
+	_check(simulation.is_party_member(reyna.id), "Reyna joins the party through the authoritative WorldSimulation")
+	_check(simulation.campaign_journal.quest_state("reyna_dire_wolf_hunt").is_empty(), "Reyna's recruitment is independent of the Tessa rescue quest")
+	_check(simulation.campaign_journal.quest_state("reyna_empty_blind").is_empty(), "Her post-recruitment personal quest is not started automatically")
+
+	var party_conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, reyna.id)
+	_check(String(party_conversation.get("text", "")).contains("Tessa"), "The separate target Tessa story remains available after Reyna joins")
+	var tessa_offer_found := false
+	for choice_value in party_conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "start:reyna_dire_wolf_hunt":
+			tessa_offer_found = true
+	_check(tessa_offer_found, "The Tessa quest remains a separate optional story rather than a recruitment prerequisite")
+	simulation.free()
