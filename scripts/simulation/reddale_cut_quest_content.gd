@@ -31,6 +31,9 @@ static func register_definition(journal: CampaignJournal) -> Dictionary:
 	return journal.register_quest_definition(definition())
 
 
+## The central registry runs the Ironbond pitch module first, which seeds the
+## source faction's 30-point Silverhart baseline. This fallback also keeps the
+## dialogue gate source-faithful when queried before central registration.
 static func merchant_influence(journal: CampaignJournal) -> float:
 	if journal == null:
 		return 30.0
