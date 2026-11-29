@@ -9,6 +9,10 @@ const FARM_WOLVES = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const MISSING_CHILD = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const LOCAL_QUEST_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const ORE_ROAD = preload("res://scripts/simulation/ore_road_reopened_content.gd")
+const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
+const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
+const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
+const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 
@@ -19,6 +23,9 @@ func _initialize() -> void:
 	_test_unconfigured_service_fails_safely()
 	_test_missing_child_quest_time_branches()
 	_test_ore_road_reopened_source_flow()
+	_test_stolen_delivery_source_flow()
+	_test_ironbond_pitch_source_flow()
+	_test_oskar_wager_and_tavern_brawl_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -31,7 +38,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 13, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 17, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -66,7 +73,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 13, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 17, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -230,3 +237,215 @@ func _seed_goblin_resolution(journal: CampaignJournal, resolution: String) -> vo
 	assert(bool(journal.start_quest("goblin_threat").get("ok", false)))
 	assert(bool(journal.record_decision("goblin_threat", "resolution", resolution).get("ok", false)))
 	assert(bool(journal.complete_quest("goblin_threat").get("ok", false)))
+
+
+func _test_stolen_delivery_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var thief := CharacterState.new("stolen_delivery_goblin_scout", "Goblin Scout", Vector2i(2, 0))
+	thief.side = "neutral"
+	simulation.register_character(thief)
+
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(opening, "goblin scout snatched a delivery", "Wick's source dialogue offers the stolen delivery job.")
+	var decline := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_decline"})
+	assert(bool(decline.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state("stolen_delivery").is_empty(), "Declining does not create a quest record.")
+
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state("stolen_delivery").get("status", "")) == "active")
+	var active_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(active_dialogue, "still out there with my delivery", "Wick reports the scout while it remains alive.")
+
+	thief.unconscious = true
+	var downed_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(downed_dialogue, "still out there with my delivery", "An unconscious but living scout has not been defeated.")
+	thief.unconscious = false
+	thief.alive = false
+	var missing_item_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(missing_item_dialogue, "Where's my delivery", "Killing the scout without recovering the delivery does not complete the quest.")
+	var turn_in_offered_without_item := false
+	for choice_value in missing_item_dialogue.get("choices", []):
+		if String(choice_value.get("id", "")) == "stolen_delivery_return":
+			turn_in_offered_without_item = true
+	assert(not turn_in_offered_without_item, "No turn-in choice appears without the recovered item.")
+
+	player.inventory.append({"id":"potion_health","quantity":1})
+	var ready_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	var return_choice_found := false
+	for choice_value in ready_dialogue.get("choices", []):
+		if String(choice_value.get("id", "")) == "stolen_delivery_return":
+			return_choice_found = true
+	assert(return_choice_found, "Wick offers turn-in only when the scout is dead and the delivery is carried.")
+	var turned_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_return"})
+	assert(bool(turned_in.get("ok", false)) and bool(turned_in.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state("stolen_delivery").get("status", "")) == "completed")
+	assert(player.inventory.is_empty(), "Turn-in consumes exactly one delivered potion item.")
+	assert(player.gold == 15 and player.experience == 40, "The source +15 gold / +40 XP reward is applied.")
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"stolen_delivery_return"})
+	assert(not bool(repeated.get("ok", false)), "The delivery reward cannot be collected twice.")
+	var completed_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	_assert_stolen_delivery(completed_dialogue, "business is sorted", "Wick remembers the completed delivery after the turn-in.")
+
+	player.inventory.append({"id":"fish","quantity":2})
+	player.inventory.append({"id":"fruit","quantity":1})
+	var insufficient_donation := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"wick_donate_stores"})
+	assert(not bool(insufficient_donation.get("ok", true)), "The store donation requires five food items.")
+	assert(player.inventory.size() == 2, "An insufficient donation does not consume any food.")
+	player.inventory.append({"id":"herbs","quantity":2})
+	var donation := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"wick_donate_stores"})
+	assert(bool(donation.get("ok", false)))
+	assert(player.inventory.is_empty(), "The donation consumes five items across the supported food types.")
+	assert(int(donation.get("world_effects", {}).get("region_prosperity", {}).get("hollowmere", 0)) == 3, "The source donation adds three Hollowmere prosperity.")
+	var saved := simulation.campaign_journal.to_dict()
+	var restored := CampaignJournal.new()
+	STOLEN_DELIVERY_CONTENT.register_definition(restored)
+	restored.load_dict(saved)
+	assert(String(restored.quest_state("stolen_delivery").get("status", "")) == "completed", "The delivery quest status survives journal save/restore.")
+	simulation.free()
+
+
+func _assert_stolen_delivery(dialogue: Dictionary, phrase: String, message: String) -> void:
+	assert(String(dialogue.get("text", "")).to_lower().contains(phrase.to_lower()), message)
+
+
+
+func _test_ironbond_pitch_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	simulation.campaign_journal.seed_npc_reputation("ironbond_envoy", 0.0, 0.0)
+
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ironbond_envoy")
+	assert(String(opening.get("text", "")).contains("Business as usual"))
+	var declined := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_decline"})
+	assert(bool(declined.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state("ironbond_pitch").is_empty())
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state("ironbond_pitch").get("status", "")) == "active")
+
+	var wick_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	assert(String(wick_dialogue.get("status_message", "")).contains("put in a word"))
+	assert(String(simulation.campaign_journal.quest_state("ironbond_pitch").get("decisions", {}).get("pitched", "")) == "yes", "Wick's first conversation records the source pitch automatically.")
+	var repeated_wick_visit := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "wick_hallow")
+	assert(not repeated_wick_visit.has("status_message"), "The pitch notification is idempotent.")
+	var ready := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ironbond_envoy")
+	assert(String(ready.get("text", "")).contains("Wick Hallow, was it?"))
+	var completed := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_complete"})
+	assert(bool(completed.get("ok", false)) and bool(completed.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state("ironbond_pitch").get("status", "")) == "completed")
+	assert(player.gold == 20 and player.experience == 60)
+	assert(is_equal_approx(simulation.campaign_journal.merchant_influence_for("ironbond_company", "silverhart_kingdom"), 40.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_standings.get("ironbond_envoy", 0.0), 10.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_knowledge.get("ironbond_envoy", 0.0), 15.0))
+	var repeated_completion := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"ironbond_pitch_complete"})
+	assert(not bool(repeated_completion.get("ok", false)), "The envoy cannot pay twice.")
+	var saved := simulation.campaign_journal.to_dict()
+	var restored := CampaignJournal.new()
+	IRONBOND_PITCH_CONTENT.register_definition(restored)
+	restored.load_dict(saved)
+	assert(String(restored.quest_state("ironbond_pitch").get("status", "")) == "completed")
+	assert(is_equal_approx(restored.merchant_influence_for("ironbond_company", "silverhart_kingdom"), 40.0))
+	simulation.free()
+
+
+
+func _test_oskar_wager_and_tavern_brawl_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var oskar := CharacterState.new("oskar_vinn", "Oskar Vinn", Vector2i(1, 0))
+	simulation.register_character(oskar)
+	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(2, 0))
+	simulation.register_character(garrick)
+	var mira := CharacterState.new("mira_ashbrook", "Mira Ashbrook", Vector2i(3, 0))
+	simulation.register_character(mira)
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(4, 0))
+	wren.companion_never_voluntarily_leaves = true
+	simulation.register_character(wren)
+	var wren_recruited := simulation.recruit_companion(wren.id)
+	assert(bool(wren_recruited.get("ok", false)))
+	assert(simulation.is_party_member(wren.id), "Wren remains in the authoritative party for the tavern brawl.")
+
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "oskar_vinn")
+	assert(String(opening.get("text", "")).contains("First time in Hollowmere"))
+	var challenge := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"oskar_wager_challenge"})
+	assert(bool(challenge.get("ok", false)))
+	assert(String(challenge.get("dialogue", {}).get("text", "")).contains("Thought you'd never ask"))
+	var started := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"oskar_wager_start"})
+	assert(bool(started.get("ok", false)) and bool(started.get("quest_started", false)))
+	assert(bool(started.get("start_duel", false)) and bool(started.get("nonlethal", false)))
+	assert(bool(started.get("resolve_before_death", false)))
+	assert(is_equal_approx(float(started.get("end_at_health_fraction", 0.0)), 0.7))
+	assert(oskar.side == "enemy")
+	simulation.is_in_combat = true
+	assert(String(simulation.campaign_journal.quest_state("oskars_wager").get("status", "")) == "active")
+
+	oskar.health = 71
+	var early_check := LOCAL_QUEST_DIALOGUE.resolve_oskar_duel(simulation)
+	assert(bool(early_check.get("ok", false)) and not bool(early_check.get("resolved", true)))
+	oskar.health = 70
+	var duel_complete := LOCAL_QUEST_DIALOGUE.resolve_oskar_duel(simulation)
+	assert(bool(duel_complete.get("ok", false)) and bool(duel_complete.get("quest_completed", false)))
+	assert(oskar.side == "neutral" and oskar.health == oskar.max_health and oskar.alive)
+	assert(player.gold == 10 and player.experience == 50)
+	assert(is_equal_approx(simulation.campaign_journal.npc_standings.get("oskar_vinn", 0.0), 10.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_knowledge.get("oskar_vinn", 0.0), 15.0))
+	assert(String(simulation.campaign_journal.quest_state("oskars_wager").get("status", "")) == "completed")
+
+	var after_duel := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "oskar_vinn")
+	var brawl_offer_found := false
+	for choice_value in after_duel.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "tavern_brawl_start":
+			brawl_offer_found = true
+	assert(brawl_offer_found, "Oskar offers the one-shot whole-tavern brawl only after the wager is complete.")
+
+	var spawn_hexes: Array[Vector2i] = [Vector2i(5, 0), Vector2i(6, 0), Vector2i(7, 0), Vector2i(8, 0), Vector2i(9, 0)]
+	var loose_hexes: Array[Vector2i] = [Vector2i(10, 0), Vector2i(10, 1), Vector2i(10, 2)]
+	var invalid_start := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"tavern_brawl_start","spawn_hexes":[]})
+	assert(not bool(invalid_start.get("ok", true)), "The brawl cannot trigger without five authored enemy cells.")
+	assert(simulation.campaign_journal.quest_state("tavern_brawl").is_empty(), "Invalid spawn data must not consume the one-shot brawl.")
+	var brawl := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"tavern_brawl_start","spawn_hexes":spawn_hexes,"loose_item_hexes":loose_hexes})
+	assert(bool(brawl.get("ok", false)) and bool(brawl.get("quest_started", false)))
+	assert(bool(brawl.get("start_brawl", false)) and bool(brawl.get("brawl_triggered", false)))
+	assert(brawl.get("enemy_specs", []).size() == 5)
+	assert(brawl.get("loose_item_specs", []).size() == 3)
+	assert(bool(brawl.get("ally_ai_controlled", false)))
+	assert(String(brawl.get("required_party_member_id", "")) == "companion_wren_talbot")
+	simulation.is_in_combat = true
+	assert(brawl.get("ally_ids", []).has("garrick_holt") and brawl.get("ally_ids", []).has("mira_ashbrook") and brawl.get("ally_ids", []).has("oskar_vinn"))
+	assert(String(brawl.get("required_party_member_id", "companion_wren_talbot")) == "companion_wren_talbot")
+	for spec_value in brawl.get("enemy_specs", []):
+		var spec: Dictionary = spec_value
+		var enemy_hex: Vector2i = spec.get("hex", Vector2i.ZERO)
+		var enemy := CharacterState.new(String(spec.get("id", "")), String(spec.get("name", "Rowdy Brawler")), enemy_hex)
+		enemy.side = "enemy"
+		enemy.tags.append("tavern_brawl_brawler")
+		simulation.register_character(enemy)
+	assert(garrick.side == "player" and mira.side == "player" and oskar.side == "player")
+	var waiting := LOCAL_QUEST_DIALOGUE.resolve_tavern_brawl(simulation)
+	assert(bool(waiting.get("ok", false)) and not bool(waiting.get("resolved", true)))
+	for enemy_id in TAVERN_BRAWL_CONTENT.ENEMY_IDS:
+		var enemy := simulation.get_character(enemy_id)
+		assert(enemy != null)
+		enemy.alive = false
+	var brawl_complete := LOCAL_QUEST_DIALOGUE.resolve_tavern_brawl(simulation)
+	assert(bool(brawl_complete.get("ok", false)) and bool(brawl_complete.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state("tavern_brawl").get("status", "")) == "completed")
+	assert(player.gold == 40 and player.experience == 200)
+	assert(garrick.side == "neutral" and mira.side == "neutral" and oskar.side == "neutral")
+	assert(not garrick.tags.has("tavern_brawl_ally") and not mira.tags.has("tavern_brawl_ally"))
+	assert(not simulation.dismiss_companion(wren.id, false).get("ok", true), "Wren's protected no-voluntary-departure rule remains intact.")
+	assert(not TAVERN_BRAWL_CONTENT.is_available(simulation.campaign_journal), "The whole-tavern brawl is one-shot.")
+	var saved := simulation.campaign_journal.to_dict()
+	var restored := CampaignJournal.new()
+	OSKARS_WAGER_CONTENT.register_definition(restored)
+	TAVERN_BRAWL_CONTENT.register_definition(restored)
+	restored.load_dict(saved)
+	assert(String(restored.quest_state("oskars_wager").get("status", "")) == "completed")
+	assert(String(restored.quest_state("tavern_brawl").get("status", "")) == "completed")
+	simulation.free()
