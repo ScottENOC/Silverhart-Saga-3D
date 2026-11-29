@@ -176,6 +176,8 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `deepholds_infestation`
 - [ ] `deepholds_letter`
 - [ ] `disciple_exposed` (content port in PR #556; pending validation/merge)
+- [ ] `necromancer_hunt` (content port in stacked PR #558; pending validation/merge)
+- [ ] `necromancer_lichdom` (content port in stacked PR #558; pending validation/merge)
 - [ ] `druid_grove`
 - [ ] `elven_gift`
 - [ ] `eyes_on_border`
@@ -200,6 +202,8 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `sylvan_bowmaster_teach`
 - [ ] `unicorn_tracking`
 - [ ] `wizard_vendetta`
+
+**Current campaign-port branch note (2026-11-30):** stacked PR #558 adds the `necromancer_hunt` and `necromancer_lichdom` content modules, the three-day Corvin escalation, Captain Ilsa's gated follow-up dialogue, Malachar's revenant lifecycle, the phylactery destroy/bind choices, and Corvin's alliance outcome. It also adds persistence and regression coverage. These IDs remain counted as unmatched on `dev` until PR #556 and the stacked PR #558 are validated and merged; do not change the `dev` census early.
 
 **Additional named character arcs — 11**
 
