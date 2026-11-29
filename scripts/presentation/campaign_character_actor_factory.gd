@@ -74,63 +74,7 @@ static func create_actor(
 ## Settlement NPCs use the same Ara renderer, equipment mapping, hair
 ## attachment and nameplate as campaign characters. This builder supplies only
 ## settlement-specific appearance data and world placement.
-static func create_settlement_actor(npc: Dictionary, world_position: Vector3) -> Node3D:
-	var character_id := String(npc.get("id", "campaign2_npc"))
-	var display_name := String(npc.get("name", character_id))
-	var appearance: Dictionary = npc.get("appearance", {})
-	var body_variant := String(npc.get("body_base", npc.get("body_variant", appearance.get("body_variant", ""))))
-	if body_variant.is_empty():
-		var presentation := String(appearance.get("gender_presentation", "")).to_lower()
-		body_variant = "male" if presentation in ["male", "masculine", "man"] else "female"
-	var height_scale := float(appearance.get("height_scale", 1.0))
-	var build_scale := float(appearance.get("build_scale", 1.0))
-	var profile := {
-		"skin_colour": String(appearance.get("skin_colour", "#b9825f")),
-		"eye_colour": String(appearance.get("eye_colour", "Brown")),
-		"hair_colour": String(appearance.get("hair_colour", "Dark brown")),
-		"height": float(appearance.get("height", clampf((height_scale - 0.8) / 0.4, 0.0, 1.0))),
-		"muscle": float(appearance.get("muscle", clampf((build_scale - 0.8) / 0.4, 0.0, 1.0))),
-		"weight": float(appearance.get("weight", 0.5)),
-		"proportions": float(appearance.get("proportions", 0.5)),
-		"breasts": float(appearance.get("breasts", 0.5)),
-		"legs": float(appearance.get("legs", 0.5)),
-		"body_variant": body_variant,
-		"gender_presentation": String(appearance.get("gender_presentation", "Androgynous")),
-		"pronouns": String(appearance.get("pronouns", "they/them"))
-	}
-	var companion_asset := _companion_asset_definition(character_id)
-	if not companion_asset.is_empty():
-		body_variant = String(companion_asset.get("body_variant", body_variant))
-	else:
-		body_variant = _hollowmere_body_variant_for(character_id, body_variant)
-	var model_path := _resolve_character_model_path(character_id, npc, body_variant)
-	var equipment: Dictionary = npc.get("visual_equipment", {})
-	var actor := _create_actor_presentation(
-		character_id,
-		display_name,
-		world_position,
-		model_path,
-		body_variant,
-		profile,
-		equipment,
-		false,
-		"",
-		String(appearance.get("hair_style", "")),
-		deg_to_rad(180.0)
-	)
-	if actor != null:
-		actor.name = "NPC_" + character_id
-		actor.set_meta("campaign2_npc_id", character_id)
-		actor.set_meta("dialogue_id", _safe_metadata_string(npc.get("dialogue_id", "")))
-		actor.set_meta("faction_id", _safe_metadata_string(npc.get("faction_id", "")))
-		actor.set_meta("side", _safe_metadata_string(npc.get("side", "neutral"), "neutral"))
-		actor.set_meta("class_levels", npc.get("class_levels", []))
-		actor.set_meta("skill_picks", npc.get("skill_picks", []))
-		actor.set_meta("quest_hooks", npc.get("quest_hooks", []))
-		actor.set_meta("ambient_enabled", false)
-		actor.add_to_group("campaign2_npc")
-	return actor
-
+## Streamed settlement NPCs must use create_actor(CharacterState, ...), never a visual-only loadout.
 
 ## Equipment refreshes are routed through the presentation factory so callers
 ## never need to know where the AraCharacterActor sits in the scene tree.
