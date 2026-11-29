@@ -1,0 +1,50 @@
+extends SceneTree
+
+const FACTORY_SCRIPT = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var simulation := WorldSimulation.new()
+	var state := CharacterState.new("equipment_render_female", "Equipment Render Test", Vector2i(1, 1))
+	state.gender_presentation = "Feminine"
+	state.progression_mode = "npc"
+	simulation.register_character(state)
+	assert(state.equipped_item_data.has("underBottom"), "Registered NPC state should have equipped underwear")
+	assert(state.equipped_item_data.has("underTop"), "Registered female NPC state should have an equipped bra")
+
+	var npc := {
+		"id": state.id,
+		"name": state.display_name,
+		"body_variant": "female",
+		"appearance": {"gender_presentation": "Feminine", "pronouns": "she/her"}
+	}
+	var actor := FACTORY_SCRIPT.create_settlement_actor(npc, Vector3.ZERO, state)
+	assert(actor != null, "Settlement factory should create an actor from persistent character state")
+	root.add_child(actor)
+	await process_frame
+	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
+	assert(model != null, "Settlement NPC should use the shared Ara renderer")
+	var attachments: Dictionary = model.get("garment_attachments")
+	for slot in ["underTop", "underBottom"]:
+		var item: Dictionary = state.equipped_item_data.get(slot, {})
+		var visual := String(item.get("garment_visual", ""))
+		var asset_path := GarmentCatalog.get_asset_path(visual, "female")
+		if not asset_path.is_empty() and ResourceLoader.exists(asset_path):
+			assert(attachments.has(visual), "Settlement actor ignored the equipped %s item" % slot)
+			for mesh in attachments[visual]:
+				assert(is_instance_valid(mesh) and mesh.visible, "Settlement actor did not display equipped %s item" % slot)
+
+	# Equipping a new item after actor creation must refresh the visible body.
+	var spare := ItemCatalog.create_instance("lace_briefs", "render_test_spare_briefs")
+	if not spare.is_empty():
+		assert(state.add_inventory_item(spare), "Could not add spare garment to NPC inventory")
+		assert(state.equip_inventory_item("render_test_spare_briefs"), "Could not equip replacement briefs")
+		await process_frame
+		var refreshed: Dictionary = model.get("garment_attachments")
+		assert(refreshed.has("lace_briefs"), "Equipment-changed signal did not refresh the actor's garment attachment")
+
+	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
+	actor.queue_free()
+	quit(0)
