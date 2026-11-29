@@ -146,10 +146,11 @@ def transfer_weights(source, target):
     bpy.context.view_layer.objects.active = target
     bpy.ops.object.data_transfer(
         data_type="VGROUP_WEIGHTS",
+        use_create=True,
         use_object_transform=True,
         vert_mapping="POLYINTERP_NEAREST",
-        layers_vgroup_select_src="ALL",
-        layers_vgroup_select_dst="ALL",
+        layers_select_src="ALL",
+        layers_select_dst="ALL",
         mix_mode="REPLACE",
         mix_factor=1.0,
     )
