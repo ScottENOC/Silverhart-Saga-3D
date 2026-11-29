@@ -43,6 +43,12 @@ func _test_group_following_toggle() -> void:
 	controller.process_movement(0.40)
 	_check(leader.axial == Vector2i(3, 0), "Group movement should preserve normal leader path movement")
 	_check(follower.axial != Vector2i.ZERO, "Enabled group movement should advance a distant party follower")
+	var suspended_leader_position := leader.axial
+	var suspended_follower_position := follower.axial
+	controller.set_group_movement_suspended(true)
+	controller.process_movement(0.40)
+	_check(leader.axial == suspended_leader_position and follower.axial == suspended_follower_position, "Party movement must pause while the group traverses a staircase")
+	controller.set_group_movement_suspended(false)
 	controller.set_group_movement_enabled(false)
 	var follower_position := follower.axial
 	controller.process_movement(0.40)
