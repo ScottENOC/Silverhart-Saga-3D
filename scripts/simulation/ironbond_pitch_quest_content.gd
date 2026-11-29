@@ -46,7 +46,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return _dialogue("Factor Willem Drass", line, [{"id":"continue","label":"Noted."}])
 	if status == "active":
 		var decisions: Dictionary = state.get("decisions", {})
-		if bool(decisions.get("pitched", false)):
+		if String(decisions.get("pitched", "")) == "yes":
 			return _dialogue(
 				"Factor Willem Drass",
 				"Wick Hallow, was it? He came around. That's Hollowmere's general store carrying Ironbond stock, from this week on. Good work.",
