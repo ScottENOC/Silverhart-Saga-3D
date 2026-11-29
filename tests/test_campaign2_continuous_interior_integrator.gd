@@ -96,6 +96,7 @@ func _initialize() -> void:
 	_check(not regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Closing Corvane's door must block the exterior threshold")
 	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Closing Corvane's exterior door must not erase the source interior landing")
 	_check(regional_integrated >= 10, "At least ten ordinary canonical settlement interiors must integrate in the first batch")
+	_check(regional_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Old Mac farmhouse must integrate after the regional settlement origin is applied")
 	regional_simulation.free()
 
 	var streamed_registry := BUILDING_REGISTRY.new()
@@ -125,9 +126,10 @@ func _initialize() -> void:
 	var catalogue_simulation := WorldSimulation.new()
 	var catalogue_result: Dictionary = INTEGRATOR.integrate_catalogue(catalogue_simulation, BUILDINGS.BUILDINGS)
 	_check(bool(catalogue_result.get("ok", false)), "Hollowmere interior catalogue must integrate without failures")
-	for building_id in ["chapel", "general_store", "elder_house", "mira_house", "oskar_house", "hollowmere_guild_den", "old_mac_farmhouse"]:
+	for building_id in ["chapel", "general_store", "elder_house", "mira_house", "oskar_house", "hollowmere_guild_den"]:
 		_check(catalogue_simulation.building_registry.definitions.has(building_id), "Hollowmere building must join the continuous regional map: " + building_id)
 	_check(not catalogue_simulation.building_registry.definitions.has("old_mac_barn"), "Exterior-only barn must not receive invented interior geometry")
+	_check(not catalogue_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Farmstead-relative records must wait for the regional builder to apply their world origin")
 	_check(catalogue_simulation.building_registry.get_door("hollowmere_guild_den_door") != null, "Guild Den physical threshold must use shared door state")
 	catalogue_simulation.free()
 

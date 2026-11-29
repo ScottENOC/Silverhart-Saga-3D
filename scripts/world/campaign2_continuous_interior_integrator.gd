@@ -168,6 +168,14 @@ static func integrate_catalogue(simulation: WorldSimulation, building_definition
 			skipped.append(building_id)
 			continue
 		var location_definition := locations.get_definition(matched_location)
+		var building_centre := _read_hex(building.get("center", {}))
+		var location_anchor := _read_hex(location_definition.get("anchor", {}))
+		# This convenience path consumes already-world-positioned building records.
+		# Farmstead records are authored relative to their settlement origin and are
+		# integrated by Campaign2SettlementBuilder after applying that origin.
+		if HexGrid.distance(building_centre, location_anchor) > 1:
+			skipped.append(building_id)
+			continue
 		var location_state := LOCATION_STATE_SCRIPT.new() as Campaign2MultiStoryLocationState
 		var state_result: Dictionary = location_state.configure(location_definition)
 		if not bool(state_result.get("ok", false)):
