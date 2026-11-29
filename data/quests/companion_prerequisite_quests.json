@@ -405,7 +405,8 @@
           "merciful": "“They were frightened and then got trapped inside the first bad choice. Give them a way to tell the truth without pretending nobody was hurt.”",
           "default": "“I would not trust them because they are sorry. I might trust them because we know exactly what they are afraid of now.”"
         }
-      }
+      },
+      "automatic_clue_source": "border-raider gear"
     }
   ]
 }
