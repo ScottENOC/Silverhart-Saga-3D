@@ -210,6 +210,8 @@ func register_character(state: CharacterState) -> void:
     if occupied_hexes.has(state.axial):
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
+    if state.id != player_character_id and state.race != "animal" and state.alive:
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
     state.sync_skill_effects()
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
@@ -261,6 +263,8 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         if previous != null:
             _detach_character_lifecycle(previous)
         var restored := candidate_characters[character_id] as CharacterState
+        if restored.id != player_character_id and restored.race != "animal" and restored.alive:
+            NPC_GARMENT_ALLOCATOR.apply_to_state(restored)
         characters[character_id] = restored
         _attach_character_lifecycle(restored)
 
@@ -2223,6 +2227,12 @@ func load_dict(data: Dictionary) -> void:
                 state.is_rider = false
                 state.side = state.mounted_original_side
                 state.combat_dormant = state.mounted_original_combat_dormant
+    # Older saves may predate inventory-backed underwear. Fill only missing slots;
+    # existing authored/equipped garments remain untouched.
+    for value in characters.values():
+        var restored_state := value as CharacterState
+        if restored_state != null and restored_state.id != player_character_id and restored_state.race != "animal" and restored_state.alive:
+            NPC_GARMENT_ALLOCATOR.apply_to_state(restored_state)
     for member_id in data.get("party_member_ids", []):
         var saved_member_id := String(member_id)
         if characters.has(saved_member_id) and not party_member_ids.has(saved_member_id):
