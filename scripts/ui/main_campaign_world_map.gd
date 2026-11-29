@@ -111,12 +111,6 @@ func _build_panel() -> void:
 	side_layout.add_child(help)
 
 	if DEVELOPER_TELEPORT_ENABLED:
-		var developer_heading := Label.new()
-		developer_heading.text = "DEVELOPER TOOLS — NOT FOR RELEASE"
-		developer_heading.add_theme_font_size_override("font_size", 11)
-		developer_heading.add_theme_color_override("font_color", Color("#d7a66c"))
-		side_layout.add_child(developer_heading)
-
 		developer_status = Label.new()
 		developer_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		developer_status.add_theme_font_size_override("font_size", 11)
