@@ -106,7 +106,7 @@ func _build_panel() -> void:
 		location_selector.item_selected.connect(_on_location_selected)
 
 		var help := Label.new()
-		help.text = "Selecting a destination teleports the complete party to the nearest safe exterior arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
+		help.text = "Selecting a destination teleports the complete party to the nearest available exterior arrival hex. Drag with the middle mouse button to orbit, right-drag to pan, and use the wheel to zoom."
 		help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		help.add_theme_font_size_override("font_size", 12)
 		help.add_theme_color_override("font_color", Color(0.72, 0.73, 0.70))
@@ -153,7 +153,7 @@ func _teleport_party_to_location(location_id: String) -> void:
 	if player_state != null and regional_map != null:
 		regional_map.call("focus_hex", player_state.axial)
 	if developer_status != null:
-		developer_status.text = "Party teleported to %s. Arrival is outside blocked buildings; campaign state is preserved." % String(location.get("name", location_id))
+		developer_status.text = "Party teleported to %s. Arrival avoids blocked cells, doors and virtual interior floors; campaign state is preserved." % String(location.get("name", location_id))
 
 
 func toggle_panel() -> void:
