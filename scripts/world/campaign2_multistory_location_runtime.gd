@@ -80,7 +80,7 @@ func get_current_floor() -> int:
 	return location_state.current_floor if location_state != null else 0
 
 func get_world_floor_plane_y(floor_number: int) -> float:
-	return global_position.y + float(floor_number) * FLOOR_HEIGHT
+	return global_position.y + float(floor_number) * FLOOR_HEIGHT + 0.09
 
 
 func world_position_to_location_hex(world_position: Vector3) -> Vector2i:
