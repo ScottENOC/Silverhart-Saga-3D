@@ -33,6 +33,7 @@ jobs:
             tools/ara/build_medieval_armor_props.py \
             tools/blender/add_adult_anatomy.py \
             tools/blender/create_full_coverage_armor.py
+          python tests/test_assemble_modular_glb.py
 
       - name: Install Blender
         run: |
