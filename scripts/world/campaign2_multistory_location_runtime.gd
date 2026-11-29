@@ -104,6 +104,9 @@ func register_character_actor(character_id: String, actor: Node3D) -> bool:
 	return true
 
 func unregister_character_actor(character_id: String) -> void:
+	var actor := character_actor_nodes.get(character_id) as Node3D
+	if actor is HexActorPresentation:
+		(actor as HexActorPresentation).stop_moving()
 	character_actor_nodes.erase(character_id)
 	character_actor_floors.erase(character_id)
 	var old_tween := character_actor_tweens.get(character_id) as Tween
