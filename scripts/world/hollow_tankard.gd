@@ -117,6 +117,7 @@ var path_material: StandardMaterial3D
 var movement_controller: Variant
 var stair_traversal_running: bool = false
 var stair_traversal_character_id: String = ""
+var pending_multistory_stair_hex: Vector2i = Vector2i(2147483647, 2147483647)
 const INVALID_HEX := Vector2i(2147483647, 2147483647)
 
 var grass_material: StandardMaterial3D
@@ -2576,9 +2577,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var clicked_hex: Vector2i = _screen_position_to_hex(mouse_event.position)
 			if clicked_hex != INVALID_HEX:
 				if camp_selection_mode:
+					pending_multistory_stair_hex = INVALID_HEX
 					_select_camp_site(clicked_hex)
 				else:
-					_set_move_destination(clicked_hex)
+					if not _try_interact_with_clicked_multistory_stair(clicked_hex):
+						pending_multistory_stair_hex = INVALID_HEX
+						_set_move_destination(clicked_hex)
 				get_viewport().set_input_as_handled()
 			return
 
@@ -2732,6 +2736,10 @@ func _find_valid_spawn_hex(preferred: Vector2i) -> Vector2i:
 	return candidates[0]
 
 func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i) -> void:
+	if character_id == active_character_id and pending_multistory_stair_hex != INVALID_HEX and to_hex == pending_multistory_stair_hex:
+		var requested_stair := pending_multistory_stair_hex
+		pending_multistory_stair_hex = INVALID_HEX
+		call_deferred("_complete_pending_multistory_stair_interaction", character_id, requested_stair)
 	if is_instance_valid(active_multistory_runtime) and active_multistory_runtime.has_character_actor(character_id):
 		# The active multi-story runtime owns presentation for its registered
 		# actors and listens to the shared simulation movement signal directly.
@@ -2868,6 +2876,42 @@ func enter_multistory_location(location_id: String) -> Dictionary:
 	if movement_controller != null:
 		movement_controller.clear_path()
 	return {"ok": true, "location_id": location_id, "floor": runtime.get_current_floor()}
+
+func _try_interact_with_clicked_multistory_stair(clicked_hex: Vector2i) -> bool:
+	if not is_instance_valid(active_multistory_runtime):
+		return false
+	if not active_multistory_runtime.has_stair_at(active_multistory_runtime.get_current_floor(), clicked_hex):
+		return false
+	var state := simulation.get_character(active_character_id)
+	if state == null:
+		return true
+	if HexGrid.distance(state.axial, clicked_hex) > 1:
+		pending_multistory_stair_hex = clicked_hex
+		_set_move_destination(clicked_hex)
+		return true
+	_complete_pending_multistory_stair_interaction(active_character_id, clicked_hex)
+	return true
+
+
+func _complete_pending_multistory_stair_interaction(character_id: String, stair_hex: Vector2i) -> void:
+	if not is_instance_valid(active_multistory_runtime) or simulation == null:
+		return
+	var state := simulation.get_character(character_id)
+	if state == null or HexGrid.distance(state.axial, stair_hex) > 1:
+		return
+	var group_enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
+	active_multistory_runtime.configure_group_stair_traversal(group_enabled, simulation.get_party_member_ids())
+	if group_enabled and movement_controller != null:
+		movement_controller.set_group_movement_suspended(true)
+	var result: Dictionary = active_multistory_runtime.interact_with_stair(character_id, stair_hex)
+	if bool(result.get("ok", false)):
+		if movement_controller != null:
+			movement_controller.clear_path()
+		return
+	if group_enabled and movement_controller != null:
+		movement_controller.set_group_movement_suspended(false)
+	_show_dialogue("Stairs", "You cannot use those stairs: %s." % String(result.get("reason", "travel_failed")).replace("_", " "), [{"id": "continue", "label": "Continue", "text": ""}])
+
 
 func _on_multistory_stair_traversal_finished() -> void:
 	if movement_controller != null:
