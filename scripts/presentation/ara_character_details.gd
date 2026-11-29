@@ -3,7 +3,10 @@ extends Node3D
 ## Reusable cosmetic details for Ara characters: socket-mounted jewellery and
 ## lightweight surface-line tattoo overlays. Profiles own the requested design.
 
+const ACCESSORY_ATTACHMENT = preload("res://scripts/characters/accessory_attachment.gd")
+
 var _target: Node3D
+var _piercing_nodes: Array[Node3D] = []
 var _details: Dictionary = {}
 var _ink_material: StandardMaterial3D
 var _metal_material: StandardMaterial3D
@@ -30,6 +33,10 @@ func configure(target: Node3D, details: Dictionary) -> void:
     _add_tattoos(_details.get("tattoos", []))
 
 func clear() -> void:
+    for piercing in _piercing_nodes:
+        if is_instance_valid(piercing):
+            piercing.free()
+    _piercing_nodes.clear()
     for child in get_children():
         child.queue_free()
     _target = null
@@ -43,9 +50,11 @@ func _add_piercings(piercings: Array) -> void:
                 _add_socket_hoop("SOCKET_Earring_L", 0.012)
                 _add_socket_hoop("SOCKET_Earring_R", 0.012)
             "nipple_left":
-                _add_socket_hoop("SOCKET_Nipple_L", 0.008)
+                _add_runtime_piercing("nipple_piercing_left")
+            "nipple_right":
+                _add_runtime_piercing("nipple_piercing_right")
             "clit":
-                _add_socket_barbell("SOCKET_ClitoralHood")
+                _add_runtime_piercing("clitoral_hood_piercing")
             _:
                 push_warning("Unknown Ara piercing profile entry: " + piercing)
 
@@ -77,36 +86,12 @@ func _add_socket_hoop(socket_name: String, radius: float) -> void:
     hoop.global_transform = socket.global_transform
     hoop.global_position += socket.global_basis.z.normalized() * 0.002
 
-func _add_socket_barbell(socket_name: String) -> void:
-    var socket := _find_named_node(_target, socket_name)
-    if socket == null:
-        _add_fallback_barbell(socket_name)
+func _add_runtime_piercing(accessory_id: String) -> void:
+    if _target == null:
         return
-    var centre := socket.global_position
-    var normal := socket.global_basis.z.normalized()
-    var tangent := socket.global_basis.x.normalized()
-    var bar := MeshInstance3D.new()
-    bar.name = "Piercing_" + socket_name + "_bar"
-    var cylinder := CylinderMesh.new()
-    cylinder.top_radius = 0.0018 * _debug_size_scale
-    cylinder.bottom_radius = 0.0018 * _debug_size_scale
-    cylinder.height = 0.014 * _debug_size_scale
-    cylinder.radial_segments = 8
-    bar.mesh = cylinder
-    bar.material_override = _metal_material
-    add_child(bar)
-    bar.global_position = centre + normal * 0.002
-    bar.global_basis = Basis(normal, tangent, normal.cross(tangent).normalized()).orthonormalized()
-    for side in [-1.0, 1.0]:
-        var bead := MeshInstance3D.new()
-        bead.name = "Piercing_" + socket_name + "_bead"
-        var sphere := SphereMesh.new()
-        sphere.radius = 0.003 * _debug_size_scale
-        sphere.height = 0.006 * _debug_size_scale
-        bead.mesh = sphere
-        bead.material_override = _metal_material
-        add_child(bead)
-        bead.global_position = centre + normal * 0.002 + tangent * side * 0.008
+    var piercing := ACCESSORY_ATTACHMENT.attach_piercing(_target, accessory_id)
+    if piercing != null:
+        _piercing_nodes.append(piercing)
 
 func _fallback_detail_position(socket_name: String) -> Vector3:
     var bounds := _get_target_bounds()
@@ -138,30 +123,6 @@ func _add_fallback_hoop(socket_name: String, radius: float) -> void:
     hoop.material_override = _metal_material
     add_child(hoop)
     hoop.position = _fallback_detail_position(socket_name)
-
-func _add_fallback_barbell(socket_name: String) -> void:
-    var centre := _fallback_detail_position(socket_name)
-    var bar := MeshInstance3D.new()
-    bar.name = "Piercing_" + socket_name + "_fallback_bar"
-    var cylinder := CylinderMesh.new()
-    cylinder.top_radius = 0.0018
-    cylinder.bottom_radius = 0.0018
-    cylinder.height = 0.014
-    cylinder.radial_segments = 8
-    bar.mesh = cylinder
-    bar.material_override = _metal_material
-    add_child(bar)
-    bar.position = centre
-    for side in [-1.0, 1.0]:
-        var bead := MeshInstance3D.new()
-        bead.name = "Piercing_" + socket_name + "_fallback_bead"
-        var sphere := SphereMesh.new()
-        sphere.radius = 0.003
-        sphere.height = 0.006
-        bead.mesh = sphere
-        bead.material_override = _metal_material
-        add_child(bead)
-        bead.position = centre + Vector3(side * 0.008, 0.0, 0.0)
 
 func _body_mesh_vertex_threshold(meshes: Array[MeshInstance3D]) -> int:
     var largest := 0
