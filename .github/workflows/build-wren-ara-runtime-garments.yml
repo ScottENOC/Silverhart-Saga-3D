@@ -1,0 +1,77 @@
+name: Build Wren Ara bikini runtime garments
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Successful Wren Ara fit workflow run ID
+        required: true
+        default: "46252360537"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  export-runtime-garments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/wren-runtime-bikini-integration
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download the verified Ara fit output
+        uses: actions/download-artifact@v4
+        with:
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: wren-native-ara-bikini-204
+          path: build/wren-fit
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+
+      - name: Export separate skinned top and bottom
+        env:
+          PYTHONPATH: /usr/lib/python3/dist-packages
+        run: |
+          set -euo pipefail
+          OBJ="$(find build/wren-fit -name Wren_Ara_Bikini.obj -print -quit)"
+          REPORT="$(find build/wren-fit -name generation-report.json -print -quit)"
+          test -n "$OBJ" && test -s "$OBJ"
+          test -n "$REPORT" && test -s "$REPORT"
+          python -m py_compile tools/blender/export_wren_ara_runtime_garments.py
+          blender --background --python-exit-code 1 \
+            --python tools/blender/export_wren_ara_runtime_garments.py -- \
+            --accepted-wren-glb art/characters/companions/wren.glb \
+            --garment-obj "$OBJ" \
+            --generation-report "$REPORT" \
+            --output-dir art/characters/ara_runtime/garments \
+            --report build/wren-runtime-garments-report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("build/wren-runtime-garments-report.json").read_text())
+          assert r["standalone_skinned_garments"] is True, r
+          assert r["accepted_armature_reused"] is True, r
+          assert r["body_asset_modified"] is False, r
+          assert set(r["outputs"]) == {"bikini_top", "bikini_bottom"}, r
+          for item in r["outputs"].values():
+              assert item["weighted_vertices"] == item["vertices"] > 0, item
+              assert Path(item["path"]).stat().st_size > 1000, item
+          print("WREN_RUNTIME_GARMENTS_VALIDATED", json.dumps(r, indent=2))
+          PY
+
+      - name: Commit generated runtime garment assets
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/ara_runtime/garments/female_bikini_top.glb art/characters/ara_runtime/garments/female_bikini_bottom.glb
+          git commit -m "Add skinned Wren Ara bikini runtime assets"
+          git push origin HEAD:feature/wren-runtime-bikini-integration
