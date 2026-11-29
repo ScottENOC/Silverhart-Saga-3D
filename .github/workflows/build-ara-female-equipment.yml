@@ -106,7 +106,6 @@ jobs:
               "fatigue_shirt": {"top": "fatigue_shirt"},
               "fatigue_pants": {"bottom": "fatigue_pants"},
               "combat_boots": {"shoes": "combat_boots"},
-              "tunic": {"top": "tunic"},
               "tunic_over_bra": {"top": "tunic", "underTop": "bra"},
               "long_tunic": {"top": "long_tunic"},
               "trousers": {"bottom": "trousers"},
@@ -133,7 +132,7 @@ jobs:
 
           mkdir -p /tmp/ara-garment-raw
           mkdir -p art/characters/ara_runtime/garments
-          for variant in bra briefs fatigue_shirt fatigue_pants combat_boots tunic tunic_over_bra long_tunic trousers wrapper_long wrapper_knee uniform_shirt tattered_shirt sandals; do
+          for variant in bra briefs fatigue_shirt fatigue_pants combat_boots tunic_over_bra long_tunic trousers wrapper_long wrapper_knee uniform_shirt tattered_shirt sandals; do
             mkdir -p "/tmp/ara-garment-raw/$variant"
             npm run export -- --params "/tmp/ara-garment-params/$variant.json" --detail high --formats glb --out "/tmp/ara-garment-raw/$variant"
             source_zip="$(find "/tmp/ara-garment-raw/$variant" -maxdepth 1 -type f -name '*.zip' -print -quit)"
@@ -149,7 +148,7 @@ jobs:
               fatigue_shirt) selectors=("Fatigue shirt"); keeps=("Fatigue shirt") ;;
               fatigue_pants) selectors=("Fatigue pants*"); keeps=("Fatigue pants") ;;
               combat_boots) selectors=("Shoes" "Boot shafts"); keeps=("Shoes" "Boot shafts") ;;
-              tunic|tunic_over_bra) selectors=("Tunic*"); keeps=("Tunic") ;;
+              tunic_over_bra) selectors=("Tunic*"); keeps=("Tunic") ;;
               long_tunic) selectors=("Long tunic*"); keeps=("Long tunic") ;;
               trousers) selectors=("Trousers*"); keeps=("Trousers") ;;
               wrapper_long) selectors=("Wrapper long*"); keeps=("Wrapper long") ;;
