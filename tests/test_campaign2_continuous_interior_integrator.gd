@@ -166,7 +166,15 @@ func _initialize() -> void:
 	_check(regional_simulation.building_registry.set_door_open("silverhart_builder_house_south_door", false), "Hallis's south door must close independently")
 	_check(not regional_simulation.map_data.is_walkable(Vector2i(38, -486)) and regional_simulation.map_data.is_walkable(Vector2i(34, -493)), "Closing Hallis's south door must not close its west door")
 	_check(regional_simulation.building_registry.set_door_open("silverhart_builder_house_south_door", true), "Hallis's south door must reopen independently")
-	_check(regional_integrated == 46, "All 42 single-floor interiors, both explicit-mask houses and two vertical ground floors must integrate into the regional map")
+	var outlying_door_ids := [
+		"silverhart_outlying_house_1_south_door",
+		"silverhart_outlying_house_2_south_door",
+		"silverhart_outlying_house_3_east_door"
+	]
+	for outlying_door_id in outlying_door_ids:
+		_check(regional_simulation.building_registry.get_door(outlying_door_id) != null, "Source-corrected outlying house must register its physical door: " + outlying_door_id)
+	_check(regional_simulation.map_data.is_walkable(Vector2i(23, -544)) and regional_simulation.map_data.is_walkable(Vector2i(48, -544)) and regional_simulation.map_data.is_walkable(Vector2i(-30, -476)), "All three outlying house thresholds must be walkable in the continuous regional map")
+	_check(regional_integrated == 49, "All 42 single-floor interiors, both explicit-mask houses, two vertical ground floors and three source-corrected outlying houses must integrate into the regional map")
 	_check(regional_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Old Mac farmhouse must integrate after the regional settlement origin is applied")
 	regional_simulation.free()
 
