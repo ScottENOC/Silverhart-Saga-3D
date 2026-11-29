@@ -68,7 +68,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 15, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 16, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
