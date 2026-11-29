@@ -7,7 +7,7 @@ const MOMENT_CONTENT = preload("res://scripts/simulation/companion_relationship_
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
-const TOPIC_ID := "companion_relationship_moment"
+const TOPIC_ID := "relationship_everyday_moment"
 const MOMENT_COOLDOWN_SECONDS := 12.0 * 3600.0
 const CLOSE_MOMENT_COOLDOWN_SECONDS := 8.0 * 3600.0
 const COMPANION_NAMES := {
@@ -163,7 +163,7 @@ static func camp_context_for_companion(simulation: WorldSimulation, companion_id
 	if simulation == null or simulation.camp_simulation == null:
 		return {}
 	var camp := simulation.camp_simulation
-	if not ["evening", "night", "morning"].has(String(camp.phase)):
+	if String(camp.phase) in ["inactive", "resolved"]:
 		return {}
 	var assignment: Dictionary = camp.assignments.get(companion_id, {})
 	if assignment.is_empty():
@@ -172,7 +172,7 @@ static func camp_context_for_companion(simulation: WorldSimulation, companion_id
 			if _canonical_companion_id(member_id) == companion_id:
 				assignment = camp.assignments.get(member_id, {})
 				break
-	var temperature := float(camp.environment.get("night_temperature_c", camp.environment.get("temperature_c", 15.0)))
+	var temperature := float(camp.environment.get("temperature_c", camp.environment.get("night_temperature_c", 15.0)))
 	return {
 		"active": true,
 		"on_guard": String(assignment.get("activity", "")) == "watch",
