@@ -21,8 +21,8 @@ static func integrate_building(
 		return {"ok": false, "reason": "link_not_eligible"}
 	var building_ids: Array = link.get("building_ids", [])
 	var room_links: Array = link.get("room_links", [])
-	if building_ids.size() != 1 or room_links.size() != 1:
-		return {"ok": false, "reason": "requires_one_building_and_one_room_link"}
+	if building_ids.size() != 1:
+		return {"ok": false, "reason": "requires_one_building"}
 	var building_id := String(building_ids[0])
 	if String(building_definition.get("id", "")) != building_id:
 		return {"ok": false, "reason": "building_id_mismatch"}
@@ -33,11 +33,28 @@ static func integrate_building(
 		return {"ok": false, "reason": "location_has_floor_transitions"}
 	var floor_definition: Dictionary = floors[0]
 	var rooms: Array = floor_definition.get("rooms", [])
-	var room_link: Dictionary = room_links[0]
-	if int(room_link.get("floor", 999999)) != 0 or rooms.size() != 1:
-		return {"ok": false, "reason": "requires_one_ground_floor_room"}
-	if String(rooms[0].get("id", "")) != String(room_link.get("room_id", "")):
-		return {"ok": false, "reason": "room_link_mismatch"}
+	var footprint_link: Dictionary = link.get("footprint_link", {})
+	var mask_based := not footprint_link.is_empty()
+	var room_link: Dictionary = {}
+	if mask_based:
+		if (
+			not room_links.is_empty()
+			or not rooms.is_empty()
+			or int(footprint_link.get("floor", 999999)) != 0
+			or String(footprint_link.get("building_id", "")) != building_id
+			or String(footprint_link.get("geometry_kind", "")) != "explicit_axial_mask"
+		):
+			return {"ok": false, "reason": "explicit_footprint_link_mismatch"}
+		var authored_floor_hexes: Variant = floor_definition.get("floor_hexes", [])
+		var authored_wall_hexes: Variant = floor_definition.get("wall_hexes", [])
+		if not authored_floor_hexes is Array or authored_floor_hexes.is_empty() or not authored_wall_hexes is Array:
+			return {"ok": false, "reason": "explicit_footprint_masks_missing"}
+	else:
+		if room_links.size() != 1 or rooms.size() != 1:
+			return {"ok": false, "reason": "requires_one_building_and_one_room_link"}
+		room_link = room_links[0]
+		if int(room_link.get("floor", 999999)) != 0 or String(rooms[0].get("id", "")) != String(room_link.get("room_id", "")):
+			return {"ok": false, "reason": "room_link_mismatch"}
 	if simulation.building_registry.definitions.has(building_id):
 		return {"ok": true, "already_integrated": true, "building_id": building_id}
 
@@ -48,7 +65,6 @@ static func integrate_building(
 	if floor_map == null or floor_map.cells.is_empty():
 		return {"ok": false, "reason": "floor_map_is_empty"}
 
-	var exterior_door := _read_hex(building_definition.get("door", {}))
 	var door_objects: Array[Dictionary] = []
 	for object_variant in floor_result.get("tile_objects", []):
 		if not object_variant is Dictionary:
@@ -56,32 +72,30 @@ static func integrate_building(
 		var object: Dictionary = object_variant
 		if String(object.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
 			door_objects.append(object)
-	if door_objects.size() != 1:
+	if door_objects.is_empty():
+		return {"ok": false, "reason": "physical_door_missing"}
+	if not mask_based and door_objects.size() != 1:
 		return {"ok": false, "reason": "requires_one_physical_door"}
-	var door_object: Dictionary = door_objects[0]
-	var door_hex := _read_hex(door_object.get("position", {}))
-	var connector_required := door_hex != exterior_door
-	if connector_required:
-		var authored_offset: Dictionary = room_link.get("origin_offset", {})
-		var expected_offset := Vector2i(int(authored_offset.get("q", 0)), int(authored_offset.get("r", 0)))
-		if (
-			HexGrid.distance(door_hex, exterior_door) != 1
-			or door_hex - exterior_door != expected_offset
-		):
-			return {
-				"ok": false,
-				"reason": "interior_exterior_threshold_mismatch",
-				"interior_door": door_hex,
-				"exterior_door": exterior_door,
-				"authored_offset": expected_offset
-			}
-	if not floor_map.is_walkable(door_hex):
-		return {"ok": false, "reason": "door_threshold_is_not_walkable"}
-	var door_id := String(door_object.get("id", "")).strip_edges()
-	if door_id.is_empty() or simulation.building_registry.doors.has(door_id):
-		return {"ok": false, "reason": "door_id_empty_or_already_registered"}
-	if simulation.building_registry.get_door_at(exterior_door) != null:
-		return {"ok": false, "reason": "door_threshold_already_owned"}
+
+	var exterior_door_hexes: Array[Vector2i] = []
+	var geometry: Variant = building_definition.get("footprint_geometry", {})
+	var geometry_doors: Variant = geometry.get("doors", []) if geometry is Dictionary else []
+	if geometry_doors is Array and not geometry_doors.is_empty():
+		for door_variant in geometry_doors:
+			if not door_variant is Dictionary:
+				return {"ok": false, "reason": "invalid_exterior_door_definition"}
+			var exterior_hex := _read_hex(door_variant.get("position", {}))
+			if exterior_hex.x == 2147483647 or exterior_door_hexes.has(exterior_hex):
+				return {"ok": false, "reason": "invalid_or_duplicate_exterior_door"}
+			exterior_door_hexes.append(exterior_hex)
+	else:
+		var geometry_door: Variant = geometry.get("door", building_definition.get("door", {})) if geometry is Dictionary else building_definition.get("door", {})
+		var exterior_hex := _read_hex(geometry_door)
+		if exterior_hex.x == 2147483647:
+			return {"ok": false, "reason": "exterior_door_missing"}
+		exterior_door_hexes.append(exterior_hex)
+	if mask_based and exterior_door_hexes.size() != door_objects.size():
+		return {"ok": false, "reason": "explicit_footprint_door_count_mismatch"}
 
 	var previous_cells: Dictionary = {}
 	for hex_variant in floor_map.cells:
@@ -95,45 +109,105 @@ static func integrate_building(
 			String(cell.get("terrain_id", "wood_floor")),
 			float(cell.get("movement_multiplier", -1.0))
 		)
-	# A source-authored one-hex room-origin offset may place the interior door
-	# just inside the exterior threshold. Preserve both coordinates and bridge
-	# them with one walkable floor cell; the shared door remains at the exterior.
-	if connector_required and not floor_map.cells.has(exterior_door):
-		previous_cells[exterior_door] = simulation.map_data.cells.get(exterior_door, null)
+
+	var door_registrations: Array[Dictionary] = []
+	var seen_door_ids: Dictionary = {}
+	var seen_door_hexes: Dictionary = {}
+	var connector_required := false
+	var connector_hex := Vector2i.ZERO
+	for door_object in door_objects:
+		var interior_door := _read_hex(door_object.get("position", {}))
+		if not floor_map.is_walkable(interior_door):
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "door_threshold_is_not_walkable"}
+		var exterior_door := exterior_door_hexes[0]
+		if mask_based:
+			if not exterior_door_hexes.has(interior_door) or seen_door_hexes.has(interior_door):
+				_restore_cells(simulation, previous_cells)
+				return {"ok": false, "reason": "explicit_footprint_threshold_mismatch"}
+			exterior_door = interior_door
+			seen_door_hexes[interior_door] = true
+		elif interior_door != exterior_door:
+			var authored_offset: Dictionary = room_link.get("origin_offset", {})
+			var expected_offset := Vector2i(int(authored_offset.get("q", 0)), int(authored_offset.get("r", 0)))
+			if HexGrid.distance(interior_door, exterior_door) != 1 or interior_door - exterior_door != expected_offset:
+				_restore_cells(simulation, previous_cells)
+				return {
+					"ok": false,
+					"reason": "interior_exterior_threshold_mismatch",
+					"interior_door": interior_door,
+					"exterior_door": exterior_door,
+					"authored_offset": expected_offset
+				}
+			connector_required = true
+			connector_hex = exterior_door
+		var door_id := String(door_object.get("id", "")).strip_edges()
+		if door_id.is_empty() or seen_door_ids.has(door_id) or simulation.building_registry.doors.has(door_id):
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "door_id_empty_or_already_registered"}
+		if simulation.building_registry.get_door_at(exterior_door) != null or not floor_map.cells.has(interior_door):
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "door_threshold_already_owned"}
+		seen_door_ids[door_id] = true
+		door_registrations.append({
+			"id": door_id,
+			"hex": exterior_door,
+			"starts_open": String(door_object.get("type", "")) == "door_open",
+			"starts_locked": String(door_object.get("type", "")) == "door_locked"
+		})
+
+	if connector_required and not floor_map.cells.has(connector_hex):
+		previous_cells[connector_hex] = simulation.map_data.cells.get(connector_hex, null)
 		simulation.map_data.add_cell(
-			exterior_door,
-			floor_map.elevation_at(door_hex),
+			connector_hex,
+			floor_map.elevation_at(door_registrations[0].hex),
 			true,
 			"wood_floor"
 		)
+	for registration in door_registrations:
+		if not simulation.map_data.cells.has(registration.hex):
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "exterior_door_cell_missing"}
 
 	var registered_building := building_definition.duplicate(true)
 	registered_building["id"] = building_id
-	registered_building["entrance_hex"] = exterior_door
+	registered_building["entrance_hex"] = door_registrations[0].hex
 	registered_building["continuous_interior_location_id"] = String(location_definition.get("id", ""))
 	if not simulation.building_registry.register_building(registered_building):
 		_restore_cells(simulation, previous_cells)
 		return {"ok": false, "reason": "building_registration_failed"}
-	var starts_open := String(door_object.get("type", "")) == "door_open"
-	var starts_locked := String(door_object.get("type", "")) == "door_locked"
-	if not simulation.building_registry.register_door(door_id, building_id, exterior_door, starts_open, starts_locked):
-		simulation.building_registry.definitions.erase(building_id)
-		_restore_cells(simulation, previous_cells)
-		return {"ok": false, "reason": "door_registration_failed"}
-	var door_cell: Dictionary = simulation.map_data.cells[exterior_door]
-	door_cell["door_base_walkable"] = true
-	simulation.map_data.cells[exterior_door] = door_cell
-	simulation.sync_door_map_state(door_id)
+	var registered_door_ids: Array[String] = []
+	for registration in door_registrations:
+		var door_id := String(registration.id)
+		if not simulation.building_registry.register_door(
+			door_id,
+			building_id,
+			registration.hex,
+			bool(registration.starts_open),
+			bool(registration.starts_locked)
+		):
+			for registered_id in registered_door_ids:
+				simulation.building_registry.doors.erase(registered_id)
+			simulation.building_registry.definitions.erase(building_id)
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "door_registration_failed", "door_id": door_id}
+		registered_door_ids.append(door_id)
+	for registration in door_registrations:
+		var door_id := String(registration.id)
+		var door_cell: Dictionary = simulation.map_data.cells[registration.hex]
+		door_cell["door_base_walkable"] = true
+		simulation.map_data.cells[registration.hex] = door_cell
+		simulation.sync_door_map_state(door_id)
 	return {
 		"ok": true,
 		"building_id": building_id,
 		"location_id": String(location_definition.get("id", "")),
-		"door_id": door_id,
+		"door_id": registered_door_ids[0],
+		"door_ids": registered_door_ids,
 		"connector_cells": 1 if connector_required else 0,
 		"walkable_cells": floor_result.get("walkable_hexes", []).size(),
 		"wall_cells": floor_result.get("wall_hexes", []).size()
 	}
-
 
 ## Integrate every eligible building in an authored catalogue by stable ID.
 ## Multi-room compounds, unresolved links and vertical sites are intentionally
