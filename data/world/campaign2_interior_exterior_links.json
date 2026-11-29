@@ -659,7 +659,7 @@
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "The keep uses the source radius-four hex disk, six corner openings and east entrance at (273,-21). The existing fort presentation remains the visible exterior; this record supplies the shared interior identity and walkable mask."
+        "The keep uses the source radius-four hex disk, six corner openings and east entrance at (273,-21). Existing regional fort terrain features supply the keep floor and wall presentation; this record supplies the shared interior identity and walkable mask."
       ],
       "footprint_link": {
         "floor": 0,
@@ -679,7 +679,7 @@
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "The keep uses the source flat-room floor/wall masks and south entrance at (426,45). The existing fort presentation remains the visible exterior; this record supplies the shared interior identity and walkable mask."
+        "The keep uses the source flat-room floor/wall masks and south entrance at (426,45). Existing regional fort terrain features supply the keep floor and wall presentation; this record supplies the shared interior identity and walkable mask."
       ],
       "footprint_link": {
         "floor": 0,
