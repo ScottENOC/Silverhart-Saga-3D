@@ -314,9 +314,23 @@ func add_prerequisite_clue(quest_id: String, clue_id: String, source: String, jo
 	if clues.has(clue_id):
 		return {"ok":true,"changed":false,"clue":clues[clue_id].duplicate(true)}
 	var clue: Dictionary = clue_definitions[clue_id]
-	var skill_gate := String(clue.get("skill_gate", ""))
-	if skill_gate == "nature_or_perception" and not capabilities.has("nature") and not capabilities.has("perception"):
-		return {"ok":false,"reason":"skill_gate_not_met","required_capability":"nature_or_perception"}
+	var skill_gate: Variant = clue.get("skill_gate", "")
+	if skill_gate is Array:
+		var has_capability := false
+		for capability_value in skill_gate:
+			if capabilities.has(String(capability_value)):
+				has_capability = true
+				break
+		if not has_capability:
+			return {"ok":false,"reason":"skill_gate_not_met","required_capabilities":skill_gate.duplicate()}
+	elif String(skill_gate) == "nature_or_perception":
+		if not capabilities.has("nature") and not capabilities.has("perception"):
+			return {"ok":false,"reason":"skill_gate_not_met","required_capability":"nature_or_perception"}
+	elif not String(skill_gate).is_empty() and not capabilities.has(String(skill_gate)):
+		return {"ok":false,"reason":"skill_gate_not_met","required_capability":String(skill_gate)}
+	for required_value in clue.get("requires_clues", []):
+		if not clues.has(String(required_value)):
+			return {"ok":false,"reason":"clue_prerequisite_missing","required_clue":String(required_value)}
 	clues[clue_id] = {
 		"found":true,
 		"source":source,
@@ -359,6 +373,9 @@ func can_resolve_prerequisite(quest_id: String, journal: CampaignJournal) -> boo
 	for required_value in definition.get("required_clues", []):
 		if not clues.has(String(required_value)):
 			return false
+	var minimum_clues := maxi(0, int(definition.get("minimum_clues", 0)))
+	if minimum_clues > 0 and clues.size() < minimum_clues:
+		return false
 	return true
 
 
@@ -391,7 +408,10 @@ func resolve_prerequisite(quest_id: String, resolution_id: String, journal: Camp
 	var resolutions: Dictionary = definition.get("resolutions", {})
 	if not resolutions.has(resolution_id):
 		return {"ok":false,"reason":"unknown_resolution"}
-	var effect: Dictionary = resolutions[resolution_id]
+	var requested_effect: Dictionary = resolutions[resolution_id]
+	var quest_state_before := journal.quest_state(quest_id)
+	var clues_before: Dictionary = quest_state_before.get("clues", {})
+	var effect: Dictionary = _select_prerequisite_resolution_effect(definition, requested_effect, clues_before)
 	var gold_cost := int(effect.get("cost_gold", 0))
 	if gold_cost > 0 and player_state == null:
 		return {"ok":false,"reason":"missing_player_state","required_gold":gold_cost}
@@ -460,13 +480,40 @@ func resolve_prerequisite(quest_id: String, resolution_id: String, journal: Camp
 		"quest_id":quest_id,
 		"resolution":resolution_id,
 		"line":result_line,
-		"xp_reward":int(definition.get("xp", 0)),
+		"xp_reward":int(effect.get("xp_reward", definition.get("xp", 0))),
+		"resolution_context":String(effect.get("resolution_context", "")),
 		"relationship":relationship_delta,
 		"affinity":affinity_delta.duplicate(true),
 		"arc_state":arc_state.duplicate(true),
 		"outcome_flags":flags,
 		"gold_spent":gold_cost
 	}
+
+
+func _select_prerequisite_resolution_effect(definition: Dictionary, requested_effect: Dictionary, clues: Dictionary) -> Dictionary:
+	var variants: Dictionary = requested_effect.get("variants", {})
+	if variants.is_empty():
+		return requested_effect
+	var rule: Dictionary = definition.get("resolution_variant", {})
+	var full_truth := false
+	for clue_id_value in rule.get("full_if_any_clues", []):
+		if clues.has(String(clue_id_value)):
+			full_truth = true
+			break
+	if not full_truth:
+		var minimum := maxi(0, int(rule.get("full_if_minimum_clues", 0)))
+		if minimum > 0 and clues.size() >= minimum:
+			for clue_id_value in rule.get("full_if_minimum_clue_set", []):
+				if clues.has(String(clue_id_value)):
+					full_truth = true
+					break
+	var variant_id := "full_truth" if full_truth else "limited_truth"
+	var selected: Variant = variants.get(variant_id, requested_effect)
+	if selected is Dictionary:
+		var result: Dictionary = selected.duplicate(true)
+		result["resolution_context"] = variant_id
+		return result
+	return requested_effect
 
 
 func next_chapter_for(companion_id: String, journal: CampaignJournal, party_ids: Array[String], world_seconds: float = 0.0) -> Dictionary:
