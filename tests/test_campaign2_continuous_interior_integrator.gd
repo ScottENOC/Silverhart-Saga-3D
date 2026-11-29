@@ -77,7 +77,7 @@ func _initialize() -> void:
 					or regional_floors[0].get("rooms", []).size() != 1
 				):
 					continue
-			var regional_state := LOCATION_STATE.new()
+				var regional_state := LOCATION_STATE.new()
 				_check(bool(regional_state.configure(regional_location).get("ok", false)), "Regional ground-floor location state must configure: " + regional_location_id)
 				var regional_result: Dictionary = INTEGRATOR.integrate_building(
 					regional_simulation, regional_building, regional_link, regional_location, regional_state
