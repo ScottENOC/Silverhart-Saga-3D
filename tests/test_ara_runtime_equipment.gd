@@ -6,7 +6,7 @@ const BODY_PATH := "res://art/characters/ara_runtime/ara_person_body_anatomy.glb
 const MALE_BODY_PATH := "res://art/characters/ara_runtime/ara_person_male_body.glb"
 const GARMENT_ROOT := "res://art/characters/ara_runtime/garments/"
 const REQUIRED_GARMENTS := [
-    "lace_briefs", "fishnet_briefs",
+    "bra", "briefs", "lace_briefs", "fishnet_briefs",
     "lace_pants", "fishnet_pants",
     "lace_shirt", "fishnet_shirt",
     "halter_bra_lace", "halter_bra_fishnet",
@@ -65,11 +65,11 @@ func _run() -> void:
         "underBottom": {"id": "briefs", "garment_visual": "briefs"}
     })
     await process_frame
-    assert(attachments.has("halter_bra_lace"), "Legacy bra alias did not resolve to lace halter bra")
-    assert(attachments.has("lace_briefs"), "Legacy briefs alias did not resolve to lace briefs")
+    assert(attachments.has("bra"), "Legacy bra item did not resolve to ordinary Ara bra")
+    assert(attachments.has("briefs"), "Legacy briefs item did not resolve to ordinary Ara briefs")
     for garment_id in attachments:
         for mesh in attachments[garment_id]:
-            var expected_visible: bool = garment_id in ["halter_bra_lace", "lace_briefs"]
+            var expected_visible: bool = garment_id in ["bra", "briefs"]
             assert(mesh.visible == expected_visible, "Garment visibility did not follow equipment state: %s" % garment_id)
 
     var settlement_npc := {
@@ -96,8 +96,11 @@ func _run() -> void:
     root.add_child(male_actor)
     assert(male_actor.configure(MALE_BODY_PATH), "Could not configure male Ara base body")
     male_actor.apply_player_profile({"body_variant": "male"})
-    male_actor.apply_equipment_visuals({"shirt": {"id": "lace_shirt", "garment_visual": "lace_shirt"}})
-    assert((male_actor.get("garment_attachments") as Dictionary).is_empty(), "Female garment asset was incorrectly attached to male body")
+    male_actor.apply_equipment_visuals({"underBottom": {"id": "briefs", "garment_visual": "briefs"}})
+    await process_frame
+    var male_attachments: Dictionary = male_actor.get("garment_attachments")
+    assert(male_attachments.has("briefs"), "Male NPC/player did not receive the body-variant briefs asset")
+    assert(male_attachments["briefs"][0].visible, "Male briefs asset is not visible when equipped")
 
     actor.apply_equipment_visuals({
         "weapon": {"id": "sword"},
@@ -108,7 +111,7 @@ func _run() -> void:
     assert(props.has("weapon"), "Sword did not attach to WeaponR")
     assert(props.has("offhand"), "Shield did not attach to WeaponL")
 
-    print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (female body, selected standalone garments, armour, sword and shield)")
+    print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (female and male underwear, standalone garments, armour, sword and shield)")
     actor.queue_free()
     male_actor.queue_free()
     settlement_actor.queue_free()
