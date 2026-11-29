@@ -621,6 +621,8 @@ func set_location_active(active: bool) -> void:
 	if active:
 		_activate_floor(get_current_floor())
 		return
+	for character_id_variant in character_actor_nodes.keys():
+		unregister_character_actor(String(character_id_variant))
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
 		if group != null:
