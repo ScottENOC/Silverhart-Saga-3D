@@ -70,7 +70,7 @@ func focus_hex(hex: Vector2i) -> void:
 		return
 	target = _world_position_for_hex(hex)
 	_update_camera()
-	_update_streamed_chunks(true)
+	_update_streamed_chunks(false)
 
 # Lightweight runtime diagnostics. Reports slow frames and the cost of each
 # streamed chunk stage without printing every frame.
@@ -258,7 +258,7 @@ func jump_to_location(location_id: String) -> void:
 		var hex := Vector2i(int(location.get("q", 8)), int(location.get("r", 24)))
 		target = HexGrid.axial_to_world(hex, HEX_RADIUS, terrain_data.elevation_for_hex(hex))
 		_update_camera()
-		_update_streamed_chunks(true)
+		_update_streamed_chunks(false)
 		return
 
 func _process(delta: float) -> void:
