@@ -297,6 +297,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_building_boundary_resolver.gd
       - name: Run continuous interior overlap and Corstane footprint audit
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_continuous_interior_overlap_audit.gd
+      - name: Run multi-room and multi-storey geometry overlap audit
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_geometry_overlap_audit.gd
       - name: Run multi-story location traversal and persistence tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_state.gd
       - name: Run multi-story location runtime integration tests
