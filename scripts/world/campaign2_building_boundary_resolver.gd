@@ -9,6 +9,7 @@ static func resolve(buildings: Array[Dictionary]) -> Dictionary:
 	var ids: Dictionary = {}
 	var floors_by_id: Dictionary = {}
 	var walls_by_id: Dictionary = {}
+	var wall_owners_by_hex: Dictionary = {}
 	for building in buildings:
 		var building_id := String(building.get("building_id", "")).strip_edges()
 		if building_id.is_empty() or ids.has(building_id):
@@ -25,6 +26,9 @@ static func resolve(buildings: Array[Dictionary]) -> Dictionary:
 				return {"ok": false, "reason": "invalid_wall_hex", "building_id": building_id}
 			if not floors.has(hex_variant):
 				walls[hex_variant] = true
+				var owners: Array = wall_owners_by_hex.get(hex_variant, [])
+				owners.append(building_id)
+				wall_owners_by_hex[hex_variant] = owners
 		floors_by_id[building_id] = floors
 		walls_by_id[building_id] = walls
 
@@ -72,30 +76,29 @@ static func resolve(buildings: Array[Dictionary]) -> Dictionary:
 						shared_edges.append({
 							"building_a": first_id,
 							"building_b": second_id,
-						"inside_hex_a": first_hex,
-						"inside_hex_b": second_hex,
-						"shared_boundary_hex": wall_hex
+							"inside_hex_a": first_hex,
+							"inside_hex_b": second_hex,
+							"shared_boundary_hex": wall_hex
 						})
-				walls.erase(wall_hex)
-			continue
-			var wall_owners: Array[String] = []
-			for other_id_variant in sorted_ids:
-				var other_id := String(other_id_variant)
-				if other_id == building_id:
-					continue
-				if (walls_by_id[other_id] as Dictionary).has(wall_hex):
-					wall_owners.append(other_id)
-			if not wall_owners.is_empty():
-				var owner_ids: Array[String] = [building_id]
-				owner_ids.append_array(wall_owners)
+				var updated_walls: Dictionary = walls_by_id[building_id]
+				updated_walls.erase(wall_hex)
+				walls_by_id[building_id] = updated_walls
+				continue
+
+			var wall_owners: Array = wall_owners_by_hex.get(wall_hex, [])
+			if wall_owners.size() > 1:
+				var owner_ids: Array[String] = []
+				for owner_variant in wall_owners:
+					owner_ids.append(String(owner_variant))
 				owner_ids.sort()
 				var wall_key := "%d,%d|%s" % [wall_hex.x, wall_hex.y, str(owner_ids)]
 				if not shared_wall_keys.has(wall_key):
 					shared_wall_keys[wall_key] = true
 					shared_wall_cells.append({"hex": wall_hex, "building_ids": owner_ids})
-				for other_id in wall_owners:
-					if other_id < building_id:
-						walls.erase(wall_hex)
+				if building_id != owner_ids[0]:
+					var updated_walls: Dictionary = walls_by_id[building_id]
+					updated_walls.erase(wall_hex)
+					walls_by_id[building_id] = updated_walls
 
 	for building_id_variant in sorted_ids:
 		var building_id := String(building_id_variant)
