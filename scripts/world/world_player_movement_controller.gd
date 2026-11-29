@@ -16,6 +16,7 @@ var active_path: Array[Vector2i] = []
 var path_markers: Array[MeshInstance3D] = []
 var path_step_accumulator: float = 0.0
 var group_movement_enabled: bool = false
+var group_movement_suspended: bool = false
 var _follower_cursor: int = 0
 
 func configure(campaign_simulation: WorldSimulation, world_presentation_root: Node3D, marker_mesh: Mesh, marker_material: Material, hex_world_position: Callable, initial_character_id: String = "player") -> void:
@@ -33,13 +34,19 @@ func set_active_character_id(character_id: String) -> void:
 
 func set_group_movement_enabled(enabled: bool) -> void:
 	group_movement_enabled = enabled and simulation != null and not simulation.is_in_combat
+	if not group_movement_enabled:
+		group_movement_suspended = false
 	_follower_cursor = 0
+
+
+func set_group_movement_suspended(suspended: bool) -> void:
+	group_movement_suspended = suspended and group_movement_enabled
 
 func is_group_movement_enabled() -> bool:
 	return group_movement_enabled and simulation != null
 
 func set_destination(destination: Vector2i) -> void:
-	if simulation == null:
+	if simulation == null or group_movement_suspended:
 		return
 	var path := simulation.find_path(active_character_id, destination)
 	if path.size() < 2:
@@ -54,7 +61,7 @@ func clear_path() -> void:
 	_clear_path_markers()
 
 func attempt_relative_move(relative_step: int) -> void:
-	if simulation == null or simulation.clock.paused:
+	if simulation == null or simulation.clock.paused or group_movement_suspended:
 		return
 	var state := simulation.get_character(active_character_id)
 	if state == null:
@@ -78,7 +85,7 @@ func handle_directional_key(keycode: int) -> bool:
 	return true
 
 func process_movement(delta: float) -> void:
-	if simulation == null:
+	if simulation == null or group_movement_suspended:
 		return
 	path_step_accumulator += delta
 	if path_step_accumulator < PATH_STEP_INTERVAL:
