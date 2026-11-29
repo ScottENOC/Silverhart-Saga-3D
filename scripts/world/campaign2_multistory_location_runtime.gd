@@ -292,7 +292,7 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i, destinati
 	var moving_ids: Dictionary = {}
 	for character_id in party_ids:
 		var state := simulation.get_character(character_id)
-		if state == null:
+		if state == null or not state.is_alive() or state.is_incapacitated():
 			continue
 		if not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
 			return {"ok": false, "reason": "party_member_mounted", "character_id": character_id}
@@ -316,7 +316,8 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i, destinati
 			route.append(stair_hex)
 		else:
 			var candidates: Array[Vector2i] = []
-			for hex_variant in simulation.map_data.cells.keys():
+			var source_floor_hexes: Array = floor_hexes.get(location_state.current_floor, [])
+			for hex_variant in source_floor_hexes:
 				var candidate: Vector2i = hex_variant
 				var distance_to_stair := HexGrid.distance(candidate, stair_hex)
 				if distance_to_stair < 1 or distance_to_stair > 3 or reserved_approaches.has(candidate):
