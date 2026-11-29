@@ -38,7 +38,7 @@ func _create_controls() -> void:
     parley_button = Button.new()
     parley_button.name = "ParleyButton"
     parley_button.text = "Parley"
-    parley_button.position = Vector2(840.0, 120.0)
+    parley_button.position = Vector2(840.0, 180.0)
     parley_button.custom_minimum_size = Vector2(145.0, 38.0)
     parley_button.pressed.connect(func(): parley_requested.emit())
     parley_button.visible = false
