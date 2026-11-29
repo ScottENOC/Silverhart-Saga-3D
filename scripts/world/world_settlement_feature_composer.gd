@@ -4,6 +4,7 @@ extends RefCounted
 ## Authored definitions remain immutable; each chunk owns only its disposable nodes.
 
 const BUILDING_FACTORY = preload("res://scripts/world/world_building_factory.gd")
+const BOUNDARY_RESOLVER = preload("res://scripts/world/campaign2_building_boundary_resolver.gd")
 const POLYLINE_FACTORY = preload("res://scripts/world/world_polyline_feature_factory.gd")
 const BRIDGE_FACTORY = preload("res://scripts/world/world_bridge_feature_factory.gd")
 const AGRICULTURE_FACTORY = preload("res://scripts/world/world_agricultural_feature_factory.gd")
@@ -26,6 +27,7 @@ static func compose_chunk(
 	var origin := _read_hex(entry.get("origin", Vector2i.ZERO))
 	var layout: Dictionary = definition.get("layout", {})
 	var material_groups := _resolve_material_groups(presentation)
+	var all_buildings: Array[Dictionary] = []
 	var buildings: Array = []
 	var building_anchors: Dictionary = {}
 	for source in layout.get("buildings", []):
@@ -36,9 +38,44 @@ static func compose_chunk(
 		building["center"] = centre
 		if building.has("door"):
 			building["door"] = _read_hex(building["door"]) + origin
+		_translate_explicit_footprint(building, origin)
 		building_anchors[String(building.get("id", ""))] = centre
 		building_anchors[String(building.get("node_name", building.get("id", "")))] = centre
-		if _contains_chunk(centre, chunk_min, chunk_size):
+		all_buildings.append(building)
+	var boundary_inputs: Array[Dictionary] = []
+	for building in all_buildings:
+		var geometry: Variant = building.get("footprint_geometry", {})
+		if not geometry is Dictionary or String(geometry.get("mode", "")) != "explicit_axial_mask":
+			continue
+		boundary_inputs.append({
+			"building_id": String(building.get("id", "")),
+			"floor_hexes": _footprint_hex_array(geometry.get("floor_hexes", [])),
+			"wall_hexes": _footprint_hex_array(geometry.get("wall_hexes", []))
+		})
+	if not boundary_inputs.is_empty():
+		var boundary_result: Dictionary = BOUNDARY_RESOLVER.resolve(boundary_inputs)
+		if not bool(boundary_result.get("ok", false)):
+			return {"ok": false, "reason": "building_boundary_resolution_failed", "detail": boundary_result}
+		var resolved_by_id: Dictionary = {}
+		for resolved_variant in boundary_result.get("buildings", []):
+			if resolved_variant is Dictionary:
+				resolved_by_id[String(resolved_variant.get("building_id", ""))] = resolved_variant
+		for building in all_buildings:
+			var building_id := String(building.get("id", ""))
+			if not resolved_by_id.has(building_id):
+				continue
+			var geometry: Dictionary = building.get("footprint_geometry", {}).duplicate(true)
+			var resolved: Dictionary = resolved_by_id[building_id]
+			geometry["floor_hexes"] = resolved.get("floor_hexes", [])
+			geometry["wall_hexes"] = resolved.get("wall_hexes", [])
+			var owned_shared_edges: Array[Dictionary] = []
+			for edge_variant in boundary_result.get("shared_wall_edges", []):
+				if edge_variant is Dictionary and String(edge_variant.get("building_a", "")) == building_id:
+					owned_shared_edges.append(edge_variant)
+			geometry["shared_wall_edges"] = owned_shared_edges
+			building["footprint_geometry"] = geometry
+	for building in all_buildings:
+		if _contains_chunk(_read_hex(building.get("center", Vector2i.ZERO)), chunk_min, chunk_size):
 			buildings.append(building)
 	var created_buildings := 0
 	for building in buildings:
@@ -179,6 +216,28 @@ static func compose_location(
 	# A single encompassing axial window preserves the authored location's
 	# existing one-shot lifecycle; streaming callers use compose_chunk directly.
 	return compose_chunk(parent, entry, Vector2i(-256, -256), 512, hex_radius)
+
+static func _translate_explicit_footprint(building: Dictionary, origin: Vector2i) -> void:
+	var geometry: Variant = building.get("footprint_geometry", {})
+	if not geometry is Dictionary or String(geometry.get("mode", "")) != "explicit_axial_mask":
+		return
+	var translated := geometry.duplicate(true)
+	for key in ["floor_hexes", "wall_hexes"]:
+		var values: Array = []
+		for value in translated.get(key, []):
+			values.append(_read_hex(value) + origin)
+		translated[key] = values
+	if translated.has("door"):
+		translated["door"] = _read_hex(translated["door"]) + origin
+	building["footprint_geometry"] = translated
+
+static func _footprint_hex_array(values: Variant) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not values is Array:
+		return result
+	for value in values:
+		result.append(_read_hex(value))
+	return result
 
 static func _tag_records(records: Array, feature_type: String) -> Array:
 	var result: Array = []
