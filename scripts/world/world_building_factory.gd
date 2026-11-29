@@ -145,7 +145,7 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 	var root := Node3D.new()
 	root.name = String(definition.get("node_name", building_id))
 	root.position = HexGrid.axial_to_world(centre, HEX_RADIUS)
-	root.rotation.y = deg_to_rad(float(definition.get("rotation_degrees", -30.0)))
+	root.rotation.y = 0.0 if definition.has("footprint_geometry") else deg_to_rad(float(definition.get("rotation_degrees", -30.0)))
 	parent.add_child(root)
 
 	if archetype == "mine_entrance":
