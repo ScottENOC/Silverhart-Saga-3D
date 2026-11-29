@@ -14,18 +14,12 @@ on:
       - "tools/blender/compare_wren_garment_fitting.py"
       - "docs/WREN_GARMENT_FITTING_COMPARISON.md"
       - "art/characters/companions/wren.glb"
-  push:
-    branches: [experiment/wren-garment-fitting-comparison]
-    paths:
-      - ".github/workflows/wren-garment-fitting-comparison.yml"
-      - "tools/blender/compare_wren_garment_fitting.py"
-      - "art/characters/companions/wren.glb"
 
 permissions:
   contents: read
 
 concurrency:
-  group: wren-garment-fitting-morph-v2
+  group: wren-garment-fitting-morph-v3
   cancel-in-progress: false
 
 jobs:
