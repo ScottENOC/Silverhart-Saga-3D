@@ -298,11 +298,11 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i) -> Dictio
 					continue
 				candidates.append(candidate)
 			candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-				var distance_a := HexGrid.distance(state.axial, a)
-				var distance_b := HexGrid.distance(state.axial, b)
-				if distance_a == distance_b:
-					return HexGrid.distance(a, stair_hex) < HexGrid.distance(b, stair_hex)
-				return distance_a < distance_b
+				var stair_distance_a := HexGrid.distance(a, stair_hex)
+				var stair_distance_b := HexGrid.distance(b, stair_hex)
+				if stair_distance_a == stair_distance_b:
+					return HexGrid.distance(state.axial, a) < HexGrid.distance(state.axial, b)
+				return stair_distance_a < stair_distance_b
 			)
 			for candidate in candidates:
 				var candidate_route: Array[Vector2i] = [state.axial] if state.axial == candidate else simulation.find_path(character_id, candidate)
