@@ -628,10 +628,11 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       ...gusset.slice(1),
       ...back.slice(1),
     ];
-    const joinedOutward = (row: number): Vec3 => {
+    const radialOutward = (p: Vec3): Vec3 => v3.norm([p[0], 0, p[2] - (b.L.torsoZ - cm(5))]);
+    const joinedOutward = (row: number, col: number): Vec3 => {
       const frontRows = front.length;
       const gussetRows = gusset.length - 1;
-      if (row < frontRows) return OUTWARD.front;
+      if (row < frontRows) return radialOutward(joined[row][col]);
       if (row < frontRows + gussetRows) {
         const t = (row - frontRows + 1) / (gusset.length - 1);
         const a = t < 0.5 ? OUTWARD.front : OUTWARD.below;
@@ -641,7 +642,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const length = Math.hypot(...q) || 1;
         return [q[0] / length, q[1] / length, q[2] / length];
       }
-      return OUTWARD.back;
+      return radialOutward(joined[row][col]);
     };
     const lifted = liftGrid(joined, cm(0.3), (row) => joinedOutward(row), 2);
     const inside = (v: VInfo, p: Vec3) => {
@@ -689,8 +690,8 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
       return cord(edge.map((p) => v3.madd(p, out, cm(0.06))), st.openwork === 'lace' ? cm(0.015) : cm(0.1), false, 5);
     };
-    const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
-    const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
+    const frontLift = liftGrid(front, cm(0.3), (row, col) => radialOutward(front[row][col]), 0);
+    const backLift = liftGrid(back, cm(0.3), (row, col) => radialOutward(back[row][col]), 0);
     parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
     // The front/back panels now meet directly at the two curved side seams.
     // Add a fine seam stitch on the shared edge; no separate side-wing fabric is generated.
