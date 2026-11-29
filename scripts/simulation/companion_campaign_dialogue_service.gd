@@ -320,7 +320,11 @@ static func _ensure_reyna_authored_start(simulation: WorldSimulation) -> void:
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if relationships == null:
 		return
-	var current := relationships.ensure("reyna_fletcher")
+	var player := simulation.get_character(simulation.player_character_id)
+	var presentation := String(player.gender_presentation).to_lower() if player != null else "unknown"
+	if not ["masculine", "feminine", "androgynous"].has(presentation):
+		presentation = "unknown"
+	var current := relationships.ensure("reyna_fletcher", presentation)
 	if current.is_empty():
 		return
 	var history: Array = current.get("history", [])
