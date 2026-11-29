@@ -182,6 +182,7 @@ static func resolve_choice(
 		"resolve_before_death": resolve_before_death,
 		"end_at_health_fraction": end_at_health_fraction,
 		"start_brawl": start_brawl,
+		"brawl_triggered": bool(result.get("brawl_triggered", false)),
 		"ally_ai_controlled": ally_ai_controlled,
 		"ally_ids": ally_ids,
 		"enemy_specs": enemy_specs,
