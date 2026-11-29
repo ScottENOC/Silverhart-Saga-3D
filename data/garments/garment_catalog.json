@@ -449,7 +449,8 @@
         "body",
         "waistband",
         "gusset"
-      ]
+      ],
+      "material_selection": "npc_weighted"
     },
     {
       "id": "standard_bra",
@@ -468,7 +469,8 @@
         "cups",
         "band",
         "straps"
-      ]
+      ],
+      "material_selection": "npc_weighted"
     },
     {
       "id": "lace_briefs",
@@ -487,7 +489,8 @@
         "body",
         "waistband",
         "gusset"
-      ]
+      ],
+      "recipe_id": "open_lace_jersey_gusset"
     },
     {
       "id": "fishnet_briefs",
