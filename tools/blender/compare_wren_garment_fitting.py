@@ -124,9 +124,9 @@ def pattern_triangles(verts, faces):
     return selected, zmin, zmax, width
 
 
-def build_binding(verts, tris, used, offset):
-    normals = vertex_normals(verts, tris)
-    bvh = BVHTree.FromPolygons(verts, tris, all_triangles=True)
+def build_binding(verts, body_tris, used, offset):
+    normals = vertex_normals(verts, body_tris)
+    bvh = BVHTree.FromPolygons(verts, body_tris, all_triangles=True)
     bound, rows = [], []
     max_round_trip = 0.0
     for source_index in used:
@@ -134,7 +134,7 @@ def build_binding(verts, tris, used, offset):
         loc, nrm, face_index, distance = bvh.find_nearest(p)
         if loc is None or face_index is None:
             raise RuntimeError("Could not bind patch vertex to a body triangle")
-        tri = tris[face_index]
+        tri = body_tris[face_index]
         a, b, c = (verts[i] for i in tri)
         v0, v1, v2 = b-a, c-a, loc-a
         d00, d01, d11 = v0.dot(v0), v0.dot(v1), v1.dot(v1)
@@ -246,16 +246,17 @@ def main():
     offset = opt.offset_mm/1000.0
 
     pattern_faces, pmin, pmax, pwidth = pattern_triangles(base, source_faces)
-    tris = valid_triangles(base, pattern_faces)
-    rejected = sum(max(0, len(face)-2) for face in pattern_faces)-len(tris)
-    if len(tris) < 80:
-        raise RuntimeError("Too few valid pattern triangles")
-    used = sorted({i for tri in tris for i in tri})
+    pattern_tris = valid_triangles(base, pattern_faces)
+    body_tris = valid_triangles(base, source_faces)
+    rejected = sum(max(0, len(face)-2) for face in pattern_faces)-len(pattern_tris)
+    if len(pattern_tris) < 80 or len(body_tris) < 1000:
+        raise RuntimeError("Too few valid pattern/body triangles")
+    used = sorted({i for tri in pattern_tris for i in tri})
     remap = {old:new for new,old in enumerate(used)}
-    local_faces = [tuple(remap[i] for i in tri) for tri in tris]
-    base_normals = vertex_normals(base, tris)
+    local_faces = [tuple(remap[i] for i in tri) for tri in pattern_tris]
+    base_normals = vertex_normals(base, body_tris)
     extracted = [base[i]+base_normals[i]*offset for i in used]
-    bound, binding_rows, bind_error = build_binding(base, tris, used, offset)
+    bound, binding_rows, bind_error = build_binding(base, body_tris, used, offset)
 
     collection = bpy.data.collections.new("Wren briefs fitting research")
     bpy.context.scene.collection.children.link(collection)
@@ -275,7 +276,7 @@ def main():
     scenarios = {}
     for scenario in ("waist_plus_8","hips_plus_10","thighs_plus_12","combined"):
         deformed = morph_vertices(base, zmin, zmax, width, scenario)
-        deformed_normals = vertex_normals(deformed, tris)
+        deformed_normals = vertex_normals(deformed, body_tris)
         surface_patch = [deformed[i]+deformed_normals[i]*offset for i in used]
         bound_patch = []
         for row in binding_rows:
@@ -288,8 +289,8 @@ def main():
             n.normalize()
             bound_patch.append(p0*w0+p1*w1+p2*w2+n*offset)
         scenarios[scenario] = {
-            "surface_extraction": evaluate_clearance(surface_patch,deformed,tris),
-            "barycentric_binding": evaluate_clearance(bound_patch,deformed,tris),
+            "surface_extraction": evaluate_clearance(surface_patch,deformed,body_tris),
+            "barycentric_binding": evaluate_clearance(bound_patch,deformed,body_tris),
             "surface_patch_vertices": len(surface_patch),
             "barycentric_patch_vertices": len(bound_patch),
         }
@@ -312,8 +313,8 @@ def main():
             "barycentric_binding_records":len(binding_rows),
             "max_barycentric_round_trip_error_mm":bind_error*1000.0,
             "all_weights_finite":all(all(math.isfinite(x) for x in row["weights"]) for row in binding_rows),
-            "surface_extraction_clearance":evaluate_clearance(extracted,base,tris),
-            "barycentric_clearance":evaluate_clearance(bound,base,tris)
+            "surface_extraction_clearance":evaluate_clearance(extracted,base,body_tris),
+            "barycentric_clearance":evaluate_clearance(bound,base,body_tris)
         },
         "controlled_body_shape_tests":scenarios,
         "morph_method":"repeatable geometric waist/hip/thigh shape deltas applied to the actual accepted Wren mesh; these are stress-test morphs, not authored Ara morph presets",
