@@ -776,11 +776,6 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     var state := get_character(character_id)
     if state == null:
         return
-    var damage_source_id := _active_damage_source_id
-    if damage_source_id.is_empty():
-        damage_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
-    var damage_source := get_character(damage_source_id)
-    NECROMANCER_HUNT_CONTENT.record_crypt_minion_kill(self, damage_source, state)
     var necromancer_result: Dictionary = NECROMANCER_HUNT_CONTENT.handle_character_lifecycle(self, state, transition)
     if bool(necromancer_result.get("revived", false)):
         action_committed.emit(SimulationEvent.new("character_revived", character_id, "", {
@@ -795,6 +790,12 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             "world_effects": necromancer_result.get("world_effects", {}),
             "status_message": String(necromancer_result.get("status_message", ""))
         }))
+    else:
+        var damage_source_id := _active_damage_source_id
+        if damage_source_id.is_empty():
+            damage_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
+        var damage_source := get_character(damage_source_id)
+        NECROMANCER_HUNT_CONTENT.record_crypt_minion_kill(self, damage_source, state)
     if not state.can_act():
         if not state.mounted_animal_id.is_empty():
             _force_dismount_pair(state, get_character(state.mounted_animal_id), transition)
