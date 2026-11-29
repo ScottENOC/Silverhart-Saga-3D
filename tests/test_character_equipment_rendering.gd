@@ -37,13 +37,13 @@ func _run() -> void:
 				assert(is_instance_valid(mesh) and mesh.visible, "Settlement actor did not display equipped %s item" % slot)
 
 	# Equipping a new item after actor creation must refresh the visible body.
-	var spare := ItemCatalog.create_instance("lace_briefs", "render_test_spare_briefs")
+	var spare := ItemCatalog.create_instance("bikini_bottom", "render_test_bikini_bottom")
 	if not spare.is_empty():
-		assert(state.add_inventory_item(spare), "Could not add spare garment to NPC inventory")
-		assert(state.equip_inventory_item("render_test_spare_briefs"), "Could not equip replacement briefs")
+		assert(state.add_inventory_item(spare), "Could not add optional garment to NPC inventory")
+		assert(state.equip_inventory_item("render_test_bikini_bottom"), "Could not equip optional garment")
 		await process_frame
 		var refreshed: Dictionary = model.get("garment_attachments")
-		assert(refreshed.has("lace_briefs"), "Equipment-changed signal did not refresh the actor's garment attachment")
+		assert(refreshed.has("bikini_bottom"), "Equipment-changed signal did not refresh the actor's garment attachment")
 
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
 	actor.queue_free()
