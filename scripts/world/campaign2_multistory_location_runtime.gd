@@ -732,6 +732,30 @@ func _activate_floor(floor_number: int) -> void:
 			_previous_map_cells[hex] = simulation.map_data.cells.get(hex, null)
 		simulation.map_data.cells[hex] = (active_map.cells[hex] as Dictionary).duplicate(true)
 		_active_floor_cells.append(hex)
+	_sync_registered_floor_doors(floor_number)
+
+
+## The floor builder supplies authored door tiles, while BuildingRegistry owns
+## mutable open/closed/locked state. Reapply that authority after swapping a
+## floor map so activating an upper/lower level cannot silently reopen doors.
+func _sync_registered_floor_doors(floor_number: int) -> void:
+	if simulation == null:
+		return
+	var floor_definition: Dictionary = {}
+	for floor_variant in definition.get("floors", []):
+		if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == floor_number:
+			floor_definition = floor_variant
+			break
+	for object_variant in floor_definition.get("tile_objects", []):
+		if not object_variant is Dictionary:
+			continue
+		var object: Dictionary = object_variant
+		if String(object.get("type", "")) not in ["door_open", "door_closed", "door_locked"]:
+			continue
+		var door_id := String(object.get("id", "")).strip_edges()
+		if not door_id.is_empty() and simulation.building_registry.get_door(door_id) != null:
+			simulation.sync_door_map_state(door_id)
+
 
 func _restore_active_map_cells() -> void:
 	if simulation == null:
