@@ -55,7 +55,7 @@ func _build_panel() -> void:
 
 	var close_button := Button.new()
 	close_button.text = "Close"
-	close_button.pressed.connect(func(): hide())
+	close_button.pressed.connect(toggle_panel)
 	header.add_child(close_button)
 
 	var subtitle := Label.new()
@@ -218,5 +218,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var key_event := event as InputEventKey
 	if key_event.pressed and not key_event.echo and key_event.keycode == KEY_ESCAPE:
-		hide()
+		toggle_panel()
 		get_viewport().set_input_as_handled()
