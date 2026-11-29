@@ -34,6 +34,10 @@ static func spawn_character(
 	if state == null:
 		push_error("Campaign character factory failed to create state for '%s'." % character_id)
 		return null
+	if not is_player:
+		var appearance_params: Dictionary = resolved_npc_profile.get("params", {})
+		if appearance_params.has("gender"):
+			state.gender_presentation = "Feminine" if int(appearance_params.get("gender", 1)) == 0 else "Masculine"
 	state.time_points = state.max_time_points
 	simulation.register_character(state)
 
