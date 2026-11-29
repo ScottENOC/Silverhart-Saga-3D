@@ -1,6 +1,7 @@
 extends SceneTree
 
 const TERRAIN_STREAM = preload("res://scripts/world/campaign2_campaign_terrain_stream.gd")
+const SHARED_STREAM = preload("res://scripts/world/campaign2_regional_world_stream.gd")
 const MULTISTORY_REGISTRY = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
@@ -16,10 +17,11 @@ func _initialize() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.player_character_id = "player"
 
-	# Both campaign and preview streams use the shared registry initialiser.
+	# Both campaign and preview presentations inherit the shared terrain stream and registry initialiser.
 	# The campaign subclass overrides _ready(), so this specifically protects
 	# its path from skipping the parent preview setup.
 	assert(stream_registry_contract(), "Campaign terrain stream must be able to initialise the multi-story registry.")
+	assert(TERRAIN_STREAM.get_base_script() == SHARED_STREAM, "Campaign terrain streaming must inherit from the shared renderer, not the standalone preview.")
 
 	# Missing Object metadata is normal on a fresh simulation; state accessors
 	# must not call get_meta until the corresponding key exists.
