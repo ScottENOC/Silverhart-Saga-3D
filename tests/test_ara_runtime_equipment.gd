@@ -94,6 +94,45 @@ func _run() -> void:
 	assert(attachments["bra"][0].visible and attachments["tunic"][0].visible,
 		"Bra and layered tunic must both remain visible when worn together")
 
+	# Foundation-garment fit deltas must propagate to both the body and the
+	# outer shirt. Ara's GLB extractor preserves morph targets; verify that the
+	# generated tunic retained the same breast-related targets as the body.
+	var body_meshes: Array[MeshInstance3D] = []
+	var tunic_meshes: Array[MeshInstance3D] = attachments["tunic"]
+	_collect_meshes(actor.model_root, body_meshes)
+	var tested_breast_morph := false
+	for body_mesh in body_meshes:
+		if body_mesh.mesh == null:
+			continue
+		for shape_index in range(body_mesh.mesh.get_blend_shape_count()):
+			var shape_name := String(body_mesh.mesh.get_blend_shape_name(shape_index))
+			var normalized := shape_name.to_lower().replace("_", "").replace("-", "").replace(" ", "")
+			if not (normalized.contains("breast") or normalized.contains("bust")):
+				continue
+			var tunic_shape_index := _find_blend_shape(tunic_meshes, shape_name)
+			assert(tunic_shape_index >= 0,
+				"Layered tunic must preserve foundation-garment morph target '%s'" % shape_name)
+			var bra_with_fit := {
+				"id": "bra",
+				"garment_visual": "bra",
+				"garment_fit": {"body_morph_deltas": {normalized: 0.08}}
+			}
+			actor.apply_equipment_visuals({
+				"underTop": bra_with_fit,
+				"shirt": {"id": "tunic", "garment_visual": "tunic"}
+			})
+			await process_frame
+			var body_value := body_mesh.get_blend_shape_value(shape_index)
+			var tunic_value := tunic_meshes[0].get_blend_shape_value(tunic_shape_index)
+			assert(is_equal_approx(body_value, tunic_value),
+				"Bra fit morph '%s' must also deform the outer tunic" % shape_name)
+			tested_breast_morph = true
+			break
+		if tested_breast_morph:
+			break
+	if not tested_breast_morph:
+		push_warning("Ara body exposes no breast/bust morph target; layered garment morph propagation could not be exercised.")
+
 	var male_actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(male_actor)
 	assert(male_actor.configure(MALE_BODY_PATH), "Could not configure male Ara base body")
@@ -123,3 +162,19 @@ func _run() -> void:
 	male_actor.queue_free()
 	settlement_actor.queue_free()
 	quit(0)
+
+func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		output.append(node as MeshInstance3D)
+	for child in node.get_children():
+		_collect_meshes(child, output)
+
+
+func _find_blend_shape(meshes: Array[MeshInstance3D], shape_name: String) -> int:
+	for mesh in meshes:
+		if mesh.mesh == null:
+			continue
+		for index in range(mesh.mesh.get_blend_shape_count()):
+			if String(mesh.mesh.get_blend_shape_name(index)) == shape_name:
+				return index
+	return -1
