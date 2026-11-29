@@ -548,7 +548,7 @@ func _test_disciple_exposed_source_flow() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("disciple_exposed"))
 	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(), "The Watch must not offer an accusation without the physical evidence.")
 
-	var evidence := DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
+	var evidence := LOCAL_QUEST_DIALOGUE.grant_disciple_evidence(simulation)
 	assert(bool(evidence.get("ok", false)) and bool(evidence.get("added", false)))
 	assert(player.inventory.size() == 1)
 	var duplicate_evidence := DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
