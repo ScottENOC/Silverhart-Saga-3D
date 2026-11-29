@@ -63,6 +63,8 @@ static func create_actor(
 		hair_id,
 		deg_to_rad(float(state.facing_direction - 2) * 60.0)
 	)
+	if actor != null:
+		bind_equipment_refresh(actor, state)
 	var ara_model := _get_ara_actor(actor) if actor != null else null
 	if ara_model != null:
 		state.portrait_texture = ara_model.get_portrait_texture()
@@ -139,6 +141,28 @@ static func apply_equipment_visuals(actor: Node3D, state: CharacterState) -> voi
 	if ara != null:
 		ara.apply_equipment_visuals(state.equipped_item_data)
 
+
+static func bind_equipment_refresh(actor: Node3D, state: CharacterState) -> void:
+	if actor == null or state == null or not is_instance_valid(actor):
+		return
+	var actor_ref := weakref(actor)
+	var state_ref := weakref(state)
+	var refresh_callback: Callable
+	refresh_callback = func() -> void:
+		var current_actor := actor_ref.get_ref() as Node3D
+		var current_state := state_ref.get_ref() as CharacterState
+		if current_actor == null or current_state == null or not is_instance_valid(current_actor):
+			if current_state != null and current_state.equipment_changed.is_connected(refresh_callback):
+				current_state.equipment_changed.disconnect(refresh_callback)
+			return
+		apply_equipment_visuals(current_actor, current_state)
+	if not state.equipment_changed.is_connected(refresh_callback):
+		state.equipment_changed.connect(refresh_callback)
+	actor.tree_exited.connect(func() -> void:
+		var current_state := state_ref.get_ref() as CharacterState
+		if current_state != null and current_state.equipment_changed.is_connected(refresh_callback):
+			current_state.equipment_changed.disconnect(refresh_callback)
+	)
 
 static func apply_player_profile(actor: Node3D, profile: Dictionary) -> void:
 	if actor == null or not is_instance_valid(actor):
