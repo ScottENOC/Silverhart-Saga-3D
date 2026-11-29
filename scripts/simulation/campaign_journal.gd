@@ -329,6 +329,47 @@ func load_dict(data: Dictionary) -> void:
         world_flags = saved_world_flags.duplicate(true)
 
 
+func adjust_region_stat(region_id: String, stat_id: String, delta: float, reason: String = "") -> Dictionary:
+	var region := region_id.strip_edges()
+	var stat := stat_id.strip_edges()
+	if region.is_empty() or stat.is_empty() or not is_finite(delta):
+		return {"ok": false, "reason": "invalid_region_stat_delta"}
+	var flag_id := "region_stat_delta:%s:%s" % [region, stat]
+	var previous := float(world_flags.get(flag_id, 0.0))
+	var current := previous + delta
+	world_flags[flag_id] = current
+	_emit_event("region_stat_changed", {
+		"region_id": region,
+		"stat": stat,
+		"previous_delta": previous,
+		"delta": delta,
+		"current_delta": current,
+		"reason": reason
+	})
+	return {"ok": true, "region_id": region, "stat": stat, "delta": delta, "current_delta": current}
+
+
+func region_stat_delta(region_id: String, stat_id: String) -> float:
+	return float(world_flags.get("region_stat_delta:%s:%s" % [region_id, stat_id], 0.0))
+
+
+func apply_world_effects(world_effects: Dictionary, reason: String = "") -> Dictionary:
+	var applied: Array[Dictionary] = []
+	for effect_value in world_effects.get("region_stat_deltas", []):
+		if not effect_value is Dictionary:
+			continue
+		var effect: Dictionary = effect_value
+		var result := adjust_region_stat(
+			String(effect.get("region_id", "")),
+			String(effect.get("stat", "")),
+			float(effect.get("delta", 0.0)),
+			reason
+		)
+		if bool(result.get("ok", false)):
+			applied.append(result)
+	return {"ok": true, "applied": applied}
+
+
 func set_world_flag(flag_id: String, value: Variant = true) -> Dictionary:
 	var key := flag_id.strip_edges()
 	if key.is_empty():
