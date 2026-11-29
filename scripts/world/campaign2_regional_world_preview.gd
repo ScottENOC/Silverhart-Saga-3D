@@ -36,9 +36,6 @@ func focus_hex(hex: Vector2i) -> void:
 	_update_camera()
 	_update_streamed_chunks(false)
 
-# Lightweight runtime diagnostics. Reports slow frames and the cost of each
-# streamed chunk stage without printing every frame.
-
 func _ready() -> void:
 	terrain_data = TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
 	ecology_simulation = WorldSimulation.new()
