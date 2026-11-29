@@ -183,7 +183,6 @@ static func consult_for_actor(
 
 static func _reyna_resolution_dialogue(simulation: WorldSimulation) -> Dictionary:
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
-	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	var journal := simulation.campaign_journal
 	var player := simulation.get_character(simulation.player_character_id)
 	var choices: Array[Dictionary] = []
