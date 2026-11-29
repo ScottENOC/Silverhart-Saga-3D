@@ -69,13 +69,15 @@ func _initialize() -> void:
 					continue
 				var regional_location := locations.get_definition(regional_location_id)
 				var regional_floors: Array = regional_location.get("floors", [])
+				var regional_footprint_link: Dictionary = regional_link.get("footprint_link", {})
+				var regional_room_based := regional_link.get("room_links", []).size() == 1 and regional_floors.size() == 1 and regional_floors[0].get("rooms", []).size() == 1
+				var regional_mask_based := not regional_footprint_link.is_empty() and regional_floors.size() == 1 and regional_floors[0].get("rooms", []).is_empty()
 				if (
 					String(regional_link.get("status", "")) != "linked"
 					or String(regional_link.get("transition_policy", "")) != "physical_continuous_world"
-					or regional_link.get("room_links", []).size() != 1
 					or regional_floors.size() != 1
 					or not (regional_location.get("transitions", []) as Array).is_empty()
-					or regional_floors[0].get("rooms", []).size() != 1
+					or not (regional_room_based or regional_mask_based)
 				):
 					continue
 				var regional_state := LOCATION_STATE.new()
@@ -95,7 +97,18 @@ func _initialize() -> void:
 	_check(regional_simulation.building_registry.set_door_open("silverhart_corvane_embassy_west_door", false), "Corvane's shared exterior door must close")
 	_check(not regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Closing Corvane's door must block the exterior threshold")
 	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Closing Corvane's exterior door must not erase the source interior landing")
-	_check(regional_integrated == 42, "All 42 eligible ordinary canonical settlement interiors must integrate into the regional map")
+	var corstane_door_state := regional_simulation.building_registry.get_door("silverhart_corstane_manor_west_door")
+	_check(corstane_door_state != null, "Corstane's explicit-mask interior must register its source west door")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(36, -502)), "Corstane's explicit floor mask must merge into the regional map")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(36, -503)), "Corstane's explicit perimeter wall mask must block regional movement")
+	var hallis_west_door := regional_simulation.building_registry.get_door("silverhart_builder_house_west_door")
+	var hallis_south_door := regional_simulation.building_registry.get_door("silverhart_builder_house_south_door")
+	_check(hallis_west_door != null and hallis_south_door != null, "Hallis's polygon must register both independent source doors")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(34, -493)) and regional_simulation.map_data.is_walkable(Vector2i(38, -486)), "Both Hallis door thresholds must be walkable in the regional map")
+	_check(regional_simulation.building_registry.set_door_open("silverhart_builder_house_south_door", false), "Hallis's south door must close independently")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(38, -486)) and regional_simulation.map_data.is_walkable(Vector2i(34, -493)), "Closing Hallis's south door must not close its west door")
+	_check(regional_simulation.building_registry.set_door_open("silverhart_builder_house_south_door", true), "Hallis's south door must reopen independently")
+	_check(regional_integrated == 44, "All 42 ordinary interiors and both explicit-mask houses must integrate into the regional map")
 	_check(regional_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Old Mac farmhouse must integrate after the regional settlement origin is applied")
 	regional_simulation.free()
 
