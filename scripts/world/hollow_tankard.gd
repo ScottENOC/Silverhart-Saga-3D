@@ -2971,7 +2971,7 @@ func _interact_with_multistory_tunnels() -> bool:
 	if junction_node.is_empty():
 		# The wilderness node uses ordinary authored stairs: surface → cave
 		# level → tunnel junction. Keep this on the same F-key interaction path.
-		var group_enabled := movement_controller != null and movement_controller.is_group_movement_enabled()
+		var group_enabled: bool = movement_controller != null and movement_controller.is_group_movement_enabled()
 		active_multistory_runtime.configure_group_stair_traversal(group_enabled, simulation.get_party_member_ids())
 		if movement_controller != null:
 			movement_controller.set_group_movement_suspended(true)
