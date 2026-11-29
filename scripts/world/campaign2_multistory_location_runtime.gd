@@ -116,8 +116,9 @@ func has_floor_actor(floor_number: int, character_id: String) -> bool:
 func register_character_actor(character_id: String, actor: Node3D) -> bool:
 	if character_id.strip_edges().is_empty() or actor == null or not is_instance_valid(actor):
 		return false
-	var actor_floor := int(character_actor_floors.get(character_id, get_current_floor())) if character_actor_nodes.has(character_id) else get_current_floor()
+	var actor_floor := int(character_actor_floors.get(character_id, location_state.get_character_floor(character_id, get_current_floor()))) if location_state != null else get_current_floor()
 	character_actor_nodes[character_id] = actor
+	character_actor_floors[character_id] = actor_floor
 	_set_actor_location(character_id, actor, actor_floor)
 	return true
 
@@ -185,6 +186,9 @@ func _set_actor_location(character_id: String, actor: Node3D, floor_number: int)
 	var anchor := Vector2i(int(anchor_data.get("q", 0)), int(anchor_data.get("r", 0)))
 	var local_position := HexGrid.axial_to_world(character.axial - anchor, HEX_RADIUS, float(floor_number) * FLOOR_HEIGHT + 0.1)
 	actor.global_position = to_global(local_position)
+	character_actor_floors[character_id] = floor_number
+	if location_state != null:
+		location_state.set_character_floor(character_id, floor_number)
 
 func _sync_registered_character_actor_floors(floor_number: int) -> void:
 	for character_id_variant in character_actor_nodes.keys():
@@ -299,7 +303,7 @@ func _prepare_party_stair_plan(leader_id: String, stair_hex: Vector2i, destinati
 			continue
 		if not state.mounted_animal_id.is_empty() or not state.mounted_by_id.is_empty():
 			return {"ok": false, "reason": "party_member_mounted", "character_id": character_id}
-		var member_floor := int(character_actor_floors.get(character_id, location_state.current_floor))
+		var member_floor := int(character_actor_floors.get(character_id, location_state.get_character_floor(character_id, location_state.current_floor)))
 		if member_floor != location_state.current_floor and member_floor != destination_floor:
 			return {"ok": false, "reason": "party_member_on_other_floor", "character_id": character_id}
 		if member_floor == destination_floor:
@@ -428,6 +432,8 @@ func _begin_party_stair_traversal(party_plan: Array, from_floor: int, to_floor: 
 	if not relocated:
 		_rollback_failed_party_stair_traversal(from_floor)
 		return
+	for character_id_variant in destinations:
+		location_state.set_character_floor(String(character_id_variant), to_floor)
 	var actor_plans: Array[Dictionary] = []
 	for entry_variant in party_plan:
 		var entry: Dictionary = entry_variant
@@ -842,7 +848,7 @@ func _on_state_floor_changed(previous_floor: int, current_floor: int, stair_posi
 		for character_id_variant in character_actor_nodes.keys():
 			var character_id := String(character_id_variant)
 			var character := simulation.get_character(character_id) if simulation != null else null
-			if character != null and character.axial == stair_position and int(character_actor_floors.get(character_id, previous_floor)) == previous_floor:
+			if character != null and character.axial == stair_position and int(character_actor_floors.get(character_id, location_state.get_character_floor(character_id, previous_floor))) == previous_floor:
 				_set_actor_location(character_id, character_actor_nodes[character_id] as Node3D, current_floor)
 	_refresh_floor_visibility()
 	floor_changed.emit(String(definition.get("id", "")), previous_floor, current_floor, stair_position)

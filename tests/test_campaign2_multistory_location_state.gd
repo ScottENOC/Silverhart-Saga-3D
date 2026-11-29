@@ -31,10 +31,15 @@ func _initialize() -> void:
 	_check(bool(repeated_reveal.get("already_revealed", false)), "Revealing the final stair must be idempotent")
 	_check(bool(state.try_transition(-5, Vector2i(890, -605)).get("ok", false)), "The revealed stair must permit entry to the Sunken Deep")
 
+	_check(state.set_character_floor("party_leader", -5), "A party member may be recorded on any authored floor")
+	_check(state.set_character_floor("party_companion", 0), "A companion may remain on the ground floor while the leader is upstairs")
+	_check(not state.set_character_floor("invalid_floor_member", -99), "Character floor tracking must reject unknown floors")
 	var saved: Dictionary = state.to_dict()
 	var restored = LOCATION_STATE.new()
 	_check(bool(restored.configure(definition, saved).get("ok", false)), "Location floor state must restore from its save representation")
 	_check(restored.current_floor == -5, "Save/load must preserve the current floor")
+	_check(restored.get_character_floor("party_leader", 0) == -5, "Save/load must preserve the leader individual floor")
+	_check(restored.get_character_floor("party_companion", -5) == 0, "Save/load must preserve a companion left on a different floor")
 	_check(restored.is_transition_available(-4, -5, Vector2i(890, -605)), "Save/load must preserve the revealed Sunken Deep passage")
 
 	var guild_definition: Dictionary = registry.get_definition("silverhart_thieves_guild")
@@ -49,6 +54,10 @@ func _initialize() -> void:
 	var guild_restored = LOCATION_STATE.new()
 	_check(bool(guild_restored.configure(guild_definition, guild_saved).get("ok", false)), "Guild secret state must restore from campaign save data")
 	_check(guild_restored.is_secret_discovered("guild_hidden_vault_door"), "Save/load must preserve discovered secret doors")
+	var invalid_character_floor_save := saved.duplicate(true)
+	invalid_character_floor_save["character_floors"] = {"party_member": -99}
+	var invalid_character_floor_restore = LOCATION_STATE.new()
+	_check(not bool(invalid_character_floor_restore.configure(definition, invalid_character_floor_save).get("ok", false)), "Unknown individual character floors must be rejected during restore")
 	var invalid_secret_save := guild_saved.duplicate(true)
 	invalid_secret_save["discovered_secrets"] = ["not_a_real_secret"]
 	var invalid_secret_restore = LOCATION_STATE.new()
