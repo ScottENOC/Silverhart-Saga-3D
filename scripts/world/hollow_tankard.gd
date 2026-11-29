@@ -959,8 +959,33 @@ func _create_hud() -> void:
 	combat_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
 	combat_controller.configure(simulation, combat_hud)
 	combat_controller.resolution_check_requested.connect(_check_encounter_resolution)
+	combat_hud.parley_requested.connect(_on_corvin_parley_requested)
 	_create_dialogue_panel()
 	_refresh_tavern_floor_presentation()
+
+
+
+func _on_corvin_parley_requested() -> void:
+	if simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+		return
+	var current := simulation.get_current_turn_character()
+	if current == null or current.side != "player" or current.id != active_character_id:
+		return
+	for enemy_id in combat_controller.enemy_ids:
+		var boss := simulation.get_character(enemy_id)
+		if boss == null or not boss.can_act() or not boss.tags.has("corvin_ashgrave_lich"):
+			continue
+		if simulation.hex_distance(current.axial, boss.axial) > 2:
+			continue
+		var dialogue := CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, "corvin_ashgrave_lich")
+		if dialogue.is_empty():
+			return
+		_show_dialogue(
+			String(dialogue.get("speaker", boss.display_name)),
+			String(dialogue.get("text", "")),
+			dialogue.get("choices", [])
+		)
+		return
 
 
 func _on_game_menu_selected(item_id: int) -> void:
@@ -1322,6 +1347,8 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		var local_status := String(local_quest_result.get("status_message", ""))
 		if not local_status.is_empty() and resource_status_label != null:
 			resource_status_label.text = local_status
+		if bool(local_quest_result.get("quest_completed", false)):
+			_check_encounter_resolution()
 		var local_dialogue: Variant = local_quest_result.get("dialogue", {})
 		if local_dialogue is Dictionary and not local_dialogue.is_empty():
 			_show_dialogue(
