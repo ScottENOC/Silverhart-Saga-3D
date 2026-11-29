@@ -46,8 +46,8 @@ func _initialize() -> void:
 			var location := locations.get_definition(location_id)
 			var floors: Array = location.get("floors", [])
 			var footprint_link: Dictionary = link.get("footprint_link", {})
-			var room_based := link.get("room_links", []).size() == 1 and floors.size() == 1 and floors[0].get("rooms", []).size() == 1
-			var mask_based := not footprint_link.is_empty() and floors.size() == 1 and floors[0].get("rooms", []).is_empty()
+			var room_based: bool = link.get("room_links", []).size() == 1 and floors.size() == 1 and floors[0].get("rooms", []).size() == 1
+			var mask_based: bool = not footprint_link.is_empty() and floors.size() == 1 and floors[0].get("rooms", []).is_empty()
 			if (
 				String(link.get("status", "")) != "linked"
 				or String(link.get("transition_policy", "")) != "physical_continuous_world"
