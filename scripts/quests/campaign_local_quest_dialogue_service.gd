@@ -121,15 +121,15 @@ static func resolve_choice(
 		if result.has("status_message"):
 			status_message = String(result.get("status_message", ""))
 	elif choice_id == "tavern_brawl_start":
-		var spawn_hexes: Array[Vector2i] = []
+		var brawl_spawn_hexes: Array[Vector2i] = []
 		for hex_value in choice.get("spawn_hexes", []):
 			if hex_value is Vector2i:
-				spawn_hexes.append(hex_value)
-		var loose_hexes: Array[Vector2i] = []
+				brawl_spawn_hexes.append(hex_value)
+		var brawl_loose_hexes: Array[Vector2i] = []
 		for hex_value in choice.get("loose_item_hexes", []):
 			if hex_value is Vector2i:
-				loose_hexes.append(hex_value)
-		result = TAVERN_BRAWL_CONTENT.begin(simulation, spawn_hexes, loose_hexes)
+				brawl_loose_hexes.append(hex_value)
+		result = TAVERN_BRAWL_CONTENT.begin(simulation, brawl_spawn_hexes, brawl_loose_hexes)
 		if not bool(result.get("ok", false)):
 			return {"handled":true,"ok":false,"reason":String(result.get("reason", "brawl_unavailable"))}
 		start_brawl = bool(result.get("start_brawl", false))
