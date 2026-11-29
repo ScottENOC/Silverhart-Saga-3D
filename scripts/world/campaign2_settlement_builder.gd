@@ -262,7 +262,8 @@ func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -
 
 	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
 		character,
-		HexGrid.axial_to_world(actor_hex, HEX_RADIUS)
+		HexGrid.axial_to_world(actor_hex, HEX_RADIUS),
+		state
 	)
 	if actor == null:
 		return
