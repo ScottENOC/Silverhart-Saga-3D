@@ -1,0 +1,43 @@
+extends SceneTree
+
+const BUILDING_CONTROLLER = preload("res://scripts/world/world_building_interior_controller.gd")
+
+var failures: int = 0
+
+func _initialize() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.map_data.add_cell(Vector2i(100, 100), 3.2, true, "timber_floor")
+	simulation.map_data.add_cell(Vector2i(104, 104), 3.2, true, "timber_floor")
+	var controller := BUILDING_CONTROLLER.new()
+	var configured := controller.configure(
+		simulation,
+		{
+			"building_id": "test_building",
+			"hex_radius": HexGrid.DEFAULT_RADIUS_M,
+			"floor": {
+				"upper_origin": Vector2i(100, 100),
+				"upper_q_min": -4, "upper_q_max": 4,
+				"upper_r_min": -4, "upper_r_max": 4,
+				"upper_elevation": 3.2
+			}
+		},
+		Callable(),
+		Callable(),
+		Callable()
+	)
+	_check(configured, "Generic building controller must accept authored floor data")
+	_check(controller.is_interior_hex(Vector2i(100, 100)), "Upper floor origin must resolve to the building interior")
+	_check(controller.is_interior_hex(Vector2i(104, 104)), "Upper floor bounds must include authored edge cells")
+	_check(not controller.is_interior_hex(Vector2i(105, 100)), "Upper floor bounds must exclude cells outside the building")
+	var world_position := controller.world_position_for_hex(Vector2i(100, 100))
+	_check(is_equal_approx(world_position.y, 3.32), "Upper-floor world position must include authored floor elevation and actor offset")
+	controller.dispose()
+	simulation.free()
+	quit(1 if failures > 0 else 0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error("FAIL: " + message)
