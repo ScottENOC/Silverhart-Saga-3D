@@ -1,0 +1,100 @@
+name: Wren garment fitting comparison (research)
+
+on:
+  workflow_dispatch:
+    inputs:
+      offset_mm:
+        description: Surface clearance offset in millimetres
+        required: true
+        default: "2.5"
+  pull_request:
+    branches: [dev, feature/wren-traditional-briefs-focused-build]
+    paths:
+      - ".github/workflows/wren-garment-fitting-comparison.yml"
+      - "tools/blender/compare_wren_garment_fitting.py"
+      - "docs/WREN_GARMENT_FITTING_COMPARISON.md"
+      - "art/characters/companions/wren.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-garment-fitting-morph-v3
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            art/characters/companions/wren.glb
+            tools/blender/compare_wren_garment_fitting.py
+          sparse-checkout-cone-mode: false
+
+      - name: Install Blender and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY_OK', numpy.__version__)"
+
+      - name: Validate harness syntax
+        run: python3 -m py_compile tools/blender/compare_wren_garment_fitting.py
+
+      - name: Run garment pattern and body-shape stress tests on accepted Wren
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-fitting-comparison
+          OFFSET="${{ inputs.offset_mm || '2.5' }}"
+          set +e
+          blender --background --python-exit-code 1 \
+            --python tools/blender/compare_wren_garment_fitting.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --output-dir build/wren-fitting-comparison \
+            --offset-mm "$OFFSET"
+          BLENDER_STATUS=$?
+          set -e
+          if [ "$BLENDER_STATUS" -ne 0 ] && [ "$BLENDER_STATUS" -ne 139 ]; then
+            echo "Blender failed before completing the comparison (exit $BLENDER_STATUS)"
+            exit "$BLENDER_STATUS"
+          fi
+          if [ "$BLENDER_STATUS" -eq 139 ]; then
+            echo "Blender segfaulted during shutdown; continuing only if every output and validation below succeeds."
+          fi
+          test -s build/wren-fitting-comparison/surface_derived_briefs.glb
+          test -s build/wren-fitting-comparison/barycentric_briefs.glb
+          test -s build/wren-fitting-comparison/comparison.json
+          python3 - <<'PY'
+          import json, math
+          from pathlib import Path
+          r=json.loads(Path("build/wren-fitting-comparison/comparison.json").read_text())
+          p=r["briefs_pattern"]
+          assert p["vertices"] > 100 and p["triangles"] > 100, p
+          assert p["boundary_edges"] > 0 and p["boundary_paths"] > 0, p
+          n=r["neutral_pose"]
+          assert n["barycentric_binding_records"] == p["vertices"], n
+          assert n["all_weights_finite"], n
+          assert n["max_barycentric_round_trip_error_mm"] < 0.05, n
+          assert set(r["controlled_body_shape_tests"]) == {
+              "waist_plus_8","hips_plus_10","thighs_plus_12","combined"}
+          for shape, methods in r["controlled_body_shape_tests"].items():
+              for method, metrics in methods.items():
+                  if method.endswith("_vertices"):
+                      continue
+                  assert metrics["sample_count"] == p["vertices"], (shape,method,metrics)
+                  assert all(math.isfinite(metrics[k]) for k in (
+                      "min_surface_distance_mm","mean_surface_distance_mm","max_surface_distance_mm",
+                      "min_signed_clearance_mm"))
+                  assert metrics["negative_normal_samples"] >= 0
+          print("WREN_GARMENT_MORPH_COMPARISON_VALIDATED", json.dumps(r, indent=2))
+          PY
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wren-garment-morph-comparison
+          path: build/wren-fitting-comparison/
+          if-no-files-found: error
+          retention-days: 14
