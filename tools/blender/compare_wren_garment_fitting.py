@@ -152,7 +152,7 @@ def build_binding(verts, body_tris, used, offset):
         reconstructed = a*w0+b*w1+c*w2+ns*offset
         max_round_trip = max(max_round_trip, (reconstructed-(loc+ns*offset)).length)
         bound.append(reconstructed)
-        rows.append({"triangle":list(tri),"weights":[w0,w1,w2],"normal_offset_m":offset})
+        rows.append({"triangle":list(tri),"weights":[w0,w1,w2],"normal":[ns.x,ns.y,ns.z],"normal_offset_m":offset})
     return bound, rows, max_round_trip
 
 
@@ -310,17 +310,18 @@ def render_previews(body, variants, output_dir, patch_vertices):
         bpy.data.objects.remove(light, do_unlink=True)
 
 
-def evaluate_clearance(garment_verts, body_verts, body_tris):
+def evaluate_clearance(garment_verts, body_verts, body_tris, reference_normals=None):
     bvh = BVHTree.FromPolygons(body_verts, body_tris, all_triangles=True)
     distances = []
     signed = []
-    for p in garment_verts:
+    for index, p in enumerate(garment_verts):
         loc, normal, face_index, distance = bvh.find_nearest(p)
         if loc is not None:
             delta = p-loc
             distances.append(delta.length)
-            if normal is not None and normal.length_squared > 1e-16:
-                signed.append(delta.dot(normal.normalized()))
+            reference = reference_normals[index] if reference_normals is not None else normal
+            if reference is not None and reference.length_squared > 1e-16:
+                signed.append(delta.dot(reference.normalized()))
     if not distances:
         raise RuntimeError("No garment vertices could be measured against deformed body")
     return {
@@ -357,6 +358,7 @@ def main():
     base_normals = vertex_normals(base, body_tris)
     extracted = [base[i]+base_normals[i]*offset for i in used]
     bound, binding_rows, bind_error = build_binding(base, body_tris, used, offset)
+    bound_normals = [Vector(row["normal"]) for row in binding_rows]
 
     collection = bpy.data.collections.new("Wren briefs fitting research")
     bpy.context.scene.collection.children.link(collection)
@@ -383,6 +385,7 @@ def main():
         deformed_normals = vertex_normals(deformed, body_tris)
         surface_patch = [deformed[i]+deformed_normals[i]*offset for i in used]
         bound_patch = []
+        bound_patch_normals = []
         for row in binding_rows:
             i0,i1,i2 = row["triangle"]
             w0,w1,w2 = row["weights"]
@@ -392,9 +395,10 @@ def main():
                 n = (p1-p0).cross(p2-p0)
             n.normalize()
             bound_patch.append(p0*w0+p1*w1+p2*w2+n*offset)
+            bound_patch_normals.append(n.copy())
         scenarios[scenario] = {
-            "surface_extraction": evaluate_clearance(surface_patch,deformed,body_tris),
-            "barycentric_binding": evaluate_clearance(bound_patch,deformed,body_tris),
+            "surface_extraction": evaluate_clearance(surface_patch,deformed,body_tris,[deformed_normals[i] for i in used]),
+            "barycentric_binding": evaluate_clearance(bound_patch,deformed,body_tris,bound_patch_normals),
             "surface_patch_vertices": len(surface_patch),
             "barycentric_patch_vertices": len(bound_patch),
         }
@@ -418,8 +422,8 @@ def main():
             "barycentric_binding_records":len(binding_rows),
             "max_barycentric_round_trip_error_mm":bind_error*1000.0,
             "all_weights_finite":all(all(math.isfinite(x) for x in row["weights"]) for row in binding_rows),
-            "surface_extraction_clearance":evaluate_clearance(extracted,base,body_tris),
-            "barycentric_clearance":evaluate_clearance(bound,base,body_tris)
+            "surface_extraction_clearance":evaluate_clearance(extracted,base,body_tris,[base_normals[i] for i in used]),
+            "barycentric_clearance":evaluate_clearance(bound,base,body_tris,bound_normals)
         },
         "controlled_body_shape_tests":scenarios,
         "morph_method":"repeatable geometric waist/hip/thigh shape deltas applied to the actual accepted Wren mesh; these are stress-test morphs, not authored Ara morph presets",
