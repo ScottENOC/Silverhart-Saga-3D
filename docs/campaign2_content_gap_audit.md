@@ -187,29 +187,26 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `guild_favor`
 - [ ] `guild_initiation`
 - [ ] `guild_sunken_cache`
-- [x] `ironbond_pitch` (content port merged in PR #548; generic NPC greeting/runtime adapter remains outstanding)
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
-- [x] `oskars_wager` (content port merged in PR #548; combat callback/runtime adapter remains outstanding)
 - [ ] `reddale_cut` (content port in open PR #552; pending validation/merge)
 - [ ] `reddale_missing_watch`
 - [ ] `silver_accord`
 - [ ] `silverleaf_tonic`
 - [ ] `spy_on_baron`
 - [ ] `spy_on_guild`
-- [x] `stolen_delivery` (content port merged in PR #548; scout spawn/loot, greeting and world-effect adapter remain outstanding)
 - [ ] `sylvan_bowmaster_teach`
-- [x] `tavern_brawl` (content port merged in PR #548; brawl actor/combat adapter remains outstanding)
 - [ ] `unicorn_tracking`
 - [ ] `wizard_vendetta`
 
-**Additional named character arcs — 10**
+**Additional named character arcs — 11**
 
 - [ ] `aelwen_living_accord`
 - [ ] `alden_uncounted`
+- [ ] `fenn_living_boundary`
 - [ ] `aldric_broken_vigil`
 - [ ] `aldric_measure_of_oath`
 - [ ] `balrik_last_hold`
