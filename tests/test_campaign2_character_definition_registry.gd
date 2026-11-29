@@ -24,7 +24,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var renn_appearance: Dictionary = renn.get("appearance", {})
-	if String(renn.get("dialogue_id", "")) != "guild_investigator" or String(renn.get("faction_id", "")) != "ironbond_company":
+	if String(renn.get("dialogue_id", "")) != "guild_investigator" or String(renn.get("faction_id", "")) != "ironbond_company" or String(renn.get("color", "")) != "#7d8fa8":
 		push_error("Renn must retain her Ironbond investigator dialogue and faction identity.")
 		quit(1)
 		return
