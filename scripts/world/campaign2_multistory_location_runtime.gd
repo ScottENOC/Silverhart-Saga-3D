@@ -226,6 +226,7 @@ func reveal_secret_door(character_id: String, secret_id: String) -> Dictionary:
 	if not bool(discovery.get("already_discovered", false)):
 		_rebuild_floor_presentation(secret_floor)
 		_activate_floor(location_state.current_floor)
+		var secret_building_id := String(secret_object.get("building_id", "")).strip_edges()
 		if not secret_building_id.is_empty():
 			simulation.sync_door_map_state(secret_id)
 	return {"ok": true, "already_discovered": bool(discovery.get("already_discovered", false)), "secret_id": secret_id}
