@@ -385,7 +385,8 @@ func _begin_party_stair_traversal(party_plan: Array, from_floor: int, to_floor: 
 		if entry_variant is Dictionary:
 			moving_ids[String(entry_variant.get("character_id", ""))] = true
 	var candidates: Array[Vector2i] = []
-	for hex_variant in simulation.map_data.cells.keys():
+	var destination_floor_hexes: Array = floor_hexes.get(to_floor, [])
+	for hex_variant in destination_floor_hexes:
 		var candidate: Vector2i = hex_variant
 		if not simulation.map_data.is_walkable(candidate) or candidate == stair_hex:
 			continue
