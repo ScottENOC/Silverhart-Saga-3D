@@ -174,7 +174,7 @@ func _initialize() -> void:
 	for outlying_door_id in outlying_door_ids:
 		_check(regional_simulation.building_registry.get_door(outlying_door_id) != null, "Source-corrected outlying house must register its physical door: " + outlying_door_id)
 	_check(regional_simulation.map_data.is_walkable(Vector2i(23, -544)) and regional_simulation.map_data.is_walkable(Vector2i(48, -544)) and regional_simulation.map_data.is_walkable(Vector2i(-30, -476)), "All three outlying house thresholds must be walkable in the continuous regional map")
-	_check(regional_integrated == 46, "All 46 eligible single-building ground-floor interiors in the regional settlement catalogue must integrate into the regional map")
+	_check(regional_integrated == 48, "All 48 eligible single-building ground-floor interiors in the regional settlement catalogue must integrate into the regional map")
 	_check(regional_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Old Mac farmhouse must integrate after the regional settlement origin is applied")
 	regional_simulation.free()
 
