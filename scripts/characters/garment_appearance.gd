@@ -3,8 +3,6 @@ extends RefCounted
 ## Applies per-item, per-region appearance to duplicated garment surface materials.
 
 static func apply_to(meshes: Array, appearance: Dictionary) -> int:
-	if appearance.is_empty():
-		return 0
 	var regions: Dictionary = appearance.get("regions", {})
 	var changed := 0
 	for mesh_value in meshes:
@@ -14,8 +12,18 @@ static func apply_to(meshes: Array, appearance: Dictionary) -> int:
 		if mesh_instance.mesh == null:
 			continue
 		for surface in range(mesh_instance.mesh.get_surface_count()):
-			var source := mesh_instance.get_active_material(surface)
+			var base_key := "garment_base_material_%d" % surface
+			var source: Material
+			if mesh_instance.has_meta(base_key):
+				source = mesh_instance.get_meta(base_key) as Material
+			else:
+				source = mesh_instance.get_active_material(surface)
+				if source != null:
+					mesh_instance.set_meta(base_key, source)
 			if source == null:
+				continue
+			if appearance.is_empty():
+				mesh_instance.set_surface_override_material(surface, null)
 				continue
 			var region_id := _region_for_surface(mesh_instance, source, surface)
 			var region: Dictionary = regions.get(region_id, regions.get("body", {}))
