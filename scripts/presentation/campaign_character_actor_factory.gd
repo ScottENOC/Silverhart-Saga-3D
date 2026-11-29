@@ -72,7 +72,7 @@ static func create_actor(
 ## Settlement NPCs use the same Ara renderer, equipment mapping, hair
 ## attachment and nameplate as campaign characters. This builder supplies only
 ## settlement-specific appearance data and world placement.
-static func create_settlement_actor(npc: Dictionary, world_position: Vector3) -> Node3D:
+static func create_settlement_actor(npc: Dictionary, world_position: Vector3, state: CharacterState = null) -> Node3D:
 	var character_id := String(npc.get("id", "campaign2_npc"))
 	var display_name := String(npc.get("name", character_id))
 	var appearance: Dictionary = npc.get("appearance", {})
@@ -132,6 +132,16 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3) ->
 
 ## Equipment refreshes are routed through the presentation factory so callers
 ## never need to know where the AraCharacterActor sits in the scene tree.
+static func _connect_equipment_refresh(actor: Node3D, state: CharacterState) -> void:
+    if actor == null or state == null or not is_instance_valid(actor):
+        return
+    var callback := func() -> void:
+        if is_instance_valid(actor):
+            apply_equipment_visuals(actor, state)
+    if not state.equipment_changed.is_connected(callback):
+        state.equipment_changed.connect(callback)
+
+
 static func apply_equipment_visuals(actor: Node3D, state: CharacterState) -> void:
 	if actor == null or state == null or not is_instance_valid(actor):
 		return
