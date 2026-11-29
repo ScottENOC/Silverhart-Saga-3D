@@ -552,7 +552,10 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   // Half-widths up each panel (v: 0 at the gusset, 1 at the top): a front triangle and a cheeky back.
   const hwFront = (v: number) => cm(maleBody ? 3.8 : 1.8) + cm(maleBody ? 8.7 : 9.5) * v ** 0.85;
   const hwBack = (v: number) => cm(maleBody ? 3.5 : 2) + cm(maleBody ? 9.5 : 11) * v ** 0.7;
-  const topFront = (u: number) => yFront + cm(1.2) * u * u, topBack = (u: number) => yBack + cm(1.8) * u * u;
+  // Both panels meet at the same side-seam height. The centre front/back waistlines
+  // retain their different rises, while their outer corners share the side seam.
+  const topFront = (u: number) => yFront + (ySide - yFront) * u * u;
+  const topBack = (u: number) => yBack + (ySide - yBack) * u * u;
   const offsets = faceOffsets(b.faceSizes);
   const keep = (f: number) => {
     const start = offsets[f], size = b.faceSizes[f];
@@ -563,18 +566,29 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     }
     return accepted >= Math.ceil(size / 2);
   };
-  const ROWS = 16, COLS = 15;
+  const ROWS = 20, COLS = 25;
+  // A conventional brief is two shaped panels joined at two curved side seams, not
+  // front/back triangles with a separate rectangular hip patch. Cast both panels around
+  // the body's circumference. Their outer columns use identical angular and height
+  // coordinates, so the front and back seam edges land on the same skin points.
+  const radial = new RadialCaster(b, g.faceVerts, keep, b.faceSizes);
   const panelGrid = (dir: 'front' | 'back'): Vec3[][] | null => {
-    const cast = new Caster(b, g.faceVerts, keep, dir, b.faceSizes);
     const grid: Vec3[][] = [];
     for (let i = 0; i < ROWS; i++) {
       const v = i / (ROWS - 1);
       const row: Vec3[] = [];
+      const seamAngle = 0.15 + (Math.PI / 2 - 0.15) * Math.pow(v, 0.82);
       for (let j = 0; j < COLS; j++) {
         const u = (j / (COLS - 1)) * 2 - 1;
-        const x = u * (dir === 'front' ? hwFront(v) : hwBack(v));
+        // Front spans the anterior arc; back spans the posterior arc. Both share
+        // the same left/right angular endpoints at every height.
+        const theta = dir === 'front'
+          ? u * seamAngle
+          : Math.PI - u * (Math.PI - seamAngle);
         const y = yLow + ((dir === 'front' ? topFront(u) : topBack(u)) - yLow) * v;
-        const h = cast.hit(x, y);
+        const origin: Vec3 = [0, y, b.L.torsoZ - cm(5)];
+        const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
+        const h = radial.hit(origin, direction);
         if (!h) return null;
         row.push(h.p);
       }
@@ -678,37 +692,23 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
     const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
     parts.push({ mesh: merge([panelEdge(frontLift, OUTWARD.front), panelEdge(backLift, OUTWARD.back)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
-    // Hip finish: the reference lace brief has broad fitted sides, not string ties.
-    const pts = points(b, isTrunk);
-    const hipSkin = skinOf(b, isTrunk);
-    for (const s of [1, -1]) {
-      const fc = front[ROWS - 1][s > 0 ? COLS - 1 : 0], bc = back[ROWS - 1][s > 0 ? COLS - 1 : 0];
-      const ring = hullRing(pts, hplane(b, ySide), { slab: cm(1.5), samples: 128, offset: cm(0.3) });
-      let side: Vec3 = [s * 9, ySide, b.L.torsoZ];
-      if (ring) {
-        side = ring[0];
-        for (const q of ring) if (q[0] * s > side[0] * s) side = q;
+    // The front/back panels now meet directly at the two curved side seams.
+    // Add a fine seam stitch on the shared edge; no separate side-wing fabric is generated.
+    const frontLift = liftGrid(front, cm(0.3), OUTWARD.front, 0);
+    const backLift = liftGrid(back, cm(0.3), OUTWARD.back, 0);
+    const seamStitches: PolyMesh[] = [];
+    for (const col of [0, COLS - 1]) {
+      const seam = frontLift.map((row) => row[col]);
+      const matchingBack = backLift.map((row) => row[col]);
+      const mismatch = Math.max(...seam.map((p, i) => Math.hypot(
+        p[0] - matchingBack[i][0], p[1] - matchingBack[i][1], p[2] - matchingBack[i][2],
+      )));
+      if (mismatch > cm(0.15)) {
+        throw new Error(`Brief side seam does not match after projection: ${(mismatch * 10).toFixed(2)} mm`);
       }
-      const path = spline([fc, v3.lerp(fc, side, 0.55), side, v3.lerp(bc, side, 0.55), bc], 10);
-      if (st.bottomCut === 'brief') {
-        // Five fitted rows make a 4 cm lace/fabric side wing. Each point is re-snapped
-        // to the actual hip surface, so the wing follows the body's waist/hip contour.
-        const sideGrid = [-2, -1, 0, 1, 2].map((offset) => path.map((point) => {
-          const target: Vec3 = [point[0], point[1] + cm(offset), point[2]];
-          return layOn(hipSkin, [target, target, target], cm(0.3), 1)[1];
-        }));
-        if (st.openwork === 'lace')
-          parts.push({ mesh: gridMesh(sideGrid, 0.08), material: sheerLaceMaterial(st) });
-        if (st.openwork)
-          parts.push({ mesh: openworkGrid(sideGrid, st.openwork), material: openworkMaterial(st, st.openwork) });
-        else
-          parts.push({ mesh: gridMesh(sideGrid, 0.12), material: m });
-      } else {
-        const laid = layOn(hipSkin, path, cm(0.3));
-        parts.push({ mesh: cord(laid, cm(0.14), false, 6), material: stringMat(st) });
-        parts.push({ mesh: bow(side, [s, 0, 0.15], cm(1.5)), material: stringMat(st) });
-      }
+      seamStitches.push(cord(seam, cm(0.055), false, 5));
     }
+    parts.push({ mesh: merge(seamStitches)!, material: stringMat(st) });
   }
   return parts;
 }
