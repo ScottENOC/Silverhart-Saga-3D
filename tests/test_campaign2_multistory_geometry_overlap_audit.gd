@@ -12,6 +12,7 @@ var built_floor_count := 0
 var room_count := 0
 var multi_room_floor_count := 0
 var multi_storey_location_count := 0
+var host_surface_placeholder_count := 0
 
 
 func _initialize() -> void:
@@ -43,6 +44,18 @@ func _initialize() -> void:
 				continue
 			var floor_definition: Dictionary = floor_variant
 			var floor_number := int(floor_definition.get("floor", 999999))
+			# Tunnel endpoint records deliberately include an empty floor-0 host-surface
+			# anchor; the actual one-cell cave endpoint is authored on floor -9.
+			# These placeholders belong to the continuous surface map, not this floor builder.
+			var has_floor_geometry := (
+				not floor_definition.get("rooms", []).is_empty()
+				or not floor_definition.get("corridors", []).is_empty()
+				or not floor_definition.get("floor_hexes", []).is_empty()
+				or not floor_definition.get("tile_objects", []).is_empty()
+			)
+			if floor_number == 0 and not has_floor_geometry and String(floor_definition.get("name", "")).contains("host location surface"):
+				host_surface_placeholder_count += 1
+				continue
 			var built := FLOOR_BUILDER.build_floor_map(location, floor_number, state)
 			_check(bool(built.get("ok", false)), "Every authored floor must build: %s floor %d (%s)" % [location_id, floor_number, built.get("reason", "unknown")])
 			if not bool(built.get("ok", false)):
