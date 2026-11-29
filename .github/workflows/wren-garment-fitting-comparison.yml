@@ -8,7 +8,7 @@ on:
         required: true
         default: "2.5"
   pull_request:
-    branches: [dev]
+    branches: [dev, feature/wren-traditional-briefs-focused-build]
     paths:
       - ".github/workflows/wren-garment-fitting-comparison.yml"
       - "tools/blender/compare_wren_garment_fitting.py"
