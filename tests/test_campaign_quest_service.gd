@@ -334,6 +334,8 @@ func _test_necromancer_hunt_source_flow() -> void:
 		NECROMANCER_HUNT_CONTENT.QUEST_ID).get("decisions", {}).get(
 		NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "-1"))), 12345.0),
 		"The Malachar defeat timestamp survives campaign journal save/load.")
+	assert(is_equal_approx(restored.campaign_journal.region_stat_delta("hollowmere", "security"), 10.0),
+		"The Hollowmere security consequence survives campaign journal save/load.")
 	simulation.free()
 	restored.free()
 
