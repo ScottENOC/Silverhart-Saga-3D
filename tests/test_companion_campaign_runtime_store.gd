@@ -321,9 +321,9 @@ func _test_wren_authored_event_runtime_store() -> void:
 func _test_reyna_grain_bear_recruitment() -> void:
 	var simulation := WorldSimulation.new()
 	simulation.register_character(CharacterState.new("player", "Player"))
-	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(1, 0))
 	simulation.register_character(reyna)
-	var bear := CharacterState.new(REYNA_BEAR.BEAR_ID, "Grain-Raiding Bear")
+	var bear := CharacterState.new(REYNA_BEAR.BEAR_ID, "Grain-Raiding Bear", Vector2i(2, 0))
 	bear.side = "neutral"
 	simulation.register_character(bear)
 
