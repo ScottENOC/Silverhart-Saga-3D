@@ -142,16 +142,21 @@ static func integrate_building(
 	var building_id := String(building_ids[0])
 	if String(building_definition.get("id", "")) != building_id:
 		return {"ok": false, "reason": "building_id_mismatch"}
-	var floors: Array = location_definition.get("floors", [])
-	if floors.size() != 1 or int(floors[0].get("floor", 999999)) != 0:
-		return {"ok": false, "reason": "requires_single_ground_floor"}
-	if not (location_definition.get("transitions", []) as Array).is_empty():
-		return {"ok": false, "reason": "location_has_floor_transitions"}
-	var floor_definition: Dictionary = floors[0]
+	var floor_definition: Dictionary = {}
+	for floor_variant in location_definition.get("floors", []):
+		if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == 0:
+			floor_definition = floor_variant
+			break
+	if floor_definition.is_empty():
+		return {"ok": false, "reason": "requires_ground_floor"}
 	var rooms: Array = floor_definition.get("rooms", [])
 	var footprint_link: Dictionary = link.get("footprint_link", {})
 	var mask_based := not footprint_link.is_empty()
 	var room_link: Dictionary = {}
+	var ground_room_links: Array = []
+	for room_link_variant in room_links:
+		if room_link_variant is Dictionary and int(room_link_variant.get("floor", 999999)) == 0:
+			ground_room_links.append(room_link_variant)
 	if mask_based:
 		if (
 			not room_links.is_empty()
@@ -166,10 +171,10 @@ static func integrate_building(
 		if not authored_floor_hexes is Array or authored_floor_hexes.is_empty() or not authored_wall_hexes is Array:
 			return {"ok": false, "reason": "explicit_footprint_masks_missing"}
 	else:
-		if room_links.size() != 1 or rooms.size() != 1:
-			return {"ok": false, "reason": "requires_one_building_and_one_room_link"}
-		room_link = room_links[0]
-		if int(room_link.get("floor", 999999)) != 0 or String(rooms[0].get("id", "")) != String(room_link.get("room_id", "")):
+		if ground_room_links.size() != 1 or rooms.size() != 1:
+			return {"ok": false, "reason": "requires_one_building_and_one_ground_room_link"}
+		room_link = ground_room_links[0]
+		if String(room_link.get("building_id", "")) != building_id or String(rooms[0].get("id", "")) != String(room_link.get("room_id", "")):
 			return {"ok": false, "reason": "room_link_mismatch"}
 	if simulation.building_registry.definitions.has(building_id):
 		return {"ok": true, "already_integrated": true, "building_id": building_id}
