@@ -67,7 +67,7 @@ static func record_wick_visit(journal: CampaignJournal) -> Dictionary:
 	if String(state.get("status", "")) != "active":
 		return {"ok":true,"pitched":false}
 	var decisions: Dictionary = state.get("decisions", {})
-	if bool(decisions.get("pitched", false)):
+	if String(decisions.get("pitched", "")) == "yes":
 		return {"ok":true,"pitched":true,"already_recorded":true}
 	var progress := journal.set_objective_progress(QUEST_ID, "wick_pitched", 1.0)
 	if not bool(progress.get("ok", false)):
@@ -95,7 +95,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {"handled":true,"ok":true,"close":true}
 		"ironbond_pitch_complete":
 			var state := journal.quest_state(QUEST_ID)
-			if String(state.get("status", "")) != "active" or not bool(state.get("decisions", {}).get("pitched", false)):
+			if String(state.get("status", "")) != "active" or String(state.get("decisions", {}).get("pitched", "")) != "yes":
 				return _failure("Wick Hallow has not agreed to carry Ironbond stock yet.")
 			var completed := journal.complete_quest(QUEST_ID)
 			if not bool(completed.get("ok", false)):
