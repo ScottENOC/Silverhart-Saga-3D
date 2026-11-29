@@ -1,8 +1,8 @@
 # Campaign 2 content gap audit — NPCs, dialogue and quests
 
 **Source:** [Hex-crpg](https://github.com/ScottENOC/Hex-crpg), `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
-**Target:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `bdad41d75a4042fcac447a51d83694bbb64604fb` (after the Toll-Taker and Missing Courier integrations)  
-**Audit date:** 2026-11-26  
+**Target:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `abf107a230d04e0a2ebf5763112ae1b2036b8a2c` (after the Missing Boy quest and profile integration)  
+**Audit date:** 2026-11-29  
 **Scope:** Named NPC roster, authored dialogue volume/coverage, explicit quest IDs and campaign-content migration status.
 
 This is the campaign-content companion to [the map-only gap audit](campaign2_gap_audit.md). The map audit owns *where* locations, actors and physical objects are placed and how the world is traversed. This document owns *who* the characters are, what they say and do, quest branches, relationship consequences, schedules, encounter behaviour and campaign-state changes. Do not copy these content gaps into the map audit.
@@ -11,7 +11,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 
 | Content area | Source baseline | Target `dev` evidence | Gap reading |
 |---|---:|---:|---|
-| Named NPC roster | 120 named NPCs across three explicit rosters | 72 of those names appear in target character profiles or settlement placements | **48 lack an active profile/placement record** |
+| Named NPC roster | 120 named NPCs across three explicit rosters | 74 of those names appear in target character profiles or settlement placements | **46 lack an active profile/placement record** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
 | Quests | 72 explicit source quest IDs | 30 explicit target quest IDs; 21 exact ID matches | **51 source IDs have no exact target ID** |
 
@@ -28,16 +28,14 @@ The explicit named-roster baseline is:
 - `emberlodeExpansion.js`: 10 named residents.
 - **Total: 120.**
 
-The target comparison checks the union of `data/characters/hollowmere_npcs.json` and NPC entries in `data/world/campaign2_settlement_layouts.json`. That gives 77 unique target names, 72 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters.
+The target comparison checks the union of `data/characters/hollowmere_npcs.json`, `data/characters/campaign2_named_npc_profiles.json`, and NPC entries in `data/world/campaign2_settlement_layouts.json`. After PR #532 added Tam Wells and PR #546 added Renn Ashby as placement-free supplemental identities, this gives 79 unique target names, 74 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters; the supplemental quest-spawned profile file contains Hendra Wells, Tam Wells and Renn Ashby.
 
-The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 48 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data.
+The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 46 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data. Renn Ashby's profile is merged in PR #546; her delayed spawn/dialogue trigger remains separate runtime work.
 
 ### Missing from active profile/placement coverage
 
-**Core Campaign 2 roster — 26**
+**Core Campaign 2 roster — 24**
 
-- [ ] Tam Wells
-- [ ] Renn Ashby
 - [ ] Chief Skarnub
 - [ ] Gralk the Bonecaster
 - [ ] Tomas Wren
@@ -145,9 +143,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **30 explicit quest IDs** on `dev` after the Missing Boy quest registration.
-- Exact ID overlap: **21**.
-- Source IDs without an exact target ID: **51**.
+- Target: **31 explicit quest IDs** on `dev` after the Missing Boy quest registration.
+- Exact ID overlap: **22**.
+- Source IDs without an exact target ID: **50**.
 - Target-only IDs: **9**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -167,11 +165,11 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** one source quest ID (`missing_child`) now has an exact target definition and content-state port; 51 source IDs remain without an exact target ID. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The exact-ID gap is now **51**.
+**Net result:** two source quest IDs (`missing_child`, `ore_road_reopened`) now have exact target definitions and content-state ports; 50 source IDs remain without an exact target ID. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The exact-ID gap is now **50**.
 
-### Source IDs without an exact target ID — 51
+### Source IDs without an exact target ID — 50
 
-**Campaign 2 dialogue/index IDs — 38**
+**Campaign 2 dialogue/index IDs — 37**
 - [ ] `border_war`
 - [ ] `buried_road`
 - [ ] `crimson_court`
@@ -196,7 +194,6 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `millbrook_dragon`
 - [ ] `necromancer_hunt`
 - [ ] `necromancer_lichdom`
-- [ ] `ore_road_reopened`
 - [ ] `oskars_wager`
 - [ ] `reddale_cut`
 - [ ] `reddale_missing_watch`
@@ -256,7 +253,49 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Ported the three-in-game-day outcome gate: approaching the encounter before the deadline requests Tam plus two wolves; at or after the deadline it requests the corpse marker. The quest service uses a stable encounter-location ID and receives proximity from the world layer rather than owning map coordinates.
 - [x] Preserved source rewards: live outcome +30 gold / +200 XP / +20 Hendra reputation / +20 knowledge; corpse outcome +10 gold / +80 XP / +5 Hendra reputation / +20 knowledge. Nature knowledge controls the corpse clue wording.
 - [x] Added regression coverage for both timing branches, invalid outcome rejection, journal save/restore and duplicate reward prevention. The existing `reyna_dire_wolf_hunt` / Tessa quest remains separate.
-- [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra already has a target NPC profile; Tam has a legacy appearance profile. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
+- [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra and Tam now have supplemental identity profiles; Tam's actual encounter spawn and Hendra's greeting still need the live world/NPC interaction adapter. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
+
+**Ore Road Reopened — `ore_road_reopened`
+
+- [x] A dedicated content module and central quest registration are merged in PR #545, preserving Corran Vale's post-Skarn-tooth-resolution offer, acceptance, departure and completed dialogue states.
+- [x] The source diplomacy resolution completes the escort without an ambush. Assault/stealth-succession safe resolutions request two stable Skarn-tooth stragglers; the location adapter supplies their two spawn cells. Merged in PR #545 after Godot 4.7.2, combat preview and GDScript indentation checks passed.
+- [x] The +40 gold / +60 XP reward is one-time. The source prosperity effects are preserved separately: cascade +8 Hollowmere prosperity and direct +15 Emberlode prosperity.
+- [ ] The original PR #539 conflicted with the merged Missing Boy work and has been closed; clean replay PR #545 is open and its latest Godot validation run is pending. Corran's live NPC greeting, world combat start/completion callback and application of the returned effects through the shared campaign world-effect service remain integration work.
+- [ ] The post-completion donation of three ore for +4 Emberlode prosperity remains unported; it needs the real item-instance inventory contract.
+
+**Oskar's Wager and The Tavern Brawl (`oskars_wager`, `tavern_brawl`)
+
+- [x] Oskar's source dialogue and non-lethal spar are implemented in open PR #543: duel ends at 70% health before generic death handling, restores Oskar to neutral/full health, and awards +10 gold / +50 XP plus +10 standing / +15 knowledge.
+- [x] The one-shot five-a-side follow-up is implemented as an encounter contract: Garrick, Mira and Oskar join as AI allies; Wren remains the real party member; five rowdy brawlers use improvised chairs; three loose-item piles are requested; victory awards +30 gold / +150 XP.
+- [ ] The world/combat adapter must call `resolve_oskar_duel` after damage and before death handling, supply five brawler cells and three loose-item cells, create the chair-equipped brawlers, and call `resolve_tavern_brawl` after combat. The service requires Wren's canonical simulation ID `companion_wren_talbot` in the party.
+- [ ] The Oskar/Tavern branch is stacked on PR #542; it needs retargeting/reconciliation after the earlier quest ports are rebased. Both source IDs remain in the unmatched list until merge.
+
+**Good for Business — Ironbond pitch (`ironbond_pitch`)
+
+- [x] Factor Willem Drass's offer, influence-sensitive greeting, Wick Hallow's automatic first-visit pitch flag and Factor's return dialogue are implemented in open PR #542.
+- [x] Completion preserves the source +10 Ironbond merchant influence, +10 envoy standing / +15 knowledge, +20 gold and +60 XP, using persisted `CampaignJournal` state.
+- [ ] PR #542 is stacked on PR #541 and superseded PR #539; it needs retargeting/reconciliation after the clean Ore Road replay.
+
+**Wick Hallow — A Snatched Delivery (`stolen_delivery`)
+
+- [x] The quest state, Wick's offer/active/completed dialogue, corpse-and-loot-gated turn-in, +15 gold / +40 XP reward and duplicate prevention are implemented in open PR #541.
+- [x] Wick's separate five-item mixed fish/fruit/herbs donation is ported with the source +3 Hollowmere prosperity delta.
+- [ ] The world adapter must register the neutral scout as `stolen_delivery_goblin_scout`, attach `potion_health` as its loot, and call the new Wick dialogue API. The shared world-effect adapter must apply the returned prosperity descriptor.
+- [ ] PR #541 is still stacked on superseded PR #539; it needs retargeting/reconciliation after clean Ore Road PR #545 merges. The source ID remains in the unmatched list until merge.
+
+**Reyna's original recruitment — the grain-raiding bear (source hook; no source quest ID)
+
+- [x] The source dialogue and recruitment gate are implemented in open PR #540: Reyna offers help with the bear, and only offers to join after the bear is dead.
+- [x] Waiting or declining has no deadline. The hook is separate from the Tessa/dire-wolf story and from Reyna's post-recruitment Empty Blind quest.
+- [ ] The world adapter must place/register the neutral bear using stable simulation ID `grain_raiding_bear` and persist its alive/dead state. PR #540 deliberately does not author map coordinates.
+- [x] Merged into `dev` as PR #540 after Godot 4.7.2, combat preview and GDScript indentation checks passed.
+
+**Reyna's first personal quest — The Empty Blind (`reyna_empty_blind`)
+
+- [x] Source quest content is ported in the isolated campaign branch for PR #533: post-recruitment/border-context gates, automatic frontier-fletching clue, Quartermaster Voss and Commander Hart investigations, Tamsin Vale confession, four resolution paths, companion viewpoints, arc and relationship consequences, and aftermath relationship modes.
+- [x] Uses the existing `CompanionQuestChainState`, `CompanionCampaignDialogueService` and `CompanionRelationshipState`; tests cover party gating, all clues/outcomes, save/restore, dialogue routing and elapsed world time.
+- [x] Merged in PR #533. The world adapter still needs to spawn Tamsin at the authored hunting-blind location and acknowledge the spawn through the service API.
+- [ ] Keep this post-recruitment quest distinct from Reyna's original grain-raiding bear recruitment encounter below. It does not impose a recruitment deadline and cannot substitute for that encounter.
 
 **Reyna's recruitment — the grain-raiding bear**
 
