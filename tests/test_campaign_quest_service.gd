@@ -458,10 +458,12 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
-	var dray := CharacterState.new("dray_coltayne", "Dray Coltayne", Vector2i(10, 10))
+	var dray := CharacterState.new("dray_coltayne", "Dray Coltayne")
+	dray.axial = Vector2i(10, 10)
 	dray.alive = false
 	simulation.register_character(dray)
-	var garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(2, 0))
+	var garrick := CharacterState.new("garrick_holt", "Garrick Holt")
+	garrick.axial = Vector2i(11, 10)
 	simulation.register_character(garrick)
 	simulation.clock.world_seconds = 100.0
 	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "garrick_holt")
@@ -503,10 +505,12 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 	var exposed_simulation := WorldSimulation.new()
 	var exposed_player := CharacterState.new("player", "Player")
 	exposed_simulation.register_character(exposed_player)
-	var exposed_dray := CharacterState.new("dray_coltayne", "Dray Coltayne", Vector2i(1, 0))
+	var exposed_dray := CharacterState.new("dray_coltayne", "Dray Coltayne")
+	exposed_dray.axial = Vector2i(10, 10)
 	exposed_dray.alive = false
 	exposed_simulation.register_character(exposed_dray)
-	var exposed_garrick := CharacterState.new("garrick_holt", "Garrick Holt", Vector2i(2, 0))
+	var exposed_garrick := CharacterState.new("garrick_holt", "Garrick Holt")
+	exposed_garrick.axial = Vector2i(11, 10)
 	exposed_simulation.register_character(exposed_garrick)
 	exposed_simulation.clock.world_seconds = 500.0
 	var exposed_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(exposed_simulation, "garrick_holt")
