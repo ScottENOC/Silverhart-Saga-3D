@@ -49,28 +49,22 @@ static func attach_piercing(character_root: Node3D, accessory_id: String) -> Mes
 	instance.name = "Accessory_" + accessory_id
 	instance.material_override = material
 	instance.set_meta("accessory_id", accessory_id)
-	if accessory_id == "clitoral_hood_piercing":
-		instance.mesh = _curved_barbell_mesh(radius * 0.34, radius * 1.65)
-	else:
-		var torus := TorusMesh.new()
-		torus.inner_radius = radius * 0.78
-		torus.outer_radius = radius
-		torus.rings = 32
-		torus.ring_segments = 10
-		instance.mesh = torus
+	# All piercing placements use the same curved barbell. The socket is the
+	# surface-piercing anchor, so the rod crosses the nipple/hood rather than
+	# sitting as a decorative ring in front of the skin.
+	instance.mesh = _curved_barbell_mesh(radius * 0.18, radius * 0.75)
 	socket.add_child(instance)
 	instance.transform = Transform3D.IDENTITY
-	if accessory_id == "clitoral_hood_piercing":
-		for x in [-radius * 1.65, radius * 1.65]:
-			var bead := MeshInstance3D.new()
-			var sphere := SphereMesh.new()
-			sphere.radius = radius * 0.42
-			sphere.height = radius * 0.84
-			bead.mesh = sphere
-			bead.material_override = material
-			bead.position.x = x
-			bead.set_meta("accessory_id", accessory_id)
-			instance.add_child(bead)
+	for x in [-radius * 0.75, radius * 0.75]:
+		var bead := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = radius * 0.28
+		sphere.height = radius * 0.56
+		bead.mesh = sphere
+		bead.material_override = material
+		bead.position.x = x
+		bead.set_meta("accessory_id", accessory_id)
+		instance.add_child(bead)
 	return instance
 
 
