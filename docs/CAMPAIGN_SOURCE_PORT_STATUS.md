@@ -50,7 +50,7 @@ The companion and persistent non-companion relationship models remain separate s
 
 | Original source | Responsibility | Port status |
 |---|---|---|
-| `campaign2Dialogue.js` | Campaign 2 authored dialogue trees, conditional lines and choices | Partially represented by Hollowmere content, companion first-contact dialogue, the Missing Boy content-state port and the Ore Road Reopened quest-state/encounter contract (PR #545). Full extraction, Hendra/Tam world integration, Corran's live escort/ambush adapter and the shared world-effect application remain. |
+| `campaign2Dialogue.js` | Campaign 2 authored dialogue trees, conditional lines and choices | Partially represented by Hollowmere content, companion first-contact dialogue, the Missing Boy content-state port and the Ore Road Reopened quest-state/encounter contract (merged PR #545). Full extraction, Hendra/Tam world integration, Corran's live escort/ambush adapter and the shared world-effect application remain. |
 | `campaign2Content.js` | Campaign 2 NPC records, opening content and authored campaign data | NPC data has been partially migrated to JSON; full content audit remains. |
 | `campaign2Content.js::campaign2GuildInvestigator` | Renn Ashby (`renn_ashby`) | Source-authored supplemental identity, Ara appearance and `guild_investigator` dialogue ID are prepared in open PR #546. Delayed encounter trigger, actor spawn and dialogue/quest effects remain outstanding. |
 | `campaign2Dialogue.js::oskar_vinn`, `startOskarDuel`, `endOskarDuel` | Oskar's Wager (`oskars_wager`) | Source dialogue, 70%-health nonlethal duel completion, Oskar reset and +10 gold / +50 XP with +10/+15 reputation are implemented in open PR #543. The combat adapter must call the resolver after damage and before death handling. |
