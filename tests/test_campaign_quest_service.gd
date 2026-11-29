@@ -114,6 +114,8 @@ func _test_missing_child_quest_time_branches() -> void:
 	assert(String(alive_encounter.get("character", {}).get("id", "")) == MISSING_CHILD.TAM_ID, "The live encounter requests the authored Tam Wells identity.")
 	var before_rescue_greeting := LOCAL_QUEST_DIALOGUE.greeting_for_character(simulation, "hendra_wells")
 	assert(String(before_rescue_greeting.get("choices", [])[0].get("id", "")) == "missing_child_wait", "Hendra cannot offer the rescue turn-in merely because the encounter actors have spawned.")
+	var premature_commit := LOCAL_QUEST_DIALOGUE.record_missing_child_encounter(simulation, "wolves", false)
+	assert(not bool(premature_commit.get("ok", true)) and String(premature_commit.get("reason", "")) == "encounter_not_resolved", "The quest service refuses to record the encounter at spawn time.")
 	var character_registry = CHARACTER_REGISTRY.new()
 	var tam_profile := character_registry.get_character(MISSING_CHILD.TAM_ID)
 	assert(not tam_profile.is_empty(), "The spawned Tam identity resolves through the shared campaign character registry.")
