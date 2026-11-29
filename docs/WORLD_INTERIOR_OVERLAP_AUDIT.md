@@ -19,4 +19,17 @@ The overlap audit feeds its complete eligible batch through this resolver and ve
 
 The shared settlement feature composer now resolves explicit axial footprint masks as a batch before chunk presentation. It assigns each shared edge to one building, and the generic `WorldBuildingFactory` emits that wall face once. Corstane Manor's exact source floor/wall masks now drive its rendered hex-tile foundation/floor and perimeter wall faces; the source entrance threshold is used for its door presentation. The rectangular shell is not emitted for an explicit-mask building.
 
-This is presentation geometry, not a new physics-collision implementation. Gameplay movement and door blocking continue to be governed by the authoritative simulation map and building/door registry. Roof dimensions remain the existing archetype values and need an in-game fit check against the corrected footprint. Roof overhangs, wall thickness, furniture, and neighbouring terrain props are outside this axial-mask audit. Multi-room and multi-storey overlap auditing is the next expansion.
+This is presentation geometry, not a new physics-collision implementation. Gameplay movement and door blocking continue to be governed by the authoritative simulation map and building/door registry. Roof dimensions remain the existing archetype values and need an in-game fit check against the corrected footprint. Roof overhangs, wall thickness, furniture, and neighbouring terrain props are outside this axial-mask audit.
+
+## Multi-room and multi-storey geometry audit
+
+The expanded `test_campaign2_multistory_geometry_overlap_audit.gd` now builds the authored floors through the production multi-storey floor-map builder and checks:
+
+- Every built floor's wall mask is disjoint from its own walkable floor mask.
+- Visible rooms on multi-room floors can each be built independently and have no pairwise walkable-cell intersections.
+- Walkable masks from different locations do not overlap when they occupy the same authored floor elevation. Different elevations are compared separately because stacked floors may legitimately share XY coordinates.
+- Every registered multi-storey location is included in the audit.
+
+Latest passing Godot 4.7.2 run: **71 locations, 87 built floors, 89 authored rooms, 6 multi-room floors, 9 multi-storey locations, 2 intentional host-surface placeholders, and 0 cross-location floor-overlap pairs**. The two skipped records are empty floor-0 host-surface anchors for tunnel endpoints; the actual tunnel floor geometry is authored on floor -9 and is included in the audit. The audit also completed the independent room checks without reporting room intersections.
+
+This validates authored axial walkable and wall masks, not final rendered fit. In-game inspection is still required for roof fit/overhangs, wall thickness, furniture, doors and nearby terrain props.
