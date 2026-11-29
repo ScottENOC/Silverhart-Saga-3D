@@ -1,0 +1,136 @@
+extends SceneTree
+
+const FLOOR_BUILDER = preload("res://scripts/world/campaign2_multistory_floor_map_builder.gd")
+const LOCATION_REGISTRY = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const LINK_REGISTRY = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
+const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
+const SETTLEMENT_LAYOUTS_PATH := "res://data/world/campaign2_settlement_layouts.json"
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTLEMENT_LAYOUTS_PATH))
+	_check(parsed is Dictionary, "Settlement layout catalogue must parse")
+	if not parsed is Dictionary:
+		quit(1)
+		return
+	var locations := LOCATION_REGISTRY.new() as Campaign2MultiStoryLocationRegistry
+	var links := LINK_REGISTRY.new() as Campaign2InteriorExteriorLinkRegistry
+	_check(locations.validation_errors.is_empty(), "Multi-story location catalogue must validate")
+	_check(links.validation_errors.is_empty(), "Interior/exterior link catalogue must validate")
+
+	var entries: Array[Dictionary] = []
+	for settlement_variant in parsed.get("settlements", []):
+		if not settlement_variant is Dictionary:
+			continue
+		var settlement: Dictionary = settlement_variant
+		var settlement_id := String(settlement.get("id", ""))
+		for building_variant in settlement.get("buildings", []):
+			if not building_variant is Dictionary:
+				continue
+			var building: Dictionary = building_variant
+			var building_id := String(building.get("id", ""))
+			var location_id := ""
+			var link: Dictionary = {}
+			for candidate_id in links.location_ids():
+				var candidate := links.get_link(candidate_id)
+				var building_ids: Array = candidate.get("building_ids", [])
+				if building_ids.size() == 1 and String(building_ids[0]) == building_id:
+					location_id = candidate_id
+					link = candidate
+					break
+			if location_id.is_empty():
+				continue
+			var location := locations.get_definition(location_id)
+			var floors: Array = location.get("floors", [])
+			if (
+				String(link.get("status", "")) != "linked"
+				or String(link.get("transition_policy", "")) != "physical_continuous_world"
+				or link.get("room_links", []).size() != 1
+				or floors.size() != 1
+				or int(floors[0].get("floor", 999999)) != 0
+				or not (location.get("transitions", []) as Array).is_empty()
+				or floors[0].get("rooms", []).size() != 1
+			):
+				continue
+			var state := LOCATION_STATE.new() as Campaign2MultiStoryLocationState
+			var configured: Dictionary = state.configure(location)
+			_check(bool(configured.get("ok", false)), "Eligible location state must configure: " + location_id)
+			if not bool(configured.get("ok", false)):
+				continue
+			var built: Dictionary = FLOOR_BUILDER.build_floor_map(location, 0, state)
+			_check(bool(built.get("ok", false)), "Eligible room floor mask must build: " + location_id)
+			if not bool(built.get("ok", false)):
+				continue
+			var floor_cells: Dictionary = {}
+			var wall_cells: Dictionary = {}
+			for hex in built.get("walkable_hexes", []):
+				floor_cells[hex] = true
+			for hex in built.get("wall_hexes", []):
+				wall_cells[hex] = true
+			entries.append({
+				"settlement_id": settlement_id,
+				"building_id": building_id,
+				"location_id": location_id,
+				"floor_cells": floor_cells,
+				"wall_cells": wall_cells
+			})
+
+	var floor_overlap_pairs := 0
+	var floor_wall_pairs := 0
+	var wall_overlap_pairs := 0
+	for first_index in range(entries.size()):
+		var first: Dictionary = entries[first_index]
+		for second_index in range(first_index + 1, entries.size()):
+			var second: Dictionary = entries[second_index]
+			if String(first.settlement_id) != String(second.settlement_id):
+				continue
+			var floor_floor := _intersection(first.floor_cells, second.floor_cells)
+			var first_floor_second_wall := _intersection(first.floor_cells, second.wall_cells)
+			var first_wall_second_floor := _intersection(first.wall_cells, second.floor_cells)
+			var wall_wall := _intersection(first.wall_cells, second.wall_cells)
+			if not floor_floor.is_empty():
+				floor_overlap_pairs += 1
+				push_error("Interior floor overlap: %s / %s at %s" % [
+					first.building_id, second.building_id, floor_floor
+				])
+			if not first_floor_second_wall.is_empty() or not first_wall_second_floor.is_empty():
+				floor_wall_pairs += 1
+				print("SHARED FLOOR/WALL BOUNDARY %s / %s: %s | %s" % [
+					first.building_id, second.building_id,
+					first_floor_second_wall, first_wall_second_floor
+				])
+			if not wall_wall.is_empty():
+				wall_overlap_pairs += 1
+				print("SHARED WALL CELLS %s / %s: %s" % [
+					first.building_id, second.building_id, wall_wall
+				])
+
+	_check(entries.size() == 42, "All 42 currently eligible regional interiors must be included in the overlap audit")
+	_check(floor_overlap_pairs == 0, "Distinct eligible interiors must never claim the same walkable hex")
+	_check(floor_wall_pairs == 2, "Known shared floor/wall boundary pairs must remain visible to the audit")
+	_check(wall_overlap_pairs == 5, "Known shared perimeter-wall pairs must remain visible to the audit")
+	print("Interior overlap audit: %d rooms, %d floor overlaps, %d floor/wall boundary pairs, %d wall/wall pairs." % [
+		entries.size(), floor_overlap_pairs, floor_wall_pairs, wall_overlap_pairs
+	])
+	quit(1 if failures > 0 else 0)
+
+
+func _intersection(first: Dictionary, second: Dictionary) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for hex_variant in first.keys():
+		var hex: Vector2i = hex_variant
+		if second.has(hex):
+			result.append(hex)
+	result.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return a.x < b.x if a.x != b.x else a.y < b.y
+	)
+	return result
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error(message)
