@@ -80,6 +80,7 @@ static func greeting(journal: CampaignJournal) -> Dictionary:
 					"speaker": "Hendra Wells",
 					"text": "Please, if you find anything out there...",
 					"choices": [{"id": "missing_child_wait", "label": "I'm still looking.", "text": ""}]
+				}
 	return {
 		"ok": true,
 		"speaker": "Hendra Wells",
