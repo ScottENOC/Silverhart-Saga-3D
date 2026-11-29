@@ -80,7 +80,7 @@ static func integrate_building(
 	var door_id := String(door_object.get("id", "")).strip_edges()
 	if door_id.is_empty() or simulation.building_registry.doors.has(door_id):
 		return {"ok": false, "reason": "door_id_empty_or_already_registered"}
-	if simulation.building_registry.get_door_at(door_hex) != null:
+	if simulation.building_registry.get_door_at(exterior_door) != null:
 		return {"ok": false, "reason": "door_threshold_already_owned"}
 
 	var previous_cells: Dictionary = {}
@@ -116,13 +116,13 @@ static func integrate_building(
 		return {"ok": false, "reason": "building_registration_failed"}
 	var starts_open := String(door_object.get("type", "")) == "door_open"
 	var starts_locked := String(door_object.get("type", "")) == "door_locked"
-	if not simulation.building_registry.register_door(door_id, building_id, door_hex, starts_open, starts_locked):
+	if not simulation.building_registry.register_door(door_id, building_id, exterior_door, starts_open, starts_locked):
 		simulation.building_registry.definitions.erase(building_id)
 		_restore_cells(simulation, previous_cells)
 		return {"ok": false, "reason": "door_registration_failed"}
-	var door_cell: Dictionary = simulation.map_data.cells[door_hex]
+	var door_cell: Dictionary = simulation.map_data.cells[exterior_door]
 	door_cell["door_base_walkable"] = true
-	simulation.map_data.cells[door_hex] = door_cell
+	simulation.map_data.cells[exterior_door] = door_cell
 	simulation.sync_door_map_state(door_id)
 	return {
 		"ok": true,
