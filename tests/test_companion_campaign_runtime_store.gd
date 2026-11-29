@@ -239,7 +239,9 @@ func _test_reyna_source_bear_recruitment() -> void:
 	restored.register_character(restored_reyna)
 	COMPANION_CONTENT.register_quest_definitions(restored.campaign_journal)
 	restored.campaign_journal.load_dict(saved_journal)
-	var restored_offer := COMPANION_CONTENT.conversation("reyna_fletcher", restored.campaign_journal, restored.get_character("player").inventory, [])
+	var restored_party_ids: Array[String] = []
+	var restored_player: CharacterState = restored.get_character("player")
+	var restored_offer := COMPANION_CONTENT.conversation("reyna_fletcher", restored.campaign_journal, restored_player.inventory, restored_party_ids)
 	_check(REYNA_RECRUITMENT.is_recruitment_ready(restored.campaign_journal), "Reyna's recruitment opportunity survives campaign save/load")
 	_check(String(restored_offer.get("text", "")).contains("Good riddance"), "The saved bear outcome still produces the recruitment dialogue")
 	var recruited := COMPANION_CONTENT.recruit_staged_companion(restored, restored_reyna.id)
