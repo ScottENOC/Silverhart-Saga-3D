@@ -84,11 +84,6 @@ func _build_panel() -> void:
 	map_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	map_container.add_child(map_viewport)
 
-	regional_map = REGIONAL_MAP_SCRIPT.new() as Node3D
-	regional_map.name = "CampaignRegionalMapPresentation"
-	regional_map.call("configure_map_panel", campaign_simulation)
-	map_viewport.add_child(regional_map)
-
 	var side_panel := PanelContainer.new()
 	side_panel.custom_minimum_size = Vector2(285.0, 0.0)
 	side_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -106,16 +101,6 @@ func _build_panel() -> void:
 	location_selector = OptionButton.new()
 	location_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_layout.add_child(location_selector)
-	for location in regional_map.call("get_location_entries"):
-		if not location is Dictionary:
-			continue
-		var location_id := String(location.get("id", ""))
-		if location_id.is_empty():
-			continue
-		var location_name := String(location.get("name", location_id))
-		location_data_by_id[location_id] = location.duplicate(true)
-		location_selector.add_item(location_name)
-		location_selector.set_item_metadata(location_selector.item_count - 1, location_id)
 	location_selector.item_selected.connect(_on_location_selected)
 
 	var help := Label.new()
@@ -187,7 +172,34 @@ func _teleport_party_to_selected_location() -> void:
 
 func toggle_panel() -> void:
 	visible = not visible
-	if not visible or regional_map == null or campaign_simulation == null:
+	if not visible or campaign_simulation == null:
+		return
+	if regional_map == null:
+		_create_regional_map_presentation()
+	_focus_party_location()
+
+
+func _create_regional_map_presentation() -> void:
+	if regional_map != null or map_viewport == null:
+		return
+	regional_map = REGIONAL_MAP_SCRIPT.new() as Node3D
+	regional_map.name = "CampaignRegionalMapPresentation"
+	regional_map.call("configure_map_panel", campaign_simulation)
+	map_viewport.add_child(regional_map)
+	for location in regional_map.call("get_location_entries"):
+		if not location is Dictionary:
+			continue
+		var location_id := String(location.get("id", ""))
+		if location_id.is_empty():
+			continue
+		var location_name := String(location.get("name", location_id))
+		location_data_by_id[location_id] = location.duplicate(true)
+		location_selector.add_item(location_name)
+		location_selector.set_item_metadata(location_selector.item_count - 1, location_id)
+
+
+func _focus_party_location() -> void:
+	if regional_map == null or campaign_simulation == null:
 		return
 	var player_state := campaign_simulation.get_character(campaign_simulation.player_character_id)
 	if player_state == null:
