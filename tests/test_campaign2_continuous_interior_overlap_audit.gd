@@ -207,7 +207,7 @@ func _initialize() -> void:
 	_check(hallis_geometry.get("wall_hexes", []) == hallis_floor.get("wall_hexes", []), "Hallis exterior wall mask must match its source polygon interior")
 	_check(hallis_geometry.get("doors", []).size() == 2, "Hallis exterior must retain both source door thresholds")
 
-	_check(entries.size() == 48, "All 46 eligible single-building interiors and two linked multi-building compounds must be included in the overlap audit")
+	_check(entries.size() == 50, "All 48 eligible single-building interiors and two linked multi-building compounds must be included in the overlap audit")
 	_check(floor_overlap_pairs == 0, "Distinct eligible interiors must never claim the same walkable hex")
 	_check(floor_wall_pairs >= 2, "Known shared floor/wall boundary pairs must remain visible to the audit")
 	_check(wall_overlap_pairs >= 5, "Known shared perimeter-wall pairs must remain visible to the audit")
