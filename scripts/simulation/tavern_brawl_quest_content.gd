@@ -1,0 +1,148 @@
+class_name TavernBrawlQuestContent
+extends RefCounted
+## Five-a-side Hollow Tankard brawl. The location adapter supplies five
+## available floor cells, spawns the returned brawler specs, equips improvised
+## chairs and places the loose chair/bottle pickups.
+
+const QUEST_ID := "tavern_brawl"
+const OSKAR_QUEST_ID := "oskars_wager"
+const ALLY_IDS: Array[String] = ["garrick_holt", "mira_ashbrook", "oskar_vinn"]
+const WREN_ID := "wren_talbot"
+const ENEMY_IDS: Array[String] = [
+	"tavern_brawl_rowdy_brawler_01",
+	"tavern_brawl_rowdy_brawler_02",
+	"tavern_brawl_rowdy_brawler_03",
+	"tavern_brawl_rowdy_brawler_04",
+	"tavern_brawl_rowdy_brawler_05"
+]
+const REWARD_GOLD := 30
+const REWARD_EXPERIENCE := 150
+
+
+static func definition() -> Dictionary:
+	return {
+		"id":QUEST_ID,
+		"title":"The Tavern Brawl",
+		"giver":"Oskar Vinn",
+		"description":"An all-out, five-a-side brawl at the Hollow Tankard.",
+		"objectives":[{"id":"brawl_won","description":"Win the five-a-side tavern brawl.","target":1.0,"required":true}]
+	}
+
+
+static func register_definition(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok":false,"reason":"missing_journal"}
+	if journal.quest_definitions.has(QUEST_ID):
+		return {"ok":true,"already_registered":true}
+	return journal.register_quest_definition(definition())
+
+
+static func is_available(journal: CampaignJournal) -> bool:
+	if journal == null:
+		return false
+	var oskar_state := journal.quest_state(OSKAR_QUEST_ID)
+	var brawl_state := journal.quest_state(QUEST_ID)
+	return String(oskar_state.get("status", "")) == "completed" and String(brawl_state.get("status", "")) not in ["active", "completed"]
+
+
+static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loose_item_hexes: Array[Vector2i] = []) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_simulation"}
+	var journal := simulation.campaign_journal
+	if not is_available(journal):
+		return {"ok":false,"reason":"brawl_unavailable"}
+	if spawn_hexes.size() != ENEMY_IDS.size():
+		return {"ok":false,"reason":"invalid_spawn_count"}
+	var unique_hexes: Array[Vector2i] = []
+	for hex in spawn_hexes:
+		if unique_hexes.has(hex):
+			return {"ok":false,"reason":"duplicate_spawn_hex"}
+		unique_hexes.append(hex)
+	for ally_id in ALLY_IDS:
+		if simulation.get_character(ally_id) == null:
+			return {"ok":false,"reason":"missing_tavern_ally","character_id":ally_id}
+	if not simulation.is_party_member(WREN_ID):
+		return {"ok":false,"reason":"wren_must_be_in_party"}
+	if not loose_item_hexes.is_empty() and loose_item_hexes.size() != 3:
+		return {"ok":false,"reason":"invalid_loose_item_count"}
+	var registered := register_definition(journal)
+	if not bool(registered.get("ok", false)):
+		return registered
+	var started := journal.start_quest(QUEST_ID)
+	if not bool(started.get("ok", false)):
+		return started
+	journal.record_decision(QUEST_ID, "triggered", "yes")
+	for ally_id in ALLY_IDS:
+		var ally := simulation.get_character(ally_id)
+		ally.side = "player"
+		if not ally.tags.has("tavern_brawl_ally"):
+			ally.tags.append("tavern_brawl_ally")
+	var enemy_specs: Array[Dictionary] = []
+	for index in range(ENEMY_IDS.size()):
+		enemy_specs.append({
+			"id":ENEMY_IDS[index],
+			"name":"Rowdy Brawler %d" % (index + 1),
+			"title":"Rowdy Brawler",
+			"race":"human",
+			"class_levels":["fighter"],
+			"skill_picks":["health"],
+			"equipment":["chair"],
+			"side":"enemy",
+			"experience_value":20,
+			"hex":spawn_hexes[index],
+			"ai_state":"combat",
+			"has_been_seen_by_player":true
+		})
+	var loose_items: Array[Dictionary] = []
+	if loose_item_hexes.size() == 3:
+		loose_items = [
+			{"hex":loose_item_hexes[0],"items":["bottle","bottle"]},
+			{"hex":loose_item_hexes[1],"items":["chair","bottle"]},
+			{"hex":loose_item_hexes[2],"items":["chair"]}
+		]
+	return {
+		"ok":true,
+		"quest_started":true,
+		"brawl_triggered":true,
+		"ally_ids":ALLY_IDS.duplicate(),
+		"enemy_ids":ENEMY_IDS.duplicate(),
+		"enemy_specs":enemy_specs,
+		"loose_item_specs":loose_items,
+		"wake_first_enemy_id":ENEMY_IDS[0],
+		"status_message":"Someone throws the first punch, and the whole tavern erupts into chaos!"
+	}
+
+
+static func resolve_brawl(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_simulation"}
+	var journal := simulation.campaign_journal
+	if String(journal.quest_state(QUEST_ID).get("status", "")) != "active":
+		return {"ok":false,"reason":"brawl_not_active"}
+	var found_enemy := false
+	for enemy_id in ENEMY_IDS:
+		var enemy := simulation.get_character(enemy_id)
+		if enemy == null:
+			return {"ok":false,"reason":"brawler_not_registered","character_id":enemy_id}
+		found_enemy = true
+		if enemy.alive:
+			return {"ok":true,"resolved":false,"remaining":1}
+	if not found_enemy:
+		return {"ok":false,"reason":"brawlers_not_registered"}
+	var progress := journal.set_objective_progress(QUEST_ID, "brawl_won", 1.0)
+	if not bool(progress.get("ok", false)):
+		return progress
+	var completed := journal.complete_quest(QUEST_ID)
+	if not bool(completed.get("ok", false)):
+		return completed
+	for ally_id in ALLY_IDS:
+		var ally := simulation.get_character(ally_id)
+		if ally != null and ally.alive:
+			ally.side = "neutral"
+			ally.time_points = 0.0
+			ally.tags.erase("tavern_brawl_ally")
+	var player := simulation.get_character(simulation.player_character_id)
+	if player != null:
+		player.gold += REWARD_GOLD
+		player.experience += REWARD_EXPERIENCE
+	return {"ok":true,"resolved":true,"quest_completed":true,"gold":REWARD_GOLD,"experience":REWARD_EXPERIENCE,"message":"The last brawler goes down amid the wreckage of chairs and broken bottles. Oskar whoops and claps you on the back. (+30 gold)"}
