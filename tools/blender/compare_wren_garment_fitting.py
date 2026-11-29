@@ -236,6 +236,80 @@ def export_objects(objects, path):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True)
 
 
+
+def render_previews(body, variants, output_dir, patch_vertices):
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.resolution_x = 900
+    scene.render.resolution_y = 900
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.world.color = (0.8, 0.8, 0.8)
+
+    xs = [v.x for v in patch_vertices]
+    ys = [v.y for v in patch_vertices]
+    zs = [v.z for v in patch_vertices]
+    target = Vector(((min(xs)+max(xs))*0.5,
+                     (min(ys)+max(ys))*0.5,
+                     (min(zs)+max(zs))*0.5))
+    width = max(max(xs)-min(xs), 0.05)
+    depth = max(max(ys)-min(ys), 0.05)
+    height = max(max(zs)-min(zs), 0.05)
+    body.hide_render = False
+    body.hide_viewport = False
+
+    cam_data = bpy.data.cameras.new("WrenBriefsPreviewCamera")
+    cam = bpy.data.objects.new("WrenBriefsPreviewCamera", cam_data)
+    scene.collection.objects.link(cam)
+    cam_data.type = "ORTHO"
+    scene.camera = cam
+
+    lights = []
+    for index, (position, energy, size) in enumerate((
+        ((2.0, -2.5, 2.5), 650.0, 2.5),
+        ((-2.0, 1.5, 1.5), 420.0, 2.0),
+        ((0.0, 0.0, 3.5), 300.0, 1.8),
+    )):
+        data = bpy.data.lights.new("WrenPreviewLight"+str(index), type="AREA")
+        data.energy = energy
+        data.shape = "DISK"
+        data.size = size
+        light = bpy.data.objects.new("WrenPreviewLight"+str(index), data)
+        scene.collection.objects.link(light)
+        lights.append(light)
+
+    views = (
+        ("front", Vector((0.0, -1.0, 0.0)), max(width*1.45, height*1.35)),
+        ("side", Vector((1.0, 0.0, 0.0)), max(depth*1.45, height*1.35)),
+        ("back", Vector((0.0, 1.0, 0.0)), max(width*1.45, height*1.35)),
+    )
+    for prefix, garment, seam in variants:
+        garment.hide_render = False
+        seam.hide_render = False
+        for other_prefix, other_garment, other_seam in variants:
+            if other_garment != garment:
+                other_garment.hide_render = True
+                other_seam.hide_render = True
+        for view_name, direction, scale in views:
+            distance = max(width, depth, height)*4.0
+            cam.location = target + direction*distance
+            cam.rotation_euler = (target-cam.location).to_track_quat("-Z", "Y").to_euler()
+            cam_data.ortho_scale = scale
+            for light in lights:
+                light.location = target + Vector((direction.x*1.8+0.7,
+                                                   direction.y*1.8-0.6,
+                                                   2.0))
+                light.rotation_euler = (target-light.location).to_track_quat("-Z", "Y").to_euler()
+            scene.render.filepath = os.path.join(output_dir, prefix+"_"+view_name+".png")
+            bpy.ops.render.render(write_still=True)
+        garment.hide_render = True
+        seam.hide_render = True
+    bpy.data.objects.remove(cam, do_unlink=True)
+    for light in lights:
+        bpy.data.objects.remove(light, do_unlink=True)
+
+
 def evaluate_clearance(garment_verts, body_verts, body_tris):
     bvh = BVHTree.FromPolygons(body_verts, body_tris, all_triangles=True)
     distances = []
@@ -298,6 +372,10 @@ def main():
     body.hide_viewport = True
     export_objects([a,seam_a], os.path.join(opt.output_dir,"surface_derived_briefs.glb"))
     export_objects([b,seam_b], os.path.join(opt.output_dir,"barycentric_briefs.glb"))
+    render_previews(body, (
+        ("surface_derived", a, seam_a),
+        ("barycentric", b, seam_b),
+    ), opt.output_dir, extracted)
 
     scenarios = {}
     for scenario in ("waist_plus_8","hips_plus_10","thighs_plus_12","combined"):
