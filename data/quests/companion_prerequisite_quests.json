@@ -407,6 +407,201 @@
         }
       },
       "automatic_clue_source": "border-raider gear"
+    },
+    {
+      "id": "wren_parents",
+      "title": "The Long Silence",
+      "companion": "Wren Talbot",
+      "companion_id": "wren_talbot",
+      "description": "Find out what happened to Wren’s parents, Mara and Galen Talbot, after they came to Millbrook for work and stopped writing home.",
+      "source": "Hex-crpg/wrenParentsInvestigation.js",
+      "minimum_clues": 4,
+      "trigger_events": [
+        "parents_search_promise",
+        "parents_search_reached_millbrook"
+      ],
+      "resolution_variant": {
+        "full_if_any_clues": [
+          "hidden_freight_tally"
+        ],
+        "full_if_minimum_clues": 5,
+        "full_if_minimum_clue_set": [
+          "insight_coverup",
+          "erased_names",
+          "council_ledger"
+        ]
+      },
+      "clues": {
+        "petra_memory": {
+          "label": "Petra remembers the Talbots",
+          "text": "Petra remembers Mara and Galen Talbot taking winter ledger work for foreman Harl Venn. They vanished days after accusing him of shorting Millbrook relief grain.",
+          "actor_id": "petra_hollis",
+          "speaker": "Petra Hollis",
+          "dialogue": "“Mara and Galen Talbot?” Petra frowns, then nods slowly. “Yes. They took winter ledger work for Harl Venn, the freight foreman. Nice pair. Too honest for that job, maybe. They accused him of relief grain going missing, then they were gone within the week.”",
+          "access": "ordinary"
+        },
+        "village_gossip": {
+          "label": "The miller saw Venn’s wagon",
+          "text": "An old miller remembers Venn’s wagon heading toward the north switchback after midnight with two passengers. It returned before dawn without them.",
+          "actor_id": "millbrook_villagers",
+          "speaker": "Millbrook residents",
+          "dialogue": "You spend an hour asking older Millbrook residents. Most remember nothing useful, but the retired miller does: Venn’s wagon went north after midnight with two people riding in back. It came home before dawn empty.",
+          "requires_clues": [
+            "petra_memory"
+          ],
+          "access": "ordinary"
+        },
+        "chapel_register": {
+          "label": "Two unknown spouses were buried together",
+          "text": "The old chapel register records an unidentified married couple recovered after the spring thaw and buried together beside the north wall.",
+          "actor_id": "millbrook_chapel_register",
+          "speaker": "Millbrook chapel register",
+          "dialogue": "The chapel’s oldest burial book is badly water-stained. One entry survives clearly enough: “two unknown travelers, man and wife, recovered after thaw; buried together beside the north wall.” The date is only days after the Talbots vanished.",
+          "access": "ordinary_or_religion"
+        },
+        "north_switchback": {
+          "label": "The north-road scene was an ambush",
+          "text": "The surviving signs at the old switchback fit an ambush, not an accident: a stopped wagon, a struggle, then two bodies moved off the road.",
+          "actor_id": "north_switchback",
+          "speaker": "Old north switchback",
+          "dialogue": "At the old north switchback, the place is too weathered to tell a clean story, but the old villagers’ directions lead to a collapsed roadside cairn and the remains of a wagon pull-off. Whatever happened here was hidden away from the main road.",
+          "access": "ordinary_or_nature"
+        },
+        "insight_coverup": {
+          "label": "Petra admits the old village leadership buried the story",
+          "text": "Petra admits the old reeve was frightened of Venn’s employers and ordered the deaths recorded as unknown travelers instead of asking questions.",
+          "actor_id": "petra_hollis",
+          "speaker": "Petra Hollis",
+          "dialogue": "You let Petra finish, then wait. She looks toward the chapel instead of at Wren. “Fine. There was more. Two bodies came out of the thaw that spring. The old reeve called them strangers and told everyone to leave it alone. Venn had friends with money. People were frightened.”",
+          "skill_gate": "insight",
+          "access": "skill"
+        },
+        "council_ledger": {
+          "label": "The council ledger links the dates",
+          "text": "The council ledger places two unidentified bodies at the north switchback in the same week Mara and Galen disappeared.",
+          "actor_id": "petra_hollis",
+          "speaker": "Petra Hollis",
+          "dialogue": "With the Talbots already tied to Venn, you press Petra to trust you with the old council record. She hesitates, then unlocks the chest. The ledger records two unidentified adults recovered at the north switchback in exactly the week Mara and Galen disappeared.",
+          "skill_gate": "persuasion",
+          "requires_clues": [
+            "petra_memory"
+          ],
+          "access": "skill"
+        },
+        "erased_names": {
+          "label": "Scraped-out names remain in the ledger",
+          "text": "A careful look catches shallow letter-strokes under the scraping: M. Talbot and G. Talbot were written into the ledger, then deliberately removed.",
+          "actor_id": "millbrook_chapel_register",
+          "speaker": "Millbrook chapel register",
+          "dialogue": "The council ledger looks ordinary until the light catches shallow scratches in the parchment. Beneath the scraped-out “unknown” entry you can still make out the first strokes of two names: M. Talbot and G. Talbot.",
+          "skill_gate": "perception",
+          "access": "skill"
+        },
+        "hidden_freight_tally": {
+          "label": "A hidden freight tally proves motive and payment",
+          "text": "A duplicate freight tally shows Venn skimming relief grain and a payment to two hired hands marked “two witnesses — silence.” It is the missing proof.",
+          "actor_id": "millbrook_records_store",
+          "speaker": "Millbrook records store",
+          "dialogue": "After dark you slip into the sealed records store without waking the neighbouring cottages. Behind a false stack of spoiled invoices is Venn’s duplicate freight tally: missing relief grain, false weights, and one final payment to two hired hands marked “two witnesses — silence.”",
+          "skill_gate": "stealth",
+          "access": "skill"
+        }
+      },
+      "resolutions": {
+        "support": {
+          "label": "“Whatever you want to do with this, I’m with you.”",
+          "variants": {
+            "full_truth": {
+              "relationship": {
+                "approval": 7,
+                "trust": 18,
+                "familiarity": 5
+              },
+              "xp_reward": 300,
+              "line": "The pieces finally fit. Mara and Galen discovered Harl Venn was stealing Millbrook’s winter relief grain. They meant to expose him. Venn paid men to stop them at the north switchback; the old reeve buried the scandal along with their names.\n\nWren nods once, eyes fixed on the chapel wall. “Then we do it my way. But… stay for this bit.”",
+              "flags": {
+                "full_truth": true,
+                "parents_names_restored": false
+              }
+            },
+            "limited_truth": {
+              "relationship": {
+                "approval": 5,
+                "trust": 14,
+                "familiarity": 3
+              },
+              "xp_reward": 200,
+              "line": "The pieces are enough. Mara and Galen did not abandon Wren. They disappeared after challenging Harl Venn, and the unidentified married couple buried after the thaw were almost certainly them. Someone in old Millbrook made sure the record stayed vague.\n\nWren nods once, eyes fixed on the chapel wall. “Then we do it my way. But… stay for this bit.”",
+              "flags": {
+                "full_truth": false,
+                "parents_names_restored": false
+              }
+            }
+          }
+        },
+        "restore_names": {
+          "label": "“We can put their names back in the register.”",
+          "variants": {
+            "full_truth": {
+              "relationship": {
+                "approval": 8,
+                "trust": 16,
+                "familiarity": 5
+              },
+              "xp_reward": 300,
+              "line": "The pieces finally fit. Mara and Galen discovered Harl Venn was stealing Millbrook’s winter relief grain. They meant to expose him. Venn paid men to stop them at the north switchback; the old reeve buried the scandal along with their names.\n\n“Yeah,” Wren says. “They get their names back. Whatever else happened, they get that.”",
+              "flags": {
+                "full_truth": true,
+                "parents_names_restored": true
+              }
+            },
+            "limited_truth": {
+              "relationship": {
+                "approval": 6,
+                "trust": 13,
+                "familiarity": 3
+              },
+              "xp_reward": 200,
+              "line": "The pieces are enough. Mara and Galen did not abandon Wren. They disappeared after challenging Harl Venn, and the unidentified married couple buried after the thaw were almost certainly them. Someone in old Millbrook made sure the record stayed vague.\n\n“Yeah,” Wren says. “They get their names back. Whatever else happened, they get that.”",
+              "flags": {
+                "full_truth": false,
+                "parents_names_restored": true
+              }
+            }
+          }
+        },
+        "closure": {
+          "label": "“At least you finally know what happened.”",
+          "variants": {
+            "full_truth": {
+              "relationship": {
+                "approval": 4,
+                "trust": 14,
+                "familiarity": 5
+              },
+              "xp_reward": 300,
+              "line": "The pieces finally fit. Mara and Galen discovered Harl Venn was stealing Millbrook’s winter relief grain. They meant to expose him. Venn paid men to stop them at the north switchback; the old reeve buried the scandal along with their names.\n\nWren lets out a breath she seems to have been holding for years. “Knowing hurts. Not knowing was worse.”",
+              "flags": {
+                "full_truth": true,
+                "parents_names_restored": false
+              }
+            },
+            "limited_truth": {
+              "relationship": {
+                "approval": 3,
+                "trust": 11,
+                "familiarity": 3
+              },
+              "xp_reward": 200,
+              "line": "The pieces are enough. Mara and Galen did not abandon Wren. They disappeared after challenging Harl Venn, and the unidentified married couple buried after the thaw were almost certainly them. Someone in old Millbrook made sure the record stayed vague.\n\nWren lets out a breath she seems to have been holding for years. “Knowing hurts. Not knowing was worse.”",
+              "flags": {
+                "full_truth": false,
+                "parents_names_restored": false
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }
