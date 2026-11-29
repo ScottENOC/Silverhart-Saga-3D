@@ -145,10 +145,16 @@ func _initialize() -> void:
 	_check(String(corstane_geometry.get("mode", "")) == "explicit_axial_mask", "Corstane exterior must use its explicit asymmetric source footprint")
 	_check(corstane_geometry.get("floor_hexes", []) == corstane_floor.get("floor_hexes", []), "Corstane exterior floor mask must match its source-authored interior mask")
 	_check(corstane_geometry.get("wall_hexes", []) == corstane_floor.get("wall_hexes", []), "Corstane exterior wall mask must match its source-authored interior mask")
-	_check(corstane.get("door", {}) == {"q": 36, "r": -502}, "Corstane entrance must remain on its shifted west wall")
+	var corstane_door: Dictionary = corstane.get("door", {})
+	_check(int(corstane_door.get("q", 999999)) == 36 and int(corstane_door.get("r", 999999)) == -502, "Corstane entrance must remain on its shifted west wall")
 	var corstane_door_found := false
 	for tile_object in corstane_floor.get("tile_objects", []):
-		if String(tile_object.get("id", "")) == "silverhart_corstane_manor_west_door" and tile_object.get("position", {}) == {"q": 36, "r": -502}:
+		var door_position: Dictionary = tile_object.get("position", {})
+		if (
+			String(tile_object.get("id", "")) == "silverhart_corstane_manor_west_door"
+			and int(door_position.get("q", 999999)) == 36
+			and int(door_position.get("r", 999999)) == -502
+		):
 			corstane_door_found = true
 	_check(corstane_door_found, "Corstane interior door registry must retain the matching west entrance")
 
