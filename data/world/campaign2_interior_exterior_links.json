@@ -652,24 +652,42 @@
     {
       "location_id": "northwatch_keep",
       "integration_kind": "fort_site",
-      "status": "exterior_missing",
-      "building_ids": [],
+      "status": "linked",
+      "building_ids": [
+        "northwatch_keep"
+      ],
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "Fort interior definition has no paired building record in the canonical settlement building catalogue; reconcile against fort presentation data."
-      ]
+        "The keep uses the source radius-four hex disk, six corner openings and east entrance at (273,-21). The existing fort presentation remains the visible exterior; this record supplies the shared interior identity and walkable mask."
+      ],
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "northwatch_keep",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_authored_northwatch_keep_masks"
+      }
     },
     {
       "location_id": "ridgehold_keep",
       "integration_kind": "fort_site",
-      "status": "exterior_missing",
-      "building_ids": [],
+      "status": "linked",
+      "building_ids": [
+        "ridgehold_keep"
+      ],
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "Fort interior definition has no paired building record in the canonical settlement building catalogue; reconcile against fort presentation data."
-      ]
+        "The keep uses the source flat-room floor/wall masks and south entrance at (426,45). The existing fort presentation remains the visible exterior; this record supplies the shared interior identity and walkable mask."
+      ],
+      "footprint_link": {
+        "floor": 0,
+        "building_id": "ridgehold_keep",
+        "geometry_kind": "explicit_axial_mask",
+        "source_catalogue": "campaign2_multistory_locations.json",
+        "basis": "source_authored_ridgehold_keep_masks"
+      }
     },
     {
       "location_id": "silverhart_elven_embassy",
