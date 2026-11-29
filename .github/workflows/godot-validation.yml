@@ -173,6 +173,8 @@ jobs:
         run: godot --headless --path . --script res://tests/test_items_and_equipment.gd
       - name: Run persistent character death loot tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_character_death_drops_items.gd
+      - name: Run NPC garment inventory tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
       - name: Run split world and movement tests
         run: godot --headless --path . --script res://tests/test_world_movement.gd
       - name: Run shared player movement controller tests
@@ -331,6 +333,7 @@ jobs:
           python -m json.tool data/characters/hollowmere_loadouts.json > /dev/null
           python -m json.tool data/characters/character_creation_rules.json > /dev/null
           python -m json.tool data/items/item_definitions.json > /dev/null
+          python -m json.tool data/garments/garment_catalog.json > /dev/null
           python -m json.tool data/world/campaign2_geography.json > /dev/null
           python -m json.tool data/world/campaign2_road_paths.json > /dev/null
           python -m json.tool data/world/campaign2_settlement_layouts.json > /dev/null
