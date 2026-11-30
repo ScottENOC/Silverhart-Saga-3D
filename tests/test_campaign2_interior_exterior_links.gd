@@ -218,6 +218,12 @@ func _initialize() -> void:
 	_check(site_simulation.building_registry.definitions.has("corvin_ashgrave_barrow_site"), "Barrow must register one stable site identity once its cave mouth is loaded")
 	for door_id in ["barrow_entrance_door", "lich_sanctum_door", "crypt_entrance_door", "crypt_entrance_east_opening", "crypt_ossuary_door", "crypt_ossuary_east_opening", "crypt_ritual_door"]:
 		_check(site_simulation.building_registry.get_door(door_id) != null, "Every source-authored dungeon opening must register as a shared door: " + door_id)
+	for door_id in ["barrow_entrance_door", "lich_sanctum_door"]:
+		var barrow_door: BuildingDoorState = site_simulation.building_registry.get_door(door_id)
+		_check(barrow_door != null and barrow_door.building_id == "corvin_ashgrave_barrow_site", "Every Barrow opening must belong to the one stable Barrow site identity: " + door_id)
+	for door_id in ["crypt_entrance_door", "crypt_entrance_east_opening", "crypt_ossuary_door", "crypt_ossuary_east_opening", "crypt_ritual_door"]:
+		var crypt_door: BuildingDoorState = site_simulation.building_registry.get_door(door_id)
+		_check(crypt_door != null and crypt_door.building_id == "vessel_seekers_crypt_site", "Every Crypt opening must belong to the one stable Crypt site identity: " + door_id)
 	_check(site_simulation.building_registry.get_door("barrow_entrance_door").hex == Vector2i(60, -160), "Barrow physical entrance must retain its authored cave-mouth hex")
 	_check(site_simulation.building_registry.get_door("crypt_entrance_door").hex == Vector2i(29, -154), "Crypt physical entrance must retain its authored cave-mouth hex")
 	_check(site_simulation.building_registry.set_door_open("crypt_entrance_door", false), "Crypt entrance state must be authoritative")
