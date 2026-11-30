@@ -850,7 +850,8 @@
         "techwear": 0.01,
         "camo": 0.1,
         "open_lace": 0.02,
-        "fishnet": 0.01
+        "fishnet": 0.01,
+        "lace": 0.2
       },
       "length_mm": {
         "min": 420,
@@ -883,4 +884,4 @@
       }
     }
   }
-}
+}\n
