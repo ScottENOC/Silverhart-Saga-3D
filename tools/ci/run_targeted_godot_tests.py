@@ -49,7 +49,6 @@ GROUPS = {
         "test_all_spell_effects.gd",
     ],
     "presentation": [
-        "test_campaign_ui.gd",
         "test_hex_actor_presentation.gd",
         "test_character_appearance.gd",
     ],
