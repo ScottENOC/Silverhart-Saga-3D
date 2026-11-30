@@ -42,6 +42,16 @@ const PROTAGONIST_INTEREST_TOPICS := {
 			"reply": "Everyone has a story, even if they only give you a little piece of it. I try not to decide the rest for them.",
 			"evidence": {"interests": {"people": 1.0}, "tendencies": {"compassion": 0.2}, "shared_topic": "people", "shared_interest_weight": 1.0}
 		},
+		"food": {
+			"label": "Talk about camp meals",
+			"reply": "A hot meal tastes better after a long walk. I think the trick is keeping it simple enough that nobody burns the pot.",
+			"evidence": {"interests": {"food": 1.0}, "tendencies": {"pragmatism": 0.15}, "shared_topic": "food", "shared_interest_weight": 1.0}
+		},
+		"weather": {
+			"label": "Ask how Wren reads the weather",
+			"reply": "Watch the treetops and feel the wind. Clouds can look harmless right up until they decide otherwise.",
+			"evidence": {"interests": {"weather": 1.0}, "tendencies": {"curiosity": 0.15}, "shared_topic": "weather", "shared_interest_weight": 1.0}
+		},
 		"arcane_magic": {
 			"label": "Ask what Wren makes of magic",
 			"reply": "I don't know much about the theory. I do know that a spell can be useful, frightening, or both. I suppose that's true of most things worth learning.",
