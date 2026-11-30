@@ -160,8 +160,9 @@ def barycentric(point, a, b, c):
 
 def build_skin_weight_source(body_meshes, armature):
     deform_bones = {bone.name for bone in armature.data.bones if bone.use_deform}
-    body_vertices, vertex_weights, triangles = [], [], []
+    body_vertices, vertex_weights, vertex_shape_deltas, triangles = [], [], [], []
     skin_meshes = []
+    shape_names = set()
     for obj in body_meshes:
         skin_slots = {
             index for index, slot in enumerate(obj.material_slots)
@@ -171,15 +172,25 @@ def build_skin_weight_source(body_meshes, armature):
             continue
         skin_meshes.append(obj)
         group_names = {group.index: group.name for group in obj.vertex_groups}
+        key_blocks = obj.data.shape_keys.key_blocks if obj.data.shape_keys else []
+        mesh_shape_names = [key.name for key in key_blocks if key.name.lower() != "basis"]
+        shape_names.update(mesh_shape_names)
         base = len(body_vertices)
         for vertex in obj.data.vertices:
-            body_vertices.append(obj.matrix_world @ vertex.co)
+            world_position = obj.matrix_world @ vertex.co
+            body_vertices.append(world_position)
             weights = {}
             for membership in vertex.groups:
                 name = group_names.get(membership.group)
                 if name in deform_bones and membership.weight > 0:
                     weights[name] = float(membership.weight)
             vertex_weights.append(weights)
+            deltas = {}
+            for key in key_blocks:
+                if key.name.lower() == "basis":
+                    continue
+                deltas[key.name] = obj.matrix_world.to_3x3() @ (key.data[vertex.index].co - vertex.co)
+            vertex_shape_deltas.append(deltas)
         for polygon in obj.data.polygons:
             if polygon.material_index not in skin_slots or len(polygon.vertices) < 3:
                 continue
@@ -192,7 +203,7 @@ def build_skin_weight_source(body_meshes, armature):
         raise RuntimeError("Accepted anatomical skin surfaces contain no deform-bone weights")
     tree = BVHTree.FromPolygons(body_vertices, triangles, all_triangles=True)
     reference = max(skin_meshes, key=lambda obj: len(obj.data.polygons))
-    return tree, body_vertices, vertex_weights, triangles, reference, deform_bones
+    return tree, body_vertices, vertex_weights, vertex_shape_deltas, triangles, reference, deform_bones, sorted(shape_names)
 
 
 def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
@@ -215,11 +226,12 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     if any(point is None for point in fit_points):
         raise RuntimeError("Garment fit-data does not cover every generated vertex")
 
-    tree, body_vertices, vertex_weights, triangles, reference, deform_bones = build_skin_weight_source(body_meshes, armature)
+    tree, body_vertices, vertex_weights, vertex_shape_deltas, triangles, reference, deform_bones, shape_names = build_skin_weight_source(body_meshes, armature)
     groups = {}
     assigned = 0
     influence_counts = []
     max_distance = 0.0
+    garment_shape_deltas = {name: [] for name in shape_names}
     for index, query in enumerate(fit_points):
         location, _normal, face_index, distance = tree.find_nearest(query)
         if location is None or face_index is None:
@@ -230,6 +242,11 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
         for vertex_index, factor in zip(triangle, bary):
             for bone_name, weight in vertex_weights[vertex_index].items():
                 combined[bone_name] = combined.get(bone_name, 0.0) + weight * factor
+        for shape_name in shape_names:
+            delta = Vector((0.0, 0.0, 0.0))
+            for vertex_index, factor in zip(triangle, bary):
+                delta += vertex_shape_deltas[vertex_index].get(shape_name, Vector((0.0, 0.0, 0.0))) * factor
+            garment_shape_deltas[shape_name].append(delta)
         combined = {name: weight for name, weight in combined.items() if weight > 1e-5}
         if not combined:
             raise RuntimeError("No deform-bone weights could be interpolated for garment vertex %d" % index)
@@ -250,6 +267,17 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     inverse = reference.matrix_world.inverted()
     for vertex in garment.data.vertices:
         vertex.co = inverse @ vertex.co
+    transferred_shape_names = []
+    if shape_names:
+        basis = garment.shape_key_add(name="Basis", from_mix=False)
+        for shape_name in shape_names:
+            shape_key = garment.shape_key_add(name=shape_name, from_mix=False)
+            deltas = garment_shape_deltas[shape_name]
+            if len(deltas) != len(garment.data.vertices):
+                raise RuntimeError("Transferred shape-key delta count does not match garment vertices: " + shape_name)
+            for vertex_index, delta_world in enumerate(deltas):
+                shape_key.data[vertex_index].co = basis.data[vertex_index].co + (inverse.to_3x3() @ delta_world)
+            transferred_shape_names.append(shape_name)
     modifier = garment.modifiers.new(name="Accepted Character Armature", type="ARMATURE")
     modifier.object = armature
     garment.matrix_world = reference.matrix_world.copy()
@@ -262,6 +290,8 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
         "max_influences_per_vertex": max(influence_counts, default=0),
         "average_influences_per_vertex": round(sum(influence_counts) / max(1, len(influence_counts)), 3),
         "max_weight_lookup_distance_m": round(max_distance, 6),
+        "transferred_shape_keys": transferred_shape_names,
+        "shape_key_count": len(transferred_shape_names),
         "source_skin_meshes": [obj.name for obj in body_meshes if obj in [reference] or any(slot.material and slot.material.name.lower() in {"skin_anatomy", "skin"} for slot in obj.material_slots)],
         "reference_mesh": reference.name,
         "armature": armature.name,
@@ -358,13 +388,26 @@ def main():
         raise RuntimeError("GLB export failed or was unexpectedly small")
     runtime_path = os.path.abspath(opt.garment_only_glb)
     os.makedirs(os.path.dirname(runtime_path), exist_ok=True)
+    # Export a clean runtime rig. Selecting the imported armature directly
+    # also selects its child meshes in Blender's glTF exporter; some accepted
+    # character rigs parent unskinned detail meshes (e.g. piercing spheres) to
+    # the armature. A standalone duplicate preserves the exact bone data and
+    # transform without dragging unrelated character meshes into the garment GLB.
+    export_armature = armatures[0].copy()
+    export_armature.data = armatures[0].data.copy()
+    export_armature.name = armatures[0].name + "_GarmentRuntimeRig"
+    bpy.context.scene.collection.objects.link(export_armature)
+    export_armature.matrix_world = armatures[0].matrix_world.copy()
+    for modifier in garment.modifiers:
+        if modifier.type == "ARMATURE":
+            modifier.object = export_armature
     bpy.ops.object.select_all(action="DESELECT")
     garment.select_set(True)
-    armatures[0].select_set(True)
-    bpy.context.view_layer.objects.active = armatures[0]
+    export_armature.select_set(True)
+    bpy.context.view_layer.objects.active = export_armature
     bpy.ops.export_scene.gltf(
         filepath=runtime_path, export_format="GLB", use_selection=True,
-        export_apply=False, export_animations=True,
+        export_apply=False, export_animations=False,
     )
     if not os.path.isfile(runtime_path) or os.path.getsize(runtime_path) < 1000:
         raise RuntimeError("Separate skinned garment GLB export failed or was unexpectedly small")
