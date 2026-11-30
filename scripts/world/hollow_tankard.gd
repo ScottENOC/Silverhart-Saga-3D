@@ -677,6 +677,16 @@ func _start_lich_hunt_encounter(
 	active_combat_session = begin_result.get("session", {})
 	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
 	active_combat_session["encounter_type"] = "campaign_wave" if is_campaign_wave else "wilderness_patrol"
+	var enemy_rewards: Dictionary = {}
+	for spec_value in hunter_specs:
+		if not spec_value is Dictionary:
+			continue
+		var reward_id := String(spec_value.get("character_id", ""))
+		enemy_rewards[reward_id] = {
+			"experience": int(spec_value.get("experience", spec_value.get("exp_value", 0))),
+			"gold": int(spec_value.get("gold", 0))
+		}
+	active_combat_session["enemy_rewards"] = enemy_rewards
 	active_encounter_resolver = Callable(LICH_HUNT_ENCOUNTER_RESOLVER, "resolve_combat")
 	encounter_active = true
 	if not party_ids.has(active_character_id):
