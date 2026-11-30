@@ -8,7 +8,7 @@ func _initialize() -> void:
 	_test_nearby_interaction_panel_presentation_and_signals()
 	_test_dialogue_panel_presentation_and_choice_signal()
 	_test_character_portrait_renderer()
-	_test_campaign_conversation_controller()
+	await _test_campaign_conversation_controller()
 	await _test_ambient_dialogue_presenter()
 	print("Campaign UI and character portrait tests passed.")
 	quit()
