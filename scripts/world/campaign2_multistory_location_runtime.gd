@@ -8,6 +8,7 @@ const FLOOR_MAP_BUILDER = preload("res://scripts/world/campaign2_multistory_floo
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
 const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement_presentation.gd")
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
+const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 const FLOOR_HEIGHT: float = 3.2
@@ -17,6 +18,7 @@ signal floor_changed(location_id: String, previous_floor: int, current_floor: in
 var definition: Dictionary = {}
 var character_registry: Campaign2CharacterDefinitionRegistry
 var simulation: WorldSimulation
+var _settlement_starting_loadouts: Dictionary = {}
 var location_state: Campaign2MultiStoryLocationState
 var floor_groups: Dictionary = {}
 var floor_hexes: Dictionary = {}
@@ -24,6 +26,8 @@ var floor_maps: Dictionary = {}
 var character_actor_nodes: Dictionary = {}
 var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
+var _previous_active_floor: int = 0
+var _has_active_floor_override: bool = false
 var _configured_location := false
 var _configured_campaign := false
 
@@ -47,17 +51,57 @@ func _ready() -> void:
 		push_error("Multi-story location runtime must be configured before entering the scene tree.")
 		return
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
+	_settlement_starting_loadouts = CHARACTER_STATE_FACTORY.load_starting_loadouts()
+	_register_discovered_secret_doors()
 	_build_floor_presentations()
 	location_state.floor_changed.connect(_on_state_floor_changed)
 	simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
+	if not simulation.building_registry.door_state_changed.is_connected(_on_registered_door_state_changed):
+		simulation.building_registry.door_state_changed.connect(_on_registered_door_state_changed)
 	_activate_floor(location_state.current_floor)
 
 func _exit_tree() -> void:
 	_restore_active_map_cells()
 	if simulation != null and simulation.multistory_transition_unlocked.is_connected(_on_transition_unlocked):
 		simulation.multistory_transition_unlocked.disconnect(_on_transition_unlocked)
+	if simulation != null and simulation.building_registry.door_state_changed.is_connected(_on_registered_door_state_changed):
+		simulation.building_registry.door_state_changed.disconnect(_on_registered_door_state_changed)
 	if location_state != null and location_state.floor_changed.is_connected(_on_state_floor_changed):
 		location_state.floor_changed.disconnect(_on_state_floor_changed)
+
+func _register_discovered_secret_doors() -> void:
+	if simulation == null or location_state == null:
+		return
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if not object_variant is Dictionary:
+				continue
+			var object: Dictionary = object_variant
+			var secret_id := String(object.get("id", ""))
+			if String(object.get("type", "")) != "secret_door" or not location_state.is_secret_discovered(secret_id):
+				continue
+			if not _register_secret_door_object(object):
+				push_warning("Discovered secret door %s is waiting for its BuildingRegistry entry." % secret_id)
+
+
+func _register_secret_door_object(secret_object: Dictionary) -> bool:
+	var building_id := String(secret_object.get("building_id", "")).strip_edges()
+	if building_id.is_empty():
+		return true
+	if simulation == null or not simulation.building_registry.definitions.has(building_id):
+		return false
+	var position: Dictionary = secret_object.get("position", {})
+	var secret_hex := Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
+	var secret_id := String(secret_object.get("id", "")).strip_edges()
+	var existing := simulation.building_registry.get_door(secret_id)
+	if existing != null:
+		return existing.building_id == building_id and existing.hex == secret_hex
+	return simulation.building_registry.register_door(
+		secret_id, building_id, secret_hex, false, false, int(secret_object.get("durability", 20))
+	)
+
 
 func get_current_floor() -> int:
 	return location_state.current_floor if location_state != null else 0
@@ -145,7 +189,7 @@ func interact_with_stair(character_id: String) -> Dictionary:
 	var stair_hex := Vector2i(int(stair_data.get("q", 0)), int(stair_data.get("r", 0)))
 	if character.axial != stair_hex and not simulation.relocate_character(character_id, stair_hex):
 		return {"ok": false, "reason": "stair_occupied_or_unwalkable"}
-	return try_transition_at_stair(int(candidate.get("to_floor", 999999)), stair_hex)
+	return try_transition_at_stair(int(candidate.get("to_floor", 999999)), stair_hex, character_id)
 
 ## Reveal a source-authored concealed door after the caller has completed its search/check.
 ## The character must be beside the door; discovery is stored in the location state.
@@ -180,9 +224,14 @@ func reveal_secret_door(character_id: String, secret_id: String) -> Dictionary:
 	var discovery: Dictionary = location_state.discover_secret(secret_id)
 	if not bool(discovery.get("ok", false)):
 		return discovery
+	if not _register_secret_door_object(secret_object):
+		return {"ok": false, "reason": "secret_door_registration_failed", "secret_id": secret_id}
 	if not bool(discovery.get("already_discovered", false)):
 		_rebuild_floor_presentation(secret_floor)
 		_activate_floor(location_state.current_floor)
+		var secret_building_id := String(secret_object.get("building_id", "")).strip_edges()
+		if not secret_building_id.is_empty():
+			simulation.sync_door_map_state(secret_id)
 	return {"ok": true, "already_discovered": bool(discovery.get("already_discovered", false)), "secret_id": secret_id}
 
 
@@ -419,10 +468,87 @@ func _tunnel_node_for_character(character_id: String) -> String:
 	return ""
 
 
-func try_transition_at_stair(to_floor: int, stair_position: Vector2i) -> Dictionary:
+func try_transition_at_stair(to_floor: int, stair_position: Vector2i, initiating_character_id: String = "") -> Dictionary:
 	if location_state == null:
 		return {"ok": false, "reason": "runtime_not_ready"}
-	return location_state.try_transition(to_floor, stair_position)
+	var previous_floor := location_state.current_floor
+	var party_plan := _build_party_floor_transition_plan(initiating_character_id, stair_position, to_floor)
+	if not bool(party_plan.get("ok", false)):
+		return party_plan
+	var transition_result := location_state.try_transition(to_floor, stair_position)
+	if not bool(transition_result.get("ok", false)):
+		return transition_result
+	var destinations: Dictionary = party_plan.get("destinations", {})
+	var original_positions: Dictionary = {}
+	for character_id_variant in destinations:
+		var character_id := String(character_id_variant)
+		var member := simulation.get_character(character_id)
+		if member == null:
+			continue
+		original_positions[character_id] = member.axial
+		var destination: Vector2i = destinations[character_id]
+		if not simulation.relocate_character(character_id, destination):
+			location_state.try_transition(previous_floor, stair_position)
+			for moved_id_variant in original_positions:
+				var moved_id := String(moved_id_variant)
+				if moved_id == character_id:
+					continue
+				var original_hex: Vector2i = original_positions[moved_id]
+				simulation.relocate_character(moved_id, original_hex)
+				var moved_actor := character_actor_nodes.get(moved_id) as Node3D
+				if moved_actor != null:
+					_set_actor_location(moved_id, moved_actor, previous_floor)
+			return {"ok": false, "reason": "party_member_relocation_failed", "character_id": character_id}
+		var actor := character_actor_nodes.get(character_id) as Node3D
+		if actor != null:
+			_set_actor_location(character_id, actor, to_floor)
+	return transition_result
+
+
+func _build_party_floor_transition_plan(initiating_character_id: String, stair_position: Vector2i, to_floor: int) -> Dictionary:
+	if initiating_character_id.is_empty() or simulation == null:
+		return {"ok": true, "destinations": {}}
+	var party_ids := simulation.get_party_member_ids()
+	if not party_ids.has(initiating_character_id):
+		return {"ok": true, "destinations": {}}
+	var destination_map := floor_maps.get(to_floor) as HexMapData
+	var destination_hexes: Array = floor_hexes.get(to_floor, [])
+	if destination_map == null or destination_hexes.is_empty():
+		return {"ok": false, "reason": "destination_floor_not_built"}
+	var followers: Array[String] = []
+	for member_id_variant in party_ids:
+		var member_id := String(member_id_variant)
+		if member_id == initiating_character_id:
+			continue
+		var member := simulation.get_character(member_id)
+		if member == null:
+			continue
+		if destination_map.is_walkable(member.axial) and HexGrid.distance(member.axial, stair_position) <= 2:
+			continue
+		followers.append(member_id)
+	if followers.is_empty():
+		return {"ok": true, "destinations": {}}
+	var candidates: Array[Vector2i] = []
+	for hex_variant in destination_hexes:
+		var hex: Vector2i = hex_variant
+		if hex == stair_position or not destination_map.is_walkable(hex) or simulation.is_hex_occupied(hex):
+			continue
+		candidates.append(hex)
+	candidates.sort_custom(func(first: Vector2i, second: Vector2i) -> bool:
+		var first_distance := HexGrid.distance(first, stair_position)
+		var second_distance := HexGrid.distance(second, stair_position)
+		if first_distance != second_distance:
+			return first_distance < second_distance
+		if first.x != second.x:
+			return first.x < second.x
+		return first.y < second.y
+	)
+	if candidates.size() < followers.size():
+		return {"ok": false, "reason": "not_enough_party_arrival_cells"}
+	var destinations: Dictionary = {}
+	for index in range(followers.size()):
+		destinations[followers[index]] = candidates[index]
+	return {"ok": true, "destinations": destinations}
 
 func _on_state_floor_changed(previous_floor: int, current_floor: int, stair_position: Vector2i) -> void:
 	_activate_floor(current_floor)
@@ -528,7 +654,10 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var position_data: Dictionary = actor_data.get("position", {})
 		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
 		var local_position := HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, 0.1)
-		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(character_definition, local_position)
+		var character_state := _get_or_create_settlement_character_state(character_definition, character_id, hex)
+		if character_state == null:
+			continue
+		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(character_definition, local_position, character_state)
 		if actor == null:
 			continue
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
@@ -638,22 +767,116 @@ func _activate_floor(floor_number: int) -> void:
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
 		group.visible = int(floor_key) == floor_number
+	var active_map := floor_maps.get(floor_number) as HexMapData
+	if active_map == null:
+		_restore_active_map_cells()
+		return
 	_restore_active_map_cells()
 	if simulation == null:
 		return
-	var active_map := floor_maps.get(floor_number) as HexMapData
-	if active_map == null:
-		return
+	_previous_active_floor = simulation.map_data.active_floor
+	simulation.map_data.active_floor = floor_number
+	_has_active_floor_override = true
 	for hex in active_map.cells:
 		if not _previous_map_cells.has(hex):
 			_previous_map_cells[hex] = simulation.map_data.cells.get(hex, null)
 		simulation.map_data.cells[hex] = (active_map.cells[hex] as Dictionary).duplicate(true)
 		_active_floor_cells.append(hex)
+	_sync_registered_floor_doors(floor_number)
+	_persist_discovered_secret_floors(floor_number)
+
+
+## The floor builder supplies authored door tiles, while BuildingRegistry owns
+## mutable open/closed/locked state. Reapply that authority after swapping a
+## floor map so activating an upper/lower level cannot silently reopen doors.
+func _sync_registered_floor_doors(floor_number: int) -> void:
+	if simulation == null:
+		return
+	var floor_definition: Dictionary = {}
+	for floor_variant in definition.get("floors", []):
+		if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == floor_number:
+			floor_definition = floor_variant
+			break
+	for object_variant in floor_definition.get("tile_objects", []):
+		if not object_variant is Dictionary:
+			continue
+		var object: Dictionary = object_variant
+		var object_type := String(object.get("type", ""))
+		var door_id := String(object.get("id", "")).strip_edges()
+		var ordinary_door := object_type in ["door_open", "door_closed", "door_locked"]
+		var discovered_secret_door := object_type == "secret_door" and location_state.is_secret_discovered(door_id)
+		if (ordinary_door or discovered_secret_door) and not door_id.is_empty() and simulation.building_registry.get_door(door_id) != null:
+			simulation.sync_door_map_state(door_id)
+
+
+func _persist_discovered_secret_floors(floor_number: int) -> void:
+	if location_state == null:
+		return
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary or int(floor_variant.get("floor", 999999)) != floor_number:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if not object_variant is Dictionary:
+				continue
+			var object: Dictionary = object_variant
+			var secret_id := String(object.get("id", ""))
+			if String(object.get("type", "")) != "secret_door" or not location_state.is_secret_discovered(secret_id):
+				continue
+			var position: Dictionary = object.get("position", {})
+			var secret_hex := Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
+			_persist_discovered_secret_floor(secret_hex, secret_id)
+
+
+## A newly discovered secret room is now part of the continuous world,
+## not just the temporary floor overlay. Preserve newly revealed cells and the
+## discovered door in the underlying map when this runtime is deactivated.
+func _persist_discovered_secret_floor(secret_hex: Vector2i, secret_id: String) -> void:
+	if simulation == null:
+		return
+	for hex in _active_floor_cells:
+		var previous: Variant = _previous_map_cells.get(hex, null)
+		if previous != null:
+			continue
+		var current: Variant = simulation.map_data.cells.get(hex, null)
+		if current is Dictionary:
+			_previous_map_cells[hex] = current.duplicate(true)
+	var secret_cell_variant: Variant = simulation.map_data.cells.get(secret_hex, null)
+	if secret_cell_variant is Dictionary:
+		var secret_cell: Dictionary = secret_cell_variant.duplicate(true)
+		secret_cell["door_base_walkable"] = true
+		var door := simulation.building_registry.get_door(secret_id)
+		secret_cell["walkable"] = false if door == null else door.is_passable()
+		secret_cell["blocks_vision"] = true if door == null else not door.is_passable()
+		secret_cell["vision_block_height"] = 2.2
+		simulation.map_data.cells[secret_hex] = secret_cell
+		_previous_map_cells[secret_hex] = secret_cell.duplicate(true)
+
+
+## If a door changes while this floor is active, preserve the same state in
+## the map cells that will be restored when the runtime deactivates.
+func _on_registered_door_state_changed(door_id: String) -> void:
+	if simulation == null:
+		return
+	var door := simulation.building_registry.get_door(door_id)
+	if door == null or not _previous_map_cells.has(door.hex):
+		return
+	var previous_variant: Variant = _previous_map_cells.get(door.hex, null)
+	if not previous_variant is Dictionary:
+		return
+	var previous_cell: Dictionary = previous_variant.duplicate(true)
+	var base_walkable := bool(previous_cell.get("door_base_walkable", previous_cell.get("walkable", false)))
+	previous_cell["door_base_walkable"] = base_walkable
+	previous_cell["walkable"] = base_walkable and door.is_passable()
+	previous_cell["blocks_vision"] = not door.is_passable()
+	previous_cell["vision_block_height"] = 2.2
+	_previous_map_cells[door.hex] = previous_cell
+
 
 func _restore_active_map_cells() -> void:
 	if simulation == null:
 		_active_floor_cells.clear()
 		_previous_map_cells.clear()
+		_has_active_floor_override = false
 		return
 	for hex in _active_floor_cells:
 		var previous: Variant = _previous_map_cells.get(hex, null)
@@ -663,3 +886,65 @@ func _restore_active_map_cells() -> void:
 			simulation.map_data.cells[hex] = previous
 	_active_floor_cells.clear()
 	_previous_map_cells.clear()
+	if _has_active_floor_override:
+		simulation.map_data.active_floor = _previous_active_floor
+		_has_active_floor_override = false
+	simulation.map_data.apply_shared_boundary_cell_resolution()
+
+
+## Settlement residents use the same authoritative CharacterState registry as
+## campaign characters. Their authored equipment is loaded into inventory and
+## equipped before the Ara presentation is created.
+func _get_or_create_settlement_character_state(
+	character_definition: Dictionary,
+	character_id: String,
+	spawn_hex: Vector2i
+) -> CharacterState:
+	if simulation == null:
+		return null
+	var existing := simulation.get_character(character_id)
+	if existing != null:
+		return existing
+
+	var npc_profile := character_definition.duplicate(true)
+	var appearance: Dictionary = npc_profile.get("appearance", {})
+	var body_variant := String(npc_profile.get("body_variant", appearance.get("body_variant", ""))).to_lower()
+	if body_variant.is_empty():
+		var gender := String(npc_profile.get("gender", appearance.get("gender_presentation", ""))).to_lower()
+		body_variant = "female" if gender in ["female", "feminine", "woman", "she/her"] else "male"
+	var params: Dictionary = npc_profile.get("params", {}).duplicate(true)
+	params["gender"] = 0 if body_variant == "female" else 1
+	npc_profile["params"] = params
+
+	var class_levels: Array = npc_profile.get("class_levels", [])
+	if not class_levels.is_empty():
+		npc_profile["progression"] = {
+			"race": String(npc_profile.get("race", "human")),
+			"class_levels": class_levels.duplicate(true),
+			"skill_picks": npc_profile.get("skill_picks", []).duplicate(true),
+			"seed": "settlement:" + character_id
+		}
+
+	var starting_loadouts := _settlement_starting_loadouts.duplicate(true)
+	var authored_equipment: Variant = npc_profile.get("equipment", [])
+	if authored_equipment is Array and not authored_equipment.is_empty():
+		starting_loadouts[character_id] = authored_equipment.duplicate(true)
+	var display_name := String(npc_profile.get("name", character_id))
+	var state := CHARACTER_STATE_FACTORY.create_npc_state(
+		character_id,
+		display_name,
+		spawn_hex,
+		npc_profile,
+		starting_loadouts
+	)
+	if state == null:
+		push_error("Could not create authoritative settlement CharacterState for %s." % character_id)
+		return null
+	state.gender_presentation = "Feminine" if body_variant == "female" else "Masculine"
+	state.side = String(npc_profile.get("side", "neutral"))
+	simulation.register_character(state)
+	var registered := simulation.get_character(character_id)
+	if registered != state:
+		push_error("Could not register authoritative settlement CharacterState for %s at %s." % [character_id, spawn_hex])
+		return null
+	return registered

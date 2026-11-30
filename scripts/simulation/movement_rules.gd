@@ -30,7 +30,9 @@ static func terrain_multiplier(map_data: HexMapData, destination: Vector2i, stat
 	return maxf(0.1, multiplier)
 
 static func step_cost(map_data: HexMapData, from_hex: Vector2i, to_hex: Vector2i, state: CharacterState) -> float:
-	if state == null or HexGrid.distance(from_hex, to_hex) != 1:
+	if map_data == null or state == null or HexGrid.distance(from_hex, to_hex) != 1:
+		return INF
+	if map_data.is_edge_blocked(from_hex, to_hex):
 		return INF
 	var elevation_multiplier := TerrainElevationRules.movement_multiplier(map_data, from_hex, to_hex, state)
 	if is_inf(elevation_multiplier):

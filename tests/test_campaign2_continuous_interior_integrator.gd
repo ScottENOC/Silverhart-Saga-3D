@@ -49,9 +49,23 @@ func _initialize() -> void:
 	var settlement_data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTLEMENT_LAYOUTS_PATH))
 	_check(settlement_data is Dictionary, "Canonical settlement building catalogue must parse")
 	var regional_integrated := 0
+	var silverhart_buildings: Array = []
+	var silverhart_boundary_data: Dictionary = {}
 	if settlement_data is Dictionary:
 		for settlement in settlement_data.get("settlements", []):
-			for regional_building_variant in settlement.get("buildings", []):
+			var regional_settlement: Dictionary = settlement
+			var regional_boundary_data: Dictionary = INTEGRATOR.resolve_catalogue_boundaries(regional_settlement.get("buildings", []), links, locations)
+			_check(bool(regional_boundary_data.get("ok", false)), "Regional settlement boundary batch should resolve before interior integration")
+			if String(regional_settlement.get("id", "")) == "silverhart":
+				silverhart_buildings = regional_settlement.get("buildings", []).duplicate(true)
+				silverhart_boundary_data = regional_boundary_data
+			INTEGRATOR.apply_boundary_data(regional_simulation, regional_boundary_data)
+			for edge_variant in regional_boundary_data.get("shared_wall_edges", []):
+				var edge: Dictionary = edge_variant
+				var first_edge_hex: Vector2i = edge.get("inside_hex_a", Vector2i.ZERO)
+				var second_edge_hex: Vector2i = edge.get("inside_hex_b", Vector2i.ZERO)
+				_check(regional_simulation.map_data.is_edge_blocked(first_edge_hex, second_edge_hex, 0), "Resolver shared-wall edges must reach gameplay map data")
+			for regional_building_variant in regional_settlement.get("buildings", []):
 				if not regional_building_variant is Dictionary:
 					continue
 				var regional_building: Dictionary = regional_building_variant.duplicate(true)
@@ -68,24 +82,70 @@ func _initialize() -> void:
 				if regional_location_id.is_empty():
 					continue
 				var regional_location := locations.get_definition(regional_location_id)
-				var regional_floors: Array = regional_location.get("floors", [])
+				var regional_floor_zero: Dictionary = {}
+				for floor_variant in regional_location.get("floors", []):
+					if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == 0:
+						regional_floor_zero = floor_variant
+						break
+				var regional_ground_room_links: Array = []
+				for room_link_variant in regional_link.get("room_links", []):
+					if room_link_variant is Dictionary and int(room_link_variant.get("floor", 999999)) == 0:
+						regional_ground_room_links.append(room_link_variant)
+				var regional_footprint_link: Dictionary = regional_link.get("footprint_link", {})
+				var regional_room_based: bool = regional_ground_room_links.size() == 1 and regional_floor_zero.get("rooms", []).size() == 1
+				var regional_mask_based: bool = not regional_footprint_link.is_empty() and regional_floor_zero.get("rooms", []).is_empty()
 				if (
 					String(regional_link.get("status", "")) != "linked"
 					or String(regional_link.get("transition_policy", "")) != "physical_continuous_world"
-					or regional_link.get("room_links", []).size() != 1
-					or regional_floors.size() != 1
-					or not (regional_location.get("transitions", []) as Array).is_empty()
-					or regional_floors[0].get("rooms", []).size() != 1
+					or regional_floor_zero.is_empty()
+					or not (regional_room_based or regional_mask_based)
 				):
 					continue
 				var regional_state := LOCATION_STATE.new()
 				_check(bool(regional_state.configure(regional_location).get("ok", false)), "Regional ground-floor location state must configure: " + regional_location_id)
 				var regional_result: Dictionary = INTEGRATOR.integrate_building(
-					regional_simulation, regional_building, regional_link, regional_location, regional_state
+					regional_simulation, regional_building, regional_link, regional_location, regional_state, regional_boundary_data
 				)
 				_check(bool(regional_result.get("ok", false)), "Eligible regional building must integrate by stable ID: %s (%s)" % [regional_building_id, regional_result])
 				if bool(regional_result.get("ok", false)):
 					regional_integrated += 1
+	var palace_link := links.get_link("silverhart_palace")
+	var palace_location := locations.get_definition("silverhart_palace")
+	var palace_buildings: Array[Dictionary] = []
+	for building_id_variant in palace_link.get("building_ids", []):
+		for building_variant in silverhart_buildings:
+			if building_variant is Dictionary and String(building_variant.get("id", "")) == String(building_id_variant):
+				palace_buildings.append(building_variant.duplicate(true))
+				break
+	var palace_state := LOCATION_STATE.new()
+	_check(bool(palace_state.configure(palace_location).get("ok", false)), "Palace compound ground-floor state must configure")
+	var palace_result: Dictionary = INTEGRATOR.integrate_compound_location(
+		regional_simulation, palace_buildings, palace_link, palace_location, palace_state, silverhart_boundary_data
+	)
+	_check(bool(palace_result.get("ok", false)), "Palace Grand Hall and Queen's chambers must integrate as one continuous compound: %s" % palace_result)
+	_check(regional_simulation.building_registry.definitions.has("silverhart_grand_hall") and regional_simulation.building_registry.definitions.has("silverhart_queens_bedroom"), "Both Palace buildings must register independently")
+	_check(regional_simulation.building_registry.get_door("grand_hall_front_door") != null and regional_simulation.building_registry.get_door("queen_chambers_rear_door") != null, "Palace exterior and internal door thresholds must both use shared door state")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(8, -491)), "Closed Palace front door must block the continuous ground-floor map")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(8, -502)), "Queen's chamber connector must remain traversable through its authored open door")
+
+	var guild_link := links.get_link("silverhart_thieves_guild")
+	var guild_location := locations.get_definition("silverhart_thieves_guild")
+	var guild_buildings: Array[Dictionary] = []
+	for building_id_variant in guild_link.get("building_ids", []):
+		for building_variant in silverhart_buildings:
+			if building_variant is Dictionary and String(building_variant.get("id", "")) == String(building_id_variant):
+				guild_buildings.append(building_variant.duplicate(true))
+				break
+	var guild_state := LOCATION_STATE.new()
+	_check(bool(guild_state.configure(guild_location).get("ok", false)), "Thieves' Guild compound state must configure")
+	var guild_result: Dictionary = INTEGRATOR.integrate_compound_location(
+		regional_simulation, guild_buildings, guild_link, guild_location, guild_state, silverhart_boundary_data
+	)
+	_check(bool(guild_result.get("ok", false)), "Thieves' Guild and hidden vault must integrate as one continuous compound: %s" % guild_result)
+	_check(regional_simulation.building_registry.definitions.has("silverhart_thieves_guild") and regional_simulation.building_registry.definitions.has("silverhart_thieves_guild_vault"), "Guild and concealed vault must register as distinct source buildings")
+	_check(regional_simulation.building_registry.get_door("thieves_guild_front_door") != null, "Guild front entrance must use shared door state")
+	_check(regional_simulation.building_registry.get_door("guild_hidden_vault_door") == null, "Concealed vault door must remain a discovery-controlled secret, not an ordinary exterior door")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(19, -426)) and not regional_simulation.map_data.is_walkable(Vector2i(21, -426)), "Undiscovered Guild vault entrance and room must remain hidden and blocked")
 	var corvane_door_state := regional_simulation.building_registry.get_door("silverhart_corvane_embassy_west_door")
 	_check(corvane_door_state != null, "Corvane's explicitly offset interior must connect through its exterior threshold")
 	if corvane_door_state != null:
@@ -95,7 +155,42 @@ func _initialize() -> void:
 	_check(regional_simulation.building_registry.set_door_open("silverhart_corvane_embassy_west_door", false), "Corvane's shared exterior door must close")
 	_check(not regional_simulation.map_data.is_walkable(Vector2i(13, -462)), "Closing Corvane's door must block the exterior threshold")
 	_check(regional_simulation.map_data.is_walkable(Vector2i(13, -463)), "Closing Corvane's exterior door must not erase the source interior landing")
-	_check(regional_integrated == 42, "All 42 eligible ordinary canonical settlement interiors must integrate into the regional map")
+	var corstane_door_state := regional_simulation.building_registry.get_door("silverhart_corstane_manor_west_door")
+	_check(corstane_door_state != null, "Corstane's explicit-mask interior must register its source west door")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(36, -502)), "Corstane's explicit floor mask must merge into the regional map")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(36, -503)), "Corstane's explicit perimeter wall mask must block regional movement")
+	var hallis_west_door := regional_simulation.building_registry.get_door("silverhart_builder_house_west_door")
+	var hallis_south_door := regional_simulation.building_registry.get_door("silverhart_builder_house_south_door")
+	_check(hallis_west_door != null and hallis_south_door != null, "Hallis's polygon must register both independent source doors")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(34, -493)) and regional_simulation.map_data.is_walkable(Vector2i(38, -486)), "Both Hallis door thresholds must be walkable in the regional map")
+	_check(regional_simulation.building_registry.set_door_open("silverhart_builder_house_south_door", false), "Hallis's south door must close independently")
+	_check(not regional_simulation.map_data.is_walkable(Vector2i(38, -486)) and regional_simulation.map_data.is_walkable(Vector2i(34, -493)), "Closing Hallis's south door must not close its west door")
+	_check(regional_simulation.building_registry.set_door_open("silverhart_builder_house_south_door", true), "Hallis's south door must reopen independently")
+	var outlying_door_ids := [
+		"silverhart_outlying_house_1_south_door",
+		"silverhart_outlying_house_2_south_door",
+		"silverhart_outlying_house_3_east_door"
+	]
+	for outlying_door_id in outlying_door_ids:
+		_check(regional_simulation.building_registry.get_door(outlying_door_id) != null, "Source-corrected outlying house must register its physical door: " + outlying_door_id)
+	_check(regional_simulation.map_data.is_walkable(Vector2i(23, -544)) and regional_simulation.map_data.is_walkable(Vector2i(48, -544)) and regional_simulation.map_data.is_walkable(Vector2i(-30, -476)), "All three outlying house thresholds must be walkable in the continuous regional map")
+	_check(regional_simulation.building_registry.definitions.has("abandoned_house"), "Abandoned House exterior must register with its stable building identity")
+	var abandoned_house_door := regional_simulation.building_registry.get_door("abandoned_house_west_door")
+	_check(abandoned_house_door != null and abandoned_house_door.hex == Vector2i(11, -176), "Abandoned House must use its source-authored west entrance")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(11, -176)), "Abandoned House threshold must be walkable in the continuous regional map")
+	_check(regional_simulation.building_registry.definitions.has("silver_flame_chapterhouse"), "Silver Flame Chapterhouse exterior must register with its stable building identity")
+	var chapterhouse_door := regional_simulation.building_registry.get_door("chapterhouse_east_door")
+	_check(chapterhouse_door != null and chapterhouse_door.hex == Vector2i(-36, -346), "Silver Flame Chapterhouse must use its source-authored east entrance")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(-36, -346)), "Chapterhouse threshold must be walkable in the continuous regional map")
+	_check(regional_integrated == 50, "All 50 eligible single-building ground-floor interiors in the regional settlement catalogue, including both fort keeps, must integrate into the regional map")
+	_check(regional_simulation.building_registry.definitions.has("northwatch_keep"), "Northwatch keep interior must register under its stable fort building identity")
+	_check(regional_simulation.building_registry.definitions.has("ridgehold_keep"), "Ridgehold keep interior must register under its stable fort building identity")
+	var northwatch_keep_door := regional_simulation.building_registry.get_door("northwatch_keep_door")
+	var ridgehold_keep_door := regional_simulation.building_registry.get_door("ridgehold_keep_door")
+	_check(northwatch_keep_door != null and northwatch_keep_door.hex == Vector2i(273, -21), "Northwatch keep must retain its source east entrance")
+	_check(ridgehold_keep_door != null and ridgehold_keep_door.hex == Vector2i(426, 45), "Ridgehold keep must retain its source south entrance")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(273, -21)) and not regional_simulation.map_data.is_walkable(Vector2i(273, -25)), "Northwatch keep entrance and perimeter wall must merge into the regional map")
+	_check(regional_simulation.map_data.is_walkable(Vector2i(426, 45)) and not regional_simulation.map_data.is_walkable(Vector2i(423, 43)), "Ridgehold keep entrance and perimeter wall must merge into the regional map")
 	_check(regional_simulation.building_registry.definitions.has("old_mac_farmhouse"), "Old Mac farmhouse must integrate after the regional settlement origin is applied")
 	regional_simulation.free()
 

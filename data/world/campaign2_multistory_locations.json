@@ -2399,6 +2399,15 @@
                 "r": -494
               },
               "to_floor": 1
+            },
+            {
+              "id": "barracks_front_door",
+              "type": "door_open",
+              "position": {
+                "q": 18,
+                "r": -494
+              },
+              "source": "Hex-crpg/campaign2World.js:carveFlatRoom(barracksCenter, ..., barracksDoor) creates door_open tile object"
             }
           ],
           "actors": [
@@ -2884,7 +2893,8 @@
               },
               "hidden": true,
               "concealment": 75,
-              "discovery_message": "A section of the wall doesn't quite match the rest — a hidden door swings open onto a guild vault."
+              "discovery_message": "A section of the wall doesn't quite match the rest — a hidden door swings open onto a guild vault.",
+              "building_id": "silverhart_thieves_guild_vault"
             },
             {
               "id": "guild_vault_fireplace",
@@ -5931,7 +5941,7 @@
         "q": 63,
         "r": -546
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -5964,7 +5974,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_outlying_house_far_east",
@@ -5973,7 +5986,7 @@
         "q": 88,
         "r": -546
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -6006,7 +6019,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_outlying_house_west",
@@ -6015,7 +6031,7 @@
         "q": 20,
         "r": -476
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -6048,7 +6064,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_builder_house",
