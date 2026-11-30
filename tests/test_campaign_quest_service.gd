@@ -50,6 +50,13 @@ func _initialize() -> void:
 	quit(0)
 
 
+func _has_choice_prefix(choices: Array, prefix: String) -> bool:
+	for choice_value in choices:
+		if choice_value is Dictionary and String(choice_value.get("id", "")).begins_with(prefix):
+			return true
+	return false
+
+
 func _test_registry_registration() -> void:
 	var simulation := WorldSimulation.new()
 	var result := QUEST_REGISTRY.register_definitions(simulation)
@@ -637,14 +644,14 @@ func _test_companion_major_quest_counsel() -> void:
 	simulation.campaign_journal.quests["necromancer_hunt"] = {"status":"completed"}
 	simulation.campaign_journal.set_world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, true)
 	var lich_offer := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
-	assert(lich_offer.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")).begins_with("necromancer_hunt_counsel_open:lich")),
+	assert(_has_choice_prefix(lich_offer.get("choices", []), "necromancer_hunt_counsel_open:lich"),
 		"Captain Ilsa's Corvin warning exposes the lich-stage counsel.")
 	var lich_line := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:lich:reyna_fletcher"})
 	assert(String(lich_line.get("dialogue", {}).get("text", "")).contains("body gets back up"),
 		"Reyna's lich-stage counsel responds to the revenant threat.")
 	simulation.campaign_journal.quests["necromancer_lichdom"] = {"status":"active"}
 	var parley := NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation)
-	assert(parley.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")).begins_with("necromancer_hunt_counsel_open:parley")),
+	assert(_has_choice_prefix(parley.get("choices", []), "necromancer_hunt_counsel_open:parley"),
 		"Corvin's parley exposes companion counsel before the player decides.")
 	var wren_parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:parley:wren_talbot"})
 	assert(String(wren_parley.get("dialogue", {}).get("text", "")).contains("staying my permission"),
