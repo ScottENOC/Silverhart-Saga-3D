@@ -278,7 +278,11 @@ static func resolve_choice(
 	if not world_effects.is_empty():
 		simulation.campaign_journal.apply_world_effects(world_effects, choice_id)
 	if bool(result.get("companion_fallout", false)):
-		simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_requested", player.id, "", {"source": "corvin_ashgrave"}))
+		simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_applied", player.id, "", {
+			"source": "corvin_ashgrave",
+			"departed_companion_ids": result.get("departed_companions", []),
+			"wren_transformed": true
+		}))
 	if choice_id.begins_with("lich_parley_") and bool(result.get("quest_completed", false)):
 		simulation.action_committed.emit(SimulationEvent.new("necromancer_lichdom_completed", "corvin_ashgrave_lich", player.id, {
 			"resolution": String(result.get("resolution", "")),
@@ -313,6 +317,7 @@ static func resolve_choice(
 		"wake_first_enemy_id": wake_first_enemy_id,
 		"world_effects": world_effects,
 		"companion_fallout": bool(result.get("companion_fallout", false)),
+		"departed_companions": result.get("departed_companions", []),
 		"close": close_when_empty and bool(result.get("handled", false)) and not has_dialogue
 	}
 
