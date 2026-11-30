@@ -12,6 +12,7 @@ character_key=""
 display_name=""
 output_dir=""
 include_bikini=0
+skirt_length_cm="45"
 while (($#)); do
   case "$1" in
     --body-glb) body_glb="$2"; shift 2 ;;
@@ -20,10 +21,12 @@ while (($#)); do
     --display-name) display_name="$2"; shift 2 ;;
     --output-dir) output_dir="$2"; shift 2 ;;
     --bikini) include_bikini=1; shift ;;
+    --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
 [[ -n "$body_glb" && -n "$profile" && -n "$character_key" && -n "$display_name" && -n "$output_dir" ]] || usage
+[[ "$skirt_length_cm" =~ ^([1-9][0-9]?|1[01][0-9]|120)(\.[0-9]+)?$ ]] || { echo "Invalid skirt length in cm: $skirt_length_cm" >&2; exit 2; }
 [[ "$character_key" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Invalid character key: $character_key" >&2; exit 2; }
 body_glb="$(realpath "$body_glb")"
 profile="$(realpath "$profile")"
@@ -46,13 +49,13 @@ for garment in "${garments[@]}"; do
     npx tsx generate-ara-garment.ts \
       --profile "$profile" --body-surface "$surface" \
       --out "$garment_dir" --character-key "$character_key" \
-      --garment "$garment" --material jersey --color "#09090B" --accent "#17171C"
+      --garment "$garment" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C"
   )
   if [[ "$garment" == "bikini" ]]; then
     obj="$garment_dir/${character_key}_Ara_Bikini.obj"
     kind="bikini_set"
   else
-    obj="$garment_dir/${character_key}_Silverhart_Skirt_knee.obj"
+    obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"
     kind="silverhart_skirt"
   fi
   test -s "$obj"
