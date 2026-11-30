@@ -63,6 +63,14 @@
     <path fill="#8e7a58" d="M32 7 59 55H32z"/>
     <path fill="#594b38" d="M32 55 43 55 32 33 21 55z"/>
     <path fill="none" stroke="#e2d3ad" stroke-width="2" d="M8 55h48M32 8v47"/>
+  </g>
+  <g id="g-rucksack" stroke="#443426" stroke-width="2" stroke-linejoin="round">
+    <path fill="#9a6a3e" d="M17 19Q17 10 32 9Q47 10 47 19L52 51Q52 57 46 57H18Q12 57 12 51z"/>
+    <path fill="#b98a56" d="M19 23Q32 17 45 23L47 42H17z"/>
+    <path fill="#79502f" d="M19 17Q32 12 45 17L43 27H21z"/>
+    <path fill="none" stroke="#d6b17a" d="M21 25v27M43 25v27M19 39h26"/>
+    <path fill="#c59a58" d="M27 29h10v10H27z"/>
+    <path fill="#d5b16f" d="M28 48h8v5h-8z"/>
   </g></defs>
 <use href="#item-dagger" x="0" y="0" width="64" height="64"/>
 <use href="#g-sword" x="64" y="0" width="64" height="64"/>
@@ -122,4 +130,5 @@
 <use href="#item-wizard_corruption_evidence" x="448" y="384" width="64" height="64"/>
 <use href="#item-deepholds_sealed_letter" x="0" y="448" width="64" height="64"/>
 <use href="#g-tent" x="64" y="448" width="64" height="64"/>
+<use href="#g-rucksack" x="128" y="448" width="64" height="64"/>
 </svg>
