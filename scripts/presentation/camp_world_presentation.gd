@@ -34,6 +34,7 @@ func present_camp(site: Dictionary, sleeping_arrangements: Array[Dictionary], en
 		_create_campfire(bool(environment.get("fire_lit", false)))
 	_create_tents(sleeping_arrangements)
 	_create_bedrolls(sleeping_arrangements)
+	_create_rucksacks(environment.get("camp_inventory", []))
 	_create_nameplate(_dwelling_display_name(String(dwelling_profile.get("dwelling_id", ""))) if is_livable_dwelling else "WILDERNESS CAMP")
 
 
@@ -224,6 +225,7 @@ func _create_campfire(is_lit: bool) -> void:
 func _create_tents(arrangements: Array[Dictionary]) -> void:
 	var tent_material := _material(Color("#a99a78"))
 	var seam_material := _material(Color("#67583f"))
+	var floor_material := _material(Color("#6d604b"))
 	var tent_index := 0
 	for arrangement in arrangements:
 		if int(arrangement.get("tent_index", -1)) < 0:
@@ -233,9 +235,15 @@ func _create_tents(arrangements: Array[Dictionary]) -> void:
 		tent.name = "Tent_%02d" % tent_index
 		tent.position = offset
 		_camp_root.add_child(tent)
+		# The two sloping canvas sides leave a clear, walkable front entrance.
 		_mesh_box(tent, "Canvas_Left", Vector3(-0.48, 0.72, 0.0), Vector3(1.35, 0.09, 2.0), tent_material, Vector3(0.0, 0.0, deg_to_rad(-47.0)))
 		_mesh_box(tent, "Canvas_Right", Vector3(0.48, 0.72, 0.0), Vector3(1.35, 0.09, 2.0), tent_material, Vector3(0.0, 0.0, deg_to_rad(47.0)))
 		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, 1.35, 0.0), 0.055, 2.2, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
+		_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(0.86, 0.06, 1.82), floor_material)
+		_mesh_cylinder(tent, "EntrancePost_Left", Vector3(-0.55, 0.55, 0.94), 0.035, 1.1, seam_material)
+		_mesh_cylinder(tent, "EntrancePost_Right", Vector3(0.55, 0.55, 0.94), 0.035, 1.1, seam_material)
+		_mesh_box(tent, "EntranceFlap_Left", Vector3(-0.48, 0.40, 0.90), Vector3(0.12, 0.72, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(-8.0)))
+		_mesh_box(tent, "EntranceFlap_Right", Vector3(0.48, 0.40, 0.90), Vector3(0.12, 0.72, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(8.0)))
 		tent_index += 1
 
 
@@ -243,12 +251,41 @@ func _create_bedrolls(arrangements: Array[Dictionary]) -> void:
 	var bedroll_material := _material(Color("#697b83"))
 	var index := 0
 	for arrangement in arrangements:
+		var tent_index := int(arrangement.get("tent_index", -1))
+		var tent_offset := Vector3(-3.0 + float(maxi(0, tent_index) % 2) * 6.0, 0.0, -3.2 - float(maxi(0, tent_index) / 2) * 4.2)
 		for _character_id in arrangement.get("sleeping_bag_character_ids", []):
-			var angle := TAU * float(index) / 6.0
-			var offset := Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)
-			var roll := _mesh_box(_camp_root, "Bedroll_%02d" % index, offset, Vector3(0.72, 0.14, 1.35), bedroll_material)
-			roll.rotation.y = -angle
+			var offset: Vector3
+			if tent_index >= 0:
+				offset = tent_offset + Vector3(-0.22 + float(index % 2) * 0.44, 0.12, -0.15)
+			else:
+				var angle := TAU * float(index) / 6.0
+				offset = Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)
+			var roll := _mesh_box(_camp_root, "Bedroll_%02d" % index, offset, Vector3(0.36, 0.14, 1.25), bedroll_material)
+			roll.rotation.y = 0.0 if tent_index >= 0 else -atan2(offset.z, offset.x)
 			index += 1
+
+
+func _create_rucksacks(camp_inventory: Array) -> void:
+	var canvas := _material(Color("#66724a"))
+	var leather := _material(Color("#59402b"))
+	var brass := _material(Color("#b18a45"), 0.45)
+	var index := 0
+	for item in camp_inventory:
+		if not item is Dictionary or String(item.get("id", "")) != "rucksack":
+			continue
+		var owner_offset := Vector3(-0.8, 0.0, 1.8) if index == 0 else Vector3(0.8, 0.0, 1.8)
+		var pack := Node3D.new()
+		pack.name = "Rucksack_%02d" % index
+		pack.position = owner_offset
+		_camp_root.add_child(pack)
+		_mesh_box(pack, "CanvasBody", Vector3(0.0, 0.34, 0.0), Vector3(0.42, 0.52, 0.25), canvas)
+		_mesh_box(pack, "LeatherFlap", Vector3(0.0, 0.62, 0.04), Vector3(0.46, 0.12, 0.28), leather)
+		_mesh_box(pack, "FrontPocket", Vector3(0.0, 0.27, 0.145), Vector3(0.25, 0.20, 0.06), leather)
+		_mesh_box(pack, "PocketBuckle", Vector3(0.0, 0.34, 0.18), Vector3(0.06, 0.055, 0.025), brass)
+		for strap_x in [-0.13, 0.13]:
+			_mesh_box(pack, "Strap_%s" % strap_x, Vector3(strap_x, 0.40, 0.17), Vector3(0.035, 0.43, 0.025), leather)
+		_mesh_cylinder(pack, "RolledBedroll", Vector3(0.0, 0.70, -0.02), 0.09, 0.48, leather, Vector3(0.0, 0.0, deg_to_rad(90.0)))
+		index += 1
 
 
 func _create_nameplate(display_text: String = "CAMP") -> void:
