@@ -72,7 +72,7 @@ static func create_actor(
 ## Settlement NPCs use the same Ara renderer, equipment mapping, hair
 ## attachment and nameplate as campaign characters. This builder supplies only
 ## settlement-specific appearance data and world placement.
-static func create_settlement_actor(npc: Dictionary, world_position: Vector3) -> Node3D:
+static func create_settlement_actor(npc: Dictionary, world_position: Vector3, state: CharacterState = null) -> Node3D:
 	var character_id := String(npc.get("id", "campaign2_npc"))
 	var display_name := String(npc.get("name", character_id))
 	var appearance: Dictionary = npc.get("appearance", {})
@@ -102,7 +102,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3) ->
 	else:
 		body_variant = _hollowmere_body_variant_for(character_id, body_variant)
 	var model_path := _resolve_character_model_path(character_id, npc, body_variant)
-	var equipment: Dictionary = npc.get("visual_equipment", {})
+	var equipment: Dictionary = state.equipped_item_data if state != null else npc.get("visual_equipment", {})
 	var actor := _create_actor_presentation(
 		character_id,
 		display_name,
