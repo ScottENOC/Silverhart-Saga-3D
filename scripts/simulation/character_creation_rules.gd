@@ -114,6 +114,11 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 		if state.add_inventory_item(item) and equipped_ids.has(item_id):
 			if not state.equip_inventory_item(String(item.instance_id)):
 				push_error("Could not equip starting item: %s" % item_id)
+	if feminine_body or feminine_presentation:
+		# Keep the requested two-piece as the visible starting outfit. Other
+		# clothing/armour remains in inventory and can be equipped later.
+		for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+			state.unequip_equipment_slot(slot)
 	SkillProgression.initialise(state)
 	state.sync_skill_effects()
 	return state
