@@ -6,11 +6,12 @@
 import { cm, REGION } from "./body";
 import {
   cloth, hplane, isLegs, isTrunk, points, skirt as buildSkirt,
-  type GarmentDef, type GCtx, type GarmentStyle,
+  type GarmentDef, type GCtx, type GarmentStyle, type GPart,
 } from "./kit";
 import { solidBand } from "./ring";
 import type { Vec3 } from "../math";
 import type { PolyMesh } from "../geometry";
+import { PATTERNS } from "./textures";
 
 export type SkirtLength = "short" | "knee" | "long";
 
@@ -63,7 +64,7 @@ export const SILVERHART_SKIRT: GarmentDef = {
   id: "silverhart_skirt",
   label: "Silverhart skirt",
   slot: "bottom",
-  patterns: ["jersey", "solid", "satin", "leather", "techwear", "foil"],
+  patterns: PATTERNS,
   color: "#25232A",
   color2: "#17151A",
   build(g: GCtx, style: GarmentStyle): GPart[] {
