@@ -102,7 +102,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 	var bond := relationships.snapshot(canonical)
 	if bond.is_empty():
 		return {}
-	if float(bond.get("familiarity", 0.0)) < 15.0 or float(bond.get("trust", 0.0)) < 15.0 or float(bond.get("friendship", 0.0)) < 15.0:
+	if float(bond.get("familiarity", 0.0)) < 25.0 or float(bond.get("trust", 0.0)) < 25.0 or float(bond.get("friendship", 0.0)) < 30.0:
 		return {}
 	var candidates: Array[Dictionary] = []
 	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith"]:
