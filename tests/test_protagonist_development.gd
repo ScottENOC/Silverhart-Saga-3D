@@ -111,7 +111,7 @@ func _run() -> void:
 	camp_director._present_social_exchange(wren_exchange)
 	if not camp_director._social_pause_remaining.is_empty():
 		failures += 1
-	camp_director.queue_free()
+	camp_director.free()
 	var saved := RUNTIME_STORE.to_dict(world)
 	var restored_world := WorldSimulation.new()
 	if not RUNTIME_STORE.restore(restored_world, saved):
