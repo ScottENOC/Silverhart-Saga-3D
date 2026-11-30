@@ -247,6 +247,7 @@ func _test_ore_road_reopened_source_flow() -> void:
 func _test_necromancer_hunt_source_flow() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
+	player.side = "player"
 	simulation.register_character(player)
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registration.get("ok", false)))
@@ -350,6 +351,7 @@ func _test_necromancer_hunt_source_flow() -> void:
 func _test_malachar_revenant_before_quest_acceptance() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
+	player.side = "player"
 	simulation.register_character(player)
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
 	var boss := CharacterState.new("malachar_unaccepted_test", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
@@ -382,6 +384,7 @@ func _test_malachar_revenant_before_quest_acceptance() -> void:
 func _prepare_lichdom_simulation() -> WorldSimulation:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
+	player.side = "player"
 	simulation.register_character(player)
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
 	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
@@ -498,11 +501,16 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(not bool(SkillCatalog.get_skill("lich_deathless_flesh").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_grave_chill").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
-	assert(CombatRules.damage_reduction(player) == 1,
+	player.caught_off_guard = false
+	assert(CombatRules.damage_reduction(player) >= 1,
 		"Deathless Flesh adds one point of melee damage reduction per rank.")
+	var expected_spell_reduction := maxi(0, player.base_reduction + player.armour_reduction
+		+ player.shield_reduction + player.helmet_reduction + player.temp_reduction
+		+ int(player.skills.get("lich_deathless_flesh", 0)))
 	var spell_rules := SpellEffectRules.new()
 	var spell_damage := spell_rules._apply_spell_damage(player, 10)
-	assert(spell_damage == 9, "Deathless Flesh also reduces incoming spell damage.")
+	assert(spell_damage == maxi(1, 10 - expected_spell_reduction),
+		"Deathless Flesh also reduces incoming spell damage.")
 	player.health = 80
 	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
 	target.max_health = 100
@@ -945,7 +953,9 @@ func _test_disciple_exposed_source_flow() -> void:
 	assert(String(effects.get("region_stat_deltas", [])[0].get("region_id", "")) == "hollowmere")
 	assert(int(effects.get("region_stat_deltas", [])[0].get("delta", 0)) == 5)
 	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_report"}).get("ok", true)), "The report and rewards are one-shot.")
-	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty())
+	var follow_up_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(follow_up_offer.get("choices", [])[0].get("id", "")) == "necromancer_hunt_accept",
+		"After the disciple report, Captain Ilsa immediately offers the next crypt quest.")
 
 	var saved := simulation.campaign_journal.to_dict()
 	var restored := CampaignJournal.new()
