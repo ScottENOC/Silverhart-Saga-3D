@@ -1,5 +1,7 @@
 class_name CampaignDwellingWorldPresentation
 extends RefCounted
+
+const HOMESTEAD_LAYOUT = preload("res://data/settlements/hollowmere/player_homestead.gd")
 ## Small exterior representations of the three source-authored player dwellings.
 ## The authoritative ownership and layout identity remain in CampaignDwellingState.
 
@@ -27,6 +29,7 @@ static func present_all(parent: Node3D, state: CampaignDwellingState, hex_radius
 		"shop_display": _material(Color("#a17a4f"))
 	}
 	_present_cottage(root, state, hex_radius, materials)
+	_present_player_field(root, state, hex_radius)
 	_present_abandoned_house(root, state, hex_radius, materials)
 	_present_manor(root, state, hex_radius, materials)
 	_present_furniture_shop(root, hex_radius, materials)
@@ -36,7 +39,7 @@ static func present_all(parent: Node3D, state: CampaignDwellingState, hex_radius
 static func _present_cottage(parent: Node3D, state: CampaignDwellingState, radius: float, materials: Dictionary) -> void:
 	var site := Node3D.new()
 	site.name = "CrossroadsCottageSite"
-	site.position = HexGrid.axial_to_world(Vector2i(13, 27), radius)
+	site.position = HexGrid.axial_to_world(HOMESTEAD_LAYOUT.PLOT, radius)
 	parent.add_child(site)
 	if not bool(state.owned.get("crossroads_cottage", false)):
 		for offset in [Vector3(-1.8, 0.45, -1.35), Vector3(1.8, 0.45, -1.35), Vector3(-1.8, 0.45, 1.35), Vector3(1.8, 0.45, 1.35)]:
@@ -51,6 +54,85 @@ static func _present_cottage(parent: Node3D, state: CampaignDwellingState, radiu
 		_add_box(site, "CountryHouseUpperWindowRight", Vector3(width * 0.30, 3.45, depth * 0.5 + 0.11), Vector3(0.62, 0.55, 0.06), materials.glass)
 		_add_box(site, "CountryHouseRearExtension", Vector3(0.0, 1.1, -depth * 0.42), Vector3(width * 0.72, 2.2, 1.25), materials.wood)
 
+
+static func _present_player_field(parent: Node3D, state: CampaignDwellingState, radius: float) -> void:
+	if not state.field_owned:
+		return
+	var field_root := Node3D.new()
+	field_root.name = "PlayerHomesteadField"
+	parent.add_child(field_root)
+	for fence_value in state.field_fences.values():
+		if fence_value is Dictionary:
+			_present_field_fence(field_root, fence_value, radius)
+	for tree_value in state.field_trees.values():
+		if not tree_value is Dictionary:
+			continue
+		var tree_record: Dictionary = tree_value
+		var tree_hex: Vector2i = tree_record.get("position", Vector2i.ZERO)
+		var tree_root := Node3D.new()
+		tree_root.name = String(tree_record.get("id", "PlayerAppleTree"))
+		tree_root.position = HexGrid.axial_to_world(tree_hex, radius)
+		field_root.add_child(tree_root)
+		var trunk := MeshInstance3D.new()
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.12
+		trunk_mesh.bottom_radius = 0.2
+		trunk_mesh.height = 1.5
+		trunk.mesh = trunk_mesh
+		trunk.material_override = _material(Color("#68452c"))
+		trunk.position.y = 0.75
+		tree_root.add_child(trunk)
+		var canopy := MeshInstance3D.new()
+		var canopy_mesh := SphereMesh.new()
+		canopy_mesh.radius = 0.85
+		canopy_mesh.height = 1.55
+		canopy.mesh = canopy_mesh
+		canopy.material_override = _material(Color("#547345") if bool(tree_record.get("has_fruit", false)) else Color("#786b45"))
+		canopy.position.y = 1.75
+		tree_root.add_child(canopy)
+	for animal_value in state.field_livestock:
+		if not animal_value is Dictionary:
+			continue
+		var animal: Dictionary = animal_value
+		var animal_root := Node3D.new()
+		animal_root.name = String(animal.get("id", "PlayerFieldLamb"))
+		animal_root.position = HexGrid.axial_to_world(animal.get("position", Vector2i.ZERO), radius)
+		field_root.add_child(animal_root)
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.48
+		body_mesh.height = 0.82
+		body.mesh = body_mesh
+		body.scale = Vector3(1.15, 0.82, 0.78)
+		body.material_override = _material(Color("#ded8c9"))
+		body.position.y = 0.62
+		animal_root.add_child(body)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.22
+		head_mesh.height = 0.4
+		head.mesh = head_mesh
+		head.material_override = _material(Color("#d2cabb"))
+		head.position = Vector3(0.32, 0.78, -0.42)
+		animal_root.add_child(head)
+
+
+static func _present_field_fence(parent: Node3D, fence: Dictionary, radius: float) -> void:
+	var position: Vector2i = fence.get("position", Vector2i.ZERO)
+	var root := Node3D.new()
+	root.name = String(fence.get("id", "PlayerFieldFence"))
+	root.position = HexGrid.axial_to_world(position, radius)
+	parent.add_child(root)
+	var wood := _material(Color("#765333"))
+	var vertical := String(fence.get("kind", "")) == "fence_v"
+	var width := radius * 1.25
+	for side in [-1.0, 1.0]:
+		var offset := side * width * 0.5
+		var post_position := Vector3(0.0, 0.48, offset) if vertical else Vector3(offset, 0.48, 0.0)
+		_add_box(root, "FencePost_%s" % side, post_position, Vector3(0.14, 0.96, 0.14), wood)
+	for height in [0.34, 0.72]:
+		var rail_size := Vector3(0.12, 0.12, width) if vertical else Vector3(width, 0.12, 0.12)
+		_add_box(root, "FenceRail_%s" % height, Vector3(0.0, height, 0.0), rail_size, wood)
 
 static func _present_abandoned_house(parent: Node3D, state: CampaignDwellingState, radius: float, materials: Dictionary) -> void:
 	var site := Node3D.new()
