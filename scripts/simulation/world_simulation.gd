@@ -835,6 +835,17 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             var wave_result := LICH_HUNT_CONTENT.resolve_wave(self)
             if bool(wave_result.get("ok", false)):
                 action_committed.emit(SimulationEvent.new("lich_hunt_wave_defeated", character_id, player_character_id, wave_result))
+    if transition in ["died", "died_from_poison"] and state.tags.has(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG):
+        var remaining_chapterhouse_defenders := false
+        for candidate_value in characters.values():
+            var candidate := candidate_value as CharacterState
+            if candidate != null and candidate.alive and candidate.tags.has(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG):
+                remaining_chapterhouse_defenders = true
+                break
+        if not remaining_chapterhouse_defenders:
+            var chapterhouse_result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
+            if bool(chapterhouse_result.get("ok", false)) and not bool(chapterhouse_result.get("already_destroyed", false)):
+                action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, chapterhouse_result))
     if not state.can_act() and not pending_reaction.is_empty() and (String(pending_reaction.get("reactor_id", "")) == character_id or pending_reaction.get("reactor_ids", []).has(character_id)):
         _finish_pending_reaction("", "reactor_incapacitated")
     if not state.can_act() and turn_scheduler.has_active_turn() and turn_scheduler.current_character_id == character_id:
