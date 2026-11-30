@@ -1313,10 +1313,14 @@ func _test_silver_flame_hunt_combat_resolution() -> void:
 	var begun := COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
 	assert(bool(begun.get("ok", false)), "The Silver Flame party should enter the shared combat runtime.")
 	hunter.apply_damage(200)
+	var encounter_session: Dictionary = begun.get("session", {})
+	encounter_session["enemy_rewards"] = {hunter.id: {"experience": 250, "gold": 20}}
 	var result := LICH_HUNT_ENCOUNTER_RESOLVER.resolve_combat(
-		simulation, journal, party_ids, begun.get("session", {})
+		simulation, journal, party_ids, encounter_session
 	)
 	assert(bool(result.get("resolved", false)) and String(result.get("outcome", "")) == "victory")
+	assert(player.experience == 250 and player.gold == 20,
+		"Defeating a source-authored Silver Flame hunter awards its 250 XP and 20 gold.")
 	assert(not simulation.is_in_combat, "The shared combat session should finish when all hunters are defeated.")
 	assert(int(journal.world_flag(LICH_HUNT_CONTENT.WAVES_FLAG, 0)) == 1)
 	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), LICH_HUNT_CONTENT.AWARENESS_AFTER_WAVE))
