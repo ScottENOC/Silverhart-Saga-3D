@@ -95,13 +95,16 @@ static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
 	if state == null or state.id.to_lower() not in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		return false
 	var changed := false
+	var signal_emitted := false
 	if not state.tags.has("clothing_loadout_locked"):
 		state.tags.append("clothing_loadout_locked")
 		changed = true
 	# Wren's requested swimwear is her visible outfit. Keep replaced garments
 	# and armour in inventory rather than rendering them over the bikini.
 	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
-		changed = state.unequip_equipment_slot(slot) or changed
+		var unequipped := state.unequip_equipment_slot(slot)
+		changed = unequipped or changed
+		signal_emitted = unequipped or signal_emitted
 	for garment_id in ["bikini_bottom", "bikini_top"]:
 		var slot := "underBottom" if garment_id == "bikini_bottom" else "underTop"
 		var appearance := _wren_bikini_appearance(garment_id)
@@ -136,7 +139,8 @@ static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
 			push_error("Could not equip Wren's %s." % garment_id)
 		else:
 			changed = true
-	if changed and not state.equipment_changed.is_connected(_on_wren_loadout_changed):
+			signal_emitted = true
+	if changed and not signal_emitted:
 		state.equipment_changed.emit()
 	return changed
 
@@ -157,10 +161,6 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 		"opacity": 1.0,
 		"regions": regions
 	}
-
-
-static func _on_wren_loadout_changed() -> void:
-	pass
 
 
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
