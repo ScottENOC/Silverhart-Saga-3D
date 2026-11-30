@@ -120,6 +120,7 @@ static func damage_reduction(target: CharacterState) -> int:
     if target.caught_off_guard:
         return 0
     var reduction := target.base_reduction + target.armour_reduction
+    reduction += maxi(0, int(target.skills.get("lich_deathless_flesh", 0)))
     var equipped_armour: Dictionary = target.equipped_item_data.get("armour", {})
     reduction += int(equipped_armour.get("reduction", 0))
     if not target.climbing:
