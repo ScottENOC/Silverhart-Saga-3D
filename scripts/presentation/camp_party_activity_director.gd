@@ -257,6 +257,7 @@ func _plan_tent_layout() -> void:
 	var tent_offsets: Array[Dictionary] = []
 	var tent_sleep_hexes: Array = []
 	var reserved: Dictionary = {}
+	var setup_hexes: Array[Vector2i] = []
 	for arrangement in camp.sleeping_arrangements:
 		if int(arrangement.get("tent_index", -1)) < 0:
 			continue
@@ -274,10 +275,27 @@ func _plan_tent_layout() -> void:
 			"rotation_y": rotation_y
 		})
 		tent_sleep_hexes.append(pair)
+		if setup_hexes.is_empty():
+			setup_hexes = pair.duplicate()
 		reserved[pair[0]] = true
 		reserved[pair[1]] = true
 	camp.site["tent_offsets"] = tent_offsets
 	camp.site["tent_sleep_hexes"] = tent_sleep_hexes
+	# The companion assigned to erect the tent walks to one of its actual
+	# sleeping-footprint hexes, so the setup animation happens at the prop.
+	for character_id_value in camp.party_ids:
+		var character_id := String(character_id_value)
+		if character_id == simulation.player_character_id:
+			continue
+		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "set_up_tents":
+			continue
+		for candidate_hex in setup_hexes:
+			var occupant_id := String(simulation.occupied_hexes.get(candidate_hex, ""))
+			if occupant_id.is_empty() or occupant_id == character_id:
+				_destination_by_character[character_id] = candidate_hex
+				_activity_by_character[character_id] = "set_up_tents"
+				break
+		break
 
 
 func _find_tent_sleep_hex_pair(reserved: Dictionary) -> Array[Vector2i]:
