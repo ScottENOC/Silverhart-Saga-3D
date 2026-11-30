@@ -6,6 +6,11 @@ on:
     branches: [dev]
     paths:
       - "character-preview/dagna-ara.json"
+      - "tools/ara_native/**"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/render_ara_character_garment_review.py"
+      - "tools/ara_native/build-character-garments.sh"
       - "tools/review/add_aldric_body_hair.py"
       - ".github/workflows/build-dagna-native-ara.yml"
       - "tools/review/dagna_native_preview.gd"
@@ -16,6 +21,11 @@ on:
     branches: [dev]
     paths:
       - "character-preview/dagna-ara.json"
+      - "tools/ara_native/**"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/render_ara_character_garment_review.py"
+      - "tools/ara_native/build-character-garments.sh"
       - "tools/review/add_aldric_body_hair.py"
       - "tools/blender/add_female_anatomy_surface.py"
       - "tools/blender/plan_female_anatomy_subdivision.py"
@@ -97,6 +107,21 @@ jobs:
             --profile character-preview/dagna-ara.json \
             --hair-gamma 0.28 --bake-hair-tint
           test -s build/dagna-native/Dagna.glb
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install shared garment builder
+        run: npm install --prefix tools/ara_native --no-audit --no-fund
+
+      - name: Generate Dagna bikini and skirt from her accepted body
+        run: |
+          bash tools/ara_native/build-character-garments.sh \
+            --body-glb build/dagna-native/Dagna.glb \
+            --profile character-preview/dagna-ara.json \
+            --character-key dagna --display-name "Dagna Stoneward" \
+            --output-dir build/dagna-native/garments --bikini
 
       - name: Paint thick texture-only pubic hair matching Dagna's head hair
         run: |
