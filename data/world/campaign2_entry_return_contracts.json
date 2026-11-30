@@ -237,8 +237,8 @@
         "q": 908,
         "r": -626
       },
-      "entry_mode": "physical_site",
-      "link_status": "site_transition",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "gate_door",
         "object_type": "door_open",
@@ -256,7 +256,7 @@
         "q": 908,
         "r": -604
       },
-      "return_policy": "return_to_surface_entrance_and_reciprocal_stairs",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 10,
       "stair_objects": [
@@ -2201,8 +2201,8 @@
         "q": 39,
         "r": -502
       },
-      "entry_mode": "building_geometry_incomplete",
-      "link_status": "geometry_incomplete",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "silverhart_corstane_manor_west_door",
         "object_type": "door_open",
@@ -2211,7 +2211,7 @@
           "r": -502
         }
       },
-      "exterior_building_id": "silverhart_corstane_manor",
+      "exterior_building_id": "",
       "exterior_approach": {
         "q": 35,
         "r": -502
@@ -2220,7 +2220,7 @@
         "q": 35,
         "r": -502
       },
-      "return_policy": "pending_room_geometry",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": []
@@ -2351,13 +2351,13 @@
         "q": 38,
         "r": -492
       },
-      "entry_mode": "building_geometry_incomplete",
-      "link_status": "geometry_incomplete",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": null,
-      "exterior_building_id": "silverhart_builder_house",
+      "exterior_building_id": "",
       "exterior_approach": null,
       "return_anchor": null,
-      "return_policy": "pending_room_geometry_and_primary_entry_selection",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [
         {
           "id": "silverhart_builder_house_south_door",
@@ -2393,8 +2393,8 @@
         "q": 23,
         "r": -546
       },
-      "entry_mode": "physical_site_needs_exterior",
-      "link_status": "exterior_missing",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "silverhart_outlying_house_1_south_door",
         "object_type": "door_open",
@@ -2412,7 +2412,7 @@
         "q": 23,
         "r": -543
       },
-      "return_policy": "return_to_surface_entrance",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": []
@@ -2423,8 +2423,8 @@
         "q": 48,
         "r": -546
       },
-      "entry_mode": "physical_site_needs_exterior",
-      "link_status": "exterior_missing",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "silverhart_outlying_house_2_south_door",
         "object_type": "door_open",
@@ -2442,7 +2442,7 @@
         "q": 48,
         "r": -543
       },
-      "return_policy": "return_to_surface_entrance",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": []
@@ -2453,8 +2453,8 @@
         "q": -32,
         "r": -476
       },
-      "entry_mode": "physical_site_needs_exterior",
-      "link_status": "exterior_missing",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "silverhart_outlying_house_3_east_door",
         "object_type": "door_open",
@@ -2472,7 +2472,7 @@
         "q": -29,
         "r": -476
       },
-      "return_policy": "return_to_surface_entrance",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": []
