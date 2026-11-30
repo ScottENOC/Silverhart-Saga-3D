@@ -294,6 +294,8 @@ func _plan_tent_layout() -> void:
 			if occupant_id.is_empty() or occupant_id == character_id:
 				_destination_by_character[character_id] = candidate_hex
 				_activity_by_character[character_id] = "set_up_tents"
+				if not _active_character_ids.has(character_id):
+					_active_character_ids.append(character_id)
 				break
 		break
 
