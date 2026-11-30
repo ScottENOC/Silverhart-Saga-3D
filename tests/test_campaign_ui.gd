@@ -271,7 +271,7 @@ func _test_campaign_conversation_controller() -> void:
 	ask_button.emit_signal("pressed")
 	assert(selected.size() == 1)
 	assert(String(selected[0]["choice"].get("id", "")) == "ask_help")
-	assert(String(selected[0]["conversation_id"]) == "elder_marta_greeting")
+	assert(String(selected[0]["conversation_id"]) == "world_dialogue_000001", "Legacy prompt entry creates a stable generated conversation ID")
 	assert(controller.session.active, "A domain-resolved choice keeps the conversation open")
 
 	assert(String(continuation_prompt.get("text", "")) == "A small kindness would mean a great deal.")
