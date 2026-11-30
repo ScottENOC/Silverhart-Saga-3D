@@ -429,6 +429,14 @@ def main():
         if modifier.type == "ARMATURE":
             modifier.object = export_armature
 
+    # glTF skinning requires the skinned mesh to be parented to its armature.
+    # Keep the garment's world-space fit unchanged while establishing that
+    # hierarchy; the previous export warned that the armature was not parent.
+    garment_world = garment.matrix_world.copy()
+    garment.parent = export_armature
+    garment.matrix_parent_inverse = export_armature.matrix_world.inverted()
+    garment.matrix_world = garment_world
+
     # Move the two deployable objects into a genuinely separate scene.
     # Deleting other objects from the original scene was not sufficient:
     # Blender's glTF exporter could still traverse imported rig/helper links
@@ -488,6 +496,30 @@ def main():
         )
     if not os.path.isfile(runtime_path) or os.path.getsize(runtime_path) < 1000:
         raise RuntimeError("Separate skinned garment GLB export failed or was unexpectedly small")
+
+    # Inspect the actual GLB JSON chunk before relying on Blender's importer.
+    # This makes any discrepancy between exported node/mesh names and the
+    # subsequent round-trip import explicit in the CI log.
+    import struct
+    with open(runtime_path, "rb") as glb_file:
+        header = glb_file.read(12)
+        magic, version, total_length = struct.unpack("<4sII", header)
+        if magic != b"glTF" or version != 2 or total_length != os.path.getsize(runtime_path):
+            raise RuntimeError("Runtime garment output is not a valid GLB 2.0 container")
+        chunk_length, chunk_type = struct.unpack("<I4s", glb_file.read(8))
+        if chunk_type != b"JSON":
+            raise RuntimeError("Runtime garment GLB does not start with a JSON chunk")
+        gltf_json = json.loads(glb_file.read(chunk_length).decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+    exported_mesh_names = sorted(mesh.get("name", "<unnamed>") for mesh in gltf_json.get("meshes", []))
+    exported_node_meshes = sorted(
+        (node.get("name", "<unnamed>"), gltf_json.get("meshes", [])[node["mesh"]].get("name", "<unnamed>"))
+        for node in gltf_json.get("nodes", []) if "mesh" in node
+    )
+    print("ARA_RUNTIME_GLB_JSON_MESHES", json.dumps(exported_mesh_names))
+    print("ARA_RUNTIME_GLB_JSON_MESH_NODES", json.dumps(exported_node_meshes))
+    if len(exported_mesh_names) != 1 or exported_mesh_names[0] != garment.data.name:
+        raise RuntimeError("Runtime GLB JSON contains unexpected meshes: " + str(exported_mesh_names))
+
     report = {
         "accepted_character": generation.get("characterName"),
         "accepted_character_input": body_path,
