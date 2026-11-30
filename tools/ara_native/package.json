@@ -7,8 +7,10 @@
   },
   "scripts": {
     "build": "tsx build-fitting-data.ts",
-    "generate": "tsx generate-ara-bikini.ts",
-    "generate:wren-legacy": "tsx generate-wren-bikini.ts"
+    "generate": "tsx generate-ara-garment.ts",
+    "generate:wren-legacy": "tsx generate-wren-bikini.ts",
+    "generate:bikini": "tsx generate-ara-garment.ts --garment bikini",
+    "generate:skirt": "tsx generate-ara-garment.ts --garment skirt"
   },
   "dependencies": {
     "fflate": "0.8.3"
