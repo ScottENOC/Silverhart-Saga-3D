@@ -47,6 +47,11 @@ jobs:
             --garment art/characters/ara_runtime/garments/female_bikini_bottom.glb \
             --output build/garment-fit/female_bikini_bottom_fitted.glb \
             --manifest build/garment-fit/female_bikini_bottom_fit.json
+            --minimum-morph-count 0
+            --allowed-bone Hips
+            --allowed-bone LeftUpLeg
+            --allowed-bone RightUpLeg
+            --minimum-region-weight 0.20
           test -s build/garment-fit/female_bikini_bottom_fitted.glb
           test -s build/garment-fit/female_bikini_bottom_fit.json
           python -m json.tool build/garment-fit/female_bikini_bottom_fit.json >/dev/null
