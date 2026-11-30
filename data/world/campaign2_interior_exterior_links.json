@@ -591,11 +591,25 @@
       "location_id": "corvin_ashgrave_barrow",
       "integration_kind": "dungeon_site",
       "status": "linked",
-      "building_ids": ["corvin_ashgrave_barrow_site"],
+      "building_ids": [
+        "corvin_ashgrave_barrow_site"
+      ],
       "entrance_door_id": "barrow_entrance_door",
       "room_links": [
-        {"floor": 0, "room_id": "lich_barrow_antechamber", "building_id": "corvin_ashgrave_barrow_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"},
-        {"floor": 0, "room_id": "corvin_lich_sanctum", "building_id": "corvin_ashgrave_barrow_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"}
+        {
+          "floor": 0,
+          "room_id": "lich_barrow_antechamber",
+          "building_id": "corvin_ashgrave_barrow_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        },
+        {
+          "floor": 0,
+          "room_id": "corvin_lich_sanctum",
+          "building_id": "corvin_ashgrave_barrow_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        }
       ],
       "transition_policy": "physical_entrance_continuous_single_floor",
       "notes": [
@@ -606,12 +620,32 @@
       "location_id": "vessel_seekers_crypt",
       "integration_kind": "dungeon_site",
       "status": "linked",
-      "building_ids": ["vessel_seekers_crypt_site"],
+      "building_ids": [
+        "vessel_seekers_crypt_site"
+      ],
       "entrance_door_id": "crypt_entrance_door",
       "room_links": [
-        {"floor": 0, "room_id": "crypt_entrance_chamber", "building_id": "vessel_seekers_crypt_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"},
-        {"floor": 0, "room_id": "crypt_ossuary", "building_id": "vessel_seekers_crypt_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"},
-        {"floor": 0, "room_id": "crypt_ritual_chamber", "building_id": "vessel_seekers_crypt_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"}
+        {
+          "floor": 0,
+          "room_id": "crypt_entrance_chamber",
+          "building_id": "vessel_seekers_crypt_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        },
+        {
+          "floor": 0,
+          "room_id": "crypt_ossuary",
+          "building_id": "vessel_seekers_crypt_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        },
+        {
+          "floor": 0,
+          "room_id": "crypt_ritual_chamber",
+          "building_id": "vessel_seekers_crypt_site",
+          "source_catalogue": "Hex-crpg/campaign2World.js",
+          "basis": "one_site_identity_for_source_authored_connected_rooms"
+        }
       ],
       "transition_policy": "physical_entrance_continuous_single_floor",
       "notes": [
@@ -1165,7 +1199,7 @@
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "This legacy-named interior record is spatially distinct from the three source-matched numbered outlying houses. No exterior building ID is assigned until its own source exterior is identified; retain physical continuous-world policy and do not alias it to another house."
+        "Legacy catalogue record introduced in Silverhart-Saga-3D PR #341. No corresponding room or exterior appears in the current Hex-crpg buildSilverhartPalace source. Retain unlinked for provenance review; do not alias to the three source-authored outlying homes or invent an exterior identity."
       ]
     },
     {
@@ -1176,7 +1210,7 @@
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "This legacy-named interior record is spatially distinct from the three source-matched numbered outlying houses. No exterior building ID is assigned until its own source exterior is identified; retain physical continuous-world policy and do not alias it to another house."
+        "Legacy catalogue record introduced in Silverhart-Saga-3D PR #341. No corresponding room or exterior appears in the current Hex-crpg buildSilverhartPalace source. Retain unlinked for provenance review; do not alias to the three source-authored outlying homes or invent an exterior identity."
       ]
     },
     {
@@ -1187,7 +1221,7 @@
       "room_links": [],
       "transition_policy": "physical_continuous_world",
       "notes": [
-        "This legacy-named interior record is spatially distinct from the three source-matched numbered outlying houses. No exterior building ID is assigned until its own source exterior is identified; retain physical continuous-world policy and do not alias it to another house."
+        "Legacy catalogue record introduced in Silverhart-Saga-3D PR #341. No corresponding room or exterior appears in the current Hex-crpg buildSilverhartPalace source. Retain unlinked for provenance review; do not alias to the three source-authored outlying homes or invent an exterior identity."
       ]
     },
     {
