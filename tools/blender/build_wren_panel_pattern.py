@@ -275,7 +275,7 @@ def main():
                         "seam_allowance_mm":opt.seam_allowance_mm}
     for name,is_back,bvh in panel_specs:
         obj,nv,nf=panel_grid(name,is_back,zmin,height,width,grid,bvh,nrm,
-                             center,offset,collection,fabric)
+                             center,center,offset,collection,fabric)
         objects.append(obj)
         edge_count,path_count,seam=boundary_curves(obj,name+"Cutline",collection,seam_mat)
         objects.append(seam)
