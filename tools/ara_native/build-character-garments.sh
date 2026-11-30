@@ -50,13 +50,6 @@ if [[ "$include_bikini_bottom" -eq 1 ]]; then garments+=(bikini_bottom); fi
 for garment in "${garments[@]}"; do
   garment_dir="$output_dir/$garment"
   mkdir -p "$garment_dir"
-  (
-    cd tools/ara_native
-    npx tsx generate-ara-garment.ts \
-      --profile "$profile" --body-surface "$surface" \
-      --out "$garment_dir" --character-key "$character_key" \
-      --garment "$garment" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C"
-  )
   generator_args=(--profile "$profile" --body-surface "$surface" --out "$garment_dir" --character-key "$character_key" --garment "$([[ "$garment" == "skirt" ]] && echo skirt || echo bikini)" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C")
   case "$garment" in
     bikini_top) generator_args+=(--only-top); obj="$garment_dir/${character_key}_Ara_Bikini_Top.obj"; kind="bikini_top_only" ;;
