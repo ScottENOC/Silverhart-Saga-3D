@@ -21,6 +21,13 @@ const SITES: Array[Dictionary] = [
 		"actions": ["build_crossroads_cottage", "upgrade_country_house", "buy_player_field"]
 	},
 	{
+		"id": "wick_hallow_general_store",
+		"name": "Wick Hallow's Goods",
+		"hex": Vector2i(0, 18),
+		"kind": "general_store",
+		"description": "Wick Hallow keeps a small stock of livestock and farm supplies for nearby homesteads."
+	},
+	{
 		"id": "abandoned_house",
 		"name": "Abandoned roadside house",
 		"hex": Vector2i(14, -176),
@@ -77,6 +84,26 @@ static func inspection_for_site(
 		return {"ok": false, "reason": "unknown_site_or_missing_campaign_state"}
 	if site_id == CampaignFurnitureCatalog.SHOP_ID:
 		return furniture_shop_inspection(player)
+	if site_id == "wick_hallow_general_store":
+		var progress: Dictionary = dwelling_state.field_progress()
+		var shop_lines: PackedStringArray = [String(site.get("description", ""))]
+		var shop_choices: Array[Dictionary] = []
+		if not bool(progress.get("owned", false)):
+			shop_lines.append("You need to own the adjoining field before buying livestock.")
+		elif not bool(progress.get("fully_fenced", false)):
+			shop_lines.append("Livestock is only sold once all %d boundary fence segments are in place." % int(progress.get("fences_required", 16)))
+		else:
+			shop_lines.append("A lamb costs 20 gold. Your available gold: %d." % (player.gold if player != null else 0))
+			if player != null and player.gold >= 20:
+				shop_choices.append({"id": "field_buy_lamb", "label": "Buy a lamb · 20 gold", "text": ""})
+		shop_choices.append({"id": "continue", "label": "Leave the shop.", "text": ""})
+		return {
+			"ok": true,
+			"speaker": String(site.get("name", "General Store")),
+			"text": "\n".join(shop_lines),
+			"choices": shop_choices,
+			"site_id": site_id
+		}
 	var dwelling_id := String(site.get("dwelling_id", ""))
 	var profile := dwelling_state.camp_profile_for(dwelling_id)
 	var lines: PackedStringArray = [String(site.get("description", ""))]
