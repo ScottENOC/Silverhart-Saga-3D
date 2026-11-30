@@ -339,9 +339,17 @@ def transfer_mesh(garment_obj, body_meshes, tree, triangle_records,
             tuple(original_world), tuple(closest), tuple(normal), clearance
         )
         if correction > max_correction:
+            point_mm = tuple(round(float(value) * 1000.0, 2) for value in original_world)
+            closest_mm = tuple(round(float(value) * 1000.0, 2) for value in closest)
+            normal_value = tuple(round(float(value), 5) for value in normal)
             raise RuntimeError(
                 f"{garment_obj.name} vertex {vertex.index} needs {correction * 1000:.1f}mm "
-                f"neutral correction (limit {max_correction * 1000:.1f}mm); source garment is not a safe fit"
+                f"neutral correction (limit {max_correction * 1000:.1f}mm); source garment is not a safe fit. "
+                f"body_surface={body_obj.name}, triangle={tri_indices}, "
+                f"bind_distance_mm={distance * 1000.0:.1f}, signed_clearance_mm={signed * 1000.0:.1f}, "
+                f"barycentric={tuple(round(float(value), 5) for value in bary)}, "
+                f"garment_world_mm={point_mm}, closest_body_point_mm={closest_mm}, "
+                f"outward_normal={normal_value}"
             )
         fitted_world_vector = Vector(fitted_world)
         vertex.co = garment_world_to_local @ fitted_world_vector
