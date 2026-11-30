@@ -42,8 +42,15 @@ func _initialize() -> void:
 		fence_positions[fence.position] = true
 	_check(HOMESTEAD.field_interior_hexes().size() == 9, "Player field must retain its 3x3 interior planting/livestock area")
 	_check(HOMESTEAD.FACILITY_SLOTS.size() == 6, "Homestead must reserve water, fuel and food-production facilities")
-	_check(HOMESTEAD.FACILITY_SLOTS[0].position == Vector2i(16, 24), "Water supply anchor must remain between cottage and field")
-	_check(HOMESTEAD.FACILITY_SLOTS[2].field_id == HOMESTEAD.FIELD.id, "Food production must bind to the persistent field ID")
+	var water_slot: Dictionary = {}
+	var food_slot: Dictionary = {}
+	for slot in HOMESTEAD.FACILITY_SLOTS:
+		if String(slot.get("id", "")) == "player_homestead_water_supply":
+			water_slot = slot
+		if String(slot.get("id", "")) == "player_homestead_food_plot":
+			food_slot = slot
+	_check(water_slot.get("position", Vector2i.ZERO) == Vector2i(16, 24), "Water supply anchor must remain between cottage and field")
+	_check(String(food_slot.get("field_id", "")) == HOMESTEAD.FIELD.id, "Food production must bind to the persistent field ID")
 
 	if failures > 0:
 		push_error("%d player homestead spatial test(s) failed." % failures)
