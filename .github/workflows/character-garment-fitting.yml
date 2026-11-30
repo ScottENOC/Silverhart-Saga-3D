@@ -32,8 +32,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: tools/ara_native/package-lock.json
 
       - name: Install Blender 5.2.3
         run: |
@@ -45,7 +43,7 @@ jobs:
           /tmp/blender-5.2.3-linux-x64/blender --background --python-expr "import bpy; print('BLENDER_VERSION', bpy.app.version_string)"
 
       - name: Install native garment builder
-        run: npm ci --prefix tools/ara_native
+        run: npm install --prefix tools/ara_native --no-audit --no-fund
 
       - name: Validate shared scripts
         run: |
@@ -87,7 +85,7 @@ jobs:
                 --profile "../../$profile" \
                 --body-surface "../../$out/body-surface.json.gz" \
                 --out "../../$out/$garment" \
-                --garment "$garment" --material jersey --color "#09090B" --accent "#17171C"
+                --character-key "$character" --garment "$garment" --material jersey --color "#09090B" --accent "#17171C"
               cd ../..
 
               if [ "$garment" = "bikini" ]; then
