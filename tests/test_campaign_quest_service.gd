@@ -1219,6 +1219,13 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	assert(int(second_wave_events[0].get("wave_size", 0)) == 3, "Hunter waves escalate after each surviving wave.")
 	assert(LICH_HUNT_CONTENT.resolve_wave(simulation).get("ok", false))
 
+	var resolved_defender_ids: Array[String] = ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]
+	var resolved_defender_hexes: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1)]
+	for index in range(resolved_defender_ids.size()):
+		var defender := CharacterState.new(resolved_defender_ids[index], resolved_defender_ids[index], resolved_defender_hexes[index])
+		defender.tags.append(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG)
+		defender.alive = false
+		simulation.register_character(defender)
 	var destroyed := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(simulation)
 	assert(bool(destroyed.get("ok", false)) and int(destroyed.get("gold_awarded", 0)) == 200)
 	assert(player.gold == 200)
