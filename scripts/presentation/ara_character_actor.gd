@@ -23,6 +23,10 @@ var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
 const GARMENT_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "leather_armor"]
+# Baked clothing may still exist in imported NPC/companion GLBs. These names
+# are used only to hide those source surfaces; they are NOT supported inventory
+# items and are never attached as runtime garments.
+const BAKED_CLOTHING_SURFACE_LABELS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 
 func configure(glb_path: String) -> bool:
@@ -325,7 +329,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				if mesh_instance.has_meta(hidden_key):
 					_set_modular_surface_visible(mesh_instance, surface, true)
 					mesh_instance.remove_meta(hidden_key)
-				var label := _surface_label(mesh_instance, surface) + " " + mesh_instance.name
+				var label := _surface_label(mesh_instance, surface)
 				# All baked clothing surfaces are hidden by default. A visible
 				# garment must come from an equipped item and its separate fitted
 				# runtime mesh; unequipping therefore cannot leave baked clothing
@@ -357,7 +361,7 @@ func _garment_asset_id(value: String) -> String:
 	return value.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
 
 func _is_known_garment_surface(label: String) -> bool:
-	for garment_id in GARMENT_VISUALS:
+	for garment_id in BAKED_CLOTHING_SURFACE_LABELS:
 		if _garment_label_matches(label, garment_id):
 			return true
 	return false
