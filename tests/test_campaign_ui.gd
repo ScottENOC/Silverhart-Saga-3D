@@ -22,14 +22,14 @@ func _test_combat_hud_presentation_and_actions() -> void:
 	assert(hud.end_turn_button != null)
 	assert(hud.status_label != null)
 
-	var attack_requested := false
-	var end_turn_requested := false
-	hud.attack_requested.connect(func(): attack_requested = true)
-	hud.end_turn_requested.connect(func(): end_turn_requested = true)
+	var attack_requests: Array[bool] = []
+	var end_turn_requests: Array[bool] = []
+	hud.attack_requested.connect(func(): attack_requests.append(true))
+	hud.end_turn_requested.connect(func(): end_turn_requests.append(true))
 	hud.attack_button.emit_signal("pressed")
 	hud.end_turn_button.emit_signal("pressed")
-	assert(attack_requested)
-	assert(end_turn_requested)
+	assert(not attack_requests.is_empty())
+	assert(not end_turn_requests.is_empty())
 
 	hud.present(true, false, false, "Not your turn.")
 	assert(hud.visible)
@@ -75,14 +75,14 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(hud.world_map_panel != null)
 	assert(hud.reaction_prompt != null)
 
-	var gather_requested := false
-	var menu_selection := -1
-	hud.gather_requested.connect(func(): gather_requested = true)
-	hud.menu_item_selected.connect(func(item_id: int): menu_selection = item_id)
+	var gather_requests: Array[bool] = []
+	var menu_selections: Array[int] = []
+	hud.gather_requested.connect(func(): gather_requests.append(true))
+	hud.menu_item_selected.connect(func(item_id: int): menu_selections.append(item_id))
 	hud.gather_button.emit_signal("pressed")
 	hud.menu_item_selected.emit(5)
-	assert(gather_requested)
-	assert(menu_selection == 5)
+	assert(not gather_requests.is_empty())
+	assert(not menu_selections.is_empty() and menu_selections.back() == 5)
 	hud.set_zoom_value(31.5)
 	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
 
@@ -99,8 +99,8 @@ func _test_dialogue_panel_presentation_and_choice_signal() -> void:
 	root.add_child(panel)
 	assert(not panel.visible)
 
-	var selected_choice: Dictionary = {}
-	panel.choice_selected.connect(func(choice: Dictionary): selected_choice = choice)
+	var selected_choices: Array[Dictionary] = []
+	panel.choice_selected.connect(func(choice: Dictionary): selected_choices.append(choice))
 	var choices: Array[Dictionary] = [
 		{"id": "start:quest_intro", "label": "Hear the offer", "available": true},
 		{"id": "locked", "label": "Not yet", "available": false, "unavailable_reason": "Requires a key."}
@@ -123,7 +123,7 @@ func _test_dialogue_panel_presentation_and_choice_signal() -> void:
 	assert(unavailable_button.disabled)
 	assert(unavailable_button.tooltip_text == "Requires a key.")
 	available_button.emit_signal("pressed")
-	assert(selected_choice == choices[0])
+	assert(selected_choices.size() == 1 and selected_choices[0] == choices[0])
 
 	panel.dismiss()
 	assert(not panel.visible)
@@ -137,10 +137,10 @@ func _test_nearby_interaction_panel_presentation_and_signals() -> void:
 	assert(not panel.visible)
 	assert(panel.content_box != null)
 
-	var selected_person := ""
-	var selected_location := ""
-	panel.person_selected.connect(func(character_id: String): selected_person = character_id)
-	panel.location_selected.connect(func(site_id: String): selected_location = site_id)
+	var selected_people: Array[String] = []
+	var selected_locations: Array[String] = []
+	panel.person_selected.connect(func(character_id: String): selected_people.append(character_id))
+	panel.location_selected.connect(func(site_id: String): selected_locations.append(site_id))
 
 	var people: Array[Dictionary] = [
 		{"id":"wren_talbot","name":"Wren Talbot","hostile":false},
@@ -160,8 +160,8 @@ func _test_nearby_interaction_panel_presentation_and_signals() -> void:
 
 	(panel.content_box.get_child(1) as Button).emit_signal("pressed")
 	(panel.content_box.get_child(4) as Button).emit_signal("pressed")
-	assert(selected_person == "wren_talbot")
-	assert(selected_location == "abandoned_house")
+	assert(not selected_people.is_empty() and selected_people.back() == "wren_talbot")
+	assert(not selected_locations.is_empty() and selected_locations.back() == "abandoned_house")
 
 	panel.present([], [])
 	assert(not panel.visible)
@@ -221,13 +221,13 @@ func _test_campaign_conversation_controller() -> void:
 
 	var selected: Array[Dictionary] = []
 	var finished: Array[Dictionary] = []
-	var continuation_prompt: Dictionary = {}
+	var continuation_prompts: Array[Dictionary] = []
 	controller.choice_selected.connect(func(choice: Dictionary, id: String) -> void:
 		selected.append({"choice": choice, "conversation_id": id})
 	)
 	controller.choice_resolver = func(choice: Dictionary) -> void:
 		if String(choice.get("id", "")) == "ask_help":
-			continuation_prompt = {
+			var continuation_prompt := {
 				"speaker_id": "elder_marta",
 				"speaker": "Elder Marta Wynfield",
 				"text": "A small kindness would mean a great deal.",
@@ -235,6 +235,7 @@ func _test_campaign_conversation_controller() -> void:
 					{"id": "leave", "label": "End conversation.", "ends_conversation": true}
 				]
 			}
+			continuation_prompts.append(continuation_prompt)
 			controller.update_prompt(continuation_prompt)
 	controller.conversation_finished.connect(func(id: String, reason: String) -> void:
 		finished.append({"conversation_id": id, "reason": reason})
@@ -274,8 +275,9 @@ func _test_campaign_conversation_controller() -> void:
 	assert(String(selected[0]["conversation_id"]) == "world_dialogue_000001", "Legacy prompt entry creates a stable generated conversation ID")
 	assert(controller.session.active, "A domain-resolved choice keeps the conversation open")
 
-	assert(String(continuation_prompt.get("text", "")) == "A small kindness would mean a great deal.")
-	assert(panel.body_label.text.ends_with(continuation_prompt["text"]), "The shared session accepts a domain-produced continuation during choice dispatch")
+	assert(continuation_prompts.size() == 1)
+	assert(String(continuation_prompts[0].get("text", "")) == "A small kindness would mean a great deal.")
+	assert(panel.body_label.text.ends_with(continuation_prompts[0]["text"]), "The shared session accepts a domain-produced continuation during choice dispatch")
 
 	var leave_button := panel.choices_box.get_child(0) as Button
 	leave_button.emit_signal("pressed")
