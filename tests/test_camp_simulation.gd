@@ -109,6 +109,8 @@ func _test_starting_camp_inventory() -> void:
 	var planned_sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])
 	_check(planned_tent_offsets.size() == 1, "The carried tent should receive a world position aligned to walkable map hexes.")
 	_check(planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2, "The two-person party should receive two adjacent sleeping positions inside the tent.")
+	var wren_setup_hex: Vector2i = director._destination_by_character.get(wren.id, Vector2i(-99, -99))
+	_check((planned_sleep_hexes[0] as Array).has(wren_setup_hex), "The companion should walk to the tent footprint to perform the setup animation.")
 	director.stop()
 	director.free()
 
