@@ -20,6 +20,7 @@ var shared_interests: Dictionary = {}
 var applied_evidence_keys: Array[String] = []
 var evidence_history: Array[Dictionary] = []
 var observed_class_levels: Dictionary = {}
+var idle_exchange_memory: Dictionary = {}
 
 
 func _init() -> void:
@@ -85,6 +86,18 @@ func add_shared_interest(companion_id: String, topic: String, amount: float, evi
 	return {"ok": true, "changed": not is_equal_approx(before, float(companion[topic])), "score": float(companion[topic])}
 
 
+func record_idle_exchange(companion_id: String, topic: String, world_seconds: float, event_key: String) -> void:
+	var companion: Dictionary = idle_exchange_memory.get(companion_id, {}).duplicate(true)
+	companion[topic] = {"world_seconds": world_seconds, "event_key": event_key}
+	idle_exchange_memory[companion_id] = companion
+
+
+func last_idle_exchange_seconds(companion_id: String, topic: String) -> float:
+	var companion: Dictionary = idle_exchange_memory.get(companion_id, {})
+	var record: Dictionary = companion.get(topic, {})
+	return float(record.get("world_seconds", -1.0))
+
+
 func to_dict() -> Dictionary:
 	return {
 		"version": 1,
@@ -93,7 +106,8 @@ func to_dict() -> Dictionary:
 		"shared_interests": shared_interests.duplicate(true),
 		"applied_evidence_keys": applied_evidence_keys.duplicate(),
 		"evidence_history": evidence_history.duplicate(true),
-		"observed_class_levels": observed_class_levels.duplicate(true)
+		"observed_class_levels": observed_class_levels.duplicate(true),
+		"idle_exchange_memory": idle_exchange_memory.duplicate(true)
 	}
 
 
@@ -104,7 +118,8 @@ func from_dict(data: Dictionary) -> bool:
 	var saved_keys: Variant = data.get("applied_evidence_keys", [])
 	var saved_history: Variant = data.get("evidence_history", [])
 	var saved_levels: Variant = data.get("observed_class_levels", {})
-	if not saved_interests is Dictionary or not saved_tendencies is Dictionary or not saved_shared is Dictionary or not saved_keys is Array or not saved_history is Array or not saved_levels is Dictionary:
+	var saved_idle_memory: Variant = data.get("idle_exchange_memory", {})
+	if not saved_interests is Dictionary or not saved_tendencies is Dictionary or not saved_shared is Dictionary or not saved_keys is Array or not saved_history is Array or not saved_levels is Dictionary or not saved_idle_memory is Dictionary:
 		return false
 	_init()
 	for key in INTERESTS:
@@ -141,4 +156,5 @@ func from_dict(data: Dictionary) -> bool:
 	if evidence_history.size() > HISTORY_LIMIT:
 		evidence_history = evidence_history.slice(maxi(0, evidence_history.size() - HISTORY_LIMIT))
 	observed_class_levels = saved_levels.duplicate(true)
+	idle_exchange_memory = saved_idle_memory.duplicate(true)
 	return true
