@@ -14,6 +14,7 @@ const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_que
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const PROTAGONIST_DEVELOPMENT_SERVICE = preload("res://scripts/simulation/protagonist_development_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const TOLL_TAKER_CONTENT_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const TOLL_TAKER_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_encounter.gd")
@@ -1218,6 +1219,17 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 
 func _select_dialogue_choice(choice: Dictionary) -> void:
 	var choice_id := String(choice.get("id", ""))
+	var protagonist_evidence: Variant = choice.get("protagonist_evidence", {})
+	var evidence_companion := String(choice.get("companion_id", ""))
+	if simulation != null and protagonist_evidence is Dictionary and not protagonist_evidence.is_empty() and not evidence_companion.is_empty():
+		var evidence_topic := String(choice.get("protagonist_topic", choice.get("topic", "conversation")))
+		var evidence_key := "player_dialogue_choice:%s:%s:%s:%d" % [
+			evidence_companion, evidence_topic, choice_id, int(simulation.clock.world_seconds)
+		]
+		PROTAGONIST_DEVELOPMENT_SERVICE.record_dialogue_choice(
+			simulation, evidence_companion, evidence_topic, choice_id,
+			protagonist_evidence, evidence_key
+		)
 	if choice_id.begins_with("rowan_camp:"):
 		_resolve_rowan_camp_choice(choice)
 		return
