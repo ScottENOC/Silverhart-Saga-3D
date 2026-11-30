@@ -79,7 +79,9 @@ static func tick(simulation: WorldSimulation, world_seconds: float) -> Array[Dic
 	# This keeps the journal/event stream quiet without losing meaningful pressure.
 	if elapsed_seconds >= 60.0:
 		journal.set_world_flag(LAST_TICK_FLAG, world_seconds)
-		var difficulty_factor := 0.5 if String(journal.world_flag("difficulty_mode", "normal")) == "easy" else 1.0
+		var player_state := simulation.get_character(simulation.player_character_id)
+		var difficulty_mode := String(player_state.difficulty_mode).to_lower() if player_state != null else String(journal.world_flag("difficulty_mode", "normal")).to_lower()
+		var difficulty_factor := 0.5 if difficulty_mode == "easy" else 1.0
 		var updated_awareness := clampf(
 			float(journal.world_flag(AWARENESS_FLAG, 0.0)) + BASE_DRIFT_PER_HOUR * elapsed_seconds / 3600.0 * difficulty_factor,
 			0.0,
