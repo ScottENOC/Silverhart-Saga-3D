@@ -540,7 +540,12 @@ func occupants_of_kind(kind: String) -> Array[Dictionary]:
 
 
 func _plan_initial_activities() -> void:
+	# Camp chores are companion-led. The player remains directly controllable,
+	# while companions take the autonomous setup and preparation assignments.
 	var available := party_ids.duplicate()
+	var player_id := String(environment.get("player_character_id", ""))
+	if available.has(player_id):
+		available.erase(player_id)
 	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
 		_assign_from_pool(available, "gather_wood", 1)
 	var outdoor_sleepers := maxi(0, party_ids.size() - _indoor_sleeping_capacity())
@@ -556,6 +561,8 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "study_map", 1)
 	for character_id in available:
 		_set_assignment(character_id, "socialise")
+	if not player_id.is_empty() and party_ids.has(player_id):
+		_set_assignment(player_id, "socialise")
 
 
 func _assign_from_pool(available: Array, activity: String, count: int) -> void:
