@@ -43,7 +43,18 @@ func _test_catalogue_loads_both_source_formats() -> void:
 	var ridgehold_building: Dictionary = ridgehold_keep_site.get("layout", {}).get("buildings", [])[0] if not ridgehold_keep_site.is_empty() else {}
 	_check(String(northwatch_building.get("id", "")) == "northwatch_keep" and not bool(northwatch_building.get("render_shell", true)), "Northwatch keep should expose its stable integration-only identity without a duplicate shell")
 	_check(String(ridgehold_building.get("id", "")) == "ridgehold_keep" and not bool(ridgehold_building.get("render_shell", true)), "Ridgehold keep should expose its stable integration-only identity without a duplicate shell")
-	_check(northwatch_building.get("footprint_geometry", {}).get("floor_hexes", []).size() == 61 and ridgehold_building.get("footprint_geometry", {}).get("floor_hexes", []).size() == 15, "Both keep identities should retain their exact source floor masks")
+	var northwatch_floor_hexes: Array = northwatch_building.get("footprint_geometry", {}).get("floor_hexes", [])
+	var northwatch_core_hexes := 0
+	var northwatch_gate_hexes := 0
+	for hex_variant in northwatch_floor_hexes:
+		var hex: Dictionary = hex_variant
+		var axial := Vector2i(int(hex.get("q", 0)), int(hex.get("r", 0)))
+		if HexGrid.distance(Vector2i(268, -21), axial) <= 4:
+			northwatch_core_hexes += 1
+		else:
+			northwatch_gate_hexes += 1
+	_check(northwatch_floor_hexes.size() == 67 and northwatch_core_hexes == 61 and northwatch_gate_hexes == 6, "Northwatch should retain its 61-cell hexagonal core plus six walkable gate gaps")
+	_check(ridgehold_building.get("footprint_geometry", {}).get("floor_hexes", []).size() == 15, "Ridgehold should retain its exact 15-cell source floor mask")
 
 func _test_resolution_uses_explicit_origin_and_bounds() -> void:
 	var registry = REGISTRY.new()
