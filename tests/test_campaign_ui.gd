@@ -187,6 +187,8 @@ func _test_character_portrait_renderer() -> void:
 	# Ara models face +Z in their asset space and are yaw-corrected to face -Z
 	# by the shared actor wrapper. The portrait camera must therefore sit at -Z.
 	source.rotation.y = PI
+	# A translated actor must still be centred in the isolated portrait stage.
+	source.position.x = 0.35
 	var mesh := MeshInstance3D.new()
 	var portrait_shape := BoxMesh.new()
 	portrait_shape.size = Vector3(0.6, 1.8, 0.4)
@@ -205,6 +207,8 @@ func _test_character_portrait_renderer() -> void:
 	assert(portrait_forward.dot(camera_forward) < -0.99, "Portrait camera must face the character from the model-front side")
 	assert(renderer._camera.position.z < 0.0, "Portrait camera must sit in front of the shared Ara actor orientation")
 	assert(absf(renderer._camera.position.z) < 2.0, "Portrait camera must be close enough for a head-and-shoulders crop")
+	assert(is_equal_approx(renderer._camera.position.x, source.position.x), "Portrait camera must compensate for the actor's horizontal source offset")
+	assert(renderer._camera.position.y > 0.9, "Portrait camera should use the slightly raised viewpoint")
 	renderer.set_expression("smile")
 	renderer.set_live(true)
 	assert(renderer.is_live(), "Portrait renderer can enable live dialogue animation")
