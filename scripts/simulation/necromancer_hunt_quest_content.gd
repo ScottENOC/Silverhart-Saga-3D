@@ -249,7 +249,7 @@ static func dialogue_for_lich_boss(simulation: WorldSimulation) -> Dictionary:
 
 
 static func dialogue_for_phylactery_core(simulation: WorldSimulation) -> Dictionary:
-	if simulation == null or String(simulation.campaign_journal.quest_state(LICH_QUEST_ID).get("status", "")) != "active":
+	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	var core_state := String(simulation.campaign_journal.world_flag("lich_phylactery_state", "intact"))
 	if core_state != "intact":
@@ -309,8 +309,6 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 	if choice_id not in ["lich_phylactery_destroy", "lich_phylactery_bind"]:
 		return {"handled": false}
 	var journal := simulation.campaign_journal
-	if String(journal.quest_state(LICH_QUEST_ID).get("status", "")) != "active":
-		return {"handled": true, "ok": false, "reason": "lichdom_quest_not_active"}
 	if String(journal.world_flag("lich_phylactery_state", "intact")) != "intact":
 		return {"handled": true, "ok": false, "reason": "phylactery_already_resolved"}
 	var resolution := "destroyed" if choice_id == "lich_phylactery_destroy" else "bound"
@@ -319,9 +317,10 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 		player = simulation.get_character(simulation.player_character_id)
 		if player == null:
 			return {"handled": true, "ok": false, "reason": "missing_player"}
-	var recorded := journal.record_decision(LICH_QUEST_ID, LICH_CORE_DECISION, resolution)
-	if not bool(recorded.get("ok", false)):
-		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "decision_record_failed"))}
+	if String(journal.quest_state(LICH_QUEST_ID).get("status", "")) == "active":
+		var recorded := journal.record_decision(LICH_QUEST_ID, LICH_CORE_DECISION, resolution)
+		if not bool(recorded.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "decision_record_failed"))}
 	journal.set_world_flag("lich_phylactery_state", resolution)
 	if resolution == "destroyed":
 		journal.adjust_faction_reputation(CULT_FACTION_ID, -20.0, 15.0, "destroyed_corvin_phylactery")
@@ -355,7 +354,10 @@ static func _resolve_lich_boss_death(simulation: WorldSimulation, character: Cha
 	var quest := simulation.campaign_journal.quest_state(LICH_QUEST_ID)
 	if String(quest.get("status", "")) != "active":
 		return {"handled": true, "ok": false, "reason": "lichdom_quest_not_active"}
-	var core_resolution := String(quest.get("decisions", {}).get(LICH_CORE_DECISION, ""))
+	var core_resolution := String(simulation.campaign_journal.world_flag(
+		"lich_phylactery_state",
+		quest.get("decisions", {}).get(LICH_CORE_DECISION, "")
+	))
 	if core_resolution not in ["destroyed", "bound"]:
 		return {
 			"handled": true, "ok": true, "quest_completed": false,
@@ -365,6 +367,8 @@ static func _resolve_lich_boss_death(simulation: WorldSimulation, character: Cha
 	if player == null:
 		return {"handled": true, "ok": false, "reason": "missing_player"}
 	var final_resolution := "claimed" if core_resolution == "bound" else "destroyed"
+	if not quest.get("decisions", {}).has(LICH_CORE_DECISION):
+		simulation.campaign_journal.record_decision(LICH_QUEST_ID, LICH_CORE_DECISION, core_resolution)
 	var recorded := simulation.campaign_journal.record_decision(
 		LICH_QUEST_ID, LICH_RESOLUTION_DECISION, final_resolution
 	)
