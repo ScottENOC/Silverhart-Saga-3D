@@ -53,6 +53,7 @@ const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/c
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
 const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
+const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
@@ -220,6 +221,7 @@ func _ready() -> void:
 	_refresh_dwelling_world_presentation()
 	_restore_abandoned_house_guardian_actors()
 	_restore_toll_ogre_actor()
+	_restore_active_lich_hunt_wave()
 	_initialise_companion_relationship_context()
 	var initial_player_state := simulation.get_character("player")
 	var player_race := initial_player_state.race if initial_player_state != null else "human"
@@ -429,6 +431,72 @@ func _on_simulation_action_committed(event: SimulationEvent) -> void:
 		payload,
 		affected_actors
 	)
+
+func _restore_active_lich_hunt_wave() -> void:
+	if simulation == null or not bool(simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, false)):
+		return
+	if simulation.is_in_combat or encounter_active:
+		return
+	var saved_ids: Array = simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_IDS_FLAG, [])
+	var saved_specs: Array = simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_SPECS_FLAG, [])
+	if saved_ids.is_empty() or saved_specs.is_empty():
+		return
+	var enemy_ids: Array[String] = []
+	for id_value in saved_ids:
+		var character_id := String(id_value)
+		var state := simulation.get_character(character_id)
+		if state == null or not state.can_act():
+			continue
+		var spec: Dictionary = {}
+		for candidate in saved_specs:
+			if candidate is Dictionary and String(candidate.get("character_id", "")) == character_id:
+				spec = candidate
+				break
+		if spec.is_empty():
+			push_warning("Saved Silver Flame hunter %s has no matching authored specification." % character_id)
+			continue
+		if not actor_by_id.has(character_id) or not is_instance_valid(actor_by_id[character_id]):
+			var actor := CampaignCharacterActorFactory.create_actor(
+				state, _hex_world_position(state.axial), false, player_profile,
+				_lich_hunt_npc_profile(spec), "", ""
+			)
+			if actor == null:
+				push_warning("Could not restore Silver Flame hunter presentation: %s" % character_id)
+				continue
+			add_child(actor)
+			actor_by_id[character_id] = actor
+			actor.set_meta("faction_id", String(spec.get("faction_id", "silverhart_kingdom")))
+			actor.set_meta("class_levels", spec.get("class_levels", []))
+			actor.set_meta("skill_picks", spec.get("skill_picks", []))
+			actor.set_meta("ambient_enabled", false)
+		state.side = "enemy"
+		state.combat_dormant = true
+		enemy_ids.append(character_id)
+	if enemy_ids.is_empty():
+		return
+	var party_ids: Array[String] = []
+	var controlled_ids: Array[String] = []
+	for party_id_value in simulation.get_party_member_ids():
+		var party_id := String(party_id_value)
+		var member := simulation.get_character(party_id)
+		if member == null or not member.can_act():
+			continue
+		party_ids.append(party_id)
+		controlled_ids.append(party_id)
+	if party_ids.is_empty():
+		return
+	var begin_result := COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	if not bool(begin_result.get("ok", false)):
+		push_warning("Could not resume saved Silver Flame hunt wave: %s" % begin_result)
+		return
+	active_combat_session = begin_result.get("session", {})
+	active_encounter_resolver = Callable(LICH_HUNT_ENCOUNTER_RESOLVER, "resolve_combat")
+	encounter_active = true
+	if not party_ids.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
+	_update_combat_ui()
+
 
 func _start_lich_hunt_wave(payload: Dictionary) -> void:
 	if simulation == null or simulation.is_in_combat or encounter_active:
