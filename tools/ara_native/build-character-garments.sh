@@ -12,6 +12,8 @@ character_key=""
 display_name=""
 output_dir=""
 include_bikini=0
+include_bikini_top=0
+include_bikini_bottom=0
 skirt_length_cm="45"
 while (($#)); do
   case "$1" in
@@ -21,6 +23,8 @@ while (($#)); do
     --display-name) display_name="$2"; shift 2 ;;
     --output-dir) output_dir="$2"; shift 2 ;;
     --bikini) include_bikini=1; shift ;;
+    --bikini-top) include_bikini_top=1; shift ;;
+    --bikini-bottom) include_bikini_bottom=1; shift ;;
     --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
     *) usage ;;
   esac
@@ -41,6 +45,8 @@ blender --background --python-exit-code 1 \
 
 garments=(skirt)
 if [[ "$include_bikini" -eq 1 ]]; then garments=(bikini skirt); fi
+if [[ "$include_bikini_top" -eq 1 ]]; then garments+=(bikini_top); fi
+if [[ "$include_bikini_bottom" -eq 1 ]]; then garments+=(bikini_bottom); fi
 for garment in "${garments[@]}"; do
   garment_dir="$output_dir/$garment"
   mkdir -p "$garment_dir"
@@ -51,13 +57,17 @@ for garment in "${garments[@]}"; do
       --out "$garment_dir" --character-key "$character_key" \
       --garment "$garment" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C"
   )
-  if [[ "$garment" == "bikini" ]]; then
-    obj="$garment_dir/${character_key}_Ara_Bikini.obj"
-    kind="bikini_set"
-  else
-    obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"
-    kind="silverhart_skirt"
-  fi
+  generator_args=(--profile "$profile" --body-surface "$surface" --out "$garment_dir" --character-key "$character_key" --garment "$([[ "$garment" == "skirt" ]] && echo skirt || echo bikini)" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C")
+  case "$garment" in
+    bikini_top) generator_args+=(--only-top); obj="$garment_dir/${character_key}_Ara_Bikini_Top.obj"; kind="bikini_top_only" ;;
+    bikini_bottom) generator_args+=(--only-bottom --bottom-cut string); obj="$garment_dir/${character_key}_Ara_Bikini_Bottom.obj"; kind="bikini_bottom_only" ;;
+    bikini) obj="$garment_dir/${character_key}_Ara_Bikini.obj"; kind="bikini_set" ;;
+    skirt) obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"; kind="silverhart_skirt" ;;
+  esac
+  (
+    cd tools/ara_native
+    npx tsx generate-ara-garment.ts "${generator_args[@]}"
+  )
   test -s "$obj"
   blender --background --python-exit-code 1 \
     --python tools/blender/attach_ara_character_garment.py -- \
