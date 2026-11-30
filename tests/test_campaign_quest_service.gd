@@ -1162,6 +1162,9 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	var journal := simulation.campaign_journal
 	journal.set_world_flag("player_is_lich", true)
 	journal.set_world_flag("lich_became_known_at", 0.0)
+	var premature_chapterhouse_resolution := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(simulation)
+	assert(not bool(premature_chapterhouse_resolution.get("ok", false)) and player.gold == 0,
+		"The chapterhouse cannot be resolved before the hunt reveals it.")
 
 	assert(LICH_HUNT_CONTENT.tick(simulation, 0.0).is_empty(), "The lich hunt starts without an immediate awareness jump.")
 	var first_wave_events := LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0)
