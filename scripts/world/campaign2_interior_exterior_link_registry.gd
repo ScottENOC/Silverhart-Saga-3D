@@ -10,7 +10,8 @@ const VALID_STATUSES := [
 	"review_required",
 	"legacy_unreferenced",
 	"exterior_missing",
-	"site_transition"
+	"site_transition",
+	"deferred_beyond_world_map_1_0"
 ]
 const VALID_KINDS := [
 	"building",
