@@ -143,7 +143,7 @@ for (let pi = 0; pi < parts.length; pi++) {
     mtl.push("");
   }
   fitParts.push({ garment: part.sourceGarment, part: pi, vertexStart: fitStart, vertexCount: mesh.positions.length / 3, skinAt: Array.from(skinAt) });
-  partReport.push({ garment: part.sourceGarment, part: pi, vertices: mesh.positions.length / 3, faces: mesh.faceSizes.length, hasSkinHideMask: !!part.hides });
+  partReport.push({ garment: part.sourceGarment, part: pi, material: String(mat.name || "AraGarment"), vertices: mesh.positions.length / 3, faces: mesh.faceSizes.length, hasSkinHideMask: !!part.hides });
 }
 writeFileSync(join(outDir, outputStem + ".obj"), obj.join("\n") + "\n");
 writeFileSync(join(outDir, outputStem + ".mtl"), mtl.join("\n") + "\n");
@@ -183,8 +183,13 @@ if (garmentKind === "skirt") {
   if (!partReport.some(x => x.garment === "silverhart_skirt") || !partReport.some(x => x.garment === "silverhart_skirt_waistband"))
     throw new Error("Silverhart skirt output is missing its skirt body or waistband");
 } else {
-  if (onlyTop && (partReport.length !== 1 || partReport[0].garment !== "bikini_top"))
-    throw new Error("Bikini-top-only output contains unexpected garment parts");
+  if (onlyTop) {
+    const topParts = partReport.filter(x => x.garment === "bikini_top");
+    const topFabric = topParts.filter(x => ["Bikini top", "Sheer lace voile"].includes(x.material));
+    const stringParts = topParts.filter(x => ["Bikini strings", "Fine embroidered lace threads", "Coarse open fishnet"].includes(x.material));
+    if (topParts.length < 3 || topParts.length !== partReport.length || topFabric.length !== 1 || stringParts.length < 2)
+      throw new Error("Bikini-top-only output must contain one fitted cup panel and at least two separate string/edge components; got " + JSON.stringify(topParts));
+  }
   if (onlyBottom && (partReport.length !== 1 || partReport[0].garment !== "bikini_bottom"))
     throw new Error("Bikini-bottom-only output contains unexpected garment parts");
   if (!onlyTop && !onlyBottom && (!partReport.some(x => x.garment === "bikini_bottom") || !partReport.some(x => x.garment === "bikini_top")))
