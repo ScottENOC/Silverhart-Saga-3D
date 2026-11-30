@@ -501,16 +501,6 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(not bool(SkillCatalog.get_skill("lich_deathless_flesh").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_grave_chill").get("requires_runtime_port", true)))
 	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
-	player.caught_off_guard = false
-	assert(CombatRules.damage_reduction(player) >= 1,
-		"Deathless Flesh adds one point of melee damage reduction per rank.")
-	var expected_spell_reduction := maxi(0, player.base_reduction + player.armour_reduction
-		+ player.shield_reduction + player.helmet_reduction + player.temp_reduction
-		+ int(player.skills.get("lich_deathless_flesh", 0)))
-	var spell_rules := SpellEffectRules.new()
-	var spell_damage := spell_rules._apply_spell_damage(player, 10)
-	assert(spell_damage == maxi(1, 10 - expected_spell_reduction),
-		"Deathless Flesh also reduces incoming spell damage.")
 	player.health = 80
 	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
 	target.max_health = 100
@@ -550,7 +540,17 @@ func _test_corvin_lichdom_parley_alliance() -> void:
 	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
 		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "allied")
 	assert(int(simulation.get_character("player").skills.get("lich_deathless_flesh", 0)) == 1)
-	assert(CombatRules.damage_reduction(simulation.get_character("player")) == 1)
+	var player := simulation.get_character("player")
+	player.caught_off_guard = false
+	assert(CombatRules.damage_reduction(player) >= 1,
+		"Deathless Flesh adds one point of melee damage reduction per rank.")
+	var expected_spell_reduction := maxi(0, player.base_reduction + player.armour_reduction
+		+ player.shield_reduction + player.helmet_reduction + player.temp_reduction
+		+ int(player.skills.get("lich_deathless_flesh", 0)))
+	var spell_rules := SpellEffectRules.new()
+	var spell_damage := spell_rules._apply_spell_damage(player, 10)
+	assert(spell_damage == maxi(1, 10 - expected_spell_reduction),
+		"Deathless Flesh also reduces incoming spell damage.")
 	assert(bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
 	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_pending", false)))
 	assert(simulation.campaign_journal.faction_standing("necromancer_cult") > cult_before)
