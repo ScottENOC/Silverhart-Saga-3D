@@ -36,20 +36,13 @@ static func resolve_combat(
 		return {"ok": true, "resolved": false}
 
 	COMBAT_ENCOUNTER_SERVICE.finish(simulation, session)
-	if party_defeated:
-		return {
-			"ok": true,
-			"resolved": true,
-			"outcome": "defeat",
-			"speaker": "Silver Flame",
-			"message": "The hunters force you to retreat. The Silver Flame's pursuit will continue.",
-			"choice_label": "Retreat."
-		}
-
 	var total_experience := 0
 	var total_gold := 0
 	var enemy_rewards: Dictionary = session.get("enemy_rewards", {})
 	for enemy_id in enemy_ids:
+		var enemy := simulation.get_character(enemy_id)
+		if enemy != null and enemy.can_act():
+			continue
 		var reward: Dictionary = enemy_rewards.get(enemy_id, {})
 		total_experience += maxi(0, int(reward.get("experience", 0)))
 		total_gold += maxi(0, int(reward.get("gold", 0)))
@@ -57,6 +50,17 @@ static func resolve_combat(
 	if player != null:
 		player.experience += total_experience
 		player.gold += total_gold
+	if party_defeated:
+		return {
+			"ok": true,
+			"resolved": true,
+			"outcome": "defeat",
+			"speaker": "Silver Flame",
+			"message": "The hunters force you to retreat. The Silver Flame's pursuit will continue.",
+			"choice_label": "Retreat.",
+			"experience_awarded": total_experience,
+			"gold_awarded": total_gold
+		}
 
 	if String(session.get("encounter_type", "campaign_wave")) == "wilderness_patrol":
 		return {
