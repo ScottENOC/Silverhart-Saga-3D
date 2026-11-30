@@ -19,6 +19,7 @@ var tendencies: Dictionary = {}
 var shared_interests: Dictionary = {}
 var applied_evidence_keys: Array[String] = []
 var evidence_history: Array[Dictionary] = []
+var observed_class_levels: Dictionary = {}
 
 
 func _init() -> void:
@@ -91,7 +92,8 @@ func to_dict() -> Dictionary:
 		"tendencies": tendencies.duplicate(true),
 		"shared_interests": shared_interests.duplicate(true),
 		"applied_evidence_keys": applied_evidence_keys.duplicate(),
-		"evidence_history": evidence_history.duplicate(true)
+		"evidence_history": evidence_history.duplicate(true),
+		"observed_class_levels": observed_class_levels.duplicate(true)
 	}
 
 
@@ -101,7 +103,8 @@ func from_dict(data: Dictionary) -> bool:
 	var saved_shared: Variant = data.get("shared_interests", {})
 	var saved_keys: Variant = data.get("applied_evidence_keys", [])
 	var saved_history: Variant = data.get("evidence_history", [])
-	if not saved_interests is Dictionary or not saved_tendencies is Dictionary or not saved_shared is Dictionary or not saved_keys is Array or not saved_history is Array:
+	var saved_levels: Variant = data.get("observed_class_levels", {})
+	if not saved_interests is Dictionary or not saved_tendencies is Dictionary or not saved_shared is Dictionary or not saved_keys is Array or not saved_history is Array or not saved_levels is Dictionary:
 		return false
 	_init()
 	for key in INTERESTS:
@@ -137,4 +140,5 @@ func from_dict(data: Dictionary) -> bool:
 		applied_evidence_keys = applied_evidence_keys.slice(-500)
 	if evidence_history.size() > HISTORY_LIMIT:
 		evidence_history = evidence_history.slice(-HISTORY_LIMIT)
+	observed_class_levels = saved_levels.duplicate(true)
 	return true
