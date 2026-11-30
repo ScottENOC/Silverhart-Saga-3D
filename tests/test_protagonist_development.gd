@@ -78,7 +78,9 @@ func _run() -> void:
 	wren_world.campaign_journal = CampaignJournal.new()
 	wren_world.restore_party_members(["player", wren.id])
 	var wren_relationships := RUNTIME_STORE.relationship_state_for(wren_world)
-	wren_relationships.adjust("wren_talbot", {"familiarity": 30.0, "trust": 30.0, "friendship": 35.0}, "test:wren_relationship")
+	var wren_starting_bond := wren_relationships.snapshot("wren_talbot")
+	if float(wren_starting_bond.get("familiarity", 0.0)) < 25.0 or float(wren_starting_bond.get("trust", 0.0)) < 25.0 or float(wren_starting_bond.get("friendship", 0.0)) < 30.0:
+		failures += 1
 	var wren_conversation := COMPANION_DIALOGUE.conversation_for_companion(wren_world, wren.id)
 	var wren_topic_count := 0
 	var has_wren_combat_topic := false
