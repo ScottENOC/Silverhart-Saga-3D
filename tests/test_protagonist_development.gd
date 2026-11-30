@@ -3,6 +3,7 @@ extends SceneTree
 const DEVELOPMENT_STATE = preload("res://scripts/simulation/protagonist_development_state.gd")
 const DEVELOPMENT_SERVICE = preload("res://scripts/simulation/protagonist_development_service.gd")
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 
 
 func _initialize() -> void:
@@ -34,6 +35,9 @@ func _run() -> void:
 		failures += 1
 	var relationships := RUNTIME_STORE.relationship_state_for(world)
 	relationships.adjust("reyna_fletcher", {"familiarity": 15.0, "trust": 20.0, "friendship": 20.0}, "test:relationship")
+	var authored_topic := COMPANION_DIALOGUE.resolve_dialogue_choice(world, {"id": "protagonist_interest:arcane_magic", "companion_id": reyna.id})
+	if not bool(authored_topic.get("handled", false)) or not bool(authored_topic.get("ok", false)):
+		failures += 1
 	var evidence := {
 		"interests": {"arcane_magic": 4.0},
 		"shared_topic": "arcane_magic",
