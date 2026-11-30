@@ -396,7 +396,9 @@ static func record_crypt_minion_kill(
 ) -> bool:
 	if simulation == null or attacker == null or target == null:
 		return false
-	if attacker.side != "player" or target.alive or not target.tags.has("crypt_minion"):
+	if attacker.side != "player" or target.alive:
+		return false
+	if not target.tags.has("crypt_minion") and not target.tags.has(BOSS_TAG):
 		return false
 	simulation.campaign_journal.adjust_faction_reputation(
 		CULT_FACTION_ID, -5.0, 5.0, "necromancer_crypt_minion_killed"
