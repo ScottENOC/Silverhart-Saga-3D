@@ -647,7 +647,8 @@
       "wear_category": "unisex",
       "garment_visual": "long_tunic",
       "assets": {
-        "female": "female_long_tunic.glb"
+        "female": "female_long_tunic.glb",
+        "male": "male_long_tunic.glb"
       },
       "default_material": "solid",
       "npc_weight": 30,
@@ -665,7 +666,8 @@
       "wear_category": "unisex",
       "garment_visual": "fatigue_shirt",
       "assets": {
-        "female": "female_fatigue_shirt.glb"
+        "female": "female_fatigue_shirt.glb",
+        "male": "male_fatigue_shirt.glb"
       },
       "default_material": "solid",
       "npc_weight": 20,
@@ -719,7 +721,8 @@
       "wear_category": "unisex",
       "garment_visual": "fatigue_pants",
       "assets": {
-        "female": "female_fatigue_pants.glb"
+        "female": "female_fatigue_pants.glb",
+        "male": "male_fatigue_pants.glb"
       },
       "default_material": "solid",
       "npc_weight": 20,
@@ -792,7 +795,8 @@
       "wear_category": "unisex",
       "garment_visual": "sandals",
       "assets": {
-        "female": "female_sandals.glb"
+        "female": "female_sandals.glb",
+        "male": "male_sandals.glb"
       },
       "default_material": "leather",
       "npc_weight": 25,
