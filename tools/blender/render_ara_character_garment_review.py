@@ -121,6 +121,22 @@ def main():
     # not a second copy of the character body.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(opt.garment_only_glb))
+    imported_objects = [
+        {
+            "name": obj.name,
+            "type": obj.type,
+            "data_name": obj.data.name if obj.data else None,
+            "vertices": len(obj.data.vertices) if obj.type == "MESH" else None,
+            "parent": obj.parent.name if obj.parent else None,
+            "vertex_groups": [group.name for group in obj.vertex_groups] if obj.type == "MESH" else [],
+            "armature_modifiers": [
+                modifier.object.name if modifier.object else None
+                for modifier in obj.modifiers if modifier.type == "ARMATURE"
+            ] if obj.type == "MESH" else [],
+        }
+        for obj in bpy.context.scene.objects
+    ]
+    print("ARA_RUNTIME_GLB_IMPORTED_OBJECTS", imported_objects)
     runtime_meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     runtime_armatures = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
     if not runtime_meshes or len(runtime_armatures) != 1:
