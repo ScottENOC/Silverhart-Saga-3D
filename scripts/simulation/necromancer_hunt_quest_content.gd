@@ -95,7 +95,6 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 			[{"id": "necromancer_hunt_accept", "label": "I'll find it and end this."},
 			{"id": "necromancer_hunt_decline", "label": "Not yet."}])
 	if String(hunt.get("status", "")) == "active":
-	if String(hunt.get("status", "")) == "active":
 		return _dialogue("Captain Ilsa Rennick",
 			"Careful going in. Whatever's down there has had a long time to get stronger.",
 			[{"id": "continue", "label": "I'll manage."}])
@@ -120,8 +119,6 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 				"Corvin Ashgrave. That's the name it goes by now, if it's still a 'who' at all. Whatever it built in that crypt, it finished — I've got scouts describing something that doesn't die twice. There's a barrow further out past the ritual chamber. If you're going, you'll want to find whatever's keeping it standing before you try to put it down for good.",
 				[{"id": "necromancer_lichdom_accept", "label": "I'll finish what I started."},
 				{"id": "necromancer_lichdom_decline", "label": "Not yet."}])
-		return _dialogue("Captain Ilsa Rennick",
-			"You did what none of us could.
 		return _dialogue("Captain Ilsa Rennick",
 			"You did what none of us could. Reddale won't forget it.",
 			[{"id": "continue", "label": "Just doing what's needed."}])
