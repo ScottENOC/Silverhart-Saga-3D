@@ -83,10 +83,9 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 		state.free_skill_ranks["health"] = 1
 	# Clothing is ordinary inventory equipment. The female player starts in
 	# the requested two-piece; both pieces use the common solid Ara fabric.
-	var feminine_body := String(profile.get("body_variant", "")).to_lower() == "female"
-	var feminine_presentation := state.gender_presentation.to_lower() == "feminine"
+	var feminine_body := String(profile.get("body_variant", "female")).to_lower() == "female"
 	var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
-	if feminine_body or feminine_presentation:
+	if feminine_body:
 		starting_clothing = ["bikini_bottom", "bikini_top"]
 	for clothing_id in starting_clothing:
 		var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
@@ -114,7 +113,7 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 		if state.add_inventory_item(item) and equipped_ids.has(item_id):
 			if not state.equip_inventory_item(String(item.instance_id)):
 				push_error("Could not equip starting item: %s" % item_id)
-	if feminine_body or feminine_presentation:
+	if feminine_body:
 		# Keep the requested two-piece as the visible starting outfit. Other
 		# clothing/armour remains in inventory and can be equipped later.
 		for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
