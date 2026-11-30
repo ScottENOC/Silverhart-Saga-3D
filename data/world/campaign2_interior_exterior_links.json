@@ -590,23 +590,32 @@
     {
       "location_id": "corvin_ashgrave_barrow",
       "integration_kind": "dungeon_site",
-      "status": "exterior_missing",
-      "building_ids": [],
-      "room_links": [],
+      "status": "linked",
+      "building_ids": ["corvin_ashgrave_barrow_site"],
+      "entrance_door_id": "barrow_entrance_door",
+      "room_links": [
+        {"floor": 0, "room_id": "lich_barrow_antechamber", "building_id": "corvin_ashgrave_barrow_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"},
+        {"floor": 0, "room_id": "corvin_lich_sanctum", "building_id": "corvin_ashgrave_barrow_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"}
+      ],
       "transition_policy": "physical_entrance_continuous_single_floor",
       "notes": [
-        "Single-floor barrow/crypt geometry should remain continuous; its exterior/site identity is not in the settlement building catalogue."
+        "Both source-authored rooms and their open internal passage share one stable site identity; the west cave mouth is the physical entrance."
       ]
     },
     {
       "location_id": "vessel_seekers_crypt",
       "integration_kind": "dungeon_site",
-      "status": "exterior_missing",
-      "building_ids": [],
-      "room_links": [],
+      "status": "linked",
+      "building_ids": ["vessel_seekers_crypt_site"],
+      "entrance_door_id": "crypt_entrance_door",
+      "room_links": [
+        {"floor": 0, "room_id": "crypt_entrance_chamber", "building_id": "vessel_seekers_crypt_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"},
+        {"floor": 0, "room_id": "crypt_ossuary", "building_id": "vessel_seekers_crypt_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"},
+        {"floor": 0, "room_id": "crypt_ritual_chamber", "building_id": "vessel_seekers_crypt_site", "source_catalogue": "Hex-crpg/campaign2World.js", "basis": "one_site_identity_for_source_authored_connected_rooms"}
+      ],
       "transition_policy": "physical_entrance_continuous_single_floor",
       "notes": [
-        "Single-floor barrow/crypt geometry should remain continuous; its exterior/site identity is not in the settlement building catalogue."
+        "All three source-authored rooms and their internal openings share one stable site identity; the west cave mouth is the physical entrance."
       ]
     },
     {
