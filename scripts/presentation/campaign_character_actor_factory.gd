@@ -4,6 +4,7 @@ extends RefCounted
 ## Simulation state and world placement remain owned by the caller.
 
 const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
@@ -38,6 +39,8 @@ static func create_actor(
 	if state == null:
 		push_error("Cannot create character presentation without simulation state.")
 		return null
+	if not is_player:
+		NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc_profile)
 
 	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", 0)) == 1 else "female")
 	var model_path := PLAYER_MALE_ASSET if body_variant == "male" else PLAYER_FEMALE_ASSET
@@ -80,6 +83,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	if state == null:
 		push_error("Settlement character '%s' requires authoritative CharacterState inventory/equipment." % character_id)
 		return null
+	NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc)
 	var appearance: Dictionary = npc.get("appearance", {})
 	var body_variant := String(npc.get("body_base", npc.get("body_variant", appearance.get("body_variant", ""))))
 	if body_variant.is_empty():
