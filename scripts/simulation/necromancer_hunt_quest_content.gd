@@ -220,6 +220,13 @@ static func handle_character_lifecycle(
 	var completed := simulation.campaign_journal.complete_quest(QUEST_ID)
 	if not bool(completed.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
+	# Load the companion reactivity module at runtime. This keeps the quest
+	# content module, which WorldSimulation preloads, out of the companion
+	# runtime's static dependency chain.
+	var companion_reactivity_script: Script = load("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
+	var companion_reactivity: Dictionary = companion_reactivity_script.call("apply_hunt_completion_reactivity", simulation)
+	if not bool(companion_reactivity.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": String(companion_reactivity.get("reason", "companion_reactivity_failed"))}
 	player.gold += REWARD_GOLD
 	player.experience += REWARD_EXPERIENCE
 	simulation.campaign_journal.adjust_faction_reputation(
