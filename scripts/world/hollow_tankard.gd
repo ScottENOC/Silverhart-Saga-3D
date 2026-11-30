@@ -1238,7 +1238,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		if simulation != null:
 			await camp_lifecycle_controller.pack_after_ambush()
 		return
-	if choice_id.begins_with("furniture_buy:") or choice_id.begins_with("dwelling_action:"):
+	if choice_id.begins_with("furniture_buy:") or choice_id.begins_with("dwelling_action:") or choice_id == "field_buy_lamb":
 		var dwelling_result := DWELLING_DIALOGUE_SERVICE.resolve_dialogue_choice(
 			simulation,
 			choice,
