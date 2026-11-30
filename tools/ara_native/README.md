@@ -44,4 +44,4 @@ The vendored body/projection/mesh utilities are the shared foundation, not a har
 
 ## Current limitation
 
-The generated geometry is currently a static rest-shape preview. It is not yet proven to have runtime skin weights, body-hide masks, or animation deformation. Do not treat a successful geometry build as runtime-ready clothing or as final visual fit approval. Inspect front, side, back and underside views, and validate contact/coverage before integration.
+The generated geometry now receives skin weights by barycentrically interpolating the nearest accepted anatomical body triangle, using the per-part `skinAt` lookup positions. The exported GLB is rigged to the wearer's original armature, but this is still a static rest-shape fit: cloth dynamics, body-hide masks, and deformation quality through actual animation remain to be validated. Do not treat a successful build as final visual fit approval. Inspect front, side, back and underside views, and validate contact/coverage before integration.
