@@ -12,7 +12,7 @@ This folder contains a locally vendored, source-pinned subset of Ara 3D Gen's ga
 2. `tools/ara_native/generate-ara-garment.ts` builds the bikini top/briefs or Silverhart's own skirt directly against that wearer's exported surface using the vendored projection, geometry and pattern code.
 3. The OBJ/MTL and generation report are wearer-specific. The accepted body is not modified.
 
-The original Wren-only scripts remain as compatibility/reference tools while the shared path is validated. The neutral scripts accept a profile, accepted GLB and output directory, so the same build can be run for Wren, Dagna, Reyna, Mirabel or another compatible character without a Wren-specific fit stage.
+The shared scripts accept a profile, accepted GLB and output directory, so the same build can be run for Wren, Dagna, Reyna, Mirabel, Aldric or another compatible character without a Wren-specific fit stage.
 
 Example:
 
