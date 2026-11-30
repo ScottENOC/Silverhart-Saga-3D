@@ -361,7 +361,7 @@ func _test_malachar_revenant_before_quest_acceptance() -> void:
 	reyna.side = "player"
 	simulation.register_character(reyna)
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
-	var boss := CharacterState.new("malachar_unaccepted_test", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
+	var boss := CharacterState.new("malachar_unaccepted_test", "Malachar, the Vessel-Seeker", Vector2i(3, 0))
 	boss.side = "enemy"
 	boss.max_health = 90
 	boss.health = 90
