@@ -50,6 +50,9 @@ const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_la
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
+const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
+const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
@@ -366,12 +369,17 @@ func _on_campaign_world_time_advanced(world_seconds: float) -> void:
 func _on_simulation_action_committed(event: SimulationEvent) -> void:
 	if event == null:
 		return
+	if event.event_type == "lich_hunt_wave_requested":
+		_start_lich_hunt_wave(event.payload)
+		return
 	if event.event_type in [
 		"corvin_lichdom_news_arrived",
 		"necromancer_hunt_completed",
 		"necromancer_lichdom_completed",
 		"lich_boss_unresolved_death",
-		"character_revived"
+		"character_revived",
+		"lich_hunt_wave_defeated",
+		"lich_hunt_chapterhouse_revealed"
 	]:
 		if event.event_type == "character_revived" and String(event.payload.get("source", "")) != "malachar_revenant":
 			return
@@ -421,6 +429,154 @@ func _on_simulation_action_committed(event: SimulationEvent) -> void:
 		payload,
 		affected_actors
 	)
+
+func _start_lich_hunt_wave(payload: Dictionary) -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
+		return
+	var hunter_specs: Variant = payload.get("hunter_specs", [])
+	if not hunter_specs is Array or hunter_specs.is_empty():
+		push_warning("Silver Flame wave request did not contain hunter specifications.")
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null or not player.can_act():
+		return
+
+	var enemy_ids: Array[String] = []
+	var spawn_offsets: Array[Vector2i] = [
+		Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 2),
+		Vector2i(-2, 0), Vector2i(0, -2)
+	]
+	var spawned_ids: Array[String] = []
+	for index in range(hunter_specs.size()):
+		var spec: Variant = hunter_specs[index]
+		if not spec is Dictionary:
+			push_warning("Silver Flame hunter specification %d is invalid." % index)
+			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+			return
+		var character_id := String(spec.get("character_id", "")).strip_edges()
+		var display_name := String(spec.get("display_name", spec.get("name", "Witch Hunter")))
+		if character_id.is_empty():
+			push_warning("Silver Flame hunter specification %d has no stable character ID." % index)
+			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+			return
+		var existing := simulation.get_character(character_id)
+		if existing != null:
+			if not existing.alive:
+				push_warning("Silver Flame wave requested an already-defeated hunter: %s" % character_id)
+				_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+				return
+			if not actor_by_id.has(character_id):
+				var existing_profile := _lich_hunt_npc_profile(spec)
+				var existing_actor := CampaignCharacterActorFactory.create_actor(
+					existing, _hex_world_position(existing.axial), false, player_profile,
+					existing_profile, "", ""
+				)
+				if existing_actor == null:
+					_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+					return
+				add_child(existing_actor)
+				actor_by_id[character_id] = existing_actor
+			enemy_ids.append(character_id)
+			continue
+
+		var preferred_hex: Vector2i = player.axial + spawn_offsets[index % spawn_offsets.size()]
+		var spawn_hex := _find_valid_spawn_hex(preferred_hex)
+		var loadouts := starting_loadouts.duplicate(true)
+		loadouts[character_id] = spec.get("equipment", []).duplicate()
+		var actor := CAMPAIGN_CHARACTER_SPAWNER.spawn_character(
+			simulation, self, actor_by_id, player_profile, loadouts,
+			character_id, display_name, spawn_hex, _hex_world_position(spawn_hex),
+			false, "", _lich_hunt_npc_profile(spec), ""
+		)
+		var state := simulation.get_character(character_id)
+		if actor == null or state == null:
+			push_warning("Could not create Silver Flame hunter %s." % character_id)
+			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+			if state != null:
+				simulation.unregister_character(character_id)
+			return
+		state.side = "enemy"
+		state.combat_dormant = true
+		state.gold = int(spec.get("gold", 0))
+		state.experience = int(spec.get("experience", 0))
+		for tag_value in spec.get("tags", ["silver_flame_hunter", "lich_hunt_combatant"]):
+			var tag := String(tag_value)
+			if not state.tags.has(tag):
+				state.tags.append(tag)
+		actor.set_meta("faction_id", String(spec.get("faction_id", "silverhart_kingdom")))
+		actor.set_meta("class_levels", spec.get("class_levels", []))
+		actor.set_meta("skill_picks", spec.get("skill_picks", []))
+		actor.set_meta("ambient_enabled", false)
+		spawned_ids.append(character_id)
+		enemy_ids.append(character_id)
+
+	var party_ids: Array[String] = []
+	var controlled_ids: Array[String] = []
+	for party_id_value in simulation.get_party_member_ids():
+		var party_id := String(party_id_value)
+		var member := simulation.get_character(party_id)
+		if member == null or not member.can_act():
+			continue
+		party_ids.append(party_id)
+		controlled_ids.append(party_id)
+	if party_ids.is_empty():
+		_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+		return
+
+	var begin_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	if not bool(begin_result.get("ok", false)):
+		push_warning("Could not start Silver Flame hunter encounter: %s" % begin_result)
+		_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+		return
+	var acknowledgement := simulation.acknowledge_lich_hunt_wave_spawned(enemy_ids)
+	if not bool(acknowledgement.get("ok", false)):
+		COMBAT_ENCOUNTER_SERVICE.finish(simulation, begin_result.get("session", {}))
+		_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+		push_warning("Silver Flame hunter wave could not be acknowledged: %s" % acknowledgement)
+		return
+
+	active_combat_session = begin_result.get("session", {})
+	active_encounter_resolver = Callable(LICH_HUNT_ENCOUNTER_RESOLVER, "resolve_combat")
+	encounter_active = true
+	if not party_ids.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
+	_update_combat_ui()
+	var wave_number := int(payload.get("wave_number", 1))
+	_show_dialogue(
+		"Silver Flame",
+		"A hunting party of %d Silver Flame agents has found you. They move to surround you." % enemy_ids.size(),
+		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
+	)
+	if resource_status_label != null:
+		resource_status_label.text = "Silver Flame hunt · wave %d" % wave_number
+
+
+func _lich_hunt_npc_profile(spec: Dictionary) -> Dictionary:
+	return {
+		"params": {
+			"gender": 1 if String(spec.get("gender", "male")) == "male" else 0,
+			"hair": "short02"
+		},
+		"progression": {
+			"race": String(spec.get("race", "human")),
+			"class_levels": spec.get("class_levels", ["fighter"]),
+			"skill_picks": spec.get("skill_picks", []),
+			"seed": "silver-flame-hunter:" + String(spec.get("character_id", "hunter"))
+		},
+		"faction_id": String(spec.get("faction_id", "silverhart_kingdom"))
+	}
+
+
+func _cleanup_lich_hunt_spawned_hunters(character_ids: Array[String]) -> void:
+	for character_id in character_ids:
+		var actor := actor_by_id.get(character_id) as Node3D
+		if is_instance_valid(actor):
+			actor.queue_free()
+		actor_by_id.erase(character_id)
+		if simulation != null and simulation.get_character(character_id) != null:
+			simulation.unregister_character(character_id)
+
 
 func _create_wilderness_gatherable_grove() -> void:
 	# These authored trees use the same shared generator and committed Cosmo
