@@ -17,6 +17,7 @@ const VAMPIRE_GRAVE_PRESENTATION = preload("res://scripts/world/world_vampire_gr
 const UNICORN_TRACK_PRESENTATION = preload("res://scripts/world/world_unicorn_track_presentation.gd")
 const WOLF_DEN_PRESENTATION = preload("res://scripts/world/world_wolf_den_presentation.gd")
 const CAVE_ENTRANCE_PRESENTATION = preload("res://scripts/world/world_cave_entrance_presentation.gd")
+const DUNGEON_SITE_INTEGRATOR = preload("res://scripts/world/campaign2_dungeon_site_integrator.gd")
 const ABANDONED_HOUSE_APPROACH = preload("res://scripts/world/world_abandoned_house_approach_presentation.gd")
 const MULTISTORY_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement_presentation.gd")
@@ -328,6 +329,9 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 	var chunk_min := chunk * CHUNK_SIZE
 	var gameplay_started := Time.get_ticks_usec()
 	_populate_chunk_gameplay_cells(chunk)
+	var dungeon_site_result: Dictionary = DUNGEON_SITE_INTEGRATOR.integrate_loaded_cells(ecology_simulation)
+	if not bool(dungeon_site_result.get("ok", false)):
+		push_warning("Continuous dungeon site registration failed: %s" % dungeon_site_result)
 	_record_chunk_stage("gameplay_cells", gameplay_started)
 	var mesh_started := Time.get_ticks_usec()
 	for q in range(chunk_min.x, chunk_min.x + CHUNK_SIZE):
