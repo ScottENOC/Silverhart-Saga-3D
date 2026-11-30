@@ -42,7 +42,7 @@ const COTTAGE_STATES := {
 		"door_id": "player_cottage_front_door",
 		"door": Vector2i(13, 30),
 		"door_side": "south",
-		"fixtures": [
+		"fixture_anchors": [
 			{"id": "player_cottage_bed", "kind": "bed", "position": Vector2i(13, 27), "facility_role": "rest"},
 			{"id": "player_cottage_fireplace", "kind": "fireplace", "position": Vector2i(12, 27), "facility_role": "heat"},
 			{"id": "player_cottage_storage", "kind": "storage_chest", "position": Vector2i(12, 28), "facility_role": "home_storage"},
