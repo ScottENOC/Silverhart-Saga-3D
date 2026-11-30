@@ -50,12 +50,13 @@ jobs:
       - name: Validate shared scripts
         run: |
           set -euo pipefail
+          bash -n tools/ara_native/build-character-garments.sh
           python3 -m py_compile \
             tools/blender/export_ara_character_body_surface.py \
             tools/blender/attach_ara_character_garment.py \
             tools/blender/render_ara_character_garment_review.py
           cd tools/ara_native
-          npx tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --allowImportingTsExtensions generate-ara-garment.ts vendor/src/core/garments/skirt.ts
+          npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node generate-ara-garment.ts vendor/src/core/garments/skirt.ts
 
       - name: Generate bikini and skirt against each accepted body
         run: |
