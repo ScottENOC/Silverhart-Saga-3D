@@ -38,6 +38,7 @@ GROUPS = {
         "test_campaign_character_asset_resolution.gd",
         "test_npc_pass_through.gd",
         "test_items_and_equipment.gd",
+        "test_wren_runtime_piercing.gd",
     ],
     "combat": [
         "test_combat_encounter_service.gd",
