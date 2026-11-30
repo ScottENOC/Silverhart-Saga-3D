@@ -412,9 +412,8 @@ func _process_social_exchanges(delta: float) -> void:
 	if simulation.camp_simulation.phase != "evening":
 		return
 	_social_accumulator += delta
-	if _social_accumulator < 22.0:
+	if _social_accumulator < 6.0:
 		return
-	_social_accumulator = 0.0
 	var companions: Array[String] = []
 	for value in simulation.camp_simulation.party_ids:
 		var character_id := String(value)
@@ -426,10 +425,12 @@ func _process_social_exchanges(delta: float) -> void:
 		if state != null and state.alive and state.can_act():
 			companions.append(character_id)
 	if _process_rowan_guest_exchange(companions):
+		_social_accumulator = 0.0
 		return
 	# A two-person starting party has only one companion. Let the player and
 	# that companion converse instead of requiring two NPC companions.
 	if companions.size() == 1:
+		_social_accumulator = 0.0
 		var companion_id := companions[0]
 		var companion_state := simulation.get_character(companion_id)
 		if companion_state == null:
@@ -455,6 +456,9 @@ func _process_social_exchanges(delta: float) -> void:
 			_exchange_index += 1
 			_present_social_exchange(exchange)
 		return
+	if _social_accumulator < 22.0:
+		return
+	_social_accumulator = 0.0
 	if companions.size() < 2:
 		return
 	var pairs: Array[Array] = []
