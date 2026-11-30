@@ -423,7 +423,7 @@ func _start_lichdom_quest(simulation: WorldSimulation) -> void:
 
 
 func _make_corvin(simulation: WorldSimulation) -> CharacterState:
-	var boss := CharacterState.new("corvin_ashgrave_lich", "Corvin Ashgrave, the Lich", Vector2i(2, 0))
+	var boss := CharacterState.new("corvin_ashgrave_lich", "Corvin Ashgrave, the Lich", Vector2i(4, 0))
 	boss.side = "enemy"
 	boss.max_health = 130
 	boss.health = 130
