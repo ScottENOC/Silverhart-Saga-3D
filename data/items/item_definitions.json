@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 83,
+  "item_count": 85,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -962,6 +962,25 @@
       "npc_wear_category": "female",
       "weight": 0.3,
       "description": "A fitted two-piece swim bottom."
+    },
+    "rucksack": {
+      "id": "rucksack",
+      "name": "Adventurer's Rucksack",
+      "type": "container",
+      "subType": "camping",
+      "weight": 2,
+      "carryBonus": 0,
+      "description": "A sturdy canvas and leather pack for carrying provisions and camp equipment.",
+      "icon_key": "magic_backpack",
+      "icon_index": 44
+    },
+    "canvas_tent": {
+      "id": "canvas_tent",
+      "name": "Canvas Tent",
+      "type": "camping_gear",
+      "subType": "shelter",
+      "weight": 8,
+      "description": "A reusable two-person canvas tent with a simple ridge-pole frame."
     }
   }
 }
