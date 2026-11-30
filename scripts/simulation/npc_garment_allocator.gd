@@ -5,8 +5,7 @@ extends RefCounted
 
 const UNDERWEAR_SLOTS := ["underBottom", "underTop"]
 const NATURAL_COLOURS := [
-	{"id": "ivory", "hex": "#E9E5D9"},
-	{"id": "white", "hex": "#F2F0E8"},
+	{"id": "white", "hex": "#E9E5D9"},
 	{"id": "grey", "hex": "#77736D"},
 	{"id": "brown", "hex": "#62452F"},
 	{"id": "black", "hex": "#211F1C"}
