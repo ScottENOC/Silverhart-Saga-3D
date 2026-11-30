@@ -224,8 +224,8 @@ static func resolve_choice(
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
 	elif choice_id.begins_with("necromancer_hunt_counsel_open:"):
-		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_open:")
-		var menu := COMPANION_MAJOR_REACTIVITY.menu_dialogue(simulation, stage)
+		var open_stage := choice_id.trim_prefix("necromancer_hunt_counsel_open:")
+		var menu := COMPANION_MAJOR_REACTIVITY.menu_dialogue(simulation, open_stage)
 		result = {"handled":true,"ok":not menu.is_empty(),"dialogue":menu}
 	elif choice_id.begins_with("necromancer_hunt_counsel_line:"):
 		var parts := choice_id.split(":")
@@ -234,8 +234,8 @@ static func resolve_choice(
 		var line := COMPANION_MAJOR_REACTIVITY.line_dialogue(simulation, String(parts[1]), String(parts[2]))
 		result = {"handled":true,"ok":not line.is_empty(),"dialogue":line}
 	elif choice_id.begins_with("necromancer_hunt_counsel_done:"):
-		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_done:")
-		var discussion := _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley") if stage == "parley" else _captain_dialogue_with_counsel(simulation)
+		var done_stage := choice_id.trim_prefix("necromancer_hunt_counsel_done:")
+		var discussion := _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley") if done_stage == "parley" else _captain_dialogue_with_counsel(simulation)
 		result = {"handled":true,"ok":not discussion.is_empty(),"dialogue":discussion}
 	elif choice_id.begins_with("necromancer_hunt_") or choice_id.begins_with("necromancer_lichdom_") or choice_id.begins_with("lich_phylactery_") or choice_id.begins_with("lich_parley_"):
 		result = NECROMANCER_HUNT_CONTENT.resolve_choice(simulation, choice_id)
