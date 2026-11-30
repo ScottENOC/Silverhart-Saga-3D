@@ -28,6 +28,17 @@ func _test_world_map_developer_controls_are_debug_only() -> void:
 		"Location teleport selector must only be created in debug builds."
 	)
 	assert(panel.get("regional_map") == null, "Opening the HUD must not eagerly create the regional terrain presentation.")
+	var map_viewport := panel.get("map_viewport") as SubViewport
+	assert(map_viewport != null, "Campaign map panel must create its isolated 3D viewport.")
+	assert(map_viewport.own_world_3d, "Campaign map presentation must not share the campaign's 3D world.")
+	assert(map_viewport.size == Vector2i(1120, 700), "Regional map viewport must use its intended landscape render size.")
+	assert(map_viewport.render_target_update_mode == SubViewport.UPDATE_WHEN_VISIBLE)
+	assert(map_viewport.get_parent() is SubViewportContainer, "Regional map viewport must be displayed by a SubViewportContainer.")
+	assert(not panel.visible, "Campaign map panel starts closed.")
+	panel.toggle_panel()
+	assert(panel.visible, "Campaign map panel can be opened.")
+	panel.toggle_panel()
+	assert(not panel.visible, "Campaign map panel can be closed again.")
 	panel.queue_free()
 	await process_frame
 
