@@ -1233,8 +1233,10 @@ func _record_protagonist_choice_evidence(choice: Dictionary, choice_id: String) 
 	if not evidence is Dictionary or evidence.is_empty() or companion_id.is_empty():
 		return
 	var topic := String(choice.get("protagonist_topic", choice.get("topic", "conversation")))
-	var event_key := "player_dialogue_choice:%s:%s:%s:%d" % [
-		companion_id, topic, choice_id, int(simulation.clock.world_seconds)
+	var development_state := PROTAGONIST_DEVELOPMENT_SERVICE.state_for(simulation)
+	var evidence_sequence := development_state.evidence_history.size() if development_state != null else 0
+	var event_key := "player_dialogue_choice:%s:%s:%s:%d:%d" % [
+		companion_id, topic, choice_id, int(simulation.clock.world_seconds), evidence_sequence
 	]
 	PROTAGONIST_DEVELOPMENT_SERVICE.record_dialogue_choice(
 		simulation, companion_id, topic, choice_id, evidence, event_key
