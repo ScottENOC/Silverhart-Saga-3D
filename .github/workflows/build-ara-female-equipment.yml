@@ -9,6 +9,7 @@ on:
       - "tools/ara/assemble_modular_glb.py"
       - "tests/test_assemble_modular_glb.py"
       - "tools/blender/create_full_coverage_armor.py"
+      - "tools/blender/build_ara_skirt.py"
       - "tests/test_ara_runtime_equipment.gd"
   workflow_dispatch:
 
@@ -52,6 +53,21 @@ jobs:
             --output art/characters/ara_runtime/ara_person_body_anatomy.glb \
             --profile female --adult
           test -s art/characters/ara_runtime/ara_person_body_anatomy.glb
+
+      - name: Build parametric skirt with pinned upstream sewing workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/MarcelloMorettoni/opensew-2 /tmp/clothing-design
+          git -C /tmp/clothing-design checkout 86b432238464d88e3d2c5e1cf3fbf693f1e51722
+          blender --background --python-exit-code 1 \
+            --python tools/blender/build_ara_skirt.py -- \
+            --input-glb art/characters/ara_runtime/ara_person_body_anatomy.glb \
+            --addon-root /tmp/clothing-design \
+            --output-glb art/characters/ara_runtime/garments/female_skirt.glb \
+            --report /tmp/ara_skirt_build_report.json
+          test -s art/characters/ara_runtime/garments/female_skirt.glb
+          cat /tmp/ara_skirt_build_report.json
 
       - name: Generate independent Ara garment exports
         shell: bash
