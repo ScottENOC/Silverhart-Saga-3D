@@ -435,12 +435,12 @@ func _present_social_exchange(exchange: Dictionary) -> void:
 	var conversation_duration := _exchange_display_duration(exchange)
 	if first_id != simulation.player_character_id:
 		_social_pause_remaining[first_id] = conversation_duration
+		_play_social_animation(first_id)
 	if second_id != simulation.player_character_id:
 		_social_pause_remaining[second_id] = conversation_duration
-	# The protagonist may speak, but must remain under direct player control.
-	# Their talk gesture is opportunistic and never pauses movement or input.
-	_play_social_animation(first_id)
-	_play_social_animation(second_id)
+		_play_social_animation(second_id)
+	# The protagonist's line is presented as dialogue, but the player actor is
+	# not animated or paused; movement and input remain fully authoritative.
 	companion_exchange.emit(exchange)
 
 
