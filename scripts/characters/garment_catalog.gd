@@ -65,6 +65,10 @@ static func get_asset_path_for_character(garment_id: String, body_variant: Strin
 	# gender-wide catalogue asset remains the fallback for characters without
 	# an authored body-specific fit.
 	var character_key := character_id.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	match character_key:
+		"wren_talbot", "companion_wren_talbot", "wren_talbot_companion": character_key = "wren"
+		"ser_aldric_thorne", "companion_ser_aldric_thorne", "ser_aldric_thorne_human_male": character_key = "aldric"
+		"dagna_stoneward", "companion_dagna", "companion_dagna_stoneward": character_key = "dagna"
 	if not character_key.is_empty():
 		var specific_path := ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
 		if ResourceLoader.exists(specific_path):
@@ -90,7 +94,7 @@ static func get_asset_path(garment_id: String, body_variant: String) -> String:
 
 ## Only installed, positively weighted assets are eligible for automatic NPC
 ## allocation. Zero-weight styles remain available for explicit player equipment.
-static func get_garments_for_slot(slot: String, wearer_category: String, body_variant: String) -> Array[Dictionary]:
+static func get_garments_for_slot(slot: String, wearer_category: String, body_variant: String, character_id: String = "") -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in _data().get("garments", []):
 		if not entry is Dictionary or String(entry.get("slot", "")) != slot:
@@ -100,7 +104,7 @@ static func get_garments_for_slot(slot: String, wearer_category: String, body_va
 		var category := String(entry.get("wear_category", "unisex"))
 		if category != "unisex" and category != wearer_category:
 			continue
-		var asset_path := get_asset_path(String(entry.get("id", "")), body_variant)
+		var asset_path := get_asset_path_for_character(String(entry.get("id", "")), body_variant, character_id)
 		if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
 			continue
 		var item_id := String(entry.get("item_id", ""))
