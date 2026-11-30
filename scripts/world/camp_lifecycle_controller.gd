@@ -111,6 +111,7 @@ func _sleep_for_hours(hours: float) -> void:
 		sync_sleep_button_state()
 		return
 	camp_activity_director.play_party_activity("wake")
+	camp_activity_director.begin_camp(simulation.camp_simulation.site)
 	status_label.text = "Rest complete: %.1f hours. Camp comfort: %d/100 · estimated ambush risk: %d%%." % [
 		float(summary.get("hours", hours)),
 		roundi(float(summary.get("average_comfort", 0.0))),
@@ -132,6 +133,7 @@ func _continue_interrupted_sleep() -> void:
 	await return_rowan.call()
 	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
 	camp_activity_director.play_party_activity("wake")
+	camp_activity_director.begin_camp(simulation.camp_simulation.site)
 	status_label.text = "Rest resumed: another %.1f hours completed." % float(resumed_summary.get("hours", 0.0))
 	sync_sleep_button_state()
 
@@ -139,20 +141,15 @@ func _continue_interrupted_sleep() -> void:
 func continue_sleep_after_ambush() -> void:
 	if simulation == null or simulation.is_in_combat:
 		return
-	var resumed := simulation.continue_camp_sleep()
-	if not bool(resumed.get("ok", false)):
-		status_label.text = "Could not resume sleep: %s" % String(resumed.get("reason", "unknown"))
-		return
-	var summary: Dictionary = resumed.get("summary", {})
-	await return_rowan.call()
-	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
-	status_label.text = "Rest completed: %.1f hours." % float(summary.get("hours", 0.0))
-	sync_sleep_button_state()
+	await _continue_interrupted_sleep()
+
 
 func pack_after_ambush() -> void:
 	if simulation == null:
 		return
 	simulation.finish_interrupted_camp_night()
 	await return_rowan.call()
+	camp_activity_director.play_party_activity("wake")
+	camp_activity_director.begin_camp(simulation.camp_simulation.site)
 	status_label.text = "The party stays awake through the remaining planned rest period. Pack camp when ready."
 	sync_sleep_button_state()
