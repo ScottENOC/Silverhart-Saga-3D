@@ -89,6 +89,8 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	if body_variant.is_empty():
 		var presentation := String(appearance.get("gender_presentation", "")).to_lower()
 		body_variant = "male" if presentation in ["male", "masculine", "man"] else "female"
+	state.gender_presentation = "Masculine" if body_variant == "male" else "Feminine"
+	NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc)
 	var height_scale := float(appearance.get("height_scale", 1.0))
 	var build_scale := float(appearance.get("build_scale", 1.0))
 	var profile := {
