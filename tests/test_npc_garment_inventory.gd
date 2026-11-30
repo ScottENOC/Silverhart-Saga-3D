@@ -88,10 +88,21 @@ func _run() -> void:
 		"body_variant": "female",
 		"gender_presentation": "Feminine"
 	}, "player_start_test", Vector2i(6, 1))
-	_check(player_start.equipped_item_data.has("underBottom"), "New female player should start with equipped briefs")
-	_check(player_start.equipped_item_data.has("underTop"), "New female player should start with an equipped bra")
-	_check(player_start.equipped_item_data.has("shirt"), "New female player should start with an equipped tunic")
-	_check(player_start.equipped_item_data.has("pants"), "New female player should start with equipped trousers")
+	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female player should start with the bikini top equipped")
+	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with bikini briefs equipped")
+	_check(player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "") == "solid", "Player bikini top should use the common solid Ara fabric")
+	_check(player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("colour", "") == "#55565A", "Player bikini briefs should be dark grey")
+	_check(not player_start.equipped_item_data.has("shirt") and not player_start.equipped_item_data.has("pants"), "Unequipped outer clothing must not be visually equipped on the starting player")
+
+	var wren_profile := {
+		"params": {"gender": 0, "underTop": "bra", "underBottom": "briefs", "top": "fatigue_shirt", "bottom": "fatigue_pants"},
+		"party": {"starts_in_party": true, "never_voluntarily_leaves": true}
+	}
+	var wren := CampaignCharacterFactory.create_npc_state("companion_wren_talbot", "Wren Talbot", Vector2i(7, 1), wren_profile, {})
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
+	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should have her black bikini briefs equipped")
+	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#171717", "Wren bikini should use black solid fabric")
+	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
 
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
