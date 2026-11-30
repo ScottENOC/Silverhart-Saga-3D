@@ -394,40 +394,26 @@ def main():
         raise RuntimeError("GLB export failed or was unexpectedly small")
     runtime_path = os.path.abspath(opt.garment_only_glb)
     os.makedirs(os.path.dirname(runtime_path), exist_ok=True)
-    # Export a clean runtime rig. Selecting the imported armature directly
-    # also selects its child meshes in Blender's glTF exporter; some accepted
-    # character rigs parent unskinned detail meshes (e.g. piercing spheres) to
-    # the armature. A standalone duplicate preserves the exact bone data and
-    # transform without dragging unrelated character meshes into the garment GLB.
-    # Build a clean, standalone armature object rather than copying the imported
-    # armature object. The imported object can have child detail meshes (notably
-    # unskinned Icosphere piercing placeholders); selecting it for glTF export
-    # can pull those children into the supposedly garment-only asset.
-    export_armature = armatures[0].copy()
-    export_armature.data = armatures[0].data.copy()
-    export_armature.name = armatures[0].name + "_GarmentRuntimeRig"
-    # Object.copy() preserves the evaluated pose-bone collection; a newly
-    # constructed object from an Armature datablock may not expose pose bones
-    # until dependency-graph evaluation.
+    # Export a clean runtime rig. Do not copy the imported armature object:
+    # its PoseBone custom-shape helpers can pull unrelated meshes (e.g. Icosphere)
+    # into the glTF dependency graph. A fresh object with copied rest-bone data
+    # retains the exact skeleton while omitting viewport-only pose references.
+    source_armature = armatures[0]
+    export_armature_data = source_armature.data.copy()
+    export_armature = bpy.data.objects.new(
+        source_armature.name + "_GarmentRuntimeRig",
+        export_armature_data,
+    )
     bpy.context.scene.collection.objects.link(export_armature)
-    bpy.context.view_layer.update()
-    export_armature.matrix_world = armatures[0].matrix_world.copy()
+    export_armature.matrix_world = source_armature.matrix_world.copy()
     export_armature.parent = None
-    # Imported Ara rigs can reference helper meshes (e.g. Icosphere) as custom bone shapes.
-    # glTF export follows those references even when the helper object is not selected.
-    # Runtime garments need the skeleton only, never Blender viewport bone widgets.
-    if export_armature.pose is not None:
-        for pose_bone in export_armature.pose.bones:
-            pose_bone.custom_shape = None
-            pose_bone.custom_shape_transform = None
+    export_armature.animation_data_clear()
     for modifier in garment.modifiers:
         if modifier.type == "ARMATURE":
             modifier.object = export_armature
 
-    # The combined preview has already been written. Remove every other
-    # object datablock (including objects linked through secondary collections)
-    # before the isolated runtime export. Scene.objects alone is not sufficient
-    # when imported GLBs contain collection-linked detail objects.
+    # Isolate the actual datablocks as well as scene links. The runtime GLB
+    # needs only the garment mesh and its rig; no body or rig helper geometry.
     garment.parent = None
     for obj in list(bpy.data.objects):
         if obj not in (garment, export_armature):
