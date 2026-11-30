@@ -24,7 +24,7 @@ export function buildSilverhartSkirt(
   g: GCtx,
   style: GarmentStyle,
   length: SkirtLength = "knee",
-): { mesh: PolyMesh; waistband: PolyMesh } {
+): { mesh: PolyMesh; waistband: PolyMesh; skinAt: Float32Array } {
   const b = g.body;
   const kneeY = average([
     b.joint("lowerleg01.L____head")[1],
