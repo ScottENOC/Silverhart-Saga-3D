@@ -54,6 +54,16 @@ jobs:
           godot --version
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          encoded = Path("art/app_icon/icon-1024.png.base64").read_text(encoding="ascii")
+          icon = base64.b64decode(encoded)
+          Path("art/app_icon/icon-1024.png").write_bytes(icon)
+          if len(icon) < 10000:
+              raise SystemExit("Decoded iOS app icon is unexpectedly small.")
+          PY
+          sips -g pixelWidth -g pixelHeight art/app_icon/icon-1024.png
           godot --headless --editor --path . --quit
 
       - name: Diagnose iOS export prerequisites
@@ -71,11 +81,7 @@ jobs:
           echo "iOS preset:"
           sed -n '/^\[preset.1\]/,$p' export_presets.cfg
           echo "Application icon:"
-          if [ -f art/app_icon/icon-1024.png ]; then
-            sips -g pixelWidth -g pixelHeight art/app_icon/icon-1024.png
-          else
-            echo "No project-specific iOS icon is committed yet; continuing with the engine/default icon."
-          fi
+          sips -g pixelWidth -g pixelHeight art/app_icon/icon-1024.png
 
       - name: Export iOS Xcode project
         shell: bash
