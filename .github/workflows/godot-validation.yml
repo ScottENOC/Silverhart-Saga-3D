@@ -129,8 +129,10 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_relationship_state.gd
       - name: Run companion-to-companion bond tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_bond_state.gd
-      - name: Run campaign dwelling ownership and camp lodging tests
+      - name: Run campaign dwelling ownership and field construction tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_dwelling_state.gd
+      - name: Run campaign dwelling world presentation tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_dwelling_world_presentation.gd
       - name: Run in-world camp simulation tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_simulation.gd
       - name: Run camp night ambush encounter tests
@@ -277,6 +279,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_interior_exterior_links.gd
       - name: Run continuous ground-floor interior integration tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_continuous_interior_integrator.gd
+      - name: Run Campaign 2 entry and return contract tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_entry_return_contracts.gd
       - name: Run Thieves' Cove source map-object tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_registry.gd
       - name: Run source-authored multi-story floor map tests
@@ -285,10 +289,16 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_state.gd
       - name: Run multi-story location runtime integration tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_runtime.gd
+      - name: Run source-authored physical object presentation tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_physical_object_presenter.gd
+      - name: Run source physical-object crosswalk tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_physical_object_crosswalk.gd
       - name: Run Campaign 2 regional authored terrain feature tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_features.gd
       - name: Run player cottage plot map tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_player_cottage_plot.gd
+      - name: Run player homestead spatial definition tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_player_homestead.gd
       - name: Run Campaign 2 regional hydrology tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_hydrology.gd
       - name: Run Campaign 2 local terrain rule tests
@@ -325,6 +335,8 @@ jobs:
           python -m json.tool data/world/campaign2_geography.json > /dev/null
           python -m json.tool data/world/campaign2_road_paths.json > /dev/null
           python -m json.tool data/world/campaign2_settlement_layouts.json > /dev/null
+          python -m json.tool data/world/campaign2_entry_return_contracts.json > /dev/null
+          python -m json.tool data/world/campaign2_physical_object_crosswalk.json > /dev/null
       - name: Smoke-test terrain prototype
         run: godot --headless --path . --scene res://scenes/prototypes/terrain_elevation_prototype.tscn --quit-after 5
       - name: Smoke-test Campaign 2 macro-world preview
