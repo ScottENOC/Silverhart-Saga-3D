@@ -248,5 +248,6 @@ jobs:
             build/mirabel-native/Mirabel.glb
             build/mirabel-native/Mirabel_native_Ara_bundle.zip
             build/mirabel-native/preview/
+            build/mirabel-native/garments/
           if-no-files-found: error
           retention-days: 30
