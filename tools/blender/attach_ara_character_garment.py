@@ -25,6 +25,7 @@ def arguments():
     p.add_argument("--generation-report", required=True)
     p.add_argument("--fit-data", required=True)
     p.add_argument("--output-glb", required=True)
+    p.add_argument("--garment-only-glb", required=True)
     p.add_argument("--report", required=True)
     p.add_argument("--garment-name", default="Ara_Character_Garment")
     p.add_argument("--expected-kind", default="")
@@ -353,11 +354,26 @@ def main():
     )
     if not os.path.isfile(out_path) or os.path.getsize(out_path) < 1000:
         raise RuntimeError("GLB export failed or was unexpectedly small")
+    runtime_path = os.path.abspath(opt.garment_only_glb)
+    os.makedirs(os.path.dirname(runtime_path), exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    garment.select_set(True)
+    armatures[0].select_set(True)
+    bpy.context.view_layer.objects.active = armatures[0]
+    bpy.ops.export_scene.gltf(
+        filepath=runtime_path, export_format="GLB", use_selection=True,
+        export_apply=False, export_animations=True,
+    )
+    if not os.path.isfile(runtime_path) or os.path.getsize(runtime_path) < 1000:
+        raise RuntimeError("Separate skinned garment GLB export failed or was unexpectedly small")
     report = {
         "accepted_character": generation.get("characterName"),
         "accepted_character_input": body_path,
         "accepted_character_sha256": sha256(body_path),
         "output_glb": out_path,
+        "runtime_garment_glb": runtime_path,
+        "runtime_garment_sha256": sha256(runtime_path),
+        "runtime_asset_contains_body_meshes": False,
         "garment_obj": obj_path,
         "garment_name": opt.garment_name,
         "garment_output_kind": generation.get("outputKind"),
