@@ -73,14 +73,16 @@ func _test_surface_site_approaches() -> void:
 	}
 	for site_name in cave_doors:
 		var door: Vector2i = cave_doors[site_name]
-		_check(data.gameplay_terrain_for_hex(door) == "cave_floor", site_name + " physical cave mouth must land on its source surface floor")
-		_check(data.is_walkable_for_hex(door), site_name + " cave mouth must be walkable")
-		_check(data.is_walkable_for_hex(door + Vector2i(-1, 0)), site_name + " west-facing approach must be walkable")
+		_check(data.gameplay_terrain_for_hex(door) == "path", site_name + " physical cave mouth must retain its source door threshold")
+		_check(data.is_walkable_for_hex(door), site_name + " cave mouth threshold must be walkable")
+		_check(data.gameplay_terrain_for_hex(door + Vector2i(1, 0)) == "cave_floor", site_name + " cave mouth must connect directly to its source interior floor")
+		_check(data.is_walkable_for_hex(door + Vector2i(-1, 0)), site_name + " west-facing exterior approach must be walkable")
 
 	# Emberlode's mine is a surface-connected village building with a short
 	# path to the road; only its deeper mine floors are streamed.
 	var emberlode_door := Vector2i(-252, 18)
-	_check(data.gameplay_terrain_for_hex(emberlode_door) == "cave_floor", "Emberlode mine entrance must retain its source cave-floor threshold")
+	_check(data.gameplay_terrain_for_hex(emberlode_door) == "path", "Emberlode mine entrance must retain its source door threshold")
+	_check(data.gameplay_terrain_for_hex(emberlode_door + Vector2i(0, -1)) == "cave_floor", "Emberlode mine entrance must connect directly to its source interior floor")
 	_check(data.is_walkable_for_hex(emberlode_door), "Emberlode mine entrance must be walkable")
 	for r in range(19, 22):
 		var approach_hex := Vector2i(-252, r)
