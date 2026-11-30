@@ -4,6 +4,7 @@ extends Node
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 signal character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i)
 signal world_tick(tick_index: int, world_seconds: float)
@@ -207,6 +208,7 @@ func register_character(state: CharacterState) -> void:
     if occupied_hexes.has(state.axial):
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
+    ensure_npc_garments(state)
     state.sync_skill_effects()
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
@@ -258,6 +260,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         if previous != null:
             _detach_character_lifecycle(previous)
         var restored := candidate_characters[character_id] as CharacterState
+        ensure_npc_garments(restored)
         characters[character_id] = restored
         _attach_character_lifecycle(restored)
 
@@ -769,6 +772,17 @@ func _attach_character_lifecycle(state: CharacterState) -> void:
 func _detach_character_lifecycle(state: CharacterState) -> void:
     if state != null and state.lifecycle_changed.is_connected(_on_character_lifecycle_changed):
         state.lifecycle_changed.disconnect(_on_character_lifecycle_changed)
+
+func ensure_npc_garments(state: CharacterState) -> void:
+    if _should_auto_allocate_npc_garments(state):
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+
+
+func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
+    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
+        return false
+    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
+
 
 func _on_character_lifecycle_changed(character_id: String, transition: String) -> void:
     var state := get_character(character_id)
@@ -2127,6 +2141,11 @@ func load_dict(data: Dictionary) -> void:
             party_member_ids.append(saved_member_id)
     if party_member_ids.is_empty() and characters.has(player_character_id):
         party_member_ids.append(player_character_id)
+
+    # Legacy saves may predate inventory-backed NPC garments. Backfill only
+    # NPCs; player loadouts remain exactly as saved.
+    for value in characters.values():
+        ensure_npc_garments(value as CharacterState)
 
     # Do not restore transient UI reaction waits or half-finished turns.
     pending_reaction.clear()
