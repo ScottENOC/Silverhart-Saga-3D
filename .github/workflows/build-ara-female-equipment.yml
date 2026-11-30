@@ -2,7 +2,7 @@ name: Build Separate Ara Female Runtime Equipment
 
 on:
   push:
-    branches: [feature/character-equipment-piercing-integration]
+    branches: [feature/character-equipment-piercing-integration, feature/game-wide-character-equipment-loadouts]
     paths:
       - ".github/workflows/build-ara-female-equipment.yml"
       - "tools/ara/extract_garment_glb.py"
@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ara-female-runtime-equipment
+  group: ara-female-runtime-equipment-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -144,7 +144,7 @@ jobs:
               fatigue_pants) selectors=("Fatigue pants*"); keeps=("Fatigue pants") ;;
               combat_boots) selectors=("Shoes" "Boot shafts"); keeps=("Shoes" "Boot shafts") ;;
               tunic) selectors=("Tunic*"); keeps=("Tunic") ;;
-              long_tunic) selectors=("Long tunic*"); keeps=("Long tunic") ;;
+              long_tunic) selectors=("*Tunic*"); keeps=("Tunic") ;;
               trousers) selectors=("Trousers*"); keeps=("Trousers") ;;
               wrapper_long) selectors=("Wrapper long*"); keeps=("Wrapper long") ;;
               wrapper_knee) selectors=("Wrapper knee*"); keeps=("Wrapper knee") ;;
@@ -186,6 +186,64 @@ jobs:
           python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" --source /tmp/ara-garment-raw/male_briefs/source.glb --selector "Briefs" --output /tmp/ara-garment-assembled-male-briefs.glb
           blender --background --python-exit-code 1 --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- --input /tmp/ara-garment-assembled-male-briefs.glb --output /tmp/ara-garment-fitted-male-briefs.glb --profile none --adult --fit-existing
           python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" --strip-input /tmp/ara-garment-fitted-male-briefs.glb --keep-material "Briefs" --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_briefs.glb"
+
+          # Build male outer garments against the native male body skeleton so
+          # every human NPC gender can receive equipped tops, trousers and shoes.
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          base = json.loads(Path("/tmp/ara-garment-params/male_briefs.json").read_text())
+          variants = {
+              "tunic": {"top": "tunic", "bottom": "none", "shoes": "none"},
+              "long_tunic": {"top": "long_tunic", "bottom": "none", "shoes": "none"},
+              "fatigue_shirt": {"top": "fatigue_shirt", "bottom": "none", "shoes": "none"},
+              "trousers": {"top": "none", "bottom": "trousers", "shoes": "none"},
+              "fatigue_pants": {"top": "none", "bottom": "fatigue_pants", "shoes": "none"},
+              "combat_boots": {"top": "none", "bottom": "none", "shoes": "combat_boots"},
+              "sandals": {"top": "none", "bottom": "none", "shoes": "sandals"},
+          }
+          root = Path("/tmp/ara-garment-params")
+          for name, updates in variants.items():
+              params = dict(base)
+              params.update(updates)
+              params["name"] = "Ara runtime male garment - " + name
+              (root / ("male_" + name + ".json")).write_text(json.dumps(params, indent=2) + "\n")
+          PY
+
+          for variant in tunic trousers combat_boots; do
+            mkdir -p "/tmp/ara-garment-raw/male_$variant"
+            npm run export -- --params "/tmp/ara-garment-params/male_$variant.json" --detail high --formats glb --out "/tmp/ara-garment-raw/male_$variant"
+            source_export="$(find "/tmp/ara-garment-raw/male_$variant" -maxdepth 1 -type f -name '*.glb' -print -quit)"
+            test -n "$source_export"
+            source_glb="/tmp/ara-garment-raw/male_$variant/source.glb"
+            cp "$source_export" "$source_glb"
+            case "$variant" in
+              tunic|long_tunic) selectors=("Tunic*"); keeps=("Tunic") ;;
+              fatigue_shirt) selectors=("Fatigue shirt"); keeps=("Fatigue shirt") ;;
+              trousers) selectors=("Trousers*"); keeps=("Trousers") ;;
+              fatigue_pants) selectors=("Fatigue pants*"); keeps=("Fatigue pants") ;;
+              combat_boots) selectors=("Shoes" "Boot shafts"); keeps=("Shoes" "Boot shafts") ;;
+              sandals) selectors=("Shoes"); keeps=("Shoes") ;;
+            esac
+            extract_args=()
+            for selector in "${selectors[@]}"; do extract_args+=(--selector "$selector"); done
+            keep_args=()
+            for keep in "${keeps[@]}"; do keep_args+=(--keep-material "$keep"); done
+            python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \\
+              --body "$GITHUB_WORKSPACE/art/characters/ara_runtime/ara_person_male_body.glb" \\
+              --source "$source_glb" \\
+              --output "/tmp/ara-garment-assembled-male-$variant.glb" \\
+              "${extract_args[@]}"
+            blender --background --python-exit-code 1 \\
+              --python "$GITHUB_WORKSPACE/tools/blender/add_adult_anatomy.py" -- \\
+              --input "/tmp/ara-garment-assembled-male-$variant.glb" \\
+              --output "/tmp/ara-garment-fitted-male-$variant.glb" \\
+              --profile none --adult --fit-existing
+            python "$GITHUB_WORKSPACE/tools/ara/extract_garment_glb.py" \\
+              --strip-input "/tmp/ara-garment-fitted-male-$variant.glb" \\
+              "${keep_args[@]}" \\
+              --output "$GITHUB_WORKSPACE/art/characters/ara_runtime/garments/male_$variant.glb"
+          done
 
       - name: Build standalone female leather armour from existing integrated anatomy
         shell: bash

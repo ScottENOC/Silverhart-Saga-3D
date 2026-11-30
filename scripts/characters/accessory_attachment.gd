@@ -27,7 +27,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String) -> Nod
 	var shaft_length_scale := 6.0
 	var bead_radius := 0.0035
 	var bead_offset := 0.0105
-	var embed_depth := 0.00144
+	var embed_percent := 0.8
 	var colour := Color(0.78, 0.80, 0.83, 1.0)
 	match accessory_id:
 		"nipple_piercing_left":
@@ -40,7 +40,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String) -> Nod
 			shaft_length_scale = 4.5
 			bead_radius = 0.0025
 			bead_offset = 0.0065
-			embed_depth = 0.00112
+			embed_percent = 0.8
 			colour = Color(0.78, 0.64, 0.38, 1.0)
 		_:
 			push_warning("Unknown piercing accessory id: " + accessory_id)
@@ -61,7 +61,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String) -> Nod
 	# Ara's socket +Z points out from the skin. Sink the shaft centreline by
 	# 80% of its radius so only the outer fifth is exposed, matching Wren's
 	# revised barbell fit while keeping the two beads visible.
-	assembly.position = Vector3(0.0, 0.0, -embed_depth)
+	assembly.position = Vector3(0.0, 0.0, -shaft_radius * embed_percent)
 	var shaft := MeshInstance3D.new()
 	shaft.name = "BarbellShaft"
 	var shaft_mesh := SphereMesh.new()

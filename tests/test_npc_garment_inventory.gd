@@ -88,10 +88,61 @@ func _run() -> void:
 		"body_variant": "female",
 		"gender_presentation": "Feminine"
 	}, "player_start_test", Vector2i(6, 1))
-	_check(player_start.equipped_item_data.has("underBottom"), "New female player should start with equipped briefs")
-	_check(player_start.equipped_item_data.has("underTop"), "New female player should start with an equipped bra")
-	_check(player_start.equipped_item_data.has("shirt"), "New female player should start with an equipped tunic")
-	_check(player_start.equipped_item_data.has("pants"), "New female player should start with equipped trousers")
+	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female player should start with the bikini top equipped")
+	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with bikini briefs equipped")
+	_check(player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "") == "solid", "Player bikini top should use the common solid Ara fabric")
+	_check(player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("colour", "") == "#55565A", "Player bikini briefs should be dark grey")
+	_check(not player_start.equipped_item_data.has("shirt") and not player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
+	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
+	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
+
+	var wren_profile := {
+		"params": {"gender": 0, "underTop": "bra", "underBottom": "briefs", "top": "fatigue_shirt", "bottom": "fatigue_pants"},
+		"party": {"starts_in_party": true, "never_voluntarily_leaves": true}
+	}
+	var wren := CampaignCharacterFactory.create_npc_state("companion_wren_talbot", "Wren Talbot", Vector2i(7, 1), wren_profile, {})
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
+	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should have her black bikini briefs equipped")
+	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#171717", "Wren bikini should use black solid fabric")
+	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 1.0)), 0.5), "Wren's black bikini should retain its 50% transparency setting")
+	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
+	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants") and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
+	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
+	simulation.register_character(wren)
+	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Registering Wren must not refill her unequipped outer clothing slots")
+
+	var legacy_wren_simulation := WorldSimulation.new()
+	var legacy_wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 1))
+	legacy_wren.progression_mode = "companion"
+	for old_item_id in ["bra", "briefs"]:
+		var old_item := ItemCatalog.create_instance(old_item_id, "legacy_wren_%s" % old_item_id)
+		legacy_wren.add_inventory_item(old_item)
+		legacy_wren.equip_inventory_item(String(old_item.instance_id))
+	legacy_wren_simulation.register_character(legacy_wren)
+	_check(String(legacy_wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Restored Wren should be migrated to her black bikini top")
+	_check(String(legacy_wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Restored Wren should be migrated to her black bikini briefs")
+	_check(legacy_wren.tags.has("clothing_loadout_locked"), "Restored Wren outfit should be protected from NPC bulk allocation")
+
+	var authored_npc := CampaignCharacterFactory.create_npc_state(
+		"authored_clothing_npc", "Authored Clothing NPC", Vector2i(8, 1),
+		{"params": {
+			"gender": 0,
+			"underTop": "bra",
+			"top": "fatigue_shirt",
+			"garmentStyles": {
+				"bra": {"pattern": "denim", "color": "#345678", "color2": "#ABCDEF"},
+				"fatigue_shirt": {"pattern": "denim", "color": "#345678"}
+			}
+		}},
+		{}
+	)
+	var authored_shirt: Dictionary = authored_npc.equipped_item_data.get("shirt", {})
+	_check(String(authored_shirt.get("garment_appearance", {}).get("material_id", "")) == "denim", "Individual NPC material override should persist on the equipped item")
+	_check(String(authored_shirt.get("garment_appearance", {}).get("colour", "")) == "#345678", "Individual NPC colour override should persist on the equipped item")
+	var authored_bra: Dictionary = authored_npc.equipped_item_data.get("underTop", {})
+	var bra_regions: Dictionary = authored_bra.get("garment_appearance", {}).get("regions", {})
+	_check(String(bra_regions.get("cups", {}).get("colour", "")) == "#345678", "NPC primary garment colour should apply to bra cups")
+	_check(String(bra_regions.get("band", {}).get("colour", "")) == "#ABCDEF", "NPC secondary garment colour should apply to bra trim")
 
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))

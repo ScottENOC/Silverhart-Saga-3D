@@ -1,5 +1,7 @@
 class_name NpcGarmentAllocator
 extends RefCounted
+
+const CAMPAIGN_CHARACTER_FACTORY := preload("res://scripts/simulation/campaign_character_factory.gd")
 ## Idempotently equips NPC underwear through the ordinary CharacterState inventory.
 ## Player equipment is never filtered by this allocator.
 
@@ -7,6 +9,11 @@ const AUTO_EQUIPMENT_SLOTS := ["underBottom", "underTop", "shirt", "pants", "sho
 
 static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) -> bool:
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
+		return false
+	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+		CAMPAIGN_CHARACTER_FACTORY.ensure_wren_bikini_loadout(state)
+		return false
+	if state.tags.has("clothing_loadout_locked"):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
 	var wearer_category := "female" if body_variant == "female" else "male"
@@ -28,7 +35,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	var changed := false
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
-		if _has_runtime_visual(equipped, body_variant) or slot == "shoes":
+		if _has_runtime_visual(equipped, body_variant):
 			return false
 		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
 		# Keep that item in inventory, but replace the equipped visual with a

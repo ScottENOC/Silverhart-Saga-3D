@@ -22,7 +22,7 @@ var body_variant: String = "female"
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
-const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor"]
+const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 
 func configure(glb_path: String) -> bool:
@@ -247,7 +247,7 @@ func _mesh_surface_name(mesh: Mesh, surface: int) -> String:
 func _surface_label(mesh_instance: MeshInstance3D, surface: int) -> String:
 	var material := mesh_instance.mesh.surface_get_material(surface)
 	var material_name := material.resource_name.to_lower() if material != null else ""
-	return material_name + " " + mesh_instance.mesh.surface_get_name(surface).to_lower()
+	return material_name + " " + _mesh_surface_name(mesh_instance.mesh, surface).to_lower()
 
 
 func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, visible: bool) -> void:
@@ -309,9 +309,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
 
-	# Replace only source surfaces for which a fitted, skinned attachment really
-	# loaded. This applies equally to generic Ara bodies and authored companion
-	# bodies such as Wren; missing assets leave their existing clothing visible.
+	# Render clothing only through fitted, skinned attachments created from the
+	# equipped item map. This applies equally to generic Ara bodies and authored
+	# companion/NPC GLBs; unequipped baked garment surfaces are hidden.
 	if model_root != null:
 		var character_meshes: Array[MeshInstance3D] = []
 		_collect_meshes(model_root, character_meshes)
@@ -326,11 +326,23 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					_set_modular_surface_visible(mesh_instance, surface, true)
 					mesh_instance.remove_meta(hidden_key)
 				var label := _surface_label(mesh_instance, surface) + " " + mesh_instance.name
+				# All baked clothing surfaces are hidden by default. A visible
+				# garment must come from an equipped item and its separate fitted
+				# runtime mesh; unequipping therefore cannot leave baked clothing
+				# behind on companion or generated NPC GLBs.
+				var hide_source_garment := _is_known_garment_surface(label)
+				# Until a fitted armour attachment is available for this body variant,
+				# retain its authored armour surface only while an armour item is
+				# actually equipped. Unequipped baked armour is still hidden.
+				if _garment_label_matches(label, "leather_armor") and visible_garments.has("leather_armor") and not active_replacements.has("leather_armor"):
+					hide_source_garment = false
 				for garment_id in active_replacements:
 					if _garment_label_matches(label, garment_id):
-						_set_modular_surface_visible(mesh_instance, surface, false)
-						mesh_instance.set_meta(hidden_key, true)
+						hide_source_garment = true
 						break
+				if hide_source_garment:
+					_set_modular_surface_visible(mesh_instance, surface, false)
+					mesh_instance.set_meta(hidden_key, true)
 
 	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
 	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else "")
