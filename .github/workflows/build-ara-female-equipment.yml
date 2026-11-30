@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ara-female-runtime-equipment
+  group: ara-female-runtime-equipment-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
