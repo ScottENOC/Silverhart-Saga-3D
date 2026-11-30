@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Run a focused Godot test set based on the files changed in a pull request."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import PurePosixPath
+
+GROUPS = {
+    "world": [
+        "test_hex_grid.gd",
+        "test_world_movement.gd",
+        "test_world_player_movement_controller.gd",
+        "test_building_framework.gd",
+        "test_world_building_factory.gd",
+        "test_campaign2_continuous_interior_integrator.gd",
+        "test_campaign2_interior_exterior_links.gd",
+        "test_campaign2_multistory_location_runtime.gd",
+        "test_campaign2_world_cell_loader.gd",
+        "test_world_cave_entrance_presentation.gd",
+    ],
+    "campaign": [
+        "test_campaign_ui.gd",
+        "test_campaign_content.gd",
+        "test_campaign_quest_service.gd",
+        "test_campaign_npc_interaction_service.gd",
+        "test_persistent_character_dialogue_content.gd",
+        "test_companion_relationship_state.gd",
+        "test_campaign_simulation_snapshot_builder.gd",
+        "test_campaign_simulation_snapshot_restorer.gd",
+        "test_camp_companion_dialogue.gd",
+    ],
+    "characters": [
+        "test_character_systems.gd",
+        "test_character_appearance.gd",
+        "test_equipment_appearance.gd",
+        "test_campaign_character_asset_resolution.gd",
+        "test_npc_pass_through.gd",
+        "test_items_and_equipment.gd",
+    ],
+    "combat": [
+        "test_combat_encounter_service.gd",
+        "test_combat_and_reactions.gd",
+        "test_combat_encounter_controller.gd",
+        "test_spell_rules.gd",
+        "test_spell_casting.gd",
+        "test_all_spell_effects.gd",
+    ],
+    "presentation": [
+        "test_campaign_ui.gd",
+        "test_hex_actor_presentation.gd",
+        "test_character_appearance.gd",
+    ],
+    "shared": [
+        "test_character_systems.gd",
+        "test_campaign_world_services.gd",
+        "test_world_movement.gd",
+        "test_combat_encounter_service.gd",
+        "test_items_and_equipment.gd",
+        "test_campaign_ui.gd",
+    ],
+}
+
+
+def changed_files() -> list[str]:
+    base = os.environ.get("BASE_SHA", "")
+    head = os.environ.get("CHECK_SHA", "HEAD")
+    if not base or base == "0000000000000000000000000000000000000000":
+        base = subprocess.check_output(["git", "rev-parse", "HEAD^"], text=True).strip()
+    output = subprocess.check_output(
+        ["git", "diff", "--name-only", base, head], text=True
+    )
+    return [line.strip() for line in output.splitlines() if line.strip()]
+
+
+def main() -> int:
+    changed = changed_files()
+    groups: set[str] = set()
+    explicit_tests: set[str] = set()
+    for name in changed:
+        path = PurePosixPath(name)
+        parts = set(path.parts)
+        if "tests" in parts and path.name.startswith("test_") and path.suffix == ".gd":
+            explicit_tests.add(path.name)
+        if "project.godot" in path.name or "autoload" in path.name:
+            groups.add("shared")
+        if "world" in parts or name.startswith("data/world/"):
+            groups.add("world")
+        if parts.intersection({"campaign", "quests", "simulation", "save"}) or name.startswith("data/characters/"):
+            groups.add("campaign")
+        if "characters" in parts or name.startswith("art/characters/"):
+            groups.add("characters")
+        if "combat" in parts or "spells" in parts:
+            groups.add("combat")
+        if parts.intersection({"ui", "presentation"}) or name.startswith("art/ui/"):
+            groups.add("presentation")
+        if "core" in parts:
+            groups.add("shared")
+
+    selected = set(explicit_tests)
+    for group in groups:
+        selected.update(GROUPS[group])
+
+    if not selected:
+        print("No subsystem-specific tests selected; import and startup smoke checks still run.")
+        return 0
+
+    available = {p.name for p in (PurePosixPath("tests"),)}
+    del available  # Keep selection independent of shell glob ordering.
+    print("Changed files:")
+    for name in changed:
+        print(f"  {name}")
+    print("Selected focused tests:")
+    for name in sorted(selected):
+        print(f"  {name}")
+
+    for name in sorted(selected):
+        path = f"res://tests/{name}"
+        command = [
+            "bash", "tools/ci/run_godot_checked.sh",
+            "godot", "--headless", "--path", ".", "--script", path,
+        ]
+        print(f"::group::{name}", flush=True)
+        result = subprocess.run(command, check=False)
+        print("::endgroup::", flush=True)
+        if result.returncode:
+            print(f"Focused test failed: {name}", file=sys.stderr)
+            return result.returncode
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
