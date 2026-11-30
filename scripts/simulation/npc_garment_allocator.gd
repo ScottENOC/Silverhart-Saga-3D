@@ -97,12 +97,28 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) ->
 	if colour.is_empty():
 		colour = {"id": "white", "hex": "#E9E5D9"}
 	var colour_id := String(colour.get("id", "white"))
-	var opacity_entry := _weighted_pick(GarmentCatalog.get_npc_opacity_choices(colour_id), rng, "weight")
-	var opacity := clampf(float(opacity_entry.get("opacity", 1.0)), 0.0, 1.0)
+	var base_colour := Color.from_string(String(colour.get("hex", "#E9E5D9")), Color("#E9E5D9"))
+	# Keep the NPC palette muted, but add a tiny seeded dye variation so two
+	# otherwise similar garments do not all use exactly the same RGB value.
+	var colour_jitter := 0.035
+	var varied_colour := Color(
+		clampf(base_colour.r + rng.randf_range(-colour_jitter, colour_jitter), 0.0, 1.0),
+		clampf(base_colour.g + rng.randf_range(-colour_jitter, colour_jitter), 0.0, 1.0),
+		clampf(base_colour.b + rng.randf_range(-colour_jitter, colour_jitter), 0.0, 1.0), 1.0
+	)
+	var colour_hex := varied_colour.to_html(false)
+	var opacity_range: Dictionary = garment.get("npc_opacity_range", {})
+	var opacity := rng.randf_range(float(opacity_range.get("min", 1.0)), float(opacity_range.get("max", 1.0)))
+	if not opacity_range.is_empty() and rng.randf() < float(opacity_range.get("rare_chance", 0.0)):
+		opacity = rng.randf_range(float(opacity_range.get("rare_min", opacity)), opacity)
+	else:
+		var opacity_entry := _weighted_pick(GarmentCatalog.get_npc_opacity_choices(colour_id), rng, "weight")
+		if opacity_range.is_empty():
+			opacity = clampf(float(opacity_entry.get("opacity", 1.0)), 0.0, 1.0)
 	var default_material := String(garment.get("default_material", "solid"))
 	var material_id := default_material
 	if String(garment.get("material_selection", "npc_weighted")) == "npc_weighted":
-		material_id = _pick_material(rng)
+		material_id = _pick_material(rng, garment.get("material_pool", {}))
 	var recipe_id := String(garment.get("recipe_id", ""))
 	var recipe := GarmentCatalog.get_recipe(recipe_id) if not recipe_id.is_empty() else {}
 	var recipe_regions: Dictionary = recipe.get("regions", {})
@@ -116,16 +132,25 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) ->
 		regions[region_id] = {
 			"material_id": region_material,
 			"colour_id": colour_id,
-			"colour": String(colour.get("hex", "#E9E5D9")),
+			"colour": colour_hex,
 			"opacity": region_opacity
 		}
-	return {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
+	var appearance := {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": colour_hex, "opacity": opacity, "regions": regions}
+	var length_range: Dictionary = garment.get("length_mm", {})
+	if not length_range.is_empty():
+		appearance["length_mm"] = rng.randf_range(float(length_range.get("min", 420.0)), float(length_range.get("max", 650.0)))
+	return appearance
 
-static func _pick_material(rng: RandomNumberGenerator) -> String:
+static func _pick_material(rng: RandomNumberGenerator, material_pool: Dictionary = {}) -> String:
 	var candidates: Array[Dictionary] = []
-	for material_id in GarmentCatalog.get_material_ids():
-		var material := GarmentCatalog.get_material(material_id)
-		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
+	if not material_pool.is_empty():
+		for material_id in material_pool:
+			if not GarmentCatalog.get_material(String(material_id)).is_empty():
+				candidates.append({"id": String(material_id), "npc_weight": float(material_pool[material_id])})
+	else:
+		for material_id in GarmentCatalog.get_material_ids():
+			var material := GarmentCatalog.get_material(material_id)
+			candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
 	return String(selected.get("id", "solid"))
 
