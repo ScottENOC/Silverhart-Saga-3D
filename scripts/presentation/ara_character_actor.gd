@@ -26,7 +26,7 @@ const GARMENT_VISUALS := ["bikini_top", "bikini_bottom", "skirt", "leather_armor
 # Baked clothing may still exist in imported NPC/companion GLBs. These names
 # are used only to hide those source surfaces; they are NOT supported inventory
 # items and are never attached as runtime garments.
-const BAKED_CLOTHING_SURFACE_LABELS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
+const BAKED_CLOTHING_SURFACE_LABELS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather_armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 
 func configure(glb_path: String) -> bool:
