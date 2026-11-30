@@ -57,7 +57,16 @@ export function buildSilverhartSkirt(
     { samples: 64, slab: cm(2.5), tileU: 0.3 },
   );
   if (!waistband) throw new Error("Skirt waistband could not be fitted to the wearer's waist surface");
-  return { mesh, waistband };
+  const skinAt = new Float32Array(mesh.positions.length);
+  const pelvisWeightY = b.L.hipY - cm(2.5);
+  for (let i = 0; i < mesh.positions.length; i += 3) {
+    skinAt[i] = mesh.positions[i];
+    // Loose skirt fabric follows the pelvis/upper-thigh envelope, not the
+    // nearest lower-leg vertex at its hem.
+    skinAt[i + 1] = Math.max(mesh.positions[i + 1], pelvisWeightY);
+    skinAt[i + 2] = mesh.positions[i + 2];
+  }
+  return { mesh, waistband, skinAt };
 }
 
 export const SILVERHART_SKIRT: GarmentDef = {
@@ -72,7 +81,7 @@ export const SILVERHART_SKIRT: GarmentDef = {
     const material = cloth(g, "Silverhart skirt fabric", style, { doubleSided: true });
     const waistbandMaterial = cloth(g, "Silverhart skirt waistband", style, { doubleSided: true });
     return [
-      { mesh: built.mesh, material, smooth: true },
+      { mesh: built.mesh, material, smooth: true, skinAt: built.skinAt },
       { mesh: built.waistband, material: waistbandMaterial, smooth: true },
     ];
   },
