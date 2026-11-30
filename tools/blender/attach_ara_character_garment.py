@@ -394,19 +394,36 @@ def main():
         raise RuntimeError("GLB export failed or was unexpectedly small")
     runtime_path = os.path.abspath(opt.garment_only_glb)
     os.makedirs(os.path.dirname(runtime_path), exist_ok=True)
-    # Export a clean runtime rig. Do not copy the imported armature object:
-    # its PoseBone custom-shape helpers can pull unrelated meshes (e.g. Icosphere)
-    # into the glTF dependency graph. A fresh object with copied rest-bone data
-    # retains the exact skeleton while omitting viewport-only pose references.
+    # Build a fresh armature datablock from rest bones only. Copying the
+    # imported armature datablock can retain Blender-specific helper references
+    # that the glTF exporter serialises as extra meshes (notably Icosphere).
     source_armature = armatures[0]
-    export_armature_data = source_armature.data.copy()
-    export_armature = bpy.data.objects.new(
-        source_armature.name + "_GarmentRuntimeRig",
-        export_armature_data,
-    )
+    runtime_armature_name = source_armature.name + "_GarmentRuntimeRig"
+    runtime_armature_data = bpy.data.armatures.new(runtime_armature_name + "_Data")
+    export_armature = bpy.data.objects.new(runtime_armature_name, runtime_armature_data)
     bpy.context.scene.collection.objects.link(export_armature)
     export_armature.matrix_world = source_armature.matrix_world.copy()
-    export_armature.parent = None
+    bpy.ops.object.select_all(action="DESELECT")
+    export_armature.select_set(True)
+    bpy.context.view_layer.objects.active = export_armature
+    bpy.ops.object.mode_set(mode="EDIT")
+    edit_bones = {}
+    for source_bone in source_armature.data.bones:
+        edit_bone = runtime_armature_data.edit_bones.new(source_bone.name)
+        edit_bone.matrix = source_bone.matrix_local.copy()
+        edit_bone.length = source_bone.length
+        edit_bone.use_deform = source_bone.use_deform
+        edit_bones[source_bone.name] = edit_bone
+    for source_bone in source_armature.data.bones:
+        if source_bone.parent is not None:
+            edit_bones[source_bone.name].parent = edit_bones[source_bone.parent.name]
+            edit_bones[source_bone.name].use_connect = source_bone.use_connect
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.update()
+    runtime_bone_names = [bone.name for bone in export_armature.data.bones]
+    source_bone_names = [bone.name for bone in source_armature.data.bones]
+    if runtime_bone_names != source_bone_names:
+        raise RuntimeError("Fresh garment rig bone names/order do not match the accepted character skeleton")
     export_armature.animation_data_clear()
     for modifier in garment.modifiers:
         if modifier.type == "ARMATURE":
