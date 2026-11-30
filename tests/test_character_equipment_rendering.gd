@@ -32,6 +32,15 @@ func _run() -> void:
 	await process_frame
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(model != null, "Settlement NPC should use the shared Ara renderer")
+	# Even if an authored body GLB contains a baked tunic surface, it must not
+	# survive when clothing is governed by equipped inventory items.
+	var baked_tunic := MeshInstance3D.new()
+	baked_tunic.name = "BakedTunic"
+	baked_tunic.mesh = BoxMesh.new()
+	model.model_root.add_child(baked_tunic)
+	model.apply_equipment_visuals(state.equipped_item_data)
+	var baked_tunic_material := baked_tunic.get_active_material(0) as StandardMaterial3D
+	assert(baked_tunic_material != null and is_zero_approx(baked_tunic_material.albedo_color.a), "Unequipped baked tunic must be hidden")
 	var attachments: Dictionary = model.get("garment_attachments")
 	for slot in ["underTop", "underBottom", "shirt", "pants"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
