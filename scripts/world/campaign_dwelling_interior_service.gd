@@ -7,11 +7,13 @@ extends RefCounted
 const CONTINUOUS_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
 const HOMESTEAD_LAYOUT = preload("res://data/settlements/hollowmere/player_homestead.gd")
+const PHYSICAL_OBJECT_PRESENTER = preload("res://scripts/world/campaign2_physical_object_presenter.gd")
 
 static func integrate_owned_dwelling(
 	simulation: WorldSimulation,
 	dwelling_state: CampaignDwellingState,
-	dwelling_id: String
+	dwelling_id: String,
+	presentation_parent: Node3D = null
 ) -> Dictionary:
 	if simulation == null or dwelling_state == null or dwelling_id.strip_edges().is_empty():
 		return {"ok": false, "reason": "invalid_dwelling_interior_arguments"}
@@ -50,6 +52,21 @@ static func integrate_owned_dwelling(
 	var layout: Dictionary = HOMESTEAD_LAYOUT.COTTAGE_STATES["upgraded" if upgraded else "base"]
 	var door_hex: Vector2i = layout.door
 	var approach: Vector2i = layout.get("exterior_approach", Vector2i(door_hex.x, door_hex.y + 1))
+	if presentation_parent != null:
+		var previous_presentation := presentation_parent.get_node_or_null("PlayerCottageInteriorObjects")
+		if previous_presentation != null:
+			previous_presentation.free()
+		var presentation_root := Node3D.new()
+		presentation_root.name = "PlayerCottageInteriorObjects"
+		presentation_root.position = HexGrid.axial_to_world(layout.centre, HexGrid.DEFAULT_RADIUS_M)
+		presentation_parent.add_child(presentation_root)
+		for object_variant in definition.floors[0].tile_objects:
+			if not object_variant is Dictionary:
+				continue
+			var object_data: Dictionary = object_variant
+			if String(object_data.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
+				continue
+			PHYSICAL_OBJECT_PRESENTER.present(presentation_root, object_data, layout.centre, HexGrid.DEFAULT_RADIUS_M)
 	return {
 		"ok": true,
 		"building_id": "player_cottage",
