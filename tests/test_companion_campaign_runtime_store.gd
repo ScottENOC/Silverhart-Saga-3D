@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_test_companion_conversation_packaging()
 	_test_shared_party_familiarity_runtime()
 	_test_companion_relationship_moments()
+	_test_camp_start_vignette()
 	_test_companion_chapter_dialogue_flow()
 	_test_reyna_grain_bear_recruitment()
 	if _failures > 0:
@@ -250,6 +251,32 @@ func _test_companion_relationship_moments() -> void:
 	restored.load_dict(saved)
 	_check(int(restored.snapshot("wren_talbot").get("relationship_moment_uses", 0)) == 2, "Moment use count survives relationship save/load")
 	_check(float(restored.snapshot("wren_talbot").get("relationship_moment_last_at", -1.0)) == float(relationships.snapshot("wren_talbot").get("relationship_moment_last_at", -2.0)), "Moment cooldown timestamp survives relationship save/load")
+
+
+
+func _test_camp_start_vignette() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	simulation.register_character(wren)
+	_check(simulation.recruit_companion(wren.id).get("ok", false), "Wren is present for the camp-start vignette")
+	var started := simulation.begin_camp({"walkable": true}, {}, {"tents": 1}, "player")
+	_check(bool(started.get("ok", false)), "The camp-start vignette test establishes a valid camp")
+	var site: Dictionary = simulation.camp_simulation.site
+	_check(site.has("started_at"), "Camp establishment records a stable world-time timestamp")
+	var first := MOMENT_SERVICE.camp_start_vignette(simulation, site)
+	_check(bool(first.get("ok", false)), "The highest-scoring eligible companion receives the camp-start vignette")
+	_check(String(first.get("companion_id", "")) == "wren_talbot", "Wren is selected from her authored starting relationship score")
+	_check(MOMENT_CONTENT.POOLS["Wren Talbot"]["early"].has(String(first.get("text", ""))), "The camp-start vignette uses an authored companion moment")
+	var repeated := MOMENT_SERVICE.camp_start_vignette(simulation, site)
+	_check(not bool(repeated.get("ok", true)) and String(repeated.get("reason", "")) == "already_shown_for_camp", "The same camp cannot replay its opening vignette")
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var restored := WorldSimulation.new()
+	restored.campaign_journal.load_dict(saved_journal)
+	var repeated_after_restore := MOMENT_SERVICE.camp_start_vignette(restored, site)
+	_check(not bool(repeated_after_restore.get("ok", true)), "The camp-start vignette one-shot guard survives journal save/load")
+	simulation.free()
+	restored.free()
 
 
 func _test_companion_chapter_dialogue_flow() -> void:
