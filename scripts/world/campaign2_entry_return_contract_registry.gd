@@ -100,6 +100,7 @@ func configure(manifest: Dictionary, links: Variant = null, locations: Variant =
 			if primary is Dictionary or policy != "not_a_live_location":
 				validation_errors.append("%s: legacy location must remain an explicit non-playable exception." % location_id)
 		_validate_reciprocal_transitions(location_id, location)
+		_validate_stair_objects(location_id, record, location)
 		_contracts[location_id] = record.duplicate(true)
 	if _contracts.size() != locations.location_ids().size():
 		validation_errors.append("Entry/return contracts must classify every authored location exactly once.")
@@ -114,10 +115,6 @@ func _validate_primary_entry(location_id: String, record: Dictionary, primary: D
 	var position := _read_hex(primary.get("position", {}))
 	if object_id.is_empty() or not _is_valid_hex(position):
 		validation_errors.append("%s: primary entry requires a stable object ID and axial position." % location_id)
-		return
-	if object_type == "missing_door_object":
-		if location_id != "silverhart_palace_barracks":
-			validation_errors.append("%s: missing door object is not a documented barracks exception." % location_id)
 		return
 	var source_location_id := String(record.get("entry_source_location", location_id))
 	var source_location: Dictionary = locations.get_definition(source_location_id)
@@ -146,6 +143,43 @@ func _validate_reciprocal_transitions(location_id: String, location: Dictionary)
 			validation_errors.append("%s: transition %s -> %s has no reciprocal return at the same shaft coordinate." % [
 				location_id, transition.get("from_floor", "?"), transition.get("to_floor", "?")
 			])
+
+
+func _validate_stair_objects(location_id: String, record: Dictionary, location: Dictionary) -> void:
+	var transitions: Array = location.get("transitions", [])
+	for stair_variant in record.get("stair_objects", []):
+		if not stair_variant is Dictionary:
+			continue
+		var stair: Dictionary = stair_variant
+		var floor_number := int(stair.get("floor", 999999))
+		var target_floor := int(stair.get("to_floor", 999999))
+		var object_id := String(stair.get("object_id", ""))
+		var object_type := String(stair.get("object_type", ""))
+		var position := _read_hex(stair.get("position", {}))
+		if object_id.is_empty() or not _has_object(location, floor_number, object_id, object_type):
+			validation_errors.append("%s: stair contract references a missing floor object." % location_id)
+			continue
+		if target_floor == 999999 or not _is_valid_hex(position):
+			validation_errors.append("%s: stair %s has no destination floor or shaft coordinate." % [location_id, object_id])
+			continue
+		var transition_found := false
+		for transition_variant in transitions:
+			if not transition_variant is Dictionary:
+				continue
+			var transition: Dictionary = transition_variant
+			if (
+				int(transition.get("from_floor", 999999)) == floor_number
+				and int(transition.get("to_floor", 999999)) == target_floor
+				and _read_hex(transition.get("position", {})) == position
+			):
+				transition_found = true
+				break
+		if not transition_found:
+			validation_errors.append("%s: stair %s has no matching floor transition." % [location_id, object_id])
+		if object_type == "stair_up" and target_floor <= floor_number:
+			validation_errors.append("%s: stair_up %s must lead to a higher floor." % [location_id, object_id])
+		if object_type == "stair_down" and target_floor >= floor_number:
+			validation_errors.append("%s: stair_down %s must lead to a lower floor." % [location_id, object_id])
 
 func _has_object(location: Dictionary, floor_number: int, object_id: String, object_type: String) -> bool:
 	for floor_variant in location.get("floors", []):
