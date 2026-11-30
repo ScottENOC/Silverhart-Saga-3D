@@ -594,9 +594,11 @@ func _test_lich_companion_fallout() -> void:
 		wren, target, {"is_ranged": false, "has_weapon": true}, 5, RandomNumberGenerator.new()
 	)
 	assert(wren.health == 56, "Wren's vampiric melee hits heal up to six HP.")
-	assert(events.any(func(event: Dictionary) -> bool:
-		return String(event.get("effect", "")) == "life_drain" and int(event.get("healing", 0)) == 6
-	))
+	var life_drain_event_found := false
+	for event in events:
+		if String(event.get("effect", "")) == "life_drain" and int(event.get("healing", 0)) == 6:
+			life_drain_event_found = true
+	assert(life_drain_event_found, "The combat log receives the vampiric life-drain healing event.")
 	var repeated := NECROMANCER_HUNT_CONTENT.apply_lich_companion_fallout(simulation)
 	assert(bool(repeated.get("already_triggered", false)))
 	assert(simulation.is_party_member("wren_talbot"))
