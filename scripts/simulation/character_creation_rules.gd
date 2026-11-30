@@ -97,6 +97,14 @@ static func create_player_state(profile: Dictionary, character_id: String, start
         if not state.equip_inventory_item(clothing_instance_id):
             push_error("Could not equip starting clothing item: %s" % clothing_id)
 
+    # The starting adventurer carries the shared canvas tent. Wren carries the
+    # second rucksack through her authored Hollowmere starting loadout.
+    for camping_item in ["rucksack", "canvas_tent"]:
+        var camping_instance_id := "start_%s_camping_%s" % [character_id, camping_item]
+        var camping_instance := ITEM_CATALOG.create_instance(camping_item, camping_instance_id)
+        if camping_instance.is_empty() or not state.add_inventory_item(camping_instance):
+            push_error("Could not add starting camping item: %s" % camping_item)
+
     var equipped_ids: Array = profession.get("equipped", [])
     var starting_ids: Array = profession.get("starting_equipment", [])
     for index in range(starting_ids.size()):
