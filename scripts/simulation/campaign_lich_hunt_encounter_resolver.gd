@@ -46,6 +46,18 @@ static func resolve_combat(
 			"choice_label": "Retreat."
 		}
 
+	var total_experience := 0
+	var total_gold := 0
+	var enemy_rewards: Dictionary = session.get("enemy_rewards", {})
+	for enemy_id in enemy_ids:
+		var reward: Dictionary = enemy_rewards.get(enemy_id, {})
+		total_experience += maxi(0, int(reward.get("experience", 0)))
+		total_gold += maxi(0, int(reward.get("gold", 0)))
+	var player := simulation.get_character(simulation.player_character_id)
+	if player != null:
+		player.experience += total_experience
+		player.gold += total_gold
+
 	if String(session.get("encounter_type", "campaign_wave")) == "wilderness_patrol":
 		return {
 			"ok": true,
@@ -55,7 +67,9 @@ static func resolve_combat(
 			"message": "The Silver Flame patrol is defeated. The crown's agents will keep searching the roads.",
 			"choice_label": "Continue.",
 			"status_text": "Silver Flame wilderness patrol defeated.",
-			"remove_actor_ids": enemy_ids
+			"remove_actor_ids": enemy_ids,
+			"experience_awarded": total_experience,
+			"gold_awarded": total_gold
 		}
 	if bool(journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, false)):
 		var wave_result := LICH_HUNT_CONTENT.resolve_wave(simulation)
@@ -68,6 +82,8 @@ static func resolve_combat(
 		"speaker": "Silver Flame",
 		"message": "The hunting party is defeated. This buys you time, but the crown's pursuit is not over.",
 		"choice_label": "Continue.",
-		"status_text": "Silver Flame hunters defeated. The hunt continues.",
-		"remove_actor_ids": enemy_ids
+		"status_text": "Silver Flame hunters defeated. The hunt continues. (+%d XP, +%d gold)" % [total_experience, total_gold],
+		"remove_actor_ids": enemy_ids,
+		"experience_awarded": total_experience,
+		"gold_awarded": total_gold
 	}
