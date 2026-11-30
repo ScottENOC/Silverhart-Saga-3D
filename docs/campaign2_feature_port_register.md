@@ -34,27 +34,25 @@ A source builder's cell count is useful for understanding its footprint and comp
 | Goblin camp: `buildGoblinCamp` | Chief's hut, five huts, campfire and road endpoint | Source-authored huts, campfire and camp terrain | **Ported spatial layout** | No known authored-geometry backlog. Generic occupants/AI are outside this register. |
 | Orc stronghold: `buildOrcStronghold` | Warlord hut, seven huts, campfire, perimeter, gate and approach | Source-authored huts, campfire, perimeter/gate terrain and road approach | **Ported spatial layout** | No known authored-geometry backlog. Do not reopen the site merely for visual QA. |
 | Border forts: `buildNorthwatchFort`, `buildRidgeholdFort` | Star fort, keep, gates, walls, moat/waterway, siege props and hearths | Fort footprints, keeps, gates, waterway, siege props, ladders and hearths | **Ported spatial layout** | Only fix a specific missing physical feature or broken connection if one is demonstrated. |
-| Deepholds: `buildDwarvenKingdom`, `revealSunkenDeepPassage` | Kragmoor mountain/settlement footprint, approach, entrance and multi-level Sunken Deep | Six floor maps, stair transitions, quest-gated passage, save/load state and deterministic Kragmoor relief profile | **Partial** | Complete the distinctive **surface** site: mountain/settlement silhouette, source landmarks, approach and entrance. The six floor maps do not substitute for the exterior kingdom footprint. |
+| Deepholds: `buildDwarvenKingdom`, `revealSunkenDeepPassage` | Kragmoor mountain/settlement footprint, approach, entrance and multi-level Sunken Deep | Six floor maps, stair transitions, quest-gated passage, save/load state and deterministic Kragmoor relief profile | **Deferred beyond World Map 1.0** | Surface kingdom silhouette, landmarks, approach and entrance remain deferred. No current 1.0 work is assigned here. |
 | Sylvan Court: `buildElvenCapital` | Sil'thandriel tree-base, canopy, upper court and connecting structures | Three-level maps, platforms, trunk/branches, rope bridge and stair transitions | **Ported spatial layout** | No known missing major spatial feature. Population and services are excluded. |
-| Silverhart: `buildSilverhartPalace`, `fortifySilverhartManor` | Palace, curtain/outer walls, watchtowers, ring roads, districts, embassies, cathedral, homes, Warrens and guild/vault | 40 buildings, 33 routes, 512 prop records; major city districts/walls; Grand Hall/gallery, barracks/loft, wizard tower stack and several merchant/palace interiors | **Substantially ported; some interior scope remains** | Reconcile the remaining source-named palace rooms/floors and any missing building entrance contracts. Do not treat the already registered city footprint or every source terrain cell as outstanding. |
+| Silverhart: `buildSilverhartPalace`, `fortifySilverhartManor` | Palace, curtain/outer walls, watchtowers, ring roads, districts, embassies, cathedral, homes, Warrens and guild/vault | 40 buildings, 33 routes, 512 prop records; major city districts/walls; Grand Hall/gallery, barracks/loft, wizard tower stack and several merchant/palace interiors | **Substantially ported; palace remainder deferred** | Remaining source-named palace rooms/floors are deferred beyond World Map 1.0. Existing entry/return work for playable locations remains active. |
 | Chapterhouse and northern dungeon chain: `buildLichChapterhouse`, `buildAbandonedHouse`, `buildNecromancerCrypt`, `buildLichBarrow` | Chapterhouse, abandoned house, crypt rooms/corridors and barrow rooms | Source-authored floor maps, doors/apertures, fireplace, journal and altar/evidence anchors | **Ported spatial layouts** | Add missing map-owned entrance/return contracts where not already registered. Encounter and quest behaviour are excluded. |
 | Thieves' Cove: `buildThievesCoveCaves`, `searchSecretPassage`, `revealSingleTunnelEntrance`, `revealTunnelEntrances`, `openTunnelJunction` | Three-level cave network, entrances, stairs, secret passages and tunnel junctions | Three-level cave network, three entrances, reciprocal stairs, evidence/journal anchors and tunnel-junction marker | **Ported spatial topology** | Only a missing passage/entrance/return coordinate is a map gap. Unlocking and quest-state behaviour belongs to campaign systems. |
 | Wilderness sites: `buildDragonLair`, `buildVampireGrave`, `buildDruidGrove`, `spawnWildUnicorn` | Dragon outcrop/cave, grave/evidence, grove/spring/herbs and Unicorn Vale patrol geography | Chunk-owned lair/grave/grove dressing, physical evidence, vale centre, eight patrol waypoints and 24 hoofprint markers | **Ported spatial layouts** | No generic tree/rock backlog. Add only a specific missing named landmark or physical map object. |
 | Mirabel's ruin: `buildSideQuestContent` | Rocky outcrop/spider ruin east of Reddale | Canonical named site anchor and chunk-owned collapsed-masonry dressing | **Ported spatial layout** | No map gap identified; spider encounter and quest state are separate. |
-| Player cottage and field: `buildPlayerCottagePlot`, `buildPlayerCottage`, `upgradePlayerCottage`, `buyPlayerField`, `placeFieldFence`, `buyFieldLamb`, `plantAppleTree` | Cottage plot/building and upgrades; field boundary/fence and player-placed objects | Plot marker/approach, field/fence geometry and farmstead spatial foundations | **Partial — dynamic construction features** | Reconcile the buildable cottage/upgrade footprints and player-placed field objects as reusable spatial prefabs. The source does not define crop rows, so zero crop rows is not a gap. |
+| Player cottage and field: `buildPlayerCottagePlot`, `buildPlayerCottage`, `upgradePlayerCottage`, `buyPlayerField`, `placeFieldFence`, `buyFieldLamb`, `plantAppleTree` | Cottage plot/building and upgrades; field boundary/fence and player-placed objects | Plot marker/approach exists; the cottage and player-owned field lifecycle are not yet represented as reusable spatial construction states | **Active World Map 1.0 work** | Port the source's base cottage and larger upgrade, bed, fireplace, storage chest, field bounds, fence segments, livestock and fruit-tree planting. Reserve stable facility slots for future water, food and warmth systems. The source does not define crop rows. |
 | Physical map objects: source tile-object placements across builders | Doors, stairs, ladders, journals, ledgers, evidence, altars, ore, siege objects, signs and other meaningful objects | Target has 520 prop records across 508 anchors, plus floor-local objects and feature-specific props | **Semantic reconciliation incomplete** | Match source *meaningful object types and placements* to target feature IDs. Do not compare raw counts: decorative props may be grouped, adapted or procedurally placed. |
 
-## Genuine outstanding map work
+## Genuine outstanding World Map 1.0 work
 
-These are the remaining content tasks. General engine verification and visual QA are deliberately excluded from this list.
+These are the three active map-content tracks. General engine verification and visual QA remain quality gates, not separate content categories. The [entrance/return register](campaign2_entrance_return_register.md) and [World Map 1.0 scope](WORLD_MAP_1_0_SCOPE.md) are the operational checklists.
 
-1. **Kragmoor surface geography.** Finish the distinctive exterior mountain/settlement footprint, named surface landmarks, approach and entrance. Keep this separate from the already implemented six-floor dungeon runtime.
-2. **Exterior/interior spatial contracts.** Complete the entrance/return register for the existing single-floor locations. The current audit records 71 location records / 89 floors, with 62 single-floor locations still lacking an explicit exterior threshold, destination, return anchor and/or documented exception. This is a finite interface backlog, not 62 new interiors.
-3. **Silverhart interior remainder.** Reconcile the remaining source-named palace rooms/floors against the existing building and floor registries. Do not rebuild the 40 registered buildings or 33 routes.
-4. **Dynamic cottage/field prefabs.** Represent the source's buildable cottage/upgrade footprints and player-placed field objects where the target does not already provide an equivalent reusable spatial prefab.
-5. **Meaningful physical-object reconciliation.** Finish the semantic crosswalk for source doors, stairs, ladders, journals, ledgers, evidence, altars, ore, siege objects and signs. Decorative tree/rock/grass placement is not part of this task.
+1. **Interior entrances and returns.** The 71-location contract manifest is now present and validated. The remaining runtime work is to close the 9 exterior-missing sites, 2 incomplete room geometries, the Barracks interior door object, and any linked entries whose approach/return is not demonstrably walkable. The 50 linked single-floor entries are not automatically counted as playable until traversal is tested. Ordinary buildings remain physically continuous; cave/tunnel exceptions preserve their authored physical entrance and explicit return point. Fast-travel tunnel junctions remain a deliberate source-faithful exception, not a generic teleport-door system.
+2. **Cottage and field construction.** Port the source-authored base cottage, upgraded footprint, fixtures, field boundary, fence segments, livestock and fruit-tree planting as reusable spatial construction states. Keep stable IDs and facility roles for later storage, water, food and warmth systems.
+3. **Meaningful physical objects.** The source-type crosswalk is now explicit. Multi-story floor objects use purpose-built visuals rather than generic cubes, and the Northwatch gate lever has its source position and physical assembly. Finish any remaining spatial-only construction objects (home storage, orchard trees and player field fences) through the homestead runtime, then validate object reachability and persistence. Match by gameplay purpose and stable identity, not raw prop counts.
 
-A specific broken road, stream, bridge, gate or chunk join should be added as a discrete defect when identified. A generic instruction to "verify connectivity" is not an outstanding port item.
+**Deferred beyond World Map 1.0:** Kragmoor's distinctive surface kingdom footprint and the remaining source-named Silverhart palace rooms/floors. Their existing implementation and audit records remain intact; they are not blockers for the exploration milestone.
 
 ## Explicitly not map-port backlog
 
@@ -66,6 +64,30 @@ A specific broken road, stream, bridge, gate or chunk join should be added as a 
 - NPC placement/AI, dialogue, services, quests, encounters, faction simulation and persistence.
 - Running the game in Godot or visually inspecting the result. Those are general QA gates for all work, not map-port content.
 
+## Future survival and homestead compatibility
+
+World Map 1.0 does not implement carrying capacity, hunger, warmth, thirst or ammunition consumption. Map data should nevertheless avoid blocking those systems later:
+
+- Give every storage fixture/container a stable ID and a distinct inventory/container role; do not bake storage contents into building meshes.
+- Represent the player's cottage as facility anchors (rest/bed, heat/fireplace, storage, water supply, food production and future workspaces), not one opaque "house built" flag.
+- Keep field plots, fence segments, orchard trees and livestock as separate persistent world features. Crops and food yields should be simulation data, not decorative crop-row meshes.
+- Use resource-node IDs and state for consumables such as arrows, timber, ore, food and fuel. Map presentation must not own their quantities.
+- Preserve room for a well or rainwater collection point and a fuel store without requiring the survival mechanics to exist now.
+
+These are spatial/data contracts only; do not implement survival penalties or resource consumption as part of this map pass.
+
+## Future survival and homestead compatibility
+
+World Map 1.0 does not implement carrying capacity, hunger, warmth, thirst or ammunition consumption. Map data should nevertheless avoid blocking those systems later:
+
+- Give every storage fixture/container a stable ID and a distinct inventory/container role; do not bake storage contents into building meshes.
+- Represent the player's cottage as facility anchors (rest/bed, heat/fireplace, storage, water supply, food production and future workspaces), not one opaque "house built" flag.
+- Keep field plots, fence segments, orchard trees and livestock as separate persistent world features. Crops and food yields should be simulation data, not decorative crop-row meshes.
+- Use resource-node IDs and state for consumables such as arrows, timber, ore, food and fuel. Map presentation must not own their quantities.
+- Preserve room for a well or rainwater collection point and a fuel store without requiring the survival mechanics to exist now.
+
+These are spatial/data contracts only; do not implement survival penalties or resource consumption as part of this map pass.
+
 ## Measurement
 
-There is **no defensible overall percentage yet**, and this register intentionally does not manufacture one. Completion should be reported by the five remaining feature groups above, with each feature closed when its source spatial purpose has a corresponding target implementation. Source-cell counts remain diagnostic metadata only.
+There is **no defensible overall percentage**, and this register intentionally does not manufacture one. World Map 1.0 completion is reported against the three active feature groups above. Kragmoor surface geography and the remaining Silverhart palace interiors are deferred, not counted as 1.0 blockers. Source-cell counts remain diagnostic metadata only.
