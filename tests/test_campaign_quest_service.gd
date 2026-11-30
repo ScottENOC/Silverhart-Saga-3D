@@ -952,6 +952,8 @@ func _test_disciple_exposed_source_flow() -> void:
 	assert(effects.get("region_stat_deltas", []).size() == 1)
 	assert(String(effects.get("region_stat_deltas", [])[0].get("region_id", "")) == "hollowmere")
 	assert(int(effects.get("region_stat_deltas", [])[0].get("delta", 0)) == 5)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 55.0),
+		"The shared dialogue resolver applies Mirella's Hollowmere security +5 consequence.")
 	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_report"}).get("ok", true)), "The report and rewards are one-shot.")
 	var follow_up_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
 	assert(String(follow_up_offer.get("choices", [])[0].get("id", "")) == "necromancer_hunt_accept",
