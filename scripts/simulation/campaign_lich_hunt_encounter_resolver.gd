@@ -46,6 +46,17 @@ static func resolve_combat(
 			"choice_label": "Retreat."
 		}
 
+	if String(session.get("encounter_type", "campaign_wave")) == "wilderness_patrol":
+		return {
+			"ok": true,
+			"resolved": true,
+			"outcome": "victory",
+			"speaker": "Wilderness",
+			"message": "The Silver Flame patrol is defeated. The crown's agents will keep searching the roads.",
+			"choice_label": "Continue.",
+			"status_text": "Silver Flame wilderness patrol defeated.",
+			"remove_actor_ids": enemy_ids
+		}
 	if bool(journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, false)):
 		var wave_result := LICH_HUNT_CONTENT.resolve_wave(simulation)
 		if not bool(wave_result.get("ok", false)):
