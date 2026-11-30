@@ -438,10 +438,8 @@ def main():
     garment.matrix_world = garment_world
 
     # Move the two deployable objects into a genuinely separate scene.
-    # Deleting other objects from the original scene was not sufficient:
-    # Blender's glTF exporter could still traverse imported rig/helper links
-    # and serialise an unrelated Icosphere mesh into the runtime GLB.
-    garment.parent = None
+    # Keep the garment parented to its fresh rig: glTF skin export requires
+    # this hierarchy, and the runtime scene contains no imported helper links.
     for pose_bone in export_armature.pose.bones:
         pose_bone.custom_shape = None
         pose_bone.custom_shape_transform = None
