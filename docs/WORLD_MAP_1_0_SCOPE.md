@@ -39,10 +39,10 @@ The map should make later carrying capacity, food, warmth, water and consumable 
 
 ## Explicitly deferred beyond World Map 1.0
 
-- Kragmoor's distinctive surface mountain/settlement footprint, surface landmarks and approach. Existing underground floors and their data remain.
-- Remaining source-named Silverhart palace rooms/floors. The city footprint, districts and existing interiors remain.
+- Kragmoor's surface/site entrance work and any further Kragmoor-specific spatial reconciliation.
+- All unresolved Silverhart spatial work: the remaining palace/barracks interior work, Corstane Manor, Builder House, three numbered outlying houses, and the two Silverhart secret-tunnel entry links. Already-portable Silverhart city geography, completed buildings and existing interiors remain as they are; no new Silverhart work is assigned to World Map 1.0.
 
-These are not deleted or declared complete. They are simply not required before the player can explore the current world.
+These are not deleted or declared complete. They remain recorded as deferred work and are not required before the player can explore the current world.
 
 ## Definition of done
 
