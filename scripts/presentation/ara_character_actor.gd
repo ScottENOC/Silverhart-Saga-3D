@@ -169,6 +169,10 @@ func _load_garment_attachment(garment_id: String) -> bool:
 		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
 		path = GarmentCatalog.get_asset_path("tunic", "male")
+	if not ResourceLoader.exists(path) and garment_id == "bikini_bottom" and body_variant == "male":
+		# The only accepted bottom asset currently shares the Ara skeleton.
+		# Reuse it until a male-specific fitted export is accepted.
+		path = GARMENT_ASSET_ROOT + "female_bikini_bottom.glb"
 	if not ResourceLoader.exists(path):
 		push_warning("Ara garment '%s' is not installed at %s" % [garment_id, path])
 		return false
@@ -247,7 +251,7 @@ func _mesh_surface_name(mesh: Mesh, surface: int) -> String:
 func _surface_label(mesh_instance: MeshInstance3D, surface: int) -> String:
 	var material := mesh_instance.mesh.surface_get_material(surface)
 	var material_name := material.resource_name.to_lower() if material != null else ""
-	return material_name + " " + mesh_instance.mesh.surface_get_name(surface).to_lower()
+	return material_name + " " + _mesh_surface_name(mesh_instance.mesh, surface).to_lower()
 
 
 func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, visible: bool) -> void:
@@ -296,22 +300,19 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			"helmet":
 				helmet_id = item_id
 
-	# Reset previous attachments first. A failed/missing replacement must never
-	# hide the source garment and leave a character naked.
+	# Reset previous attachments first. Only equipped item attachments are
+	# shown; baked-in clothing is suppressed below on every refresh.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(String(garment_id), false)
-	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		_set_garment_attachment_visible(garment_id, true)
 		if garment_attachments.has(garment_id):
-			active_replacements.append(garment_id)
 			var appearance: Variant = garment_appearances.get(garment_id, {})
 			if appearance is Dictionary and not appearance.is_empty():
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
 
-	# Replace only source surfaces for which a fitted, skinned attachment really
-	# loaded. This applies equally to generic Ara bodies and authored companion
-	# bodies such as Wren; missing assets leave their existing clothing visible.
+	# Suppress every recognised baked-in garment surface. If an item has no
+	# fitted asset, it does not gain a fallback outfit from the body GLB.
 	if model_root != null:
 		var character_meshes: Array[MeshInstance3D] = []
 		_collect_meshes(model_root, character_meshes)
@@ -326,11 +327,12 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					_set_modular_surface_visible(mesh_instance, surface, true)
 					mesh_instance.remove_meta(hidden_key)
 				var label := _surface_label(mesh_instance, surface) + " " + mesh_instance.name
-				for garment_id in active_replacements:
-					if _garment_label_matches(label, garment_id):
-						_set_modular_surface_visible(mesh_instance, surface, false)
-						mesh_instance.set_meta(hidden_key, true)
-						break
+				# Authored/baked garment meshes are never an independent outfit
+				# source. Only the fitted attachments loaded from equipped items
+				# above may remain visible.
+				if _is_known_garment_surface(label):
+					_set_modular_surface_visible(mesh_instance, surface, false)
+					mesh_instance.set_meta(hidden_key, true)
 
 	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
 	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else "")

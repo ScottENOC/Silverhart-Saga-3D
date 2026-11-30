@@ -779,9 +779,9 @@ func ensure_npc_garments(state: CharacterState) -> void:
 
 
 func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
-    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
-        return false
-    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
+    # Equipment defaults apply to every humanoid, not just NPC progression
+    # states. Explicit valid equipment is preserved by the idempotent allocator.
+    return state != null and not state.id.is_empty() and state.alive and state.race != "animal"
 
 
 func _on_character_lifecycle_changed(character_id: String, transition: String) -> void:

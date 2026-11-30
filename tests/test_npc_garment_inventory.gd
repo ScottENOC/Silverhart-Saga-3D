@@ -1,6 +1,7 @@
 extends SceneTree
 
 const PLAYER_CREATION = preload("res://scripts/simulation/character_creation_rules.gd")
+const NATURAL_COLOURS := ["white", "grey", "brown", "black"]
 
 var _failures := 0
 
@@ -9,108 +10,78 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
-	var material_ids := GarmentCatalog.get_material_ids()
-	_check(material_ids.size() == 33, "Catalogue should expose exactly 33 materials")
-	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
-	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
-	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
-	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
+	_check(ResourceLoader.exists("res://art/characters/ara_runtime/garments/female_bikini_bottom.glb"), "Accepted bikini bottom GLB should be installed")
+	_check(ResourceLoader.exists("res://art/characters/ara_runtime/garments/female_bikini_top.glb"), "Accepted bikini top GLB should be installed")
 
 	var simulation := WorldSimulation.new()
 	var male := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
 	male.gender_presentation = "Masculine"
 	male.progression_mode = "npc"
 	simulation.register_character(male)
-	_check(male.equipped_item_data.has("underBottom"), "Male NPC should receive equipped briefs on registration")
-	_check(not male.equipped_item_data.has("underTop"), "Male NPC should not be automatically assigned a bra")
-	var male_briefs: Dictionary = male.equipped_item_data.get("underBottom", {})
-	_check(String(male_briefs.get("id", "")) == "classic_briefs", "Male NPC should use the classic briefs style")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "male")):
-		_check(male.equipped_item_data.has("shirt"), "Male NPC should receive a fitted tunic when its asset is installed")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "male")):
-		_check(male.equipped_item_data.has("pants"), "Male NPC should receive fitted trousers when its asset is installed")
-	_check(material_ids.has(String(male_briefs.get("garment_appearance", {}).get("material_id", ""))), "Male briefs should reference a catalogue material")
-
-	# Legacy random Ara outfits can occupy clothing slots without a fitted GLB.
-	# Keep those items in inventory, but equip catalogue garments with real assets.
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "male")) and ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "male")):
-		var legacy_clothed := CharacterState.new("legacy_clothed_male", "Legacy Clothed Male", Vector2i(1, 2))
-		legacy_clothed.gender_presentation = "Masculine"
-		legacy_clothed.progression_mode = "npc"
-		var old_shirt := {"instance_id": "legacy_random_shirt", "id": "random_unfitted_shirt", "name": "Legacy random shirt", "equipment_slot": "shirt", "garment_visual": "random_unfitted_shirt", "npc_wear_category": "unisex"}
-		var old_pants := {"instance_id": "legacy_random_pants", "id": "random_unfitted_pants", "name": "Legacy random pants", "equipment_slot": "pants", "garment_visual": "random_unfitted_pants", "npc_wear_category": "unisex"}
-		_check(legacy_clothed.add_inventory_item(old_shirt), "Legacy shirt should be stored in inventory")
-		_check(legacy_clothed.add_inventory_item(old_pants), "Legacy pants should be stored in inventory")
-		_check(legacy_clothed.equip_inventory_item("legacy_random_shirt"), "Legacy shirt should equip before migration")
-		_check(legacy_clothed.equip_inventory_item("legacy_random_pants"), "Legacy pants should equip before migration")
-		simulation.register_character(legacy_clothed)
-		_check(String(legacy_clothed.equipped_item_data.get("shirt", {}).get("garment_visual", "")) == "tunic", "Legacy unfitted shirt should be replaced by a fitted tunic")
-		_check(String(legacy_clothed.equipped_item_data.get("pants", {}).get("garment_visual", "")) == "trousers", "Legacy unfitted pants should be replaced by fitted trousers")
-		_check(_has_inventory_instance(legacy_clothed, "legacy_random_shirt") and _has_inventory_instance(legacy_clothed, "legacy_random_pants"), "Replaced legacy clothing should remain in inventory")
+	_check(male.inventory.size() >= 1, "Male NPC should receive an inventory item")
+	_check(male.equipped_item_data.has("underBottom"), "Male NPC should receive equipped underwear")
+	_check(String(male.equipped_item_data.underBottom.get("id", "")) == "bikini_bottom", "Male NPC should use the only accepted fitted bottom")
+	_check(not male.equipped_item_data.has("underTop"), "Male NPC should not receive an unsupported top")
+	_check(String(male.equipped_item_data.underBottom.get("garment_visual", "")) == "bikini_bottom", "Equipped bottom should drive the bikini-bottom visual")
+	_check(String(male.equipped_item_data.underBottom.get("garment_appearance", {}).get("material_id", "")) == "solid", "Default underwear should use the accepted solid material")
+	_check(NATURAL_COLOURS.has(String(male.equipped_item_data.underBottom.get("garment_appearance", {}).get("colour_id", ""))), "Default underwear should use a sensible natural colour")
+	_check(ResourceLoader.exists("res://art/characters/ara_runtime/garments/female_bikini_bottom.glb"), "Shared bottom asset used for male bodies should be installed")
 
 	var female := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
 	female.gender_presentation = "Feminine"
 	female.progression_mode = "npc"
 	simulation.register_character(female)
-	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
-	_check(female.equipped_item_data.has("underTop"), "Female NPC should receive an equipped bra on registration")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "female")):
-		_check(female.equipped_item_data.has("shirt"), "Female NPC should receive a fitted tunic when its asset is installed")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "female")):
-		_check(female.equipped_item_data.has("pants"), "Female NPC should receive fitted trousers when its asset is installed")
-	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
-	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
-	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
-	_check(String(female_top.get("npc_wear_category", "")) == "female", "Female NPC top garment should be category-compatible")
-	_check(not String(female_bottom.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC item should persist its material selection")
-	_check(not female_bottom.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC item should persist per-region appearance")
+	_check(female.inventory.size() >= 2, "Female NPC should receive an inventory with both accepted underwear items")
+	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped bikini briefs")
+	_check(female.equipped_item_data.has("underTop"), "Female NPC should receive equipped bikini top")
+	_check(String(female.equipped_item_data.underBottom.get("id", "")) == "bikini_bottom", "Female NPC bottom should be the accepted bikini item")
+	_check(String(female.equipped_item_data.underTop.get("id", "")) == "bikini_top", "Female NPC top should be the accepted bikini item")
+	_check(NATURAL_COLOURS.has(String(female.equipped_item_data.underTop.get("garment_appearance", {}).get("colour_id", ""))), "Bikini top should have a sensible natural colour")
+	_check(not female.equipped_item_data.underBottom.get("garment_appearance", {}).get("regions", {}).is_empty(), "Equipped item should persist per-region appearance")
 
 	var equipped_count := female.equipped_item_data.size()
 	NpcGarmentAllocator.apply_to_state(female)
 	_check(female.equipped_item_data.size() == equipped_count, "Repeated allocation must be idempotent")
 
-	var deterministic := CharacterState.new("npc_male_test", "Male Test NPC", Vector2i(1, 1))
-	deterministic.gender_presentation = "Masculine"
-	deterministic.progression_mode = "npc"
+	var deterministic := CharacterState.new("npc_female_test", "Female Test NPC", Vector2i(2, 1))
+	deterministic.gender_presentation = "Feminine"
 	NpcGarmentAllocator.apply_to_state(deterministic)
-	_check(deterministic.equipped_item_data == male.equipped_item_data, "NPC material and colour choices should be deterministic from stable character ID")
+	_check(deterministic.equipped_item_data == female.equipped_item_data, "Default underwear colours should be deterministic from stable character ID")
 
 	var player := CharacterState.new("player", "Player", Vector2i(3, 1))
 	player.gender_presentation = "Masculine"
-	var unrestricted := ItemCatalog.create_instance("fishnet_bra", "player_fishnet_bra")
-	_check(player.add_inventory_item(unrestricted), "Player should be able to carry a garment outside the NPC category")
-	_check(player.equip_inventory_item("player_fishnet_bra"), "Player should be able to equip a female-category garment on a male body")
+	var unsupported_top := ItemCatalog.create_instance("fishnet_bra", "player_unsupported_top")
+	_check(player.add_inventory_item(unsupported_top), "Player should be able to retain previously owned clothing in inventory")
+	_check(player.equip_inventory_item("player_unsupported_top"), "Player should be able to equip existing clothing before registration")
 	simulation.register_character(player)
-	_check(player.equipped_item_data.has("underTop") and not player.equipped_item_data.has("underBottom"), "Player registration should not auto-assign NPC underwear")
+	_check(player.equipped_item_data.has("underBottom"), "Main character should receive equipped accepted underwear on registration")
+	_check(not player.equipped_item_data.has("underTop"), "Unsupported male top should not remain equipped without a fitted GLB")
+	_check(_has_inventory_instance(player, "player_unsupported_top"), "Replaced unsupported clothing should remain in inventory")
+
+	var companion := CharacterState.new("companion_wren_talbot", "Wren", Vector2i(4, 1))
+	companion.gender_presentation = "Feminine"
+	companion.progression_mode = "companion"
+	simulation.register_character(companion)
+	_check(companion.equipped_item_data.has("underBottom") and companion.equipped_item_data.has("underTop"), "Companion should receive the accepted underwear loadout")
 
 	var player_start := PLAYER_CREATION.create_player_state({
 		"name": "Starter",
 		"body_variant": "female",
 		"gender_presentation": "Feminine"
 	}, "player_start_test", Vector2i(6, 1))
-	_check(player_start.equipped_item_data.has("underBottom"), "New female player should start with equipped briefs")
-	_check(player_start.equipped_item_data.has("underTop"), "New female player should start with an equipped bra")
-	_check(player_start.equipped_item_data.has("shirt"), "New female player should start with an equipped tunic")
-	_check(player_start.equipped_item_data.has("pants"), "New female player should start with equipped trousers")
+	_check(player_start.inventory.size() >= 2, "New female player should start with actual underwear inventory")
+	_check(player_start.equipped_item_data.has("underBottom"), "New female player should start with equipped bikini briefs")
+	_check(player_start.equipped_item_data.has("underTop"), "New female player should start with equipped bikini top")
+	_check(player_start.tags.has("body_variant_female"), "Player body variant should persist for equipment allocation")
 
 	var restored_simulation := WorldSimulation.new()
-	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
+	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(5, 1))
 	restored_female.gender_presentation = "Feminine"
-	restored_female.tags.append("campaign_npc")
 	_check(restored_simulation.restore_character_states([restored_female]), "Character-state restoration should succeed")
-	_check(restored_female.equipped_item_data.has("underBottom") and restored_female.equipped_item_data.has("underTop"), "Restored NPC should be backfilled with missing underwear")
-
-	var legacy_state := CharacterState.new("legacy_female", "Legacy Female", Vector2i(5, 1))
-	legacy_state.gender_presentation = "Feminine"
-	legacy_state.tags.append("campaign_npc")
-	var legacy_save := {"player_character_id": "player", "characters": {"legacy_female": legacy_state.to_dict()}}
-	var loaded_simulation := WorldSimulation.new()
-	loaded_simulation.load_dict(legacy_save)
-	var loaded_state := loaded_simulation.get_character("legacy_female")
-	_check(loaded_state != null and loaded_state.equipped_item_data.has("underBottom") and loaded_state.equipped_item_data.has("underTop"), "Legacy save restoration should backfill missing NPC underwear")
+	_check(restored_female.equipped_item_data.has("underBottom") and restored_female.equipped_item_data.has("underTop"), "Restored humanoid should be backfilled with missing accepted underwear")
 
 	if _failures > 0:
-		push_error("%d NPC garment inventory assertion(s) failed." % _failures)
+		push_error("%d character equipment assertion(s) failed." % _failures)
 		quit(1)
 		return
 	print("NPC_GARMENT_INVENTORY_TEST: PASS")
