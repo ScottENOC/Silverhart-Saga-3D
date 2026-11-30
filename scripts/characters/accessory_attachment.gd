@@ -122,15 +122,17 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> 
 	for instance in meshes:
 		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
 			continue
+		var fit_mesh := _mesh_for_current_body_pose(instance)
+		if fit_mesh == null:
+			continue
 		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
-		for surface in range(instance.mesh.get_surface_count()):
-			var arrays := instance.mesh.surface_get_arrays(surface)
+		for surface in range(fit_mesh.get_surface_count()):
+			var arrays := fit_mesh.surface_get_arrays(surface)
 			if arrays.size() <= Mesh.ARRAY_VERTEX:
 				continue
 			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
 			if vertices.size() < 3:
 				continue
-			vertices = _morphed_surface_vertices(instance, surface, vertices)
 			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
 			for triangle_index in range(triangle_total):
@@ -163,37 +165,42 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> 
 	return {"position": best_point, "normal": best_normal.normalized(), "tangent": tangent}
 
 
-## Rebuild the surface positions from the live blend-shape weights. This keeps
-## the fit tied to the character's selected bust/body morphs rather than the
-## neutral imported mesh. Companion GLBs with baked proportions need no morphs.
-static func _morphed_surface_vertices(instance: MeshInstance3D, surface: int, base_vertices: PackedVector3Array) -> PackedVector3Array:
-	if not (instance.mesh is ArrayMesh):
-		return base_vertices
-	var array_mesh := instance.mesh as ArrayMesh
-	var shape_count := array_mesh.get_blend_shape_count()
-	if shape_count <= 0:
-		return base_vertices
-	var shape_arrays := array_mesh.surface_get_blend_shape_arrays(surface)
-	if shape_arrays.is_empty():
-		return base_vertices
-	var result := base_vertices.duplicate()
-	var count := mini(shape_count, shape_arrays.size())
-	for shape_index in range(count):
-		var weight := instance.get_blend_shape_value(shape_index)
-		if absf(weight) <= 0.00001:
-			continue
-		var shape_data: Array = shape_arrays[shape_index]
-		if shape_data.size() <= Mesh.ARRAY_VERTEX:
-			continue
-		var shape_vertices := shape_data[Mesh.ARRAY_VERTEX] as PackedVector3Array
-		if shape_vertices.size() != result.size():
-			continue
-		for vertex_index in range(result.size()):
-			if array_mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED:
-				result[vertex_index] = result[vertex_index].lerp(shape_vertices[vertex_index], weight)
-			else:
-				result[vertex_index] += shape_vertices[vertex_index] * weight
-	return result
+## Bake the current body shape before measuring it. Godot exposes separate
+## snapshots for blend shapes and skeleton pose, so when both are active we
+## bake the morph mix first, then skin that temporary mesh against the same rig.
+## This runs only when a piercing is created/refreshed, not every frame.
+static func _mesh_for_current_body_pose(instance: MeshInstance3D) -> Mesh:
+	if instance.mesh == null:
+		return null
+	var source_mesh := instance.mesh
+	var array_mesh := source_mesh as ArrayMesh
+	var has_blend_shapes := array_mesh != null and array_mesh.get_blend_shape_count() > 0
+	var skeleton_path := instance.get_skeleton_path()
+	var has_skin := instance.get_skin() != null and not skeleton_path.is_empty()
+	if not has_blend_shapes:
+		if has_skin:
+			var posed_mesh := instance.bake_mesh_from_current_skeleton_pose()
+			if posed_mesh != null:
+				return posed_mesh
+		return source_mesh
+	var morphed_mesh := instance.bake_mesh_from_current_blend_shape_mix()
+	if morphed_mesh == null:
+		return source_mesh
+	if not has_skin:
+		return morphed_mesh
+	var temporary_instance := MeshInstance3D.new()
+	temporary_instance.mesh = morphed_mesh
+	temporary_instance.skin = instance.get_skin()
+	temporary_instance.skeleton = skeleton_path
+	var parent := instance.get_parent()
+	if parent == null:
+		temporary_instance.free()
+		return morphed_mesh
+	parent.add_child(temporary_instance)
+	temporary_instance.global_transform = instance.global_transform
+	var posed_result := temporary_instance.bake_mesh_from_current_skeleton_pose()
+	temporary_instance.free()
+	return posed_result if posed_result != null else morphed_mesh
 
 
 static func _collect_mesh_instances(node: Node, output: Array[MeshInstance3D]) -> void:
