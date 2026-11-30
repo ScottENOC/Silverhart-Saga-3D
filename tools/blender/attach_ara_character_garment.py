@@ -351,15 +351,16 @@ def main():
         raise RuntimeError("Garment was not generated against the named accepted character body")
     if opt.expected_kind and generation.get("outputKind") != opt.expected_kind:
         raise RuntimeError("Unexpected Ara garment output kind: " + str(generation.get("outputKind")))
+    garment_parts = generation.get("garments", [])
     if opt.expected_kind == "traditional_briefs_only":
-        if generation.get("bottomCut") != "brief" or any(x.get("garment") != "bikini_bottom" for x in generation.get("garments", [])):
-            raise RuntimeError("Expected one traditional-briefs bottom only; report contains a different garment set")
+        if generation.get("bottomCut") != "brief" or not garment_parts or any(x.get("garment") != "bikini_bottom" for x in garment_parts):
+            raise RuntimeError("Expected traditional-briefs components only; report contains a different garment set")
     if opt.expected_kind == "bikini_top_only":
-        if len(generation.get("garments", [])) != 1 or generation["garments"][0].get("garment") != "bikini_top":
-            raise RuntimeError("Expected one bikini top only; report contains a different garment set")
+        if not garment_parts or any(x.get("garment") != "bikini_top" for x in garment_parts):
+            raise RuntimeError("Expected bikini-top components only; report contains a different garment set")
     if opt.expected_kind == "bikini_bottom_only":
-        if len(generation.get("garments", [])) != 1 or generation["garments"][0].get("garment") != "bikini_bottom" or generation.get("bottomCut") == "brief":
-            raise RuntimeError("Expected one bikini bottom only; report contains a different garment set")
+        if not garment_parts or any(x.get("garment") != "bikini_bottom" for x in garment_parts) or generation.get("bottomCut") == "brief":
+            raise RuntimeError("Expected bikini-bottom components only; report contains a different garment set")
     if generation.get("includedPiercingObjects") and generation.get("piercingGeometryUsedDuringGeneration") is not True:
         raise RuntimeError("Available piercing geometry was not included in garment fitting")
     if generation.get("bodySurfaceSha256") != sha256(body_path):
