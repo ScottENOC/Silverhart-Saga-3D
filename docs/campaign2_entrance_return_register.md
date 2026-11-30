@@ -8,8 +8,8 @@
 ## Inventory
 
 - 71 authored location records have an explicit entry/return classification.
-- 62 are single-floor locations: 50 linked, 9 missing exterior geometry, 2 incomplete room geometries, and 1 documented legacy exception.
-- 9 locations have multiple floors and are checked for reciprocal stair/transition coordinates.
+- 62 are single-floor locations: 50 linked, 6 active exterior gaps, 5 deferred Silverhart records, and 1 documented legacy exception.
+- 9 locations have multiple floors: 2 linked, 3 active site transitions and 4 deferred Kragmoor/Silverhart records.
 - A linked record means its stable location/building relationship exists; it does **not** by itself prove that the approach is walkable or that the player can traverse the threshold in-game.
 
 ## Status meanings
@@ -20,11 +20,12 @@
 | `site_transition` | A physical site entrance or deliberate secret-passage network connects the location. |
 | `exterior_missing` | The interior floor and entrance object exist, but its exterior site/structure is not yet linked. |
 | `geometry_incomplete` | The source location has a partial/ambiguous room footprint; do not invent a finished interior. |
+| `deferred_beyond_world_map_1_0` | Known unfinished Kragmoor/Silverhart entry work deliberately excluded from the 1.0 backlog. Preserve the record for later. |
 | `legacy_unreferenced` | Historical duplicate carve with no live playable location. Keep it excluded from runtime. |
 
 ## Location contracts
 
-### linked (53)
+### linked (52)
 
 | Location | Floors | Entry object | Threshold (q,r) | Approach / return (q,r) | Return policy |
 |---|---:|---|---:|---:|---|
@@ -45,7 +46,6 @@
 | `reddale_reeve_house` | 1 | reddale_reeve_house_door (door_open) | (138, 20) | (138, 21) | `walk_back_through_same_physical_threshold` |
 | `reddale_smithy` | 1 | reddale_smithy_door (door_open) | (137, 32) | (138, 32) | `walk_back_through_same_physical_threshold` |
 | `silverhart_palace` | 2 | grand_hall_front_door (door_closed) | (8, -491) | (8, -490) | `walk_back_through_same_physical_threshold` |
-| `silverhart_palace_barracks` | 2 | missing_barracks_interior_door (missing_door_object) | (18, -494) | (17, -494) | `pending_interior_door_object` |
 | `silverhart_palace_wizard_tower` | 3 | wizard_tower_door (door_open) | (-7, -484) | (-7, -485) | `walk_back_through_same_physical_threshold` |
 | `silverhart_palace_council_chamber` | 1 | council_front_door (door_open) | (-2, -494) | (-1, -494) | `walk_back_through_same_physical_threshold` |
 | `silverhart_thieves_guild` | 1 | thieves_guild_front_door (door_open) | (14, -428) | (14, -429) | `walk_back_through_same_physical_threshold` |
@@ -82,18 +82,15 @@
 | `silverhart_outlying_house_far_east` | 1 | silverhart_outlying_house_far_east_south_door (door_open) | (88, -544) | (88, -543) | `walk_back_through_same_physical_threshold` |
 | `silverhart_outlying_house_west` | 1 | silverhart_outlying_house_west_east_door (door_open) | (22, -476) | (23, -476) | `walk_back_through_same_physical_threshold` |
 
-### site transition (6)
+### site transition (3)
 
 | Location | Floors | Entry object | Threshold (q,r) | Approach / return (q,r) | Return policy |
 |---|---:|---|---:|---:|---|
-| `kragmoor` | 6 | gate_door (door_open) | (908, -605) | (908, -604) | `return_to_surface_entrance_and_reciprocal_stairs` |
 | `emberlode_mine` | 3 | mine_front_door (door_open) | (-252, 18) | (-252, 19) | `return_to_surface_entrance_and_reciprocal_stairs` |
 | `silthandriel` | 3 | tree_stair_up (stair_up) | (-252, 932) | (-252, 931) | `reciprocal_stairs_to_surface_clearing` |
 | `thieves_cove` | 4 | sunken_cave_front_door (door_open) | (-277, 40) | (-278, 40) | `return_to_surface_entrance_and_reciprocal_stairs` |
-| `silverhart_palace_tunnel` | 2 | palace_secret_passage (secret_passage) | (-9, -492) | — | `return_through_discovered_surface_passage` |
-| `silverhart_city_tunnel` | 2 | city_secret_passage (secret_passage) | (-20, -489) | — | `return_through_discovered_surface_passage` |
 
-### exterior missing (9)
+### exterior missing (6)
 
 | Location | Floors | Entry object | Threshold (q,r) | Approach / return (q,r) | Return policy |
 |---|---:|---|---:|---:|---|
@@ -103,16 +100,20 @@
 | `abandoned_house` | 1 | abandoned_house_west_door (door_open) | (11, -176) | (10, -176) | `return_to_surface_entrance` |
 | `northwatch_keep` | 1 | northwatch_keep_door (door_open) | (273, -21) | (274, -21) | `return_to_surface_entrance` |
 | `ridgehold_keep` | 1 | ridgehold_keep_door (door_open) | (426, 45) | (426, 46) | `return_to_surface_entrance` |
-| `silverhart_outlying_house_1` | 1 | silverhart_outlying_house_1_south_door (door_open) | (23, -544) | (23, -543) | `return_to_surface_entrance` |
-| `silverhart_outlying_house_2` | 1 | silverhart_outlying_house_2_south_door (door_open) | (48, -544) | (48, -543) | `return_to_surface_entrance` |
-| `silverhart_outlying_house_3` | 1 | silverhart_outlying_house_3_east_door (door_open) | (-30, -476) | (-29, -476) | `return_to_surface_entrance` |
 
-### geometry incomplete (2)
+### deferred beyond World Map 1.0 (9)
 
 | Location | Floors | Entry object | Threshold (q,r) | Approach / return (q,r) | Return policy |
 |---|---:|---|---:|---:|---|
-| `silverhart_corstane_manor` | 1 | silverhart_corstane_manor_west_door (door_open) | (36, -502) | (35, -502) | `pending_room_geometry` |
-| `silverhart_builder_house` | 1 | — | — | — | `pending_room_geometry_and_primary_entry_selection` |
+| `kragmoor` | 6 | gate_door (door_open) | (908, -605) | (908, -604) | `deferred_beyond_world_map_1_0` |
+| `silverhart_palace_barracks` | 2 | missing_barracks_interior_door (missing_door_object) | (18, -494) | (17, -494) | `deferred_beyond_world_map_1_0` |
+| `silverhart_palace_tunnel` | 2 | palace_secret_passage (secret_passage) | (-9, -492) | — | `deferred_beyond_world_map_1_0` |
+| `silverhart_city_tunnel` | 2 | city_secret_passage (secret_passage) | (-20, -489) | — | `deferred_beyond_world_map_1_0` |
+| `silverhart_corstane_manor` | 1 | silverhart_corstane_manor_west_door (door_open) | (36, -502) | (35, -502) | `deferred_beyond_world_map_1_0` |
+| `silverhart_builder_house` | 1 | — | — | — | `deferred_beyond_world_map_1_0` |
+| `silverhart_outlying_house_1` | 1 | silverhart_outlying_house_1_south_door (door_open) | (23, -544) | (23, -543) | `deferred_beyond_world_map_1_0` |
+| `silverhart_outlying_house_2` | 1 | silverhart_outlying_house_2_south_door (door_open) | (48, -544) | (48, -543) | `deferred_beyond_world_map_1_0` |
+| `silverhart_outlying_house_3` | 1 | silverhart_outlying_house_3_east_door (door_open) | (-30, -476) | (-29, -476) | `deferred_beyond_world_map_1_0` |
 
 ### legacy unreferenced (1)
 
@@ -120,14 +121,14 @@
 |---|---:|---|---:|---:|---|
 | `hollowmere_store` | 1 | — | — | — | `not_a_live_location` |
 
-## Known concrete exceptions to resolve
+## Active 1.0 gaps and deferred exceptions
 
-1. **Nine exterior-missing single-floor sites:** Corvin Ashgrave's Barrow, Vessel-Seeker's Crypt, Lich Chapterhouse, Abandoned House, Northwatch Keep, Ridgehold Keep and three Silverhart outlying houses. Their interior entrance objects and source-derived approach coordinates are recorded; their exterior/site joins still need to be completed or documented as natural openings.
-2. **Two incomplete Silverhart interiors:** Corstane Manor has a door but no complete room geometry. The Builder's House has two candidate doors and no complete room geometry; choose the source-correct entry only after its room footprint is reconciled.
-3. **Silverhart Palace Barracks:** the exterior building door exists, but the interior floor has no matching door object. The contract deliberately records this as `missing_interior_door_object`, not as a completed entrance.
-4. **Hollowmere legacy store:** retained as a non-playable legacy exception so it cannot become a duplicate store.
-5. **Secret tunnel stubs:** the Palace and City tunnel locations return through their discovered surface passages. They do not have invented exterior approach hexes of their own.
-6. **Multi-floor sites:** stairs must be reciprocal at the same axial shaft coordinate. The special three-node tunnel fast-travel network is a source-faithful exception, not a reason to add teleport doors to ordinary buildings.
+1. **Six active exterior-missing sites:** Corvin Ashgrave's Barrow, Vessel-Seeker's Crypt, Lich Chapterhouse, Abandoned House, Northwatch Keep and Ridgehold Keep. Their interior entrance objects and approach coordinates are recorded; the exterior/site joins remain the active entry/return work.
+2. **Nine deferred records:** Kragmoor, the remaining Silverhart Palace Barracks door, both Silverhart secret-tunnel entry links, Corstane Manor, Builder's House and the three numbered Silverhart outlying houses. They remain in the register but are not World Map 1.0 blockers.
+3. **Hollowmere legacy store:** retained as a non-playable legacy exception so it cannot become a duplicate store.
+4. **Active multi-floor site transitions:** Emberlode Mine, Sil'thandriel and Thieves' Cove have explicit entry/return classifications and reciprocal stair contracts. Their in-game traversal still needs verification.
+5. **Secret tunnel stubs:** the deferred Palace and City tunnel locations retain their discovered surface-passage references. They do not have invented exterior approach hexes of their own.
+6. **Fast-travel network:** the special three-node tunnel fast-travel network is a source-faithful exception, not a reason to add teleport doors to ordinary buildings.
 
 ## World Map 1.0 acceptance
 
@@ -138,4 +139,4 @@
 - Door state, secret discovery and other persistent object state remain in simulation/location data, not in the rendered mesh.
 - Any source exception is documented; missing exterior geometry or room geometry is never silently counted as ported.
 
-This register is an implementation checklist, not a completion claim. The runtime validation still needs to be extended from the existing 42 canonical settlement interiors to the remaining playable sites.
+This register is an implementation checklist, not a completion claim. The runtime validation still needs to verify the six active exterior joins and in-game traversal for the three active multi-floor site transitions.
