@@ -313,6 +313,8 @@ def main():
         generation = json.load(f)
     if fit_data.get("bodySurfaceSha256") != generation.get("bodySurfaceSha256"):
         raise RuntimeError("Garment skin-weight lookup data does not match the generated body surface")
+    if fit_data.get("characterName") != generation.get("characterName") or fit_data.get("characterKey") != generation.get("characterKey"):
+        raise RuntimeError("Garment skin-weight lookup data belongs to a different character profile")
     expected_source = "accepted %s GLB geometry" % generation.get("characterName", "")
     if generation.get("bodySource") != expected_source:
         raise RuntimeError("Garment was not generated against the named accepted character body")
