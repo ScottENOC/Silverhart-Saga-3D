@@ -25,8 +25,8 @@ static func apply_hunt_completion_reactivity(simulation: WorldSimulation) -> Dic
 		return {"ok": false, "reason": "missing_campaign_journal"}
 	var journal := simulation.campaign_journal
 	var quest := journal.quest_state("necromancer_hunt")
-	if String(quest.get("status", "")) != "completed":
-		return {"ok": false, "reason": "hunt_not_completed"}
+	if String(quest.get("status", "")) not in ["active", "completed"]:
+		return {"ok": false, "reason": "hunt_not_active_or_completed"}
 	var decisions: Dictionary = quest.get("decisions", {})
 	if String(decisions.get("companion_reactivity_applied", "")) == "true":
 		return {
