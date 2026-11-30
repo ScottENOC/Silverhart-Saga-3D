@@ -28,6 +28,10 @@ func _run() -> void:
 	world.register_character(player)
 	world.register_character(reyna)
 	world.restore_party_members(["player", reyna.id])
+	player.class_levels["wizard"] = 2
+	var class_sync := DEVELOPMENT_SERVICE.sync_class_levels(world)
+	if not bool(class_sync.get("ok", false)) or DEVELOPMENT_SERVICE.state_for(world).score_for("arcane_magic") <= 0.0:
+		failures += 1
 	var relationships := RUNTIME_STORE.relationship_state_for(world)
 	relationships.adjust("reyna_fletcher", {"familiarity": 15.0, "trust": 20.0, "friendship": 20.0}, "test:relationship")
 	var evidence := {
