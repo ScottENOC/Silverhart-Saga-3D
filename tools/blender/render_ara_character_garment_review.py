@@ -34,6 +34,10 @@ def main():
     garment = [o for o in meshes if "garment" in o.name.lower() or "skirt" in o.name.lower() or "bikini" in o.name.lower() or "brief" in o.name.lower()]
     if not garment:
         raise RuntimeError("Review GLB contains no named garment mesh")
+    for obj in garment:
+        armature_modifiers = [m for m in obj.modifiers if m.type == "ARMATURE" and m.object is not None]
+        if not armature_modifiers or not obj.vertex_groups:
+            raise RuntimeError("Exported garment did not retain its armature skinning: " + obj.name)
 
     skin = [o for o in meshes if any(m and any(k in m.name.lower() for k in ("skin", "anatomy")) for m in o.data.materials)]
     if not skin:
@@ -99,7 +103,7 @@ def main():
         bpy.ops.render.render(write_still=True)
         if not os.path.isfile(scene.render.filepath) or os.path.getsize(scene.render.filepath) < 1000:
             raise RuntimeError("Missing or empty review render: " + name)
-        print("ARA_CHARACTER_GARMENT_REVIEW_RENDER_OK", name)
+        print("ARA_CHARACTER_SKINNED_GARMENT_REVIEW_RENDER_OK", name)
 
 
 if __name__ == "__main__":
