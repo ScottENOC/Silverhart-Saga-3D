@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Every equipped garment must fit the body that actually wears it. Matching an Ara skeleton is necessary for animation, but it is not evidence that the garment's waist, hips, chest, shoulders, thighs, or hem fit that character.
+Every equipped garment must fit the body that actually wears it. Matching an Ara skeleton is necessary for animation, but it is not evidence that the garment's waist, hips, chest, shoulders, thighs, or hem fit that character.\n\n## Active workstream scope\n\nThis workstream covers exactly three garments: **bikini briefs, bikini top, and skirt**. Do not expand it into shirts, trousers, dresses, outerwear, shoes, armour, or a general wardrobe catalogue. Shared fitting infrastructure may be reusable later, but those other garment types are not part of this delivery.
 
 This document defines the fitting contract before production garment assets are generated. It does not mark the current underwear or skirt assets as individually fitted.
 
@@ -110,3 +110,4 @@ The first Blender-side Ara briefs prototype now lives in:
 The generated asset is deliberately a **candidate**, not a production-approved garment. The report records body and source garment hashes, skeleton signature, bind distances, neutral clearance/correction, skin-weight sums and transferred body morph names. The fitter fails closed on mismatched skeletons, missing body morphs, distant bindings, excessive neutral corrections, or non-transferable skin weights.
 
 The current prototype does not yet simulate cloth, validate animation poses, generate a skirt pattern, or create body-hash variants for authored companions. Those remain later milestones. A successful CI build proves the tool can process these inputs; it does not replace front/side/rear/three-quarter visual review and in-game pose testing.
+\n\n## Latest CI findings (2026-11-30)\n\nThe initial automated Blender run passed Python compilation and all pure fitting-math tests, but the real asset build stopped at `Skeleton rest-pose mismatch at Hips[1,1]`. The validator is being instrumented to report both armature and bone transforms so the coordinate-frame cause can be diagnosed without weakening the compatibility check. The Godot artifact test was also being picked up by the generic focused-test workflow despite its generated GLB being local to the dedicated garment workflow; that test is now explicitly gated to run only in the dedicated workflow after candidate generation. Neither issue is evidence of an accepted fitted garment yet.\n
