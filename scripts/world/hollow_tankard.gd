@@ -338,6 +338,60 @@ func _configure_location_simulation() -> void:
 	simulation.turn_scheduler.turn_started.connect(_on_combat_turn_started)
 
 
+func _try_interact_with_player_field_hex(hex: Vector2i) -> bool:
+	if simulation == null or not simulation.campaign_dwellings.field_owned:
+		return false
+	var actor := simulation.get_character(active_character_id)
+	var player := simulation.get_character(simulation.player_character_id)
+	if actor == null or player == null:
+		return false
+	for segment_variant in simulation.campaign_dwellings.field_boundary_segments():
+		if not segment_variant is Dictionary:
+			continue
+		var segment: Dictionary = segment_variant
+		if Vector2i(segment.get("position", Vector2i.ZERO)) != hex:
+			continue
+		if HexGrid.distance(actor.axial, hex) > 2:
+			return false
+		var fence_result: Dictionary = simulation.place_player_field_fence(hex.x, hex.y, active_character_id)
+		_show_field_construction_feedback(fence_result, "fence")
+		return true
+	if simulation.campaign_dwellings.field_interior_hexes().has(hex) and player.inventory.has("fruit"):
+		if HexGrid.distance(actor.axial, hex) > 2:
+			return false
+		var tree_result: Dictionary = simulation.plant_player_field_apple_tree(hex.x, hex.y, active_character_id)
+		_show_field_construction_feedback(tree_result, "tree")
+		return true
+	return false
+
+
+func _show_field_construction_feedback(result: Dictionary, action_kind: String) -> void:
+	if campaign_hud == null or campaign_hud.resource_status_label == null:
+		return
+	if bool(result.get("ok", false)):
+		if action_kind == "fence":
+			var progress: Dictionary = simulation.campaign_dwellings.field_progress()
+			campaign_hud.resource_status_label.text = "Field fence placed · %d / %d segments." % [
+				int(progress.get("fences_placed", 0)),
+				int(progress.get("fences_required", 0))
+			]
+		else:
+			campaign_hud.resource_status_label.text = "Apple tree planted. It will become a future food source."
+		return
+	var reason := String(result.get("reason", "construction_failed"))
+	match reason:
+		"insufficient_materials":
+			campaign_hud.resource_status_label.text = "You need one piece of wood for each fence segment."
+		"fence_already_placed":
+			campaign_hud.resource_status_label.text = "That boundary segment is already fenced."
+		"field_hex_occupied":
+			campaign_hud.resource_status_label.text = "That field hex is already occupied."
+		"missing_planting_fruit":
+			campaign_hud.resource_status_label.text = "Carry one fruit to plant an apple tree."
+		_:
+			campaign_hud.resource_status_label.text = "Field work could not be completed: %s." % reason.replace("_", " ")
+
+
 func _camp_weather_summary(conditions: Dictionary) -> String:
 	return "%s · %.1f°C · wind %.0f km/h" % [
 		String(conditions.get("weather_label", "Clear")),
@@ -2532,7 +2586,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if clicked_hex != INVALID_HEX:
 				if camp_selection_mode:
 					_select_camp_site(clicked_hex)
-				else:
+				elif not _try_interact_with_player_field_hex(clicked_hex):
 					_set_move_destination(clicked_hex)
 				get_viewport().set_input_as_handled()
 			return
