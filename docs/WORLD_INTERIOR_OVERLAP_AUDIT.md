@@ -37,7 +37,7 @@ Thieves' Cove's source transition records generate six reciprocal stair tile obj
 
 Terrain-level entrance checks cover the three physical cave mouths (Thieves' Cove, Vessel-Seeker's Crypt and Corvin Ashgrave's Barrow), Emberlode Mine's surface threshold and short path, and Kragmoor Gate Hall's threshold and continuous approach path. These checks establish logical terrain continuity; the 3D dressing and visual fit still require in-game inspection.
 
-Three older Silverhart outlying-house interior records remain deliberately unlinked. Their authored centres/doors do not match the three current `buildSilverhartPalace/outlyingSpecs` exterior houses, and the current source file does not provide a corresponding exterior identity for those legacy records. They must not be aliased to a nearby house or given an invented exterior shell until their historical source provenance is established.
+Three older Silverhart outlying-house records remain deliberately unlinked, but source review has narrowed their provenance: they were introduced in Silverhart-Saga-3D PR #341, not found in the current Hex-crpg `buildSilverhartPalace` source. The current source defines exactly three outlying homes at (23, -546), (48, -546) and (-32, -476), already represented by the linked `silverhart_outlying_house_1/2/3` records. The legacy entries at (63, -546), (88, -546) and (20, -476) have no matching room-generation statements in the source function. They are retained only as unverified catalogue history, excluded from source-parity counts, and must not be given invented exterior shells or aliased to the three source homes.
 
 ## Multi-room and multi-storey geometry audit
 
