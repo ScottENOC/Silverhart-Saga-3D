@@ -12,7 +12,6 @@ const LICH_CORE_DECISION := "phylactery_resolution"
 const LICH_RESOLUTION_DECISION := "lichdom_resolution"
 const DISCIPLE_QUEST_ID := "disciple_exposed"
 const CULT_FACTION_ID := "necromancer_cult"
-const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const REGION_ID := "hollowmere"
 const BOSS_TAG := "necromancer_boss"
 const REVIVED_TAG := "malachar_revenant_revived"
@@ -134,13 +133,19 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		return {"handled": true, "ok": false, "reason": "missing_campaign"}
 	if choice_id.begins_with("necromancer_hunt_counsel_open:"):
 		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_open:")
-		var menu := COMPANION_MAJOR_REACTIVITY.menu_dialogue(simulation, stage)
+		var reactivity_script := _companion_major_reactivity_script()
+		if reactivity_script == null:
+			return {"handled":true,"ok":false,"reason":"companion_reactivity_unavailable"}
+		var menu: Dictionary = reactivity_script.call("menu_dialogue", simulation, stage)
 		return {"handled":true,"ok":not menu.is_empty(),"dialogue":menu}
 	if choice_id.begins_with("necromancer_hunt_counsel_line:"):
 		var parts := choice_id.split(":")
 		if parts.size() != 3:
 			return {"handled":true,"ok":false,"reason":"invalid_counsel_choice"}
-		var line := COMPANION_MAJOR_REACTIVITY.line_dialogue(simulation, String(parts[1]), String(parts[2]))
+		var reactivity_script := _companion_major_reactivity_script()
+		if reactivity_script == null:
+			return {"handled":true,"ok":false,"reason":"companion_reactivity_unavailable"}
+		var line: Dictionary = reactivity_script.call("line_dialogue", simulation, String(parts[1]), String(parts[2]))
 		return {"handled":true,"ok":not line.is_empty(),"dialogue":line}
 	if choice_id.begins_with("necromancer_hunt_counsel_done:"):
 		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_done:")
@@ -480,7 +485,10 @@ static func record_crypt_minion_kill(
 
 
 static func _with_companion_counsel(simulation: WorldSimulation, dialogue: Dictionary, stage: String) -> Dictionary:
-	if dialogue.is_empty() or COMPANION_MAJOR_REACTIVITY.counsel_lines(simulation, stage).is_empty():
+	if dialogue.is_empty():
+		return dialogue
+	var reactivity_script := _companion_major_reactivity_script()
+	if reactivity_script == null or Array(reactivity_script.call("counsel_lines", simulation, stage)).is_empty():
 		return dialogue
 	var choices: Array[Dictionary] = dialogue.get("choices", []).duplicate(true)
 	choices.append({
@@ -489,6 +497,9 @@ static func _with_companion_counsel(simulation: WorldSimulation, dialogue: Dicti
 	})
 	dialogue["choices"] = choices
 	return dialogue
+
+static func _companion_major_reactivity_script() -> GDScript:
+	return load("res://scripts/simulation/companion_major_quest_reactivity_content.gd") as GDScript
 
 static func _dialogue(speaker: String, body: String, choices: Array[Dictionary]) -> Dictionary:
 	return {"speaker": speaker, "text": body, "choices": choices.duplicate(true)}
