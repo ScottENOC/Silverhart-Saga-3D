@@ -5,6 +5,8 @@ const STARTING_LOCATION = preload("res://data/world/locations/hollowmere.gd")
 const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_creator.gd")
 const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
 const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
+const DWELLING_PRESENTATION = preload("res://scripts/presentation/campaign_dwelling_world_presentation.gd")
+const DWELLING_INTERIOR_SERVICE = preload("res://scripts/world/campaign_dwelling_interior_service.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
@@ -173,6 +175,11 @@ func _on_character_created(profile: Dictionary) -> void:
 		if not bool(animal_registration.get("ok", false)):
 			push_warning("Some Hollowmere animals were not registered: %s" % animal_registration.get("skipped", []))
 
+	var dwelling_callback := Callable(self, "_on_dwelling_world_state_changed")
+	if not simulation.dwelling_world_state_changed.is_connected(dwelling_callback):
+		simulation.dwelling_world_state_changed.connect(dwelling_callback)
+	_refresh_player_dwelling_world()
+
 	_set_loading_stage(
 		"Loading villagers and character models…",
 		"Setting up NPCs, equipment, the player appearance and the opening scene.",
@@ -189,3 +196,21 @@ func _on_character_created(profile: Dictionary) -> void:
 	)
 	await get_tree().process_frame
 	loading_layer.visible = false
+
+
+func _on_dwelling_world_state_changed(_result: Dictionary) -> void:
+	_refresh_player_dwelling_world()
+
+
+func _refresh_player_dwelling_world() -> void:
+	if simulation == null:
+		return
+	var exterior_result: Dictionary = DWELLING_PRESENTATION.present_all(self, simulation.campaign_dwellings, HexGrid.DEFAULT_RADIUS_M)
+	if not bool(exterior_result.get("ok", false)):
+		push_warning("Player dwelling exterior presentation failed: %s" % exterior_result)
+	if bool(simulation.campaign_dwellings.owned.get("crossroads_cottage", false)):
+		var interior_result: Dictionary = DWELLING_INTERIOR_SERVICE.integrate_owned_dwelling(
+			simulation, simulation.campaign_dwellings, "crossroads_cottage", self
+		)
+		if not bool(interior_result.get("ok", false)):
+			push_warning("Player cottage continuous interior integration failed: %s" % interior_result)
