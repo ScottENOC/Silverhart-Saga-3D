@@ -8,6 +8,8 @@ const AUTO_EQUIPMENT_SLOTS := ["underBottom", "underTop", "shirt", "pants", "sho
 static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) -> bool:
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
 		return false
+	if state.tags.has("clothing_loadout_locked"):
+		return false
 	var body_variant := _body_variant_for(state, npc_profile)
 	var wearer_category := "female" if body_variant == "female" else "male"
 	var rng := RandomNumberGenerator.new()
