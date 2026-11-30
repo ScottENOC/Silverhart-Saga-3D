@@ -10,13 +10,13 @@ func _run() -> void:
 	var root_node := Node3D.new()
 	root.add_child(root_node)
 	for entry in [
-		{"socket": "SOCKET_Nipple_L", "centre": Vector3(-0.05, 0.0, 0.0), "socket_position": Vector3(-0.05, 0.0, 0.04), "radius": 0.04},
-		{"socket": "SOCKET_Nipple_R", "centre": Vector3(0.05, 0.0, 0.0), "socket_position": Vector3(0.05, 0.0, 0.04), "radius": 0.04},
-		{"socket": "SOCKET_ClitoralHood", "centre": Vector3(0.0, -0.15, 0.0), "socket_position": Vector3(0.0, -0.15, 0.03), "radius": 0.03}
+		{"socket": "SOCKET_Nipple_L", "centre": Vector3(-0.05, 0.0, 0.0), "socket_position": Vector3(-0.05, 0.0, 0.04), "radius": 0.04, "shape": "sphere"},
+		{"socket": "SOCKET_Nipple_R", "centre": Vector3(0.05, 0.0, 0.0), "socket_position": Vector3(0.05, 0.0, 0.0), "radius": 0.025, "shape": "capsule"},
+		{"socket": "SOCKET_ClitoralHood", "centre": Vector3(0.0, -0.15, 0.0), "socket_position": Vector3(0.0, -0.15, 0.03), "radius": 0.03, "shape": "sphere"}
 	]:
 		var body_surface := MeshInstance3D.new()
 		body_surface.name = "BodySurface_" + String(entry.socket)
-		var body_shape := SphereMesh.new()
+		var body_shape: PrimitiveMesh = CapsuleMesh.new() if String(entry.shape) == "capsule" else SphereMesh.new()
 		body_shape.radius = float(entry.radius)
 		body_shape.height = float(entry.radius) * 2.0
 		body_surface.mesh = body_shape
