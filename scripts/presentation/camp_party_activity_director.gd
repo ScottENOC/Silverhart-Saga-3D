@@ -151,10 +151,12 @@ func _process_companion_step(character_id: String) -> void:
 		return
 	var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
 	if state.axial == destination:
+		var activity := String(_activity_by_character.get(character_id, "socialise"))
+		# Keep requesting the semantic activity so multi-clip actions can advance
+		# from pick-up to use-press; emit the arrival event only once.
+		_play_actor_activity(character_id, activity)
 		if not bool(_activity_reached_by_character.get(character_id, false)):
 			_activity_reached_by_character[character_id] = true
-			var activity := String(_activity_by_character.get(character_id, "socialise"))
-			_play_actor_activity(character_id, activity)
 			activity_reached.emit(character_id, activity)
 		return
 	var path := simulation.find_path(character_id, destination)
