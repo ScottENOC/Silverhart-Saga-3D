@@ -300,8 +300,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			"helmet":
 				helmet_id = item_id
 
-	# Reset previous attachments first. A failed/missing replacement must never
-	# hide the source garment and leave a character naked.
+	# Reset previous attachments first. Only equipped item attachments are
+	# shown; baked-in clothing is suppressed below on every refresh.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(String(garment_id), false)
 	for garment_id in visible_garments:
@@ -311,9 +311,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
 
-	# Replace only source surfaces for which a fitted, skinned attachment really
-	# loaded. This applies equally to generic Ara bodies and authored companion
-	# bodies such as Wren; missing assets leave their existing clothing visible.
+	# Suppress every recognised baked-in garment surface. If an item has no
+	# fitted asset, it does not gain a fallback outfit from the body GLB.
 	if model_root != null:
 		var character_meshes: Array[MeshInstance3D] = []
 		_collect_meshes(model_root, character_meshes)
