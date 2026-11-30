@@ -106,8 +106,6 @@ def main() -> int:
         print("No subsystem-specific tests selected; import and startup smoke checks still run.")
         return 0
 
-    available = {p.name for p in (PurePosixPath("tests"),)}
-    del available  # Keep selection independent of shell glob ordering.
     print("Changed files:")
     for name in changed:
         print(f"  {name}")
