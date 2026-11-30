@@ -97,11 +97,15 @@ func begin_camp(site_data: Dictionary, member_ids: Array, environment_data: Dict
 		for occupant_data in supplied_occupants:
 			if occupant_data is Dictionary:
 				register_camp_occupant(occupant_data)
+	var tent_capacity := maxi(1, int(resource_data.get("tent_capacity", TENT_COMFORTABLE_CAPACITY)))
+	var tent_max_capacity := maxi(tent_capacity, int(resource_data.get("tent_max_capacity", TENT_MAX_CAPACITY)))
 	resources = {
 		"wood": maxi(0, int(resource_data.get("wood", 0))),
 		"rations": maxi(0, int(resource_data.get("rations", 0))),
 		"water": maxi(0, int(resource_data.get("water", 0))),
 		"tents": maxi(0, int(resource_data.get("tents", 0))),
+		"tent_capacity": tent_capacity,
+		"tent_max_capacity": tent_max_capacity,
 		"sleeping_bags": maxi(0, int(resource_data.get("sleeping_bags", 0))),
 		"repair_kits": maxi(0, int(resource_data.get("repair_kits", 0))),
 		"fodder": maxi(0, int(resource_data.get("fodder", 0)))
@@ -913,11 +917,13 @@ func plan_sleeping_arrangements(tent_count: int, bonds: CompanionBondState = nul
 			"sleeping_bag_character_ids": [floor_user] if has_floor_bag else [],
 			"comfort_penalty": 8 if not has_floor_bag else 3
 		})
-	var tent_limit := mini(maxi(0, tent_count), ceili(float(remaining.size()) / float(TENT_COMFORTABLE_CAPACITY)))
+	var comfortable_capacity := maxi(1, int(resources.get("tent_capacity", TENT_COMFORTABLE_CAPACITY)))
+	var maximum_capacity := maxi(comfortable_capacity, int(resources.get("tent_max_capacity", TENT_MAX_CAPACITY)))
+	var tent_limit := mini(maxi(0, tent_count), ceili(float(remaining.size()) / float(comfortable_capacity)))
 	var next_tent_index := 0
 	while tent_limit > 0 and not remaining.is_empty():
 		var group: Array[String] = [String(remaining.pop_front())]
-		var target_size := mini(TENT_MAX_CAPACITY, maxi(TENT_COMFORTABLE_CAPACITY, remaining.size() + 1 - (tent_limit - 1) * TENT_COMFORTABLE_CAPACITY))
+		var target_size := mini(maximum_capacity, maxi(comfortable_capacity, remaining.size() + 1 - (tent_limit - 1) * comfortable_capacity))
 		while group.size() < target_size and not remaining.is_empty():
 			var best_index := _best_sleeping_candidate(remaining, group, bonds)
 			group.append(String(remaining.pop_at(best_index)))
