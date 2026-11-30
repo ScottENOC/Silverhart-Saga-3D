@@ -92,6 +92,10 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 
 
 static func _apply_wren_bikini_loadout(state: CharacterState) -> void:
+	# Wren's requested swimwear is her visible outfit. Keep replaced garments
+	# and armour in inventory rather than rendering them over the bikini.
+	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+		state.unequip_equipment_slot(slot)
 	for garment_id in ["bikini_bottom", "bikini_top"]:
 		var instance_id := "wren_start_%s" % garment_id
 		var item := ItemCatalog.create_instance(garment_id, instance_id)
