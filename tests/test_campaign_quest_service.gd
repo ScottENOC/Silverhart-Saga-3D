@@ -1234,9 +1234,9 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	var easy_simulation := WorldSimulation.new()
 	var easy_player := CharacterState.new("player", "Player")
 	easy_player.side = "player"
+	easy_player.difficulty_mode = "easy"
 	easy_simulation.register_character(easy_player)
 	easy_simulation.campaign_journal.set_world_flag("player_is_lich", true)
-	easy_simulation.campaign_journal.set_world_flag("difficulty_mode", "easy")
 	LICH_HUNT_CONTENT.tick(easy_simulation, 0.0)
 	LICH_HUNT_CONTENT.tick(easy_simulation, 120.0 * 3600.0)
 	assert(is_equal_approx(float(easy_simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 30.0),
