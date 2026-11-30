@@ -29,6 +29,7 @@ func _on_camp_night_encounter_resolved(result: Dictionary) -> void:
 
 
 func _initialize() -> void:
+	_test_starting_camp_inventory()
 	_test_site_validation()
 	_test_activity_planning_and_player_override()
 	_test_tent_capacity_and_relationship_matching()
@@ -59,6 +60,32 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+
+func _test_starting_camp_inventory() -> void:
+	var world := WorldSimulation.new()
+	for q in range(-4, 5):
+		for r in range(-4, 5):
+			var hex := Vector2i(q, r)
+			if HexGrid.distance(Vector2i.ZERO, hex) <= 4:
+				world.map_data.add_cell(hex, 0.0, true, "grass")
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	var wren := CharacterState.new("companion_wren_talbot", "Wren", Vector2i(1, 0))
+	wren.side = "player"
+	player.add_inventory_item(ItemCatalog.create_instance("rucksack", "test_player_rucksack"))
+	player.add_inventory_item(ItemCatalog.create_instance("canvas_tent", "test_party_tent"))
+	wren.add_inventory_item(ItemCatalog.create_instance("rucksack", "test_wren_rucksack"))
+	world.register_character(player)
+	world.register_character(wren)
+	world.restore_party_members([player.id, wren.id])
+	var started := world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, {})
+	_check(bool(started.get("ok", false)), "A party carrying a tent and rucksacks should be able to establish camp.")
+	_check(int(world.camp_simulation.resources.get("tents", 0)) == 1, "The carried canvas tent should be recognised as a reusable camp resource.")
+	var camp_items: Array = world.camp_simulation.environment.get("camp_inventory", [])
+	_check(camp_items.size() == 3, "Both rucksacks and the tent should be represented in the camp inventory.")
+	_check(String(world.camp_simulation.assignments.get(wren.id, {}).get("activity", "")) == "set_up_tents", "The companion, not the directly controlled player, should receive the tent setup task.")
+	_check(String(world.camp_simulation.assignments.get(player.id, {}).get("activity", "")) == "socialise", "The player should remain available for direct control during camp setup.")
 
 
 func _test_site_validation() -> void:
