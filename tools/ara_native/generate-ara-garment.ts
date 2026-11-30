@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeBody } from "./vendor/src/core/garments/body.ts";
 import { SWIMWEAR } from "./vendor/src/core/garments/swimwear.ts";
-import { buildSilverhartSkirt, type SkirtLength } from "./vendor/src/core/garments/skirt.ts";
+import { buildSilverhartSkirt, type SkirtLengthCm } from "./vendor/src/core/garments/skirt.ts";
 import { PATTERNS, type Pattern } from "./vendor/src/core/garments/textures.ts";
 import type { GCtx, GarmentStyle, GPart } from "./vendor/src/core/garments/kit.ts";
 
@@ -33,9 +33,9 @@ const gussetPattern = args.includes("--gusset-material") ? arg("--gusset-materia
 const bottomCut = args.includes("--bottom-cut") ? arg("--bottom-cut") as "brief" | "string" : undefined;
 const onlyBottom = args.includes("--only-bottom");
 const garmentKind = arg("--garment", "bikini");
-const skirtLength = arg("--skirt-length", "knee") as SkirtLength;
+const skirtLengthCm = Number(arg("--skirt-length-cm", "45"));
 if (!["bikini", "skirt"].includes(garmentKind)) throw new Error("Unsupported garment family: " + garmentKind);
-if (!["short", "knee", "long"].includes(skirtLength)) throw new Error("Unsupported skirt length: " + skirtLength);
+if (!Number.isFinite(skirtLengthCm) || skirtLengthCm < 15 || skirtLengthCm > 120) throw new Error("--skirt-length-cm must be between 15 and 120");
 if (onlyBottom && garmentKind !== "bikini") throw new Error("--only-bottom is only valid for bikini generation");
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
 if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
@@ -85,7 +85,7 @@ const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
 const parts = garmentKind === "skirt"
   ? (() => {
-      const built = buildSilverhartSkirt(g, topStyle, skirtLength);
+      const built = buildSilverhartSkirt(g, topStyle, skirtLengthCm);
       return [
         { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true, skinAt: built.skinAt },
         { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
@@ -100,7 +100,7 @@ const parts = garmentKind === "skirt"
 if (onlyBottom && bottomCut !== "brief") throw new Error("--only-bottom is reserved for the traditional brief cut");
 if (parts.length < (garmentKind === "skirt" ? 2 : 3)) throw new Error("Garment builder returned too few parts");
 const materials = new Map<string, any>();
-const outputStem = garmentKind === "skirt" ? characterKey + "_Silverhart_Skirt_" + skirtLength : onlyBottom ? characterKey + "_Ara_Traditional_Briefs" : characterKey + "_Ara_Bikini";
+const outputStem = garmentKind === "skirt" ? characterKey + "_Silverhart_Skirt_" + String(skirtLengthCm).replace(".", "p") + "cm" : onlyBottom ? characterKey + "_Ara_Traditional_Briefs" : characterKey + "_Ara_Bikini";
 const obj: string[] = ["# Ara 3D Gen garment source fitted to accepted " + characterName + " surface", "mtllib " + outputStem + ".mtl"];
 const mtl: string[] = [];
 let vertexOffset = 0, uvOffset = 0;
@@ -150,7 +150,7 @@ const report = {
   generator: "Silverhart vendored Ara garment builder",
   characterKey,
   outputKind: garmentKind === "skirt" ? "silverhart_skirt" : onlyBottom ? "traditional_briefs_only" : "bikini_set",
-  skirtLength: garmentKind === "skirt" ? skirtLength : null,
+  skirtLengthCm: garmentKind === "skirt" ? skirtLengthCm : null,
   sourceCommit: "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395",
   characterName,
   bodySource: "accepted " + characterName + " GLB geometry",
