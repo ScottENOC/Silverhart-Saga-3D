@@ -6,6 +6,7 @@ const MOMENT_SERVICE = preload("res://scripts/simulation/companion_relationship_
 const MOMENT_CONTENT = preload("res://scripts/simulation/companion_relationship_moment_content.gd")
 const REYNA_BEAR = preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 const SHAKEDOWN_SERVICE = preload("res://scripts/quests/hollowmere_shakedown_dialogue_service.gd")
+const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 
 var _failures: int = 0
 
@@ -343,6 +344,8 @@ func _test_wren_authored_event_runtime_store() -> void:
 	for scenario_value in scenarios:
 		var scenario: Dictionary = scenario_value
 		var simulation := WorldSimulation.new()
+		_check(bool(simulation.campaign_journal.register_quest_definition(HOLLOWMERE_CONTENT.shakedown_quest_definition()).get("ok", false)), "The shakedown quest is registered for each consequence branch.")
+		_check(bool(simulation.campaign_journal.start_quest(HOLLOWMERE_CONTENT.QUEST_ID).get("ok", false)), "The shakedown quest starts before applying a choice.")
 		var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 		var initial := relationships.snapshot("wren_talbot")
 		var baseline_changes: Dictionary = {}
