@@ -733,7 +733,7 @@ func _test_companions_walk_to_camp_stations() -> void:
 	_check(player_probe.last_activity == "wake", "The player actor should receive the morning wake animation without taking away movement control.")
 	world.advance_real_time(3.0)
 	_check(player_probe.last_activity == "dress", "The player actor should receive the dressing animation at the next morning stage.")
-	_check(probe.last_activity == "socialise", "The animation should match the companion's assigned camp routine")
+	_check(probe.last_activity == "dress", "The companion should transition to the assigned morning dressing animation at their station")
 	_check(player.axial == Vector2i(-4, 0), "The player should remain under direct movement control")
 	var reassigned := world.camp_simulation.assign_activity("wren", "watch")
 	_check(bool(reassigned.get("ok", false)), "A companion's camp assignment can change during the evening")
