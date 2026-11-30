@@ -393,6 +393,13 @@ func _prepare_lichdom_simulation() -> WorldSimulation:
 	var player := CharacterState.new("player", "Player")
 	player.side = "player"
 	simulation.register_character(player)
+	var wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	wren.side = "player"
+	wren.companion_never_voluntarily_leaves = true
+	simulation.register_character(wren)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
+	reyna.side = "player"
+	simulation.register_character(reyna)
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
 	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
 	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
@@ -610,7 +617,7 @@ func _test_corvin_lichdom_parley_alliance() -> void:
 	assert(spell_damage == maxi(1, 10 - expected_spell_reduction),
 		"Deathless Flesh also reduces incoming spell damage.")
 	assert(bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
-	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_pending", false)))
+	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_triggered", false)))
 	assert(simulation.is_party_member("wren_talbot") and not simulation.is_party_member("reyna_fletcher"))
 	assert(simulation.get_character("wren_talbot").tags.has("vampire"))
 	assert(simulation.campaign_journal.faction_standing("necromancer_cult") > cult_before)
