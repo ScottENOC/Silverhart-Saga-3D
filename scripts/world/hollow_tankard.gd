@@ -801,7 +801,11 @@ func _create_camp_presentation() -> void:
 	add_child(camp_presentation)
 	camp_activity_director = CAMP_PARTY_ACTIVITY_DIRECTOR_SCRIPT.new() as CampPartyActivityDirector
 	camp_activity_director.name = "CampPartyActivityDirector"
-	camp_activity_director.configure(simulation, Callable(self, "_camp_actor_for_id"))
+	camp_activity_director.configure(
+		simulation,
+		Callable(self, "_camp_actor_for_id"),
+		Callable(self, "_camp_controlled_character_id")
+	)
 	camp_activity_director.companion_exchange.connect(_on_camp_companion_exchange)
 	add_child(camp_activity_director)
 	rowan_world_service = ROWAN_WORLD_SERVICE_SCRIPT.new() as RowanFletcherWorldService
@@ -854,6 +858,10 @@ func _on_camp_companion_exchange(exchange: Dictionary) -> void:
 		_show_speech_bubble(speaker_id, text)
 		await get_tree().create_timer(CampaignAmbientDialoguePresenter.duration_for_text(text)).timeout
 
+
+
+func _camp_controlled_character_id() -> String:
+	return active_character_id
 
 
 func _camp_actor_for_id(character_id: String) -> AraCharacterActor:
