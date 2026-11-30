@@ -38,6 +38,7 @@ func _initialize() -> void:
 	_test_corvin_lichdom_escalation_and_destroyed_resolution()
 	_test_corvin_lichdom_bound_resolution()
 	_test_corvin_lichdom_parley_alliance()
+	_test_lich_companion_fallout()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -525,6 +526,55 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 15.0))
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 65.0))
 	simulation.free()
+
+
+
+func _test_lich_companion_fallout() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i(0, 0))
+	player.side = "player"
+	simulation.register_character(player)
+	var wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	wren.side = "player"
+	wren.companion_never_voluntarily_leaves = true
+	simulation.register_character(wren)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
+	reyna.side = "player"
+	simulation.register_character(reyna)
+	var aldric := CharacterState.new("ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(3, 0))
+	aldric.side = "player"
+	simulation.register_character(aldric)
+
+	var result := NECROMANCER_HUNT_CONTENT.apply_lich_companion_fallout(simulation)
+	assert(bool(result.get("ok", false)))
+	assert(simulation.is_party_member("player"))
+	assert(simulation.is_party_member("wren_talbot"),
+		"Wren is the source's sole companion exception and must stay with a lich player.")
+	assert(not simulation.is_party_member("reyna_fletcher"))
+	assert(not simulation.is_party_member("ser_aldric_thorne"))
+	assert(simulation.get_character("reyna_fletcher") != null and simulation.get_character("ser_aldric_thorne") != null,
+		"Departing companions retain their character records and progression.")
+	assert(wren.tags.has("vampire"))
+	assert(int(wren.skills.get("life_drain", 0)) == 2)
+	assert(int(wren.skills.get("vampire_life_drain_bonus", 0)) == 4)
+	assert(wren.companion_never_voluntarily_leaves)
+
+	wren.health = 50
+	var target := CharacterState.new("vampire_drain_target", "Target", Vector2i(4, 0))
+	var events := StatusEffectRules.apply_on_hit(
+		wren, target, {"is_ranged": false, "has_weapon": true}, 5, RandomNumberGenerator.new()
+	)
+	assert(wren.health == 56, "Wren's vampiric melee hits heal up to six HP.")
+	assert(events.any(func(event: Dictionary) -> bool:
+		return String(event.get("effect", "")) == "life_drain" and int(event.get("healing", 0)) == 6
+	))
+	var repeated := NECROMANCER_HUNT_CONTENT.apply_lich_companion_fallout(simulation)
+	assert(bool(repeated.get("already_triggered", false)))
+	assert(simulation.is_party_member("wren_talbot"))
+	assert(simulation.get_party_member_ids().size() == 2)
+	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_triggered", false)))
+	simulation.free()
+
 
 
 func _test_corvin_lichdom_parley_alliance() -> void:
