@@ -75,9 +75,12 @@ func _run() -> void:
 	if not bool(wren_topic.get("handled", false)) or not bool(wren_topic.get("ok", false)):
 		failures += 1
 	var wren_evidence := DEVELOPMENT_SERVICE.record_dialogue_choice(world, wren.id, "combat", "sword_practice", {
-		"interests": {"combat": 4.0}, "shared_topic": "combat", "shared_interest_weight": 4.0
-	}, "test:wren:combat")
-	if not bool(wren_evidence.get("changed", false)):
+		"interests": {"combat": 1.0}, "shared_topic": "combat", "shared_interest_weight": 1.0
+	}, "test:wren:combat:1")
+	var wren_evidence_second := DEVELOPMENT_SERVICE.record_dialogue_choice(world, wren.id, "combat", "sword_practice", {
+		"interests": {"combat": 1.0}, "shared_topic": "combat", "shared_interest_weight": 1.0
+	}, "test:wren:combat:2")
+	if not bool(wren_evidence.get("changed", false)) or not bool(wren_evidence_second.get("changed", false)):
 		failures += 1
 	var wren_exchange := DEVELOPMENT_SERVICE.build_idle_exchange(world, wren.id, 3)
 	if String(wren_exchange.get("kind", "")) != "protagonist_idle" or String(wren_exchange.get("topic", "")) != "combat":
