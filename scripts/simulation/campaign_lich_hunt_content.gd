@@ -10,6 +10,7 @@ const TRIGGERED_FLAG := "lich_hunt_wave_active"
 const WAVES_FLAG := "lich_hunt_waves_survived"
 const CHAPTERHOUSE_REVEALED_FLAG := "lich_hunt_chapterhouse_revealed"
 const CHAPTERHOUSE_DESTROYED_FLAG := "lich_hunt_chapterhouse_destroyed"
+const CHAPTERHOUSE_DEFENDER_TAG := "lich_chapterhouse_defender"
 const LAST_TICK_FLAG := "lich_hunt_last_world_seconds"
 const WILDERNESS_ACCUMULATOR_FLAG := "lich_hunt_wilderness_accumulator"
 const ACTIVE_WAVE_SPECS_FLAG := "lich_hunt_active_wave_specs"
@@ -192,6 +193,16 @@ static func resolve_chapterhouse_destroyed(simulation: WorldSimulation) -> Dicti
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"ok": false, "reason": "missing_player"}
+	var defenders_found := false
+	for defender_value in simulation.character_states():
+		var defender := defender_value as CharacterState
+		if defender == null or not defender.tags.has(CHAPTERHOUSE_DEFENDER_TAG):
+			continue
+		defenders_found = true
+		if defender.alive:
+			return {"ok": false, "reason": "chapterhouse_defenders_remain", "defender_id": defender.id}
+	if not defenders_found:
+		return {"ok": false, "reason": "chapterhouse_defenders_not_registered"}
 	journal.set_world_flag(CHAPTERHOUSE_DESTROYED_FLAG, true)
 	journal.set_world_flag(AWARENESS_FLAG, 0.0)
 	journal.set_world_flag(TRIGGERED_FLAG, false)
