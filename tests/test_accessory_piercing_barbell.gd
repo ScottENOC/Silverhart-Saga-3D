@@ -16,10 +16,16 @@ func _run() -> void:
 	]:
 		var body_surface := MeshInstance3D.new()
 		body_surface.name = "BodySurface_" + String(entry.socket)
-		var body_shape: PrimitiveMesh = CapsuleMesh.new() if String(entry.shape) == "capsule" else SphereMesh.new()
-		body_shape.radius = float(entry.radius)
-		body_shape.height = float(entry.radius) * 2.0
-		body_surface.mesh = body_shape
+		if String(entry.shape) == "capsule":
+			var capsule := CapsuleMesh.new()
+			capsule.radius = float(entry.radius)
+			capsule.height = float(entry.radius) * 2.0
+			body_surface.mesh = capsule
+		else:
+			var sphere := SphereMesh.new()
+			sphere.radius = float(entry.radius)
+			sphere.height = float(entry.radius) * 2.0
+			body_surface.mesh = sphere
 		body_surface.position = entry.centre
 		root_node.add_child(body_surface)
 		var socket := Node3D.new()
