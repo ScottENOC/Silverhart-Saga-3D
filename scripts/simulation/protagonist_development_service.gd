@@ -195,7 +195,7 @@ static func _dialogue_for(companion_id: String, topic: String) -> Dictionary:
 		},
 		"wren_talbot|wilderness": {
 			"player": "There is a lot to notice on the road. A broken branch, a change in birdsong, even a patch of ground that looks a little too tidy.",
-			"companion": "You do notice more than when we started. The trick is not to let looking for tracks make you forget to enjoy the walk."
+			"companion": "You start to see a place differently after walking it a few times. The trick is not to let looking for tracks make you forget to enjoy the walk."
 		},
 		"wren_talbot|craft": {
 			"player": "It is funny how a camp becomes comfortable because of a dozen tiny decisions rather than one big one.",
