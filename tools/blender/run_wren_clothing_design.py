@@ -54,7 +54,7 @@ def make_camera(scene, name, yaw_deg, center, distance, ortho_scale):
 
 
 def setup_render(scene, output_dir, body, garment):
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 900
     scene.render.resolution_y = 1200
     scene.render.resolution_percentage = 100
