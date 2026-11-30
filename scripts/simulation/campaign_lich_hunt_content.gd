@@ -106,7 +106,7 @@ static func tick(simulation: WorldSimulation, world_seconds: float) -> Array[Dic
 
 	var waves_survived := int(journal.world_flag(WAVES_FLAG, 0))
 	var wave_size := mini(WAVE_SIZE_BASE + waves_survived, WAVE_SIZE_MAX)
-	var hunter_specs := _wave_specs(wave_size)
+	var hunter_specs := _wave_specs(wave_size, waves_survived + 1)
 	journal.set_world_flag(TRIGGERED_FLAG, true)
 	journal.set_world_flag(ACTIVE_WAVE_SPECS_FLAG, hunter_specs)
 	journal.set_world_flag(ACTIVE_WAVE_IDS_FLAG, [])
@@ -145,8 +145,13 @@ static func acknowledge_wave_spawned(simulation: WorldSimulation, hunter_ids: Ar
 		return {"ok": false, "reason": "missing_campaign"}
 	if not bool(simulation.campaign_journal.world_flag(TRIGGERED_FLAG, false)):
 		return {"ok": false, "reason": "no_active_hunt_wave"}
-	if hunter_ids.is_empty():
-		return {"ok": false, "reason": "missing_hunter_ids"}
+	var active_specs: Array = simulation.campaign_journal.world_flag(ACTIVE_WAVE_SPECS_FLAG, [])
+	if hunter_ids.size() != active_specs.size():
+		return {"ok": false, "reason": "hunter_count_mismatch", "expected": active_specs.size(), "actual": hunter_ids.size()}
+	for hunter_id in hunter_ids:
+		var hunter := simulation.get_character(hunter_id)
+		if hunter == null or not hunter.tags.has("lich_hunt_combatant"):
+			return {"ok": false, "reason": "hunter_not_registered_or_missing_tag", "character_id": hunter_id}
 	simulation.campaign_journal.set_world_flag(ACTIVE_WAVE_IDS_FLAG, hunter_ids.duplicate())
 	return {"ok": true, "hunter_ids": hunter_ids.duplicate()}
 
@@ -252,11 +257,12 @@ static func _hex_distance(first: Vector2i, second: Vector2i) -> int:
 	return floori(float(absi(dq) + absi(dr) + absi(dq + dr)) / 2.0)
 
 
-static func _wave_specs(count: int) -> Array[Dictionary]:
+static func _wave_specs(count: int, wave_number: int) -> Array[Dictionary]:
 	var specs: Array[Dictionary] = []
 	for index in range(count):
 		var spec: Dictionary = HUNTER_SPECS[index % HUNTER_SPECS.size()].duplicate(true)
 		spec["display_name"] = "%s %d" % [String(spec.name), index + 1]
+		spec["character_id"] = "silver_flame_hunt_wave_%02d_hunter_%02d" % [wave_number, index + 1]
 		spec["tags"] = ["silver_flame_hunter", "lich_hunt_combatant"]
 		specs.append(spec)
 	return specs
