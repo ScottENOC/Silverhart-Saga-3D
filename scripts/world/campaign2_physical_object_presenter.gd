@@ -7,7 +7,7 @@ const SUPPORTED_TYPES := [
 	"door_open", "door_closed", "door_locked", "secret_door", "secret_passage",
 	"stair_up", "stair_down", "tunnel_entrance", "tunnel_junction",
 	"fireplace", "rune_forge", "throne", "journal", "evidence", "ore_node",
-	"gold", "storage_chest", "table", "overturned_table", "bench", "bed",
+	"gold", "storage_chest", "table", "overturned_table", "bench", "bed", "player_bed",
 	"herb_patch", "fence_h", "fence_v"
 ]
 
@@ -56,7 +56,7 @@ static func present(
 			_present_table(root, object_type == "overturned_table")
 		"bench":
 			_present_bench(root)
-		"bed":
+		"bed", "player_bed":
 			_present_bed(root)
 		"herb_patch":
 			_present_herbs(root)
