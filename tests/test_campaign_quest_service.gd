@@ -1272,10 +1272,21 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	chapterhouse_simulation.register_character(chapterhouse_player)
 	chapterhouse_simulation.campaign_journal.set_world_flag("player_is_lich", true)
 	chapterhouse_simulation.campaign_journal.set_world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, true)
+	var defender_ids: Array[String] = ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]
+	var defender_hexes: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1)]
+	for index in range(defender_ids.size()):
+		var defender := CharacterState.new(defender_ids[index], defender_ids[index], defender_hexes[index])
+		defender.tags.append(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG)
+		chapterhouse_simulation.register_character(defender)
 	var chapterhouse_events: Array[String] = []
 	chapterhouse_simulation.action_committed.connect(func(event: SimulationEvent) -> void:
 		chapterhouse_events.append(event.event_type)
 	)
+	var premature_destruction := chapterhouse_simulation.resolve_lich_hunt_chapterhouse_destroyed()
+	assert(not bool(premature_destruction.get("ok", false)) and chapterhouse_player.gold == 0,
+		"The chapterhouse reward is blocked while any tagged defender remains alive.")
+	for defender_id in defender_ids:
+		chapterhouse_simulation.get_character(defender_id).apply_damage(200)
 	var chapterhouse_result := chapterhouse_simulation.resolve_lich_hunt_chapterhouse_destroyed()
 	assert(bool(chapterhouse_result.get("ok", false)) and chapterhouse_player.gold == 200)
 	assert(chapterhouse_events.has("lich_hunt_chapterhouse_destroyed"),
