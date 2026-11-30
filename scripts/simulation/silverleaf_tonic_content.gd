@@ -81,25 +81,32 @@ static func turn_in(journal: CampaignJournal, player: CharacterState) -> Diction
 		return {"ok": false, "reason": "quest_not_active"}
 	if _herb_count(player) < HERBS_NEEDED:
 		return {"ok": false, "reason": "herbs_missing", "required": HERBS_NEEDED, "available": _herb_count(player)}
-	var progress := journal.set_objective_progress(QUEST_ID, OBJECTIVE_ID, float(HERBS_NEEDED))
-	if not bool(progress.get("ok", false)):
-		return progress
-	var inventory_before: Array[Dictionary] = player.inventory.duplicate(true)
+	var removal_plan: Array[Dictionary] = []
 	var remaining := HERBS_NEEDED
-	for item_value in inventory_before:
+	for item_value in player.inventory:
 		if remaining <= 0:
 			break
 		if String(item_value.get("id", "")) != HERB_ITEM_ID:
 			continue
 		var instance_id := String(item_value.get("instance_id", ""))
-		var quantity := mini(remaining, int(item_value.get("quantity", 1)))
-		if instance_id.is_empty() or quantity <= 0 or not player.remove_inventory_item(instance_id, quantity):
+		var available := maxi(0, int(item_value.get("quantity", 1)))
+		if instance_id.is_empty() and available > 0:
+			return {"ok": false, "reason": "herb_instance_missing"}
+		var quantity := mini(remaining, available)
+		if quantity > 0:
+			removal_plan.append({"instance_id": instance_id, "quantity": quantity})
+			remaining -= quantity
+	if remaining > 0:
+		return {"ok": false, "reason": "herbs_missing"}
+	var inventory_before: Array[Dictionary] = player.inventory.duplicate(true)
+	for removal in removal_plan:
+		if not player.remove_inventory_item(String(removal.instance_id), int(removal.quantity)):
 			player.inventory = inventory_before
 			return {"ok": false, "reason": "herb_removal_failed"}
-		remaining -= quantity
-	if remaining > 0:
+	var progress := journal.set_objective_progress(QUEST_ID, OBJECTIVE_ID, float(HERBS_NEEDED))
+	if not bool(progress.get("ok", false)):
 		player.inventory = inventory_before
-		return {"ok": false, "reason": "herbs_missing"}
+		return progress
 	var completion := journal.complete_quest(QUEST_ID)
 	if not bool(completion.get("ok", false)):
 		player.inventory = inventory_before
