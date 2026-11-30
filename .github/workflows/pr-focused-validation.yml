@@ -30,8 +30,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quick-and-targeted:
-    name: Quick checks and affected-system tests
+  piercing-regression:
+    name: Fast piercing-specific regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch verified Kenney Nature Kit models
+        run: python tools/ci/fetch_kenney_nature_assets.py
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project assets
+        run: |
+          godot --version
+          godot --headless --editor --path . --quit
+
+      - name: Run piercing geometry and Wren runtime regressions
+        run: |
+          python tools/ci/run_targeted_godot_tests.py --only \
+            test_accessory_piercing_barbell.gd \
+            test_wren_runtime_piercing.gd
+
+  broader-regression:
+    name: Quick checks and broader affected-system tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -77,8 +106,11 @@ jobs:
       - name: Smoke-test campaign character creation and opening scene
         run: godot --headless --path . --scene res://scenes/main.tscn --quit-after 10
 
-      - name: Run tests for changed systems
+      - name: Run broader tests for changed systems
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CHECK_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python tools/ci/run_targeted_godot_tests.py
+        run: |
+          python tools/ci/run_targeted_godot_tests.py --exclude \
+            test_accessory_piercing_barbell.gd \
+            test_wren_runtime_piercing.gd
