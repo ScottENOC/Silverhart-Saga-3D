@@ -31,7 +31,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "hollowmere_general_store",
@@ -60,7 +61,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "hollowmere_house",
@@ -89,7 +91,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "hollowmere_store",
@@ -105,7 +108,8 @@
       "return_anchor": null,
       "return_policy": "not_a_live_location",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "hollowmere_tavern",
@@ -134,7 +138,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "mira_house",
@@ -163,7 +168,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "oskar_house",
@@ -192,7 +198,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "hollowmere_guild_den",
@@ -221,7 +228,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "kragmoor",
@@ -250,7 +258,99 @@
       },
       "return_policy": "return_to_surface_entrance_and_reciprocal_stairs",
       "secondary_door_objects": [],
-      "transition_count": 10
+      "transition_count": 10,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "gate_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 908,
+            "r": -610
+          },
+          "to_floor": -1
+        },
+        {
+          "floor": -1,
+          "object_id": "gate_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 908,
+            "r": -610
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": -1,
+          "object_id": "hall_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 908,
+            "r": -626
+          },
+          "to_floor": -2
+        },
+        {
+          "floor": -2,
+          "object_id": "hall_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 908,
+            "r": -626
+          },
+          "to_floor": -1
+        },
+        {
+          "floor": -2,
+          "object_id": "forge_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 890,
+            "r": -627
+          },
+          "to_floor": -3
+        },
+        {
+          "floor": -3,
+          "object_id": "forge_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 890,
+            "r": -627
+          },
+          "to_floor": -2
+        },
+        {
+          "floor": -3,
+          "object_id": "mine_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 890,
+            "r": -617
+          },
+          "to_floor": -4
+        },
+        {
+          "floor": -4,
+          "object_id": "mine_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 890,
+            "r": -617
+          },
+          "to_floor": -3
+        },
+        {
+          "floor": -5,
+          "object_id": "sunken_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 890,
+            "r": -605
+          },
+          "to_floor": -4
+        }
+      ]
     },
     {
       "location_id": "emberlode_bunkhouse",
@@ -279,7 +379,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "emberlode_foremans_hall",
@@ -308,7 +409,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "emberlode_mine",
@@ -337,7 +439,49 @@
       },
       "return_policy": "return_to_surface_entrance_and_reciprocal_stairs",
       "secondary_door_objects": [],
-      "transition_count": 4
+      "transition_count": 4,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "mine_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -252,
+            "r": 15
+          },
+          "to_floor": -1
+        },
+        {
+          "floor": -1,
+          "object_id": "working_vein_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -252,
+            "r": 15
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": -1,
+          "object_id": "old_seam_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -252,
+            "r": 17
+          },
+          "to_floor": -2
+        },
+        {
+          "floor": -2,
+          "object_id": "old_seam_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -252,
+            "r": 17
+          },
+          "to_floor": -1
+        }
+      ]
     },
     {
       "location_id": "old_mac_farmhouse",
@@ -366,7 +510,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "reddale_guardhouse",
@@ -395,7 +540,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "reddale_guildhouse",
@@ -424,7 +570,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "reddale_inn",
@@ -453,7 +600,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "reddale_manor",
@@ -482,7 +630,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "reddale_reeve_house",
@@ -511,7 +660,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "reddale_smithy",
@@ -540,7 +690,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silthandriel",
@@ -569,7 +720,49 @@
       },
       "return_policy": "reciprocal_stairs_to_surface_clearing",
       "secondary_door_objects": [],
-      "transition_count": 4
+      "transition_count": 4,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "tree_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -252,
+            "r": 932
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "tree_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -252,
+            "r": 932
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": 1,
+          "object_id": "archive_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -264,
+            "r": 935
+          },
+          "to_floor": 2
+        },
+        {
+          "floor": 2,
+          "object_id": "archive_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -264,
+            "r": 935
+          },
+          "to_floor": 1
+        }
+      ]
     },
     {
       "location_id": "silverhart_palace",
@@ -607,7 +800,29 @@
           }
         }
       ],
-      "transition_count": 2
+      "transition_count": 2,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "gallery_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 8,
+            "r": -496
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "gallery_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 8,
+            "r": -496
+          },
+          "to_floor": 0
+        }
+      ]
     },
     {
       "location_id": "silverhart_palace_barracks",
@@ -618,8 +833,8 @@
       "entry_mode": "continuous_building",
       "link_status": "linked",
       "primary_entry": {
-        "object_id": "missing_barracks_interior_door",
-        "object_type": "missing_door_object",
+        "object_id": "silverhart_barracks_front_door",
+        "object_type": "door_open",
         "position": {
           "q": 18,
           "r": -494
@@ -634,9 +849,51 @@
         "q": 17,
         "r": -494
       },
-      "return_policy": "pending_interior_door_object",
+      "return_policy": "walk_back_through_same_physical_threshold_and_reciprocal_stairs",
       "secondary_door_objects": [],
-      "transition_count": 2
+      "transition_count": 2,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "barracks_loft_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 23,
+            "r": -494
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 0,
+          "object_id": "silverhart_barracks_loft_stairs_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": 23,
+            "r": -494
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "barracks_loft_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 23,
+            "r": -494
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": 1,
+          "object_id": "silverhart_barracks_loft_stairs_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": 23,
+            "r": -494
+          },
+          "to_floor": 0
+        }
+      ]
     },
     {
       "location_id": "silverhart_palace_wizard_tower",
@@ -665,7 +922,49 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 4
+      "transition_count": 4,
+      "stair_objects": [
+        {
+          "floor": 0,
+          "object_id": "wizard_study_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -6,
+            "r": -481
+          },
+          "to_floor": 1
+        },
+        {
+          "floor": 1,
+          "object_id": "wizard_observatory_stair_up",
+          "object_type": "stair_up",
+          "position": {
+            "q": -7,
+            "r": -482
+          },
+          "to_floor": 2
+        },
+        {
+          "floor": 1,
+          "object_id": "wizard_study_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -6,
+            "r": -481
+          },
+          "to_floor": 0
+        },
+        {
+          "floor": 2,
+          "object_id": "wizard_observatory_stair_down",
+          "object_type": "stair_down",
+          "position": {
+            "q": -7,
+            "r": -482
+          },
+          "to_floor": 1
+        }
+      ]
     },
     {
       "location_id": "silverhart_palace_council_chamber",
@@ -703,7 +1002,8 @@
           }
         }
       ],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_thieves_guild",
@@ -741,7 +1041,8 @@
           }
         }
       ],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_stables",
@@ -770,7 +1071,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_general_goods",
@@ -808,7 +1110,8 @@
           }
         }
       ],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_clothier",
@@ -837,7 +1140,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_magic_shop",
@@ -866,7 +1170,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "thieves_cove",
@@ -895,7 +1200,8 @@
       },
       "return_policy": "return_to_surface_entrance_and_reciprocal_stairs",
       "secondary_door_objects": [],
-      "transition_count": 6
+      "transition_count": 6,
+      "stair_objects": []
     },
     {
       "location_id": "corvin_ashgrave_barrow",
@@ -933,7 +1239,8 @@
           }
         }
       ],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "vessel_seekers_crypt",
@@ -995,7 +1302,8 @@
           }
         }
       ],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "millbrook_house",
@@ -1024,7 +1332,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "lich_chapterhouse",
@@ -1053,7 +1362,8 @@
       },
       "return_policy": "return_to_surface_entrance",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "abandoned_house",
@@ -1082,7 +1392,8 @@
       },
       "return_policy": "return_to_surface_entrance",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_palace_tunnel",
@@ -1106,7 +1417,8 @@
       "return_policy": "return_through_discovered_surface_passage",
       "secondary_door_objects": [],
       "transition_count": 0,
-      "entry_source_location": "silverhart_palace_council_chamber"
+      "entry_source_location": "silverhart_palace_council_chamber",
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_city_tunnel",
@@ -1130,7 +1442,8 @@
       "return_policy": "return_through_discovered_surface_passage",
       "secondary_door_objects": [],
       "transition_count": 0,
-      "entry_source_location": "silverhart_general_goods"
+      "entry_source_location": "silverhart_general_goods",
+      "stair_objects": []
     },
     {
       "location_id": "northwatch_keep",
@@ -1159,7 +1472,8 @@
       },
       "return_policy": "return_to_surface_entrance",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "ridgehold_keep",
@@ -1188,7 +1502,8 @@
       },
       "return_policy": "return_to_surface_entrance",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_elven_embassy",
@@ -1217,7 +1532,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_dwarven_embassy",
@@ -1246,7 +1562,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_aldenreach_embassy",
@@ -1275,7 +1592,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_corvane_embassy",
@@ -1304,7 +1622,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_ironbond_office",
@@ -1333,7 +1652,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_grand_cathedral",
@@ -1362,7 +1682,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_commons_inn",
@@ -1391,7 +1712,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_warrens_shack_west",
@@ -1420,7 +1742,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_warrens_shack_centre",
@@ -1449,7 +1772,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_warrens_shack_east",
@@ -1478,7 +1802,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_north_cottage_one",
@@ -1507,7 +1832,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_north_cottage_two",
@@ -1536,7 +1862,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_north_cottage_three",
@@ -1565,7 +1892,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_east_house_one",
@@ -1594,7 +1922,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_east_house_two",
@@ -1623,7 +1952,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_east_house_three",
@@ -1652,7 +1982,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_east_house_four",
@@ -1681,7 +2012,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_middle_ring_house_east",
@@ -1710,7 +2042,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_middle_ring_house_northeast",
@@ -1739,7 +2072,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_middle_ring_house_north",
@@ -1768,7 +2102,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_middle_ring_house_west",
@@ -1797,7 +2132,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_middle_ring_house_southwest",
@@ -1826,7 +2162,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_middle_ring_house_southeast",
@@ -1855,7 +2192,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_corstane_manor",
@@ -1884,7 +2222,8 @@
       },
       "return_policy": "pending_room_geometry",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_noble_neighbor_house",
@@ -1913,7 +2252,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_outlying_house_east",
@@ -1942,7 +2282,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_outlying_house_far_east",
@@ -1971,7 +2312,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_outlying_house_west",
@@ -2000,7 +2342,8 @@
       },
       "return_policy": "walk_back_through_same_physical_threshold",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_builder_house",
@@ -2041,7 +2384,8 @@
             "r": -486
           }
         }
-      ]
+      ],
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_outlying_house_1",
@@ -2070,7 +2414,8 @@
       },
       "return_policy": "return_to_surface_entrance",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_outlying_house_2",
@@ -2099,7 +2444,8 @@
       },
       "return_policy": "return_to_surface_entrance",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     },
     {
       "location_id": "silverhart_outlying_house_3",
@@ -2128,7 +2474,8 @@
       },
       "return_policy": "return_to_surface_entrance",
       "secondary_door_objects": [],
-      "transition_count": 0
+      "transition_count": 0,
+      "stair_objects": []
     }
   ]
 }
