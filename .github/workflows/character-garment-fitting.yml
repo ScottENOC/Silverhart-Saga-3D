@@ -116,12 +116,14 @@ jobs:
                 --generation-report "$report" \
                 --fit-data "$out/$garment/fit-data.json" \
                 --output-glb "$out/$garment/$character-$garment-preview.glb" \
+                --garment-only-glb "$out/$garment/$character-$garment-runtime.glb" \
                 --report "$out/$garment/attachment-report.json" \
                 --garment-name "${character}_${garment}_Garment" \
                 --expected-kind "$kind"
               blender --background --python-exit-code 1 \
                 --python tools/blender/render_ara_character_garment_review.py -- \
                 --input-glb "$out/$garment/$character-$garment-preview.glb" \
+                --garment-only-glb "$out/$garment/$character-$garment-runtime.glb" \
                 --output-dir "$out/$garment/review"
             done
           done
@@ -146,6 +148,9 @@ jobs:
                   assert attachment["body_meshes_modified"] is False, attachment
                   assert attachment["garment_is_static_preview_geometry"] is False, attachment
                   assert attachment["garment_is_skinned"] is True, attachment
+                  runtime_asset = Path(attachment["runtime_garment_glb"])
+                  assert runtime_asset.is_file() and runtime_asset.stat().st_size > 1000, attachment
+                  assert attachment["runtime_asset_contains_body_meshes"] is False, attachment
                   assert attachment["skinning"]["unweighted_vertex_count"] == 0, attachment
                   assert generation["garmentPartCount"] >= (2 if garment == "skirt" else 3), generation
                   for view in ("lower_front", "lower_side", "lower_back", "underside"):
