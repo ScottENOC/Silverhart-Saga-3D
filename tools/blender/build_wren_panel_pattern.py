@@ -110,10 +110,10 @@ def panel_grid(name, back, ymin, height, width, depth_extent, grid, bvh, body_no
     for ix in range(nx):
         x0, x1 = -side+ix*dx, -side+(ix+1)*dx
         for iz in range(nz):
-            z0, z1 = zmin+height*0.31+iz*dz, zmin+height*0.31+(iz+1)*dz
+            z0, z1 = ymin+height*0.31+iz*dz, ymin+height*0.31+(iz+1)*dz
             poly = [(x0,z0),(x1,z0),(x1,z1),(x0,z1)]
             poly = clip_polygon(poly, lambda p: p[1]-panel_curves(p[0],ymin,height,width,back)[0])
-            poly = clip_polygon(poly, lambda p: panel_curves(p[0],zmin,height,width,back)[1]-p[1])
+            poly = clip_polygon(poly, lambda p: panel_curves(p[0],ymin,height,width,back)[1]-p[1])
             if len(poly) < 3:
                 continue
             ids = [map_point(p) for p in poly]
@@ -131,7 +131,7 @@ def panel_grid(name, back, ymin, height, width, depth_extent, grid, bvh, body_no
     return obj, len(vertices), len(faces)
 
 
-def gusset_panel(name, verts, faces, body_normals, ymin, height, width,
+def gusset_panel(name, verts, faces, body_normals, ymin, height, width, depth_extent,
                  center, offset, collection, material, grid):
     """A distinct diamond-ended underside panel, projected onto downward-facing skin."""
     tri = triangulate(faces)
@@ -146,7 +146,7 @@ def gusset_panel(name, verts, faces, body_normals, ymin, height, width,
     yfront = min(v.z for v in verts) + width*0.43
     yback = max(v.z for v in verts) - width*0.43
     if yback <= yfront:
-        yfront, yback = -width*0.16, width*0.16
+        yfront, yback = -depth_extent*0.16, depth_extent*0.16
     ny = max(4, int(math.ceil((yback-yfront)/grid)))
     nx = max(4, int(math.ceil(2*xhalf/grid)))
     dx, dy = 2*xhalf/nx, (yback-yfront)/ny
@@ -285,7 +285,7 @@ def main():
         objects.append(seam)
         report["panels"][name]={"vertices":nv,"triangles":nf,
                                 "cutline_edges":edge_count,"cutline_paths":path_count}
-    gusset,gv,gf=gusset_panel("GussetPanel",verts,source_faces,nrm,ymin,height,width,
+    gusset,gv,gf=gusset_panel("GussetPanel",verts,source_faces,nrm,ymin,height,width,depth_extent,
                               center,offset,collection,fabric,grid)
     objects.append(gusset)
     ge,gp,gseam=boundary_curves(gusset,"GussetCutline",collection,seam_mat)
