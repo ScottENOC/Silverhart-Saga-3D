@@ -157,7 +157,7 @@
       "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
-      "transition_policy": "physical_surface_entrance_streamed_deep_floors",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "A physical surface entrance is required; deep floors may remain explicitly streamed where a continuous rendered cave is impractical."
       ]
@@ -406,27 +406,13 @@
     {
       "location_id": "silverhart_palace_barracks",
       "integration_kind": "building",
-      "status": "linked",
-      "building_ids": [
+      "status": "deferred_beyond_world_map_1_0",
+      "building_ids": [],
+      "room_links": [],
+      "transition_policy": "deferred_beyond_world_map_1_0",
+      "candidate_building_ids": [
         "silverhart_barracks"
-      ],
-      "room_links": [
-        {
-          "floor": 0,
-          "room_id": "barracks",
-          "building_id": "silverhart_barracks",
-          "source_catalogue": "campaign2_settlement_layouts",
-          "basis": "authored_room_and_exterior_centres_match"
-        },
-        {
-          "floor": 1,
-          "room_id": "barracks_loft",
-          "building_id": "silverhart_barracks",
-          "source_catalogue": "campaign2_settlement_layouts",
-          "basis": "authored_room_and_exterior_centres_match"
-        }
-      ],
-      "transition_policy": "physical_continuous_world"
+      ]
     },
     {
       "location_id": "silverhart_palace_wizard_tower",
@@ -652,10 +638,10 @@
     {
       "location_id": "silverhart_palace_tunnel",
       "integration_kind": "special_network",
-      "status": "site_transition",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
-      "transition_policy": "named_secret_tunnel_network_exception",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "Part of the deliberate three-node secret tunnel network; retain the explicit fast-travel shortcut until a continuous authored corridor exists."
       ]
@@ -663,10 +649,10 @@
     {
       "location_id": "silverhart_city_tunnel",
       "integration_kind": "special_network",
-      "status": "site_transition",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
-      "transition_policy": "named_secret_tunnel_network_exception",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "Part of the deliberate three-node secret tunnel network; retain the explicit fast-travel shortcut until a continuous authored corridor exists."
       ]
@@ -1118,13 +1104,14 @@
       "location_id": "silverhart_corstane_manor",
       "integration_kind": "building",
       "status": "deferred_beyond_world_map_1_0",
-      "building_ids": [
-        "silverhart_corstane_manor"
-      ],
+      "building_ids": [],
       "room_links": [],
-      "transition_policy": "physical_continuous_world",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "Stable building identity is exact and the exterior footprint is present, but the interior floor currently has no room geometry."
+      ],
+      "candidate_building_ids": [
+        "silverhart_corstane_manor"
       ]
     },
     {
@@ -1206,18 +1193,19 @@
       "location_id": "silverhart_builder_house",
       "integration_kind": "building",
       "status": "deferred_beyond_world_map_1_0",
-      "building_ids": [
-        "silverhart_builder_house"
-      ],
+      "building_ids": [],
       "room_links": [],
-      "transition_policy": "physical_continuous_world",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "The exterior building ID is explicit in the canonical Silverhart settlement catalogue and the source polygon is explicitly Master Builder Hallis's House. The interior location has a one-hex-south anchor offset (q:0, r:-1) relative to the exterior centre; retain it. The floor is authored as polygon floor/wall hexes rather than room records, so room geometry remains incomplete for the current room-link contract."
       ],
       "anchor_offset": {
         "q": 0,
         "r": -1
-      }
+      },
+      "candidate_building_ids": [
+        "silverhart_builder_house"
+      ]
     },
     {
       "location_id": "silverhart_outlying_house_1",
@@ -1225,7 +1213,7 @@
       "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
-      "transition_policy": "physical_continuous_world",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "This numbered outlying residence has no matching exterior building centre/ID in the canonical Silverhart catalogue; do not alias it to a differently named house by proximity."
       ]
@@ -1236,7 +1224,7 @@
       "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
-      "transition_policy": "physical_continuous_world",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "This numbered outlying residence has no matching exterior building centre/ID in the canonical Silverhart catalogue; do not alias it to a differently named house by proximity."
       ]
@@ -1247,7 +1235,7 @@
       "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
-      "transition_policy": "physical_continuous_world",
+      "transition_policy": "deferred_beyond_world_map_1_0",
       "notes": [
         "This numbered outlying residence has no matching exterior building centre/ID in the canonical Silverhart catalogue; do not alias it to a differently named house by proximity."
       ]
