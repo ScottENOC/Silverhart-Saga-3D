@@ -298,6 +298,34 @@ func _process_social_exchanges(delta: float) -> void:
 			companions.append(character_id)
 	if _process_rowan_guest_exchange(companions):
 		return
+	# A two-person starting party has only one companion. Let the player and
+	# that companion converse instead of requiring two NPC companions.
+	if companions.size() == 1:
+		var companion_id := companions[0]
+		var companion_state := simulation.get_character(companion_id)
+		if companion_state == null:
+			return
+		var player_state := simulation.get_character(simulation.player_character_id)
+		if player_state == null or not player_state.alive or not player_state.can_act():
+			return
+		var exchange := CAMP_DIALOGUE_SERVICE.build_player_exchange(
+			simulation.player_character_id, companion_id, _exchange_index,
+			companion_state.display_name
+		)
+		var camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
+		var camp_identity := "camp"
+		if camp_hex is Vector2i:
+			camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
+		var event_key := "camp_player_banter:%s:%d:%d" % [
+			camp_identity, int(simulation.clock.world_seconds), _exchange_index
+		]
+		if not exchange.is_empty():
+			CAMP_DIALOGUE_SERVICE.record_exchange(
+				simulation.companion_bonds, simulation.camp_simulation, exchange, event_key
+			)
+			_exchange_index += 1
+			_present_social_exchange(exchange)
+		return
 	if companions.size() < 2:
 		return
 	var pairs: Array[Array] = []
