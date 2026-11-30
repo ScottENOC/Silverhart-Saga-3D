@@ -20,6 +20,7 @@ const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
@@ -1344,9 +1345,7 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 	var after_rewards: Dictionary = {}
 	for companion_id in party_ids.slice(1):
 		after_rewards[companion_id] = relationships.snapshot(companion_id)
-	var repeated: Dictionary = load("res://scripts/simulation/companion_major_quest_reactivity_content.gd").call(
-		"apply_hunt_completion_reactivity", simulation
-	)
+	var repeated: Dictionary = COMPANION_MAJOR_REACTIVITY.apply_hunt_completion_reactivity(simulation)
 	assert(bool(repeated.get("ok", false)) and bool(repeated.get("already_applied", false)),
 		"Repeated completion reactivity is safely ignored.")
 	for companion_id in party_ids.slice(1):
