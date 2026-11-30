@@ -773,7 +773,8 @@
       "wear_category": "unisex",
       "garment_visual": "combat_boots",
       "assets": {
-        "female": "female_combat_boots.glb"
+        "female": "female_combat_boots.glb",
+        "male": "male_combat_boots.glb"
       },
       "default_material": "leather",
       "npc_weight": 75,
