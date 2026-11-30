@@ -60,10 +60,16 @@ export function buildSilverhartSkirt(
   const skinAt = new Float32Array(mesh.positions.length);
   const pelvisWeightY = b.L.hipY - cm(2.5);
   for (let i = 0; i < mesh.positions.length; i += 3) {
+    const y = mesh.positions[i + 1];
+    const downSkirt = Math.max(0, Math.min(1, (yTop - y) / (yTop - yBot)));
+    // Keep the upper skirt anchored to the pelvis, then progressively transfer
+    // the lower hem toward the actual wearer surface at its own height. This
+    // avoids a rigid pelvis-only bind for knee/long skirts while preventing
+    // the waistband and upper panels from snapping to a single leg bone.
+    const legInfluence = Math.max(0, Math.min(1, (downSkirt - 0.25) / 0.75));
+    const pelvisFollowY = Math.max(y, pelvisWeightY);
     skinAt[i] = mesh.positions[i];
-    // Loose skirt fabric follows the pelvis/upper-thigh envelope, not the
-    // nearest lower-leg vertex at its hem.
-    skinAt[i + 1] = Math.max(mesh.positions[i + 1], pelvisWeightY);
+    skinAt[i + 1] = pelvisFollowY * (1 - legInfluence) + y * legInfluence;
     skinAt[i + 2] = mesh.positions[i + 2];
   }
   return { mesh, waistband, skinAt };
