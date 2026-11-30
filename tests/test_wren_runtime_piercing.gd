@@ -32,7 +32,7 @@ func _run() -> void:
 			assert(child.get_child_count() == 3, "Wren runtime barbell must have one shaft and two beads")
 			assert(String(child.get_meta("piercing_fit_mode", "")) == "body_surface_proportional", "Wren's barbell must fit to the measured body surface")
 			assert(is_equal_approx(float(child.get_meta("shaft_embed_percent", -1.0)), 0.8), "Wren's profile must supply an 80 percent embed ratio")
-			assert(is_equal_approx(float(child.get_meta("shaft_embed_depth", -1.0)), 0.0018 * 0.8), "Wren's embed depth must be derived from the shaft radius and profile ratio")
+			assert(is_equal_approx(float(child.get_meta("shaft_embed_depth", -1.0)), float(child.get_meta("shaft_radius", 0.0)) * float(child.get_meta("shaft_embed_percent", 0.0))), "Wren's embed depth must be derived from its shaft radius and profile ratio")
 	assert(runtime_count == 1, "Wren should have exactly one runtime-fitted left nipple barbell")
 	var details := actor.get_node_or_null("CharacterAppearanceDetails") as AraCharacterDetails
 	assert(details != null, "Wren appearance details were not created")
