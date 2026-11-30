@@ -137,8 +137,8 @@ func from_dict(data: Dictionary) -> bool:
 		if entry is Dictionary:
 			evidence_history.append(entry.duplicate(true))
 	if applied_evidence_keys.size() > 500:
-		applied_evidence_keys = applied_evidence_keys.slice(-500)
+		applied_evidence_keys = applied_evidence_keys.slice(maxi(0, applied_evidence_keys.size() - 500))
 	if evidence_history.size() > HISTORY_LIMIT:
-		evidence_history = evidence_history.slice(-HISTORY_LIMIT)
+		evidence_history = evidence_history.slice(maxi(0, evidence_history.size() - HISTORY_LIMIT))
 	observed_class_levels = saved_levels.duplicate(true)
 	return true
