@@ -6,7 +6,7 @@ import argparse
 import os
 import subprocess
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 GROUPS = {
     "world": [
@@ -116,7 +116,7 @@ def main() -> int:
             selected.update(GROUPS[group])
     selected.difference_update(args.exclude)
     invalid = sorted(name for name in selected if not name.startswith("test_") or not name.endswith(".gd"))
-    missing = sorted(name for name in selected if not (PurePosixPath("tests") / name).is_file())
+    missing = sorted(name for name in selected if not (Path("tests") / name).is_file())
     if invalid or missing:
         print(f"Invalid test names: {invalid}; missing test files: {missing}", file=sys.stderr)
         return 2
