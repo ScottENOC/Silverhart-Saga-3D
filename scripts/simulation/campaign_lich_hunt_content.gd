@@ -1,0 +1,206 @@
+class_name CampaignLichHuntContent
+extends RefCounted
+## Persistent campaign consequences of the player's lichdom.
+## Actor placement and chapterhouse geometry are presentation/world-adapter concerns;
+## this module owns the source-authored pressure, wave lifecycle and rewards.
+
+const AWARENESS_FLAG := "lich_hunt_crown_awareness"
+const ACTIVE_FLAG := "lich_hunt_active"
+const TRIGGERED_FLAG := "lich_hunt_wave_active"
+const WAVES_FLAG := "lich_hunt_waves_survived"
+const CHAPTERHOUSE_REVEALED_FLAG := "lich_hunt_chapterhouse_revealed"
+const CHAPTERHOUSE_DESTROYED_FLAG := "lich_hunt_chapterhouse_destroyed"
+const LAST_TICK_FLAG := "lich_hunt_last_world_seconds"
+const WILDERNESS_ACCUMULATOR_FLAG := "lich_hunt_wilderness_accumulator"
+
+const BASE_DRIFT_PER_HOUR := 0.5
+const HUMAN_KILL_AWARENESS_BUMP := 4.0
+const WAVE_THRESHOLD := 60.0
+const AWARENESS_AFTER_WAVE := 20.0
+const WAVE_SIZE_BASE := 2
+const WAVE_SIZE_MAX := 5
+const CHAPTERHOUSE_REWARD_GOLD := 200
+const WILDERNESS_CHECK_INTERVAL := 200.0
+
+const HUNTER_SPECS := [
+	{
+		"name": "Witch Hunter",
+		"race": "human",
+		"gender": "male",
+		"class_levels": ["fighter", "fighter"],
+		"skill_picks": ["health", "sword_hit", "sword_dmg", "light_armor_training"],
+		"equipment": ["sword", "light_armor"],
+		"faction_id": "silverhart_kingdom",
+		"gold": 20,
+		"experience": 250
+	},
+	{
+		"name": "Witch Hunter",
+		"race": "human",
+		"gender": "female",
+		"class_levels": ["fighter", "rogue"],
+		"skill_picks": ["health", "bow_hit", "bow_dmg"],
+		"equipment": ["bow", "light_armor"],
+		"faction_id": "silverhart_kingdom",
+		"gold": 20,
+		"experience": 250
+	}
+]
+
+const WILDERNESS_TIERS := [
+	{"min_days": 0.0, "label": "a band of local militia", "class_levels": ["fighter"], "chance": 0.06},
+	{"min_days": 3.0, "label": "a company of trained knights", "class_levels": ["fighter", "fighter"], "chance": 0.10},
+	{"min_days": 10.0, "label": "a paladin order's strike team", "class_levels": ["fighter", "fighter", "paladin"], "chance": 0.16}
+]
+
+
+static func tick(simulation: WorldSimulation, world_seconds: float) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	if simulation == null or simulation.campaign_journal == null:
+		return events
+	var journal := simulation.campaign_journal
+	if not bool(journal.world_flag("player_is_lich", false)):
+		return events
+
+	journal.set_world_flag(ACTIVE_FLAG, true)
+	var previous_seconds := float(journal.world_flag(LAST_TICK_FLAG, world_seconds))
+	var elapsed_seconds := maxf(0.0, world_seconds - previous_seconds)
+	journal.set_world_flag(LAST_TICK_FLAG, world_seconds)
+	if bool(journal.world_flag(CHAPTERHOUSE_DESTROYED_FLAG, false)):
+		return events
+
+	var difficulty_factor := 0.5 if String(journal.world_flag("difficulty_mode", "normal")) == "easy" else 1.0
+	var awareness := clampf(
+		float(journal.world_flag(AWARENESS_FLAG, 0.0)) + BASE_DRIFT_PER_HOUR * elapsed_seconds / 3600.0 * difficulty_factor,
+		0.0,
+		100.0
+	)
+	journal.set_world_flag(AWARENESS_FLAG, awareness)
+	if awareness < WAVE_THRESHOLD or bool(journal.world_flag(TRIGGERED_FLAG, false)):
+		return events
+
+	var waves_survived := int(journal.world_flag(WAVES_FLAG, 0))
+	var wave_size := mini(WAVE_SIZE_BASE + waves_survived, WAVE_SIZE_MAX)
+	journal.set_world_flag(TRIGGERED_FLAG, true)
+	events.append({
+		"event_type": "lich_hunt_wave_requested",
+		"wave_number": waves_survived + 1,
+		"wave_size": wave_size,
+		"awareness": awareness,
+		"hunter_specs": _wave_specs(wave_size)
+	})
+	if not bool(journal.world_flag(CHAPTERHOUSE_REVEALED_FLAG, false)):
+		journal.set_world_flag(CHAPTERHOUSE_REVEALED_FLAG, true)
+		events.append({
+			"event_type": "lich_hunt_chapterhouse_revealed",
+			"chapterhouse_id": "silver_flame_chapterhouse",
+			"message": "One of the hunters, dying, reveals where the Silver Flame keeps its chapterhouse. The order can be stopped at its source."
+		})
+	return events
+
+
+static func record_human_kill(simulation: WorldSimulation, killer_id: String, victim: CharacterState) -> bool:
+	if simulation == null or victim == null or killer_id != simulation.player_character_id:
+		return false
+	if victim.race.to_lower() != "human" or not bool(simulation.campaign_journal.world_flag("player_is_lich", false)):
+		return false
+	if bool(simulation.campaign_journal.world_flag(CHAPTERHOUSE_DESTROYED_FLAG, false)):
+		return false
+	var awareness := clampf(float(simulation.campaign_journal.world_flag(AWARENESS_FLAG, 0.0)) + HUMAN_KILL_AWARENESS_BUMP, 0.0, 100.0)
+	simulation.campaign_journal.set_world_flag(AWARENESS_FLAG, awareness)
+	return true
+
+
+static func resolve_wave(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	if not bool(journal.world_flag(TRIGGERED_FLAG, false)):
+		return {"ok": false, "reason": "no_active_hunt_wave"}
+	var waves_survived := int(journal.world_flag(WAVES_FLAG, 0)) + 1
+	journal.set_world_flag(WAVES_FLAG, waves_survived)
+	journal.set_world_flag(TRIGGERED_FLAG, false)
+	journal.set_world_flag(AWARENESS_FLAG, AWARENESS_AFTER_WAVE)
+	return {
+		"ok": true,
+		"waves_survived": waves_survived,
+		"awareness": AWARENESS_AFTER_WAVE,
+		"status_message": "The Silver Flame's hunting party falls. This buys you time — not safety."
+	}
+
+
+static func resolve_chapterhouse_destroyed(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	if bool(journal.world_flag(CHAPTERHOUSE_DESTROYED_FLAG, false)):
+		return {"ok": true, "already_destroyed": true, "gold_awarded": 0}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"ok": false, "reason": "missing_player"}
+	journal.set_world_flag(CHAPTERHOUSE_DESTROYED_FLAG, true)
+	journal.set_world_flag(AWARENESS_FLAG, 0.0)
+	journal.set_world_flag(TRIGGERED_FLAG, false)
+	player.gold += CHAPTERHOUSE_REWARD_GOLD
+	return {
+		"ok": true,
+		"gold_awarded": CHAPTERHOUSE_REWARD_GOLD,
+		"status_message": "The Chapterhouse of the Silver Flame burns. The crown will send no more hunting parties. (+200 gold)"
+	}
+
+
+static func wilderness_encounter_check(
+	simulation: WorldSimulation,
+	player_hex: Vector2i,
+	crossroads_hex: Vector2i,
+	delta_world_seconds: float,
+	random_seed: int = 0
+) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	if not bool(journal.world_flag("player_is_lich", false)) or bool(journal.world_flag(CHAPTERHOUSE_DESTROYED_FLAG, false)):
+		return {"ok": true, "triggered": false}
+	if simulation.is_in_combat or player_hex.distance_to(crossroads_hex) < 35:
+		return {"ok": true, "triggered": false}
+	var accumulated := float(journal.world_flag(WILDERNESS_ACCUMULATOR_FLAG, 0.0)) + maxf(0.0, delta_world_seconds)
+	if accumulated < WILDERNESS_CHECK_INTERVAL:
+		journal.set_world_flag(WILDERNESS_ACCUMULATOR_FLAG, accumulated)
+		return {"ok": true, "triggered": false}
+	journal.set_world_flag(WILDERNESS_ACCUMULATOR_FLAG, fposmod(accumulated, WILDERNESS_CHECK_INTERVAL))
+
+	var became_known_at := float(journal.world_flag("lich_became_known_at", simulation.clock.world_seconds))
+	var days_known := maxf(0.0, simulation.clock.world_seconds - became_known_at) / 86400.0
+	var tier: Dictionary = WILDERNESS_TIERS[0]
+	for candidate in WILDERNESS_TIERS:
+		if days_known >= float(candidate.min_days):
+			tier = candidate
+	var rng := RandomNumberGenerator.new()
+	rng.seed = random_seed if random_seed != 0 else hash("lich_wilderness:%d:%d:%d" % [floori(simulation.clock.world_seconds / WILDERNESS_CHECK_INTERVAL), player_hex.x, player_hex.y])
+	if rng.randf() >= float(tier.chance):
+		return {"ok": true, "triggered": false, "tier": tier.duplicate(true)}
+	var count := 2 + rng.randi_range(0, 1)
+	return {
+		"ok": true,
+		"triggered": true,
+		"count": count,
+		"tier": tier.duplicate(true),
+		"spawn_spec": {
+			"name": "Silverhart Hunter",
+			"race": "human",
+			"class_levels": tier.class_levels.duplicate(),
+			"skill_picks": ["sword_hit", "sword_dmg", "health"],
+			"equipment": ["sword", "heavy_armor", "wooden_shield"],
+			"tags": ["silverhart_hunter", "lich_hunt_combatant"]
+		}
+	}
+
+
+static func _wave_specs(count: int) -> Array[Dictionary]:
+	var specs: Array[Dictionary] = []
+	for index in range(count):
+		var spec: Dictionary = HUNTER_SPECS[index % HUNTER_SPECS.size()].duplicate(true)
+		spec["display_name"] = "%s %d" % [String(spec.name), index + 1]
+		spec["tags"] = ["silver_flame_hunter", "lich_hunt_combatant"]
+		specs.append(spec)
+	return specs
