@@ -414,11 +414,17 @@ def main():
         if modifier.type == "ARMATURE":
             modifier.object = export_armature
 
-    # The combined preview has already been written. Remove every imported
-    # character/detail object from the scene before the isolated runtime export.
-    for obj in list(bpy.context.scene.objects):
+    # The combined preview has already been written. Remove every other
+    # object datablock (including objects linked through secondary collections)
+    # before the isolated runtime export. Scene.objects alone is not sufficient
+    # when imported GLBs contain collection-linked detail objects.
+    garment.parent = None
+    for obj in list(bpy.data.objects):
         if obj not in (garment, export_armature):
             bpy.data.objects.remove(obj, do_unlink=True)
+    remaining_meshes = [obj.name for obj in bpy.data.objects if obj.type == "MESH"]
+    if remaining_meshes != [garment.name]:
+        raise RuntimeError("Runtime garment export scene contains unexpected meshes: " + str(remaining_meshes))
     bpy.ops.object.select_all(action="DESELECT")
     garment.select_set(True)
     export_armature.select_set(True)
