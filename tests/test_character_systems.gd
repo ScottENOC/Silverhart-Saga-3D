@@ -351,7 +351,8 @@ func _test_campaign_character_factory() -> void:
     _check(wren.companion_never_voluntarily_leaves, "Factory should apply Wren's permanent-loyalty rule")
     _check(wren.companion_recruitment_initialized and wren.progression_mode == "companion", "Factory should prevent starting Wren from being processed as a fresh recruit")
     _check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
-    _check(wren.equipped_item_data.has("shirt") and wren.equipped_item_data.has("pants"), "Factory should preserve authored NPC clothing equipment")
+    _check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
+    _check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
 
     # Wren's manifest entry intentionally has no progression block. Use Aldric,
     # whose entry explicitly authors class levels and skill picks, to test that path.
@@ -424,7 +425,7 @@ func _test_race_class_character_creation() -> void:
             _check(int(race_state.attributes.get(attribute, 0)) == int(expected_races[race_id][attribute]) + int(fighter_bonuses.get(attribute, 0)), "Race bonus mismatch: %s / %s" % [race_id, attribute])
 
     var expected_classes := {
-        "fighter":{"weapon":"sword","carried":0},
+        "fighter":{"weapon":"sword","carried":1},
         "rogue":{"weapon":"dagger","carried":2},
         "cleric":{"weapon":"club","carried":0},
         "wizard":{"weapon":"dagger","carried":0},
@@ -466,7 +467,7 @@ func _test_race_class_character_creation() -> void:
     hard_target.health = 100
     hard_target.max_health = 100
     var incoming := CombatRules.resolve_attack(enemy, hard_target, {"time_point_cost":1.0}, rng)
-    _check(int(incoming.get("damage", 0)) == 8, "Hard mode increases incoming damage after the fighter starting armour and shield reduce it")
+    _check(int(incoming.get("damage", 0)) == 10, "Hard mode incoming damage reflects the fighter's equipped shield while starting armour remains in inventory under the bikini outfit")
 
 func _test_canonical_weapon_skill_runtime() -> void:
     var attacker := CharacterState.new("weapon_skill_attacker", "Weapon Skill Attacker")
