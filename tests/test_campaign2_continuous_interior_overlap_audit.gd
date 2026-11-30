@@ -75,7 +75,7 @@ func _initialize() -> void:
 				if room_link_variant is Dictionary and int(room_link_variant.get("floor", 999999)) == 0:
 					floor_room_links.append(room_link_variant)
 			var footprint_link: Dictionary = link.get("footprint_link", {})
-			var room_based := not floor_room_links.is_empty() and floor_zero.get("rooms", []).size() == floor_room_links.size()
+			var room_based: bool = not floor_room_links.is_empty() and (floor_zero.get("rooms", []) as Array).size() == floor_room_links.size()
 			if room_based:
 				var linked_room_ids: Dictionary = {}
 				for room_link in floor_room_links:
@@ -88,7 +88,7 @@ func _initialize() -> void:
 					if not room_variant is Dictionary or not linked_room_ids.has(String(room_variant.get("id", ""))):
 						room_based = false
 						break
-			var mask_based := building_ids.size() == 1 and not footprint_link.is_empty() and floor_room_links.is_empty() and floor_zero.get("rooms", []).is_empty()
+			var mask_based: bool = building_ids.size() == 1 and not footprint_link.is_empty() and floor_room_links.is_empty() and (floor_zero.get("rooms", []) as Array).is_empty()
 			if (
 				String(link.get("status", "")) != "linked"
 				or String(link.get("transition_policy", "")) != "physical_continuous_world"
