@@ -45,7 +45,7 @@ var history: Array[Dictionary] = []
 static func state_for(simulation: WorldSimulation) -> WrenCharacterArcState:
 	if simulation == null:
 		return null
-	var existing: Variant = simulation.get_meta(META_KEY, null)
+	var existing: Variant = simulation.get_meta(META_KEY) if simulation.has_meta(META_KEY) else null
 	if existing is WrenCharacterArcState:
 		return existing
 	var state := WrenCharacterArcState.new()
