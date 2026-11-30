@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_test_manor_reputation_and_fortification()
 	_test_dwelling_camp_lodging()
 	_test_household_residents_and_halvard_steward()
+	_test_player_field_construction()
 	_test_save_restore()
 	if _failures > 0:
 		push_error("%d dwelling assertion(s) failed." % _failures)
@@ -142,6 +143,58 @@ func _test_household_residents_and_halvard_steward() -> void:
 	var restored_manor := CampaignDwellingState.new()
 	_check(restored_manor.from_dict(manor_state.to_dict()), "Halvard's household cooking state should restore from a save.")
 	_check(restored_manor.steward_meals_ready == 1 and restored_manor.steward_breakfast_day == 0 and restored_manor.steward_supper_day == 0, "Saved meals and daily cooking limits should survive loading.")
+
+func _test_player_field_construction() -> void:
+	var state := CampaignDwellingState.new()
+	var journal := CampaignJournal.new()
+	var player := _player()
+	_check(not bool(state.evaluate_action("buy_player_field", journal, player, "gold", "crossroads_plot").get("ok", false)), "The field must not be purchasable before the cottage is owned.")
+	_check(bool(state.complete_action("build_crossroads_cottage", journal, player, "materials", "crossroads_plot").get("ok", false)), "The player should first build the crossroads cottage.")
+	player.gold = 50
+	var field_purchase := state.complete_action("buy_player_field", journal, player, "gold", "crossroads_plot")
+	_check(bool(field_purchase.get("ok", false)), "The adjoining field should be purchasable for the source 50-gold price.")
+	_check(state.field_owned and player.gold == 0, "Field ownership and its gold transaction should persist exactly once.")
+	_check(not state.is_field_fully_fenced(), "A newly purchased field should not begin fenced.")
+
+	_add_item(player, "wood", 16)
+	var segments := state.field_boundary_segments()
+	_check(segments.size() == 16, "The source field perimeter should contain sixteen fence segments.")
+	var first_segment: Dictionary = segments[0]
+	var first_fence := state.place_field_fence(first_segment.position.x, first_segment.position.y, player, first_segment.position)
+	_check(bool(first_fence.get("ok", false)), "A boundary fence should be placeable using one carried wood.")
+	var duplicate_fence := state.place_field_fence(first_segment.position.x, first_segment.position.y, player, first_segment.position)
+	_check(not bool(duplicate_fence.get("ok", false)) and String(duplicate_fence.get("reason", "")) == "fence_already_placed", "A placed fence segment must not consume wood twice.")
+	for index in range(1, segments.size()):
+		var segment: Dictionary = segments[index]
+		var placed := state.place_field_fence(segment.position.x, segment.position.y, player, segment.position)
+		_check(bool(placed.get("ok", false)), "Each source boundary segment should accept one wood: " + String(segment.id))
+	_check(state.is_field_fully_fenced(), "All sixteen authored fence segments should enclose the field.")
+	_check(int(state.field_progress().get("fences_placed", 0)) == 16, "Field progress should report the exact fence count.")
+	_check(player.inventory.is_empty(), "Sixteen fence segments should consume exactly sixteen wood.")
+
+	player.gold = 20
+	var lamb := state.buy_field_lamb(player, CampaignDwellingState.FIELD_LAMB_SHOP_HEX)
+	_check(bool(lamb.get("ok", false)), "Wick Hallow should sell a lamb once the field is fully fenced.")
+	_check(player.gold == 0 and state.field_livestock.size() == 1, "The lamb purchase should cost 20 gold and create one stable livestock record.")
+	_check(state.field_livestock[0].position == Vector2i(17, 26), "The lamb should occupy the first available source-order field interior hex.")
+	var premature_lamb := state.buy_field_lamb(player, CampaignDwellingState.FIELD_LAMB_SHOP_HEX)
+	_check(not bool(premature_lamb.get("ok", false)) and String(premature_lamb.get("reason", "")) == "insufficient_gold", "A second lamb should require a second 20-gold purchase.")
+
+	_add_item(player, "fruit", 1)
+	var tree_hex := Vector2i(18, 27)
+	var tree := state.plant_apple_tree(tree_hex.x, tree_hex.y, player, tree_hex)
+	_check(bool(tree.get("ok", false)), "A carried apple should plant a tree in an empty field interior hex.")
+	_check(player.inventory.is_empty() and state.field_trees.size() == 1, "Planting should consume one fruit and persist one orchard tree.")
+	var occupied_tree := state.plant_apple_tree(tree_hex.x, tree_hex.y, player, tree_hex)
+	_check(not bool(occupied_tree.get("ok", false)) and String(occupied_tree.get("reason", "")) == "field_hex_occupied", "A field hex cannot hold two trees or a tree and livestock.")
+	var boundary_plant := state.plant_apple_tree(16, 25, player, Vector2i(16, 25))
+	_check(not bool(boundary_plant.get("ok", false)) and String(boundary_plant.get("reason", "")) == "not_plantable_field_hex", "Fence perimeter cells must not be plantable crop/orchard cells.")
+
+	var saved := state.to_dict()
+	var restored := CampaignDwellingState.new()
+	_check(restored.from_dict(saved), "Field ownership, fences, livestock and orchard trees should validate on restore.")
+	_check(restored.to_dict() == saved, "All field construction and stable object IDs should round-trip through the dwelling save state.")
+
 
 func _test_save_restore() -> void:
 	var state := CampaignDwellingState.new()
