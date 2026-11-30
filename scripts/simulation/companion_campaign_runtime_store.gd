@@ -95,7 +95,7 @@ static func protagonist_development_state_for(simulation: WorldSimulation) -> Pr
 		var existing: Variant = simulation.get_meta(PROTAGONIST_DEVELOPMENT_META_KEY)
 		if existing is ProtagonistDevelopmentState:
 			return existing
-	var state := ProtagonistDevelopmentState.new()
+	var state := PROTAGONIST_DEVELOPMENT.new()
 	simulation.set_meta(PROTAGONIST_DEVELOPMENT_META_KEY, state)
 	return state
 
