@@ -55,7 +55,7 @@ A protagonist idle exchange requires all of the following:
 - The companion is currently in the active party and can act.
 - The protagonist has enough global interest in the subject.
 - The protagonist has established a shared interest in that subject with this particular companion.
-- The companion relationship has meaningful familiarity, trust and friendship (initial thresholds: 15 in each).
+- The companion relationship has meaningful familiarity, trust and friendship (initial thresholds: 25 familiarity, 25 trust and 30 friendship).
 - Authored dialogue exists for that companion/topic pairing.
 
 The highest-scoring eligible topics are considered, with limited variation to avoid always selecting the same line. The first content pass adds direct conversation topics for recruited companions: Reyna offers spellcraft and wilderness, Mirabel offers magical theory and history, Alden offers divine magic and faith, and Fenn offers nature magic. Selecting these options records shared-interest evidence. The matching idle dialogue pool includes Reyna and Mirabel for arcane magic, Alden for divine magic, Fenn for nature magic, Mirabel for history, and Reyna for wilderness.
