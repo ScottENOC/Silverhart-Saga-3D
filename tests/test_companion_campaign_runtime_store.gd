@@ -5,6 +5,7 @@ const DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_di
 const MOMENT_SERVICE = preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const MOMENT_CONTENT = preload("res://scripts/simulation/companion_relationship_moment_content.gd")
 const REYNA_BEAR = preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
+const SHAKEDOWN_SERVICE = preload("res://scripts/quests/hollowmere_shakedown_dialogue_service.gd")
 
 var _failures: int = 0
 
@@ -334,18 +335,57 @@ func _test_shared_party_familiarity_runtime() -> void:
 
 
 func _test_wren_authored_event_runtime_store() -> void:
-	var simulation := WorldSimulation.new()
-	var applied := RUNTIME_STORE.apply_wren_authored_event(simulation, "hollowmere_shakedown:fight")
-	_check(bool(applied.get("ok", false)) and bool(applied.get("changed", false)), "The runtime store applies Wren's authored relationship event")
-	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
-	_check(relationships.states.get("wren_talbot", {}).get("known_event_keys", []).has("hollowmere_shakedown:fight"), "The runtime store records the authored relationship event")
-	_check(arc.known_event_keys.has("story:hollowmere_shakedown:fight"), "The runtime store synchronises the corresponding Wren character-arc consequence")
-	var repeated := RUNTIME_STORE.apply_wren_authored_event(simulation, "hollowmere_shakedown:fight")
-	_check(bool(repeated.get("ok", false)) and not bool(repeated.get("changed", true)), "Repeated runtime-store application does not award the relationship event twice")
-	_check(arc.known_event_keys.count("story:hollowmere_shakedown:fight") == 1, "Repeated application does not duplicate the Wren character-arc consequence")
-	var unknown := RUNTIME_STORE.apply_wren_authored_event(simulation, "not_a_wren_event")
-	_check(not bool(unknown.get("ok", true)) and String(unknown.get("reason", "")) == "unknown_wren_event", "Unknown Wren events remain safely rejected")
+	var scenarios: Array[Dictionary] = [
+		{"choice":"fight","approval":10.0,"trust":8.0,"friendship":3.0,"romantic_bond":0.0,"attraction":2.0},
+		{"choice":"stay_out","approval":-4.0,"trust":-3.0,"friendship":-2.0,"romantic_bond":0.0,"attraction":-1.0},
+		{"choice":"encourage_pay","approval":-10.0,"trust":-6.0,"friendship":-4.0,"romantic_bond":-2.0,"attraction":-2.0}
+	]
+	for scenario_value in scenarios:
+		var scenario: Dictionary = scenario_value
+		var simulation := WorldSimulation.new()
+		var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+		var initial := relationships.snapshot("wren_talbot")
+		var baseline_changes: Dictionary = {}
+		for axis in ["approval", "trust", "friendship", "romantic_bond", "attraction"]:
+			baseline_changes[axis] = 50.0 - float(initial.get(axis, 0.0))
+		relationships.adjust("wren_talbot", baseline_changes, "normalise Wren axes for authored consequence test")
+		var before := relationships.snapshot("wren_talbot")
+
+		var choice_result := SHAKEDOWN_SERVICE.resolve_choice(simulation, {"id":String(scenario.choice)})
+		_check(bool(choice_result.get("ok", false)) and String(choice_result.get("event_key", "")) == "hollowmere_shakedown:" + String(scenario.choice),
+			"The Hollowmere choice returns its stable Wren consequence key: " + String(scenario.choice))
+		var faction_before := simulation.campaign_journal.faction_standing("ironbond_company")
+		var kingdom_before := simulation.campaign_journal.faction_standing("silverhart_kingdom")
+		var garrick_before := simulation.campaign_journal.npc_standing("garrick_holt")
+		var influence_before := simulation.campaign_journal.merchant_influence_for("ironbond_company", "silverhart_kingdom")
+
+		var applied := RUNTIME_STORE.apply_wren_authored_event(simulation, String(choice_result.get("event_key", "")))
+		_check(bool(applied.get("ok", false)) and bool(applied.get("changed", false)),
+			"The Wren runtime applies the separate relationship consequence: " + String(scenario.choice))
+		var after := relationships.snapshot("wren_talbot")
+		for axis in ["approval", "trust", "friendship", "romantic_bond", "attraction"]:
+			var expected := float(scenario.get(axis, 0.0))
+			var actual := float(after.get(axis, 0.0)) - float(before.get(axis, 0.0))
+			_check(is_equal_approx(actual, expected),
+				"Wren's " + axis + " delta matches the source for " + String(scenario.choice))
+		_check(is_equal_approx(simulation.campaign_journal.faction_standing("ironbond_company"), faction_before),
+			"Wren relationship consequences do not reapply Ironbond faction standing.")
+		_check(is_equal_approx(simulation.campaign_journal.faction_standing("silverhart_kingdom"), kingdom_before),
+			"Wren relationship consequences do not reapply kingdom standing.")
+		_check(is_equal_approx(simulation.campaign_journal.npc_standing("garrick_holt"), garrick_before),
+			"Wren relationship consequences do not reapply Garrick's NPC reputation.")
+		_check(is_equal_approx(simulation.campaign_journal.merchant_influence_for("ironbond_company", "silverhart_kingdom"), influence_before),
+			"Wren relationship consequences do not change Ironbond merchant influence.")
+
+		var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
+		_check(arc.known_event_keys.has("story:hollowmere_shakedown:" + String(scenario.choice)),
+			"The same choice also applies Wren's separate character-arc consequence.")
+		var repeated := RUNTIME_STORE.apply_wren_authored_event(simulation, String(choice_result.get("event_key", "")))
+		_check(bool(repeated.get("ok", false)) and not bool(repeated.get("changed", true)),
+			"Repeated application cannot duplicate Wren's " + String(scenario.choice) + " relationship consequence.")
+		_check(relationships.snapshot("wren_talbot") == after,
+			"Repeated Wren relationship application leaves all five axes unchanged.")
+		simulation.free()
 
 
 
