@@ -100,7 +100,7 @@ func _sleep_for_hours(hours: float) -> void:
 	# Let the Ara lie-down transition begin, then fast-forward the simulation
 	# in one deterministic operation rather than waiting through game hours.
 	await get_tree().create_timer(1.0).timeout
-	var result := simulation.skip_camp_to_morning(clampf(hours, 1.0, 16.0))
+	var result := simulation.skip_camp_rest(clampf(hours, 1.0, 16.0))
 	if not bool(result.get("ok", false)):
 		status_label.text = "Could not begin resting: %s" % String(result.get("reason", "unknown"))
 		sync_sleep_button_state()
