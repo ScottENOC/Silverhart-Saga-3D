@@ -234,7 +234,9 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 		var rotation_y := 0.0
 		if tent_index < authored_offsets.size() and authored_offsets[tent_index] is Dictionary:
 			var authored: Dictionary = authored_offsets[tent_index]
-			offset = authored.get("position", offset)
+			var authored_position: Variant = authored.get("position", offset)
+			if authored_position is Vector3:
+				offset = authored_position
 			rotation_y = float(authored.get("rotation_y", 0.0))
 		var tent := Node3D.new()
 		tent.name = "Tent_%02d" % tent_index
