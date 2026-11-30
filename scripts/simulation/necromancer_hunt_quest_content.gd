@@ -368,11 +368,19 @@ static func apply_lich_companion_fallout(simulation: WorldSimulation) -> Diction
 		var dismissal := simulation.dismiss_companion(companion_id, true)
 		if bool(dismissal.get("ok", false)):
 			departed.append(companion_id)
+			simulation.action_committed.emit(SimulationEvent.new("companion_departed_lich_fallout", companion_id, simulation.player_character_id, {
+				"source": "corvin_ashgrave",
+				"message": "%s looks at you like they've never seen you before. \"I didn't sign up for this,\" they say, and mean it." % companion.display_name
+			}))
 	if wren != null:
 		if not wren.tags.has("vampire"):
 			wren.tags.append("vampire")
 		wren.skills["life_drain"] = maxi(2, int(wren.skills.get("life_drain", 0)))
 		wren.skills["vampire_life_drain_bonus"] = maxi(4, int(wren.skills.get("vampire_life_drain_bonus", 0)))
+		simulation.action_committed.emit(SimulationEvent.new("wren_became_vampire", wren.id, simulation.player_character_id, {
+			"source": "corvin_ashgrave",
+			"message": "\"Well,\" Wren says, studying her own too-sharp teeth in a puddle's reflection, \"I suppose someone has to keep you company. Guess I'm not getting any older from here.\""
+		}))
 	journal.set_world_flag("lich_companion_fallout_triggered", true)
 	journal.set_world_flag("lich_companion_fallout_pending", false)
 	return {
