@@ -353,6 +353,13 @@ func _test_malachar_revenant_before_quest_acceptance() -> void:
 	var player := CharacterState.new("player", "Player")
 	player.side = "player"
 	simulation.register_character(player)
+	var wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	wren.side = "player"
+	wren.companion_never_voluntarily_leaves = true
+	simulation.register_character(wren)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
+	reyna.side = "player"
+	simulation.register_character(reyna)
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
 	var boss := CharacterState.new("malachar_unaccepted_test", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
 	boss.side = "enemy"
@@ -512,8 +519,10 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	StatusEffectRules.advance(target, 1.0)
 	assert(target.health == 99, "Withering Touch applies its damage-over-time on hit.")
 	assert(bool(simulation.campaign_journal.world_flag("player_is_lich", false)))
-	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_pending", false)))
+	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_triggered", false)))
 	assert(bool(result.get("companion_fallout", false)))
+	assert(simulation.is_party_member("wren_talbot") and not simulation.is_party_member("reyna_fletcher"))
+	assert(simulation.get_character("wren_talbot").tags.has("vampire"))
 	var kingdom_standing := simulation.campaign_journal.faction_standing("silverhart_kingdom")
 	var company_standing := simulation.campaign_journal.faction_standing("ironbond_company")
 	assert(kingdom_standing < 0.0 and company_standing < 0.0)
@@ -602,6 +611,8 @@ func _test_corvin_lichdom_parley_alliance() -> void:
 		"Deathless Flesh also reduces incoming spell damage.")
 	assert(bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
 	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_pending", false)))
+	assert(simulation.is_party_member("wren_talbot") and not simulation.is_party_member("reyna_fletcher"))
+	assert(simulation.get_character("wren_talbot").tags.has("vampire"))
 	assert(simulation.campaign_journal.faction_standing("necromancer_cult") > cult_before)
 	assert(simulation.campaign_journal.faction_standing("silverhart_kingdom") < kingdom_before)
 	assert(int(parley.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == -10)
