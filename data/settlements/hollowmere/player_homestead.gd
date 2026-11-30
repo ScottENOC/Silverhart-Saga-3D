@@ -3,9 +3,11 @@ extends RefCounted
 ##
 ## This is authored spatial data, not the survival/inventory simulation. Runtime
 ## systems consume stable feature IDs and facility roles; meshes never own state.
-## Intentional 3D adaptation: the source upgrade overwrites the base chest with
-## its table. The upgraded layout relocates the same stable chest ID so the
-## future home-storage facility is not lost when the cottage is improved.
+## Fixture anchors preserve the source positions, but do not auto-furnish the
+## target cottage: CampaignDwellingState remains authoritative for furniture
+## ownership/placement. The source upgrade overwrites the base chest with its
+## table; this layout reserves a nearby upgraded chest socket so storage can
+## persist through the upgrade without being baked into the building mesh.
 
 const CROSSROADS := Vector2i(8, 24)
 const PLOT := Vector2i(13, 27)
@@ -26,7 +28,7 @@ const COTTAGE_STATES := {
 		"door_id": "player_cottage_front_door",
 		"door": Vector2i(13, 29),
 		"door_side": "south",
-		"fixtures": [
+		"fixture_anchors": [
 			{"id": "player_cottage_bed", "kind": "bed", "position": Vector2i(13, 27), "facility_role": "rest"},
 			{"id": "player_cottage_fireplace", "kind": "fireplace", "position": Vector2i(12, 27), "facility_role": "heat"},
 			{"id": "player_cottage_storage", "kind": "storage_chest", "position": Vector2i(14, 27), "facility_role": "home_storage"}
