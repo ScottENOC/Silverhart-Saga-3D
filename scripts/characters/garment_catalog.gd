@@ -4,6 +4,7 @@ extends RefCounted
 
 const CATALOG_PATH := "res://data/garments/garment_catalog.json"
 const ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
+const SUPPORTED_GARMENT_IDS := ["bikini_top", "bikini_bottom", "skirt"]
 static var _catalog: Dictionary = {}
 
 static func _data() -> Dictionary:
@@ -81,7 +82,9 @@ static func get_asset_path(garment_id: String, body_variant: String) -> String:
 static func get_garments_for_slot(slot: String, wearer_category: String, body_variant: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in _data().get("garments", []):
-		if not entry is Dictionary or String(entry.get("slot", "")) != slot:
+		if not entry is Dictionary or String(entry.get("id", "")) not in SUPPORTED_GARMENT_IDS:
+			continue
+		if String(entry.get("slot", "")) != slot:
 			continue
 		if float(entry.get("npc_weight", 0.0)) <= 0.0:
 			continue
