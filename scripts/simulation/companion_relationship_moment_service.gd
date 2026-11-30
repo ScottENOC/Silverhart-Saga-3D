@@ -92,8 +92,7 @@ static func camp_start_vignette(simulation: WorldSimulation, camp_site: Dictiona
 		var score := float(band_order.get(band, 0.0))
 		score += minf(20.0, float(state.get("trust", 0.0)) / 5.0)
 		score += minf(15.0, float(state.get("friendship", 0.0)) / 7.0)
-		if score >= 25.0:
-			candidates.append({"companion_id": companion_id, "score": score, "name": String(COMPANION_NAMES.get(companion_id, companion_id))})
+		candidates.append({"companion_id": companion_id, "score": score, "name": String(COMPANION_NAMES.get(companion_id, companion_id))})
 	if candidates.is_empty():
 		return {"ok": false, "reason": "no_eligible_companion"}
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
