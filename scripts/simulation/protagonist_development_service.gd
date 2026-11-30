@@ -106,7 +106,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 	if float(bond.get("familiarity", 0.0)) < 25.0 or float(bond.get("trust", 0.0)) < 25.0 or float(bond.get("friendship", 0.0)) < 30.0:
 		return {}
 	var candidates: Array[Dictionary] = []
-	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith"]:
+	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith", "combat", "craft", "campcraft", "animals", "lore", "people"]:
 		var global_score := development.score_for(topic)
 		var shared_score := development.shared_interest_for(canonical, topic)
 		var last_spoken := development.last_idle_exchange_seconds(canonical, topic)
@@ -185,6 +185,34 @@ static func sync_class_levels(simulation: WorldSimulation) -> Dictionary:
 
 static func _dialogue_for(companion_id: String, topic: String) -> Dictionary:
 	var content: Dictionary = {
+		"wren_talbot|combat": {
+			"player": "I keep finding that practice is as much about noticing a mistake early as it is about getting a movement right.",
+			"companion": "That's why I like drills. You can make a small mistake here, learn from it, and not have it matter to anyone but us."
+		},
+		"wren_talbot|wilderness": {
+			"player": "I am getting better at noticing the little signs on the road. I still miss plenty, but at least I know what to look for now.",
+			"companion": "You do notice more than when we started. The trick is not to let looking for tracks make you forget to enjoy the walk."
+		},
+		"wren_talbot|campcraft": {
+			"player": "It is funny how a camp becomes comfortable because of a dozen tiny decisions rather than one big one.",
+			"companion": "Exactly. Put the kettle where it won't get kicked over, keep the dry wood dry, and suddenly the whole evening feels easier."
+		},
+		"wren_talbot|animals": {
+			"player": "I have been trying to tell the difference between an animal being curious and one warning us away.",
+			"companion": "Watch the whole creature, not just its teeth. Ears, feet, and where it keeps looking can tell you quite a lot."
+		},
+		"wren_talbot|lore": {
+			"player": "I like the little details in old stories. They make the people in them feel less like names in a book.",
+			"companion": "Me too. I always wonder what they were doing on an ordinary day, before anyone thought their story was worth telling."
+		},
+		"wren_talbot|people": {
+			"player": "The people we meet are often more complicated than the first impression they leave.",
+			"companion": "Usually. I find it helps to leave a little room for someone to surprise you."
+		},
+		"wren_talbot|arcane_magic": {
+			"player": "I have been trying to understand magic a little better. There is a lot more to it than the flash when a spell goes off.",
+			"companion": "I won't pretend to understand the workings. But I like hearing what you've noticed, especially the parts that aren't obvious."
+		},
 		"reyna_fletcher|arcane_magic": {
 			"player": "The more I learn about a spell, the less it feels like reciting words. It becomes a way of seeing what the world will let me change.",
 			"companion": "I can follow a trail by what it leaves behind. I suppose you are learning to follow the marks magic leaves instead."
