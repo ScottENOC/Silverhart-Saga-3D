@@ -28,6 +28,10 @@ func _initialize() -> void:
 	_check(single_floor_counts.get("exterior_missing", 0) == 6, "Six non-deferred single-floor sites must remain visible as missing exterior geometry")
 	_check(single_floor_counts.get("deferred_beyond_world_map_1_0", 0) == 5, "Five unfinished Silverhart single-floor records must remain explicitly deferred")
 	_check(single_floor_counts.get("legacy_unreferenced", 0) == 1, "One obsolete source carve must remain a documented non-playable exception")
+	_check(status_counts.get("linked", 0) == 52, "Fifty-two locations must retain their explicit linked classification")
+	_check(status_counts.get("site_transition", 0) == 3, "Three active multi-floor sites must retain their explicit site-transition classification")
+	_check(status_counts.get("exterior_missing", 0) == 6, "Only six non-deferred sites may remain active exterior-link gaps")
+	_check(status_counts.get("deferred_beyond_world_map_1_0", 0) == 9, "All nine Kragmoor/Silverhart records must remain explicitly deferred")
 
 	var general_store := registry.get_contract("hollowmere_general_store")
 	_check(general_store.get("primary_entry", {}).get("object_id", "") == "hollowmere_general_store_north_door", "General Store must retain its physical door identity")
