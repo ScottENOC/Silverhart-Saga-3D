@@ -70,7 +70,7 @@ jobs:
   piercing-regression:
     name: Piercing geometry and Wren runtime
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
@@ -101,7 +101,7 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_accessory_piercing_barbell.gd
 
       - name: Run Wren runtime regression
-        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+        run: timeout --signal=TERM 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
 
   broader-regression:
     name: Manual broader regression suite
