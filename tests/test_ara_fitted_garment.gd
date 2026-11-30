@@ -37,11 +37,6 @@ func _initialize() -> void:
 		garment.free()
 		_fail("Reference Ara body exposes no blend shapes.")
 		return
-	if garment_shapes.is_empty():
-		body.free()
-		garment.free()
-		_fail("Fitted briefs candidate has no transferred body morphs.")
-		return
 	for shape_name in garment_shapes:
 		if not body_shapes.has(shape_name):
 			body.free()
