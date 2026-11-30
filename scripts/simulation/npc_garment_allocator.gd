@@ -20,6 +20,10 @@ static func apply_to_state(state: CharacterState, profile: Dictionary = {}) -> b
 	for slot in UNDERWEAR_SLOTS:
 		# The accepted bikini top is fitted only for the female Ara body.
 		if slot == "underTop" and body_variant != "female":
+			# There is no accepted male-top GLB yet. Remove unsupported legacy
+			# equipped tops rather than leaving an unrepresented garment active.
+			if state.equipped_item_data.has(slot):
+				changed = state.unequip_equipment_slot(slot) or changed
 			continue
 		changed = _ensure_accepted_underwear(state, slot, body_variant) or changed
 	return changed
@@ -82,7 +86,7 @@ static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
 	if path.is_empty() and body_variant == "male" and visual == "bikini_bottom":
 		# There is currently one accepted bottom GLB. It uses the shared Ara
 		# skeleton; use it for male-bodied characters until a male fit is authored.
-		path = GarmentCatalog.ASSET_ROOT if false else "res://art/characters/ara_runtime/garments/female_bikini_bottom.glb"
+		path = "res://art/characters/ara_runtime/garments/female_bikini_bottom.glb"
 	return not path.is_empty() and ResourceLoader.exists(path)
 
 static func _default_appearance(character_id: String, garment_id: String) -> Dictionary:
