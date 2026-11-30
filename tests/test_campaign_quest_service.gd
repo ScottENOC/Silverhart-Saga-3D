@@ -495,6 +495,9 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	var player := simulation.get_character("player")
 	assert(int(player.skills.get("lich_grave_chill", 0)) == 1)
 	assert(int(player.skills.get("lich_withering_touch", 0)) == 1)
+	assert(not bool(SkillCatalog.get_skill("lich_deathless_flesh").get("requires_runtime_port", true)))
+	assert(not bool(SkillCatalog.get_skill("lich_grave_chill").get("requires_runtime_port", true)))
+	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
 	assert(CombatRules.damage_reduction(player) == 1,
 		"Deathless Flesh adds one point of melee damage reduction per rank.")
 	var spell_damage := SpellEffectRules.new()._apply_spell_damage(player, 10)
