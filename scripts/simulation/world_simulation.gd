@@ -17,6 +17,7 @@ signal reaction_resolved(reactor_id: String, choice_id: String, request_id: int,
 signal movement_reaction_resolved(mover_id: String, halted: bool)
 signal weather_changed(conditions: Dictionary)
 signal camp_night_encounter_resolved(result: Dictionary)
+signal dwelling_world_state_changed(result: Dictionary)
 
 var campaign_journal: CampaignJournal = CampaignJournal.new()
 var map_data: HexMapData = HexMapData.new()
@@ -1654,7 +1655,43 @@ func claim_dwelling(action_id: String, payment: String = "materials", site_id: S
     var actor := get_character(actor_id if not actor_id.is_empty() else player_character_id)
     if player == null or actor == null or not campaign_dwellings.is_at_site(site_id, actor.axial):
         return {"ok": false, "reason": "not_at_dwelling_site", "required_site": site_id}
-    return campaign_dwellings.complete_action(action_id, campaign_journal, player, payment, site_id)
+    var result: Dictionary = campaign_dwellings.complete_action(action_id, campaign_journal, player, payment, site_id)
+    if bool(result.get("ok", false)):
+        dwelling_world_state_changed.emit(result)
+    return result
+
+
+func place_player_field_fence(q: int, r: int, actor_id: String = "") -> Dictionary:
+    var player := get_character(player_character_id)
+    var actor := get_character(actor_id if not actor_id.is_empty() else player_character_id)
+    if player == null or actor == null:
+        return {"ok": false, "reason": "missing_player_or_actor"}
+    var result: Dictionary = campaign_dwellings.place_field_fence(q, r, player, actor.axial)
+    if bool(result.get("ok", false)):
+        dwelling_world_state_changed.emit(result)
+    return result
+
+
+func buy_player_field_lamb(actor_id: String = "") -> Dictionary:
+    var player := get_character(player_character_id)
+    var actor := get_character(actor_id if not actor_id.is_empty() else player_character_id)
+    if player == null or actor == null:
+        return {"ok": false, "reason": "missing_player_or_actor"}
+    var result: Dictionary = campaign_dwellings.buy_field_lamb(player, actor.axial)
+    if bool(result.get("ok", false)):
+        dwelling_world_state_changed.emit(result)
+    return result
+
+
+func plant_player_field_apple_tree(q: int, r: int, actor_id: String = "") -> Dictionary:
+    var player := get_character(player_character_id)
+    var actor := get_character(actor_id if not actor_id.is_empty() else player_character_id)
+    if player == null or actor == null:
+        return {"ok": false, "reason": "missing_player_or_actor"}
+    var result: Dictionary = campaign_dwellings.plant_apple_tree(q, r, player, actor.axial)
+    if bool(result.get("ok", false)):
+        dwelling_world_state_changed.emit(result)
+    return result
 
 
 func dwelling_action_availability(action_id: String, payment: String = "materials", site_id: String = "", actor_id: String = "") -> Dictionary:
