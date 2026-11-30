@@ -4,10 +4,17 @@ const DEVELOPMENT_STATE = preload("res://scripts/simulation/protagonist_developm
 const DEVELOPMENT_SERVICE = preload("res://scripts/simulation/protagonist_development_service.gd")
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const CAMP_DIRECTOR = preload("res://scripts/presentation/camp_party_activity_director.gd")
+
+var test_controlled_character_id := ""
 
 
 func _initialize() -> void:
 	call_deferred("_run")
+
+
+func _controlled_character_id_for_test() -> String:
+	return test_controlled_character_id
 
 
 func _run() -> void:
@@ -98,6 +105,13 @@ func _run() -> void:
 	DEVELOPMENT_SERVICE.record_idle_exchange(wren_world, wren_exchange)
 	if not DEVELOPMENT_SERVICE.build_idle_exchange(wren_world, wren.id, 4).is_empty():
 		failures += 1
+	var camp_director = CAMP_DIRECTOR.new()
+	camp_director.configure(wren_world, Callable(), Callable(self, "_controlled_character_id_for_test"))
+	test_controlled_character_id = wren.id
+	camp_director._present_social_exchange(wren_exchange)
+	if not camp_director._social_pause_remaining.is_empty():
+		failures += 1
+	camp_director.queue_free()
 	var saved := RUNTIME_STORE.to_dict(world)
 	var restored_world := WorldSimulation.new()
 	if not RUNTIME_STORE.restore(restored_world, saved):
