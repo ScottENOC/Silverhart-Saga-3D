@@ -253,7 +253,10 @@ func _create_bedrolls(arrangements: Array[Dictionary]) -> void:
 	for arrangement in arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
 		var tent_offset := Vector3(-3.0 + float(maxi(0, tent_index) % 2) * 6.0, 0.0, -3.2 - float(maxi(0, tent_index) / 2) * 4.2)
-		for _character_id in arrangement.get("sleeping_bag_character_ids", []):
+		# Every tent occupant gets a visible sleeping mat; open-air sleepers only
+		# receive a bedroll prop when they actually own a sleeping bag.
+		var sleeping_ids: Array = arrangement.get("character_ids", []) if tent_index >= 0 else arrangement.get("sleeping_bag_character_ids", [])
+		for _character_id in sleeping_ids:
 			var offset: Vector3
 			if tent_index >= 0:
 				offset = tent_offset + Vector3(-0.22 + float(index % 2) * 0.44, 0.12, -0.15)
