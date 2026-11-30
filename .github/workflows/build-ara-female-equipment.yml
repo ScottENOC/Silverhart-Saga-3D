@@ -195,8 +195,12 @@ jobs:
           base = json.loads(Path("/tmp/ara-garment-params/male_briefs.json").read_text())
           variants = {
               "tunic": {"top": "tunic", "bottom": "none", "shoes": "none"},
+              "long_tunic": {"top": "long_tunic", "bottom": "none", "shoes": "none"},
+              "fatigue_shirt": {"top": "fatigue_shirt", "bottom": "none", "shoes": "none"},
               "trousers": {"top": "none", "bottom": "trousers", "shoes": "none"},
+              "fatigue_pants": {"top": "none", "bottom": "fatigue_pants", "shoes": "none"},
               "combat_boots": {"top": "none", "bottom": "none", "shoes": "combat_boots"},
+              "sandals": {"top": "none", "bottom": "none", "shoes": "sandals"},
           }
           root = Path("/tmp/ara-garment-params")
           for name, updates in variants.items():
@@ -214,9 +218,12 @@ jobs:
             source_glb="/tmp/ara-garment-raw/male_$variant/source.glb"
             cp "$source_export" "$source_glb"
             case "$variant" in
-              tunic) selectors=("Tunic*"); keeps=("Tunic") ;;
+              tunic|long_tunic) selectors=("Tunic*"); keeps=("Tunic") ;;
+              fatigue_shirt) selectors=("Fatigue shirt"); keeps=("Fatigue shirt") ;;
               trousers) selectors=("Trousers*"); keeps=("Trousers") ;;
+              fatigue_pants) selectors=("Fatigue pants*"); keeps=("Fatigue pants") ;;
               combat_boots) selectors=("Shoes" "Boot shafts"); keeps=("Shoes" "Boot shafts") ;;
+              sandals) selectors=("Shoes"); keeps=("Shoes") ;;
             esac
             extract_args=()
             for selector in "${selectors[@]}"; do extract_args+=(--selector "$selector"); done
