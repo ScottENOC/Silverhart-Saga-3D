@@ -53,9 +53,30 @@ const HUNTER_SPECS := [
 ]
 
 const WILDERNESS_TIERS := [
-	{"min_days": 0.0, "label": "a band of local militia", "class_levels": ["fighter"], "chance": 0.06},
-	{"min_days": 3.0, "label": "a company of trained knights", "class_levels": ["fighter", "fighter"], "chance": 0.10},
-	{"min_days": 10.0, "label": "a paladin order's strike team", "class_levels": ["fighter", "fighter", "paladin"], "chance": 0.16}
+	{
+		"min_days": 0.0,
+		"label": "a band of local militia",
+		"class_levels": ["fighter"],
+		"skill_picks": ["health", "sword_hit"],
+		"equipment": ["sword", "light_armor"],
+		"chance": 0.06
+	},
+	{
+		"min_days": 3.0,
+		"label": "a company of trained knights",
+		"class_levels": ["fighter", "fighter"],
+		"skill_picks": ["health", "sword_hit", "sword_dmg", "light_armor_training"],
+		"equipment": ["sword", "heavy_armor", "wooden_shield"],
+		"chance": 0.10
+	},
+	{
+		"min_days": 10.0,
+		"label": "a paladin order's strike team",
+		"class_levels": ["fighter", "fighter", "paladin"],
+		"skill_picks": ["health", "health", "sword_hit", "sword_dmg", "heavy_armor_training"],
+		"equipment": ["sword", "heavy_armor", "wooden_shield", "nasal_helm"],
+		"chance": 0.16
+	}
 ]
 
 
@@ -259,8 +280,8 @@ static func wilderness_encounter_check(
 			"name": "Silverhart Hunter",
 			"race": "human",
 			"class_levels": tier.class_levels.duplicate(),
-			"skill_picks": ["sword_hit", "sword_dmg", "health"],
-			"equipment": ["sword", "heavy_armor", "wooden_shield"],
+			"skill_picks": tier.skill_picks.duplicate(),
+			"equipment": tier.equipment.duplicate(),
 			"tags": ["silverhart_hunter", "lich_hunt_combatant"]
 		}
 	}
