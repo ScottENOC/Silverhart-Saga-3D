@@ -215,11 +215,10 @@ def body_morph_keys(body_meshes):
             if key.name == "Basis" or body_parameter_for_shape_key(key.name) is None:
                 continue
             result.setdefault(key.name, {})[obj.name] = key
-    if not result:
-        raise RuntimeError(
-            "Selected Ara skin meshes expose no recognised body morph keys. "
-            "Expected names matching muscle, weight, height, proportions, breasts or legs."
-        )
+    # Some shipped Ara female body GLBs expose facial keys only and have no
+    # supported body-shape morphs. An empty result is valid for an exact-body
+    # fit; the manifest must make the absence explicit and the garment must not
+    # claim compatibility with untested body-shape variants.
     return result
 
 
