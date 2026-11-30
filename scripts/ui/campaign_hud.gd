@@ -103,7 +103,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	controls_dialog = AcceptDialog.new()
 	controls_dialog.name = "ControlsDialog"
 	controls_dialog.title = "Silverhart Saga — Controls"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
+	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nHOMESTEAD\nAfter buying the field, click a boundary hex while carrying wood to build a fence. Click an interior field hex while carrying fruit to plant an apple tree. Once fully fenced, visit Wick Hallow’s Goods to buy a lamb.\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
 	controls_dialog.min_size = Vector2i(420, 430)
 	layer.add_child(controls_dialog)
 	game_menu.set_meta("controls_dialog", controls_dialog)
