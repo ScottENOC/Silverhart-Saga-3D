@@ -5,9 +5,16 @@ const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_bui
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
+	# Settlement NPC actors now require persistent CharacterState inventory and
+	# equipment. Exercise the production contract rather than the retired
+	# presentation-only path, and wait until the SceneTree has entered its first
+	# frame before the builder queries parent.get_tree().
+	var test_simulation := WorldSimulation.new()
+	root.add_child(test_simulation)
+	await process_frame
 	var parent := Node3D.new()
 	root.add_child(parent)
-	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts)
+	var builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, test_simulation)
 	builder.add_settlements_in_chunk(parent, Vector2i(0, -384), 24)
 	if parent.get_node_or_null("millbrook_house") == null:
 		push_error("Canonical Millbrook building was not presented in its owning chunk.")
