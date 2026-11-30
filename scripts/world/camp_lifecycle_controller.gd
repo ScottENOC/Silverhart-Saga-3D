@@ -36,9 +36,9 @@ func configure(
 func restore_saved_camp() -> void:
 	if simulation == null or simulation.camp_simulation.phase not in ["evening", "night", "interrupted", "morning", "resolved"]:
 		return
-	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
 	if simulation.camp_simulation.phase == "evening":
 		camp_activity_director.begin_camp(simulation.camp_simulation.site)
+	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
 	sync_sleep_button_state()
 
 func sync_sleep_button_state() -> void:
@@ -92,8 +92,7 @@ func _on_sleep_duration_selected(hours: int) -> void:
 func _sleep_for_hours(hours: float) -> void:
 	if simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
 		return
-	camp_activity_director.stop()
-	camp_activity_director.play_party_activity("sleep")
+	await camp_activity_director.move_party_to_sleeping_positions()
 	# Let the Ara lie-down transition begin, then fast-forward the simulation
 	# in one deterministic operation rather than waiting through game hours.
 	await get_tree().create_timer(1.0).timeout
@@ -121,8 +120,7 @@ func _sleep_for_hours(hours: float) -> void:
 
 
 func _continue_interrupted_sleep() -> void:
-	camp_activity_director.stop()
-	camp_activity_director.play_party_activity("sleep")
+	await camp_activity_director.move_party_to_sleeping_positions()
 	await get_tree().create_timer(0.75).timeout
 	var resumed := simulation.continue_camp_sleep()
 	if not bool(resumed.get("ok", false)):
