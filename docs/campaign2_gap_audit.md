@@ -57,16 +57,16 @@ See [the feature-level port register](campaign2_feature_port_register.md) for th
 | **Reddale** | **Partial** | Six building footprints/interior floor maps, roads and the eastern spider-ruin site exist. Remaining map work is the missing exterior/interior entrance-return contracts. |
 | **Hollowmere** | **Partial** | Authored village, stream, bridge, roads, building footprints and floor maps exist. Remaining map work is missing entrance-return contracts and any unplaced source physical object such as the Elder Locket; its interaction belongs in campaign content. |
 | **Millbrook** | **Partial** | House, road spur and floor map exist. Remaining map work is its exterior/interior entrance-return contract. |
-| **Old Mac's Farmstead** | **Partial** | Farmhouse, pasture, fence/broken-fence clue, evidence anchors and interior floor exist. Remaining map work is the farmhouse entrance-return contract. Livestock appearance substitutions are not a map gap. |
-| **Abandoned House and northern crypt/barrow chain** | **Partial** | Floor maps and spatial evidence anchors exist. Remaining map work is any missing entrance-return contract or source-authored passage coordinate, not new room generation. |
-| **Lich Chapterhouse** | **Partial** | Single-floor stone footprint, entrance and fireplace placement exist. Remaining map work is its entrance-return contract. |
-| **Thieves' Cove** | **Partial** | Three-level cave network, entrances, reciprocal stairs and evidence-object anchors exist. Remaining map work is any missing spatial entrance/return contract; the cave topology itself is represented. |
+| **Old Mac's Farmstead** | **Ported / linked** | Farmhouse, pasture, fence/broken-fence clue, evidence anchors and interior floor exist. The farmhouse now has a stable entry/return contract; livestock appearance substitutions are not a map gap. |
+| **Abandoned House and northern crypt/barrow chain** | **Partial — active entry work** | Floor maps and spatial evidence anchors exist. The Abandoned House, Corvin Ashgrave Barrow and Vessel-Seeker's Crypt are three of the six active sites still missing their exterior entry links; room generation is not the task. |
+| **Lich Chapterhouse** | **Partial — active entry work** | Single-floor stone footprint, entrance and fireplace placement exist. Its exterior entry/return link remains one of the six active 1.0 gaps. |
+| **Thieves' Cove** | **Ported / site transition documented** | Three-level cave network, entrances, reciprocal stairs and evidence-object anchors exist. Its distinct site-transition contract is recorded; only in-game traversal verification remains. |
 | **Vampire Grave** | **Ported** | Disturbed grave, carcass, fang and journal positions are represented. Investigation and encounter logic are tracked elsewhere. |
 | **Old Mac's Wolf Den** | **Ported** | Source-derived anchor and cave-mouth/overhang/bone dressing exist. Wolf spawning and quest behaviour are out of scope here. |
 | **Unicorn Vale** | **Ported** | Vale centre, eight patrol waypoints and hoofprint markers are represented. Live unicorn AI is out of scope. |
 | **Ashveil's Dragon Lair** | **Ported** | Rocky outcrop and cave-den dressing exist. Dragon actor and encounter behaviour are out of scope. |
 | **Emberwood Grove** | **Ported** | Clearing, foliage perimeter, spring rim and herb-patch features exist. Gathering and quest consequences are out of scope. |
-| **Player cottage / field** | **Partial — active 1.0 work** | The plot marker and approach exist. The source-authored cottage, upgrade, bed, fireplace, storage, field boundary, fence segments, livestock and plantable fruit-tree spaces need a reusable 3D construction/persistence representation. The source does not author crop rows. |
+| **Player cottage / field** | **Spatial foundation implemented — active 1.0 validation** | Source-authored base/upgrade layouts, bed, fireplace, storage, water/fuel/food facility anchors, field bounds, fence segments, livestock and orchard state now have stable IDs, save data and 3D presentation. Remaining work is in-game interaction/save-load validation and any defects found while exploring. The source does not author crop rows. |
 
 ## 2. Cross-cutting map gaps
 
@@ -114,12 +114,12 @@ Earlier audit snapshots recorded implementation checks and open verification ite
 
 ## 7. Revised priority order
 
-1. **Interior entry/return contracts** — establish the full location-by-location spatial contract and automate its validation.
-2. **Cottage and field construction** — create the source-faithful homestead spatial definition and reusable construction states.
-3. **Meaningful physical-object reconciliation** — finish the stable-ID source-to-target crosswalk and close genuine missing objects.
+1. **Interior entry/return contracts** — close the six active exterior joins and verify physical walk-in/return behaviour for the active 1.0 sites.
+2. **Cottage and field construction** — verify the implemented cottage/field interactions, save/load, and in-world presentation.
+3. **Meaningful physical-object reconciliation** — complete source-specific visual/reachability checks for the new purpose-built object assemblies.
 4. **Specific route/water defects** — fix only concrete source-backed defects encountered during integration.
 
-Kragmoor surface geography and remaining Silverhart palace interiors are deferred until after the player has had time to explore World Map 1.0.
+All unresolved Kragmoor and Silverhart spatial work is deferred until after the player has had time to explore World Map 1.0.
 
 ## 8. Small-to-large execution approach
 
