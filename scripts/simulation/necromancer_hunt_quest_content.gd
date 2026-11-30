@@ -298,7 +298,9 @@ static func resolve_parley(simulation: WorldSimulation, character: CharacterStat
 		"status_message": "\"Good,\" Ashgrave says, and something ancient and patient settles into you. \"Then let's begin properly.\"",
 		"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": -10}]},
 		"companion_fallout": bool(fallout.get("ok", false)),
-		"departed_companions": fallout.get("departed_companions", [])
+		"departed_companions": fallout.get("departed_companions", []),
+		"wren_transformed": bool(fallout.get("wren_transformed", false)),
+		"wren_id": String(fallout.get("wren_id", ""))
 	}
 
 
@@ -340,7 +342,10 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 	return {
 		"handled": true, "ok": true, "close": true, "resolution": resolution,
 		"status_message": "You take the shard instead of breaking it. Something of Ashgrave's undeath settles into you, cold and patient.",
-		"companion_fallout": true
+		"companion_fallout": bool(fallout.get("ok", false)),
+		"departed_companions": fallout.get("departed_companions", []),
+		"wren_transformed": bool(fallout.get("wren_transformed", false)),
+		"wren_id": String(fallout.get("wren_id", ""))
 	}
 
 
