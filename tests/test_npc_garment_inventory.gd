@@ -104,6 +104,7 @@ func _run() -> void:
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should have her black bikini briefs equipped")
 	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#171717", "Wren bikini should use black solid fabric")
+	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 1.0)), 0.5), "Wren's black bikini should retain its 50% transparency setting")
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants") and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
