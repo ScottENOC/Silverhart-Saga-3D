@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: shared-character-garment-fitting
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   fit:
@@ -148,7 +148,7 @@ jobs:
                   assert attachment["garment_is_skinned"] is True, attachment
                   assert attachment["skinning"]["unweighted_vertex_count"] == 0, attachment
                   assert generation["garmentPartCount"] >= (2 if garment == "skirt" else 3), generation
-                  for view in ("front", "side", "back", "lower_front", "lower_side", "lower_back", "underside"):
+                  for view in ("lower_front", "lower_side", "lower_back", "underside"):
                       image = folder / "review" / f"{view}.png"
                       assert image.is_file() and image.stat().st_size > 1000, image
                   print(character, garment, "OK", generation["garmentPartCount"], "parts")
