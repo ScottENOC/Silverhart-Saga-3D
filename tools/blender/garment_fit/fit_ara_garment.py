@@ -58,6 +58,10 @@ def parse_args():
                         help="Exact garment mesh object name; repeat for multiple meshes. Default: all skinned meshes in garment GLB.")
     parser.add_argument("--body-skin-material", action="append", default=[],
                         help="Exact body surface material name; repeat for multiple skin materials. Defaults to Skin and Skin_Anatomy.")
+    parser.add_argument("--allowed-bone", action="append", default=[],
+                        help="Restrict candidate body triangles to vertices influenced by these exact bones. Repeat per bone.")
+    parser.add_argument("--minimum-region-weight", type=float, default=0.20,
+                        help="Minimum average allowed-bone influence for a candidate body triangle.")
     parser.add_argument("--clearance-mm", type=float, default=DEFAULT_CLEARANCE_MM)
     parser.add_argument("--max-bind-distance-mm", type=float, default=DEFAULT_MAX_BIND_DISTANCE_MM)
     parser.add_argument("--max-correction-mm", type=float, default=DEFAULT_MAX_CORRECTION_MM)
@@ -174,12 +178,17 @@ def select_garment_meshes(objects, requested):
     return sorted(selected, key=lambda obj: obj.name)
 
 
-def build_body_surface(body_meshes, skin_material_names):
+def build_body_surface(body_meshes, skin_material_names, allowed_bones, minimum_region_weight):
     world_points = []
     triangles = []
     records = []
     material_face_counts = {}
     allowed_materials = set(skin_material_names)
+    region_triangle_count = 0
+    region_weight_cache = {
+        obj.name: body_vertex_weight_maps(obj, allowed_bones)
+        for obj in body_meshes
+    }
     for obj in body_meshes:
         mesh = obj.data
         mesh.calc_loop_triangles()
@@ -195,8 +204,17 @@ def build_body_surface(body_meshes, skin_material_names):
             if material_name not in allowed_materials:
                 continue
             indices = tuple(int(index) for index in triangle.vertices)
+            if allowed_bones:
+                vertex_region_weights = [
+                    sum(region_weight_cache[obj.name][index].values())
+                    for index in indices
+                ]
+                average_region_weight = sum(vertex_region_weights) / 3.0
+                if average_region_weight < minimum_region_weight or min(vertex_region_weights) < minimum_region_weight * 0.25:
+                    continue
             triangles.append([offset + index for index in indices])
             records.append((obj, indices))
+            region_triangle_count += 1
             material_face_counts[material_name] = material_face_counts.get(material_name, 0) + 1
     if not triangles:
         found = sorted({
@@ -210,7 +228,7 @@ def build_body_surface(body_meshes, skin_material_names):
     tree = BVHTree.FromPolygons(world_points, triangles, all_triangles=True)
     if tree is None:
         raise RuntimeError("Could not build a BVH over the selected Ara skin-material surfaces")
-    return tree, records, material_face_counts
+    return tree, records, material_face_counts, region_triangle_count
 
 
 def body_vertex_weight_maps(body_obj, supported_bones):
@@ -418,8 +436,15 @@ def main():
         )
     supported_bones = {bone.name for bone in body_armature.data.bones}
     skin_material_names = args.body_skin_material or ["Skin", "Skin_Anatomy"]
-    tree, triangle_records, body_surface_material_counts = build_body_surface(
-        body_meshes, skin_material_names
+    supported_bones = {bone.name for bone in body_armature.data.bones}
+    allowed_bones = set(args.allowed_bone)
+    missing_region_bones = sorted(allowed_bones - supported_bones)
+    if missing_region_bones:
+        raise RuntimeError(f"Requested surface-region bones are absent from the target rig: {missing_region_bones}")
+    if not 0.0 <= args.minimum_region_weight <= 1.0:
+        raise ValueError("--minimum-region-weight must be between 0 and 1")
+    tree, triangle_records, body_surface_material_counts, region_triangle_count = build_body_surface(
+        body_meshes, skin_material_names, allowed_bones, args.minimum_region_weight
     )
 
     body_asset_hash = sha256_file(args.body)
@@ -478,6 +503,12 @@ def main():
         ),
         "body_surface_material_face_counts": body_surface_material_counts,
         "body_surface_triangle_count": len(triangle_records),
+        "body_surface_region": {
+            "allowed_bones": sorted(allowed_bones),
+            "minimum_average_weight": args.minimum_region_weight,
+            "candidate_triangle_count": region_triangle_count,
+            "method": "broad_skinning_influence_filter_not_fine_authored_anatomical_mask",
+        },
         "body_morph_keys": sorted(morph_keys),
         "body_morph_parameters": sorted({
             body_parameter_for_shape_key(name) for name in morph_keys
