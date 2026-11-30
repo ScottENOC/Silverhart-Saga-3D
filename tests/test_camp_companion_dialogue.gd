@@ -7,6 +7,7 @@ const ROWAN_CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/rowan_fle
 
 var _failures := 0
 var _exchange_count := 0
+var _rowan_exchange_count := 0
 var _last_exchange: Dictionary = {}
 var _actor_probes: Dictionary = {}
 
@@ -25,6 +26,8 @@ func _actor_for_id(character_id: String) -> Object:
 
 func _on_companion_exchange(exchange: Dictionary) -> void:
 	_exchange_count += 1
+	if String(exchange.get("kind", "")) == "rowan_guest_banter":
+		_rowan_exchange_count += 1
 	_last_exchange = exchange.duplicate(true)
 
 
@@ -307,6 +310,7 @@ func _test_rowan_guest_exchange() -> void:
 	_actor_probes[reyna.id] = reyna_probe
 	_actor_probes[rowan.id] = rowan_probe
 	_exchange_count = 0
+	_rowan_exchange_count = 0
 	_last_exchange.clear()
 	var director := CampPartyActivityDirector.new()
 	director.configure(world, Callable(self, "_actor_for_id"))
@@ -314,10 +318,10 @@ func _test_rowan_guest_exchange() -> void:
 	director.begin_camp(world.camp_simulation.site)
 	director.process_activity_movement(22.0)
 	_check(_exchange_count == 1, "The camp director should autonomously surface Rowan's guest conversation.")
-	_check(String(_last_exchange.get("kind", "")) == "rowan_guest_banter")
+	_check(_rowan_exchange_count == 1 and String(_last_exchange.get("kind", "")) == "rowan_guest_banter")
 	_check(reyna_probe.last_activity == "socialise" and rowan_probe.last_activity == "socialise", "Both Rowan and his companion should use the existing socialise animation.")
 	director.process_activity_movement(22.0)
-	_check(_exchange_count == 1, "Rowan should not repeat the same companion conversation during one visit.")
+	_check(_rowan_exchange_count == 1, "Rowan should not repeat the same companion conversation during one visit; other camp banter may continue.")
 	director.stop()
 	director.free()
 	_actor_probes.clear()
