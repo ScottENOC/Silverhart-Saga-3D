@@ -10,6 +10,48 @@ const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relati
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
+const PROTAGONIST_INTEREST_TOPICS := {
+	"reyna_fletcher": {
+		"arcane_magic": {
+			"label": "Talk about spellcraft",
+			"reply": "I know enough about spells to respect what they can do, and enough about people to worry when they start thinking magic makes them untouchable.",
+			"evidence": {"interests": {"arcane_magic": 1.0}, "tendencies": {"curiosity": 0.2}, "shared_topic": "arcane_magic", "shared_interest_weight": 1.0}
+		},
+		"wilderness": {
+			"label": "Ask about reading the wilds",
+			"reply": "The land tells you what has passed through it. Magic may leave traces too, but you have to learn which signs matter.",
+			"evidence": {"interests": {"wilderness": 1.0}, "tendencies": {"curiosity": 0.2}, "shared_topic": "wilderness", "shared_interest_weight": 1.0}
+		}
+	},
+	"mirabel_quill": {
+		"arcane_magic": {
+			"label": "Discuss magical theory",
+			"reply": "Theory is useful right up until someone mistakes a tidy explanation for a safe experiment. The old archives are full of that particular error.",
+			"evidence": {"interests": {"arcane_magic": 1.0, "history": 0.25}, "tendencies": {"curiosity": 0.25}, "shared_topic": "arcane_magic", "shared_interest_weight": 1.0}
+		},
+		"history": {
+			"label": "Discuss the history of the old kingdoms",
+			"reply": "I would start with the records that disagree. A contradiction is often more revealing than a dozen accounts that repeat one another.",
+			"evidence": {"interests": {"history": 1.0, "lore": 0.5}, "tendencies": {"curiosity": 0.2}, "shared_topic": "history", "shared_interest_weight": 1.0}
+		}
+	},
+	"fenn_oakheart": {
+		"nature_magic": {
+			"label": "Ask about nature magic",
+			"reply": "The living world is not a lever to pull. Listen first, and you may find it was already moving in the direction you needed.",
+			"evidence": {"interests": {"nature_magic": 1.0, "wilderness": 0.5}, "tendencies": {"restraint": 0.2}, "shared_topic": "nature_magic", "shared_interest_weight": 1.0}
+		}
+	},
+	"brother_alden": {
+		"divine_magic": {
+			"label": "Discuss divine magic and faith",
+			"reply": "Power and faith are not the same thing. I have known people with little of the first and an abundance of the second.",
+			"evidence": {"interests": {"divine_magic": 1.0, "faith": 0.5}, "tendencies": {"spirituality": 0.2}, "shared_topic": "divine_magic", "shared_interest_weight": 1.0}
+		}
+	}
+}
+
+
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
@@ -82,6 +124,17 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
+	var protagonist_topics: Dictionary = PROTAGONIST_INTEREST_TOPICS.get(canonical_id, {})
+	for topic_value in protagonist_topics:
+		var topic := String(topic_value)
+		var topic_data: Dictionary = protagonist_topics[topic_value]
+		choices.append({
+			"id": "protagonist_interest:" + topic,
+			"label": String(topic_data.get("label", "Discuss a shared interest")),
+			"companion_id": character_id,
+			"protagonist_topic": topic,
+			"protagonist_evidence": topic_data.get("evidence", {})
+		})
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
@@ -187,6 +240,21 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("protagonist_interest:"):
+		var topic_id := choice_id.trim_prefix("protagonist_interest:")
+		var topic_companion := _canonical_companion_id(String(choice.get("companion_id", "")))
+		var topic_data: Dictionary = PROTAGONIST_INTEREST_TOPICS.get(topic_companion, {}).get(topic_id, {})
+		if topic_data.is_empty():
+			return {"handled": true, "ok": false, "reason": "unknown_protagonist_interest_topic"}
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": {
+				"speaker": _companion_display_name(topic_companion),
+				"text": String(topic_data.get("reply", "")),
+				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
+			}
+		}
 	if choice_id == "companion_chapter_start":
 		var chapter_id := String(choice.get("chapter_id", ""))
 		var start_result := start_chapter(simulation, chapter_id)
