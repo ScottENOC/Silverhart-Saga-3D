@@ -73,15 +73,15 @@ def clip_polygon(poly, scalar):
     return out
 
 
-def panel_curves(x, zmin, height, back=False):
-    xn = abs(x)
+def panel_curves(x, zmin, height, width, back=False):
+    xn = abs(x)/max(width, 1e-8)
     waist = (0.665 if back else 0.650) - 0.022*math.exp(-((xn/0.085)**2))
     leg = (0.355 if back else 0.375) + 0.145*min(xn/0.34, 1.0)**1.65
     # The two independently designed panels have slightly different rise.
     return zmin + height*leg, zmin + height*waist
 
 
-def panel_grid(name, back, xs, zmin, height, width, grid, bvh, body_normals,
+def panel_grid(name, back, zmin, height, width, grid, bvh, body_normals,
                offset, collection, material):
     side = width*0.34
     nx = max(2, int(math.ceil(2*side/grid)))
@@ -93,7 +93,6 @@ def panel_grid(name, back, xs, zmin, height, width, grid, bvh, body_normals,
         key = (round(p[0], 7), round(p[1], 7))
         if key in vertex_map:
             return vertex_map[key]
-        hint_y = max(xs, key=lambda q: abs(q)) if False else 0.0
         # Wren's front is negative Y; back is positive Y.
         query = Vector((p[0], (-1 if not back else 1)*width*1.8, p[1]))
         loc, nrm, face_index, distance = bvh.find_nearest(query)
@@ -110,7 +109,7 @@ def panel_grid(name, back, xs, zmin, height, width, grid, bvh, body_normals,
         for iz in range(nz):
             z0, z1 = zmin+height*0.31+iz*dz, zmin+height*0.31+(iz+1)*dz
             poly = [(x0,z0),(x1,z0),(x1,z1),(x0,z1)]
-            poly = clip_polygon(poly, lambda p: p[1]-panel_curves(p[0],zmin,height,back)[0])
+            poly = clip_polygon(poly, lambda p: p[1]-panel_curves(p[0],zmin,height,width,back)[0])
             poly = clip_polygon(poly, lambda p: panel_curves(p[0],zmin,height,back)[1]-p[1])
             if len(poly) < 3:
                 continue
@@ -268,7 +267,7 @@ def main():
                         "grid_mm":opt.grid_mm,"surface_offset_mm":opt.offset_mm,
                         "seam_allowance_mm":opt.seam_allowance_mm}
     for name,is_back,bvh in panel_specs:
-        obj,nv,nf=panel_grid(name,is_back,verts,zmin,height,width,grid,bvh,nrm,
+        obj,nv,nf=panel_grid(name,is_back,zmin,height,width,grid,bvh,nrm,
                              offset,collection,fabric)
         objects.append(obj)
         edge_count,path_count,seam=boundary_curves(obj,name+"Cutline",collection,seam_mat)
