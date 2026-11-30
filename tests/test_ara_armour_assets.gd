@@ -1,6 +1,5 @@
 extends SceneTree
-## Import smoke test for the first-pass standalone shield and helmet GLBs.
-## These are not approved fit assets and are not attached to characters yet.
+## Import smoke test for the separate shield/helmet GLBs, including forearm straps.
 
 const PROP_IDS := [
     "round_shield", "kite_shield", "heater_shield",
@@ -17,6 +16,9 @@ func _initialize() -> void:
         var meshes: Array[MeshInstance3D] = []
         _collect_meshes(instance, meshes)
         assert(not meshes.is_empty(), "Armour prop has no meshes: %s" % prop_id)
+        if prop_id.ends_with("_shield"):
+            var shield_mesh := meshes[0].mesh as ArrayMesh
+            assert(shield_mesh != null and shield_mesh.get_surface_count() >= 4, "Shield should include wood, boss, rim and leather forearm straps: %s" % prop_id)
         instance.free()
     print("ARA_ARMOUR_ASSET_TEST: PASS (%d blockout props)" % PROP_IDS.size())
     quit(0)
