@@ -403,11 +403,14 @@ def main():
     # armature object. The imported object can have child detail meshes (notably
     # unskinned Icosphere piercing placeholders); selecting it for glTF export
     # can pull those children into the supposedly garment-only asset.
-    export_armature = bpy.data.objects.new(
-        armatures[0].name + "_GarmentRuntimeRig",
-        armatures[0].data.copy(),
-    )
+    export_armature = armatures[0].copy()
+    export_armature.data = armatures[0].data.copy()
+    export_armature.name = armatures[0].name + "_GarmentRuntimeRig"
+    # Object.copy() preserves the evaluated pose-bone collection; a newly
+    # constructed object from an Armature datablock may not expose pose bones
+    # until dependency-graph evaluation.
     bpy.context.scene.collection.objects.link(export_armature)
+    bpy.context.view_layer.update()
     export_armature.matrix_world = armatures[0].matrix_world.copy()
     export_armature.parent = None
     # Imported Ara rigs can reference helper meshes (e.g. Icosphere) as custom bone shapes.
