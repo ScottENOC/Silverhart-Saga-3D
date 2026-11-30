@@ -1,0 +1,61 @@
+name: Ara garment fit prototype
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tools/blender/garment_fit/**"
+      - "tests/test_garment_fit_math.py"
+      - ".github/workflows/ara-garment-fit-prototype.yml"
+      - "art/characters/ara_runtime/ara_player_female_body.glb"
+      - "art/characters/ara_runtime/garments/female_bikini_bottom.glb"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara-garment-fit-prototype-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fit-female-briefs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Blender and numerical dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+      - name: Compile fitting tools and run deterministic math tests
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/blender/garment_fit/fit_math.py tools/blender/garment_fit/fit_ara_garment.py
+          python -m unittest discover -s tests -p 'test_garment_fit_math.py' -v
+      - name: Generate fitted Ara female bikini briefs candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          test -s art/characters/ara_runtime/ara_player_female_body.glb
+          test -s art/characters/ara_runtime/garments/female_bikini_bottom.glb
+          blender --background --python-exit-code 1 \
+            --python tools/blender/garment_fit/fit_ara_garment.py -- \
+            --body art/characters/ara_runtime/ara_player_female_body.glb \
+            --garment art/characters/ara_runtime/garments/female_bikini_bottom.glb \
+            --output build/garment-fit/female_bikini_bottom_fitted.glb \
+            --manifest build/garment-fit/female_bikini_bottom_fit.json
+          test -s build/garment-fit/female_bikini_bottom_fitted.glb
+          test -s build/garment-fit/female_bikini_bottom_fit.json
+          python -m json.tool build/garment-fit/female_bikini_bottom_fit.json >/dev/null
+      - name: Upload fitted candidate and fit manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: ara-female-bikini-bottom-fit-prototype-${{ github.sha }}
+          path: |
+            build/garment-fit/female_bikini_bottom_fitted.glb
+            build/garment-fit/female_bikini_bottom_fit.json
+          if-no-files-found: error
+          retention-days: 30
