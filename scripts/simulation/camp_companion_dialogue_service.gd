@@ -386,6 +386,44 @@ static func build_exchange(
 	}
 
 
+## Player-facing camp banter deliberately uses a universal player voice and
+## the companion's authored personality. It does not require a second companion
+## or an established relationship, so a starting party of player + Wren works.
+static func build_player_exchange(
+	player_id: String,
+	companion_id: String,
+	sequence: int,
+	companion_name: String = ""
+) -> Dictionary:
+	if player_id.is_empty() or companion_id.is_empty() or player_id == companion_id:
+		return {}
+	var companion_key := canonical_id(companion_id)
+	if not PROFILES.has(companion_key):
+		return {}
+	var topic := TOPICS[posmod(sequence, TOPICS.size())]
+	var player_lines := [
+		"I'm glad we stopped. My feet were beginning to complain.",
+		"It's been a long day. I think we've earned a little rest.",
+		"I wonder what we'll find when we set out again.",
+		"The fire makes this place feel almost welcoming.",
+		"Keep an ear open tonight. The wilderness has its own sounds."
+	]
+	var profile: Dictionary = PROFILES[companion_key]
+	var companion_line := String(profile.get("openers", {}).get(topic, "A quiet camp is a welcome change."))
+	var player_line := String(player_lines[posmod(sequence, player_lines.size())])
+	return {
+		"kind": "player_companion_banter",
+		"topic": topic,
+		"first_id": player_id,
+		"second_id": companion_id,
+		"lines": [
+			{"character_id": player_id, "speaker": "You", "text": player_line},
+			{"character_id": companion_id, "speaker": companion_name, "text": companion_line}
+		],
+		"relationship_before": {"first_to_second": {}, "second_to_first": {}}
+	}
+
+
 ## Build a small authored exchange for a specific pair during breakfast or camp
 ## packing. Unknown pairs intentionally fall back to their ordinary evening
 ## dialogue rather than receiving invented shared history.
