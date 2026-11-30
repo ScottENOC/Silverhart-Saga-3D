@@ -127,14 +127,22 @@ func _run() -> void:
 		"authored_clothing_npc", "Authored Clothing NPC", Vector2i(8, 1),
 		{"params": {
 			"gender": 0,
+			"underTop": "bra",
 			"top": "fatigue_shirt",
-			"garmentStyles": {"fatigue_shirt": {"pattern": "denim", "color": "#345678"}}
+			"garmentStyles": {
+				"bra": {"pattern": "denim", "color": "#345678", "color2": "#ABCDEF"},
+				"fatigue_shirt": {"pattern": "denim", "color": "#345678"}
+			}
 		}},
 		{}
 	)
 	var authored_shirt: Dictionary = authored_npc.equipped_item_data.get("shirt", {})
 	_check(String(authored_shirt.get("garment_appearance", {}).get("material_id", "")) == "denim", "Individual NPC material override should persist on the equipped item")
 	_check(String(authored_shirt.get("garment_appearance", {}).get("colour", "")) == "#345678", "Individual NPC colour override should persist on the equipped item")
+	var authored_bra: Dictionary = authored_npc.equipped_item_data.get("underTop", {})
+	var bra_regions: Dictionary = authored_bra.get("garment_appearance", {}).get("regions", {})
+	_check(String(bra_regions.get("cups", {}).get("colour", "")) == "#345678", "NPC primary garment colour should apply to bra cups")
+	_check(String(bra_regions.get("band", {}).get("colour", "")) == "#ABCDEF", "NPC secondary garment colour should apply to bra trim")
 
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
