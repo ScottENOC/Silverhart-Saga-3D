@@ -31,7 +31,7 @@ The existing inventory/equipment state remains the source of garment visibility.
 - **Bikini top:** cups, underband, back band and straps retain their distinct construction. Binding must be constrained to chest/breast/upper-back/shoulder regions, not the globally nearest triangle.
 - **Skirt:** waistband and hip/seat panels fit closely; lower panels preserve drape and volume. Hem length is an independent garment parameter, not whole-object scaling.
 
-The current Ara prototype uses nearest-triangle binding as a first integration experiment. It is not a production-quality anatomical region solver and must not be accepted until region constraints are implemented.
+The current Ara prototype restricts nearest-triangle binding to exact skin-material faces and, for briefs, to triangles with meaningful Hips/LeftUpLeg/RightUpLeg skinning influence. This is only a broad rig-derived region guard; it is not a fine authored anatomical mask and cannot by itself identify the exact waistband, groin or leg-opening boundaries. Do not call it a production-quality anatomical region solver.
 
 ## Skeleton compatibility
 
@@ -60,6 +60,8 @@ A successful Blender export or Godot import alone is not a visual fit pass.
 - `.github/workflows/ara-garment-fit-prototype.yml`: dedicated Blender generation and Godot import workflow.
 
 The output now targets the actual body armature after checking exact bone names and parent hierarchy. Source garment rest-pose differences are diagnostic and recorded; the output does not pretend the source garment rest pose is the target body's rest pose.
+
+The current female Ara player body has no supported body-shape blend shapes (the anatomy audit found facial keys only). The briefs candidate therefore runs in `none_exact_body_only` mode: it may be fitted to this exact body hash, but it must not claim morph-adaptive fit or compatibility with other proportions. Wren, Dagna and Reyna still need separate authored-body fits.
 
 The current female Ara player body has no supported body-shape blend shapes (the anatomy audit found facial keys only). The briefs candidate therefore runs in `none_exact_body_only` mode: it may be fitted to this exact body hash, but it must not claim morph-adaptive fit or compatibility with other proportions. Wren, Dagna and Reyna still need separate authored-body fits. If a later canonical body exports real body morphs, the fitter will transfer only those it can identify and validate.
 
