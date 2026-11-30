@@ -5,6 +5,11 @@ on:
     branches: [dev]
     paths:
       - "character-preview/mirabel-ara.json"
+      - "tools/ara_native/**"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/render_ara_character_garment_review.py"
+      - "tools/ara_native/build-character-garments.sh"
       - ".github/workflows/build-mirabel-native-ara.yml"
       - "tools/review/mirabel_native_preview.gd"
       - "scripts/presentation/ara_character_details.gd"
@@ -20,6 +25,11 @@ on:
     branches: [dev]
     paths:
       - "character-preview/mirabel-ara.json"
+      - "tools/ara_native/**"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/render_ara_character_garment_review.py"
+      - "tools/ara_native/build-character-garments.sh"
       - "tools/blender/add_character_details.py"
       - "tools/review/recolor_wren_glb.py"
       - ".github/workflows/build-mirabel-native-ara.yml"
@@ -128,6 +138,21 @@ jobs:
             --profile character-preview/mirabel-ara.json
           test -s build/mirabel-native/Mirabel-details.glb
           mv build/mirabel-native/Mirabel-details.glb build/mirabel-native/Mirabel.glb
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install shared garment builder
+        run: npm install --prefix tools/ara_native --no-audit --no-fund
+
+      - name: Generate Mirabel bikini and skirt from her accepted body
+        run: |
+          bash tools/ara_native/build-character-garments.sh \
+            --body-glb build/mirabel-native/Mirabel.glb \
+            --profile character-preview/mirabel-ara.json \
+            --character-key mirabel --display-name "Mirabel Quill" \
+            --output-dir build/mirabel-native/garments --bikini
 
       - name: Create temporary hairless elf-ear inspection model
         run: |
