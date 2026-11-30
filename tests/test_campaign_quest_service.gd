@@ -44,6 +44,7 @@ func _initialize() -> void:
 	_test_corvin_lichdom_parley_alliance()
 	_test_lich_companion_fallout()
 	_test_companion_major_quest_counsel()
+	_test_vessel_seeker_companion_completion_reactivity()
 	_test_silver_flame_lich_hunt_pressure()
 	_test_silver_flame_hunt_combat_resolution()
 	print("Campaign quest service tests passed.")
@@ -1258,6 +1259,97 @@ func _test_reddale_cut_source_flow() -> void:
 	assert(String(restored.quest_state("reddale_cut").get("status", "")) == "completed")
 	assert(String(restored.quest_state("reddale_cut").get("decisions", {}).get("reddale_response", "")) == "broker")
 	broker_simulation.free()
+
+func _test_vessel_seeker_companion_completion_reactivity() -> void:
+	var simulation := WorldSimulation.new()
+	var party_ids: Array[String] = [
+		"player",
+		"ser_aldric_thorne",
+		"mirabel_quill",
+		"fenn_oakheart",
+		"wren_talbot",
+		"reyna_fletcher",
+		"brother_alden"
+	]
+	for character_id in party_ids:
+		var display_name := character_id.replace("_", " ").capitalize()
+		match character_id:
+			"ser_aldric_thorne":
+				display_name = "Ser Aldric Thorne"
+			"mirabel_quill":
+				display_name = "Mirabel Quill"
+			"fenn_oakheart":
+				display_name = "Fenn Oakheart"
+			"wren_talbot":
+				display_name = "Wren Talbot"
+			"reyna_fletcher":
+				display_name = "Reyna Fletcher"
+			"brother_alden":
+				display_name = "Brother Alden"
+		var actor := CharacterState.new(character_id, display_name)
+		actor.side = "player"
+		simulation.register_character(actor)
+	simulation.restore_party_members(party_ids)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("ok", false)))
+
+	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+	var before: Dictionary = {}
+	for companion_id in party_ids.slice(1):
+		relationships.ensure(companion_id)
+		before[companion_id] = relationships.snapshot(companion_id)
+
+	var boss := CharacterState.new("malachar_completion_reactivity_test", "Malachar, the Vessel-Seeker")
+	boss.side = "enemy"
+	boss.max_health = 90
+	boss.health = 90
+	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+	simulation.register_character(boss)
+	assert(boss.apply_damage(200) == "died", "Malachar's first defeat is only the revenant phase.")
+	assert(boss.alive and boss.health == 45)
+	assert(boss.apply_damage(200) == "died", "The second defeat completes the Vessel-Seeker quest.")
+	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "completed")
+
+	var expected := {
+		"ser_aldric_thorne": {"approval": 6, "trust": 7, "familiarity": 2, "friendship": 4, "romantic_bond": 1},
+		"mirabel_quill": {"approval": 4, "trust": 5, "familiarity": 2, "friendship": 3},
+		"fenn_oakheart": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
+		"reyna_fletcher": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
+		"brother_alden": {"approval": 6, "trust": 6, "familiarity": 2, "friendship": 3, "romantic_bond": 1}
+	}
+	for companion_id in expected.keys():
+		var after: Dictionary = relationships.snapshot(companion_id)
+		var changes: Dictionary = expected[companion_id]
+		for axis in changes.keys():
+			assert(is_equal_approx(float(after.get(axis, 0.0)) - float(before[companion_id].get(axis, 0.0)), float(changes[axis])),
+				"%s receives the source %s hunt-completion reward." % [companion_id, axis])
+	var wren_after: Dictionary = relationships.snapshot("wren_talbot")
+	assert(wren_after == before["wren_talbot"], "Wren witnesses the hunt but is not included in the source completion reward table.")
+
+	var completed_state := simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID)
+	var decisions: Dictionary = completed_state.get("decisions", {})
+	assert(String(decisions.get("companion_reactivity_applied", "")) == "true")
+	var witnesses: Variant = JSON.parse_string(String(decisions.get("companion_witnesses", "[]")))
+	assert(witnesses == [
+		"Ser Aldric Thorne",
+		"Mirabel Quill",
+		"Fenn Oakheart",
+		"Wren Talbot",
+		"Reyna Fletcher",
+		"Brother Alden"
+	], "The journal records the actual party witnesses in source party order.")
+
+	var repeated: Dictionary = load("res://scripts/simulation/companion_major_quest_reactivity_content.gd").call(
+		"apply_hunt_completion_reactivity", simulation
+	)
+	assert(bool(repeated.get("ok", false)) and bool(repeated.get("already_applied", false)),
+		"Repeated completion reactivity is safely ignored.")
+	for companion_id in party_ids.slice(1):
+		assert(relationships.snapshot(companion_id) == before[companion_id] if companion_id == "wren_talbot" else true)
+	simulation.free()
+
 
 func _test_silver_flame_lich_hunt_pressure() -> void:
 	var simulation := WorldSimulation.new()
