@@ -28,6 +28,8 @@ const COTTAGE_STATES := {
 		"door_id": "player_cottage_front_door",
 		"door": Vector2i(13, 29),
 		"door_side": "south",
+		"exterior_approach": Vector2i(13, 30),
+		"return_anchor": Vector2i(13, 30),
 		"fixture_anchors": [
 			{"id": "player_cottage_bed", "kind": "bed", "position": Vector2i(13, 27), "facility_role": "rest"},
 			{"id": "player_cottage_fireplace", "kind": "fireplace", "position": Vector2i(12, 27), "facility_role": "heat"},
@@ -42,6 +44,8 @@ const COTTAGE_STATES := {
 		"door_id": "player_cottage_front_door",
 		"door": Vector2i(13, 30),
 		"door_side": "south",
+		"exterior_approach": Vector2i(13, 31),
+		"return_anchor": Vector2i(13, 31),
 		"fixture_anchors": [
 			{"id": "player_cottage_bed", "kind": "bed", "position": Vector2i(13, 27), "facility_role": "rest"},
 			{"id": "player_cottage_fireplace", "kind": "fireplace", "position": Vector2i(12, 27), "facility_role": "heat"},
