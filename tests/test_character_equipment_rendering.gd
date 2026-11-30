@@ -30,7 +30,9 @@ func _run() -> void:
 	for visual_id in attachments.keys():
 		assert(String(visual_id) in ["bikini_top", "bikini_bottom", "skirt"], "Renderer created an unsupported garment attachment")
 	assert(not model._is_known_garment_surface("body skin arm hand"), "Body surfaces must not be mistaken for garment surfaces")
+	assert(not model._is_known_garment_surface("Skin"), "Skin material surfaces must remain visible")
 	assert(model._is_known_garment_surface("Bikini_Top_Cups"), "Approved bikini surface labels should still be recognised")
+	assert(model._is_known_garment_surface("Tunic"), "Baked unsupported clothing surfaces should still be hidden")
 
 	var male_state := CharacterState.new("equipment_render_male", "Equipment Render Male", Vector2i(2, 1))
 	male_state.gender_presentation = "Masculine"
