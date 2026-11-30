@@ -339,6 +339,8 @@ def main():
     )
     if sorted(generation.get("includedPiercingObjects", [])) != piercing_objects:
         raise RuntimeError("The fitted surface piercing list does not match the supplied character GLB piercing meshes")
+    if armatures[0].name not in view_layer_names:
+        raise RuntimeError("Accepted character armature is not available in the active view layer")
     bpy.ops.object.select_all(action="DESELECT")
     for obj in body_objects:
         if obj.name not in view_layer_names:
