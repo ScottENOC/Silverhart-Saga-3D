@@ -110,6 +110,19 @@ func _run() -> void:
 	simulation.register_character(wren)
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Registering Wren must not refill her unequipped outer clothing slots")
 
+	var authored_npc := CampaignCharacterFactory.create_npc_state(
+		"authored_clothing_npc", "Authored Clothing NPC", Vector2i(8, 1),
+		{"params": {
+			"gender": 0,
+			"top": "fatigue_shirt",
+			"garmentStyles": {"fatigue_shirt": {"pattern": "denim", "color": "#345678"}}
+		}},
+		{}
+	)
+	var authored_shirt: Dictionary = authored_npc.equipped_item_data.get("shirt", {})
+	_check(String(authored_shirt.get("garment_appearance", {}).get("material_id", "")) == "denim", "Individual NPC material override should persist on the equipped item")
+	_check(String(authored_shirt.get("garment_appearance", {}).get("colour", "")) == "#345678", "Individual NPC colour override should persist on the equipped item")
+
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
 	restored_female.gender_presentation = "Feminine"
