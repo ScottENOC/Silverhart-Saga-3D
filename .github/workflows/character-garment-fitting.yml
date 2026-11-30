@@ -146,11 +146,8 @@ jobs:
       - name: Install Blender from Ubuntu packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y xz-utils libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1 libgomp1
-          curl -fL --retry 5 --retry-all-errors --retry-delay 10 -A "Silverhart-CI" https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz -o /tmp/blender.tar.xz
-          test -s /tmp/blender.tar.xz
-          tar -xf /tmp/blender.tar.xz -C /tmp
-          echo "/tmp/blender-5.2.3-linux-x64" >> "$GITHUB_PATH"
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+          PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-expr "import bpy, numpy; print('BLENDER_VERSION', bpy.app.version_string, 'NUMPY', numpy.__version__)"
 
       - name: Install native garment builder
         run: npm install --prefix tools/ara_native --no-audit --no-fund
