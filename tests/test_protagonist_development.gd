@@ -26,15 +26,19 @@ func _run() -> void:
 	var world := WorldSimulation.new()
 	var player := CharacterState.new("player", "The Wanderer", Vector2i.ZERO)
 	var reyna := CharacterState.new("companion_reyna_fletcher", "Reyna Fletcher", Vector2i(1, 0))
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(0, 1))
 	world.register_character(player)
 	world.register_character(reyna)
-	world.restore_party_members(["player", reyna.id])
+	world.register_character(wren)
+	world.campaign_journal = CampaignJournal.new()
+	world.restore_party_members(["player", reyna.id, wren.id])
 	player.class_levels["wizard"] = 2
 	var class_sync := DEVELOPMENT_SERVICE.sync_class_levels(world)
 	if not bool(class_sync.get("ok", false)) or DEVELOPMENT_SERVICE.state_for(world).score_for("arcane_magic") <= 0.0:
 		failures += 1
 	var relationships := RUNTIME_STORE.relationship_state_for(world)
-	relationships.adjust("reyna_fletcher", {"familiarity": 15.0, "trust": 20.0, "friendship": 20.0}, "test:relationship")
+	relationships.adjust("reyna_fletcher", {"familiarity": 30.0, "trust": 30.0, "friendship": 35.0}, "test:relationship")
+	relationships.adjust("wren_talbot", {"familiarity": 30.0, "trust": 30.0, "friendship": 35.0}, "test:wren_relationship")
 	var authored_topic := COMPANION_DIALOGUE.resolve_dialogue_choice(world, {"id": "protagonist_interest:arcane_magic", "companion_id": reyna.id})
 	if not bool(authored_topic.get("handled", false)) or not bool(authored_topic.get("ok", false)):
 		failures += 1
@@ -59,6 +63,26 @@ func _run() -> void:
 	if float(relationships.snapshot("reyna_fletcher").get("familiarity", 0.0)) != float(familiarity_before_idle):
 		failures += 1
 	if not DEVELOPMENT_SERVICE.build_idle_exchange(world, reyna.id, 2).is_empty():
+		failures += 1
+	var wren_conversation := COMPANION_DIALOGUE.conversation_for_companion(world, wren.id)
+	var has_wren_combat_topic := false
+	for topic_choice in wren_conversation.get("choices", []):
+		if String(topic_choice.get("id", "")) == "protagonist_interest:combat":
+			has_wren_combat_topic = true
+	if not has_wren_combat_topic:
+		failures += 1
+	var wren_topic := COMPANION_DIALOGUE.resolve_dialogue_choice(world, {"id": "protagonist_interest:combat", "companion_id": wren.id})
+	if not bool(wren_topic.get("handled", false)) or not bool(wren_topic.get("ok", false)):
+		failures += 1
+	var wren_evidence := DEVELOPMENT_SERVICE.record_dialogue_choice(world, wren.id, "combat", "sword_practice", {
+		"interests": {"combat": 4.0}, "shared_topic": "combat", "shared_interest_weight": 4.0
+	}, "test:wren:combat")
+	if not bool(wren_evidence.get("changed", false)):
+		failures += 1
+	var wren_exchange := DEVELOPMENT_SERVICE.build_idle_exchange(world, wren.id, 3)
+	if String(wren_exchange.get("kind", "")) != "protagonist_idle" or String(wren_exchange.get("topic", "")) != "combat":
+		failures += 1
+	if wren_exchange.get("lines", []).size() != 2 or String(wren_exchange.lines[1].get("character_id", "")) != wren.id:
 		failures += 1
 	var saved := RUNTIME_STORE.to_dict(world)
 	var restored_world := WorldSimulation.new()
