@@ -7,6 +7,7 @@ const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_ac
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
+const WREN_PIERCING_CONFIG_PATH := "res://art/characters/companions/wren_runtime_piercing.json"
 const COMPANION_ASSETS := {
 	"wren_talbot": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
 	"wren": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
@@ -315,6 +316,23 @@ static func _create_actor_presentation(
 			ara_model.apply_npc_parameters(appearance_profile.get("params", {}))
 		else:
 			ara_model.apply_player_profile(appearance_profile)
+
+		# Apply authored runtime cosmetic details independently of body and clothing.
+		var detail_profile: Dictionary = appearance_profile.get("params", appearance_profile).duplicate(true)
+		if appearance_profile.has("character_details"):
+			detail_profile = appearance_profile.get("character_details", {}).duplicate(true)
+		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
+			if piercing_file != null:
+				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
+				if piercing_config is Dictionary:
+					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
+					var piercings: Array = detail_profile.get("piercings", []).duplicate()
+					if not piercings.has(entry):
+						piercings.append(entry)
+					detail_profile["piercings"] = piercings
+		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
+			ara_model.apply_character_details(detail_profile)
 
 		# Individually generated Hollowmere NPCs already have their seeded size
 		# baked into the GLB. Shared generic male bases need a stable runtime draw;
