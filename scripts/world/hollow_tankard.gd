@@ -374,6 +374,9 @@ func _on_simulation_action_committed(event: SimulationEvent) -> void:
 	if event.event_type == "lich_hunt_wave_requested":
 		_start_lich_hunt_wave(event.payload)
 		return
+	if event.event_type == "lich_hunt_wilderness_encounter_requested":
+		_start_lich_hunt_wilderness_encounter(event.payload)
+		return
 	if event.event_type in [
 		"corvin_lichdom_news_arrived",
 		"necromancer_hunt_completed",
@@ -381,7 +384,8 @@ func _on_simulation_action_committed(event: SimulationEvent) -> void:
 		"lich_boss_unresolved_death",
 		"character_revived",
 		"lich_hunt_wave_defeated",
-		"lich_hunt_chapterhouse_revealed"
+		"lich_hunt_chapterhouse_revealed",
+		"lich_hunt_chapterhouse_destroyed"
 	]:
 		if event.event_type == "character_revived" and String(event.payload.get("source", "")) != "malachar_revenant":
 			return
@@ -499,21 +503,56 @@ func _restore_active_lich_hunt_wave() -> void:
 
 
 func _start_lich_hunt_wave(payload: Dictionary) -> void:
-	if simulation == null or simulation.is_in_combat or encounter_active:
-		return
 	var hunter_specs: Variant = payload.get("hunter_specs", [])
 	if not hunter_specs is Array or hunter_specs.is_empty():
 		push_warning("Silver Flame wave request did not contain hunter specifications.")
+		return
+	_start_lich_hunt_encounter(
+		hunter_specs,
+		true,
+		int(payload.get("wave_number", 1)),
+		"A hunting party of %d Silver Flame agents has found you. They move to surround you." % hunter_specs.size()
+	)
+
+
+func _start_lich_hunt_wilderness_encounter(payload: Dictionary) -> void:
+	var base_spec: Variant = payload.get("spawn_spec", {})
+	var count := int(payload.get("count", 0))
+	if not base_spec is Dictionary or base_spec.is_empty() or count <= 0:
+		push_warning("Silver Flame wilderness encounter request is incomplete.")
+		return
+	var encounter_id := String(payload.get("encounter_id", "unknown"))
+	var hunter_specs: Array[Dictionary] = []
+	for index in range(count):
+		var spec: Dictionary = base_spec.duplicate(true)
+		spec["character_id"] = "silver_flame_wilderness_%s_hunter_%02d" % [encounter_id, index + 1]
+		spec["display_name"] = "Silverhart Hunter %d" % (index + 1)
+		spec["gender"] = "female" if index % 2 == 0 else "male"
+		spec["faction_id"] = "silverhart_kingdom"
+		spec["gold"] = 20
+		spec["experience"] = 250
+		hunter_specs.append(spec)
+	_start_lich_hunt_encounter(
+		hunter_specs,
+		false,
+		0,
+		"A Silver Flame patrol emerges from the wilderness. They have recognised what you are."
+	)
+
+
+func _start_lich_hunt_encounter(
+	hunter_specs: Array,
+	is_campaign_wave: bool,
+	wave_number: int,
+	encounter_message: String
+) -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
 		return
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null or not player.can_act():
 		return
 
 	var enemy_ids: Array[String] = []
-	var spawn_offsets: Array[Vector2i] = [
-		Vector2i(2, 0), Vector2i(0, 2), Vector2i(-2, 2),
-		Vector2i(-2, 0), Vector2i(0, -2)
-	]
 	var spawned_ids: Array[String] = []
 	for index in range(hunter_specs.size()):
 		var spec: Variant = hunter_specs[index]
@@ -530,24 +569,32 @@ func _start_lich_hunt_wave(payload: Dictionary) -> void:
 		var existing := simulation.get_character(character_id)
 		if existing != null:
 			if not existing.alive:
-				push_warning("Silver Flame wave requested an already-defeated hunter: %s" % character_id)
+				push_warning("Silver Flame encounter requested an already-defeated hunter: %s" % character_id)
 				_cleanup_lich_hunt_spawned_hunters(spawned_ids)
 				return
 			if not actor_by_id.has(character_id):
-				var existing_profile := _lich_hunt_npc_profile(spec)
 				var existing_actor := CampaignCharacterActorFactory.create_actor(
 					existing, _hex_world_position(existing.axial), false, player_profile,
-					existing_profile, "", ""
+					_lich_hunt_npc_profile(spec), "", ""
 				)
 				if existing_actor == null:
 					_cleanup_lich_hunt_spawned_hunters(spawned_ids)
 					return
 				add_child(existing_actor)
 				actor_by_id[character_id] = existing_actor
+			existing.side = "enemy"
+			existing.combat_dormant = true
 			enemy_ids.append(character_id)
 			continue
 
-		var preferred_hex: Vector2i = player.axial + spawn_offsets[index % spawn_offsets.size()]
+		var preferred_hex: Vector2i
+		if is_campaign_wave:
+			# The original campaign places the wave eight hexes east and six
+			# south of the player, spreading successive hunters along the q axis.
+			preferred_hex = player.axial + Vector2i(8 + index, -6)
+		else:
+			preferred_hex = player.axial + Vector2i(3 + index, -2)
+		simulation.ensure_exploration_region(preferred_hex, 2)
 		var spawn_hex := _find_valid_spawn_hex(preferred_hex)
 		var loadouts := starting_loadouts.duplicate(true)
 		loadouts[character_id] = spec.get("equipment", []).duplicate()
@@ -596,28 +643,30 @@ func _start_lich_hunt_wave(payload: Dictionary) -> void:
 		push_warning("Could not start Silver Flame hunter encounter: %s" % begin_result)
 		_cleanup_lich_hunt_spawned_hunters(spawned_ids)
 		return
-	var acknowledgement := simulation.acknowledge_lich_hunt_wave_spawned(enemy_ids)
-	if not bool(acknowledgement.get("ok", false)):
-		COMBAT_ENCOUNTER_SERVICE.finish(simulation, begin_result.get("session", {}))
-		_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-		push_warning("Silver Flame hunter wave could not be acknowledged: %s" % acknowledgement)
-		return
+	if is_campaign_wave:
+		var acknowledgement := simulation.acknowledge_lich_hunt_wave_spawned(enemy_ids)
+		if not bool(acknowledgement.get("ok", false)):
+			COMBAT_ENCOUNTER_SERVICE.finish(simulation, begin_result.get("session", {}))
+			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
+			push_warning("Silver Flame hunter wave could not be acknowledged: %s" % acknowledgement)
+			return
 
 	active_combat_session = begin_result.get("session", {})
+	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
+	active_combat_session["encounter_type"] = "campaign_wave" if is_campaign_wave else "wilderness_patrol"
 	active_encounter_resolver = Callable(LICH_HUNT_ENCOUNTER_RESOLVER, "resolve_combat")
 	encounter_active = true
 	if not party_ids.has(active_character_id):
 		active_character_id = simulation.player_character_id
 	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
 	_update_combat_ui()
-	var wave_number := int(payload.get("wave_number", 1))
 	_show_dialogue(
 		"Silver Flame",
-		"A hunting party of %d Silver Flame agents has found you. They move to surround you." % enemy_ids.size(),
+		encounter_message,
 		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
 	)
 	if resource_status_label != null:
-		resource_status_label.text = "Silver Flame hunt · wave %d" % wave_number
+		resource_status_label.text = "Silver Flame hunt · wave %d" % wave_number if is_campaign_wave else "Silver Flame wilderness patrol"
 
 
 func _lich_hunt_npc_profile(spec: Dictionary) -> Dictionary:
