@@ -93,7 +93,10 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 
 static func _apply_wren_bikini_loadout(state: CharacterState) -> void:
 	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini.
+	# and armour in inventory rather than rendering them over the bikini. Mark
+	# the loadout explicit so the generic NPC allocator does not refill those slots.
+	if not state.tags.has("clothing_loadout_locked"):
+		state.tags.append("clothing_loadout_locked")
 	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
 		state.unequip_equipment_slot(slot)
 	for garment_id in ["bikini_bottom", "bikini_top"]:
