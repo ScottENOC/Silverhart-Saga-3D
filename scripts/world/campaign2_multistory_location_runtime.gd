@@ -5,6 +5,7 @@ extends Node3D
 ## built relative to that anchor while simulation cells retain global axial IDs.
 
 const FLOOR_MAP_BUILDER = preload("res://scripts/world/campaign2_multistory_floor_map_builder.gd")
+const PHYSICAL_OBJECT_PRESENTER = preload("res://scripts/world/campaign2_physical_object_presenter.gd")
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
 const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement_presentation.gd")
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
@@ -540,80 +541,7 @@ func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i
 		if not object_variant is Dictionary:
 			continue
 		var object_data: Dictionary = object_variant
-		var position_data: Dictionary = object_data.get("position", {})
-		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
-		var object_type := String(object_data.get("type", ""))
-		var marker := MeshInstance3D.new()
-		marker.name = String(object_data.get("id", object_type))
-		var material := StandardMaterial3D.new()
-		material.roughness = 0.82
-		match object_type:
-			"stair_up", "stair_down":
-				var stair_mesh := CylinderMesh.new()
-				stair_mesh.top_radius = HEX_RADIUS * 0.42
-				stair_mesh.bottom_radius = HEX_RADIUS * 0.42
-				stair_mesh.height = 0.28
-				stair_mesh.radial_segments = 6
-				marker.mesh = stair_mesh
-				material.albedo_color = Color(0.55, 0.48, 0.32)
-				material.metallic = 0.45
-			"tunnel_entrance":
-				var entrance_mesh := CylinderMesh.new()
-				entrance_mesh.top_radius = HEX_RADIUS * 0.40
-				entrance_mesh.bottom_radius = HEX_RADIUS * 0.40
-				entrance_mesh.height = 0.24
-				entrance_mesh.radial_segments = 6
-				marker.mesh = entrance_mesh
-				material.albedo_color = Color(0.18, 0.34, 0.29)
-				material.emission_enabled = true
-				material.emission = Color(0.08, 0.22, 0.15)
-			"fireplace", "rune_forge":
-				var forge_mesh := CylinderMesh.new()
-				forge_mesh.top_radius = HEX_RADIUS * 0.38
-				forge_mesh.bottom_radius = HEX_RADIUS * 0.48
-				forge_mesh.height = 0.72
-				forge_mesh.radial_segments = 8
-				marker.mesh = forge_mesh
-				material.albedo_color = Color(0.42, 0.19, 0.10) if object_type == "fireplace" else Color(0.42, 0.25, 0.16)
-				material.emission_enabled = true
-				material.emission = Color(0.65, 0.19, 0.04) if object_type == "fireplace" else Color(0.30, 0.12, 0.04)
-			"throne", "journal":
-				var object_mesh := BoxMesh.new()
-				object_mesh.size = Vector3(HEX_RADIUS * 0.7, 0.9, HEX_RADIUS * 0.7)
-				marker.mesh = object_mesh
-				material.albedo_color = Color(0.35, 0.26, 0.17) if object_type == "throne" else Color(0.36, 0.27, 0.16)
-			"ore_node":
-				var ore_mesh := CylinderMesh.new()
-				ore_mesh.top_radius = HEX_RADIUS * 0.12
-				ore_mesh.bottom_radius = HEX_RADIUS * 0.34
-				ore_mesh.height = 0.9
-				ore_mesh.radial_segments = 6
-				marker.mesh = ore_mesh
-				var ore_type := String(object_data.get("ore_type", ""))
-				if ore_type == "ore_gold":
-					material.albedo_color = Color(0.78, 0.55, 0.16)
-					material.metallic = 0.55
-					material.roughness = 0.34
-				else:
-					material.albedo_color = Color(0.16, 0.48, 0.86)
-					material.emission_enabled = true
-					material.emission = Color(0.06, 0.19, 0.42)
-					material.roughness = 0.28
-			_:
-				var generic_mesh := BoxMesh.new()
-				generic_mesh.size = Vector3(HEX_RADIUS * 0.5, 0.4, HEX_RADIUS * 0.5)
-				marker.mesh = generic_mesh
-				material.albedo_color = Color(0.38, 0.36, 0.31)
-		marker.material_override = material
-		marker.position = HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, 0.5)
-		group.add_child(marker)
-		if object_type in ["stair_up", "stair_down"]:
-			var label := Label3D.new()
-			label.text = "UP" if object_type == "stair_up" else "DOWN"
-			label.position = marker.position + Vector3(0.0, 0.65, 0.0)
-			label.font_size = 18
-			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			group.add_child(label)
+		PHYSICAL_OBJECT_PRESENTER.present(group, object_data, anchor, HEX_RADIUS)
 
 func _floor_material(floor_number: int) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
