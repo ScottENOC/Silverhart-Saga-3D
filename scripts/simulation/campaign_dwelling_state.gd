@@ -35,7 +35,7 @@ const ACTIONS := {
 	},
 	"buy_player_field": {
 		"dwelling_id": "crossroads_cottage", "kind": "field_claim", "label": "Buy the adjoining field",
-		"requires_owned": "crossroads_cottage", "required_site": "crossroads_plot", "gold_alternative": 50,
+		"requires_owned": "crossroads_cottage", "required_site": "crossroads_plot", "gold_alternative": FIELD_PURCHASE_GOLD,
 		"layout_id": "player_homestead_field"
 	},
 	"restore_abandoned_house": {
