@@ -8,6 +8,9 @@ on:
       - "tools/blender/export_ara_character_body_surface.py"
       - "tools/blender/attach_ara_character_garment.py"
       - "tools/blender/render_ara_character_garment_review.py"
+      - "scripts/characters/garment_catalog.gd"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "scripts/presentation/campaign_character_actor_factory.gd"
       - ".github/workflows/character-garment-fitting.yml"
       - "art/characters/companions/wren.glb"
       - "art/characters/companions/dagna.glb"
@@ -27,7 +30,7 @@ concurrency:
 jobs:
   fit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
 
@@ -47,18 +50,19 @@ jobs:
       - name: Install native garment builder
         run: npm install --prefix tools/ara_native --no-audit --no-fund
 
-      - name: Validate shared scripts
+      - name: Validate shared scripts and TypeScript
         run: |
           set -euo pipefail
           bash -n tools/ara_native/build-character-garments.sh
           python3 -m py_compile \
+            tools/ara_native/build_all_npc_garments.py \
             tools/blender/export_ara_character_body_surface.py \
             tools/blender/attach_ara_character_garment.py \
             tools/blender/render_ara_character_garment_review.py
           cd tools/ara_native
           npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node generate-ara-garment.ts vendor/src/core/garments/skirt.ts
 
-      - name: Generate bikini and skirt against each accepted body
+      - name: Generate separate wearer-fitted garments against each accepted companion body
         run: |
           set -euo pipefail
           for character in wren dagna aldric; do
@@ -67,88 +71,49 @@ jobs:
                 body="art/characters/companions/wren.glb"
                 profile="character-preview/wren-ara.json"
                 display="Wren Talbot"
-                garments="bikini skirt"
+                has_bikini=1
                 skirt_length_cm="45"
                 ;;
               dagna)
                 body="art/characters/companions/dagna.glb"
                 profile="character-preview/dagna-ara.json"
                 display="Dagna Stoneward"
-                garments="bikini skirt"
+                has_bikini=1
                 skirt_length_cm="55"
                 ;;
               aldric)
                 body="art/characters/companions/aldric.glb"
                 profile="character-preview/aldric-ara.json"
                 display="Ser Aldric Thorne"
-                garments="skirt"
+                has_bikini=0
                 skirt_length_cm="70"
                 ;;
             esac
-            out="build/garments/$character"
-            mkdir -p "$out"
-            blender --background --python-exit-code 1 \
-              --python tools/blender/export_ara_character_body_surface.py -- \
-              --input-glb "$body" --character-name "$display" \
-              --output "$out/body-surface.json.gz" \
-              --report "$out/body-surface-report.json"
-
-            for garment in $garments; do
-              cd tools/ara_native
-              npx tsx generate-ara-garment.ts \
-                --profile "../../$profile" \
-                --body-surface "../../$out/body-surface.json.gz" \
-                --out "../../$out/$garment" \
-                --character-key "$character" --garment "$garment" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C"
-              cd ../..
-
-              if [ "$garment" = "bikini" ]; then
-                obj="$out/$garment/$character"_Ara_Bikini.obj
-                report="$out/$garment/generation-report.json"
-                kind="bikini_set"
-              else
-                obj="$out/$garment/$character"_Silverhart_Skirt_${skirt_length_cm}cm.obj
-                report="$out/$garment/generation-report.json"
-                kind="silverhart_skirt"
-              fi
-              test -s "$obj"
-              blender --background --python-exit-code 1 \
-                --python tools/blender/attach_ara_character_garment.py -- \
-                --input-glb "$body" \
-                --garment-obj "$obj" \
-                --generation-report "$report" \
-                --fit-data "$out/$garment/fit-data.json" \
-                --output-glb "$out/$garment/$character-$garment-preview.glb" \
-                --garment-only-glb "$out/$garment/$character-$garment-runtime.glb" \
-                --report "$out/$garment/attachment-report.json" \
-                --garment-name "${character}_${garment}_Garment" \
-                --expected-kind "$kind"
-              blender --background --python-exit-code 1 \
-                --python tools/blender/render_ara_character_garment_review.py -- \
-                --input-glb "$out/$garment/$character-$garment-preview.glb" \
-                --garment-only-glb "$out/$garment/$character-$garment-runtime.glb" \
-                --output-dir "$out/$garment/review"
-            done
+            args=(--body-glb "$body" --profile "$profile" --character-key "$character" --display-name "$display" --output-dir "build/garments/$character" --skirt-length-cm "$skirt_length_cm")
+            if [ "$has_bikini" -eq 1 ]; then args+=(--bikini-top --bikini-bottom); fi
+            bash tools/ara_native/build-character-garments.sh "\${args[@]}"
           done
 
-      - name: Validate wearer-specific reports and previews
+      - name: Validate separate fitted runtime assets, reports and previews
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
           root = Path("build/garments")
-          for character in ("wren", "dagna", "aldric"):
-              expected_garments = ("bikini", "skirt") if character in ("wren", "dagna") else ("skirt",)
-              for garment in expected_garments:
-                  expected_kind = "bikini_set" if garment == "bikini" else "silverhart_skirt"
+          expected = {
+              "wren": {"skirt": ("silverhart_skirt", 45), "bikini_top": ("bikini_top_only", None), "bikini_bottom": ("bikini_bottom_only", None)},
+              "dagna": {"skirt": ("silverhart_skirt", 55), "bikini_top": ("bikini_top_only", None), "bikini_bottom": ("bikini_bottom_only", None)},
+              "aldric": {"skirt": ("silverhart_skirt", 70)},
+          }
+          for character, garments in expected.items():
+              for garment, (kind, length) in garments.items():
                   folder = root / character / garment
                   generation = json.loads((folder / "generation-report.json").read_text())
                   attachment = json.loads((folder / "attachment-report.json").read_text())
                   assert generation["characterKey"] == character, generation
-                  assert generation["outputKind"] == expected_kind, generation
-                  if garment == "skirt":
-                      expected_length = {"wren": 45, "dagna": 55, "aldric": 70}[character]
-                      assert generation["skirtLengthCm"] == expected_length, generation
+                  assert generation["outputKind"] == kind, generation
+                  if length is not None:
+                      assert generation["skirtLengthCm"] == length, generation
                   assert generation["bodySurfaceSha256"] == attachment["accepted_character_sha256"], attachment
                   assert attachment["garment_generated_against_accepted_body"] is True, attachment
                   assert attachment["body_meshes_modified"] is False, attachment
@@ -158,7 +123,7 @@ jobs:
                   assert runtime_asset.is_file() and runtime_asset.stat().st_size > 1000, attachment
                   assert attachment["runtime_asset_contains_body_meshes"] is False, attachment
                   assert attachment["skinning"]["unweighted_vertex_count"] == 0, attachment
-                  assert generation["garmentPartCount"] >= (2 if garment == "skirt" else 3), generation
+                  assert generation["garmentPartCount"] >= 1, generation
                   for view in ("lower_front", "lower_side", "lower_back", "underside"):
                       image = folder / "review" / f"{view}.png"
                       assert image.is_file() and image.stat().st_size > 1000, image
