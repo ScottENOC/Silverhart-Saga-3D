@@ -180,6 +180,8 @@ static func resolve_chapterhouse_destroyed(simulation: WorldSimulation) -> Dicti
 		return {"ok": true, "already_destroyed": true, "gold_awarded": 0}
 	if not bool(journal.world_flag("player_is_lich", false)):
 		return {"ok": false, "reason": "player_not_lich"}
+	if not bool(journal.world_flag(CHAPTERHOUSE_REVEALED_FLAG, false)):
+		return {"ok": false, "reason": "chapterhouse_not_revealed"}
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"ok": false, "reason": "missing_player"}
