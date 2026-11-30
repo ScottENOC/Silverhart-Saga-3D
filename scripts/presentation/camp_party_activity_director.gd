@@ -428,6 +428,11 @@ func _on_activity_assigned(character_id: String, activity: String) -> void:
 		return
 	_destination_by_character[character_id] = target
 	_activity_by_character[character_id] = activity
+	# Routine changes can happen while an actor is already standing at their
+	# station. Start the newly assigned animation immediately instead of waiting
+	# for another movement step to revisit the same destination.
+	if state.axial == target:
+		_play_actor_activity(character_id, activity)
 
 
 ## Companions keep talking to one another while camp duties continue. This is
