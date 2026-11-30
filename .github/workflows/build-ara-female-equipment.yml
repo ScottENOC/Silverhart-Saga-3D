@@ -144,7 +144,7 @@ jobs:
               fatigue_pants) selectors=("Fatigue pants*"); keeps=("Fatigue pants") ;;
               combat_boots) selectors=("Shoes" "Boot shafts"); keeps=("Shoes" "Boot shafts") ;;
               tunic) selectors=("Tunic*"); keeps=("Tunic") ;;
-              long_tunic) selectors=("Tunic*"); keeps=("Tunic") ;;
+              long_tunic) selectors=("*Tunic*"); keeps=("Tunic") ;;
               trousers) selectors=("Trousers*"); keeps=("Trousers") ;;
               wrapper_long) selectors=("Wrapper long*"); keeps=("Wrapper long") ;;
               wrapper_knee) selectors=("Wrapper knee*"); keeps=("Wrapper knee") ;;
