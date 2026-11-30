@@ -33,7 +33,7 @@ func present_camp(site: Dictionary, sleeping_arrangements: Array[Dictionary], en
 	else:
 		_create_campfire(bool(environment.get("fire_lit", false)))
 	_create_tents(sleeping_arrangements, site.get("tent_offsets", []))
-	_create_bedrolls(sleeping_arrangements)
+	_create_bedrolls(sleeping_arrangements, site.get("tent_offsets", []))
 	_create_rucksacks(environment.get("camp_inventory", []))
 	_create_nameplate(_dwelling_display_name(String(dwelling_profile.get("dwelling_id", ""))) if is_livable_dwelling else "WILDERNESS CAMP")
 
@@ -256,12 +256,17 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 		tent_index += 1
 
 
-func _create_bedrolls(arrangements: Array[Dictionary]) -> void:
+func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array = []) -> void:
 	var bedroll_material := _material(Color("#697b83"))
 	var index := 0
 	for arrangement in arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
 		var tent_offset := Vector3(-3.0 + float(maxi(0, tent_index) % 2) * 6.0, 0.0, -3.2 - float(maxi(0, tent_index) / 2) * 4.2)
+		if tent_index >= 0 and tent_index < authored_offsets.size() and authored_offsets[tent_index] is Dictionary:
+			var authored: Dictionary = authored_offsets[tent_index]
+			var authored_position: Variant = authored.get("position", tent_offset)
+			if authored_position is Vector3:
+				tent_offset = authored_position
 		# Every tent occupant gets a visible sleeping mat; open-air sleepers only
 		# receive a bedroll prop when they actually own a sleeping bag.
 		var sleeping_ids: Array = arrangement.get("character_ids", []) if tent_index >= 0 else arrangement.get("sleeping_bag_character_ids", [])
