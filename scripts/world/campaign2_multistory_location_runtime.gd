@@ -538,8 +538,14 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 
 func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i) -> void:
 	for object_variant in tile_objects:
-		if object_variant is Dictionary:
-			PHYSICAL_OBJECT_PRESENTER.present(group, object_variant, anchor, HEX_RADIUS)
+		if not object_variant is Dictionary:
+			continue
+		var object_data: Dictionary = object_variant
+		var object_type := String(object_data.get("type", ""))
+		var object_id := String(object_data.get("id", ""))
+		if object_type in ["secret_door", "secret_passage"] and (location_state == null or not location_state.is_secret_discovered(object_id)):
+			continue
+		PHYSICAL_OBJECT_PRESENTER.present(group, object_data, anchor, HEX_RADIUS)
 
 func _floor_material(floor_number: int) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
