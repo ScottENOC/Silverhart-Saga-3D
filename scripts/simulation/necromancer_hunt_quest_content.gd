@@ -345,7 +345,9 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 
 
 static func _grant_skill(character: CharacterState, skill_id: String) -> void:
-	character.skills[skill_id] = maxi(1, int(character.skills.get(skill_id, 0)))
+	var definition := SkillCatalog.get_skill(skill_id)
+	var max_ranks := maxi(1, int(definition.get("max_ranks", 1)))
+	character.skills[skill_id] = mini(max_ranks, int(character.skills.get(skill_id, 0)) + 1)
 	character.sync_skill_effects()
 
 
