@@ -203,7 +203,7 @@ jobs:
               params = dict(base)
               params.update(updates)
               params["name"] = "Ara runtime male garment - " + name
-              (root / ("male_" + name + ".json")).write_text(json.dumps(params, indent=2) + "\\n")
+              (root / ("male_" + name + ".json")).write_text(json.dumps(params, indent=2) + "\n")
           PY
 
           for variant in tunic trousers combat_boots; do
