@@ -241,6 +241,7 @@ func _apply_spell_damage(target: CharacterState, magnitude: int) -> int:
     if target == null:
         return 0
     var reduction := maxi(0, target.base_reduction + target.armour_reduction + target.shield_reduction + target.helmet_reduction + target.temp_reduction)
+    reduction += maxi(0, int(target.skills.get("lich_deathless_flesh", 0)))
     var damage := maxi(1, magnitude - reduction)
     target.apply_damage(damage)
     return damage
