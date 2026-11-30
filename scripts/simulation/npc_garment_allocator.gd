@@ -8,6 +8,9 @@ const AUTO_EQUIPMENT_SLOTS := ["underBottom", "underTop", "shirt", "pants", "sho
 static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) -> bool:
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
 		return false
+	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+		CampaignCharacterFactory.ensure_wren_bikini_loadout(state)
+		return false
 	if state.tags.has("clothing_loadout_locked"):
 		return false
 	var body_variant := _body_variant_for(state, npc_profile)
@@ -30,7 +33,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	var changed := false
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
-		if _has_runtime_visual(equipped, body_variant) or slot == "shoes":
+		if _has_runtime_visual(equipped, body_variant):
 			return false
 		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
 		# Keep that item in inventory, but replace the equipped visual with a
