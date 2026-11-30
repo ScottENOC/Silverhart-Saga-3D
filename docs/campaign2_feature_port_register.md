@@ -46,11 +46,11 @@ A source builder's cell count is useful for understanding its footprint and comp
 
 ## Genuine outstanding World Map 1.0 work
 
-These are the three active map-content tracks. General engine verification and visual QA remain quality gates, not separate content categories.
+These are the three active map-content tracks. General engine verification and visual QA remain quality gates, not separate content categories. The [entrance/return register](campaign2_entrance_return_register.md) and [World Map 1.0 scope](WORLD_MAP_1_0_SCOPE.md) are the operational checklists.
 
-1. **Interior entrances and returns.** Complete explicit entry/return contracts for all playable single-floor sites and verify reciprocal multi-floor transitions. Ordinary buildings must remain physically continuous, with a traversable approach, shared door state and walkable interior landing. Cave/tunnel exceptions must preserve their authored physical entrance and explicit return point; fast-travel tunnel junctions remain a deliberate source-faithful exception, not a generic teleport-door system.
+1. **Interior entrances and returns.** The 71-location contract manifest is now present and validated. The remaining runtime work is to close the 9 exterior-missing sites, 2 incomplete room geometries, the Barracks interior door object, and any linked entries whose approach/return is not demonstrably walkable. The 50 linked single-floor entries are not automatically counted as playable until traversal is tested. Ordinary buildings remain physically continuous; cave/tunnel exceptions preserve their authored physical entrance and explicit return point. Fast-travel tunnel junctions remain a deliberate source-faithful exception, not a generic teleport-door system.
 2. **Cottage and field construction.** Port the source-authored base cottage, upgraded footprint, fixtures, field boundary, fence segments, livestock and fruit-tree planting as reusable spatial construction states. Keep stable IDs and facility roles for later storage, water, food and warmth systems.
-3. **Meaningful physical objects.** Complete the source-to-target semantic crosswalk for doors, stairs, ladders, journals, ledgers, evidence, altars, ore, siege objects, signs, storage and resource nodes. Match by gameplay purpose and stable identity, not raw prop counts.
+3. **Meaningful physical objects.** The source-type crosswalk is now explicit. Multi-story floor objects use purpose-built visuals rather than generic cubes, and the Northwatch gate lever has its source position and physical assembly. Finish any remaining spatial-only construction objects (home storage, orchard trees and player field fences) through the homestead runtime, then validate object reachability and persistence. Match by gameplay purpose and stable identity, not raw prop counts.
 
 **Deferred beyond World Map 1.0:** Kragmoor's distinctive surface kingdom footprint and the remaining source-named Silverhart palace rooms/floors. Their existing implementation and audit records remain intact; they are not blockers for the exploration milestone.
 
@@ -76,8 +76,18 @@ World Map 1.0 does not implement carrying capacity, hunger, warmth, thirst or am
 
 These are spatial/data contracts only; do not implement survival penalties or resource consumption as part of this map pass.
 
+## Future survival and homestead compatibility
+
+World Map 1.0 does not implement carrying capacity, hunger, warmth, thirst or ammunition consumption. Map data should nevertheless avoid blocking those systems later:
+
+- Give every storage fixture/container a stable ID and a distinct inventory/container role; do not bake storage contents into building meshes.
+- Represent the player's cottage as facility anchors (rest/bed, heat/fireplace, storage, water supply, food production and future workspaces), not one opaque "house built" flag.
+- Keep field plots, fence segments, orchard trees and livestock as separate persistent world features. Crops and food yields should be simulation data, not decorative crop-row meshes.
+- Use resource-node IDs and state for consumables such as arrows, timber, ore, food and fuel. Map presentation must not own their quantities.
+- Preserve room for a well or rainwater collection point and a fuel store without requiring the survival mechanics to exist now.
+
+These are spatial/data contracts only; do not implement survival penalties or resource consumption as part of this map pass.
+
 ## Measurement
 
 There is **no defensible overall percentage**, and this register intentionally does not manufacture one. World Map 1.0 completion is reported against the three active feature groups above. Kragmoor surface geography and the remaining Silverhart palace interiors are deferred, not counted as 1.0 blockers. Source-cell counts remain diagnostic metadata only.
-
-There is **no defensible overall percentage yet**, and this register intentionally does not manufacture one. Completion should be reported by the five remaining feature groups above, with each feature closed when its source spatial purpose has a corresponding target implementation. Source-cell counts remain diagnostic metadata only.
