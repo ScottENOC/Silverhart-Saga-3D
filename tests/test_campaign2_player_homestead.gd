@@ -20,11 +20,11 @@ func _initialize() -> void:
 	_check(upgraded.half_q == 3 and upgraded.half_r == 3, "Upgraded cottage must retain source 3x3 carve dimensions")
 	_check(base.door == Vector2i(13, 29), "Base cottage door must retain source +2 south threshold")
 	_check(upgraded.door == Vector2i(13, 30), "Upgraded cottage door must move to source +3 south threshold")
-	_check(base.fixtures.size() == 3, "Base cottage must include bed, fireplace and storage")
-	_check(upgraded.fixtures.size() == 5, "Upgrade must add table and bench while preserving core facilities")
+	_check(base.fixture_anchors.size() == 3, "Base cottage must include bed, fireplace and storage")
+	_check(upgraded.fixture_anchors.size() == 5, "Upgrade must add table and bench while preserving core facilities")
 
 	var fixture_ids: Dictionary = {}
-	for fixture in upgraded.fixtures:
+	for fixture in upgraded.fixture_anchors:
 		_check(not fixture_ids.has(fixture.id), "Upgraded fixture IDs must be unique: " + fixture.id)
 		fixture_ids[fixture.id] = true
 	_check(fixture_ids.has("player_cottage_storage"), "Upgrade must preserve the home storage fixture")
