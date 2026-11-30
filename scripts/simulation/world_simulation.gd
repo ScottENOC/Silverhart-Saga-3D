@@ -1835,7 +1835,7 @@ func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictio
 
 ## Backwards-compatible alias for older callers; new code should use skip_camp_rest.
 func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
-	return skip_camp_rest(hours)
+    return skip_camp_rest(hours)
 
 
 func continue_camp_sleep() -> Dictionary:
