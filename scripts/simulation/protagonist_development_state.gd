@@ -7,7 +7,7 @@ const SCORE_CAP := 100.0
 const HISTORY_LIMIT := 80
 const INTERESTS := [
 	"arcane_magic", "divine_magic", "nature_magic", "history", "lore",
-	"wilderness", "craft", "combat", "animals", "faith", "politics", "people"
+	"wilderness", "craft", "combat", "animals", "faith", "politics", "people", "food", "weather"
 ]
 const TENDENCIES := [
 	"curiosity", "compassion", "pragmatism", "courage", "ambition",
