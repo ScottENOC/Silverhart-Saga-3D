@@ -5,6 +5,8 @@ extends Node3D
 
 var _camp_root: Node3D
 var _world_position_for_hex: Callable
+var _defer_gear_setup: bool = false
+var _pending_gear_nodes: Array[Node3D] = []
 
 
 func configure(world_position_for_hex: Callable) -> void:
@@ -13,6 +15,7 @@ func configure(world_position_for_hex: Callable) -> void:
 
 func present_camp(site: Dictionary, sleeping_arrangements: Array[Dictionary], environment: Dictionary = {}) -> void:
 	clear_camp()
+	_defer_gear_setup = bool(environment.get("defer_camp_gear_setup", false))
 	var position := Vector3.ZERO
 	var position_value: Variant = site.get("position", Vector3.ZERO)
 	if position_value is Vector3:
@@ -144,6 +147,20 @@ func clear_camp() -> void:
 	if is_instance_valid(_camp_root):
 		_camp_root.queue_free()
 	_camp_root = null
+	_pending_gear_nodes.clear()
+	_defer_gear_setup = false
+
+
+func complete_gear_setup() -> void:
+	if _pending_gear_nodes.is_empty():
+		_defer_gear_setup = false
+		return
+	await get_tree().create_timer(1.35).timeout
+	for gear_node in _pending_gear_nodes:
+		if is_instance_valid(gear_node):
+			gear_node.visible = true
+	_pending_gear_nodes.clear()
+	_defer_gear_setup = false
 
 
 func _material(colour: Color, roughness: float = 0.9, emission: Color = Color.BLACK) -> StandardMaterial3D:
@@ -243,6 +260,9 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 		tent.position = offset
 		tent.rotation.y = rotation_y
 		_camp_root.add_child(tent)
+		if _defer_gear_setup:
+			tent.visible = false
+			_pending_gear_nodes.append(tent)
 		# A broad open-front A-frame spans both sleeping hexes. The doorway faces
 		# the camp, allowing actors to walk in rather than being hidden/teleported.
 		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(-43.0)))
@@ -295,6 +315,9 @@ func _create_rucksacks(camp_inventory: Array) -> void:
 		pack.name = "Rucksack_%02d" % index
 		pack.position = owner_offset
 		_camp_root.add_child(pack)
+		if _defer_gear_setup:
+			pack.visible = false
+			_pending_gear_nodes.append(pack)
 		_mesh_box(pack, "CanvasBody", Vector3(0.0, 0.34, 0.0), Vector3(0.42, 0.52, 0.25), canvas)
 		_mesh_box(pack, "LeatherFlap", Vector3(0.0, 0.62, 0.04), Vector3(0.46, 0.12, 0.28), leather)
 		_mesh_box(pack, "FrontPocket", Vector3(0.0, 0.27, 0.145), Vector3(0.25, 0.20, 0.06), leather)
