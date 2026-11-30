@@ -546,11 +546,13 @@ func _plan_initial_activities() -> void:
 	var player_id := String(environment.get("player_character_id", ""))
 	if available.has(player_id):
 		available.erase(player_id)
-	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
-		_assign_from_pool(available, "gather_wood", 1)
+	# Shelter is the first camp priority: do not send the only companion off
+	# to gather wood while the party is still sleeping in the open.
 	var outdoor_sleepers := maxi(0, party_ids.size() - _indoor_sleeping_capacity())
 	if resources.tents > 0 and outdoor_sleepers > 0:
 		_assign_from_pool(available, "set_up_tents", mini(resources.tents, 1))
+	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
+		_assign_from_pool(available, "gather_wood", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
 	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false))):
