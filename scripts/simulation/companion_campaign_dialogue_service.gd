@@ -22,7 +22,7 @@ const PROTAGONIST_INTEREST_TOPICS := {
 			"reply": "You start recognising the shape of a place after a while. Not just the paths — the sounds, the smells, and where the birds go quiet.",
 			"evidence": {"interests": {"wilderness": 1.0}, "tendencies": {"curiosity": 0.2}, "shared_topic": "wilderness", "shared_interest_weight": 1.0}
 		},
-		"campcraft": {
+		"craft": {
 			"label": "Talk about making camp",
 			"reply": "A comfortable camp is mostly little things done before you need them. Dry kindling, a sensible place for the packs, and knowing where your boots are.",
 			"evidence": {"interests": {"craft": 1.0}, "tendencies": {"pragmatism": 0.2}, "shared_topic": "craft", "shared_interest_weight": 1.0}
