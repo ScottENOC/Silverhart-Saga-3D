@@ -485,7 +485,7 @@
       "wear_category": "unisex",
       "garment_visual": "tunic",
       "assets": {
-        "female": "female_tunic_over_bra.glb",
+        "female": "female_tunic.glb",
         "male": "male_tunic.glb"
       },
       "default_material": "solid",
@@ -637,6 +637,168 @@
         "body"
       ],
       "material_selection": "fixed"
+    },
+    {
+      "id": "long_tunic",
+      "name": "Long tunic",
+      "item_id": "long_tunic",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "garment_visual": "long_tunic",
+      "assets": {
+        "female": "female_long_tunic.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 30,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "fatigue_shirt",
+      "name": "Fatigue shirt",
+      "item_id": "fatigue_shirt",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "garment_visual": "fatigue_shirt",
+      "assets": {
+        "female": "female_fatigue_shirt.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 20,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "uniform_shirt",
+      "name": "Uniform shirt",
+      "item_id": "uniform_shirt",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "garment_visual": "uniform_shirt",
+      "assets": {
+        "female": "female_uniform_shirt.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 5,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "tattered_shirt",
+      "name": "Tattered shirt",
+      "item_id": "tattered_shirt",
+      "garment_type": "shirt",
+      "slot": "shirt",
+      "wear_category": "unisex",
+      "garment_visual": "tattered_shirt",
+      "assets": {
+        "female": "female_tattered_shirt.glb"
+      },
+      "default_material": "tattered",
+      "npc_weight": 5,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "fatigue_pants",
+      "name": "Fatigue trousers",
+      "item_id": "fatigue_pants",
+      "garment_type": "trousers",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "garment_visual": "fatigue_pants",
+      "assets": {
+        "female": "female_fatigue_pants.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 20,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "wrapper_long",
+      "name": "Long wrapper",
+      "item_id": "wrapper_long",
+      "garment_type": "trousers",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "garment_visual": "wrapper_long",
+      "assets": {
+        "female": "female_wrapper_long.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 10,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "wrapper_knee",
+      "name": "Knee-length wrapper",
+      "item_id": "wrapper_knee",
+      "garment_type": "trousers",
+      "slot": "pants",
+      "wear_category": "unisex",
+      "garment_visual": "wrapper_knee",
+      "assets": {
+        "female": "female_wrapper_knee.glb"
+      },
+      "default_material": "solid",
+      "npc_weight": 10,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "combat_boots",
+      "name": "Combat boots",
+      "item_id": "combat_boots",
+      "garment_type": "shoes",
+      "slot": "shoes",
+      "wear_category": "unisex",
+      "garment_visual": "combat_boots",
+      "assets": {
+        "female": "female_combat_boots.glb"
+      },
+      "default_material": "leather",
+      "npc_weight": 75,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "sandals",
+      "name": "Sandals",
+      "item_id": "sandals",
+      "garment_type": "shoes",
+      "slot": "shoes",
+      "wear_category": "unisex",
+      "garment_visual": "sandals",
+      "assets": {
+        "female": "female_sandals.glb"
+      },
+      "default_material": "leather",
+      "npc_weight": 25,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted"
     }
   ],
   "recipes": {
