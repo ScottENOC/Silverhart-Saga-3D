@@ -1,95 +1,107 @@
 class_name CampaignDwellingInteriorService
 extends RefCounted
-## Opens the source-authored floor map for an owned player dwelling.
-## Ownership/layout identity remains in CampaignDwellingState; this service
-## converts that selected layout into the shared multi-story runtime.
+## Integrates an owned player cottage into the shared regional map.
+## Entry and return are ordinary walking through one authoritative world door;
+## this service never creates a private map or teleports the party.
 
-const MULTISTORY_RUNTIME = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
-const LOCATION_REGISTRY = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const CONTINUOUS_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
+const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
+const HOMESTEAD_LAYOUT = preload("res://data/settlements/hollowmere/player_homestead.gd")
 
-static func load_owned_dwelling(
-	parent: Node,
-	dwelling_state: CampaignDwellingState,
+static func integrate_owned_dwelling(
 	simulation: WorldSimulation,
-	dwelling_id: String,
-	save_data: Dictionary = {}
+	dwelling_state: CampaignDwellingState,
+	dwelling_id: String
 ) -> Dictionary:
-	if parent == null or dwelling_state == null or simulation == null or dwelling_id.strip_edges().is_empty():
+	if simulation == null or dwelling_state == null or dwelling_id.strip_edges().is_empty():
 		return {"ok": false, "reason": "invalid_dwelling_interior_arguments"}
+	if dwelling_id != "crossroads_cottage":
+		return {"ok": false, "reason": "dwelling_not_in_continuous_cottage_scope"}
 	var profile := dwelling_state.camp_profile_for(dwelling_id)
 	if profile.is_empty():
 		return {"ok": false, "reason": "dwelling_not_owned"}
 	var layout_id := String(profile.get("layout_id", ""))
-	var definition := _definition_for_layout(layout_id)
-	if definition.is_empty():
+	var upgraded := layout_id == "country_house_three_room"
+	if not upgraded and layout_id != "cottage_one_room":
 		return {"ok": false, "reason": "unknown_dwelling_layout", "layout_id": layout_id}
-	var runtime_name := "DwellingInterior_" + dwelling_id
-	if parent.get_node_or_null(runtime_name) != null:
-		return {"ok": false, "reason": "dwelling_interior_already_loaded", "dwelling_id": dwelling_id}
-	definition["id"] = "dwelling_" + dwelling_id
-	definition["name"] = String(definition.get("name", dwelling_id.replace("_", " ").capitalize()))
-	definition["dwelling_id"] = dwelling_id
-	definition["layout_id"] = layout_id
-	var runtime := MULTISTORY_RUNTIME.new() as Campaign2MultiStoryLocationRuntime
-	runtime.name = runtime_name
-	runtime.configure_location(definition)
-	runtime.configure_campaign(simulation, {}, save_data)
-	if runtime.location_state == null:
-		runtime.free()
-		return {"ok": false, "reason": "could_not_configure_dwelling_interior", "dwelling_id": dwelling_id}
-	parent.add_child(runtime)
+
+	var definition := _cottage_definition(upgraded, layout_id)
+	var building := _building_definition(upgraded, layout_id)
+	var link := {
+		"status": "linked",
+		"transition_policy": "physical_continuous_world",
+		"building_ids": ["player_cottage"],
+		"room_links": [{
+			"floor": 0,
+			"room_id": "player_cottage_ground_floor_room",
+			"origin_offset": {"q": 0, "r": 0}
+		}]
+	}
+	var location_state := LOCATION_STATE.new() as Campaign2MultiStoryLocationState
+	var state_result: Dictionary = location_state.configure(definition)
+	if not bool(state_result.get("ok", false)):
+		return {"ok": false, "reason": "invalid_cottage_location_state", "detail": state_result}
+	var integrated: Dictionary = CONTINUOUS_INTEGRATOR.integrate_building(
+		simulation, building, link, definition, location_state, true
+	)
+	if not bool(integrated.get("ok", false)):
+		return integrated
+
+	var layout: Dictionary = HOMESTEAD_LAYOUT.COTTAGE_STATES["upgraded" if upgraded else "base"]
+	var door_hex: Vector2i = layout.door
+	var approach: Vector2i = layout.get("exterior_approach", Vector2i(door_hex.x, door_hex.y + 1))
 	return {
 		"ok": true,
-		"dwelling_id": dwelling_id,
-		"layout_id": layout_id,
+		"building_id": "player_cottage",
 		"location_id": String(definition.get("id", "")),
-		"runtime": runtime
+		"layout_id": layout_id,
+		"door_id": String(layout.door_id),
+		"door_hex": door_hex,
+		"exterior_approach": approach,
+		"return_anchor": approach,
+		"return_policy": "walk_back_through_same_physical_threshold",
+		"tile_objects": (definition.floors[0].tile_objects as Array).duplicate(true),
+		"integrator": integrated
 	}
 
 
-static func _definition_for_layout(layout_id: String) -> Dictionary:
-	match layout_id:
-		"cottage_one_room":
-			return _cottage_definition(false)
-		"country_house_three_room":
-			return _cottage_definition(true)
-		"restored_roadside_house":
-			return _restored_roadside_house_definition()
-		"silverhart_manor_ruined":
-			return _silverhart_manor_definition(false)
-		"silverhart_manor_livable":
-			return _silverhart_manor_definition(true)
-	return {}
-
-
-static func _cottage_definition(upgraded: bool) -> Dictionary:
-	var centre := Vector2i(13, 27)
-	var door := Vector2i(centre.x, centre.y + (3 if upgraded else 2))
-	var suffix := "country_house" if upgraded else "cottage"
-	var objects: Array[Dictionary] = [
-		{"id": "crossroads_%s_south_door" % suffix, "type": "door_open", "position": _position(door), "light_radius": 0},
-		{"id": "crossroads_%s_player_bed" % suffix, "type": "player_bed", "position": _position(centre), "light_radius": 0},
-		{"id": "crossroads_%s_fireplace" % suffix, "type": "fireplace", "position": _position(centre + Vector2i(-1, 0)), "light_radius": 5}
-	]
-	if upgraded:
-		objects.append({"id": "crossroads_country_house_table", "type": "table", "position": _position(centre + Vector2i(1, 0))})
-		objects.append({"id": "crossroads_country_house_bench", "type": "bench", "position": _position(centre + Vector2i(1, -1))})
-	else:
-		objects.append({"id": "crossroads_cottage_storage_chest", "type": "storage_chest", "position": _position(centre + Vector2i(1, 0))})
+static func _cottage_definition(upgraded: bool, layout_id: String) -> Dictionary:
+	var state_key := "upgraded" if upgraded else "base"
+	var layout: Dictionary = HOMESTEAD_LAYOUT.COTTAGE_STATES[state_key]
+	var centre: Vector2i = layout.centre
+	var objects: Array[Dictionary] = [{
+		"id": String(layout.door_id),
+		"type": "door_open",
+		"position": _position(layout.door),
+		"light_radius": 0
+	}]
+	for fixture_variant in layout.fixture_anchors:
+		if not fixture_variant is Dictionary:
+			continue
+		var fixture: Dictionary = fixture_variant
+		var fixture_kind := String(fixture.get("kind", ""))
+		var object_type := "player_bed" if fixture_kind == "bed" else fixture_kind
+		objects.append({
+			"id": String(fixture.get("id", "")),
+			"type": object_type,
+			"position": _position(fixture.get("position", centre)),
+			"light_radius": 5 if fixture_kind == "fireplace" else 0,
+			"facility_role": String(fixture.get("facility_role", ""))
+		})
 	return {
-		"id": "dwelling_crossroads_cottage",
+		"id": "player_cottage_interior",
 		"name": "Crossroads Country House" if upgraded else "Crossroads Cottage",
 		"anchor": _position(centre),
-		"source": "Hex-crpg/campaign2World.js:buildPlayerCottage%s" % ("; upgradePlayerCottage" if upgraded else ""),
+		"layout_id": layout_id,
 		"floors": [{
 			"floor": 0,
 			"name": "Ground Floor",
 			"terrain": "wood_floor",
 			"rooms": [{
-				"id": "crossroads_%s_room" % suffix,
+				"id": "player_cottage_ground_floor_room",
 				"center": _position(centre),
-				"half_width": 3 if upgraded else 2,
-				"half_height": 3 if upgraded else 2,
+				"half_width": int(layout.half_q),
+				"half_height": int(layout.half_r),
 				"row_shift_mode": "source_building"
 			}],
 			"corridors": [],
@@ -100,66 +112,24 @@ static func _cottage_definition(upgraded: bool) -> Dictionary:
 		"transitions": [],
 		"quest_gates": [],
 		"source_notes": [
-			"The cottage is instantiated only after the player claims the surveyed crossroads plot.",
-			"Room dimensions, source-building row shift, south doorway and furniture positions follow buildPlayerCottage%s." % (" and upgradePlayerCottage" if upgraded else "")
+			"Source buildPlayerCottage and upgradePlayerCottage geometry is integrated into the continuous regional map.",
+			"Stable facility IDs remain attached to bed, heat, storage and work-surface anchors.",
+			"Upgraded storage uses the reserved homestead socket so future home storage is not lost when the source table replaces the original chest tile."
 		]
 	}
 
 
-static func _restored_roadside_house_definition() -> Dictionary:
-	var registry := LOCATION_REGISTRY.new() as Campaign2MultiStoryLocationRegistry
-	if not registry.validation_errors.is_empty():
-		return {}
-	var definition := registry.get_definition("abandoned_house")
-	if definition.is_empty():
-		return {}
-	var floor := _surface_floor(definition)
-	if floor.is_empty():
-		return {}
-	var objects: Array = floor.get("tile_objects", [])
-	objects.append({
-		"id": "abandoned_house_player_bed",
-		"type": "player_bed",
-		"position": {"q": 13, "r": -176},
-		"light_radius": 0
-	})
-	floor["tile_objects"] = objects
-	definition["name"] = "Restored Roadside House"
-	definition["source_notes"] = [
-		"Uses the source Abandoned House room, entrance, journal and altar.",
-		"Adds the player bed at centre.q - 1 only after renovateAbandonedHouse completes."
-	]
-	return definition
-
-
-static func _silverhart_manor_definition(livable: bool) -> Dictionary:
-	var registry := LOCATION_REGISTRY.new() as Campaign2MultiStoryLocationRegistry
-	if not registry.validation_errors.is_empty():
-		return {}
-	var definition := registry.get_definition("silverhart_corstane_manor")
-	if definition.is_empty():
-		return {}
-	if livable:
-		var floor := _surface_floor(definition)
-		if floor.is_empty():
-			return {}
-		var objects: Array = floor.get("tile_objects", [])
-		objects.append({"id": "silverhart_manor_player_bed", "type": "player_bed", "position": {"q": 39, "r": -502}, "light_radius": 0})
-		objects.append({"id": "silverhart_manor_fireplace", "type": "fireplace", "position": {"q": 38, "r": -502}, "light_radius": 5})
-		floor["tile_objects"] = objects
-	definition["name"] = "Livable Silverhart Manor" if livable else "Ruined Silverhart Manor"
-	definition["source_notes"] = [
-		"Uses the source Corstane manor floor and its irregular floor/wall masks.",
-		"Fortification adds the player bed and fireplace at the source fortifySilverhartManor coordinates." if livable else "The royal grant conveys ownership but leaves the manor structurally ruined and without a bed."
-	]
-	return definition
-
-
-static func _surface_floor(definition: Dictionary) -> Dictionary:
-	for floor_variant in definition.get("floors", []):
-		if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == 0:
-			return floor_variant
-	return {}
+static func _building_definition(upgraded: bool, layout_id: String) -> Dictionary:
+	var layout: Dictionary = HOMESTEAD_LAYOUT.COTTAGE_STATES["upgraded" if upgraded else "base"]
+	return {
+		"id": "player_cottage",
+		"name": "Player Cottage",
+		"center": _position(layout.centre),
+		"door": _position(layout.door),
+		"layout_id": layout_id,
+		"kind": "player_dwelling",
+		"site_id": "crossroads_plot"
+	}
 
 
 static func _position(hex: Vector2i) -> Dictionary:
