@@ -299,6 +299,9 @@ func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array =
 				offset = Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)
 			var roll := _mesh_box(_camp_root, "Bedroll_%02d" % index, offset, Vector3(0.36, 0.14, 1.25), bedroll_material)
 			roll.rotation.y = 0.0 if tent_index >= 0 else -atan2(offset.z, offset.x)
+			if _defer_gear_setup:
+				roll.visible = false
+				_pending_gear_nodes.append(roll)
 			index += 1
 
 
