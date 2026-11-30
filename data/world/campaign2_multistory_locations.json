@@ -5941,7 +5941,7 @@
         "q": 63,
         "r": -546
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -5974,7 +5974,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_outlying_house_far_east",
@@ -5983,7 +5986,7 @@
         "q": 88,
         "r": -546
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -6016,7 +6019,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_outlying_house_west",
@@ -6025,7 +6031,7 @@
         "q": 20,
         "r": -476
       },
-      "source": "Hex-crpg/campaign2World.js:buildSilverhartPalace; source-authored Noble Quarter residence interior",
+      "source": "Legacy catalogue entry introduced in Silverhart-Saga-3D PR #341; no matching room or exterior appears in current Hex-crpg/campaign2World.js:buildSilverhartPalace. Retained unlinked for provenance review.",
       "floors": [
         {
           "floor": 0,
@@ -6058,7 +6064,10 @@
         }
       ],
       "transitions": [],
-      "quest_gates": []
+      "quest_gates": [],
+      "source_notes": [
+        "Unverified legacy interior record. Do not generate an exterior building, alias it to a source outlying house, or include it in source-parity counts without independent historical source evidence."
+      ]
     },
     {
       "id": "silverhart_builder_house",
