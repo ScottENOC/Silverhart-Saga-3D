@@ -68,7 +68,7 @@ static func _ensure_accepted_underwear(state: CharacterState, slot: String, body
 	item["garment_visual"] = visual_id
 	item["garment_style_id"] = item_id
 	item["npc_wear_category"] = "unisex" if slot == "underBottom" and body_variant == "male" else ("female" if body_variant == "female" else "unisex")
-	item["garment_appearance"] = _default_appearance(state.id, item_id)
+	item["garment_appearance"] = _default_appearance(state.id)
 	if not state.add_inventory_item(item):
 		# Stable instance may already exist but be malformed; do not silently
 		# manufacture duplicate inventory records.
@@ -89,8 +89,8 @@ static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
 		path = "res://art/characters/ara_runtime/garments/female_bikini_bottom.glb"
 	return not path.is_empty() and ResourceLoader.exists(path)
 
-static func _default_appearance(character_id: String, garment_id: String) -> Dictionary:
-	var seed_value := _stable_seed(character_id + ":" + garment_id)
+static func _default_appearance(character_id: String) -> Dictionary:
+	var seed_value := _stable_seed(character_id)
 	var colour: Dictionary = NATURAL_COLOURS[seed_value % NATURAL_COLOURS.size()]
 	return {
 		"recipe_id": "",
