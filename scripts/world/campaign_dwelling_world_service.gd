@@ -18,7 +18,7 @@ const SITES: Array[Dictionary] = [
 		"hex": Vector2i(13, 27),
 		"dwelling_id": "crossroads_cottage",
 		"description": "The surveyed plot lies just beyond Hollowmere's crossroads. A builder has marked out the ground for a small home.",
-		"actions": ["build_crossroads_cottage", "upgrade_country_house"]
+		"actions": ["build_crossroads_cottage", "upgrade_country_house", "buy_player_field"]
 	},
 	{
 		"id": "abandoned_house",
@@ -80,6 +80,16 @@ static func inspection_for_site(
 	var dwelling_id := String(site.get("dwelling_id", ""))
 	var profile := dwelling_state.camp_profile_for(dwelling_id)
 	var lines: PackedStringArray = [String(site.get("description", ""))]
+	if site_id == "crossroads_plot":
+		var field_progress: Dictionary = dwelling_state.field_progress()
+		if bool(field_progress.get("owned", false)):
+			lines.append("Adjoining field: owned.")
+			lines.append("Fence: %d / %d segments placed." % [int(field_progress.get("fences_placed", 0)), int(field_progress.get("fences_required", 0))])
+			if bool(field_progress.get("fully_fenced", false)):
+				lines.append("The field is enclosed and ready for livestock.")
+			lines.append("Livestock: %d. Orchard trees: %d." % [int(field_progress.get("livestock_count", 0)), int(field_progress.get("orchard_tree_count", 0))])
+		else:
+			lines.append("The adjoining five-by-five field to the east can be purchased once the cottage is yours.")
 	if site_id == "silverhart_manor" and not bool(dwelling_state.owned.get("silverhart_manor", false)):
 		lines.append("Royal grant: request the Corstane townhouse from Queen Seraphine at Silverhart Palace.")
 		lines.append("Silverhart Kingdom reputation: %d / 60." % roundi(journal.faction_standing("silverhart_kingdom")))
