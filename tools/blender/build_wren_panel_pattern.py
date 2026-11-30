@@ -73,15 +73,15 @@ def clip_polygon(poly, scalar):
     return out
 
 
-def panel_curves(x, ymin, height, width, back=False):
+def panel_curves(x, zmin, height, width, back=False):
     xn = abs(x)/max(width, 1e-8)
     waist = (0.665 if back else 0.650) - 0.022*math.exp(-((xn/0.085)**2))
     leg = (0.355 if back else 0.375) + 0.145*min(xn/0.34, 1.0)**1.65
     # The two independently designed panels have slightly different rise.
-    return ymin + height*leg, ymin + height*waist
+    return zmin + height*leg, zmin + height*waist
 
 
-def panel_grid(name, back, ymin, height, width, depth_extent, grid, bvh, body_normals,
+def panel_grid(name, back, zmin, height, width, grid, bvh, body_normals,
                center, offset, collection, material):
     side = width*0.34
     nx = max(2, int(math.ceil(2*side/grid)))
@@ -94,7 +94,7 @@ def panel_grid(name, back, ymin, height, width, depth_extent, grid, bvh, body_no
         if key in vertex_map:
             return vertex_map[key]
         # Wren's front is negative Y; back is positive Y.
-        query = Vector((p[0], p[1], (-1 if not back else 1)*depth_extent*1.8))
+        query = Vector((p[0], (-1 if not back else 1)*width*1.8, p[1]))
         loc, nrm, face_index, distance = bvh.find_nearest(query)
         if loc is None:
             raise RuntimeError(f"{name}: cannot project pattern point {p}")
@@ -110,10 +110,10 @@ def panel_grid(name, back, ymin, height, width, depth_extent, grid, bvh, body_no
     for ix in range(nx):
         x0, x1 = -side+ix*dx, -side+(ix+1)*dx
         for iz in range(nz):
-            z0, z1 = ymin+height*0.31+iz*dz, ymin+height*0.31+(iz+1)*dz
+            z0, z1 = zmin+height*0.31+iz*dz, zmin+height*0.31+(iz+1)*dz
             poly = [(x0,z0),(x1,z0),(x1,z1),(x0,z1)]
-            poly = clip_polygon(poly, lambda p: p[1]-panel_curves(p[0],ymin,height,width,back)[0])
-            poly = clip_polygon(poly, lambda p: panel_curves(p[0],ymin,height,width,back)[1]-p[1])
+            poly = clip_polygon(poly, lambda p: p[1]-panel_curves(p[0],zmin,height,width,back)[0])
+            poly = clip_polygon(poly, lambda p: panel_curves(p[0],zmin,height,width,back)[1]-p[1])
             if len(poly) < 3:
                 continue
             ids = [map_point(p) for p in poly]
@@ -131,22 +131,22 @@ def panel_grid(name, back, ymin, height, width, depth_extent, grid, bvh, body_no
     return obj, len(vertices), len(faces)
 
 
-def gusset_panel(name, verts, faces, body_normals, ymin, height, width, depth_extent,
+def gusset_panel(name, verts, faces, body_normals, zmin, height, width,
                  center, offset, collection, material, grid):
     """A distinct diamond-ended underside panel, projected onto downward-facing skin."""
     tri = triangulate(faces)
-    underside = [t for t in tri if (body_normals[t[0]].y +
-                                     body_normals[t[1]].y +
-                                     body_normals[t[2]].y) / 3.0 < -0.12]
+    underside = [t for t in tri if (body_normals[t[0]].z +
+                                     body_normals[t[1]].z +
+                                     body_normals[t[2]].z) / 3.0 < -0.12]
     if len(underside) < 20:
         raise RuntimeError("Could not identify enough underside body triangles for gusset")
     bvh = BVHTree.FromPolygons(verts, underside, all_triangles=True)
     # Pattern coordinates are x/y; the ends tuck under the front and rear panels.
     xhalf = width*0.105
-    yfront = min(v.z for v in verts) + width*0.43
-    yback = max(v.z for v in verts) - width*0.43
+    yfront = min(v.y for v in verts) + width*0.43
+    yback = max(v.y for v in verts) - width*0.43
     if yback <= yfront:
-        yfront, yback = -depth_extent*0.16, depth_extent*0.16
+        yfront, yback = -width*0.16, width*0.16
     ny = max(4, int(math.ceil((yback-yfront)/grid)))
     nx = max(4, int(math.ceil(2*xhalf/grid)))
     dx, dy = 2*xhalf/nx, (yback-yfront)/ny
@@ -161,7 +161,7 @@ def gusset_panel(name, verts, faces, body_normals, ymin, height, width, depth_ex
         key = (round(x,7),round(y,7))
         if key in point_ids:
             return point_ids[key]
-        query = Vector((x,ymin+height*0.34,y))
+        query = Vector((x,y,zmin+height*0.34))
         loc,nrm,fi,dist = bvh.find_nearest(query)
         if loc is None:
             raise RuntimeError("Could not project gusset point")
@@ -250,16 +250,15 @@ def main():
     verts,source_faces=world_mesh(body)
     tris=triangulate(source_faces)
     nrm=normals(verts,tris)
-    ymin=min(v.y for v in verts); ymax=max(v.y for v in verts)
-    height=ymax-ymin; width=max(abs(v.x) for v in verts)
-    depth_extent=max(abs(v.z) for v in verts)
+    zmin=min(v.z for v in verts); zmax=max(v.z for v in verts)
+    height=zmax-zmin; width=max(abs(v.x) for v in verts)
     center=sum(verts,Vector((0,0,0)))/len(verts)
     for i, normal in enumerate(nrm):
         if normal.length_squared and normal.dot(verts[i]-center) < 0:
             normal.negate()
     # Directional surface trees prevent front/back projections jumping across the body.
-    front_tris=[t for t in tris if sum(nrm[i].z for i in t)/3 < -0.12]
-    back_tris=[t for t in tris if sum(nrm[i].z for i in t)/3 > 0.12]
+    front_tris=[t for t in tris if sum(nrm[i].y for i in t)/3 < -0.12]
+    back_tris=[t for t in tris if sum(nrm[i].y for i in t)/3 > 0.12]
     if min(len(front_tris),len(back_tris))<100: raise RuntimeError("Insufficient front/back body surface")
     front_bvh=BVHTree.FromPolygons(verts,front_tris,all_triangles=True)
     back_bvh=BVHTree.FromPolygons(verts,back_tris,all_triangles=True)
@@ -275,17 +274,17 @@ def main():
         ("BackPanel",True,back_bvh),
     ]
     objects=[]; report={"input":os.path.basename(opt.input_glb),"panels":{},
-                        "grid_mm":opt.grid_mm,"surface_offset_mm":opt.offset_mm,\n                        "coordinate_convention":"X=width, Y=vertical, Z=front/back depth",
+                        "grid_mm":opt.grid_mm,"surface_offset_mm":opt.offset_mm,
                         "seam_allowance_mm":opt.seam_allowance_mm}
     for name,is_back,bvh in panel_specs:
-        obj,nv,nf=panel_grid(name,is_back,ymin,height,width,depth_extent,grid,bvh,nrm,
+        obj,nv,nf=panel_grid(name,is_back,zmin,height,width,grid,bvh,nrm,
                              center,offset,collection,fabric)
         objects.append(obj)
         edge_count,path_count,seam=boundary_curves(obj,name+"Cutline",collection,seam_mat)
         objects.append(seam)
         report["panels"][name]={"vertices":nv,"triangles":nf,
                                 "cutline_edges":edge_count,"cutline_paths":path_count}
-    gusset,gv,gf=gusset_panel("GussetPanel",verts,source_faces,nrm,ymin,height,width,depth_extent,depth_extent,
+    gusset,gv,gf=gusset_panel("GussetPanel",verts,source_faces,nrm,zmin,height,width,
                               center,offset,collection,fabric,grid)
     objects.append(gusset)
     ge,gp,gseam=boundary_curves(gusset,"GussetCutline",collection,seam_mat)
@@ -298,7 +297,21 @@ def main():
     bpy.context.view_layer.objects.active=objects[0]
     out=os.path.join(opt.output_dir,"wren_panel_briefs_prototype.glb")
     bpy.ops.export_scene.gltf(filepath=out,export_format="GLB",use_selection=True)
-    report["design"]="Independent front/back panels clipped to continuous waist and leg-opening curves, plus a separate tapered underside gusset"
+    def bounds(obj):
+        coords=[obj.matrix_world @ v.co for v in obj.data.vertices]
+        return {"min":[min(p[i] for p in coords) for i in range(3)],
+                "max":[max(p[i] for p in coords) for i in range(3)]}
+    report["coordinate_diagnostics"]={
+        "blender_space":"Z-up after glTF import axis conversion",
+        "body_bounds":bounds(body),
+        "body_center":[center.x,center.y,center.z],
+        "front_surface_triangle_count":len(front_tris),
+        "back_surface_triangle_count":len(back_tris),
+        "front_panel_bounds":bounds(objects[0]),
+        "back_panel_bounds":bounds(objects[2]),
+        "gusset_bounds":bounds(gusset)
+    }
+    report["design"]="Independent front/back panels clipped to continuous waist and leg-opening curves, plus a separate underside gusset"
     report["construction_notes"]=[
         "Panel boundaries are generated from analytic curves and clipped per grid cell, not selected from body face centroids.",
         "Front, back, and gusset are separate mesh objects with independent cutline curves.",
