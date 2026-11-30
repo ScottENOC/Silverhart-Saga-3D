@@ -385,6 +385,13 @@ func _test_race_class_character_creation() -> void:
     _check(String(fighter.equipment.get("weapon", "")) == "sword")
     _check(fighter.inventory.is_empty())
     _check(String(fighter.equipped_item_data.get("weapon", {}).get("id", "")) == "sword")
+    _check(not fighter.equipped_item_data.has("armour"), "Female fighter bikini start should leave armour unequipped")
+    _check(fighter.equipped_item_data.has("offhand"), "Female fighter should retain her equipped shield")
+    var fighter_armour_in_inventory := false
+    for item in fighter.inventory:
+        if String(item.get("id", "")) == "reinforced_leather_armor":
+            fighter_armour_in_inventory = true
+    _check(fighter_armour_in_inventory, "Unequipped fighter armour should remain in inventory")
     var round_trip := CharacterState.from_dict(fighter.to_dict())
     _check(round_trip.race == "human" and round_trip.character_class == "fighter")
     _check(round_trip.attributes == fighter.attributes and round_trip.class_levels == fighter.class_levels)
