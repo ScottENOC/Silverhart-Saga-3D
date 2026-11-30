@@ -85,6 +85,7 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	assert(not gather_requests.is_empty())
 	assert(not menu_selections.is_empty() and menu_selections.back() == 5)
 	var requested_zoom := hud.zoom_slider.min_value + (hud.zoom_slider.max_value - hud.zoom_slider.min_value) * 0.5
+	requested_zoom = hud.zoom_slider.min_value + round((requested_zoom - hud.zoom_slider.min_value) / hud.zoom_slider.step) * hud.zoom_slider.step
 	hud.set_zoom_value(requested_zoom)
 	assert(is_equal_approx(hud.zoom_slider.value, requested_zoom))
 
@@ -288,7 +289,7 @@ func _test_campaign_conversation_controller() -> void:
 	assert(not controller.session.active)
 	assert(not panel.visible)
 	assert(finished.size() == 1)
-	assert(String(finished[0]["conversation_id"]) == "elder_marta_greeting")
+	assert(String(finished[0]["conversation_id"]) == "world_dialogue_000001", "Conversation completion must retain the generated ID asserted on choice selection")
 
 	var npc_prompt := {
 		"speaker_id": "garrick_holt",
