@@ -13,6 +13,7 @@ const INTERIOR_LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_int
 const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const LOCATION_STATE_SCRIPT = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
 const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
+const PHYSICAL_OBJECT_PRESENTER = preload("res://scripts/world/campaign2_physical_object_presenter.gd")
 
 var settlements: Array = []
 var character_registry: Campaign2CharacterDefinitionRegistry
@@ -72,7 +73,7 @@ func add_settlements_in_chunk(parent: Node3D, chunk_min: Vector2i, chunk_size: i
 		)
 		if not bool(composition.get("ok", false)):
 			push_warning("Settlement feature composition failed for %s: %s" % [settlement_id, composition])
-		_integrate_continuous_interiors(definition, origin, chunk_min, chunk_size)
+		_integrate_continuous_interiors(parent, definition, origin, chunk_min, chunk_size)
 
 		var vegetation: Dictionary = presentation.get("vegetation", {})
 		var vegetation_result: Dictionary = VEGETATION_GENERATOR.generate_settlement_chunk(
@@ -115,6 +116,7 @@ func _configure_interior_catalogues() -> void:
 
 
 func _integrate_continuous_interiors(
+	parent: Node3D,
 	definition: Dictionary,
 	origin: Vector2i,
 	chunk_min: Vector2i,
@@ -149,8 +151,30 @@ func _integrate_continuous_interiors(
 		var result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_building(
 			simulation, building, link, location_definition, location_state
 		)
-		if not bool(result.get("ok", false)) and not String(result.get("reason", "")).begins_with("requires_") and String(result.get("reason", "")) not in ["link_not_eligible", "location_has_floor_transitions"]:
-			push_warning("Continuous interior integration skipped %s: %s" % [location_id, result])
+		if not bool(result.get("ok", false)):
+			if not String(result.get("reason", "")).begins_with("requires_") and String(result.get("reason", "")) not in ["link_not_eligible", "location_has_floor_transitions"]:
+				push_warning("Continuous interior integration skipped %s: %s" % [location_id, result])
+			continue
+		var floors: Array = location_definition.get("floors", [])
+		if floors.is_empty() or not floors[0] is Dictionary:
+			continue
+		var floor_definition: Dictionary = floors[0]
+		var anchor := _read_hex(location_definition.get("anchor", Vector2i.ZERO))
+		var presentation_name := "ContinuousInteriorObjects_" + building_id
+		var previous_presentation := parent.get_node_or_null(presentation_name)
+		if previous_presentation != null:
+			previous_presentation.free()
+		var object_root := Node3D.new()
+		object_root.name = presentation_name
+		object_root.position = HexGrid.axial_to_world(anchor, HEX_RADIUS)
+		parent.add_child(object_root)
+		for object_variant in floor_definition.get("tile_objects", []):
+			if not object_variant is Dictionary:
+				continue
+			var object_data: Dictionary = object_variant
+			if String(object_data.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
+				continue
+			PHYSICAL_OBJECT_PRESENTER.present(object_root, object_data, anchor, HEX_RADIUS)
 
 func _add_creatures_in_chunk(
 	parent: Node3D,
