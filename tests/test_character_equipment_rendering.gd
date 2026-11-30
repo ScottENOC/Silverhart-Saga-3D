@@ -42,7 +42,7 @@ func _run() -> void:
 	var baked_tunic_material := baked_tunic.get_active_material(0) as StandardMaterial3D
 	assert(baked_tunic_material != null and is_zero_approx(baked_tunic_material.albedo_color.a), "Unequipped baked tunic must be hidden")
 	var attachments: Dictionary = model.get("garment_attachments")
-	for slot in ["underTop", "underBottom", "shirt", "pants"]:
+	for slot in ["underTop", "underBottom", "shirt", "pants", "shoes"]:
 		var item: Dictionary = state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		var asset_path := GarmentCatalog.get_asset_path(visual, "female")
