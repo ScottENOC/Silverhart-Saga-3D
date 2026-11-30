@@ -82,7 +82,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	world_clock_label.name = "WorldClockDisplay"
 	world_clock_label.anchor_left = 1.0
 	world_clock_label.anchor_right = 1.0
-	world_clock_label.offset_left = -230.0
+	world_clock_label.offset_left = -350.0
 	world_clock_label.offset_right = -22.0
 	world_clock_label.offset_top = 66.0
 	world_clock_label.offset_bottom = 112.0
