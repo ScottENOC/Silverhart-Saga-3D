@@ -362,6 +362,14 @@ func move_party_to_sleeping_positions() -> void:
 	play_party_activity("sleep")
 
 
+func complete_camp_setup_activity(character_id: String) -> bool:
+	if not _running or String(_activity_by_character.get(character_id, "")) != "set_up_tents":
+		return false
+	_activity_by_character[character_id] = "socialise"
+	_play_actor_activity(character_id, "socialise")
+	return true
+
+
 func play_party_activity(activity: String) -> void:
 	if simulation == null:
 		return
