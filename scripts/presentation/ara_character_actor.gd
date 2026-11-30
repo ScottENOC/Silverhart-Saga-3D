@@ -308,6 +308,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			var appearance: Variant = garment_appearances.get(garment_id, {})
 			if appearance is Dictionary and not appearance.is_empty():
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
+				if appearance.has("length_mm"):
+					GarmentAppearance.apply_length(
+						garment_attachments[garment_id],
+						float(appearance.get("length_mm", 465.0)),
+						465.0,
+						1051.0
+					)
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
