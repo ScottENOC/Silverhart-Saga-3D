@@ -55,7 +55,7 @@ func _run() -> void:
 	male_state.gender_presentation = "Masculine"
 	male_state.progression_mode = "npc"
 	simulation.register_character(male_state)
-	for slot in ["underBottom", "shirt", "pants"]:
+	for slot in ["underBottom", "shirt", "pants", "shoes"]:
 		var available := GarmentCatalog.get_garments_for_slot(slot, "male", "male")
 		if not available.is_empty():
 			assert(male_state.equipped_item_data.has(slot), "Registered male NPC should receive an installed fitted garment in %s" % slot)
@@ -72,7 +72,7 @@ func _run() -> void:
 	var male_model := male_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(male_model != null, "Male settlement NPC should use the shared Ara renderer")
 	var male_attachments: Dictionary = male_model.get("garment_attachments")
-	for slot in ["underBottom", "shirt", "pants"]:
+	for slot in ["underBottom", "shirt", "pants", "shoes"]:
 		var item: Dictionary = male_state.equipped_item_data.get(slot, {})
 		var visual := String(item.get("garment_visual", ""))
 		var asset_path := GarmentCatalog.get_asset_path(visual, "male")
