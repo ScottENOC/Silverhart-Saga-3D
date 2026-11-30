@@ -92,7 +92,7 @@ func configure(manifest: Dictionary, links: Variant = null, locations: Variant =
 				String(primary.get("object_id", "")), "secret_passage"
 			):
 				validation_errors.append("%s: secret network must reference its real surface passage object." % location_id)
-			if not approach is Nil and approach != null:
+			if approach != null:
 				validation_errors.append("%s: secret network must not invent a separate exterior approach." % location_id)
 		if String(record.get("link_status", "")) == "legacy_unreferenced":
 			if primary is Dictionary or policy != "not_a_live_location":
