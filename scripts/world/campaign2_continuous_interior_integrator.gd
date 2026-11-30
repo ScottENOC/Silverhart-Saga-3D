@@ -13,7 +13,8 @@ static func integrate_building(
 	building_definition: Dictionary,
 	link: Dictionary,
 	location_definition: Dictionary,
-	location_state: Campaign2MultiStoryLocationState
+	location_state: Campaign2MultiStoryLocationState,
+	replace_existing: bool = false
 ) -> Dictionary:
 	if simulation == null or building_definition.is_empty() or link.is_empty() or location_definition.is_empty():
 		return {"ok": false, "reason": "invalid_integration_input"}
@@ -38,8 +39,6 @@ static func integrate_building(
 		return {"ok": false, "reason": "requires_one_ground_floor_room"}
 	if String(rooms[0].get("id", "")) != String(room_link.get("room_id", "")):
 		return {"ok": false, "reason": "room_link_mismatch"}
-	if simulation.building_registry.definitions.has(building_id):
-		return {"ok": true, "already_integrated": true, "building_id": building_id}
 
 	var floor_result: Dictionary = FLOOR_BUILDER.build_floor_map(location_definition, 0, location_state)
 	if not bool(floor_result.get("ok", false)):
@@ -78,11 +77,26 @@ static func integrate_building(
 	if not floor_map.is_walkable(door_hex):
 		return {"ok": false, "reason": "door_threshold_is_not_walkable"}
 	var door_id := String(door_object.get("id", "")).strip_edges()
-	if door_id.is_empty() or simulation.building_registry.doors.has(door_id):
+	if door_id.is_empty():
 		return {"ok": false, "reason": "door_id_empty_or_already_registered"}
-	if simulation.building_registry.get_door_at(exterior_door) != null:
-		return {"ok": false, "reason": "door_threshold_already_owned"}
 
+	var existing_building := simulation.building_registry.get_building(building_id)
+	var existing_door := simulation.building_registry.get_door(door_id)
+	var replacing_existing := not existing_building.is_empty()
+	if replacing_existing:
+		if not replace_existing:
+			return {"ok": true, "already_integrated": true, "building_id": building_id}
+		if existing_door == null or existing_door.building_id != building_id:
+			return {"ok": false, "reason": "existing_building_door_cannot_be_replaced"}
+		if String(existing_building.get("continuous_interior_layout_id", "")) == String(location_definition.get("layout_id", "")):
+			return {"ok": true, "already_integrated": true, "building_id": building_id}
+	elif existing_door != null:
+		return {"ok": false, "reason": "door_id_empty_or_already_registered"}
+
+	var door_at_target := simulation.building_registry.get_door_at(exterior_door)
+	if door_at_target != null and door_at_target.id != door_id:
+		return {"ok": false, "reason": "door_threshold_already_owned"}
+	var previous_door_hex := existing_door.hex if replacing_existing else Vector2i.ZERO
 	var previous_cells: Dictionary = {}
 	for hex_variant in floor_map.cells:
 		var hex: Vector2i = hex_variant
@@ -95,31 +109,40 @@ static func integrate_building(
 			String(cell.get("terrain_id", "wood_floor")),
 			float(cell.get("movement_multiplier", -1.0))
 		)
-	# A source-authored one-hex room-origin offset may place the interior door
-	# just inside the exterior threshold. Preserve both coordinates and bridge
-	# them with one walkable floor cell; the shared door remains at the exterior.
 	if connector_required and not floor_map.cells.has(exterior_door):
 		previous_cells[exterior_door] = simulation.map_data.cells.get(exterior_door, null)
-		simulation.map_data.add_cell(
-			exterior_door,
-			floor_map.elevation_at(door_hex),
-			true,
-			"wood_floor"
-		)
+		simulation.map_data.add_cell(exterior_door, floor_map.elevation_at(door_hex), true, "wood_floor")
+	if replacing_existing and previous_door_hex != exterior_door:
+		previous_cells[previous_door_hex] = simulation.map_data.cells.get(previous_door_hex, null)
 
 	var registered_building := building_definition.duplicate(true)
 	registered_building["id"] = building_id
 	registered_building["entrance_hex"] = exterior_door
 	registered_building["continuous_interior_location_id"] = String(location_definition.get("id", ""))
-	if not simulation.building_registry.register_building(registered_building):
-		_restore_cells(simulation, previous_cells)
-		return {"ok": false, "reason": "building_registration_failed"}
-	var starts_open := String(door_object.get("type", "")) == "door_open"
-	var starts_locked := String(door_object.get("type", "")) == "door_locked"
-	if not simulation.building_registry.register_door(door_id, building_id, exterior_door, starts_open, starts_locked):
-		simulation.building_registry.definitions.erase(building_id)
-		_restore_cells(simulation, previous_cells)
-		return {"ok": false, "reason": "door_registration_failed"}
+	registered_building["continuous_interior_layout_id"] = String(location_definition.get("layout_id", ""))
+	if replacing_existing:
+		simulation.building_registry.definitions[building_id] = registered_building.duplicate(true)
+		existing_door.hex = exterior_door
+		simulation.building_registry.door_state_changed.emit(door_id)
+	else:
+		if not simulation.building_registry.register_building(registered_building):
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "building_registration_failed"}
+		var starts_open := String(door_object.get("type", "")) == "door_open"
+		var starts_locked := String(door_object.get("type", "")) == "door_locked"
+		if not simulation.building_registry.register_door(door_id, building_id, exterior_door, starts_open, starts_locked):
+			simulation.building_registry.definitions.erase(building_id)
+			_restore_cells(simulation, previous_cells)
+			return {"ok": false, "reason": "door_registration_failed"}
+
+	if replacing_existing and previous_door_hex != exterior_door:
+		var old_door_cell: Dictionary = simulation.map_data.cells.get(previous_door_hex, {}).duplicate(true)
+		if not old_door_cell.is_empty():
+			old_door_cell["walkable"] = true
+			old_door_cell.erase("door_base_walkable")
+			old_door_cell.erase("blocks_vision")
+			old_door_cell.erase("vision_block_height")
+			simulation.map_data.cells[previous_door_hex] = old_door_cell
 	var door_cell: Dictionary = simulation.map_data.cells[exterior_door]
 	door_cell["door_base_walkable"] = true
 	simulation.map_data.cells[exterior_door] = door_cell
@@ -131,7 +154,8 @@ static func integrate_building(
 		"door_id": door_id,
 		"connector_cells": 1 if connector_required else 0,
 		"walkable_cells": floor_result.get("walkable_hexes", []).size(),
-		"wall_cells": floor_result.get("wall_hexes", []).size()
+		"wall_cells": floor_result.get("wall_hexes", []).size(),
+		"replaced_existing_layout": replacing_existing
 	}
 
 
