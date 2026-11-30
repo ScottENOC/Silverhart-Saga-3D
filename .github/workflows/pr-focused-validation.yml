@@ -41,9 +41,10 @@ jobs:
 
       - name: Check changed GDScript indentation
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           CHECK_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          BASE_SHA="$(git merge-base "$CHECK_SHA" "origin/$BASE_REF")"
           mapfile -t changed < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.gd')
           if [ "${#changed[@]}" -gt 0 ]; then
             python tools/ci/check_gdscript_indentation.py "${changed[@]}"
@@ -53,9 +54,10 @@ jobs:
 
       - name: Validate changed JSON files
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           CHECK_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          BASE_SHA="$(git merge-base "$CHECK_SHA" "origin/$BASE_REF")"
           while IFS= read -r file; do
             [ -f "$file" ] && python -m json.tool "$file" > /dev/null
           done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
@@ -79,6 +81,7 @@ jobs:
 
       - name: Run tests for changed systems
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           CHECK_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python tools/ci/run_targeted_godot_tests.py
+        run: |
+          BASE_SHA="$(git merge-base "$CHECK_SHA" "origin/$BASE_REF")" python tools/ci/run_targeted_godot_tests.py
