@@ -1,0 +1,148 @@
+name: Shared character garment fitting
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tools/ara_native/**"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/render_ara_character_garment_review.py"
+      - ".github/workflows/character-garment-fitting.yml"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/dagna.glb"
+      - "character-preview/wren-ara.json"
+      - "character-preview/dagna-ara.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shared-character-garment-fitting
+  cancel-in-progress: false
+
+jobs:
+  fit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/ara_native/package-lock.json
+
+      - name: Install Blender 5.2.3
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1 libgomp1
+          wget -q https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-5.2.3-linux-x64" >> "$GITHUB_PATH"
+          /tmp/blender-5.2.3-linux-x64/blender --background --python-expr "import bpy; print('BLENDER_VERSION', bpy.app.version_string)"
+
+      - name: Install native garment builder
+        run: npm ci --prefix tools/ara_native
+
+      - name: Validate shared scripts
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            tools/blender/export_ara_character_body_surface.py \
+            tools/blender/attach_ara_character_garment.py \
+            tools/blender/render_ara_character_garment_review.py
+          cd tools/ara_native
+          npx tsc --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --allowImportingTsExtensions generate-ara-garment.ts vendor/src/core/garments/skirt.ts
+
+      - name: Generate bikini and skirt against each accepted body
+        run: |
+          set -euo pipefail
+          for character in wren dagna; do
+            case "$character" in
+              wren)
+                body="art/characters/companions/wren.glb"
+                profile="character-preview/wren-ara.json"
+                display="Wren Talbot"
+                ;;
+              dagna)
+                body="art/characters/companions/dagna.glb"
+                profile="character-preview/dagna-ara.json"
+                display="Dagna Stoneward"
+                ;;
+            esac
+            out="build/garments/$character"
+            mkdir -p "$out"
+            blender --background --python-exit-code 1 \
+              --python tools/blender/export_ara_character_body_surface.py -- \
+              --input-glb "$body" --character-name "$display" \
+              --output "$out/body-surface.json.gz" \
+              --report "$out/body-surface-report.json"
+
+            for garment in bikini skirt; do
+              cd tools/ara_native
+              npx tsx generate-ara-garment.ts \
+                --profile "../../$profile" \
+                --body-surface "../../$out/body-surface.json.gz" \
+                --out "../../$out/$garment" \
+                --garment "$garment" --material jersey --color "#09090B" --accent "#17171C"
+              cd ../..
+
+              if [ "$garment" = "bikini" ]; then
+                obj="$out/$character"_Ara_Bikini.obj
+                report="$out/$garment/generation-report.json"
+                kind="bikini_set"
+              else
+                obj="$out/$character"_Silverhart_Skirt_knee.obj
+                report="$out/$garment/generation-report.json"
+                kind="silverhart_skirt"
+              fi
+              test -s "$obj"
+              blender --background --python-exit-code 1 \
+                --python tools/blender/attach_ara_character_garment.py -- \
+                --input-glb "$body" \
+                --garment-obj "$obj" \
+                --generation-report "$report" \
+                --output-glb "$out/$garment/$character-$garment-preview.glb" \
+                --report "$out/$garment/attachment-report.json" \
+                --garment-name "${character}_${garment}_Garment" \
+                --expected-kind "$kind"
+              blender --background --python-exit-code 1 \
+                --python tools/blender/render_ara_character_garment_review.py -- \
+                --input-glb "$out/$garment/$character-$garment-preview.glb" \
+                --output-dir "$out/$garment/review"
+            done
+          done
+
+      - name: Validate wearer-specific reports and previews
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/garments")
+          for character in ("wren", "dagna"):
+              for garment, expected_kind in (("bikini", "bikini_set"), ("skirt", "silverhart_skirt")):
+                  folder = root / character / garment
+                  generation = json.loads((folder / "generation-report.json").read_text())
+                  attachment = json.loads((folder / "attachment-report.json").read_text())
+                  assert generation["characterKey"] == character, generation
+                  assert generation["outputKind"] == expected_kind, generation
+                  assert generation["bodySurfaceSha256"] == attachment["accepted_character_sha256"], attachment
+                  assert attachment["garment_generated_against_accepted_body"] is True, attachment
+                  assert attachment["body_meshes_modified"] is False, attachment
+                  assert attachment["garment_is_static_preview_geometry"] is True, attachment
+                  assert generation["garmentPartCount"] >= (2 if garment == "skirt" else 3), generation
+                  for view in ("front", "side", "back", "lower_front", "lower_side", "lower_back", "underside"):
+                      image = folder / "review" / f"{view}.png"
+                      assert image.is_file() and image.stat().st_size > 1000, image
+                  print(character, garment, "OK", generation["garmentPartCount"], "parts")
+          PY
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: shared-character-garment-fitting
+          path: build/garments/
+          if-no-files-found: error
+          retention-days: 30
