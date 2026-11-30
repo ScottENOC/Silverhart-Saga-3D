@@ -79,6 +79,7 @@ jobs:
       # Reuse imported resources between code-only pushes. Asset changes produce
       # a new key; the restore prefix still lets Godot incrementally reimport.
       - name: Restore Godot import cache
+        id: godot-cache
         uses: actions/cache@v4
         with:
           path: .godot
@@ -92,10 +93,12 @@ jobs:
           version: 4.7.2
           use-dotnet: false
 
-      - name: Import only when cache is cold or assets changed
-        run: |
-          godot --version
-          godot --headless --editor --path . --quit
+      - name: Check Godot version
+        run: godot --version
+
+      - name: Import assets only on a cache miss
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: godot --headless --editor --path . --quit
 
       - name: Run piercing geometry regression
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_accessory_piercing_barbell.gd
