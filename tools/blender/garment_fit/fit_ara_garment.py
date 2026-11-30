@@ -107,8 +107,22 @@ def validate_skeletons(body_armature, garment_armature):
             raise RuntimeError(f"Skeleton parent mismatch at {name}: {body_parent} != {garment_parent}")
         for row in range(4):
             for column in range(4):
-                if abs(body_bone.matrix_local[row][column] - garment_bone.matrix_local[row][column]) > 1e-4:
-                    raise RuntimeError(f"Skeleton rest-pose mismatch at {name}[{row},{column}]")
+                body_local = float(body_bone.matrix_local[row][column])
+                garment_local = float(garment_bone.matrix_local[row][column])
+                if abs(body_local - garment_local) > 1e-4:
+                    body_world = body_armature.matrix_world @ body_bone.matrix_local
+                    garment_world = garment_armature.matrix_world @ garment_bone.matrix_local
+                    body_world_rows = [[round(float(body_world[r][c]), 6) for c in range(4)] for r in range(4)]
+                    garment_world_rows = [[round(float(garment_world[r][c]), 6) for c in range(4)] for r in range(4)]
+                    body_armature_rows = [[round(float(body_armature.matrix_world[r][c]), 6) for c in range(4)] for r in range(4)]
+                    garment_armature_rows = [[round(float(garment_armature.matrix_world[r][c]), 6) for c in range(4)] for r in range(4)]
+                    raise RuntimeError(
+                        f"Skeleton rest-pose mismatch at {name}[{row},{column}]: "
+                        f"body_local={body_local:.6f}, garment_local={garment_local:.6f}; "
+                        f"body_world={body_world_rows}; garment_world={garment_world_rows}; "
+                        f"body_armature_world={body_armature_rows}; "
+                        f"garment_armature_world={garment_armature_rows}"
+                    )
     return skeleton_signature(bone_records(body_armature))
 
 
