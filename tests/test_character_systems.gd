@@ -383,7 +383,7 @@ func _test_race_class_character_creation() -> void:
 	_check(int(fighter.class_levels.get("fighter", 0)) == 1)
 	_check(fighter.gold == 65)
 	_check(String(fighter.equipment.get("weapon", "")) == "sword")
-	_check(fighter.inventory.is_empty())
+	_check(not fighter.inventory.is_empty(), "Unequipped starting armour should remain in inventory")
 	_check(String(fighter.equipped_item_data.get("weapon", {}).get("id", "")) == "sword")
 	_check(not fighter.equipped_item_data.has("armour"), "Female fighter bikini start should leave armour unequipped")
 	_check(fighter.equipped_item_data.has("offhand"), "Female fighter should retain her equipped shield")
