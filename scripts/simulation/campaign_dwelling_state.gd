@@ -2,6 +2,12 @@ class_name CampaignDwellingState
 extends RefCounted
 ## Persistent ownership, restoration and improvement state for player dwellings.
 
+const HOMESTEAD_LAYOUT = preload("res://data/settlements/hollowmere/player_homestead.gd")
+const FIELD_PURCHASE_GOLD := 50
+const FIELD_LAMB_GOLD := 20
+const FIELD_LAMB_SHOP_HEX := Vector2i(0, 18)
+const FIELD_LAMB_SHOP_RADIUS := 2
+
 const SITE_HEXES := {
 	"crossroads_plot": Vector2i(13, 27),
 	"abandoned_house": Vector2i(14, -176),
@@ -26,6 +32,11 @@ const ACTIONS := {
 		"requires_owned": "crossroads_cottage", "required_site": "crossroads_plot", "materials": {"wood": 6, "stone": 6}, "gold_alternative": 90,
 		"layout_id": "country_house_three_room",
 		"camp_profile": {"warmth_bonus": 18.0, "security_bonus": 12.0, "comfort_bonus": 12.0}
+	},
+	"buy_player_field": {
+		"dwelling_id": "crossroads_cottage", "kind": "field_claim", "label": "Buy the adjoining field",
+		"requires_owned": "crossroads_cottage", "required_site": "crossroads_plot", "gold_alternative": FIELD_PURCHASE_GOLD,
+		"layout_id": "player_homestead_field"
 	},
 	"restore_abandoned_house": {
 		"dwelling_id": "abandoned_house", "kind": "claim", "label": "Restore the abandoned house",
@@ -60,6 +71,12 @@ var steward_breakfast_day: int = -1
 var steward_supper_day: int = -1
 var steward_meals_ready: int = 0
 var next_furniture_instance_id: int = 1
+## The field is a separate owned asset; fences, trees and livestock persist by stable ID.
+var field_owned: bool = false
+var field_fences: Dictionary = {}
+var field_livestock: Array[Dictionary] = []
+var field_trees: Dictionary = {}
+var next_field_object_id: int = 1
 
 const FLOOR_SIZES := {
 	"crossroads_cottage": Vector2(5.8, 4.8),
@@ -112,6 +129,8 @@ func requirements_for_action(action_id: String, journal: CampaignJournal, player
 	var kind := String(definition.get("kind", ""))
 	if kind == "claim" and bool(owned.get(dwelling_id, false)):
 		requirements.append({"id": "not_owned", "label": "Not already owned", "met": false, "reason": "already_owned"})
+	if kind == "field_claim" and field_owned:
+		requirements.append({"id": "field_not_owned", "label": "Field not already owned", "met": false, "reason": "already_owned"})
 	if kind == "upgrade" and String(upgrades.get(dwelling_id, "")) == action_id:
 		requirements.append({"id": "not_upgraded", "label": "Not already improved", "met": false, "reason": "already_upgraded"})
 	var required_site := String(definition.get("required_site", ""))
@@ -132,17 +151,23 @@ func requirements_for_action(action_id: String, journal: CampaignJournal, player
 		var current_standing := journal.faction_standing(required_faction) if journal != null else 0.0
 		requirements.append({"id": "reputation:" + required_faction, "label": required_faction.replace("_", " ").capitalize() + " reputation", "met": current_standing >= required_standing, "reason": "insufficient_reputation", "required_faction": required_faction, "current": current_standing, "required": required_standing})
 	var materials: Dictionary = definition.get("materials", {})
+	var gold_cost := int(definition.get("gold_alternative", -1))
 	if not materials.is_empty():
 		if payment == "materials":
 			var missing := _missing_materials(player, materials)
 			requirements.append({"id": "payment:materials", "label": "Gathered materials", "met": missing.is_empty(), "reason": "insufficient_materials", "required": materials.duplicate(true), "missing": missing})
 		elif payment == "gold":
-			var gold_cost := int(definition.get("gold_alternative", -1))
 			var gold_valid := gold_cost >= 0
 			var current_gold := player.gold if player != null else 0
 			requirements.append({"id": "payment:gold", "label": "Gold payment", "met": gold_valid and current_gold >= gold_cost, "reason": "gold_not_accepted" if not gold_valid else "insufficient_gold", "current": current_gold, "required": gold_cost})
 		else:
 			requirements.append({"id": "payment:method", "label": "Valid payment method", "met": false, "reason": "unknown_payment_method"})
+	elif gold_cost >= 0:
+		if payment == "gold":
+			var current_gold := player.gold if player != null else 0
+			requirements.append({"id": "payment:gold", "label": "Gold payment", "met": player != null and current_gold >= gold_cost, "reason": "insufficient_gold", "current": current_gold, "required": gold_cost})
+		else:
+			requirements.append({"id": "payment:gold_only", "label": "Gold payment", "met": false, "reason": "gold_only_purchase", "required": gold_cost})
 	return requirements
 
 
@@ -172,9 +197,9 @@ func complete_action(action_id: String, journal: CampaignJournal, player: Charac
 		return availability
 	var definition := action_definition(action_id)
 	var materials: Dictionary = definition.get("materials", {})
+	var gold_cost := int(definition.get("gold_alternative", -1))
 	if not materials.is_empty():
 		if payment == "gold":
-			var gold_cost := int(definition.get("gold_alternative", -1))
 			if gold_cost < 0:
 				return {"ok": false, "reason": "gold_not_accepted"}
 			if player == null or player.gold < gold_cost:
@@ -187,11 +212,20 @@ func complete_action(action_id: String, journal: CampaignJournal, player: Charac
 			_consume_materials(player, materials)
 		else:
 			return {"ok": false, "reason": "unknown_payment_method"}
+	elif gold_cost >= 0:
+		if payment != "gold":
+			return {"ok": false, "reason": "gold_only_purchase", "gold_required": gold_cost}
+		if player == null or player.gold < gold_cost:
+			return {"ok": false, "reason": "insufficient_gold", "gold_required": gold_cost}
+		player.gold -= gold_cost
 	var dwelling_id := String(definition.get("dwelling_id", ""))
-	if String(definition.get("kind", "")) == "claim":
-		owned[dwelling_id] = true
-	else:
-		upgrades[dwelling_id] = action_id
+	match String(definition.get("kind", "")):
+		"claim":
+			owned[dwelling_id] = true
+		"upgrade":
+			upgrades[dwelling_id] = action_id
+		"field_claim":
+			field_owned = true
 	return {"ok": true, "action_id": action_id, "dwelling_id": dwelling_id, "layout_id": String(definition.get("layout_id", "")), "payment": payment}
 
 
@@ -552,9 +586,144 @@ func remove_furniture(dwelling_id: String, instance_id: String, actor_hex: Vecto
 	return {"ok": false, "reason": "furniture_instance_not_found"}
 
 
+
+func field_boundary_segments() -> Array[Dictionary]:
+	return HOMESTEAD_LAYOUT.fence_segments()
+
+
+func field_interior_hexes() -> Array[Vector2i]:
+	return HOMESTEAD_LAYOUT.field_interior_hexes()
+
+
+func is_field_fully_fenced() -> bool:
+	if not field_owned:
+		return false
+	for segment in field_boundary_segments():
+		if not field_fences.has(String(segment.id)):
+			return false
+	return true
+
+
+func field_progress() -> Dictionary:
+	return {
+		"owned": field_owned,
+		"fences_placed": field_fences.size(),
+		"fences_required": field_boundary_segments().size(),
+		"fully_fenced": is_field_fully_fenced(),
+		"livestock_count": field_livestock.size(),
+		"orchard_tree_count": field_trees.size()
+	}
+
+
+func place_field_fence(q: int, r: int, player: CharacterState, actor_hex: Vector2i) -> Dictionary:
+	if not field_owned:
+		return {"ok": false, "reason": "field_not_owned"}
+	var target := Vector2i(q, r)
+	if HexGrid.distance(actor_hex, target) > 2:
+		return {"ok": false, "reason": "too_far_from_field_hex"}
+	var segment: Dictionary = {}
+	for candidate in field_boundary_segments():
+		if candidate.position == target:
+			segment = candidate
+			break
+	if segment.is_empty():
+		return {"ok": false, "reason": "not_field_boundary"}
+	var segment_id := String(segment.id)
+	if field_fences.has(segment_id):
+		return {"ok": false, "reason": "fence_already_placed"}
+	if not _consume_one_inventory_item(player, "wood"):
+		return {"ok": false, "reason": "insufficient_materials", "missing_materials": {"wood": 1}}
+	field_fences[segment_id] = {
+		"id": segment_id,
+		"kind": String(segment.kind),
+		"position": target
+	}
+	return {"ok": true, "fence": field_fences[segment_id].duplicate(true), "field_progress": field_progress()}
+
+
+func buy_field_lamb(player: CharacterState, actor_hex: Vector2i) -> Dictionary:
+	if not field_owned:
+		return {"ok": false, "reason": "field_not_owned"}
+	if not is_field_fully_fenced():
+		return {"ok": false, "reason": "field_not_fully_fenced"}
+	if HexGrid.distance(actor_hex, FIELD_LAMB_SHOP_HEX) > FIELD_LAMB_SHOP_RADIUS:
+		return {"ok": false, "reason": "not_at_livestock_shop"}
+	if player == null or player.gold < FIELD_LAMB_GOLD:
+		return {"ok": false, "reason": "insufficient_gold", "gold_required": FIELD_LAMB_GOLD}
+	var occupied := _field_occupied_positions()
+	for position in field_interior_hexes():
+		if occupied.has(_field_position_key(position)):
+			continue
+		player.gold -= FIELD_LAMB_GOLD
+		var instance_id := "player_field_lamb_%06d" % next_field_object_id
+		next_field_object_id += 1
+		var lamb := {
+			"id": instance_id,
+			"kind": "lamb",
+			"species": "sheep",
+			"display_name": "Lamb",
+			"position": position
+		}
+		field_livestock.append(lamb)
+		return {"ok": true, "livestock": lamb.duplicate(true), "gold_spent": FIELD_LAMB_GOLD}
+	return {"ok": false, "reason": "field_has_no_free_ground"}
+
+
+func plant_apple_tree(q: int, r: int, player: CharacterState, actor_hex: Vector2i) -> Dictionary:
+	if not field_owned:
+		return {"ok": false, "reason": "field_not_owned"}
+	var position := Vector2i(q, r)
+	if HexGrid.distance(actor_hex, position) > 2:
+		return {"ok": false, "reason": "too_far_from_field_hex"}
+	if not field_interior_hexes().has(position):
+		return {"ok": false, "reason": "not_plantable_field_hex"}
+	if _field_occupied_positions().has(_field_position_key(position)):
+		return {"ok": false, "reason": "field_hex_occupied"}
+	if not _consume_one_inventory_item(player, "fruit"):
+		return {"ok": false, "reason": "missing_planting_fruit"}
+	var instance_id := "player_field_apple_tree_%06d" % next_field_object_id
+	next_field_object_id += 1
+	var tree := {"id": instance_id, "kind": "fruit_tree", "position": position, "has_fruit": true, "regrow_at": 0.0}
+	field_trees[instance_id] = tree
+	return {"ok": true, "tree": tree.duplicate(true)}
+
+
+func _field_occupied_positions() -> Dictionary:
+	var occupied: Dictionary = {}
+	for tree in field_trees.values():
+		if tree is Dictionary:
+			occupied[_field_position_key(tree.get("position", Vector2i.ZERO))] = true
+	for animal in field_livestock:
+		if animal is Dictionary:
+			occupied[_field_position_key(animal.get("position", Vector2i.ZERO))] = true
+	return occupied
+
+
+func _field_position_key(position: Variant) -> String:
+	var hex := Vector2i.ZERO
+	if position is Vector2i:
+		hex = position
+	return "%d,%d" % [hex.x, hex.y]
+
+
+func _consume_one_inventory_item(player: CharacterState, item_id: String) -> bool:
+	if player == null:
+		return false
+	for index in range(player.inventory.size()):
+		var item: Dictionary = player.inventory[index]
+		if String(item.get("id", "")) != item_id or int(item.get("quantity", 1)) <= 0:
+			continue
+		var quantity := int(item.get("quantity", 1))
+		if quantity > 1:
+			player.inventory[index]["quantity"] = quantity - 1
+		else:
+			player.inventory.remove_at(index)
+		return true
+	return false
+
 func property_snapshot(journal: CampaignJournal, player: CharacterState) -> Array[Dictionary]:
 	var properties: Array[Dictionary] = [
-		{"id": "crossroads_cottage", "name": "Crossroads cottage", "location": "Surveyed starting plot at (13, 27), five q-steps and three r-steps from the crossroads", "site_id": "crossroads_plot", "site_hex": Vector2i(13, 27), "layout_id": String(camp_profile_for("crossroads_cottage").get("layout_id", "cottage_one_room")), "owned": bool(owned.get("crossroads_cottage", false)), "actions": ["build_crossroads_cottage", "upgrade_country_house"]},
+		{"id": "crossroads_cottage", "name": "Crossroads cottage", "location": "Surveyed starting plot at (13, 27), five q-steps and three r-steps from the crossroads", "site_id": "crossroads_plot", "site_hex": Vector2i(13, 27), "layout_id": String(camp_profile_for("crossroads_cottage").get("layout_id", "cottage_one_room")), "owned": bool(owned.get("crossroads_cottage", false)), "field_owned": field_owned, "field_progress": field_progress(), "actions": ["build_crossroads_cottage", "upgrade_country_house", "buy_player_field"]},
 		{"id": "abandoned_house", "name": "Abandoned roadside house", "location": "North road, at (14, -176)", "site_id": "abandoned_house", "site_hex": Vector2i(14, -176), "layout_id": String(camp_profile_for("abandoned_house").get("layout_id", "")), "owned": bool(owned.get("abandoned_house", false)), "actions": ["restore_abandoned_house"]},
 		{"id": "silverhart_manor", "name": "Silverhart manor", "location": "Corstane townhouse in the Silverhart Noble Quarter at (39, -502)", "site_id": "silverhart_manor", "site_hex": Vector2i(39, -502), "grant_site_id": "silverhart_palace", "grant_site_hex": Vector2i(8, -496), "layout_id": String(camp_profile_for("silverhart_manor").get("layout_id", "")), "owned": bool(owned.get("silverhart_manor", false)), "actions": ["claim_silverhart_manor", "fortify_silverhart_manor"]}
 	]
@@ -632,7 +801,12 @@ func to_dict() -> Dictionary:
 		"steward_breakfast_day": steward_breakfast_day,
 		"steward_supper_day": steward_supper_day,
 		"steward_meals_ready": steward_meals_ready,
-		"next_furniture_instance_id": next_furniture_instance_id
+		"next_furniture_instance_id": next_furniture_instance_id,
+		"field_owned": field_owned,
+		"field_fences": field_fences.duplicate(true),
+		"field_livestock": field_livestock.duplicate(true),
+		"field_trees": field_trees.duplicate(true),
+		"next_field_object_id": next_field_object_id
 	}
 
 
@@ -645,9 +819,20 @@ func from_dict(data: Dictionary) -> bool:
 	var saved_breakfast_day := int(data.get("steward_breakfast_day", -1))
 	var saved_supper_day := int(data.get("steward_supper_day", -1))
 	var saved_meals_ready := int(data.get("steward_meals_ready", 0))
-	if saved_breakfast_day < -1 or saved_supper_day < -1 or saved_meals_ready < 0:
+	var saved_field_owned := bool(data.get("field_owned", false))
+	var saved_field_fences: Variant = data.get("field_fences", {})
+	var saved_field_livestock: Variant = data.get("field_livestock", [])
+	var saved_field_trees: Variant = data.get("field_trees", {})
+	var saved_next_field_object_id := int(data.get("next_field_object_id", 1))
+	if saved_breakfast_day < -1 or saved_supper_day < -1 or saved_meals_ready < 0 or saved_next_field_object_id < 1:
 		return false
 	if not saved_owned is Dictionary or not saved_upgrades is Dictionary or not saved_inventory is Dictionary or not saved_placed is Dictionary or not saved_residents is Dictionary:
+		return false
+	if not saved_field_fences is Dictionary or not saved_field_livestock is Array or not saved_field_trees is Dictionary:
+		return false
+	if saved_field_owned and not bool(saved_owned.get("crossroads_cottage", false)):
+		return false
+	if not saved_field_owned and (not saved_field_fences.is_empty() or not saved_field_livestock.is_empty() or not saved_field_trees.is_empty()):
 		return false
 	for dwelling_id_value in saved_owned.keys():
 		var known_dwelling := false
@@ -690,6 +875,62 @@ func from_dict(data: Dictionary) -> bool:
 			seen_instances[instance_id] = true
 			entries.append(entry.duplicate(true))
 		validated_placed[dwelling_id] = entries
+	var valid_fence_ids: Dictionary = {}
+	for segment in field_boundary_segments():
+		valid_fence_ids[String(segment.id)] = segment
+	var validated_fences: Dictionary = {}
+	for fence_id_value in saved_field_fences:
+		var fence_id := String(fence_id_value)
+		var fence_value: Variant = saved_field_fences[fence_id_value]
+		if not valid_fence_ids.has(fence_id) or not fence_value is Dictionary:
+			return false
+		var fence: Dictionary = fence_value
+		var expected: Dictionary = valid_fence_ids[fence_id]
+		if String(fence.get("id", "")) != fence_id or String(fence.get("kind", "")) != String(expected.kind):
+			return false
+		if not fence.get("position", Vector2i.ZERO) is Vector2i or fence.position != expected.position:
+			return false
+		validated_fences[fence_id] = fence.duplicate(true)
+	var validated_livestock: Array[Dictionary] = []
+	var seen_field_ids: Dictionary = {}
+	var occupied_field_hexes: Dictionary = {}
+	for animal_value in saved_field_livestock:
+		if not animal_value is Dictionary:
+			return false
+		var animal: Dictionary = animal_value
+		var animal_id := String(animal.get("id", ""))
+		var animal_position: Variant = animal.get("position", Vector2i.ZERO)
+		if animal_id.is_empty() or seen_field_ids.has(animal_id) or String(animal.get("kind", "")) != "lamb" or String(animal.get("species", "")) != "sheep":
+			return false
+		if not animal_position is Vector2i or not field_interior_hexes().has(animal_position):
+			return false
+		var animal_key := _field_position_key(animal_position)
+		if occupied_field_hexes.has(animal_key):
+			return false
+		seen_field_ids[animal_id] = true
+		occupied_field_hexes[animal_key] = true
+		validated_livestock.append(animal.duplicate(true))
+	var validated_trees: Dictionary = {}
+	for tree_id_value in saved_field_trees:
+		var tree_id := String(tree_id_value)
+		var tree_value: Variant = saved_field_trees[tree_id_value]
+		if not tree_value is Dictionary:
+			return false
+		var tree: Dictionary = tree_value
+		var tree_position: Variant = tree.get("position", Vector2i.ZERO)
+		if tree_id.is_empty() or seen_field_ids.has(tree_id) or String(tree.get("id", "")) != tree_id or String(tree.get("kind", "")) != "fruit_tree":
+			return false
+		if not tree_position is Vector2i or not field_interior_hexes().has(tree_position):
+			return false
+		var tree_key := _field_position_key(tree_position)
+		if occupied_field_hexes.has(tree_key):
+			return false
+		var has_fruit: Variant = tree.get("has_fruit", false)
+		if not has_fruit is bool or float(tree.get("regrow_at", -1.0)) < 0.0:
+			return false
+		seen_field_ids[tree_id] = true
+		occupied_field_hexes[tree_key] = true
+		validated_trees[tree_id] = tree.duplicate(true)
 	var candidate := CampaignDwellingState.new()
 	candidate.owned = saved_owned.duplicate(true)
 	candidate.upgrades = saved_upgrades.duplicate(true)
@@ -729,4 +970,9 @@ func from_dict(data: Dictionary) -> bool:
 	steward_supper_day = saved_supper_day
 	steward_meals_ready = saved_meals_ready
 	next_furniture_instance_id = maxi(1, int(data.get("next_furniture_instance_id", 1)))
+	field_owned = saved_field_owned
+	field_fences = validated_fences
+	field_livestock = validated_livestock
+	field_trees = validated_trees
+	next_field_object_id = saved_next_field_object_id
 	return true
