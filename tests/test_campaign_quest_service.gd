@@ -575,7 +575,8 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 func _test_companion_major_quest_counsel() -> void:
 	var simulation := WorldSimulation.new()
 	var party_ids: Array[String] = ["player", "ser_aldric_thorne", "mirabel_quill", "fenn_oakheart", "wren_talbot", "reyna_fletcher", "brother_alden"]
-	for character_id in party_ids:
+	for index in range(party_ids.size()):
+		var character_id: String = party_ids[index]
 		var display_name := character_id.replace("_", " ").capitalize()
 		if character_id == "ser_aldric_thorne":
 			display_name = "Ser Aldric Thorne"
@@ -589,7 +590,7 @@ func _test_companion_major_quest_counsel() -> void:
 			display_name = "Reyna Fletcher"
 		elif character_id == "brother_alden":
 			display_name = "Brother Alden"
-		var actor := CharacterState.new(character_id, display_name)
+		var actor := CharacterState.new(character_id, display_name, Vector2i(index, 0))
 		actor.side = "player"
 		simulation.register_character(actor)
 	simulation.restore_party_members(party_ids)
@@ -1302,7 +1303,7 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 		relationships.ensure(companion_id)
 		before[companion_id] = relationships.snapshot(companion_id)
 
-	var boss := CharacterState.new("malachar_completion_reactivity_test", "Malachar, the Vessel-Seeker")
+	var boss := CharacterState.new("malachar_completion_reactivity_test", "Malachar, the Vessel-Seeker", Vector2i(20, 0))
 	boss.side = "enemy"
 	boss.max_health = 90
 	boss.health = 90
