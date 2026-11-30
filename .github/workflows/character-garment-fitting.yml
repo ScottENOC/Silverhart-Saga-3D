@@ -100,11 +100,11 @@ jobs:
               cd ../..
 
               if [ "$garment" = "bikini" ]; then
-                obj="$out/$character"_Ara_Bikini.obj
+                obj="$out/$garment/$character"_Ara_Bikini.obj
                 report="$out/$garment/generation-report.json"
                 kind="bikini_set"
               else
-                obj="$out/$character"_Silverhart_Skirt_knee.obj
+                obj="$out/$garment/$character"_Silverhart_Skirt_knee.obj
                 report="$out/$garment/generation-report.json"
                 kind="silverhart_skirt"
               fi
