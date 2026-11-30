@@ -31,9 +31,13 @@ func configure(target: Node3D, details: Dictionary) -> void:
 	if not is_inside_tree():
 		# Character actors are configured before the factory parents them into
 		# the world. Socket and surface placement needs valid global transforms.
-		tree_entered.connect(_build_details, CONNECT_ONE_SHOT)
+		tree_entered.connect(_on_tree_entered, CONNECT_ONE_SHOT)
 		return
 	_build_details()
+
+
+func _on_tree_entered() -> void:
+	call_deferred("_build_details")
 
 
 func _build_details() -> void:
