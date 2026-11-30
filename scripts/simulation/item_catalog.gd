@@ -6,6 +6,7 @@ const DEFINITIONS_PATH := "res://data/items/item_definitions.json"
 const ICON_ATLAS_PATH := "res://art/ui/item_icon_atlas.svg"
 const ICON_COLUMNS := 8
 const ICON_CELL_SIZE := 64
+const SUPPORTED_CLOTHING_ITEM_IDS := ["bikini_top", "bikini_bottom", "skirt"]
 
 static var _definitions_cache: Dictionary = {}
 static var _icon_atlas: Texture2D
