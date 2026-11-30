@@ -80,11 +80,21 @@ func _run() -> void:
 	var wren_relationships := RUNTIME_STORE.relationship_state_for(wren_world)
 	wren_relationships.adjust("wren_talbot", {"familiarity": 30.0, "trust": 30.0, "friendship": 35.0}, "test:wren_relationship")
 	var wren_conversation := COMPANION_DIALOGUE.conversation_for_companion(wren_world, wren.id)
+	var wren_topic_count := 0
 	var has_wren_combat_topic := false
+	var has_wren_food_topic := false
+	var has_wren_weather_topic := false
 	for topic_choice in wren_conversation.get("choices", []):
-		if String(topic_choice.get("id", "")) == "protagonist_interest:combat":
+		var topic_id := String(topic_choice.get("id", ""))
+		if topic_id.begins_with("protagonist_interest:"):
+			wren_topic_count += 1
+		if topic_id == "protagonist_interest:combat":
 			has_wren_combat_topic = true
-	if not has_wren_combat_topic:
+		if topic_id == "protagonist_interest:food":
+			has_wren_food_topic = true
+		if topic_id == "protagonist_interest:weather":
+			has_wren_weather_topic = true
+	if wren_topic_count < 9 or not has_wren_combat_topic or not has_wren_food_topic or not has_wren_weather_topic:
 		failures += 1
 	var wren_topic := COMPANION_DIALOGUE.resolve_dialogue_choice(wren_world, {"id": "protagonist_interest:combat", "companion_id": wren.id})
 	if not bool(wren_topic.get("handled", false)) or not bool(wren_topic.get("ok", false)):
