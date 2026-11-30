@@ -96,3 +96,17 @@ These assets can remain useful references. None should be described as universal
 4. Add a fit manifest and deterministic asset resolver to the shared equipment renderer.
 5. Convert accepted underwear and skirt prototypes to the shared pipeline; then expand to tops, trousers, dresses, outerwear, and shoes.
 6. Only after the above, broaden NPC clothing allocation. Do not automatically equip a garment to a body for which no compatible fit is installed.
+
+
+## Prototype implementation status (2026-11-30)
+
+The first Blender-side Ara briefs prototype now lives in:
+
+- `tools/blender/garment_fit/fit_math.py`: Blender-independent barycentric, clearance, weight-normalisation, morph-name and skeleton-signature helpers.
+- `tools/blender/garment_fit/fit_ara_garment.py`: imports an Ara body and skinned garment, validates the skeleton/rest pose, binds garment vertices to the closest skin-surface triangles, corrects only neutral-body penetration within a configured displacement limit, transfers skin weights from those same triangles, and emits garment shape keys for supported body morphs.
+- `tests/test_garment_fit_math.py`: deterministic tests for the pure fitting math.
+- `.github/workflows/ara-garment-fit-prototype.yml`: runs the helper tests and attempts a real candidate build from the checked-in female Ara player body and bikini briefs asset, then uploads the candidate GLB and JSON fit report.
+
+The generated asset is deliberately a **candidate**, not a production-approved garment. The report records body and source garment hashes, skeleton signature, bind distances, neutral clearance/correction, skin-weight sums and transferred body morph names. The fitter fails closed on mismatched skeletons, missing body morphs, distant bindings, excessive neutral corrections, or non-transferable skin weights.
+
+The current prototype does not yet simulate cloth, validate animation poses, generate a skirt pattern, or create body-hash variants for authored companions. Those remain later milestones. A successful CI build proves the tool can process these inputs; it does not replace front/side/rear/three-quarter visual review and in-game pose testing.
