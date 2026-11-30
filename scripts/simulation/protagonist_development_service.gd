@@ -90,6 +90,7 @@ static func record_skill_progression(simulation: WorldSimulation, class_id: Stri
 static func build_idle_exchange(simulation: WorldSimulation, companion_id: String, sequence: int) -> Dictionary:
 	if simulation == null:
 		return {}
+	sync_class_levels(simulation)
 	var development := state_for(simulation)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if development == null or relationships == null:
@@ -150,6 +151,30 @@ static func record_idle_exchange(simulation: WorldSimulation, exchange: Dictiona
 		return {"ok": false, "reason": "missing_event_key"}
 	var text_key := str(key.hash())
 	return relationships.note_personal_dialogue(companion_id, text_key, 0.5)
+
+
+## Class levels are authoritative build evidence. Synchronise them lazily at camp
+## startup/conversation selection so existing saves gain the right interests without
+## requiring a migration or a fragile hook in every class-level award path.
+static func sync_class_levels(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var player := simulation.get_character(simulation.player_character_id)
+	var state := state_for(simulation)
+	if player == null or state == null:
+		return {"ok": false, "reason": "missing_player"}
+	var changed := false
+	for class_value in player.class_levels:
+		var class_id := String(class_value).to_lower()
+		var current_level := maxi(0, int(player.class_levels[class_value]))
+		var observed_level := maxi(0, int(state.observed_class_levels.get(class_id, 0)))
+		if current_level <= observed_level:
+			continue
+		for level in range(observed_level + 1, current_level + 1):
+			var result := record_skill_progression(simulation, class_id, "class_level:%s:%d" % [class_id, level])
+			changed = changed or bool(result.get("changed", false))
+		state.observed_class_levels[class_id] = current_level
+	return {"ok": true, "changed": changed}
 
 
 static func _dialogue_for(companion_id: String, topic: String) -> Dictionary:
