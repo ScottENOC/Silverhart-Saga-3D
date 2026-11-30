@@ -1,0 +1,182 @@
+class_name ProtagonistDevelopmentService
+extends RefCounted
+## Converts authored gameplay evidence into persistent protagonist tendencies and interests.
+## Evidence is explicit and keyed; this service does not infer beliefs from dialogue prose.
+
+const META_KEY := "protagonist_development_state"
+const CAMP_DIALOGUE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
+const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+
+
+static func state_for(simulation: WorldSimulation) -> ProtagonistDevelopmentState:
+	if simulation == null:
+		return null
+	if simulation.has_meta(META_KEY):
+		var existing: Variant = simulation.get_meta(META_KEY)
+		if existing is ProtagonistDevelopmentState:
+			return existing
+	var state := ProtagonistDevelopmentState.new()
+	simulation.set_meta(META_KEY, state)
+	return state
+
+
+## Call only after a player-selected dialogue choice has actually resolved.
+## evidence uses explicit authored axis names and positive weights, e.g.
+## {"interests":{"arcane_magic":1.0},"tendencies":{"curiosity":0.5}}.
+static func record_dialogue_choice(
+	simulation: WorldSimulation,
+	companion_id: String,
+	topic: String,
+	choice_id: String,
+	evidence: Dictionary,
+	event_key: String = ""
+) -> Dictionary:
+	if simulation == null or companion_id.strip_edges().is_empty() or choice_id.strip_edges().is_empty():
+		return {"ok": false, "reason": "invalid_dialogue_evidence"}
+	var state := state_for(simulation)
+	if state == null:
+		return {"ok": false, "reason": "missing_development_state"}
+	var canonical := CAMP_DIALOGUE.canonical_id(companion_id)
+	var stable_key := event_key if not event_key.is_empty() else "dialogue_choice:%s:%s:%s" % [canonical, topic, choice_id]
+	if state.applied_evidence_keys.has(stable_key):
+		return {"ok": true, "changed": false}
+	var changed := false
+	var interests: Variant = evidence.get("interests", {})
+	var tendencies: Variant = evidence.get("tendencies", {})
+	if not interests is Dictionary or not tendencies is Dictionary:
+		return {"ok": false, "reason": "invalid_evidence_shape"}
+	for axis_value in interests:
+		var result := state.add_evidence(String(axis_value), float(interests[axis_value]), stable_key + ":interest:" + String(axis_value), "dialogue:" + topic)
+		changed = changed or bool(result.get("changed", false))
+	for axis_value in tendencies:
+		var result := state.add_evidence(String(axis_value), float(tendencies[axis_value]), stable_key + ":tendency:" + String(axis_value), "dialogue:" + topic)
+		changed = changed or bool(result.get("changed", false))
+	var shared_topic := String(evidence.get("shared_topic", topic))
+	if not shared_topic.is_empty():
+		var shared_result := state.add_shared_interest(canonical, shared_topic, float(evidence.get("shared_interest_weight", 1.0)), stable_key + ":shared")
+		changed = changed or bool(shared_result.get("changed", false))
+	# Mark the parent event too, including choices with no numeric evidence.
+	state.applied_evidence_keys.append(stable_key)
+	while state.applied_evidence_keys.size() > 500:
+		state.applied_evidence_keys.pop_front()
+	return {"ok": true, "changed": changed, "companion_id": canonical, "topic": topic}
+
+
+static func record_skill_progression(simulation: WorldSimulation, class_id: String, event_key: String) -> Dictionary:
+	var normalized := class_id.strip_edges().to_lower()
+	var evidence := {}
+	match normalized:
+		"wizard", "mage", "arcane":
+			evidence = {"interests": {"arcane_magic": 1.0}, "tendencies": {"curiosity": 0.15}}
+		"cleric", "paladin", "divine":
+			evidence = {"interests": {"divine_magic": 1.0, "faith": 0.5}, "tendencies": {"spirituality": 0.2}}
+		"druid", "ranger", "nature":
+			evidence = {"interests": {"nature_magic": 0.8, "wilderness": 0.5, "animals": 0.3}}
+		_:
+			return {"ok": false, "reason": "unmapped_class"}
+	var state := state_for(simulation)
+	if state == null:
+		return {"ok": false, "reason": "missing_development_state"}
+	var changed := false
+	for axis_value in evidence.interests:
+		var result := state.add_evidence(String(axis_value), float(evidence.interests[axis_value]), event_key + ":" + String(axis_value), "class_progression")
+		changed = changed or bool(result.get("changed", false))
+	for axis_value in evidence.tendencies:
+		var result := state.add_evidence(String(axis_value), float(evidence.tendencies[axis_value]), event_key + ":" + String(axis_value), "class_progression")
+		changed = changed or bool(result.get("changed", false))
+	return {"ok": true, "changed": changed}
+
+
+static func build_idle_exchange(simulation: WorldSimulation, companion_id: String, sequence: int) -> Dictionary:
+	if simulation == null:
+		return {}
+	var development := state_for(simulation)
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	if development == null or relationships == null:
+		return {}
+	var canonical := CAMP_DIALOGUE.canonical_id(companion_id)
+	var bond := relationships.snapshot(canonical)
+	if bond.is_empty():
+		return {}
+	if float(bond.get("familiarity", 0.0)) < 15.0 or float(bond.get("trust", 0.0)) < 15.0 or float(bond.get("friendship", 0.0)) < 15.0:
+		return {}
+	var candidates: Array[Dictionary] = []
+	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith"]:
+		var global_score := development.score_for(topic)
+		var shared_score := development.shared_interest_for(canonical, topic)
+		if global_score < 2.0 or shared_score < 2.0:
+			continue
+		var content := _dialogue_for(canonical, topic)
+		if content.is_empty():
+			continue
+		candidates.append({
+			"topic": topic,
+			"score": global_score + shared_score,
+			"content": content
+		})
+	if candidates.is_empty():
+		return {}
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.score) > float(b.score))
+	var selected: Dictionary = candidates[posmod(sequence, mini(candidates.size(), 2))]
+	var content: Dictionary = selected.content
+	var player_state := simulation.get_character(simulation.player_character_id)
+	var companion_state := simulation.get_character(companion_id)
+	if player_state == null or companion_state == null:
+		return {}
+	var player_line := String(content.get("player", "I have been thinking about that lately."))
+	var companion_line := String(content.get("companion", "I had wondered when you would bring that up."))
+	return {
+		"kind": "protagonist_idle",
+		"topic": String(selected.topic),
+		"first_id": simulation.player_character_id,
+		"second_id": companion_id,
+		"lines": [
+			{"character_id": simulation.player_character_id, "speaker": player_state.display_name, "text": player_line},
+			{"character_id": companion_id, "speaker": companion_state.display_name, "text": companion_line}
+		],
+		"event_key": "protagonist_idle:%s:%s:%d" % [canonical, String(selected.topic), sequence]
+	}
+
+
+static func record_idle_exchange(simulation: WorldSimulation, exchange: Dictionary) -> Dictionary:
+	if simulation == null or exchange.is_empty():
+		return {"ok": false, "reason": "invalid_exchange"}
+	var companion_id := CAMP_DIALOGUE.canonical_id(String(exchange.get("second_id", "")))
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	if relationships == null or not relationships.has_profile(companion_id):
+		return {"ok": false, "reason": "unknown_companion"}
+	var key := String(exchange.get("event_key", ""))
+	if key.is_empty():
+		return {"ok": false, "reason": "missing_event_key"}
+	var text_key := str(key.hash())
+	return relationships.note_personal_dialogue(companion_id, text_key, 0.5)
+
+
+static func _dialogue_for(companion_id: String, topic: String) -> Dictionary:
+	var content: Dictionary = {
+		"reyna_fletcher|arcane_magic": {
+			"player": "The more I learn about a spell, the less it feels like reciting words. It becomes a way of seeing what the world will let me change.",
+			"companion": "I can follow a trail by what it leaves behind. I suppose you are learning to follow the marks magic leaves instead."
+		},
+		"mirabel_quill|arcane_magic": {
+			"player": "I keep finding that the theory is only half the work. The difficult part is knowing when not to cast.",
+			"companion": "Restraint is an underrated discipline. Most old magical disasters began with someone certain they had one more experiment in them."
+		},
+		"brother_alden|divine_magic": {
+			"player": "I am still trying to understand whether faith makes the magic possible, or whether it simply helps me understand what I am asking for.",
+			"companion": "Perhaps the distinction matters less than the honesty with which you ask. But I would not pretend to know the answer for you."
+		},
+		"fenn_oakheart|nature_magic": {
+			"player": "Nature magic feels less like commanding something and more like asking to be heard.",
+			"companion": "That is a better beginning than most. The living world is not a tool waiting for a clever hand."
+		},
+		"mirabel_quill|history": {
+			"player": "The more old places we find, the more I wonder how much of our history is simply what survived.",
+			"companion": "A useful suspicion. Records are written by the people who had the time, ink and safety to write them."
+		},
+		"reyna_fletcher|wilderness": {
+			"player": "I have started noticing the small things out here. A broken stem can tell you more than a clear track.",
+			"companion": "Now you are learning. The trick is noticing before you have walked straight past it."
+		}
+	}
+	return content.get(companion_id + "|" + topic, {})
