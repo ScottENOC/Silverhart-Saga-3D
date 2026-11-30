@@ -307,6 +307,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_interior_exterior_links.gd
       - name: Run continuous ground-floor interior integration tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_continuous_interior_integrator.gd
+      - name: Run Campaign 2 entry and return contract tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_entry_return_contracts.gd
       - name: Run Thieves' Cove source map-object tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_registry.gd
       - name: Run source-authored multi-story floor map tests
@@ -319,6 +321,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_features.gd
       - name: Run player cottage plot map tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_player_cottage_plot.gd
+      - name: Run player homestead spatial definition tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_player_homestead.gd
       - name: Run Campaign 2 regional hydrology tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_hydrology.gd
       - name: Run Campaign 2 local terrain rule tests
@@ -355,6 +359,8 @@ jobs:
           python -m json.tool data/world/campaign2_geography.json > /dev/null
           python -m json.tool data/world/campaign2_road_paths.json > /dev/null
           python -m json.tool data/world/campaign2_settlement_layouts.json > /dev/null
+          python -m json.tool data/world/campaign2_interior_exterior_links.json > /dev/null
+          python -m json.tool data/world/campaign2_entry_return_contracts.json > /dev/null
       - name: Smoke-test terrain prototype
         run: godot --headless --path . --scene res://scenes/prototypes/terrain_elevation_prototype.tscn --quit-after 5
       - name: Smoke-test Campaign 2 macro-world preview
