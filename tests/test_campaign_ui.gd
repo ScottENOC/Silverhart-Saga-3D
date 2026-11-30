@@ -4,7 +4,7 @@ extends SceneTree
 func _initialize() -> void:
 	await process_frame
 	_test_combat_hud_presentation_and_actions()
-	_test_campaign_hud_composition_and_actions()
+	await _test_campaign_hud_composition_and_actions()
 	_test_nearby_interaction_panel_presentation_and_signals()
 	_test_dialogue_panel_presentation_and_choice_signal()
 	_test_character_portrait_renderer()
@@ -64,6 +64,7 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	root.add_child(hud)
 	var configured := hud.configure(simulation, camera_rig, "player")
 	assert(bool(configured.get("ok", false)))
+	await process_frame
 	assert(hud.location_label != null)
 	assert(hud.resource_status_label != null)
 	assert(hud.combat_hud != null)
@@ -83,7 +84,7 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	hud.menu_item_selected.emit(5)
 	assert(not gather_requests.is_empty())
 	assert(not menu_selections.is_empty() and menu_selections.back() == 5)
-	var requested_zoom := clampf(20.0, camera_rig.min_zoom, camera_rig.max_zoom)
+	var requested_zoom := hud.zoom_slider.min_value + (hud.zoom_slider.max_value - hud.zoom_slider.min_value) * 0.5
 	hud.set_zoom_value(requested_zoom)
 	assert(is_equal_approx(hud.zoom_slider.value, requested_zoom))
 
