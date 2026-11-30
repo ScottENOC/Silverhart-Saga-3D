@@ -335,7 +335,7 @@ func move_party_to_sleeping_positions() -> void:
 		return
 	_running = true
 	var waited := 0.0
-	while waited < 8.0:
+	while waited < 5.0:
 		var all_arrived := true
 		for character_id_value in _destination_by_character:
 			var character_id := String(character_id_value)
