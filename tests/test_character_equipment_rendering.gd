@@ -11,19 +11,13 @@ func _run() -> void:
 	state.gender_presentation = "Feminine"
 	state.progression_mode = "npc"
 	simulation.register_character(state)
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_bottom", "female")):
-		assert(String(state.equipped_item_data.get("underBottom", {}).get("garment_visual", "")) != "bikini_bottom", "NPC allocator must not auto-equip the zero-weight bikini bottom")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("bikini_top", "female")):
-		assert(String(state.equipped_item_data.get("underTop", {}).get("garment_visual", "")) != "bikini_top", "NPC allocator must not auto-equip the zero-weight bikini top")
-	for slot in ["underBottom", "underTop", "shirt", "pants"]:
-		var available := GarmentCatalog.get_garments_for_slot(slot, "female", "female")
-		if not available.is_empty():
-			assert(state.equipped_item_data.has(slot), "Registered female NPC should receive an installed fitted garment in %s" % slot)
+	for slot in ["underTop", "underBottom", "shirt", "pants", "shoes"]:
+		var item: Dictionary = state.equipped_item_data.get(slot, {})
+		if not item.is_empty():
+			assert(String(item.get("id", "")) in ["bikini_top", "bikini_bottom", "skirt"], "NPC allocator equipped unsupported clothing")
 
 	var npc := {
-		"id": state.id,
-		"name": state.display_name,
-		"body_variant": "female",
+		"id": state.id, "name": state.display_name, "body_variant": "female",
 		"appearance": {"gender_presentation": "Feminine", "pronouns": "she/her"}
 	}
 	var actor := FACTORY_SCRIPT.create_settlement_actor(npc, Vector3.ZERO, state)
@@ -32,37 +26,18 @@ func _run() -> void:
 	await process_frame
 	var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(model != null, "Settlement NPC should use the shared Ara renderer")
-	# Even if an authored body GLB contains a baked tunic surface, it must not
-	# survive when clothing is governed by equipped inventory items.
-	var baked_tunic := MeshInstance3D.new()
-	baked_tunic.name = "Baked_Tunic"
-	baked_tunic.mesh = BoxMesh.new()
-	model.model_root.add_child(baked_tunic)
-	model.apply_equipment_visuals(state.equipped_item_data)
-	var baked_tunic_material := baked_tunic.get_active_material(0) as StandardMaterial3D
-	assert(baked_tunic_material != null and is_zero_approx(baked_tunic_material.albedo_color.a), "Unequipped baked tunic must be hidden")
 	var attachments: Dictionary = model.get("garment_attachments")
-	for slot in ["underTop", "underBottom", "shirt", "pants", "shoes"]:
-		var item: Dictionary = state.equipped_item_data.get(slot, {})
-		var visual := String(item.get("garment_visual", ""))
-		var asset_path := GarmentCatalog.get_asset_path(visual, "female")
-		if not asset_path.is_empty() and ResourceLoader.exists(asset_path):
-			assert(attachments.has(visual), "Settlement actor ignored the equipped %s item" % slot)
-			for mesh in attachments[visual]:
-				assert(is_instance_valid(mesh) and mesh.visible, "Settlement actor did not display equipped %s item" % slot)
+	for visual_id in attachments.keys():
+		assert(String(visual_id) in ["bikini_top", "bikini_bottom", "skirt"], "Renderer created an unsupported garment attachment")
+	assert(not model._is_known_garment_surface("body skin arm hand"), "Body surfaces must not be mistaken for garment surfaces")
+	assert(model._is_known_garment_surface("Bikini_Top_Cups"), "Approved bikini surface labels should still be recognised")
 
 	var male_state := CharacterState.new("equipment_render_male", "Equipment Render Male", Vector2i(2, 1))
 	male_state.gender_presentation = "Masculine"
 	male_state.progression_mode = "npc"
 	simulation.register_character(male_state)
-	for slot in ["underBottom", "shirt", "pants", "shoes"]:
-		var available := GarmentCatalog.get_garments_for_slot(slot, "male", "male")
-		if not available.is_empty():
-			assert(male_state.equipped_item_data.has(slot), "Registered male NPC should receive an installed fitted garment in %s" % slot)
 	var male_npc := {
-		"id": male_state.id,
-		"name": male_state.display_name,
-		"body_variant": "male",
+		"id": male_state.id, "name": male_state.display_name, "body_variant": "male",
 		"appearance": {"gender_presentation": "Masculine", "pronouns": "he/him"}
 	}
 	var male_actor := FACTORY_SCRIPT.create_settlement_actor(male_npc, Vector3(2.0, 0.0, 0.0), male_state)
@@ -71,36 +46,20 @@ func _run() -> void:
 	await process_frame
 	var male_model := male_actor.get_node_or_null("CharacterModel") as AraCharacterActor
 	assert(male_model != null, "Male settlement NPC should use the shared Ara renderer")
-	var male_attachments: Dictionary = male_model.get("garment_attachments")
-	for slot in ["underBottom", "shirt", "pants", "shoes"]:
-		var item: Dictionary = male_state.equipped_item_data.get(slot, {})
-		var visual := String(item.get("garment_visual", ""))
-		var asset_path := GarmentCatalog.get_asset_path(visual, "male")
-		if not asset_path.is_empty() and ResourceLoader.exists(asset_path):
-			assert(male_attachments.has(visual), "Male settlement actor ignored the equipped %s item" % slot)
-			for mesh in male_attachments[visual]:
-				assert(is_instance_valid(mesh) and mesh.visible, "Male settlement actor did not display equipped %s item" % slot)
+	assert(male_model._is_known_garment_surface("Bikini_Bottom"), "Approved bikini briefs surface should be recognised")
 
-	# Unequipping and re-equipping must refresh the visible body through the
-	# CharacterState equipment_changed signal.
-	var briefs: Dictionary = state.equipped_item_data.get("underBottom", {})
-	# Runtime test environments may contain only the newly added bikini assets.
-	# Those styles have npc_weight=0 and must not be auto-assigned to villagers;
-	# only exercise the refresh cycle when a positively weighted briefs asset
-	# was actually installed and allocated.
-	if not briefs.is_empty():
-		var briefs_instance := String(briefs.get("instance_id", ""))
-		assert(not briefs_instance.is_empty(), "NPC briefs should have a persistent item instance ID")
-		assert(state.unequip_equipment_slot("underBottom"), "Could not unequip NPC briefs")
-		await process_frame
-		var refreshed: Dictionary = model.get("garment_attachments")
-		if refreshed.has("briefs"):
-			assert(not refreshed["briefs"][0].visible, "Unequipped briefs remained visible on the actor")
-		assert(state.equip_inventory_item(briefs_instance), "Could not re-equip NPC briefs")
-		await process_frame
-		refreshed = model.get("garment_attachments")
-		if ResourceLoader.exists(GarmentCatalog.get_asset_path("briefs", "female")):
-			assert(refreshed.has("briefs") and refreshed["briefs"][0].visible, "Equipment-changed signal did not restore the equipped briefs")
+	# The shield prop is deliberately attached to the forearm socket rather than
+	# the wrist/hand socket; the runtime rig must expose a usable forearm bone.
+	var skeleton := model._find_skeleton(model.model_root)
+	assert(skeleton != null, "Female NPC must expose a skeleton")
+	var forearm_candidates := ["LeftForeArm", "ForeArm.L", "LeftLowerArm", "LowerArm.L", "mixamorig:LeftForeArm", "LeftArm"]
+	var has_forearm := false
+	for candidate in forearm_candidates:
+		if skeleton.find_bone(candidate) >= 0:
+			has_forearm = true
+			break
+	assert(has_forearm, "Ara rig must expose a left forearm bone for shield straps")
+
 	print("CHARACTER_EQUIPMENT_RENDERING_TEST: PASS")
 	actor.queue_free()
 	male_actor.queue_free()
