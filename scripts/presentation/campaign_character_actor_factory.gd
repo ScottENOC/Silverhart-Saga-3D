@@ -323,7 +323,7 @@ static func _create_actor_presentation(
 		# Apply authored runtime cosmetic details independently of body and clothing.
 		var detail_profile: Dictionary = appearance_profile.get("params", appearance_profile).duplicate(true)
 		if appearance_profile.has("character_details"):
-			detail_profile = appearance_profile.get("character_details", {}).duplicate(true)
+			detail_profile.merge(appearance_profile.get("character_details", {}), true)
 		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
 			if piercing_file != null:
