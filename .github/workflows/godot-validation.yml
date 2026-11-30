@@ -167,6 +167,8 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_night_ambush_encounter.gd
       - name: Run autonomous companion camp dialogue tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_companion_dialogue.gd
+      - name: Run protagonist development tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_protagonist_development.gd
       - name: Run persistent NPC relationship state tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_persistent_character_relationship_state.gd
       - name: Run Rowan Fletcher recurring camp encounter tests
