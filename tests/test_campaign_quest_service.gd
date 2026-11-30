@@ -1,6 +1,8 @@
 extends SceneTree
 
 const QUEST_SERVICE = preload("res://scripts/quests/campaign_quest_service.gd")
+const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 const ABANDONED_HOUSE = preload("res://scripts/simulation/abandoned_house_clearing_quest.gd")
 const TOLL_TAKER = preload("res://scripts/simulation/toll_taker_quest_content.gd")
@@ -41,6 +43,7 @@ func _initialize() -> void:
 	_test_corvin_lichdom_parley_alliance()
 	_test_lich_companion_fallout()
 	_test_silver_flame_lich_hunt_pressure()
+	_test_silver_flame_hunt_combat_resolution()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1261,3 +1264,33 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	)
 	assert(not bool(safe_wilderness.get("triggered", false)), "The wilderness hunter check is suppressed within 35 hexes of the crossroads.")
 	wilderness_simulation.free()
+
+
+func _test_silver_flame_hunt_combat_resolution() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	simulation.register_character(player)
+	var hunter := CharacterState.new("silver_flame_hunt_wave_01_hunter_01", "Witch Hunter", Vector2i(1, 0))
+	hunter.side = "enemy"
+	hunter.tags.append("lich_hunt_combatant")
+	simulation.register_character(hunter)
+	var journal := simulation.campaign_journal
+	journal.set_world_flag("player_is_lich", true)
+	journal.set_world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, true)
+	journal.set_world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_SPECS_FLAG, [{"character_id": hunter.id}])
+	journal.set_world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_IDS_FLAG, [hunter.id])
+	var party_ids: Array[String] = ["player"]
+	var enemy_ids: Array[String] = [hunter.id]
+	var begun := COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	assert(bool(begun.get("ok", false)), "The Silver Flame party should enter the shared combat runtime.")
+	hunter.apply_damage(200)
+	var result := LICH_HUNT_ENCOUNTER_RESOLVER.resolve_combat(
+		simulation, journal, party_ids, begun.get("session", {})
+	)
+	assert(bool(result.get("resolved", false)) and String(result.get("outcome", "")) == "victory")
+	assert(not simulation.is_in_combat, "The shared combat session should finish when all hunters are defeated.")
+	assert(int(journal.world_flag(LICH_HUNT_CONTENT.WAVES_FLAG, 0)) == 1)
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), LICH_HUNT_CONTENT.AWARENESS_AFTER_WAVE))
+	simulation.free()
+
