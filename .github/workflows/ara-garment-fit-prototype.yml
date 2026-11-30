@@ -6,6 +6,7 @@ on:
     paths:
       - "tools/blender/garment_fit/**"
       - "tests/test_garment_fit_math.py"
+      - "tests/test_ara_fitted_garment.gd"
       - ".github/workflows/ara-garment-fit-prototype.yml"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
       - "art/characters/ara_runtime/garments/female_bikini_bottom.glb"
@@ -50,6 +51,16 @@ jobs:
           test -s build/garment-fit/female_bikini_bottom_fitted.glb
           test -s build/garment-fit/female_bikini_bottom_fit.json
           python -m json.tool build/garment-fit/female_bikini_bottom_fit.json >/dev/null
+      - name: Install Godot and validate the generated skinned garment
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import body and fitted garment into Godot
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --quit
+          godot --headless --path . --script res://tests/test_ara_fitted_garment.gd
       - name: Upload fitted candidate and fit manifest
         uses: actions/upload-artifact@v7
         with:
