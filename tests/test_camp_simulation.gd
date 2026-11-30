@@ -101,6 +101,15 @@ func _test_starting_camp_inventory() -> void:
 	_check(camp_items.size() == 3, "Both rucksacks and the tent should be represented in the camp inventory.")
 	_check(String(world.camp_simulation.assignments.get(wren.id, {}).get("activity", "")) == "set_up_tents", "The companion, not the directly controlled player, should receive the tent setup task.")
 	_check(String(world.camp_simulation.assignments.get(player.id, {}).get("activity", "")) == "socialise", "The player should remain available for direct control during camp setup.")
+	var director := CampPartyActivityDirector.new()
+	director.configure(world)
+	director.begin_camp(world.camp_simulation.site)
+	var planned_tent_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
+	var planned_sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])
+	_check(planned_tent_offsets.size() == 1, "The carried tent should receive a world position aligned to walkable map hexes.")
+	_check(planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2, "The two-person party should receive two adjacent sleeping positions inside the tent.")
+	director.stop()
+	director.free()
 
 
 func _test_site_validation() -> void:
