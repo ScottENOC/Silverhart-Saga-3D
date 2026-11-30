@@ -82,13 +82,15 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	world_clock_label.name = "WorldClockDisplay"
 	world_clock_label.anchor_left = 1.0
 	world_clock_label.anchor_right = 1.0
-	world_clock_label.offset_left = -350.0
-	world_clock_label.offset_right = -22.0
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	var clock_width := minf(350.0, maxf(180.0, viewport_width - 32.0))
+	world_clock_label.offset_left = -clock_width - 16.0
+	world_clock_label.offset_right = -16.0
 	world_clock_label.offset_top = 66.0
 	world_clock_label.offset_bottom = 112.0
 	world_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	world_clock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	world_clock_label.add_theme_font_size_override("font_size", 17)
+	world_clock_label.add_theme_font_size_override("font_size", 16 if viewport_width > 700.0 else 13)
 	world_clock_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
 	world_clock_label.add_theme_color_override("font_shadow_color", Color(0.08, 0.07, 0.05, 0.95))
 	world_clock_label.add_theme_constant_override("shadow_offset_x", 1)
