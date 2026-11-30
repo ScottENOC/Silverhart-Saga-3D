@@ -495,6 +495,20 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	var player := simulation.get_character("player")
 	assert(int(player.skills.get("lich_grave_chill", 0)) == 1)
 	assert(int(player.skills.get("lich_withering_touch", 0)) == 1)
+	assert(CombatRules.damage_reduction(player) == 1,
+		"Deathless Flesh adds one point of melee damage reduction per rank.")
+	var spell_damage := SpellEffectRules.new()._apply_spell_damage(player, 10)
+	assert(spell_damage == 9, "Deathless Flesh also reduces incoming spell damage.")
+	player.health = 80
+	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
+	target.max_health = 100
+	target.health = 100
+	var rng := RandomNumberGenerator.new()
+	StatusEffectRules.apply_on_hit(player, target, {"is_ranged": false, "has_weapon": true}, 5, rng)
+	assert(player.health == 82, "Grave Chill heals two HP per rank on a successful melee hit.")
+	assert(is_equal_approx(target.wither_remaining_tp, 5.0) and is_equal_approx(target.wither_damage_per_tp, 1.0))
+	StatusEffectRules.advance(target, 1.0)
+	assert(target.health == 99, "Withering Touch applies its damage-over-time on hit.")
 	assert(bool(simulation.campaign_journal.world_flag("player_is_lich", false)))
 	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_pending", false)))
 	assert(bool(result.get("companion_fallout", false)))
@@ -524,6 +538,7 @@ func _test_corvin_lichdom_parley_alliance() -> void:
 	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
 		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "allied")
 	assert(int(simulation.get_character("player").skills.get("lich_deathless_flesh", 0)) == 1)
+	assert(CombatRules.damage_reduction(simulation.get_character("player")) == 1)
 	assert(bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
 	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_pending", false)))
 	assert(simulation.campaign_journal.faction_standing("necromancer_cult") > cult_before)
