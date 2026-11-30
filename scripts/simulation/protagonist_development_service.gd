@@ -96,6 +96,9 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 	if development == null or relationships == null:
 		return {}
 	var canonical := CAMP_DIALOGUE.canonical_id(companion_id)
+	var party_ids := simulation.get_party_member_ids()
+	if not party_ids.has(companion_id) and not party_ids.has(canonical) and not party_ids.has("companion_" + canonical):
+		return {}
 	var bond := relationships.snapshot(canonical)
 	if bond.is_empty():
 		return {}
