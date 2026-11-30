@@ -190,8 +190,14 @@ if (garmentKind === "skirt") {
     if (topParts.length < 3 || topParts.length !== partReport.length || topFabric.length !== 1 || stringParts.length < 2)
       throw new Error("Bikini-top-only output must contain one fitted cup panel and at least two separate string/edge components; got " + JSON.stringify(topParts));
   }
-  if (onlyBottom && (partReport.length !== 1 || partReport[0].garment !== "bikini_bottom"))
-    throw new Error("Bikini-bottom-only output contains unexpected garment parts");
+  if (onlyBottom) {
+    const bottomParts = partReport.filter(x => x.garment === "bikini_bottom");
+    const panelMaterials = new Set(["Bikini bottom", "Bikini gusset", "Sheer lace voile", "Fine embroidered lace threads", "Coarse open fishnet"]);
+    const panelParts = bottomParts.filter(x => panelMaterials.has(x.material));
+    const unexpectedParts = partReport.filter(x => x.garment !== "bikini_bottom");
+    if (!bottomParts.length || unexpectedParts.length || !panelParts.length)
+      throw new Error("Bikini-bottom-only output must contain fitted bottom-panel material and only bikini-bottom components; got " + JSON.stringify(partReport));
+  }
   if (!onlyTop && !onlyBottom && (!partReport.some(x => x.garment === "bikini_bottom") || !partReport.some(x => x.garment === "bikini_top")))
     throw new Error("Generated bikini set did not contain both top and bottom garments");
 }
