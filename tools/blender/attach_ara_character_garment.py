@@ -410,6 +410,12 @@ def main():
     bpy.context.scene.collection.objects.link(export_armature)
     export_armature.matrix_world = armatures[0].matrix_world.copy()
     export_armature.parent = None
+    # Imported Ara rigs can reference helper meshes (e.g. Icosphere) as custom bone shapes.
+    # glTF export follows those references even when the helper object is not selected.
+    # Runtime garments need the skeleton only, never Blender viewport bone widgets.
+    for pose_bone in export_armature.pose.bones:
+        pose_bone.custom_shape = None
+        pose_bone.custom_shape_transform = None
     for modifier in garment.modifiers:
         if modifier.type == "ARMATURE":
             modifier.object = export_armature
