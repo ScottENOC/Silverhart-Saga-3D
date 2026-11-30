@@ -1,67 +1,81 @@
-# Wearer-specific fitting for the three approved garments
+# Per-character garment generation for the three approved garments
 
 ## Scope
 
 Only these garments are in scope:
-1. Bikini briefs
+1. Bikini briefs / bikini bottom
 2. Bikini top
 3. Skirt
 
-The immediate task is to reuse the already accepted Wren bikini fit, not invent a new universal garment solver.
+The bikini top and bottom should be generated directly against each wearer's own accepted body. There is no need to fit once to Wren and then adapt that reference fit to everyone else.
 
-## Working baseline
+## Bikini generation: direct per-character pass
 
-Wren's existing bikini top and briefs are the reference fit. Preserve their accepted garment geometry and the existing runtime attachment path. Do not replace them with the experimental surface-derived briefs prototype from PR #553 or the generic Ara fitter prototype from this branch.
+The established Ara native swimwear builder is the preferred generator. It already builds the top and bottom from an Ara body surface using the original `SWIMWEAR` definitions.
 
-For each additional accepted character:
-1. Use that character's accepted body GLB unchanged.
-2. Duplicate the known-good Wren garment asset as a separate wearer-specific output.
-3. Apply the same fitting/adjustment method that produced the accepted Wren fit.
-4. Keep garment geometry separate from the body GLB.
-5. Compare front, side, rear and three-quarter views with Wren's reference, then check the ordinary movement poses.
-6. If the body already matches the Wren fit closely, retain the geometry and only rebind/retarget where required. Do not deform the garment just to satisfy an abstract numeric clearance target.
-7. If it does not fit, make only the local garment adjustment needed for that wearer and record it.
+The intended batch is conceptually:
 
-A body-specific fit is accepted only for the exact body asset tested. Do not claim that one fit covers every body merely because the skeleton names match.
+```python
+for character in accepted_characters:
+    surface = export_ara_body_surface(character.accepted_body_glb)
+    top, briefs = ara_swimwear.build(surface)
+    validate_and_export(character, top, briefs)
+```
+
+This is a separate fit generated from the actual target body, not a resized Wren garment. Reuse the same garment definitions, materials and fitting rules for every wearer. Character-specific geometry is produced only because the input body surface differs.
+
+The body-surface exporter and final attachment/export stage must be made character-parameterised rather than assuming Wren. Validate required rig landmarks and body-surface regions for each accepted body; fail clearly if a body does not meet the input contract.
+
+## Important runtime distinction
+
+The existing native Wren generator produces geometry against Wren's actual body surface. Its current Blender attachment step labels the result as static preview geometry; it does not yet establish a complete animated, skin-weighted runtime garment for every wearer.
+
+Therefore the remaining production bridge is:
+- transfer/derive garment skin weights from the same target body surface and its rig;
+- preserve the target character's original body mesh and armature;
+- export the garment as a separate skinned asset;
+- run the normal Godot equipment attachment test and movement validation.
+
+Do not confuse a successful geometric preview with a finished animated in-game garment.
 
 ## Briefs anatomy requirement
 
-The briefs must fit around the wearer's actual pelvic anatomy, including the mons pubis, vulva/labia and surrounding groin surfaces. The garment must not intersect or flatten that anatomy, and its authored crotch/gusset and leg-opening boundaries must remain intentional.
+The briefs must be generated against the wearer's actual pelvic skin surface, including mons pubis, vulva/labia and surrounding groin surfaces where present. The garment must not intersect or flatten that anatomy, and its authored crotch/gusset and leg-opening boundaries must remain intentional.
 
-For each wearer-specific briefs fit, inspect the pelvic area in front, side, rear and underside views. Confirm that the selected body surface includes the visible vulvar anatomy where present; a generic Hips/upper-leg bone-weight filter is not sufficient evidence. Do not add anatomy to or reshape the accepted body to accommodate the garment.
+For each wearer-specific briefs fit, inspect the pelvic area in front, side, rear and underside views. Confirm that the exported body surface actually contains the relevant anatomy; broad Hips/upper-leg weights alone are not sufficient evidence. Do not add anatomy to or reshape the accepted body to accommodate the garment.
 
 ## Bikini top requirement
 
-Retain the accepted Wren construction and fit method. Validate cups, underband, back band and straps against each wearer's actual chest/breast/shoulder geometry. Make local adjustments only where needed.
+Generate the top directly against the target character's own chest/breast/shoulder geometry and landmarks. Validate cups, underband, back band and straps. Include piercing geometry in the collision/fitting surface where that character has piercings, as the Wren workflow already does.
 
 ## Skirt requirement
 
-Treat the skirt separately from the underwear. Preserve the existing waistband and drape. Hem length must be adjusted independently; do not scale the whole skirt vertically to change its length.
+Treat the skirt separately from the bikini builder. Use the established skirt pattern/drape workflow on each target body. Preserve the waistband and drape. Hem length must be adjusted independently; do not scale the whole skirt vertically to change its length.
 
 ## Technical guardrails
 
 - Never bake clothing into an accepted body GLB.
-- Never alter Wren, Dagna, Reyna or Aldric's accepted body geometry to make clothing fit.
-- Keep each garment as a separate asset attached to the wearer's existing skeleton.
-- Reuse the current equipment/inventory renderer; do not build a second clothing runtime.
+- Never alter an accepted body to make clothing fit.
+- Keep each garment as a separate skinned asset attached to the wearer's existing skeleton.
+- Use the same generator per character; do not introduce a Wren-reference adjustment stage without a demonstrated need.
 - Matching bone names are a compatibility check, not proof of visual fit.
 - Do not force a garment through the body by increasing arbitrary correction limits.
 - Keep unsupported wearer/garment combinations unavailable rather than showing a known-bad fallback.
 
-## Status and disposition of experimental work
+## Status of experimental work
 
-PR #576's generic nearest-triangle fitter is diagnostic research only. It is not the production path: it currently fails on the real briefs asset and its broad skinning-region filter does not prove vulva-aware fit. Do not expand that solver or make it a prerequisite for the simple per-character fitting task.
+PR #576's generic nearest-triangle fitter is diagnostic research only. It is not the preferred production path: it currently fails on the experimental Ara briefs source and its broad region filter does not prove anatomy-aware fit.
 
-PR #553's surface-derived briefs are also research-only and are not a replacement for the accepted Wren briefs. The upstream Blender clothing-design experiment is relevant only if the existing skirt cannot be fitted with the established Wren workflow.
+The native Ara swimwear generator is the better starting point for the bikini pair because it already builds against the target body surface. Its current Wren workflow still needs generalising to other accepted body GLBs and a verified skin-weighted runtime export path.
 
 ## Acceptance
 
-For each supported wearer and each of the two bikini garments:
-- Wren's accepted appearance remains unchanged.
-- No unintended body penetration, floating, exposed gaps or loss of intended coverage.
+For each supported wearer and each bikini garment:
+- Generate from that wearer's exact accepted body surface.
+- Confirm the accepted body GLB remains unchanged.
+- No unintended penetration, floating, exposed gaps or loss of intended coverage.
 - Briefs fit around the mons/vulva/groin without intersecting the anatomy.
-- Top cups, bands and straps sit correctly.
+- Top cups, bands and straps sit correctly; piercings are respected where present.
 - Front, side, rear, three-quarter and underside (briefs) views are reviewed.
-- Walk, sit and crouch are checked.
+- Walk, sit and crouch are checked on the skinned runtime asset.
 - Equip/unequip and save/load continue to work.
-- The accepted body GLB is byte-for-byte unchanged.
