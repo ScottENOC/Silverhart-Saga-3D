@@ -4,7 +4,7 @@
 
 The protagonist develops a recognisable conversational voice through the player's accumulated actions and explicit dialogue choices. This is not a personality class, morality score, or source of autonomous campaign decisions. It is a shallow, evidence-based system for selecting small optional idle contributions during real-time camp chatter.
 
-The system must never make quest decisions, spend resources, change faction state, award skills, infer consent, or claim the player believes something they have not demonstrated.
+The system must never make quest decisions, spend resources, change faction state, award skills, infer consent, commit the player to a promise or relationship, or claim the player believes something they have not demonstrated. Every line must pass an agency check: would a reasonable player object that the protagonist has just made a decision, expressed a strong conviction, disclosed something personal, or promised something on their behalf? If so, it belongs in a paused, player-authored dialogue choice instead of idle chatter.
 
 ## Runtime ownership
 
@@ -58,7 +58,7 @@ A protagonist idle exchange requires all of the following:
 - The companion relationship has meaningful familiarity, trust and friendship (initial thresholds: 25 familiarity, 25 trust and 30 friendship).
 - Authored dialogue exists for that companion/topic pairing.
 
-The highest-scoring eligible topics are considered, with limited variation to avoid always selecting the same line. The first content pass adds direct conversation topics for recruited companions: Reyna offers spellcraft and wilderness, Mirabel offers magical theory and history, Alden offers divine magic and faith, and Fenn offers nature magic. Selecting these options records shared-interest evidence. The matching idle dialogue pool includes Reyna and Mirabel for arcane magic, Alden for divine magic, Fenn for nature magic, Mirabel for history, and Reyna for wilderness.
+The highest-scoring eligible topics are considered, with limited variation to avoid always selecting the same line. Wren is the first-priority companion because the initial party contains only the protagonist and Wren. Her conversation includes low-stakes topics about sword practice, travelling, campcraft, animals, old stories, people and magic. This provides a varied first-party test without requiring other recruits. Reyna offers spellcraft and wilderness, Mirabel offers magical theory and history, Alden offers divine magic and faith, and Fenn offers nature magic. Selecting these options records shared-interest evidence. The matching idle dialogue pool includes Reyna and Mirabel for arcane magic, Alden for divine magic, Fenn for nature magic, Mirabel for history, and Reyna for wilderness.
 
 The protagonist is included only in an occasional ambient slot (every third scheduled evening exchange, or when fewer than two companions are available). The player is never added to companion pair selection. The existing two-line exchange presentation is reused. Companions pause for their lines; the protagonist is not paused and remains under direct player control.
 
@@ -73,7 +73,7 @@ The new state is an optional versioned member of the existing companion campaign
 - This is an authored dialogue framework, not generative dialogue.
 - No broad personality labels are exposed to the player.
 - No arbitrary NPC dialogue is inferred from the player's build.
-- The first idle pool is deliberately small and only unlocks after demonstrated shared interest and relationship.
+- The first idle pool is deliberately small and only unlocks after demonstrated shared interest and relationship. Wren has the broadest initial pool so the two-person starting party can exercise the system on its own.
 - Evidence must be added to specific dialogue choices as those content paths are authored or revised.
 - Non-camp idle chatter and non-companion dialogue evidence are future extensions, not claimed as integrated here.
 
