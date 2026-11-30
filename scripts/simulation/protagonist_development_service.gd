@@ -6,6 +6,7 @@ extends RefCounted
 const META_KEY := "protagonist_development_state"
 const CAMP_DIALOGUE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const IDLE_TOPIC_COOLDOWN_SECONDS := 8.0 * 60.0 * 60.0
 
 
 static func state_for(simulation: WorldSimulation) -> ProtagonistDevelopmentState:
@@ -108,6 +109,9 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith"]:
 		var global_score := development.score_for(topic)
 		var shared_score := development.shared_interest_for(canonical, topic)
+		var last_spoken := development.last_idle_exchange_seconds(canonical, topic)
+		if last_spoken >= 0.0 and simulation.clock.world_seconds - last_spoken < IDLE_TOPIC_COOLDOWN_SECONDS:
+			continue
 		if global_score < 2.0 or shared_score < 2.0:
 			continue
 		var content := _dialogue_for(canonical, topic)
@@ -146,16 +150,15 @@ static func record_idle_exchange(simulation: WorldSimulation, exchange: Dictiona
 	if simulation == null or exchange.is_empty():
 		return {"ok": false, "reason": "invalid_exchange"}
 	var companion_id := CAMP_DIALOGUE.canonical_id(String(exchange.get("second_id", "")))
-	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	if relationships == null or not relationships.has_profile(companion_id):
-		return {"ok": false, "reason": "unknown_companion"}
+	var state := state_for(simulation)
+	if state == null:
+		return {"ok": false, "reason": "missing_development_state"}
 	var key := String(exchange.get("event_key", ""))
-	if key.is_empty():
-		return {"ok": false, "reason": "missing_event_key"}
-	var text_key := str(key.hash())
-	return relationships.note_personal_dialogue(companion_id, text_key, 0.5)
-
-
+	var topic := String(exchange.get("topic", ""))
+	if key.is_empty() or topic.is_empty():
+		return {"ok": false, "reason": "missing_exchange_identity"}
+	state.record_idle_exchange(companion_id, topic, simulation.clock.world_seconds, key)
+	return {"ok": true, "changed": true}
 ## Class levels are authoritative build evidence. Synchronise them lazily at camp
 ## startup/conversation selection so existing saves gain the right interests without
 ## requiring a migration or a fragile hook in every class-level award path.
