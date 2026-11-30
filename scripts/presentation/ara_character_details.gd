@@ -15,7 +15,6 @@ var _debug_size_scale: float = 1.0
 func configure(target: Node3D, details: Dictionary) -> void:
 	clear()
 	_target = target
-	global_transform = target.global_transform
 	_details = details.duplicate(true)
 	_debug_size_scale = maxf(1.0, float(_details.get("debug_size_scale", 1.0)))
 	if _target == null or _details.is_empty():
@@ -29,6 +28,24 @@ func configure(target: Node3D, details: Dictionary) -> void:
 	_ink_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ink_material.roughness = 1.0
 	_ink_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if not is_inside_tree():
+		# Character actors are configured before the factory parents them into
+		# the world. Socket and surface placement needs valid global transforms.
+		tree_entered.connect(_on_tree_entered, CONNECT_ONE_SHOT)
+		return
+	_build_details()
+
+
+func _on_tree_entered() -> void:
+	call_deferred("_build_details")
+
+
+func _build_details() -> void:
+	if _target == null or not is_instance_valid(_target) or _details.is_empty():
+		return
+	# This node and the target share the actor as their parent, so the target's
+	# local transform is the correct alignment without querying world space.
+	transform = _target.transform
 	_add_piercings(_details.get("piercings", []))
 	_add_tattoos(_details.get("tattoos", []))
 

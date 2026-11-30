@@ -929,8 +929,27 @@ func tint_materials(name_fragment: String, colour: Color) -> int:
 	return changed
 
 
+func _on_body_parameters_tree_entered() -> void:
+	call_deferred("_apply_pending_body_parameters")
+
+
+func _apply_pending_body_parameters() -> void:
+	if not has_meta("ara_pending_body_parameters"):
+		return
+	var pending: Dictionary = get_meta("ara_pending_body_parameters")
+	remove_meta("ara_pending_body_parameters")
+	apply_body_parameters(pending)
+
+
 func apply_body_parameters(profile: Dictionary) -> void:
 	if model_root == null:
+		return
+	if not is_inside_tree():
+		# The factory applies profiles before parenting the actor. Defer blend
+		# shape writes until the MeshInstance3D nodes have entered the scene tree.
+		set_meta("ara_pending_body_parameters", profile.duplicate(true))
+		if not tree_entered.is_connected(_on_body_parameters_tree_entered):
+			tree_entered.connect(_on_body_parameters_tree_entered, CONNECT_ONE_SHOT)
 		return
 	var aliases := {
 		"muscle": ["muscle", "muscularity", "musclemass", "bodymuscle"],
@@ -954,7 +973,7 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh_instance in meshes:
-		if mesh_instance.mesh == null:
+		if mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
 			var shape_name: String = String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower().replace("_", "").replace("-", "").replace(" ", "")
