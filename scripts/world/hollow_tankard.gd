@@ -349,7 +349,8 @@ func _try_interact_with_player_field_hex(hex: Vector2i) -> bool:
 		if not segment_variant is Dictionary:
 			continue
 		var segment: Dictionary = segment_variant
-		if Vector2i(segment.get("position", Vector2i.ZERO)) != hex:
+		var segment_position: Vector2i = segment.get("position", Vector2i.ZERO)
+		if segment_position != hex:
 			continue
 		if HexGrid.distance(actor.axial, hex) > 2:
 			return false
