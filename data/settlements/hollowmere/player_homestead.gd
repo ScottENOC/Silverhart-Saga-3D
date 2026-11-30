@@ -3,6 +3,9 @@ extends RefCounted
 ##
 ## This is authored spatial data, not the survival/inventory simulation. Runtime
 ## systems consume stable feature IDs and facility roles; meshes never own state.
+## Intentional 3D adaptation: the source upgrade overwrites the base chest with
+## its table. The upgraded layout relocates the same stable chest ID so the
+## future home-storage facility is not lost when the cottage is improved.
 
 const CROSSROADS := Vector2i(8, 24)
 const PLOT := Vector2i(13, 27)
@@ -62,7 +65,7 @@ const FIELD := {
 ## attach well/rainwater, fuel and storage behaviour without moving the house.
 const FACILITY_SLOTS := [
 	{"id": "player_homestead_water_supply", "role": "water_supply", "position": Vector2i(16, 24), "state": "reserved"},
-	{"id": "player_homestead_fuel_store", "role": "fuel_storage", "position": Vector2i(10, 27), "state": "reserved"},
+	{"id": "player_homestead_fuel_store", "role": "fuel_storage", "position": Vector2i(9, 27), "state": "reserved"},
 	{"id": "player_homestead_food_plot", "role": "food_production", "field_id": "player_homestead_field", "state": "available"}
 ]
 
