@@ -48,6 +48,7 @@ static func _ensure_accepted_underwear(state: CharacterState, slot: String, body
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == item_id and _has_runtime_visual(equipped, body_variant):
+			_apply_default_metadata(state, slot, item_id)
 			return false
 		# A legacy/non-fitted item must not keep driving a visual independently
 		# of the accepted fitted equipment. Keep it in inventory for recovery.
@@ -59,7 +60,10 @@ static func _ensure_accepted_underwear(state: CharacterState, slot: String, body
 		if String(item.get("id", "")) != item_id:
 			continue
 		if _has_runtime_visual(item, body_variant):
-			return state.equip_inventory_item(String(item.get("instance_id", "")))
+			var reused := state.equip_inventory_item(String(item.get("instance_id", "")))
+			if reused:
+				_apply_default_metadata(state, slot, item_id)
+			return reused
 
 	var item := ItemCatalog.create_instance(item_id, stable_instance_id)
 	if item.is_empty():
@@ -77,6 +81,23 @@ static func _ensure_accepted_underwear(state: CharacterState, slot: String, body
 		state.remove_inventory_item(stable_instance_id)
 		return false
 	return true
+
+static func _apply_default_metadata(state: CharacterState, slot: String, item_id: String) -> void:
+	var equipped: Dictionary = state.equipped_item_data.get(slot, {})
+	if equipped.is_empty():
+		return
+	if String(equipped.get("garment_visual", "")).is_empty():
+		equipped["garment_visual"] = item_id
+	if String(equipped.get("garment_style_id", "")).is_empty():
+		equipped["garment_style_id"] = item_id
+	if not equipped.has("garment_appearance") or not equipped.get("garment_appearance") is Dictionary or equipped.get("garment_appearance", {}).is_empty():
+		equipped["garment_appearance"] = _default_appearance(state.id)
+	state.equipped_item_data[slot] = equipped
+	var instance_id := String(equipped.get("instance_id", ""))
+	for index in range(state.inventory.size()):
+		if String(state.inventory[index].get("instance_id", "")) == instance_id:
+			state.inventory[index] = equipped.duplicate(true)
+			break
 
 static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
 	var visual := String(item.get("garment_visual", item.get("id", "")))
