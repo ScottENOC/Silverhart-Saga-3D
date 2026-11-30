@@ -83,8 +83,9 @@ func _test_campaign_hud_composition_and_actions() -> void:
 	hud.menu_item_selected.emit(5)
 	assert(not gather_requests.is_empty())
 	assert(not menu_selections.is_empty() and menu_selections.back() == 5)
-	hud.set_zoom_value(31.5)
-	assert(is_equal_approx(hud.zoom_slider.value, 31.5))
+	var requested_zoom := clampf(20.0, camera_rig.min_zoom, camera_rig.max_zoom)
+	hud.set_zoom_value(requested_zoom)
+	assert(is_equal_approx(hud.zoom_slider.value, requested_zoom))
 
 	var duplicate := hud.configure(simulation, camera_rig, "player")
 	assert(not bool(duplicate.get("ok", true)), "Campaign HUD must not construct duplicate control trees")
@@ -278,6 +279,7 @@ func _test_campaign_conversation_controller() -> void:
 	assert(continuation_prompts.size() == 1)
 	assert(String(continuation_prompts[0].get("text", "")) == "A small kindness would mean a great deal.")
 	assert(panel.body_label.text.ends_with(continuation_prompts[0]["text"]), "The shared session accepts a domain-produced continuation during choice dispatch")
+	await process_frame # Let the previous prompt's queued buttons leave the tree before selecting the continuation.
 
 	var leave_button := panel.choices_box.get_child(0) as Button
 	leave_button.emit_signal("pressed")
