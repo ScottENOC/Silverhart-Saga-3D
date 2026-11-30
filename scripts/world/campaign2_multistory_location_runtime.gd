@@ -8,6 +8,7 @@ const FLOOR_MAP_BUILDER = preload("res://scripts/world/campaign2_multistory_floo
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
 const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement_presentation.gd")
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
+const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 const FLOOR_HEIGHT: float = 3.2
@@ -17,6 +18,7 @@ signal floor_changed(location_id: String, previous_floor: int, current_floor: in
 var definition: Dictionary = {}
 var character_registry: Campaign2CharacterDefinitionRegistry
 var simulation: WorldSimulation
+var _settlement_starting_loadouts: Dictionary = {}
 var location_state: Campaign2MultiStoryLocationState
 var floor_groups: Dictionary = {}
 var floor_hexes: Dictionary = {}
@@ -49,6 +51,7 @@ func _ready() -> void:
 		push_error("Multi-story location runtime must be configured before entering the scene tree.")
 		return
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
+	_settlement_starting_loadouts = CHARACTER_STATE_FACTORY.load_starting_loadouts()
 	_register_discovered_secret_doors()
 	_build_floor_presentations()
 	location_state.floor_changed.connect(_on_state_floor_changed)
@@ -651,7 +654,10 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var position_data: Dictionary = actor_data.get("position", {})
 		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
 		var local_position := HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, 0.1)
-		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(character_definition, local_position)
+		var character_state := _get_or_create_settlement_character_state(character_definition, character_id, hex)
+		if character_state == null:
+			continue
+		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(character_definition, local_position, character_state)
 		if actor == null:
 			continue
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
@@ -884,3 +890,61 @@ func _restore_active_map_cells() -> void:
 		simulation.map_data.active_floor = _previous_active_floor
 		_has_active_floor_override = false
 	simulation.map_data.apply_shared_boundary_cell_resolution()
+
+
+## Settlement residents use the same authoritative CharacterState registry as
+## campaign characters. Their authored equipment is loaded into inventory and
+## equipped before the Ara presentation is created.
+func _get_or_create_settlement_character_state(
+	character_definition: Dictionary,
+	character_id: String,
+	spawn_hex: Vector2i
+) -> CharacterState:
+	if simulation == null:
+		return null
+	var existing := simulation.get_character(character_id)
+	if existing != null:
+		return existing
+
+	var npc_profile := character_definition.duplicate(true)
+	var appearance: Dictionary = npc_profile.get("appearance", {})
+	var body_variant := String(npc_profile.get("body_variant", appearance.get("body_variant", ""))).to_lower()
+	if body_variant.is_empty():
+		var gender := String(npc_profile.get("gender", appearance.get("gender_presentation", ""))).to_lower()
+		body_variant = "female" if gender in ["female", "feminine", "woman", "she/her"] else "male"
+	var params: Dictionary = npc_profile.get("params", {}).duplicate(true)
+	params["gender"] = 0 if body_variant == "female" else 1
+	npc_profile["params"] = params
+
+	var class_levels: Array = npc_profile.get("class_levels", [])
+	if not class_levels.is_empty():
+		npc_profile["progression"] = {
+			"race": String(npc_profile.get("race", "human")),
+			"class_levels": class_levels.duplicate(true),
+			"skill_picks": npc_profile.get("skill_picks", []).duplicate(true),
+			"seed": "settlement:" + character_id
+		}
+
+	var starting_loadouts := _settlement_starting_loadouts.duplicate(true)
+	var authored_equipment: Variant = npc_profile.get("equipment", [])
+	if authored_equipment is Array and not authored_equipment.is_empty():
+		starting_loadouts[character_id] = authored_equipment.duplicate(true)
+	var display_name := String(npc_profile.get("name", character_id))
+	var state := CHARACTER_STATE_FACTORY.create_npc_state(
+		character_id,
+		display_name,
+		spawn_hex,
+		npc_profile,
+		starting_loadouts
+	)
+	if state == null:
+		push_error("Could not create authoritative settlement CharacterState for %s." % character_id)
+		return null
+	state.gender_presentation = "Feminine" if body_variant == "female" else "Masculine"
+	state.side = String(npc_profile.get("side", "neutral"))
+	simulation.register_character(state)
+	var registered := simulation.get_character(character_id)
+	if registered != state:
+		push_error("Could not register authoritative settlement CharacterState for %s at %s." % [character_id, spawn_hex])
+		return null
+	return registered
