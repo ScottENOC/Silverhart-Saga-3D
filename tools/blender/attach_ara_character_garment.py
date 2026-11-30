@@ -454,6 +454,33 @@ def main():
     garment.select_set(True, view_layer=runtime_view_layer)
     export_armature.select_set(True, view_layer=runtime_view_layer)
     runtime_view_layer.objects.active = export_armature
+
+    # A separate scene is not a sufficient isolation boundary for Blender's
+    # glTF exporter: it can follow object references held by imported rig
+    # helpers even when those helpers are linked to another scene. Remove all
+    # non-deployable objects from the .blend datablocks after the combined
+    # preview has been written. This is safe here: the runtime file contains
+    # only the garment and its freshly constructed rig.
+    keep_objects = {garment, export_armature}
+    for obj in list(bpy.data.objects):
+        if obj not in keep_objects:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    remaining_object_names = sorted(obj.name for obj in bpy.data.objects)
+    expected_object_names = sorted((garment.name, export_armature.name))
+    if remaining_object_names != expected_object_names:
+        raise RuntimeError(
+            "Runtime garment export datablocks contain unexpected objects: "
+            + str(remaining_object_names)
+        )
+    # Remove orphaned imported mesh datablocks as well. They cannot contribute
+    # to a skinned garment and must not be available to exporter dependency
+    # traversal through stale custom-shape/helper references.
+    for mesh_data in list(bpy.data.meshes):
+        if mesh_data != garment.data and mesh_data.users == 0:
+            bpy.data.meshes.remove(mesh_data)
+    for pose_bone in export_armature.pose.bones:
+        if pose_bone.custom_shape is not None or pose_bone.custom_shape_transform is not None:
+            raise RuntimeError("Fresh runtime rig unexpectedly retained a custom-shape object: " + pose_bone.name)
     with bpy.context.temp_override(scene=runtime_scene, view_layer=runtime_view_layer):
         bpy.ops.export_scene.gltf(
             filepath=runtime_path, export_format="GLB", use_selection=True,
