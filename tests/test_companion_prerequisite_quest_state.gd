@@ -1,0 +1,293 @@
+extends SceneTree
+
+var _failures: int = 0
+
+const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+
+
+func _initialize() -> void:
+	_test_authored_fenn_quest_data()
+	_test_clue_gates_and_managed_spillway()
+	_test_compensation_cost_is_atomic()
+	_test_reyna_empty_blind_source_data_and_resolution()
+	_test_reyna_empty_blind_dialogue_integration()
+	if _failures > 0:
+		push_error("%d companion prerequisite quest assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("Companion prerequisite quest tests passed.")
+	quit(0)
+
+
+func _check(condition: bool, message: String = "Assertion failed") -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _new_chain_state() -> Variant:
+	var script: Script = load("res://scripts/simulation/companion_quest_chain_state.gd") as Script
+	if script == null or not script.can_instantiate():
+		_failures += 1
+		push_error("Companion quest chain state script failed to load or cannot be instantiated.")
+		return null
+	return script.new()
+
+
+func _new_fenn_journal(chains: Variant) -> CampaignJournal:
+	var journal := CampaignJournal.new()
+	chains.register_quest_definitions(journal)
+	return journal
+
+
+func _start_fenn(chains: Variant, journal: CampaignJournal, relationships: CompanionRelationshipState) -> Dictionary:
+	var party_ids: Array[String] = ["fenn_oakheart"]
+	return chains.start_prerequisite("fenn_living_boundary", journal, party_ids, relationships, 1000.0)
+
+
+func _add_fenn_required_clues(chains: Variant, journal: CampaignJournal) -> void:
+	chains.add_prerequisite_clue("fenn_living_boundary", "flooded_pasture", "Old Mac", journal, 1100.0)
+	chains.add_prerequisite_clue("fenn_living_boundary", "young_marsh", "Elder Nessa Wren", journal, 1200.0)
+
+
+func _test_authored_fenn_quest_data() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var quest: Dictionary = chains.prerequisite_for("fenn_living_boundary")
+	_check(not quest.is_empty(), "The Living Boundary is loaded from source-authored quest data")
+	_check(String(quest.get("title", "")) == "The Living Boundary")
+	_check(String(quest.get("clues", {}).get("young_marsh", {}).get("text", "")).contains("medicinal plants"), "The authored habitat evidence is preserved")
+	_check(quest.get("resolutions", {}).size() == 4, "All four authored resolution paths are present")
+	_check(quest.get("clues", {}).has("old_channel"), "The optional hydrology clue is retained")
+
+
+func _test_clue_gates_and_managed_spillway() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var journal := _new_fenn_journal(chains)
+	var relationships := CompanionRelationshipState.new()
+	var absent_party: Array[String] = []
+	var unavailable: Dictionary = chains.start_prerequisite("fenn_living_boundary", journal, absent_party, relationships, 1000.0)
+	_check(String(unavailable.get("reason", "")) == "companion_not_in_party")
+	var started: Dictionary = _start_fenn(chains, journal, relationships)
+	_check(bool(started.get("ok", false)))
+	var quest_state := journal.quest_state("fenn_living_boundary")
+	_check(quest_state.get("clues", {}).has("changed_flow"), "Opening automatically records the changed drainage clue")
+	_check(not chains.can_resolve_prerequisite("fenn_living_boundary", journal))
+	chains.add_prerequisite_clue("fenn_living_boundary", "flooded_pasture", "Old Mac", journal, 1100.0)
+	_check(not chains.can_resolve_prerequisite("fenn_living_boundary", journal), "Both affected parties must be heard")
+	chains.add_prerequisite_clue("fenn_living_boundary", "young_marsh", "Elder Nessa Wren", journal, 1200.0)
+	_check(chains.can_resolve_prerequisite("fenn_living_boundary", journal))
+	var denied_channel: Dictionary = chains.add_prerequisite_clue("fenn_living_boundary", "old_channel", "Untrained inspection", journal, 1300.0)
+	_check(String(denied_channel.get("reason", "")) == "skill_gate_not_met", "The optional old-channel clue requires Nature or Perception")
+	var nature_capabilities: Array[String] = ["nature"]
+	var discovered_channel: Dictionary = chains.add_prerequisite_clue("fenn_living_boundary", "old_channel", "Nature skill", journal, 1300.0, nature_capabilities)
+	_check(bool(discovered_channel.get("changed", false)))
+	var player := CharacterState.new("player", "Player")
+	var result: Dictionary = chains.resolve_prerequisite("fenn_living_boundary", "managed_spillway", journal, relationships, 1400.0, player)
+	_check(bool(result.get("ok", false)))
+	_check(String(result.get("line", "")).contains("Not restored. Not untouched. Managed."), "Hydrology knowledge changes the authored resolution line")
+	_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == 12.0)
+	_check(float(result.get("arc_state", {}).get("independence", 0.0)) == 13.0)
+	_check(float(journal.npc_standings.get("old_mac_human_male", 0.0)) == 6.0)
+	_check(float(journal.npc_standings.get("elder_nessa_wren_elf_female", 0.0)) == 6.0)
+	_check(bool(result.get("outcome_flags", {}).get("managed_flow", false)))
+	_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "completed")
+
+
+func _test_compensation_cost_is_atomic() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var journal := _new_fenn_journal(chains)
+	var relationships := CompanionRelationshipState.new()
+	_start_fenn(chains, journal, relationships)
+	_add_fenn_required_clues(chains, journal)
+	var player := CharacterState.new("player", "Player")
+	player.gold = 40
+	var options: Array[Dictionary] = chains.prerequisite_resolution_options("fenn_living_boundary", player)
+	var compensation: Dictionary = {}
+	for option in options:
+		if String(option.get("id", "")) == "compensate_preserve":
+			compensation = option
+	_check(not bool(compensation.get("available", true)), "The compensation choice is disabled when the player cannot afford it")
+	var insufficient: Dictionary = chains.resolve_prerequisite("fenn_living_boundary", "compensate_preserve", journal, relationships, 1500.0, player)
+	_check(String(insufficient.get("reason", "")) == "insufficient_gold")
+	_check(player.gold == 40, "Failed resolution does not spend gold")
+	_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "active")
+	player.gold = 60
+	var completed: Dictionary = chains.resolve_prerequisite("fenn_living_boundary", "compensate_preserve", journal, relationships, 1600.0, player)
+	_check(bool(completed.get("ok", false)))
+	_check(player.gold == 0, "The 60 gold compensation is deducted exactly once")
+	_check(bool(completed.get("outcome_flags", {}).get("compensated_farm", false)))
+
+
+func _test_reyna_empty_blind_source_data_and_resolution() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var definition: Dictionary = chains.prerequisite_for("reyna_empty_blind")
+	_check(not definition.is_empty(), "The Empty Blind is loaded from source-authored prerequisite data")
+	_check(String(definition.get("title", "")) == "The Empty Blind")
+	_check(definition.get("clues", {}).size() == 4, "All four source clues are present")
+	_check(definition.get("resolutions", {}).size() == 4, "All four source resolution paths are present")
+	_check(definition.get("confront_clues", []).size() == 3, "Tamsin can only be confronted after the three investigation clues")
+	_check(float(definition.get("initial_arc", {}).get("interdependence", 0.0)) == -25.0)
+	_check(float(definition.get("initial_arc", {}).get("institutionalTrust", 0.0)) == -20.0)
+
+	var journal := CampaignJournal.new()
+	chains.register_quest_definitions(journal)
+	var relationships := CompanionRelationshipState.new()
+	relationships.ensure("reyna_fletcher", "feminine")
+	var no_party: Array[String] = []
+	var denied: Dictionary = chains.start_prerequisite("reyna_empty_blind", journal, no_party, relationships, 1000.0)
+	_check(String(denied.get("reason", "")) == "companion_not_in_party", "The first Reyna personal quest requires her to be recruited")
+	var party_ids: Array[String] = ["reyna_fletcher"]
+	var started: Dictionary = chains.start_prerequisite("reyna_empty_blind", journal, party_ids, relationships, 1000.0)
+	_check(bool(started.get("ok", false)), "Reyna can start The Empty Blind once she is in the party")
+	var relationship := relationships.snapshot("reyna_fletcher")
+	_check(float(relationship.get("approval", 0.0)) == 55.0, "The authored starting approval is applied only to a fresh relationship")
+	_check(float(relationship.get("trust", 0.0)) == 20.0, "The authored starting trust is preserved")
+	_check(float(relationship.get("familiarity", 0.0)) == 19.0, "Opening the quest also records the source conversation familiarity")
+	var arc: Dictionary = chains.arc_states.get("reyna_fletcher", {})
+	_check(float(arc.get("interdependence", 0.0)) == -25.0)
+	_check(float(arc.get("institutionalTrust", 0.0)) == -20.0)
+	var quest_state := journal.quest_state("reyna_empty_blind")
+	_check(quest_state.get("clues", {}).has("frontier_fletching"), "The recovered border arrows are the automatic opening clue")
+	_check(String(quest_state.get("clues", {}).get("frontier_fletching", {}).get("source", "")) == "border-raider gear")
+
+	var prior_journal := CampaignJournal.new()
+	chains.register_quest_definitions(prior_journal)
+	var prior_relationships := CompanionRelationshipState.new()
+	prior_relationships.ensure("reyna_fletcher", "feminine")
+	prior_relationships.record_event("reyna_fletcher", "prior_player_choice", {"approval":12}, "pre-existing player-earned approval")
+	var prior_started: Dictionary = chains.start_prerequisite("reyna_empty_blind", prior_journal, party_ids, prior_relationships, 1500.0)
+	_check(bool(prior_started.get("ok", false)))
+	var preserved := prior_relationships.snapshot("reyna_fletcher")
+	_check(float(preserved.get("approval", 0.0)) == 62.0, "Reyna's authored start never overwrites prior approval")
+	_check(float(preserved.get("trust", 0.0)) == 10.0, "Reyna's authored start never overwrites a relationship with prior history")
+
+	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
+	chains.add_prerequisite_clue("reyna_empty_blind", "missing_trackers", "Quartermaster Voss", journal, 1100.0)
+	_check(not chains.can_confront_prerequisite("reyna_empty_blind", journal))
+	chains.add_prerequisite_clue("reyna_empty_blind", "leaked_routes", "Commander Hart", journal, 1200.0)
+	_check(chains.can_confront_prerequisite("reyna_empty_blind", journal), "The three source investigation clues unlock the hunting blind")
+	_check(not chains.can_resolve_prerequisite("reyna_empty_blind", journal), "Tamsin's coercion account is required before the four-way resolution")
+	chains.add_prerequisite_clue("reyna_empty_blind", "coercion", "Tamsin Vale", journal, 1300.0)
+	_check(chains.can_resolve_prerequisite("reyna_empty_blind", journal))
+
+	var player := CharacterState.new("player", "Player")
+	var resolved: Dictionary = chains.resolve_prerequisite("reyna_empty_blind", "witness_deal", journal, relationships, 1400.0, player)
+	_check(bool(resolved.get("ok", false)), "The witness-deal resolution completes the quest")
+	_check(String(journal.quest_state("reyna_empty_blind").get("status", "")) == "completed")
+	_check(bool(resolved.get("outcome_flags", {}).get("trackers_protected", false)))
+	_check(float(resolved.get("arc_state", {}).get("interdependence", 0.0)) == -10.0)
+	_check(float(resolved.get("arc_state", {}).get("institutionalTrust", 0.0)) == -8.0)
+	var after_relationship := relationships.snapshot("reyna_fletcher")
+	_check(float(after_relationship.get("approval", 0.0)) == 65.0)
+	_check(float(after_relationship.get("trust", 0.0)) == 32.0)
+	_check(float(after_relationship.get("friendship", 0.0)) == 24.0)
+	_check(float(after_relationship.get("romantic_bond", 0.0)) == 3.0)
+	_check(float(after_relationship.get("attraction", 0.0)) == 13.0)
+
+	var expected_flags := {
+		"turn_in":"trackers_prosecuted",
+		"double_agent":"double_agents",
+		"let_disappear":"trackers_escaped"
+	}
+	for resolution_id_value in expected_flags:
+		var resolution_id := String(resolution_id_value)
+		var branch_chain: Variant = _new_chain_state()
+		var branch_journal := CampaignJournal.new()
+		branch_chain.register_quest_definitions(branch_journal)
+		var branch_relationships := CompanionRelationshipState.new()
+		branch_relationships.ensure("reyna_fletcher", "feminine")
+		var branch_party: Array[String] = ["reyna_fletcher"]
+		var branch_started: Dictionary = branch_chain.start_prerequisite("reyna_empty_blind", branch_journal, branch_party, branch_relationships, 10.0)
+		_check(bool(branch_started.get("ok", false)))
+		for clue_id in ["missing_trackers", "leaked_routes", "coercion"]:
+			branch_chain.add_prerequisite_clue("reyna_empty_blind", clue_id, "source test", branch_journal, 20.0)
+		var branch_result: Dictionary = branch_chain.resolve_prerequisite("reyna_empty_blind", resolution_id, branch_journal, branch_relationships, 30.0)
+		_check(bool(branch_result.get("ok", false)), "The %s source resolution remains available." % resolution_id)
+		_check(bool(branch_result.get("outcome_flags", {}).get(String(expected_flags[resolution_id]), false)), "The %s world outcome flag is recorded." % resolution_id)
+
+	var saved_journal := journal.to_dict()
+	var restored_journal := CampaignJournal.new()
+	chains.register_quest_definitions(restored_journal)
+	restored_journal.load_dict(saved_journal)
+	var saved_chain: Dictionary = chains.to_dict()
+	var restored_chain: Variant = _new_chain_state()
+	restored_chain.from_dict(saved_chain)
+	_check(String(restored_journal.quest_state("reyna_empty_blind").get("status", "")) == "completed", "The clue and resolution state survives journal save/restore")
+	_check(float(restored_chain.arc_states.get("reyna_fletcher", {}).get("interdependence", 0.0)) == -10.0, "Reyna's character arc survives companion runtime save/restore")
+
+
+func _test_reyna_empty_blind_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	simulation.register_character(reyna)
+	simulation.set_meta("border_war_sally_active", true)
+	simulation.clock.world_seconds = 365.0 * 86400.0
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads the prerequisite quest data")
+	var pre_recruitment_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var premature_empty_blind := false
+	for choice_value in pre_recruitment_conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_start":
+			premature_empty_blind = true
+	_check(not premature_empty_blind, "The Empty Blind is never offered before Reyna joins the party")
+	reyna.side = "player"
+	if not simulation.party_member_ids.has("reyna_fletcher"):
+		simulation.party_member_ids.append("reyna_fletcher")
+	var conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var start_choice_found := false
+	for choice_value in conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_start":
+			start_choice_found = true
+	_check(start_choice_found, "Reyna offers The Empty Blind when border-war context exists and she is in the party")
+
+	var opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_start"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The existing companion choice resolver starts the quest")
+	_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Reyna Fletcher")
+	var voss: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "border_war_quartermaster", "Quartermaster Voss")
+	_check(bool(voss.get("ok", false)) and String(voss.get("text", "")).contains("Tamsin Vale"), "The quartermaster interaction records the missing trackers clue")
+	var hart: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "northwatch_commander", "Commander Hart")
+	_check(bool(hart.get("ok", false)) and String(hart.get("text", "")).contains("patrol maps"), "The commander interaction records the leaked routes clue")
+	var approach: Dictionary = COMPANION_DIALOGUE.reyna_empty_blind_proximity_action(simulation, true)
+	_check(String(approach.get("action", "")) == "spawn_tamsin", "The hunting-blind proximity API requests Tamsin only after all three investigation clues")
+	var spawn_recorded := COMPANION_DIALOGUE.record_reyna_empty_blind_tamsin_spawned(simulation)
+	_check(bool(spawn_recorded.get("ok", false)), "The world adapter can acknowledge a successful Tamsin spawn")
+	var duplicate_approach := COMPANION_DIALOGUE.reyna_empty_blind_proximity_action(simulation, true)
+	_check(String(duplicate_approach.get("action", "")) == "none", "The same Tamsin encounter cannot be requested repeatedly")
+	var tamsin: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "tamsin_vale", "Tamsin Vale")
+	_check(bool(tamsin.get("ok", false)) and String(tamsin.get("actor", "")) == "Reyna Fletcher", "Tamsin's confession is presented through Reyna")
+	var ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "reyna_fletcher")
+	var resolution_choice_found := false
+	for choice_value in ready_conversation.get("choices", []):
+		var choice: Dictionary = choice_value
+		if String(choice.get("id", "")) == "reyna_empty_blind_resolve":
+			resolution_choice_found = true
+	_check(resolution_choice_found, "The four resolutions are offered after Tamsin's confession")
+	var resolved: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {
+		"id":"reyna_empty_blind_resolve",
+		"resolution_id":"witness_deal"
+	})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)))
+	var aftermath: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_aftermath_prompt"})
+	_check(bool(aftermath.get("handled", false)) and bool(aftermath.get("ok", false)), "The post-quest relationship conversation is reachable")
+	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var changed: Dictionary = relationships.set_romance_state("reyna_fletcher", "friends_by_choice", "test transition")
+	_check(bool(changed.get("ok", false)))
+	_check(String(relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice")
+	var relationship_snapshot := relationships.to_dict()
+	var restored_relationships := CompanionRelationshipState.new()
+	restored_relationships.load_dict(relationship_snapshot)
+	_check(String(restored_relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice", "The authored romance state survives relationship save/restore")
+	simulation.free()

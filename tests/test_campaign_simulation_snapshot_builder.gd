@@ -1,0 +1,64 @@
+extends SceneTree
+
+const BUILDER := preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
+
+var failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Snapshot Hero", Vector2i.ZERO)
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.clock.world_seconds = 4321.0
+
+	var character_diffs := {"player": {"health": 27}}
+	var appearance_diffs := {"wren_talbot": {"hair": "braid01"}}
+	var dynamic_characters := {"traveller_01": {"id": "traveller_01", "display_name": "Traveller"}}
+	var snapshot: Dictionary = BUILDER.build(
+		simulation,
+		character_diffs,
+		appearance_diffs,
+		"player",
+		0,
+		"hollow_tankard_upper",
+		dynamic_characters
+	)
+
+	_check(not snapshot.is_empty(), "A valid simulation should produce a campaign snapshot.")
+	_check(snapshot.get("character_diffs", {}).get("player", {}).get("health", 0) == 27, "Character diffs should be included.")
+	_check(snapshot.get("appearance_diffs", {}).get("wren_talbot", {}).get("hair", "") == "braid01", "Appearance diffs should be included.")
+	_check(snapshot.get("party_member_ids", []) == ["player"], "The canonical party roster should come from WorldSimulation.")
+	_check(snapshot.get("active_character_id", "") == "player" and int(snapshot.get("active_party_index", -1)) == 0, "Active party selection should be captured.")
+	_check(snapshot.get("active_multistory_location_id", "") == "hollow_tankard_upper", "The active multi-story location should be captured.")
+	_check(is_equal_approx(float(snapshot.get("clock", {}).get("world_seconds", 0.0)), 4321.0), "The campaign clock should be captured.")
+	_check(snapshot.get("dynamic_campaign_characters", {}).has("traveller_01"), "Dynamic campaign character records should be included.")
+	_check(not snapshot.has("world_flags") and not snapshot.has("camera") and not snapshot.has("location"), "Location flags, camera and location identity must remain outside the shared simulation snapshot.")
+
+	character_diffs["player"]["health"] = 1
+	appearance_diffs["wren_talbot"]["hair"] = "short"
+	dynamic_characters.clear()
+	_check(snapshot.get("character_diffs", {}).get("player", {}).get("health", 0) == 27, "Input character diffs should be copied into the snapshot.")
+	_check(snapshot.get("appearance_diffs", {}).get("wren_talbot", {}).get("hair", "") == "braid01", "Input appearance diffs should be copied into the snapshot.")
+	_check(snapshot.get("dynamic_campaign_characters", {}).has("traveller_01"), "Dynamic character records should be copied into the snapshot.")
+
+	_check(BUILDER.build(null, {}, {}, "", 0, "", {}).is_empty(), "A missing simulation should return an empty snapshot.")
+
+	simulation.free()
+	if failures > 0:
+		push_error("%d campaign simulation snapshot builder assertion(s) failed." % failures)
+		quit(1)
+	else:
+		print("Campaign simulation snapshot builder tests passed.")
+		quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	failures += 1
+	push_error("FAIL: " + message)

@@ -15,9 +15,6 @@ const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_ques
 const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
-const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
-const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
-const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -40,10 +37,6 @@ static func encounter_for_approach(
 
 static func record_missing_child_encounter(simulation: WorldSimulation, encounter_state: String, encounter_resolved: bool) -> Dictionary:
 	return MISSING_CHILD_CONTENT.record_encounter_state(simulation, encounter_state, encounter_resolved)
-
-
-static func grant_disciple_evidence(simulation: WorldSimulation) -> Dictionary:
-	return DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
 
 
 static func resolve_oskar_duel(simulation: WorldSimulation) -> Dictionary:
@@ -73,27 +66,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
-	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
-		return _captain_dialogue_with_counsel(simulation)
-	if npc_id in ["corvin_ashgrave_lich", "corvin_ashgrave"]:
-		return _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley")
-	if npc_id == "mirella_thorn":
-		return DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
 	return {}
-
-
-
-static func dialogue_for_world_object(simulation: WorldSimulation, object_id: String) -> Dictionary:
-	if object_id == "lich_phylactery_core":
-		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
-	return {}
-
-static func resolve_lich_chapterhouse_destroyed(simulation: WorldSimulation) -> Dictionary:
-	if simulation == null:
-		return {"ok": false, "reason": "missing_simulation"}
-	return simulation.resolve_lich_chapterhouse_destroyed()
-
-
 
 
 static func investigator_encounter_for_time(simulation: WorldSimulation, current_seconds: float) -> Dictionary:
@@ -215,36 +188,6 @@ static func resolve_choice(
 		end_at_health_fraction = float(result.get("end_at_health_fraction", 0.0))
 		if result.has("status_message"):
 			status_message = String(result.get("status_message", ""))
-	elif choice_id.begins_with("disciple_"):
-		result = DISCIPLE_EXPOSED_CONTENT.resolve_choice(simulation, choice_id)
-		if not bool(result.get("handled", false)):
-			return {"handled": false}
-		if not bool(result.get("ok", false)):
-			return result
-		status_message = String(result.get("status_message", ""))
-		world_effects = result.get("world_effects", {})
-	elif choice_id.begins_with("necromancer_hunt_counsel_open:"):
-		var open_stage := choice_id.trim_prefix("necromancer_hunt_counsel_open:")
-		var menu := COMPANION_MAJOR_REACTIVITY.menu_dialogue(simulation, open_stage)
-		result = {"handled":true,"ok":not menu.is_empty(),"dialogue":menu}
-	elif choice_id.begins_with("necromancer_hunt_counsel_line:"):
-		var parts := choice_id.split(":")
-		if parts.size() != 3:
-			return {"handled":true,"ok":false,"reason":"invalid_counsel_choice"}
-		var line := COMPANION_MAJOR_REACTIVITY.line_dialogue(simulation, String(parts[1]), String(parts[2]))
-		result = {"handled":true,"ok":not line.is_empty(),"dialogue":line}
-	elif choice_id.begins_with("necromancer_hunt_counsel_done:"):
-		var done_stage := choice_id.trim_prefix("necromancer_hunt_counsel_done:")
-		var discussion := _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley") if done_stage == "parley" else _captain_dialogue_with_counsel(simulation)
-		result = {"handled":true,"ok":not discussion.is_empty(),"dialogue":discussion}
-	elif choice_id.begins_with("necromancer_hunt_") or choice_id.begins_with("necromancer_lichdom_") or choice_id.begins_with("lich_phylactery_") or choice_id.begins_with("lich_parley_"):
-		result = NECROMANCER_HUNT_CONTENT.resolve_choice(simulation, choice_id)
-		if not bool(result.get("handled", false)):
-			return {"handled": false}
-		if not bool(result.get("ok", false)):
-			return result
-		status_message = String(result.get("status_message", ""))
-		world_effects = result.get("world_effects", {})
 	elif choice_id.begins_with("reddale_cut_"):
 		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
@@ -296,21 +239,6 @@ static func resolve_choice(
 	else:
 		return {"handled": false}
 
-	if not world_effects.is_empty():
-		simulation.campaign_journal.apply_world_effects(world_effects, choice_id)
-	if bool(result.get("companion_fallout", false)):
-		simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_applied", player.id, "", {
-			"source": "corvin_ashgrave",
-			"departed_companion_ids": result.get("departed_companions", []),
-			"wren_transformed": bool(result.get("wren_transformed", false)),
-			"wren_id": String(result.get("wren_id", ""))
-		}))
-	if choice_id.begins_with("lich_parley_") and bool(result.get("quest_completed", false)):
-		simulation.action_committed.emit(SimulationEvent.new("necromancer_lichdom_completed", "corvin_ashgrave_lich", player.id, {
-			"resolution": String(result.get("resolution", "")),
-			"world_effects": world_effects,
-			"status_message": status_message
-		}))
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
 	var close_when_empty := choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait"]
@@ -338,48 +266,9 @@ static func resolve_choice(
 		"loose_item_specs": loose_item_specs,
 		"wake_first_enemy_id": wake_first_enemy_id,
 		"world_effects": world_effects,
-		"companion_fallout": bool(result.get("companion_fallout", false)),
-		"departed_companions": result.get("departed_companions", []),
-		"wren_transformed": bool(result.get("wren_transformed", false)),
-		"wren_id": String(result.get("wren_id", "")),
 		"close": close_when_empty and bool(result.get("handled", false)) and not has_dialogue
 	}
 
-
-
-static func _captain_dialogue_with_counsel(simulation: WorldSimulation) -> Dictionary:
-	var disciple_dialogue := DISCIPLE_EXPOSED_CONTENT.dialogue_for_captain(simulation)
-	if not disciple_dialogue.is_empty():
-		return disciple_dialogue
-	var dialogue := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
-	var stage := ""
-	for choice_value in dialogue.get("choices", []):
-		var choice: Dictionary = choice_value
-		var choice_id := String(choice.get("id", ""))
-		if choice_id == "necromancer_hunt_accept":
-			stage = "hunt"
-			break
-		if choice_id == "necromancer_lichdom_accept":
-			stage = "lich"
-			break
-	return _with_companion_counsel(simulation, dialogue, stage)
-
-
-static func _with_companion_counsel(simulation: WorldSimulation, dialogue: Dictionary, stage: String) -> Dictionary:
-	if dialogue.is_empty() or stage.is_empty():
-		return dialogue
-	if COMPANION_MAJOR_REACTIVITY.counsel_lines(simulation, stage).is_empty():
-		return dialogue
-	var choices: Array[Dictionary] = []
-	for choice_value in dialogue.get("choices", []):
-		if choice_value is Dictionary:
-			choices.append(choice_value.duplicate(true))
-	choices.append({
-		"id":"necromancer_hunt_counsel_open:%s" % stage,
-		"label":"Look to your companions before answering." if stage == "parley" else "Ask the companions what they make of this."
-	})
-	dialogue["choices"] = choices
-	return dialogue
 
 
 static func _failure(speaker: String, message: String) -> Dictionary:

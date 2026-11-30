@@ -50,10 +50,6 @@ const INTERIOR_LAYOUT_PRESENTER = preload("res://scripts/world/world_interior_la
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
-const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
-const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
-const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
-const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
@@ -103,7 +99,6 @@ var save_load_menu: CanvasLayer
 var pending_save_data: Dictionary = {}
 var campaign_faction_simulation: CampaignFactionSimulation
 var campaign_quest_service: CampaignQuestService
-var lich_hunt_last_wilderness_tick_seconds: float = -1.0
 var initial_character_baselines: Dictionary = {}
 
 var autosave_accumulator: float = 0.0
@@ -222,7 +217,6 @@ func _ready() -> void:
 	_refresh_dwelling_world_presentation()
 	_restore_abandoned_house_guardian_actors()
 	_restore_toll_ogre_actor()
-	_restore_active_lich_hunt_wave()
 	_initialise_companion_relationship_context()
 	var initial_player_state := simulation.get_character("player")
 	var player_race := initial_player_state.race if initial_player_state != null else "human"
@@ -314,8 +308,6 @@ func _configure_location_simulation() -> void:
 		push_error("Campaign simulation was not configured before HollowTankard entered the scene tree.")
 		return
 	simulation.clock.ticked.connect(_on_world_clock_ticked)
-	if not simulation.world_tick.is_connected(_on_lich_hunt_world_tick):
-		simulation.world_tick.connect(_on_lich_hunt_world_tick)
 	if not simulation.weather_changed.is_connected(_on_world_weather_changed):
 		simulation.weather_changed.connect(_on_world_weather_changed)
 	simulation.action_committed.connect(_on_simulation_action_committed)
@@ -341,26 +333,6 @@ func _configure_location_simulation() -> void:
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
 	simulation.movement_reaction_resolved.connect(_on_movement_reaction_resolved)
 	simulation.turn_scheduler.turn_started.connect(_on_combat_turn_started)
-
-
-func _on_lich_hunt_world_tick(_tick_index: int, world_seconds: float) -> void:
-	if simulation == null:
-		return
-	if lich_hunt_last_wilderness_tick_seconds < 0.0:
-		lich_hunt_last_wilderness_tick_seconds = world_seconds
-		return
-	var elapsed := maxf(0.0, world_seconds - lich_hunt_last_wilderness_tick_seconds)
-	lich_hunt_last_wilderness_tick_seconds = world_seconds
-	if elapsed <= 0.0 or simulation.is_in_combat:
-		return
-	var player := simulation.get_character(simulation.player_character_id)
-	if player == null or not player.can_act():
-		return
-	simulation.check_lich_hunter_wilderness_encounter(
-		player.axial,
-		HOLLOWMERE_PLACEMENTS.CROSSROADS_HEX,
-		elapsed
-	)
 
 
 func _camp_weather_summary(conditions: Dictionary) -> String:
@@ -392,34 +364,7 @@ func _on_campaign_world_time_advanced(world_seconds: float) -> void:
 	campaign_faction_simulation.advance_to(simulation.campaign_journal, world_seconds)
 
 func _on_simulation_action_committed(event: SimulationEvent) -> void:
-	if event == null:
-		return
-	if event.event_type == "lich_hunt_wave_requested":
-		_start_lich_hunt_wave(event.payload)
-		return
-	if event.event_type == "lich_hunt_wilderness_encounter_requested":
-		_start_lich_hunt_wilderness_encounter(event.payload)
-		return
-	if event.event_type in [
-		"corvin_lichdom_news_arrived",
-		"necromancer_hunt_completed",
-		"necromancer_lichdom_completed",
-		"lich_boss_unresolved_death",
-		"character_revived",
-		"lich_hunt_wave_defeated",
-		"lich_hunt_chapterhouse_revealed",
-		"lich_hunt_chapterhouse_destroyed"
-	]:
-		if event.event_type == "character_revived" and String(event.payload.get("source", "")) != "malachar_revenant":
-			return
-		var campaign_message := String(event.payload.get(
-			"message",
-			event.payload.get("status_message", "")
-		))
-		if not campaign_message.is_empty() and resource_status_label != null:
-			resource_status_label.text = campaign_message
-		return
-	if spell_vfx == null:
+	if event == null or spell_vfx == null:
 		return
 	# A selected Counterspell reaction is emitted as spell_countered rather
 	# than spell_cast, but it still needs the same visible counter-pulse.
@@ -458,287 +403,6 @@ func _on_simulation_action_committed(event: SimulationEvent) -> void:
 		payload,
 		affected_actors
 	)
-
-func _restore_active_lich_hunt_wave() -> void:
-	if simulation == null or not bool(simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, false)):
-		return
-	if simulation.is_in_combat or encounter_active:
-		return
-	var saved_ids: Array = simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_IDS_FLAG, [])
-	var saved_specs: Array = simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_SPECS_FLAG, [])
-	if saved_ids.is_empty() or saved_specs.is_empty():
-		return
-	var enemy_ids: Array[String] = []
-	for id_value in saved_ids:
-		var character_id := String(id_value)
-		var state := simulation.get_character(character_id)
-		if state == null or not state.can_act():
-			continue
-		var spec: Dictionary = {}
-		for candidate in saved_specs:
-			if candidate is Dictionary and String(candidate.get("character_id", "")) == character_id:
-				spec = candidate
-				break
-		if spec.is_empty():
-			push_warning("Saved Silver Flame hunter %s has no matching authored specification." % character_id)
-			continue
-		if not actor_by_id.has(character_id) or not is_instance_valid(actor_by_id[character_id]):
-			var actor := CampaignCharacterActorFactory.create_actor(
-				state, _hex_world_position(state.axial), false, player_profile,
-				_lich_hunt_npc_profile(spec), "", ""
-			)
-			if actor == null:
-				push_warning("Could not restore Silver Flame hunter presentation: %s" % character_id)
-				continue
-			add_child(actor)
-			actor_by_id[character_id] = actor
-			actor.set_meta("faction_id", String(spec.get("faction_id", "silverhart_kingdom")))
-			actor.set_meta("class_levels", spec.get("class_levels", []))
-			actor.set_meta("skill_picks", spec.get("skill_picks", []))
-			actor.set_meta("ambient_enabled", false)
-		state.side = "enemy"
-		state.combat_dormant = true
-		enemy_ids.append(character_id)
-	if enemy_ids.is_empty():
-		return
-	var party_ids: Array[String] = []
-	var controlled_ids: Array[String] = []
-	for party_id_value in simulation.get_party_member_ids():
-		var party_id := String(party_id_value)
-		var member := simulation.get_character(party_id)
-		if member == null or not member.can_act():
-			continue
-		party_ids.append(party_id)
-		controlled_ids.append(party_id)
-	if party_ids.is_empty():
-		return
-	var begin_result := COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
-	if not bool(begin_result.get("ok", false)):
-		push_warning("Could not resume saved Silver Flame hunt wave: %s" % begin_result)
-		return
-	active_combat_session = begin_result.get("session", {})
-	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
-	var restored_enemy_rewards: Dictionary = {}
-	for spec_value in saved_specs:
-		if not spec_value is Dictionary:
-			continue
-		var reward_id := String(spec_value.get("character_id", ""))
-		restored_enemy_rewards[reward_id] = {
-			"experience": int(spec_value.get("experience", spec_value.get("exp_value", 0))),
-			"gold": int(spec_value.get("gold", 0))
-		}
-	active_combat_session["enemy_rewards"] = restored_enemy_rewards
-	active_combat_session["encounter_type"] = "campaign_wave"
-	active_encounter_resolver = Callable(LICH_HUNT_ENCOUNTER_RESOLVER, "resolve_combat")
-	encounter_active = true
-	if not party_ids.has(active_character_id):
-		active_character_id = simulation.player_character_id
-	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
-	_update_combat_ui()
-
-
-func _start_lich_hunt_wave(payload: Dictionary) -> void:
-	var hunter_specs: Variant = payload.get("hunter_specs", [])
-	if not hunter_specs is Array or hunter_specs.is_empty():
-		push_warning("Silver Flame wave request did not contain hunter specifications.")
-		return
-	_start_lich_hunt_encounter(
-		hunter_specs,
-		true,
-		int(payload.get("wave_number", 1)),
-		"A hunting party of %d Silver Flame agents has found you. They move to surround you." % hunter_specs.size()
-	)
-
-
-func _start_lich_hunt_wilderness_encounter(payload: Dictionary) -> void:
-	var base_spec: Variant = payload.get("spawn_spec", {})
-	var count := int(payload.get("count", 0))
-	if not base_spec is Dictionary or base_spec.is_empty() or count <= 0:
-		push_warning("Silver Flame wilderness encounter request is incomplete.")
-		return
-	var encounter_id := String(payload.get("encounter_id", "unknown"))
-	var hunter_specs: Array[Dictionary] = []
-	for index in range(count):
-		var spec: Dictionary = base_spec.duplicate(true)
-		spec["character_id"] = "silver_flame_wilderness_%s_hunter_%02d" % [encounter_id, index + 1]
-		spec["display_name"] = "Silverhart Hunter %d" % (index + 1)
-		spec["gender"] = "female" if index % 2 == 0 else "male"
-		spec["faction_id"] = "silverhart_kingdom"
-		spec["gold"] = 20
-		spec["experience"] = 250
-		hunter_specs.append(spec)
-	_start_lich_hunt_encounter(
-		hunter_specs,
-		false,
-		0,
-		"A Silver Flame patrol emerges from the wilderness. They have recognised what you are."
-	)
-
-
-func _start_lich_hunt_encounter(
-	hunter_specs: Array,
-	is_campaign_wave: bool,
-	wave_number: int,
-	encounter_message: String
-) -> void:
-	if simulation == null or simulation.is_in_combat or encounter_active:
-		return
-	var player := simulation.get_character(simulation.player_character_id)
-	if player == null or not player.can_act():
-		return
-
-	var enemy_ids: Array[String] = []
-	var spawned_ids: Array[String] = []
-	for index in range(hunter_specs.size()):
-		var spec: Variant = hunter_specs[index]
-		if not spec is Dictionary:
-			push_warning("Silver Flame hunter specification %d is invalid." % index)
-			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-			return
-		var character_id := String(spec.get("character_id", "")).strip_edges()
-		var display_name := String(spec.get("display_name", spec.get("name", "Witch Hunter")))
-		if character_id.is_empty():
-			push_warning("Silver Flame hunter specification %d has no stable character ID." % index)
-			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-			return
-		var existing := simulation.get_character(character_id)
-		if existing != null:
-			if not existing.alive:
-				push_warning("Silver Flame encounter requested an already-defeated hunter: %s" % character_id)
-				_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-				return
-			if not actor_by_id.has(character_id):
-				var existing_actor := CampaignCharacterActorFactory.create_actor(
-					existing, _hex_world_position(existing.axial), false, player_profile,
-					_lich_hunt_npc_profile(spec), "", ""
-				)
-				if existing_actor == null:
-					_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-					return
-				add_child(existing_actor)
-				actor_by_id[character_id] = existing_actor
-			existing.side = "enemy"
-			existing.combat_dormant = true
-			enemy_ids.append(character_id)
-			continue
-
-		var preferred_hex: Vector2i
-		if is_campaign_wave:
-			# The original campaign places the wave eight hexes east and six
-			# south of the player, spreading successive hunters along the q axis.
-			preferred_hex = player.axial + Vector2i(8 + index, -6)
-		else:
-			preferred_hex = player.axial + Vector2i(3 + index, -2)
-		simulation.ensure_exploration_region(preferred_hex, 2)
-		var spawn_hex := _find_valid_spawn_hex(preferred_hex)
-		var loadouts := starting_loadouts.duplicate(true)
-		loadouts[character_id] = spec.get("equipment", []).duplicate()
-		var actor := CAMPAIGN_CHARACTER_SPAWNER.spawn_character(
-			simulation, self, actor_by_id, player_profile, loadouts,
-			character_id, display_name, spawn_hex, _hex_world_position(spawn_hex),
-			false, "", _lich_hunt_npc_profile(spec), ""
-		)
-		var state := simulation.get_character(character_id)
-		if actor == null or state == null:
-			push_warning("Could not create Silver Flame hunter %s." % character_id)
-			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-			if state != null:
-				simulation.unregister_character(character_id)
-			return
-		state.side = "enemy"
-		state.combat_dormant = true
-		state.gold = int(spec.get("gold", 0))
-		state.experience = int(spec.get("experience", 0))
-		for tag_value in spec.get("tags", ["silver_flame_hunter", "lich_hunt_combatant"]):
-			var tag := String(tag_value)
-			if not state.tags.has(tag):
-				state.tags.append(tag)
-		actor.set_meta("faction_id", String(spec.get("faction_id", "silverhart_kingdom")))
-		actor.set_meta("class_levels", spec.get("class_levels", []))
-		actor.set_meta("skill_picks", spec.get("skill_picks", []))
-		actor.set_meta("ambient_enabled", false)
-		spawned_ids.append(character_id)
-		enemy_ids.append(character_id)
-
-	var party_ids: Array[String] = []
-	var controlled_ids: Array[String] = []
-	for party_id_value in simulation.get_party_member_ids():
-		var party_id := String(party_id_value)
-		var member := simulation.get_character(party_id)
-		if member == null or not member.can_act():
-			continue
-		party_ids.append(party_id)
-		controlled_ids.append(party_id)
-	if party_ids.is_empty():
-		_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-		return
-
-	var begin_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
-	if not bool(begin_result.get("ok", false)):
-		push_warning("Could not start Silver Flame hunter encounter: %s" % begin_result)
-		_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-		return
-	if is_campaign_wave:
-		var acknowledgement := simulation.acknowledge_lich_hunt_wave_spawned(enemy_ids)
-		if not bool(acknowledgement.get("ok", false)):
-			COMBAT_ENCOUNTER_SERVICE.finish(simulation, begin_result.get("session", {}))
-			_cleanup_lich_hunt_spawned_hunters(spawned_ids)
-			push_warning("Silver Flame hunter wave could not be acknowledged: %s" % acknowledgement)
-			return
-
-	active_combat_session = begin_result.get("session", {})
-	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
-	active_combat_session["encounter_type"] = "campaign_wave" if is_campaign_wave else "wilderness_patrol"
-	var enemy_rewards: Dictionary = {}
-	for spec_value in hunter_specs:
-		if not spec_value is Dictionary:
-			continue
-		var reward_id := String(spec_value.get("character_id", ""))
-		enemy_rewards[reward_id] = {
-			"experience": int(spec_value.get("experience", spec_value.get("exp_value", 0))),
-			"gold": int(spec_value.get("gold", 0))
-		}
-	active_combat_session["enemy_rewards"] = enemy_rewards
-	active_encounter_resolver = Callable(LICH_HUNT_ENCOUNTER_RESOLVER, "resolve_combat")
-	encounter_active = true
-	if not party_ids.has(active_character_id):
-		active_character_id = simulation.player_character_id
-	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
-	_update_combat_ui()
-	_show_dialogue(
-		"Silver Flame",
-		encounter_message,
-		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
-	)
-	if resource_status_label != null:
-		resource_status_label.text = "Silver Flame hunt · wave %d" % wave_number if is_campaign_wave else "Silver Flame wilderness patrol"
-
-
-func _lich_hunt_npc_profile(spec: Dictionary) -> Dictionary:
-	return {
-		"params": {
-			"gender": 1 if String(spec.get("gender", "male")) == "male" else 0,
-			"hair": "short02"
-		},
-		"progression": {
-			"race": String(spec.get("race", "human")),
-			"class_levels": spec.get("class_levels", ["fighter"]),
-			"skill_picks": spec.get("skill_picks", []),
-			"seed": "silver-flame-hunter:" + String(spec.get("character_id", "hunter"))
-		},
-		"faction_id": String(spec.get("faction_id", "silverhart_kingdom"))
-	}
-
-
-func _cleanup_lich_hunt_spawned_hunters(character_ids: Array[String]) -> void:
-	for character_id in character_ids:
-		var actor := actor_by_id.get(character_id) as Node3D
-		if is_instance_valid(actor):
-			actor.queue_free()
-		actor_by_id.erase(character_id)
-		if simulation != null and simulation.get_character(character_id) != null:
-			simulation.unregister_character(character_id)
-
 
 func _create_wilderness_gatherable_grove() -> void:
 	# These authored trees use the same shared generator and committed Cosmo
@@ -1295,33 +959,8 @@ func _create_hud() -> void:
 	combat_controller = COMBAT_ENCOUNTER_CONTROLLER_SCRIPT.new() as CombatEncounterController
 	combat_controller.configure(simulation, combat_hud)
 	combat_controller.resolution_check_requested.connect(_check_encounter_resolution)
-	combat_hud.parley_requested.connect(_on_corvin_parley_requested)
 	_create_dialogue_panel()
 	_refresh_tavern_floor_presentation()
-
-
-
-func _on_corvin_parley_requested() -> void:
-	if simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
-		return
-	var current := simulation.get_current_turn_character()
-	if current == null or current.side != "player" or current.id != active_character_id:
-		return
-	for enemy_id in combat_controller.enemy_ids:
-		var boss := simulation.get_character(enemy_id)
-		if boss == null or not boss.can_act() or not boss.tags.has("corvin_ashgrave_lich"):
-			continue
-		if simulation.hex_distance(current.axial, boss.axial) > 2:
-			continue
-		var dialogue := CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, "corvin_ashgrave_lich")
-		if dialogue.is_empty():
-			return
-		_show_dialogue(
-			String(dialogue.get("speaker", boss.display_name)),
-			String(dialogue.get("text", "")),
-			dialogue.get("choices", [])
-		)
-		return
 
 
 func _on_game_menu_selected(item_id: int) -> void:
@@ -1683,9 +1322,6 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		var local_status := String(local_quest_result.get("status_message", ""))
 		if not local_status.is_empty() and resource_status_label != null:
 			resource_status_label.text = local_status
-		if bool(local_quest_result.get("quest_completed", false)):
-			_check_encounter_resolution()
-			return
 		var local_dialogue: Variant = local_quest_result.get("dialogue", {})
 		if local_dialogue is Dictionary and not local_dialogue.is_empty():
 			_show_dialogue(
@@ -1866,25 +1502,6 @@ func _interact_with_character(character_id: String) -> void:
 	if character_id in ["companion_wren_talbot", "wren_talbot"]:
 		_show_companion_dialogue("wren_talbot")
 		return
-	if not COMPANION_CAMPAIGN_SCRIPT.is_companion_id(character_id):
-		var shared_quest_dialogue := CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, character_id)
-		if not shared_quest_dialogue.is_empty():
-			_show_dialogue(
-				String(shared_quest_dialogue.get("speaker", target_state.display_name)),
-				String(shared_quest_dialogue.get("text", "")),
-				shared_quest_dialogue.get("choices", [])
-			)
-			return
-		if character_id == "captain_ilsa_rennick":
-			var ilsa_relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
-			var ilsa_conversation := ILSA_WATCH_CAPTAIN_CONTENT_SCRIPT.greeting(simulation.campaign_journal, ilsa_relationships)
-			if bool(ilsa_conversation.get("ok", false)):
-				_show_dialogue(
-					String(ilsa_conversation.get("speaker", target_state.display_name)),
-					String(ilsa_conversation.get("text", "")),
-					ilsa_conversation.get("choices", [])
-				)
-				return
 	var chapter_consultation := COMPANION_DIALOGUE_SERVICE.consult_for_actor(simulation, character_id, target_state.display_name)
 	if bool(chapter_consultation.get("ok", false)):
 		var consultation_text := String(chapter_consultation.get("text", ""))

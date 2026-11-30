@@ -2,9 +2,6 @@ class_name WorldSimulation
 extends Node
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
-const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
-const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
-var _active_damage_source_id: String = ""
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
@@ -791,75 +788,11 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     var state := get_character(character_id)
     if state == null:
         return
-    var necromancer_result: Dictionary = NECROMANCER_HUNT_CONTENT.handle_character_lifecycle(self, state, transition)
-    if bool(necromancer_result.get("revived", false)):
-        action_committed.emit(SimulationEvent.new("character_revived", character_id, "", {
-            "source": "malachar_revenant",
-            "health": int(necromancer_result.get("health", state.health)),
-            "status_message": String(necromancer_result.get("status_message", ""))
-        }))
-        return
-    if transition in ["died", "died_from_poison"]:
-        var lich_kill_source_id := _active_damage_source_id
-        if lich_kill_source_id.is_empty():
-            lich_kill_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
-        if LICH_HUNT_CONTENT.record_human_kill(self, lich_kill_source_id, state):
-            action_committed.emit(SimulationEvent.new("lich_hunt_awareness_increased", character_id, lich_kill_source_id, {
-                "awareness": float(campaign_journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, 0.0)),
-                "reason": "human_killed"
-            }))
-    if bool(necromancer_result.get("quest_completed", false)):
-        campaign_journal.apply_world_effects(necromancer_result.get("world_effects", {}), "character_defeated:%s" % character_id)
-        var completed_quest_id := "necromancer_lichdom" if state.tags.has("corvin_ashgrave_lich") else "necromancer_hunt"
-        var completion_event_type := "necromancer_lichdom_completed" if completed_quest_id == "necromancer_lichdom" else "necromancer_hunt_completed"
-        action_committed.emit(SimulationEvent.new(completion_event_type, character_id, player_character_id, {
-            "quest_id": completed_quest_id,
-            "resolution": String(necromancer_result.get("resolution", "")),
-            "defeated_at": float(necromancer_result.get("defeated_at", clock.world_seconds)),
-            "world_effects": necromancer_result.get("world_effects", {}),
-            "status_message": String(necromancer_result.get("status_message", ""))
-        }))
-    elif state.tags.has("corvin_ashgrave_lich") and not String(necromancer_result.get("status_message", "")).is_empty():
-        action_committed.emit(SimulationEvent.new("lich_boss_unresolved_death", character_id, player_character_id, {
-            "quest_id": "necromancer_lichdom",
-            "status_message": String(necromancer_result.get("status_message", ""))
-        }))
-    elif not state.tags.has("corvin_ashgrave_lich") and (
-        not state.tags.has(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
-        or String(necromancer_result.get("reason", "")) == "quest_not_active"
-    ):
-        var damage_source_id := _active_damage_source_id
-        if damage_source_id.is_empty():
-            damage_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
-        var damage_source := get_character(damage_source_id)
-        NECROMANCER_HUNT_CONTENT.record_crypt_minion_kill(self, damage_source, state)
     if not state.can_act():
         if not state.mounted_animal_id.is_empty():
             _force_dismount_pair(state, get_character(state.mounted_animal_id), transition)
         elif not state.mounted_by_id.is_empty():
             _force_dismount_pair(get_character(state.mounted_by_id), state, transition)
-    if transition in ["died", "died_from_poison"] and state.tags.has("lich_hunt_combatant"):
-        var remaining_hunters := false
-        for candidate_value in characters.values():
-            var candidate := candidate_value as CharacterState
-            if candidate != null and candidate.alive and candidate.tags.has("lich_hunt_combatant"):
-                remaining_hunters = true
-                break
-        if not remaining_hunters:
-            var wave_result := LICH_HUNT_CONTENT.resolve_wave(self)
-            if bool(wave_result.get("ok", false)):
-                action_committed.emit(SimulationEvent.new("lich_hunt_wave_defeated", character_id, player_character_id, wave_result))
-    if transition in ["died", "died_from_poison"] and state.tags.has(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG):
-        var remaining_chapterhouse_defenders := false
-        for candidate_value in characters.values():
-            var candidate := candidate_value as CharacterState
-            if candidate != null and candidate.alive and candidate.tags.has(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG):
-                remaining_chapterhouse_defenders = true
-                break
-        if not remaining_chapterhouse_defenders:
-            var chapterhouse_result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
-            if bool(chapterhouse_result.get("ok", false)) and not bool(chapterhouse_result.get("already_destroyed", false)):
-                action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, chapterhouse_result))
     if not state.can_act() and not pending_reaction.is_empty() and (String(pending_reaction.get("reactor_id", "")) == character_id or pending_reaction.get("reactor_ids", []).has(character_id)):
         _finish_pending_reaction("", "reactor_incapacitated")
     if not state.can_act() and turn_scheduler.has_active_turn() and turn_scheduler.current_character_id == character_id:
@@ -1007,9 +940,7 @@ func _complete_spell_cast(context: Dictionary) -> Dictionary:
         context.get("request_options", {})
     )
     var cast_id := "%s:%d:%s:%d" % [caster.id, clock.tick_index, spell_id, int(context.get("random_seed", 0))]
-    _active_damage_source_id = caster.id
     var effect_payload: Dictionary = _spell_effect_rules.apply(self, caster, target, prepared, variant, request, cast_id)
-    _active_damage_source_id = ""
     effect_payload["spell_id"] = spell_id
     effect_payload["spell_name"] = String(variant.get("name", spell_id))
     effect_payload["mana_cost"] = total_mana_cost
@@ -1589,9 +1520,7 @@ func _resolve_attack_action(attacker_id: String, target_id: String, options: Dic
     var weapon_id := String(attacker.equipment.get("weapon", ""))
     if not fury.is_empty() and weapon_id.is_empty():
         resolved_options["wild_fury_bonus"] = int(fury.get("magnitude", 0))
-    _active_damage_source_id = attacker_id
     var result := CombatRules.resolve_attack(attacker, target, resolved_options, rng)
-    _active_damage_source_id = ""
     if bool(result.get("ok", false)):
         _apply_spell_protection_triggers(attacker, target)
         attacker.remove_spell_effect("sanctuary")
@@ -1771,7 +1700,6 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
     if is_in_combat:
         return {"ok": false, "reason": "cannot_camp_during_combat"}
     var resolved_site := site_data.duplicate(true)
-    resolved_site["started_at"] = clock.world_seconds
     if resolved_site.has("dwelling_id"):
         var dwelling_id := String(resolved_site.get("dwelling_id", ""))
         var dwelling_profile := campaign_dwellings.camp_profile_for(dwelling_id)
@@ -1918,46 +1846,7 @@ func finish_interrupted_camp_night() -> Dictionary:
     return result
 
 
-func resolve_lich_chapterhouse_destroyed() -> Dictionary:
-    var result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
-    if bool(result.get("ok", false)) and not bool(result.get("already_destroyed", false)):
-        action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, result))
-    return result
-
-
-func check_lich_hunter_wilderness_encounter(player_hex: Vector2i, crossroads_hex: Vector2i, delta_world_seconds: float, random_seed: int = 0) -> Dictionary:
-    var result := LICH_HUNT_CONTENT.wilderness_encounter_check(self, player_hex, crossroads_hex, delta_world_seconds, random_seed)
-    if bool(result.get("triggered", false)):
-        action_committed.emit(SimulationEvent.new("lich_hunt_wilderness_encounter_requested", "", player_character_id, result))
-    return result
-
-
-func acknowledge_lich_hunt_wave_spawned(hunter_ids: Array[String]) -> Dictionary:
-    var result := LICH_HUNT_CONTENT.acknowledge_wave_spawned(self, hunter_ids)
-    if bool(result.get("ok", false)):
-        action_committed.emit(SimulationEvent.new("lich_hunt_wave_spawned", "", player_character_id, result))
-    return result
-
-
-## Called by the chapterhouse's world/presentation component after its defenders fall.
-## The campaign module owns the permanent consequence and one-time reward.
-func resolve_lich_hunt_chapterhouse_destroyed() -> Dictionary:
-    var result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
-    if bool(result.get("ok", false)) and not bool(result.get("already_destroyed", false)):
-        action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, result))
-    return result
-
-
 func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
-    var escalation: Dictionary = NECROMANCER_HUNT_CONTENT.process_delayed_escalation(self, world_seconds)
-    if bool(escalation.get("newly_ready", false)):
-        action_committed.emit(SimulationEvent.new("corvin_lichdom_news_arrived", "", player_character_id, {
-            "quest_id": "necromancer_lichdom",
-            "message": "Word reaches you from Reddale: something crawled out of that crypt after all. It has a name now — Corvin Ashgrave — and it isn't finished."
-        }))
-    for hunt_event in LICH_HUNT_CONTENT.tick(self, world_seconds):
-        var event_type := String(hunt_event.get("event_type", "lich_hunt_event"))
-        action_committed.emit(SimulationEvent.new(event_type, "", player_character_id, hunt_event))
     # Guard direct/test-driven clock advancement as well as the normal
     # _process freeze: no TP or world tick work occurs during an active turn.
     if is_in_combat and (turn_scheduler.has_active_turn() or not pending_reaction.is_empty()):

@@ -1901,7 +1901,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": false,
+      "requires_runtime_port": true,
       "quest_granted_only": true
     },
     {
@@ -1914,7 +1914,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": false,
+      "requires_runtime_port": true,
       "quest_granted_only": true
     },
     {
@@ -1940,7 +1940,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": false,
+      "requires_runtime_port": true,
       "quest_granted_only": true
     },
     {

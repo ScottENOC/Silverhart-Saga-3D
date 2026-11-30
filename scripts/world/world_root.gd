@@ -1,0 +1,191 @@
+extends Node3D
+
+const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const STARTING_LOCATION = preload("res://data/world/locations/hollowmere.gd")
+const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_creator.gd")
+const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
+const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
+
+var simulation: WorldSimulation
+var campaign_hud: CampaignHUD
+var campaign_coordinator: CampaignCoordinator
+var settlement_presentation: Node3D
+var tavern: Node3D
+var loading_layer: CanvasLayer
+var loading_label: Label
+var loading_bar: ProgressBar
+var loading_detail: Label
+var pending_save_data: Dictionary = {}
+
+func _ready() -> void:
+	_create_loading_overlay()
+	if SaveManager.has_pending_load():
+		pending_save_data = SaveManager.consume_pending_load()
+		loading_layer.visible = true
+		_set_loading_stage("Restoring campaign…", "Rebuilding the base world before applying your saved changes.", 5.0)
+		await get_tree().process_frame
+		_on_character_created(pending_save_data.get("player_profile", {}).duplicate(true))
+		return
+	loading_layer.visible = true
+	_set_loading_stage(
+		"Preparing the campaign…",
+		"Loading the character creator and its Ara model preview. This can take a little while on first launch.",
+		5.0
+	)
+	# Give Godot a frame to actually draw the loading screen before the
+	# character creator performs synchronous model/resource setup.
+	await get_tree().process_frame
+
+	_set_loading_stage(
+		"Loading character creation…",
+		"Preparing the character preview and appearance options.",
+		15.0
+	)
+	await get_tree().process_frame
+
+	var creator := CHARACTER_CREATOR_SCRIPT.new()
+	creator.name = "PlayerCharacterCreator"
+	creator.completed.connect(_on_character_created)
+	add_child(creator)
+
+	# The creator is now ready and visible on its own CanvasLayer.
+	loading_layer.visible = false
+
+func _initialize_campaign_simulation(profile: Dictionary) -> void:
+	campaign_coordinator = CAMPAIGN_COORDINATOR_SCRIPT.new()
+	campaign_coordinator.name = "CampaignCoordinator"
+	add_child(campaign_coordinator)
+	var result: Dictionary = campaign_coordinator.initialize(simulation, profile)
+	if not bool(result.get("ok", false)):
+		push_error("Campaign initialisation failed: %s" % result)
+
+func _create_loading_overlay() -> void:
+	loading_layer = CanvasLayer.new()
+	loading_layer.name = "WorldLoadingOverlay"
+	loading_layer.layer = 200
+	loading_layer.visible = false
+	add_child(loading_layer)
+
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.035, 0.045, 0.06, 0.96)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_layer.add_child(backdrop)
+
+	var centre := CenterContainer.new()
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_layer.add_child(centre)
+
+	var stack := VBoxContainer.new()
+	stack.custom_minimum_size = Vector2(420.0, 0.0)
+	stack.add_theme_constant_override("separation", 14)
+	centre.add_child(stack)
+
+	var heading := Label.new()
+	heading.text = "SILVERHART SAGA — MAIN CAMPAIGN"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 22)
+	stack.add_child(heading)
+
+	loading_label = Label.new()
+	loading_label.text = "Preparing your character…"
+	loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(loading_label)
+
+	loading_bar = ProgressBar.new()
+	loading_bar.min_value = 0.0
+	loading_bar.max_value = 100.0
+	loading_bar.value = 0.0
+	loading_bar.show_percentage = false
+	loading_bar.custom_minimum_size = Vector2(420.0, 16.0)
+	stack.add_child(loading_bar)
+
+	loading_detail = Label.new()
+	loading_detail.text = "Please wait…"
+	loading_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	loading_detail.add_theme_font_size_override("font_size", 13)
+	loading_detail.add_theme_color_override("font_color", Color(0.72, 0.76, 0.79))
+	stack.add_child(loading_detail)
+
+func _set_loading_stage(message: String, detail: String, progress: float) -> void:
+	loading_label.text = message
+	loading_detail.text = detail
+	loading_bar.value = progress
+
+func _on_character_created(profile: Dictionary) -> void:
+	loading_layer.visible = true
+	# Resolve constants dynamically from the preloaded location Script. This
+	# avoids GDScript's external-member resolution failure for the nested
+	# data-only location definition during the real save/restore scene load.
+	var starting_location_instance: RefCounted = STARTING_LOCATION.new()
+	var starting_location_script: Script = starting_location_instance.get_script()
+	var starting_location_constants: Dictionary = starting_location_script.get_script_constant_map()
+	var starting_location_id := String(starting_location_constants.get("LOCATION_ID", ""))
+	var starting_location_display_name := String(starting_location_constants.get("DISPLAY_NAME", ""))
+	var starting_location_definition: Dictionary = starting_location_constants.get("DEFINITION", {})
+	if starting_location_id.is_empty() or starting_location_display_name.is_empty() or starting_location_definition.is_empty():
+		push_error("Hollowmere starting-location script is missing its required constants.")
+		return
+
+	# Construct each large procedural scene only when needed. These are
+	# synchronous stages, so the displayed message identifies the operation
+	# currently occupying the main thread; the bar advances at stage boundaries.
+	_set_loading_stage(
+		"Loading %s…" % starting_location_display_name,
+		"Resolving the continuous world region and its authored location components.",
+		25.0
+	)
+	await get_tree().process_frame
+
+	# The campaign composition root owns the shared simulation. Location
+	# components are instantiated by the generic data-driven location loader.
+	simulation = WorldSimulation.new()
+	simulation.name = "WorldSimulation"
+	add_child(simulation)
+	_initialize_campaign_simulation(profile)
+	campaign_hud = CAMPAIGN_HUD_SCRIPT.new() as CampaignHUD
+	campaign_hud.name = "CampaignHUD"
+	add_child(campaign_hud)
+
+	var location_result: Dictionary = LOCATION_LOADER.load_location(
+		self,
+		starting_location_definition,
+		simulation,
+		profile,
+		pending_save_data,
+		campaign_hud
+	)
+	if not bool(location_result.get("ok", false)):
+		push_error("Could not load Campaign 2 location %s: %s" % [starting_location_id, location_result])
+		return
+	var location_components: Dictionary = location_result.get("components", {})
+	settlement_presentation = location_components.get("settlement") as Node3D
+	tavern = location_components.get("interior_controller") as Node3D
+	if settlement_presentation == null or tavern == null:
+		push_error("Campaign 2 location %s did not provide its settlement and interior controller." % starting_location_id)
+		return
+
+	# Register the village's existing animal actors into the shared campaign
+	# simulation after both location presentations have completed setup.
+	if settlement_presentation.has_method("register_animals_with_simulation"):
+		var animal_registration: Dictionary = settlement_presentation.call("register_animals_with_simulation", simulation)
+		if not bool(animal_registration.get("ok", false)):
+			push_warning("Some Hollowmere animals were not registered: %s" % animal_registration.get("skipped", []))
+
+	_set_loading_stage(
+		"Loading villagers and character models…",
+		"Setting up NPCs, equipment, the player appearance and the opening scene.",
+		85.0
+	)
+	await get_tree().process_frame
+	if tavern.has_method("apply_player_profile"):
+		tavern.apply_player_profile(profile)
+
+	_set_loading_stage(
+		"Hollowmere is ready",
+		"Entering the Main Campaign…",
+		100.0
+	)
+	await get_tree().process_frame
+	loading_layer.visible = false

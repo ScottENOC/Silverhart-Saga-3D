@@ -1,0 +1,59 @@
+{
+  "seed": 1508,
+  "gender": 0,
+  "age": 0.56,
+  "muscle": 0.4,
+  "weight": 0.4,
+  "height": 0.52,
+  "proportions": 0.48,
+  "african": 0.12,
+  "asian": 0.25,
+  "caucasian": 0.63,
+  "eyes": "bluegreen",
+  "hair": "braid01",
+  "hairTint": "#5A3826",
+  "facialHair": "none",
+  "tattoos": [
+    "armband_l"
+  ],
+  "tattooInk": "#6b5140",
+  "outfit": "none",
+  "top": "tunic",
+  "underTop": "bra",
+  "underBottom": "none",
+  "jacket": "none",
+  "bottom": "wrapper_knee",
+  "underwear": false,
+  "shoes": "sandals",
+  "hat": "none",
+  "weapon": "none",
+  "carry": "none",
+  "accessories": [
+    "bead_necklace"
+  ],
+  "garmentStyles": {
+    "tunic": {
+      "pattern": "solid",
+      "color": "#6b4c3a",
+      "color2": "#b18a59"
+    },
+    "wrapper_knee": {
+      "pattern": "solid",
+      "color": "#3d4d55",
+      "color2": "#3d4d55"
+    }
+  },
+  "detail": "medium",
+  "rig": "game",
+  "restPose": "A",
+  "animations": true,
+  "faceBones": true,
+  "faceShapes": true,
+  "speechShapes": false,
+  "expression": "neutral",
+  "hairColor": "#5A3826",
+  "legs": 0.48,
+  "breasts": 0.58,
+  "skinTint": "#D0A17D",
+  "name": "Yvette Marlow"
+}
