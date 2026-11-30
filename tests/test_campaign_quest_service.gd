@@ -1171,6 +1171,7 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	assert(first_wave_events.size() == 2, "Crossing 60 awareness requests a hunter wave and reveals the chapterhouse once.")
 	assert(String(first_wave_events[0].get("event_type", "")) == "lich_hunt_wave_requested")
 	assert(int(first_wave_events[0].get("wave_size", 0)) == 2)
+	assert(String(first_wave_events[0].get("hunter_specs", [])[0].get("character_id", "")) == "silver_flame_hunt_wave_01_hunter_01")
 	assert(String(first_wave_events[1].get("event_type", "")) == "lich_hunt_chapterhouse_revealed")
 	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, false)))
 	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, false)))
@@ -1185,7 +1186,15 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	var retried_wave_events := LICH_HUNT_CONTENT.tick(restored_wave_simulation, 120.0 * 3600.0 + 30.0)
 	assert(retried_wave_events.size() == 1 and bool(retried_wave_events[0].get("retry", false)),
 		"An unacknowledged hunter wave request is reissued after load.")
-	var acknowledged := restored_wave_simulation.acknowledge_lich_hunt_wave_spawned(["lich_hunter_1", "lich_hunter_2"])
+	var first_hunter := CharacterState.new("lich_hunter_1", "Witch Hunter 1", Vector2i(1, 0))
+	first_hunter.side = "enemy"
+	first_hunter.tags.append("lich_hunt_combatant")
+	restored_wave_simulation.register_character(first_hunter)
+	var second_hunter := CharacterState.new("lich_hunter_2", "Witch Hunter 2", Vector2i(2, 0))
+	second_hunter.side = "enemy"
+	second_hunter.tags.append("lich_hunt_combatant")
+	restored_wave_simulation.register_character(second_hunter)
+	var acknowledged := restored_wave_simulation.acknowledge_lich_hunt_wave_spawned([first_hunter.id, second_hunter.id])
 	assert(bool(acknowledged.get("ok", false)))
 	assert(LICH_HUNT_CONTENT.tick(restored_wave_simulation, 120.0 * 3600.0 + 60.0).is_empty(),
 		"Acknowledging spawned hunters stops request retries.")
