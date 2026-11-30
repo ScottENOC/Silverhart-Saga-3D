@@ -19,7 +19,9 @@ func _initialize() -> void:
 	_check(base.half_q == 2 and base.half_r == 2, "Base cottage must retain source 2x2 carve dimensions")
 	_check(upgraded.half_q == 3 and upgraded.half_r == 3, "Upgraded cottage must retain source 3x3 carve dimensions")
 	_check(base.door == Vector2i(13, 29), "Base cottage door must retain source +2 south threshold")
+	_check(base.exterior_approach == Vector2i(13, 30) and base.return_anchor == base.exterior_approach, "Base cottage must return to the adjacent exterior approach without teleporting")
 	_check(upgraded.door == Vector2i(13, 30), "Upgraded cottage door must move to source +3 south threshold")
+	_check(upgraded.exterior_approach == Vector2i(13, 31) and upgraded.return_anchor == upgraded.exterior_approach, "Upgraded cottage must move its physical return anchor with the door")
 	_check(base.fixture_anchors.size() == 3, "Base cottage must include bed, fireplace and storage")
 	_check(upgraded.fixture_anchors.size() == 5, "Upgrade must add table and bench while preserving core facilities")
 
