@@ -112,7 +112,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 		var last_spoken := development.last_idle_exchange_seconds(canonical, topic)
 		if last_spoken >= 0.0 and simulation.clock.world_seconds - last_spoken < IDLE_TOPIC_COOLDOWN_SECONDS:
 			continue
-		if global_score < 2.0 or shared_score < 2.0:
+		if global_score < 1.5 or shared_score < 1.5:
 			continue
 		var content := _dialogue_for(canonical, topic)
 		if content.is_empty():
