@@ -53,8 +53,8 @@ A future generalisation can move this one adapter call into the shared campaign 
 A protagonist idle exchange requires all of the following:
 
 - The companion is currently in the active party and can act.
-- The protagonist has enough global interest in the subject.
-- The protagonist has established a shared interest in that subject with this particular companion.
+- The protagonist has enough global interest in the subject (initial score threshold: 1.5).
+- The protagonist has established a shared interest in that subject with this particular companion (initial score threshold: 1.5; normally around two deliberate conversations).
 - The companion relationship has meaningful familiarity, trust and friendship (initial thresholds: 25 familiarity, 25 trust and 30 friendship).
 - Authored dialogue exists for that companion/topic pairing.
 
