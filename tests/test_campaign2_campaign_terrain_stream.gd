@@ -21,7 +21,7 @@ func _initialize() -> void:
 	# Both campaign and preview presentations inherit the shared terrain stream and registry initialiser.
 	# Inspect the instantiated script resources: get_base_script() is an instance method.
 	var stream := TERRAIN_STREAM.new() as Campaign2CampaignTerrainStream
-	var preview := REGIONAL_PREVIEW.new() as Campaign2RegionalWorldPreview
+	var preview := REGIONAL_PREVIEW.new() as Node3D
 	assert(stream.get_script().get_base_script() == SHARED_STREAM, "Campaign terrain streaming must inherit from the shared renderer, not the standalone preview.")
 	assert(preview.get_script().get_base_script() == SHARED_STREAM, "The standalone regional preview must also use the shared renderer.")
 	preview.free()
