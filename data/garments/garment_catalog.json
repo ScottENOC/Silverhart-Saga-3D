@@ -800,6 +800,72 @@
         "body"
       ],
       "material_selection": "npc_weighted"
+    },
+    {
+      "id": "skirt",
+      "name": "Skirt",
+      "item_id": "skirt",
+      "garment_type": "skirt",
+      "slot": "pants",
+      "wear_category": "female",
+      "garment_visual": "skirt",
+      "assets": {
+        "female": "female_skirt.glb"
+      },
+      "default_material": "linen",
+      "npc_weight": 18,
+      "regions": [
+        "body"
+      ],
+      "material_selection": "npc_weighted",
+      "material_pool": {
+        "solid": 100,
+        "linen": 80,
+        "jersey": 45,
+        "workwear": 20,
+        "khaki": 12,
+        "denim": 10,
+        "suiting": 8,
+        "striped": 7,
+        "pleated": 6,
+        "shuka": 4,
+        "satin": 3,
+        "leather": 2,
+        "hide": 2,
+        "tattered": 2,
+        "asooke": 1.5,
+        "adire": 1.5,
+        "shemagh": 1,
+        "damask": 0.8,
+        "kente": 0.5,
+        "ankara": 0.4,
+        "ankara_floral": 0.3,
+        "ankara_web": 0.3,
+        "adire_panel": 0.5,
+        "tropical": 0.2,
+        "foil": 0.05,
+        "patent": 0.05,
+        "nappa": 0.5,
+        "leopard": 0.05,
+        "techwear": 0.01,
+        "camo": 0.1,
+        "open_lace": 0.02,
+        "fishnet": 0.01,
+        "lace": 0.2
+      },
+      "length_mm": {
+        "min": 420,
+        "max": 650,
+        "base": 465,
+        "waist_height": 1051
+      },
+      "npc_opacity_range": {
+        "min": 0.97,
+        "max": 1,
+        "rare_min": 0.94,
+        "rare_chance": 0.01
+      },
+      "npc_colour_jitter": 0.035
     }
   ],
   "recipes": {

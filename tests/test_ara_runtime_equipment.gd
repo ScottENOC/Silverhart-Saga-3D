@@ -11,7 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for path in [FEMALE_BODY, MALE_BODY]:
 		assert(ResourceLoader.exists(path), "Missing Ara runtime body: %s" % path)
-	for garment in ["female_bra.glb", "female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_trousers.glb", "male_combat_boots.glb"]:
+	for garment in ["female_bra.glb", "female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "female_skirt.glb", "male_briefs.glb", "male_tunic.glb", "male_trousers.glb", "male_combat_boots.glb"]:
 		assert(ResourceLoader.exists(GARMENT_ROOT + garment), "Missing generated runtime garment: %s" % garment)
 
 	var female := ACTOR_SCRIPT.new() as AraCharacterActor
@@ -22,14 +22,14 @@ func _run() -> void:
 		"underTop": {"id": "bra", "garment_visual": "bra"},
 		"underBottom": {"id": "briefs", "garment_visual": "briefs"},
 		"shirt": {"id": "long_tunic", "garment_visual": "long_tunic"},
-		"pants": {"id": "trousers", "garment_visual": "trousers"},
+		"pants": {"id": "skirt", "garment_visual": "skirt", "garment_appearance": {"length_mm": 520.0}},
 		"jacket": {"id": "fatigue_shirt", "garment_visual": "fatigue_shirt"},
 		"bottom": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
 		"shoes": {"id": "combat_boots", "garment_visual": "combat_boots"}
 	})
 	await process_frame
 	var female_attachments: Dictionary = female.get("garment_attachments")
-	for garment_id in ["bra", "briefs", "long_tunic", "trousers", "fatigue_shirt", "fatigue_pants", "combat_boots"]:
+	for garment_id in ["bra", "briefs", "long_tunic", "skirt", "fatigue_shirt", "fatigue_pants", "combat_boots"]:
 		assert(female_attachments.has(garment_id), "Equipped female garment did not attach: %s" % garment_id)
 		assert(not female_attachments[garment_id].is_empty(), "Garment has no skinned meshes: %s" % garment_id)
 		for mesh in female_attachments[garment_id]:
@@ -70,7 +70,16 @@ func _run() -> void:
 		for mesh in female_attachments[garment_id]:
 			assert(not mesh.visible, "Unequipped garment remained visible: %s" % garment_id)
 
-	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (female and male underwear/clothing plus equipment refresh)")
+	var skirt_meshes: Array = female_attachments.get("skirt", [])
+	assert(not skirt_meshes.is_empty(), "Skirt attachment should exist for length checks")
+	var first_scale := (skirt_meshes[0] as MeshInstance3D).scale.y
+	female.apply_equipment_visuals({
+		"pants": {"id": "skirt", "garment_visual": "skirt", "garment_appearance": {"length_mm": 610.0}}
+	})
+	await process_frame
+	var second_scale := (female.garment_attachments["skirt"][0] as MeshInstance3D).scale.y
+	assert(not is_equal_approx(first_scale, second_scale), "Skirt length_mm should change the attached mesh length continuously")
+	print("ARA_RUNTIME_EQUIPMENT_TEST: PASS (female and male clothing, skirt length and equipment refresh)")
 	female.queue_free()
 	male.queue_free()
 	quit(0)

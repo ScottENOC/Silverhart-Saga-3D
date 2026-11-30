@@ -12,6 +12,27 @@ func _run() -> void:
 	var material_ids := GarmentCatalog.get_material_ids()
 	_check(material_ids.size() == 33, "Catalogue should expose exactly 33 materials")
 	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
+	var skirt_definition := GarmentCatalog.get_garment("skirt")
+	_check(not skirt_definition.is_empty(), "A female skirt should be available in the pants slot catalogue")
+	_check(String(skirt_definition.get("slot", "")) == "pants" and String(skirt_definition.get("wear_category", "")) == "female", "Skirt should occupy the pants slot for female wearers")
+	var skirt_material_pool: Dictionary = skirt_definition.get("material_pool", {})
+	_check(material_ids.size() == skirt_material_pool.size(), "Skirt catalogue should expose all 33 established materials")
+	for material_id in material_ids:
+		_check(skirt_material_pool.has(material_id), "Skirt material pool should include " + material_id)
+	var skirt_candidates := GarmentCatalog.get_garments_for_slot("pants", "female", "female")
+	_check(skirt_candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "skirt"), "Installed female skirt should be eligible for NPC pants-slot allocation")
+	var sampled_lengths: Array[float] = []
+	var unique_lengths: Array[float] = []
+	for seed_value in range(1, 31):
+		var length_rng := RandomNumberGenerator.new()
+		length_rng.seed = seed_value
+		var generated := NpcGarmentAllocator._make_appearance(skirt_definition, length_rng)
+		var generated_length := float(generated.get("length_mm", 0.0))
+		sampled_lengths.append(generated_length)
+		if not unique_lengths.has(generated_length):
+			unique_lengths.append(generated_length)
+	_check(sampled_lengths.min() >= 420.0 and sampled_lengths.max() <= 650.0, "Generated skirt lengths should stay within the configured millimetre range")
+	_check(unique_lengths.size() >= 29 and sampled_lengths.max() > sampled_lengths.min(), "Skirt length generation should vary continuously between NPCs")
 	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
 	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
 	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
@@ -59,6 +80,12 @@ func _run() -> void:
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "female")):
 		_check(female.equipped_item_data.has("pants"), "Female NPC should receive fitted trousers when its asset is installed")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
+	var female_pants: Dictionary = female.equipped_item_data.get("pants", {})
+	if String(female_pants.get("garment_visual", "")) == "skirt":
+		var skirt_appearance: Dictionary = female_pants.get("garment_appearance", {})
+		_check(float(skirt_appearance.get("length_mm", 0.0)) >= 420.0 and float(skirt_appearance.get("length_mm", 0.0)) <= 650.0, "NPC skirt length should be generated continuously in millimetres")
+		_check(float(skirt_appearance.get("opacity", 0.0)) >= 0.94, "NPC skirt opacity should remain high")
+		_check(not String(skirt_appearance.get("material_id", "")).is_empty(), "NPC skirt should retain its selected material")
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
 	_check(String(female_top.get("npc_wear_category", "")) == "female", "Female NPC top garment should be category-compatible")
@@ -94,7 +121,7 @@ func _run() -> void:
 	_check(player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("colour", "") == "#55565A", "Player bikini briefs should be dark grey")
 	_check(not player_start.equipped_item_data.has("shirt") and not player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
-	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
+	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty() and not GarmentCatalog.get_garment("skirt").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
 
 	var wren_profile := {
 		"params": {"gender": 0, "underTop": "bra", "underBottom": "briefs", "top": "fatigue_shirt", "bottom": "fatigue_pants"},

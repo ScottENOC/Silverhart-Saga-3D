@@ -2,13 +2,14 @@ name: Build Separate Ara Female Runtime Equipment
 
 on:
   push:
-    branches: [feature/character-equipment-piercing-integration, feature/game-wide-character-equipment-loadouts]
+    branches: [feature/character-equipment-piercing-integration, feature/game-wide-character-equipment-loadouts, feature/procedural-skirts-npc-wardrobe]
     paths:
       - ".github/workflows/build-ara-female-equipment.yml"
       - "tools/ara/extract_garment_glb.py"
       - "tools/ara/assemble_modular_glb.py"
       - "tests/test_assemble_modular_glb.py"
       - "tools/blender/create_full_coverage_armor.py"
+      - "tools/blender/build_ara_skirt.py"
       - "tests/test_ara_runtime_equipment.gd"
   workflow_dispatch:
 
@@ -34,7 +35,8 @@ jobs:
             tools/ara/patch_medieval_weapons.py \
             tools/ara/build_medieval_armor_props.py \
             tools/blender/add_adult_anatomy.py \
-            tools/blender/create_full_coverage_armor.py
+            tools/blender/create_full_coverage_armor.py \
+            tools/blender/build_ara_skirt.py
           python tests/test_assemble_modular_glb.py
 
       - name: Install Blender
@@ -52,6 +54,21 @@ jobs:
             --output art/characters/ara_runtime/ara_person_body_anatomy.glb \
             --profile female --adult
           test -s art/characters/ara_runtime/ara_person_body_anatomy.glb
+
+      - name: Build parametric skirt with pinned upstream sewing workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/MarcelloMorettoni/opensew-2 /tmp/clothing-design
+          git -C /tmp/clothing-design checkout 86b432238464d88e3d2c5e1cf3fbf693f1e51722
+          blender --background --python-exit-code 1 \
+            --python tools/blender/build_ara_skirt.py -- \
+            --input-glb art/characters/ara_runtime/ara_person_body_anatomy.glb \
+            --addon-root /tmp/clothing-design \
+            --output-glb art/characters/ara_runtime/garments/female_skirt.glb \
+            --report /tmp/ara_skirt_build_report.json
+          test -s art/characters/ara_runtime/garments/female_skirt.glb
+          cat /tmp/ara_skirt_build_report.json
 
       - name: Generate independent Ara garment exports
         shell: bash
@@ -325,6 +342,7 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --quit
           godot --headless --path . --script res://tests/test_ara_runtime_equipment.gd
+          godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
           godot --headless --path . --script res://tests/test_ara_equipment_assets.gd
           godot --headless --path . --script res://tests/test_ara_armour_assets.gd
 

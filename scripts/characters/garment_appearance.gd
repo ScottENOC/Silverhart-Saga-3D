@@ -58,6 +58,29 @@ static func apply_to(meshes: Array, appearance: Dictionary) -> int:
 			changed += 1
 	return changed
 
+## Apply a continuous skirt length by scaling around the waistband, not the
+## floor. The source GLB remains one skinned mesh; each attachment owns its
+## duplicated mesh node and stores its unmodified transform for repeat updates.
+static func apply_length(meshes: Array, length_mm: float, base_length_mm: float = 465.0, waist_height_mm: float = 1051.0) -> int:
+	if base_length_mm <= 0.0 or length_mm <= 0.0:
+		return 0
+	var ratio := clampf(length_mm / base_length_mm, 0.70, 1.45)
+	var changed := 0
+	for mesh_value in meshes:
+		if not mesh_value is MeshInstance3D:
+			continue
+		var mesh_instance := mesh_value as MeshInstance3D
+		if not mesh_instance.has_meta("garment_length_base_transform"):
+			mesh_instance.set_meta("garment_length_base_transform", mesh_instance.transform)
+		var base_transform: Transform3D = mesh_instance.get_meta("garment_length_base_transform")
+		var adjusted := base_transform
+		adjusted.basis = base_transform.basis.scaled(Vector3(1.0, ratio, 1.0))
+		adjusted.origin = base_transform.origin + base_transform.basis * Vector3(0.0, waist_height_mm / 1000.0 * (1.0 - ratio), 0.0)
+		mesh_instance.transform = adjusted
+		changed += 1
+	return changed
+
+
 static func _region_for_surface(mesh_instance: MeshInstance3D, source: Material, surface: int) -> String:
 	var surface_meta := "garment_surface_region_%d" % surface
 	if mesh_instance.has_meta(surface_meta):
