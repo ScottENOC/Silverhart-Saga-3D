@@ -1217,19 +1217,24 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 	return null
 
 
+func _record_protagonist_choice_evidence(choice: Dictionary, choice_id: String) -> void:
+	if simulation == null:
+		return
+	var evidence: Variant = choice.get("protagonist_evidence", {})
+	var companion_id := String(choice.get("companion_id", ""))
+	if not evidence is Dictionary or evidence.is_empty() or companion_id.is_empty():
+		return
+	var topic := String(choice.get("protagonist_topic", choice.get("topic", "conversation")))
+	var event_key := "player_dialogue_choice:%s:%s:%s:%d" % [
+		companion_id, topic, choice_id, int(simulation.clock.world_seconds)
+	]
+	PROTAGONIST_DEVELOPMENT_SERVICE.record_dialogue_choice(
+		simulation, companion_id, topic, choice_id, evidence, event_key
+	)
+
+
 func _select_dialogue_choice(choice: Dictionary) -> void:
 	var choice_id := String(choice.get("id", ""))
-	var protagonist_evidence: Variant = choice.get("protagonist_evidence", {})
-	var evidence_companion := String(choice.get("companion_id", ""))
-	if simulation != null and protagonist_evidence is Dictionary and not protagonist_evidence.is_empty() and not evidence_companion.is_empty():
-		var evidence_topic := String(choice.get("protagonist_topic", choice.get("topic", "conversation")))
-		var evidence_key := "player_dialogue_choice:%s:%s:%s:%d" % [
-			evidence_companion, evidence_topic, choice_id, int(simulation.clock.world_seconds)
-		]
-		PROTAGONIST_DEVELOPMENT_SERVICE.record_dialogue_choice(
-			simulation, evidence_companion, evidence_topic, choice_id,
-			protagonist_evidence, evidence_key
-		)
 	if choice_id.begins_with("rowan_camp:"):
 		_resolve_rowan_camp_choice(choice)
 		return
@@ -1288,6 +1293,8 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		return
 	var companion_choice_result := COMPANION_DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, choice)
 	if bool(companion_choice_result.get("handled", false)):
+		if bool(companion_choice_result.get("ok", false)):
+			_record_protagonist_choice_evidence(choice, choice_id)
 		var companion_action := String(companion_choice_result.get("action", ""))
 		if companion_action == "show_companion_dialogue":
 			_show_companion_dialogue(String(companion_choice_result.get("companion_id", "")))
