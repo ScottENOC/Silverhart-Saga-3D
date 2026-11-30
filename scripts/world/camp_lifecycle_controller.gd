@@ -110,7 +110,7 @@ func _sleep_for_hours(hours: float) -> void:
 		await return_rowan.call()
 	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
 	if encounter_active.is_valid() and bool(encounter_active.call()):
-		status_label.text = "Night ambush! The party has been roused to defend the camp."
+		status_label.text = "Camp ambush! The party has been roused to defend the camp."
 		sync_sleep_button_state()
 		return
 	camp_activity_director.play_party_activity("wake")
