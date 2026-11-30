@@ -88,6 +88,13 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
 
+static func resolve_lich_chapterhouse_destroyed(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	return simulation.resolve_lich_chapterhouse_destroyed()
+
+
+
 
 static func investigator_encounter_for_time(simulation: WorldSimulation, current_seconds: float) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
