@@ -69,12 +69,14 @@ static func get_asset_path(garment_id: String, body_variant: String) -> String:
 	var filename := String(assets.get(body_variant, ""))
 	return ASSET_ROOT + filename if not filename.is_empty() else ""
 
-## Only installed assets are eligible for automatic NPC allocation. This lets a
-## new catalogue entry become a candidate as soon as its matching fit asset lands.
+## Only installed, positively weighted assets are eligible for automatic NPC
+## allocation. Zero-weight styles remain available for explicit player equipment.
 static func get_garments_for_slot(slot: String, wearer_category: String, body_variant: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in _data().get("garments", []):
 		if not entry is Dictionary or String(entry.get("slot", "")) != slot:
+			continue
+		if float(entry.get("npc_weight", 0.0)) <= 0.0:
 			continue
 		var category := String(entry.get("wear_category", "unisex"))
 		if category != "unisex" and category != wearer_category:
