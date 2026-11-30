@@ -12,134 +12,88 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_ownership_gate()
-	_test_crossroads_cottage()
-	_test_country_house_upgrade()
-	_test_restored_roadside_house()
-	_test_silverhart_manor_states()
+	_test_continuous_cottage_entry_and_upgrade()
 	if failures > 0:
 		push_error("%d dwelling interior test(s) failed." % failures)
 		quit(1)
 		return
-	print("Campaign dwelling interior floor-map tests passed.")
+	print("Campaign dwelling continuous interior tests passed.")
 	quit(0)
 
 
 func _test_ownership_gate() -> void:
-	var state = DWELLING_STATE.new()
-	var simulation = _simulation()
-	var parent := Node3D.new()
-	root.add_child(parent)
-	var result: Dictionary = SERVICE.load_owned_dwelling(parent, state, simulation, "crossroads_cottage")
+	var state := DWELLING_STATE.new()
+	var simulation := _simulation()
+	var result: Dictionary = SERVICE.integrate_owned_dwelling(simulation, state, "crossroads_cottage")
 	_check(not bool(result.get("ok", false)) and String(result.get("reason", "")) == "dwelling_not_owned", "An unowned property must not expose its private interior")
-	_check(parent.get_child_count() == 0, "An unowned property must not create an interior runtime")
-	parent.free()
+	_check(not simulation.building_registry.definitions.has("player_cottage"), "An unowned property must not add geometry or a door to the regional world")
 	simulation.free()
 
 
-func _test_crossroads_cottage() -> void:
-	var state = DWELLING_STATE.new()
+func _test_continuous_cottage_entry_and_upgrade() -> void:
+	var state := DWELLING_STATE.new()
 	state.owned["crossroads_cottage"] = true
-	var simulation = _simulation()
-	var parent := Node3D.new()
-	root.add_child(parent)
-	var result: Dictionary = SERVICE.load_owned_dwelling(parent, state, simulation, "crossroads_cottage")
-	_check(bool(result.get("ok", false)), "An owned crossroads cottage must load its source-authored interior")
-	var runtime = result.get("runtime") as Campaign2MultiStoryLocationRuntime
-	if runtime != null:
-		_check(runtime.get_floor_tile_count(0) > 0, "The cottage must create walkable ground-floor geometry")
-		_check(runtime.has_floor_object(0, "crossroads_cottage_south_door"), "The cottage must retain its south doorway")
-		_check(runtime.has_floor_object(0, "crossroads_cottage_player_bed"), "The cottage must present its source player bed")
-		_check(runtime.has_floor_object(0, "crossroads_cottage_fireplace"), "The cottage must present its source fireplace")
-		_check(runtime.has_floor_object(0, "crossroads_cottage_storage_chest"), "The cottage must present its source storage chest")
-		var floor_group := runtime.floor_groups.get(0) as Node3D
-		var bed_prop := floor_group.get_node_or_null("crossroads_cottage_player_bed") as Node3D
-		_check(bed_prop != null and bed_prop.get_node_or_null("BedFrame") is MeshInstance3D and bed_prop.get_node_or_null("Mattress") is MeshInstance3D and bed_prop.get_node_or_null("Pillow") is MeshInstance3D, "The bed must render as a frame, mattress and pillow rather than a generic cube")
-		var chest_prop := floor_group.get_node_or_null("crossroads_cottage_storage_chest") as Node3D
-		_check(chest_prop != null and chest_prop.get_node_or_null("ChestBody") is MeshInstance3D and chest_prop.get_node_or_null("ChestLid") is MeshInstance3D, "The storage chest must have a distinct body and lid")
-		var door_prop := floor_group.get_node_or_null("crossroads_cottage_south_door") as Node3D
-		_check(door_prop != null and door_prop.get_node_or_null("DoorFrameLeft") is MeshInstance3D and door_prop.get_node_or_null("DoorPanel") is MeshInstance3D, "The doorway must render as a frame and open door panel")
-		_check(runtime.definition.get("anchor", {}) == {"q": 13, "r": 27}, "The cottage must use the surveyed plot's exact source anchor")
-		_check(runtime.definition.get("id", "") == "dwelling_crossroads_cottage", "The dwelling interior needs a stable save identity separate from the world plot")
-	_check(simulation.map_data.is_walkable(Vector2i(13, 27)), "The cottage bed hex must be walkable")
-	var repeated: Dictionary = SERVICE.load_owned_dwelling(parent, state, simulation, "crossroads_cottage")
-	_check(not bool(repeated.get("ok", false)) and String(repeated.get("reason", "")) == "dwelling_interior_already_loaded", "The same property interior must not be loaded twice")
-	parent.free()
-	simulation.free()
+	var simulation := _simulation()
+	var approach := Vector2i(13, 30)
+	simulation.map_data.add_cell(approach, 0.0, true, "path")
+	var player := CharacterState.new("player", "Player")
+	player.axial = approach
+	simulation.register_character(player)
 
+	var base: Dictionary = SERVICE.integrate_owned_dwelling(simulation, state, "crossroads_cottage")
+	_check(bool(base.get("ok", false)), "An owned cottage must integrate its floor into the shared regional map")
+	_check(String(base.get("building_id", "")) == "player_cottage", "Cottage must use one stable building identity")
+	_check(String(base.get("door_id", "")) == "player_cottage_front_door", "Cottage must use one stable physical door identity")
+	_check(base.get("return_policy", "") == "walk_back_through_same_physical_threshold", "Cottage return must use the same physical doorway, not teleport")
+	_check(base.get("exterior_approach", Vector2i.ZERO) == Vector2i(13, 30), "Base cottage must return to its authored exterior approach")
+	_check(simulation.map_data.is_walkable(Vector2i(13, 27)), "Cottage interior must be part of the regional walkable map")
+	var door := simulation.building_registry.get_door("player_cottage_front_door")
+	_check(door != null and door.hex == Vector2i(13, 29), "Base cottage door must occupy its source +2 south threshold")
+	_check(door != null and door.is_passable() and simulation.map_data.is_walkable(Vector2i(13, 29)), "Open cottage threshold must remain walkable")
+	_check(player.axial == approach, "Integrating the cottage must not move or teleport the player")
+	var base_cell_count := simulation.map_data.cells.size()
 
-func _test_country_house_upgrade() -> void:
-	var state = DWELLING_STATE.new()
-	state.owned["crossroads_cottage"] = true
+	_check(simulation.building_registry.set_door_open("player_cottage_front_door", false), "Shared BuildingRegistry must close the cottage door")
+	_check(not simulation.map_data.is_walkable(Vector2i(13, 29)), "Closed cottage door must block movement through the shared map")
+
 	state.upgrades["crossroads_cottage"] = "upgrade_country_house"
-	var simulation = _simulation()
-	var parent := Node3D.new()
-	root.add_child(parent)
-	var result: Dictionary = SERVICE.load_owned_dwelling(parent, state, simulation, "crossroads_cottage")
-	_check(bool(result.get("ok", false)), "The upgraded country house must load its larger source footprint")
-	var runtime = result.get("runtime") as Campaign2MultiStoryLocationRuntime
-	if runtime != null:
-		_check(runtime.has_floor_object(0, "crossroads_country_house_south_door"), "The upgraded house must move its doorway one source hex south")
-		_check(runtime.has_floor_object(0, "crossroads_country_house_table"), "The upgraded house must present its source table")
-		_check(runtime.has_floor_object(0, "crossroads_country_house_bench"), "The upgraded house must present its source bench")
-		var floor_group := runtime.floor_groups.get(0) as Node3D
-		var table_prop := floor_group.get_node_or_null("crossroads_country_house_table") as Node3D
-		_check(table_prop != null and table_prop.get_node_or_null("TableTop") is MeshInstance3D and table_prop.get_child_count() == 5, "The country-house table must render a top and four legs")
-		var bench_prop := floor_group.get_node_or_null("crossroads_country_house_bench") as Node3D
-		_check(bench_prop != null and bench_prop.get_node_or_null("BenchSeat") is MeshInstance3D and bench_prop.get_child_count() == 5, "The country-house bench must render a seat and four legs")
-		_check(not runtime.has_floor_object(0, "crossroads_cottage_storage_chest"), "The source upgrade replaces the cottage chest hex with its table")
-		_check(runtime.get_floor_tile_count(0) > 20, "The upgraded house must use the larger 3-by-3 source-building footprint")
-	parent.free()
+	simulation.map_data.add_cell(Vector2i(13, 31), 0.0, true, "path")
+	var upgraded: Dictionary = SERVICE.integrate_owned_dwelling(simulation, state, "crossroads_cottage")
+	_check(bool(upgraded.get("ok", false)), "Upgrading the cottage must replace its continuous floor layout in place")
+	_check(bool(upgraded.get("integrator", {}).get("replaced_existing_layout", false)), "Upgrade must replace the existing layout rather than register a duplicate building")
+	_check(simulation.map_data.cells.size() > base_cell_count, "Country house must add its larger source-authored footprint")
+	door = simulation.building_registry.get_door("player_cottage_front_door")
+	_check(door != null and door.hex == Vector2i(13, 30), "The same physical door must move to the source +3 south threshold")
+	_check(door != null and not door.is_passable(), "Upgrade must preserve the existing closed-door state")
+	_check(simulation.map_data.is_walkable(Vector2i(13, 29)), "The old cottage threshold must become ordinary interior floor")
+	_check(not simulation.map_data.is_walkable(Vector2i(13, 30)), "The upgraded closed threshold must remain blocked")
+	_check(upgraded.get("exterior_approach", Vector2i.ZERO) == Vector2i(13, 31), "Upgraded house must move the return approach with its door")
+	_check(player.axial == approach, "Upgrading the house must not teleport the player")
+
+	var upgraded_objects: Array = upgraded.get("tile_objects", [])
+	_check(_has_object(upgraded_objects, "player_cottage_bed", "player_bed"), "Country house must retain the bed fixture")
+	_check(_has_object(upgraded_objects, "player_cottage_fireplace", "fireplace"), "Country house must retain the heat fixture")
+	_check(_has_object(upgraded_objects, "player_cottage_table", "table"), "Country house must add the source table")
+	_check(_has_object(upgraded_objects, "player_cottage_bench", "bench"), "Country house must add the source bench")
+	_check(_has_object(upgraded_objects, "player_cottage_storage", "storage_chest"), "Country house must retain a storage socket for future carrying capacity")
+
+	_check(simulation.building_registry.set_door_open("player_cottage_front_door", true), "The moved cottage door must remain controllable through shared door authority")
+	_check(simulation.map_data.is_walkable(Vector2i(13, 30)), "Opening the upgraded door must restore movement through the new threshold")
+	_check(not simulation.building_registry.definitions.has("dwelling_crossroads_cottage"), "Cottage integration must not create a second private interior zone")
 	simulation.free()
 
 
-func _test_restored_roadside_house() -> void:
-	var state = DWELLING_STATE.new()
-	state.owned["abandoned_house"] = true
-	var simulation = _simulation()
-	var parent := Node3D.new()
-	root.add_child(parent)
-	var result: Dictionary = SERVICE.load_owned_dwelling(parent, state, simulation, "abandoned_house")
-	_check(bool(result.get("ok", false)), "A restored roadside house must load its source floor map")
-	var runtime = result.get("runtime") as Campaign2MultiStoryLocationRuntime
-	if runtime != null:
-		_check(runtime.has_floor_object(0, "abandoned_house_journal"), "Restoration must preserve the source journal")
-		_check(runtime.has_floor_object(0, "phylactery_altar"), "Restoration must preserve the source altar")
-		_check(runtime.has_floor_object(0, "abandoned_house_player_bed"), "Restoration must add the bed at centre.q - 1")
-	parent.free()
-	simulation.free()
-
-
-func _test_silverhart_manor_states() -> void:
-	var state = DWELLING_STATE.new()
-	state.owned["silverhart_manor"] = true
-	var simulation = _simulation()
-	var parent := Node3D.new()
-	root.add_child(parent)
-	var ruined_result: Dictionary = SERVICE.load_owned_dwelling(parent, state, simulation, "silverhart_manor")
-	_check(bool(ruined_result.get("ok", false)), "A granted but unfortified manor must load its ruined floor map")
-	var ruined_runtime = ruined_result.get("runtime") as Campaign2MultiStoryLocationRuntime
-	if ruined_runtime != null:
-		_check(ruined_runtime.get_floor_tile_count(0) == 31, "The ruined manor must preserve its source irregular floor mask")
-		_check(not ruined_runtime.has_floor_object(0, "silverhart_manor_player_bed"), "A royal grant must not invent a bed before fortification")
-	parent.free()
-	simulation.free()
-
-	state.upgrades["silverhart_manor"] = "fortify_silverhart_manor"
-	simulation = _simulation()
-	parent = Node3D.new()
-	root.add_child(parent)
-	var livable_result: Dictionary = SERVICE.load_owned_dwelling(parent, state, simulation, "silverhart_manor")
-	_check(bool(livable_result.get("ok", false)), "A fortified manor must load its livable floor map")
-	var livable_runtime = livable_result.get("runtime") as Campaign2MultiStoryLocationRuntime
-	if livable_runtime != null:
-		_check(livable_runtime.has_floor_object(0, "silverhart_manor_player_bed"), "Fortification must add the source player bed")
-		_check(livable_runtime.has_floor_object(0, "silverhart_manor_fireplace"), "Fortification must add the source fireplace")
-	parent.free()
-	simulation.free()
+func _has_object(objects: Array, object_id: String, object_type: String) -> bool:
+	for object_variant in objects:
+		if object_variant is Dictionary:
+			var object: Dictionary = object_variant
+			if String(object.get("id", "")) == object_id and String(object.get("type", "")) == object_type:
+				return true
+	return false
 
 
 func _simulation() -> WorldSimulation:
-	var simulation = SIMULATION.new()
+	var simulation := SIMULATION.new() as WorldSimulation
 	root.add_child(simulation)
 	return simulation
 
