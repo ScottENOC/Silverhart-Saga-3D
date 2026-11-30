@@ -2,6 +2,7 @@ class_name WorldSimulation
 extends Node
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
 
@@ -209,6 +210,7 @@ func register_character(state: CharacterState) -> void:
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
     state.sync_skill_effects()
+    ensure_npc_garments(state)
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
     if is_in_combat and state.side != "neutral" and not state.combat_dormant:
@@ -260,6 +262,7 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
             _detach_character_lifecycle(previous)
         var restored := candidate_characters[character_id] as CharacterState
         characters[character_id] = restored
+        ensure_npc_garments(restored)
         _attach_character_lifecycle(restored)
 
     occupied_hexes.clear()
@@ -583,6 +586,17 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
 ## Developer-only relocation for the complete active party. The entire party
 ## formation is validated before any state is changed, so a failed arrival
 ## cannot leave only part of the party at the destination.
+func ensure_npc_garments(state: CharacterState) -> void:
+    if _should_auto_allocate_npc_garments(state):
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+
+
+func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
+    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
+        return false
+    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
+
+
 func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
     if is_in_combat or has_pending_reaction():
         return {"ok": false, "reason": "party_teleport_unavailable_during_combat"}
@@ -2284,6 +2298,11 @@ func load_dict(data: Dictionary) -> void:
             party_member_ids.append(saved_member_id)
     if party_member_ids.is_empty() and characters.has(player_character_id):
         party_member_ids.append(player_character_id)
+
+    # Legacy saves may predate inventory-backed NPC garments. Backfill only
+    # NPCs; player loadouts remain exactly as saved.
+    for value in characters.values():
+        ensure_npc_garments(value as CharacterState)
 
     # Do not restore transient UI reaction waits or half-finished turns.
     pending_reaction.clear()

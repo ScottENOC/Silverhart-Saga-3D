@@ -38,6 +38,22 @@ def append_bytes(target,buf,data,target_type=None):
     vi=len(target.setdefault('bufferViews',[])); target['bufferViews'].append(view)
     return target,buf+data,vi
 
+def zero_morph_accessor(target,buf,vertex_count):
+    """Create a valid zero-delta VEC3 morph accessor for a missing body shape."""
+    data=struct.pack('<fff',0.0,0.0,0.0)*vertex_count
+    target,buf,view_index=append_bytes(target,buf,data,34962)
+    accessor={
+        'bufferView':view_index,
+        'componentType':5126,
+        'count':vertex_count,
+        'type':'VEC3',
+        'min':[0.0,0.0,0.0],
+        'max':[0.0,0.0,0.0],
+    }
+    accessor_index=len(target.setdefault('accessors',[]))
+    target['accessors'].append(accessor)
+    return target,buf,accessor_index
+
 def accessor_rows(doc, binary, accessor_index):
     """Materialise an accessor, including sparse-only accessors with implicit zero bases."""
     accessor=doc['accessors'][accessor_index]
@@ -105,10 +121,19 @@ def add(target,buf,source_path,selector):
     source_names=source_mesh.get('extras',{}).get('targetNames')
     target_count=len(target_mesh.get('weights', target_names or []))
     source_count=len(source_mesh.get('weights', source_names or []))
-    if source_count != target_count:
-        raise ValueError(f'Morph target count differs in {source_path}: source={source_count}, target={target_count}')
-    if target_names is not None and source_names is not None and source_names != target_names:
-        raise ValueError(f'Morph target names differ in {source_path}')
+    if source_count > target_count:
+        raise ValueError(f'Morph target count exceeds body rig in {source_path}: source={source_count}, target={target_count}')
+    if target_names is not None and source_names is not None:
+        unknown=[name for name in source_names if name not in target_names]
+        if unknown:
+            raise ValueError(f'Morph targets in {source_path} are not present on the body rig: {unknown}')
+        target_slots=[target_names.index(name) for name in source_names]
+        if len(set(target_slots)) != len(target_slots):
+            raise ValueError(f'Duplicate morph target names in {source_path}')
+    else:
+        # Older Ara exports may omit targetNames. In that case their target
+        # order is the shared prefix of the body's morph-target contract.
+        target_slots=list(range(source_count))
     target_name=None
     if '=' in selector: selector,target_name=selector.split('=',1)
     if selector.endswith('*'):
@@ -144,16 +169,22 @@ def add(target,buf,source_path,selector):
     # as the garment primitive. Accessor indices are document-local: they must
     # never be copied verbatim from the source GLB into the destination GLB.
     source_targets=p.get('targets', [])
-    if len(source_targets) != target_count:
-        raise ValueError(f'{selector}: expected {target_count} morph targets, found {len(source_targets)}')
-    remapped_targets=[]
-    for target_attrs in source_targets:
+    if len(source_targets) != source_count:
+        raise ValueError(f'{selector}: expected {source_count} source morph targets, found {len(source_targets)}')
+    remapped_targets=[{} for _ in range(target_count)]
+    for source_index,target_attrs in enumerate(source_targets):
         remapped={}
         for attr,old_ai in target_attrs.items():
             target,buf,new_ai=compact_accessor(src,sbuf,target,buf,old_ai,vertices)
             remapped[attr]=new_ai
-        remapped_targets.append(remapped)
-    if source_targets:
+        remapped_targets[target_slots[source_index]]=remapped
+    if source_count < target_count:
+        target,buf,zero_position=zero_morph_accessor(target,buf,len(vertices))
+        target,buf,zero_normal=zero_morph_accessor(target,buf,len(vertices))
+        for target_index in range(target_count):
+            if not remapped_targets[target_index]:
+                remapped_targets[target_index]={'POSITION':zero_position,'NORMAL':zero_normal}
+    if target_count:
         p['targets']=remapped_targets
 
     # Reuse a previously appended material for other primitives that form the

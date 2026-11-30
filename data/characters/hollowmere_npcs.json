@@ -71,7 +71,10 @@
         "hairColor": "#38251D",
         "legs": 0.62,
         "breasts": 0.76,
-        "skinTint": "#A77A55"
+        "skinTint": "#A77A55",
+        "piercings": [
+          "nipple_left"
+        ]
       },
       "party": {
         "starts_in_party": true,
@@ -904,8 +907,8 @@
       "role": "companion",
       "detail": "runtime",
       "anatomy_size": {
-        "length_scale": 1.10,
-        "girth_scale": 1.10
+        "length_scale": 1.1,
+        "girth_scale": 1.1
       },
       "progression": {
         "race": "human",
