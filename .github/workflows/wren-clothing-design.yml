@@ -1,6 +1,8 @@
 name: Wren upstream clothing-design workflow (research)
 
 on:
+  push:
+    branches: [experiment/wren-clothing-design-workflow]
   workflow_dispatch:
     inputs:
       preset:
