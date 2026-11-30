@@ -59,6 +59,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var choices: Array[Dictionary] = []
 	for choice_value in conversation.get("choices", []):
 		var choice: Dictionary = choice_value.duplicate(true)
+		if not choice.has("companion_id"):
+			choice["companion_id"] = character_id
 		if String(choice.get("id", "")).begins_with("start:"):
 			choice["companion_id"] = character_id
 		choices.append(choice)
