@@ -187,12 +187,15 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 			if GarmentCatalog.get_material(material_id).is_empty():
 				material_id = String(garment_definition.get("default_material", "solid"))
 			var colour := String(garment_style.get("color", garment_style.get("colour", "#E9E5D9")))
+			var secondary_colour := String(garment_style.get("color2", colour))
 			var regions: Dictionary = {}
-			for region_id in garment_definition.get("regions", ["body"]):
-				regions[String(region_id)] = {
+			var region_ids: Array = garment_definition.get("regions", ["body"])
+			for region_index in range(region_ids.size()):
+				var region_id := String(region_ids[region_index])
+				regions[region_id] = {
 					"material_id": material_id,
 					"colour_id": "authored",
-					"colour": colour,
+					"colour": colour if region_index == 0 else secondary_colour,
 					"opacity": 1.0
 				}
 			item["garment_appearance"] = {
