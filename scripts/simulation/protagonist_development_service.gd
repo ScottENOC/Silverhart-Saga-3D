@@ -134,7 +134,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 			{"character_id": simulation.player_character_id, "speaker": player_state.display_name, "text": player_line},
 			{"character_id": companion_id, "speaker": companion_state.display_name, "text": companion_line}
 		],
-		"event_key": "protagonist_idle:%s:%s:%d" % [canonical, String(selected.topic), sequence]
+		"event_key": "protagonist_idle:%s:%s:%d:%d" % [canonical, String(selected.topic), int(simulation.clock.world_seconds), sequence]
 	}
 
 
