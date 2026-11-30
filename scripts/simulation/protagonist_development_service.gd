@@ -106,7 +106,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 	if float(bond.get("familiarity", 0.0)) < 25.0 or float(bond.get("trust", 0.0)) < 25.0 or float(bond.get("friendship", 0.0)) < 30.0:
 		return {}
 	var candidates: Array[Dictionary] = []
-	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith", "combat", "craft", "campcraft", "animals", "lore", "people"]:
+	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith", "combat", "craft", "animals", "lore", "people"]:
 		var global_score := development.score_for(topic)
 		var shared_score := development.shared_interest_for(canonical, topic)
 		var last_spoken := development.last_idle_exchange_seconds(canonical, topic)
@@ -124,8 +124,12 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 		})
 	if candidates.is_empty():
 		return {}
-	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.score) > float(b.score))
-	var selected: Dictionary = candidates[posmod(sequence, mini(candidates.size(), 2))]
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if is_equal_approx(float(a.score), float(b.score)):
+			return String(a.topic) < String(b.topic)
+		return float(a.score) > float(b.score)
+	)
+	var selected: Dictionary = candidates[posmod(sequence, candidates.size())]
 	var content: Dictionary = selected.content
 	var player_state := simulation.get_character(simulation.player_character_id)
 	var companion_state := simulation.get_character(companion_id)
