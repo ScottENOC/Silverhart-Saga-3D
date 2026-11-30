@@ -6,6 +6,13 @@ const BODY_PATH := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const FITTED_GARMENT_PATH := "res://build/garment-fit/female_bikini_bottom_fitted.glb"
 
 func _initialize() -> void:
+	# The generated GLB is a workflow-local artifact. The generic PR-focused
+	# test runner has no access to artifacts produced by a separate workflow.
+	# Run this test only from the dedicated garment-fit job after generation.
+	if OS.get_environment("GARMENT_FIT_CI") != "1":
+		print("ARA_FITTED_GARMENT_TEST: deferred to the dedicated garment-fit workflow.")
+		quit(0)
+		return
 	if not ResourceLoader.exists(BODY_PATH):
 		_fail("Reference female Ara body is missing.")
 		return
