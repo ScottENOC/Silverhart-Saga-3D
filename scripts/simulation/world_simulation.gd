@@ -1913,6 +1913,15 @@ func acknowledge_lich_hunt_wave_spawned(hunter_ids: Array[String]) -> Dictionary
     return result
 
 
+## Called by the chapterhouse's world/presentation component after its defenders fall.
+## The campaign module owns the permanent consequence and one-time reward.
+func resolve_lich_hunt_chapterhouse_destroyed() -> Dictionary:
+    var result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
+    if bool(result.get("ok", false)) and not bool(result.get("already_destroyed", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, result))
+    return result
+
+
 func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
     var escalation: Dictionary = NECROMANCER_HUNT_CONTENT.process_delayed_escalation(self, world_seconds)
     if bool(escalation.get("newly_ready", false)):
