@@ -114,6 +114,7 @@ jobs:
                 --input-glb "$body" \
                 --garment-obj "$obj" \
                 --generation-report "$report" \
+                --fit-data "$out/$garment/fit-data.json" \
                 --output-glb "$out/$garment/$character-$garment-preview.glb" \
                 --report "$out/$garment/attachment-report.json" \
                 --garment-name "${character}_${garment}_Garment" \
@@ -143,7 +144,9 @@ jobs:
                   assert generation["bodySurfaceSha256"] == attachment["accepted_character_sha256"], attachment
                   assert attachment["garment_generated_against_accepted_body"] is True, attachment
                   assert attachment["body_meshes_modified"] is False, attachment
-                  assert attachment["garment_is_static_preview_geometry"] is True, attachment
+                  assert attachment["garment_is_static_preview_geometry"] is False, attachment
+                  assert attachment["garment_is_skinned"] is True, attachment
+                  assert attachment["skinning"]["unweighted_vertex_count"] == 0, attachment
                   assert generation["garmentPartCount"] >= (2 if garment == "skirt" else 3), generation
                   for view in ("front", "side", "back", "lower_front", "lower_side", "lower_back", "underside"):
                       image = folder / "review" / f"{view}.png"
