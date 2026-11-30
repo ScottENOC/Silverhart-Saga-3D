@@ -154,7 +154,7 @@
     {
       "location_id": "kragmoor",
       "integration_kind": "cave_site",
-      "status": "site_transition",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
       "transition_policy": "physical_surface_entrance_streamed_deep_floors",
@@ -1117,7 +1117,7 @@
     {
       "location_id": "silverhart_corstane_manor",
       "integration_kind": "building",
-      "status": "geometry_incomplete",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [
         "silverhart_corstane_manor"
       ],
@@ -1205,7 +1205,7 @@
     {
       "location_id": "silverhart_builder_house",
       "integration_kind": "building",
-      "status": "geometry_incomplete",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [
         "silverhart_builder_house"
       ],
@@ -1222,7 +1222,7 @@
     {
       "location_id": "silverhart_outlying_house_1",
       "integration_kind": "building",
-      "status": "exterior_missing",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
       "transition_policy": "physical_continuous_world",
@@ -1233,7 +1233,7 @@
     {
       "location_id": "silverhart_outlying_house_2",
       "integration_kind": "building",
-      "status": "exterior_missing",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
       "transition_policy": "physical_continuous_world",
@@ -1244,7 +1244,7 @@
     {
       "location_id": "silverhart_outlying_house_3",
       "integration_kind": "building",
-      "status": "exterior_missing",
+      "status": "deferred_beyond_world_map_1_0",
       "building_ids": [],
       "room_links": [],
       "transition_policy": "physical_continuous_world",
