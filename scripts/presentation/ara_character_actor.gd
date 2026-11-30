@@ -694,7 +694,7 @@ func _set_embedded_hair_visible(visible: bool) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh_instance in meshes:
-		if hair_instances.has(mesh_instance) or mesh_instance.mesh == null:
+		if hair_instances.has(mesh_instance) or mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for surface in range(mesh_instance.mesh.get_surface_count()):
 			var source := mesh_instance.get_active_material(surface)
