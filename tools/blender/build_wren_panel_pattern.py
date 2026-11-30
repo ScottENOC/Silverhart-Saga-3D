@@ -253,6 +253,9 @@ def main():
     zmin=min(v.z for v in verts); zmax=max(v.z for v in verts)
     height=zmax-zmin; width=max(abs(v.x) for v in verts)
     center=sum(verts,Vector((0,0,0)))/len(verts)
+    for i, normal in enumerate(nrm):
+        if normal.length_squared and normal.dot(verts[i]-center) < 0:
+            normal.negate()
     # Directional surface trees prevent front/back projections jumping across the body.
     front_tris=[t for t in tris if sum(nrm[i].y for i in t)/3 < -0.12]
     back_tris=[t for t in tris if sum(nrm[i].y for i in t)/3 > 0.12]
