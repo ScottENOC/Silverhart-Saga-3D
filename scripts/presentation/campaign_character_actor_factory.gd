@@ -336,6 +336,7 @@ static func _create_actor_presentation(
 				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
 				if piercing_config is Dictionary:
 					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
+					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
 					var piercings: Array = detail_profile.get("piercings", []).duplicate()
 					if not piercings.has(entry):
 						piercings.append(entry)
