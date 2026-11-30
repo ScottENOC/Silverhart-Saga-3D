@@ -75,6 +75,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	var local_centre := surface_point - surface_normal * shaft_radius * resolved_embed_percent
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
 	assembly.set_meta("piercing_fit_mode", "body_surface_proportional")
+	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
 	assembly.set_meta("shaft_embed_depth", shaft_radius * resolved_embed_percent)
 	assembly.set_meta("body_surface_point", surface_point)
