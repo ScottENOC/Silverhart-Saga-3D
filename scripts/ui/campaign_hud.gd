@@ -28,6 +28,8 @@ const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map
 const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 
 var location_label: Label
+var world_clock_label: Label
+var _world_clock: WorldClock
 var resource_status_label: Label
 var party_switch_button: Button
 var group_movement_button: Button
@@ -58,6 +60,7 @@ func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_c
 		return {"ok": false, "reason": "campaign_hud_already_configured"}
 	if simulation == null or camera_rig == null:
 		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
+	_world_clock = simulation.clock
 	_create_interface(simulation, camera_rig, active_character_id)
 	_configured = true
 	return {"ok": true}
@@ -74,6 +77,24 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	location_label.add_theme_font_size_override("font_size", 20)
 	location_label.add_theme_color_override("font_color", Color(0.94, 0.84, 0.62))
 	layer.add_child(location_label)
+
+	world_clock_label = Label.new()
+	world_clock_label.name = "WorldClockDisplay"
+	world_clock_label.anchor_left = 1.0
+	world_clock_label.anchor_right = 1.0
+	world_clock_label.offset_left = -230.0
+	world_clock_label.offset_right = -22.0
+	world_clock_label.offset_top = 66.0
+	world_clock_label.offset_bottom = 112.0
+	world_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	world_clock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	world_clock_label.add_theme_font_size_override("font_size", 17)
+	world_clock_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	world_clock_label.add_theme_color_override("font_shadow_color", Color(0.08, 0.07, 0.05, 0.95))
+	world_clock_label.add_theme_constant_override("shadow_offset_x", 1)
+	world_clock_label.add_theme_constant_override("shadow_offset_y", 1)
+	layer.add_child(world_clock_label)
+	_update_world_clock_display()
 
 	var menu_button := Button.new()
 	menu_button.text = "Menu"
@@ -282,3 +303,22 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 func set_zoom_value(value: float) -> void:
 	if is_instance_valid(zoom_slider):
 		zoom_slider.set_value_no_signal(value)
+
+
+func _process(_delta: float) -> void:
+	_update_world_clock_display()
+
+
+func _update_world_clock_display() -> void:
+	if world_clock_label == null or _world_clock == null:
+		return
+	var time_data := _world_clock.time_of_day()
+	var date_data := _world_clock.calendar_date()
+	var display_text := "%s  ·  Day %d %s  ·  Year %d" % [
+		String(time_data.get("text", "00:00")),
+		int(date_data.get("day_of_month", 1)),
+		String(date_data.get("month_name", "Dawnfrost")),
+		int(date_data.get("year", 1))
+	]
+	if world_clock_label.text != display_text:
+		world_clock_label.text = display_text
