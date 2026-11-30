@@ -190,19 +190,19 @@ static func sync_class_levels(simulation: WorldSimulation) -> Dictionary:
 static func _dialogue_for(companion_id: String, topic: String) -> Dictionary:
 	var content: Dictionary = {
 		"wren_talbot|combat": {
-			"player": "I keep finding that practice is as much about noticing a mistake early as it is about getting a movement right.",
+			"player": "Good practice seems to be as much about noticing a mistake early as it is about getting a movement right.",
 			"companion": "That's why I like drills. You can make a small mistake here, learn from it, and not have it matter to anyone but us."
 		},
 		"wren_talbot|wilderness": {
-			"player": "I am getting better at noticing the little signs on the road. I still miss plenty, but at least I know what to look for now.",
+			"player": "There is a lot to notice on the road. A broken branch, a change in birdsong, even a patch of ground that looks a little too tidy.",
 			"companion": "You do notice more than when we started. The trick is not to let looking for tracks make you forget to enjoy the walk."
 		},
-		"wren_talbot|campcraft": {
+		"wren_talbot|craft": {
 			"player": "It is funny how a camp becomes comfortable because of a dozen tiny decisions rather than one big one.",
 			"companion": "Exactly. Put the kettle where it won't get kicked over, keep the dry wood dry, and suddenly the whole evening feels easier."
 		},
 		"wren_talbot|animals": {
-			"player": "I have been trying to tell the difference between an animal being curious and one warning us away.",
+			"player": "I wonder how much an animal tells us before we get close enough to notice what it is trying to say.",
 			"companion": "Watch the whole creature, not just its teeth. Ears, feet, and where it keeps looking can tell you quite a lot."
 		},
 		"wren_talbot|lore": {
