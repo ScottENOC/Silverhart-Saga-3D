@@ -11,6 +11,43 @@ const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empt
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 const PROTAGONIST_INTEREST_TOPICS := {
+	"wren_talbot": {
+		"combat": {
+			"label": "Talk about sword practice",
+			"reply": "A good drill teaches you what your hands do before you have time to think. Just remember that practice is for keeping people safe, not proving anything.",
+			"evidence": {"interests": {"combat": 1.0}, "tendencies": {"curiosity": 0.15}, "shared_topic": "combat", "shared_interest_weight": 1.0}
+		},
+		"wilderness": {
+			"label": "Compare notes about travelling",
+			"reply": "You start recognising the shape of a place after a while. Not just the paths — the sounds, the smells, and where the birds go quiet.",
+			"evidence": {"interests": {"wilderness": 1.0}, "tendencies": {"curiosity": 0.2}, "shared_topic": "wilderness", "shared_interest_weight": 1.0}
+		},
+		"campcraft": {
+			"label": "Talk about making camp",
+			"reply": "A comfortable camp is mostly little things done before you need them. Dry kindling, a sensible place for the packs, and knowing where your boots are.",
+			"evidence": {"interests": {"craft": 1.0}, "tendencies": {"pragmatism": 0.2}, "shared_topic": "campcraft", "shared_interest_weight": 1.0}
+		},
+		"animals": {
+			"label": "Ask about animals we've encountered",
+			"reply": "Most creatures are easier to understand when you stop treating every movement as a threat. Though I still give the ones with too many teeth plenty of room.",
+			"evidence": {"interests": {"animals": 1.0}, "tendencies": {"compassion": 0.15}, "shared_topic": "animals", "shared_interest_weight": 1.0}
+		},
+		"lore": {
+			"label": "Swap stories about old places",
+			"reply": "I like the small details in old stories. What someone packed, what they missed, or the odd thing they remembered years later.",
+			"evidence": {"interests": {"lore": 1.0, "history": 0.25}, "tendencies": {"curiosity": 0.2}, "shared_topic": "lore", "shared_interest_weight": 1.0}
+		},
+		"people": {
+			"label": "Talk about the people we've met",
+			"reply": "Everyone has a story, even if they only give you a little piece of it. I try not to decide the rest for them.",
+			"evidence": {"interests": {"people": 1.0}, "tendencies": {"compassion": 0.2}, "shared_topic": "people", "shared_interest_weight": 1.0}
+		},
+		"arcane_magic": {
+			"label": "Ask what Wren makes of magic",
+			"reply": "I don't know much about the theory. I do know that a spell can be useful, frightening, or both. I suppose that's true of most things worth learning.",
+			"evidence": {"interests": {"arcane_magic": 0.75}, "tendencies": {"curiosity": 0.15}, "shared_topic": "arcane_magic", "shared_interest_weight": 1.0}
+		}
+	},
 	"reyna_fletcher": {
 		"arcane_magic": {
 			"label": "Talk about spellcraft",
@@ -66,6 +103,17 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			arc.sync_story_events(relationships)
 			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
 		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		var wren_topics: Dictionary = PROTAGONIST_INTEREST_TOPICS.get(canonical_id, {})
+		for topic_value in wren_topics:
+			var topic := String(topic_value)
+			var topic_data: Dictionary = wren_topics[topic_value]
+			wren_choices.append({
+				"id": "protagonist_interest:" + topic,
+				"label": String(topic_data.get("label", "Talk about something")),
+				"companion_id": character_id,
+				"protagonist_topic": topic,
+				"protagonist_evidence": topic_data.get("evidence", {})
+			})
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
