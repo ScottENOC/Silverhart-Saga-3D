@@ -1550,6 +1550,12 @@ func _test_silverleaf_tonic_source_flow() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(SILVERLEAF_TONIC_CONTENT.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has("fenn_herb_gathering"),
 		"Fenn's three-bundle gathering remains a separate companion quest.")
+	var character_registry := CHARACTER_REGISTRY.new()
+	var sylwen_profile := character_registry.get_character("healer_sylwen")
+	assert(String(sylwen_profile.get("name", "")) == "Healer Sylwen")
+	assert(String(sylwen_profile.get("dialogue_id", "")) == "elf_healer")
+	assert(String(sylwen_profile.get("faction_id", "")) == "elven_realm")
+	assert(String(sylwen_profile.get("title", "")) == "Warden of the Sickbed")
 	assert(SILVERLEAF_TONIC_CONTENT.QUEST_ID != "fenn_herb_gathering")
 
 	var greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
