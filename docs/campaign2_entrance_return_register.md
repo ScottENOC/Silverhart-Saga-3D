@@ -106,7 +106,7 @@
 | Location | Floors | Entry object | Threshold (q,r) | Approach / return (q,r) | Return policy |
 |---|---:|---|---:|---:|---|
 | `kragmoor` | 6 | gate_door (door_open) | (908, -605) | (908, -604) | `deferred_beyond_world_map_1_0` |
-| `silverhart_palace_barracks` | 2 | missing_barracks_interior_door (missing_door_object) | (18, -494) | (17, -494) | `deferred_beyond_world_map_1_0` |
+| `silverhart_palace_barracks` | 2 | silverhart_barracks_front_door (door_open) | (18, -494) | (17, -494) | `deferred_beyond_world_map_1_0` |
 | `silverhart_palace_tunnel` | 2 | palace_secret_passage (secret_passage) | (-9, -492) | — | `deferred_beyond_world_map_1_0` |
 | `silverhart_city_tunnel` | 2 | city_secret_passage (secret_passage) | (-20, -489) | — | `deferred_beyond_world_map_1_0` |
 | `silverhart_corstane_manor` | 1 | silverhart_corstane_manor_west_door (door_open) | (36, -502) | (35, -502) | `deferred_beyond_world_map_1_0` |
