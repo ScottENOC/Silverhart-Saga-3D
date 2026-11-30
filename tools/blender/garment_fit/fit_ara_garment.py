@@ -450,6 +450,9 @@ def main():
         "garment_output": {"path": str(args.output), "bytes": args.output.stat().st_size,
                            "sha256": sha256_file(args.output)},
         "skeleton_validation": skeleton_validation,
+        "body_morph_support": (
+            "transferred_supported_morphs" if morph_keys else "none_exact_body_only"
+        ),
         "body_morph_keys": sorted(morph_keys),
         "body_morph_parameters": sorted({
             body_parameter_for_shape_key(name) for name in morph_keys
@@ -464,6 +467,7 @@ def main():
             "This prototype does not simulate cloth dynamics or validate animated poses.",
             "The generated GLB is not production-approved until front, side, rear and three-quarter review plus pose tests pass.",
             "The current Ara height fallback is model-root scaling; runtime must attach the garment beneath the same scaled character root.",
+            *([] if morph_keys else ["This female Ara body exposes no supported body-shape morphs; this output is exact-body-only and does not cover other body proportions."]),
         ],
     }
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
