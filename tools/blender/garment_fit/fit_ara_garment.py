@@ -56,6 +56,8 @@ def parse_args():
                         help="Exact body mesh object name; repeat for multiple meshes. Default: skin-material skinned meshes.")
     parser.add_argument("--garment-mesh", action="append", default=[],
                         help="Exact garment mesh object name; repeat for multiple meshes. Default: all skinned meshes in garment GLB.")
+    parser.add_argument("--body-skin-material", action="append", default=[],
+                        help="Exact body surface material name; repeat for multiple skin materials. Defaults to Skin and Skin_Anatomy.")
     parser.add_argument("--clearance-mm", type=float, default=DEFAULT_CLEARANCE_MM)
     parser.add_argument("--max-bind-distance-mm", type=float, default=DEFAULT_MAX_BIND_DISTANCE_MM)
     parser.add_argument("--max-correction-mm", type=float, default=DEFAULT_MAX_CORRECTION_MM)
@@ -172,25 +174,43 @@ def select_garment_meshes(objects, requested):
     return sorted(selected, key=lambda obj: obj.name)
 
 
-def build_body_surface(body_meshes):
+def build_body_surface(body_meshes, skin_material_names):
     world_points = []
     triangles = []
     records = []
+    material_face_counts = {}
+    allowed_materials = set(skin_material_names)
     for obj in body_meshes:
         mesh = obj.data
         mesh.calc_loop_triangles()
         offset = len(world_points)
         world_points.extend(obj.matrix_world @ vertex.co for vertex in mesh.vertices)
         for triangle in mesh.loop_triangles:
+            polygon = mesh.polygons[triangle.polygon_index]
+            material = (
+                obj.material_slots[polygon.material_index].material
+                if polygon.material_index < len(obj.material_slots) else None
+            )
+            material_name = material.name if material else ""
+            if material_name not in allowed_materials:
+                continue
             indices = tuple(int(index) for index in triangle.vertices)
             triangles.append([offset + index for index in indices])
             records.append((obj, indices))
+            material_face_counts[material_name] = material_face_counts.get(material_name, 0) + 1
     if not triangles:
-        raise RuntimeError("Selected Ara body meshes contain no triangles")
+        found = sorted({
+            slot.material.name for obj in body_meshes for slot in obj.material_slots
+            if slot.material is not None
+        })
+        raise RuntimeError(
+            f"No body triangles use exact skin materials {sorted(allowed_materials)}; "
+            f"found materials={found}"
+        )
     tree = BVHTree.FromPolygons(world_points, triangles, all_triangles=True)
     if tree is None:
-        raise RuntimeError("Could not build a BVH over the selected Ara skin surfaces")
-    return tree, records
+        raise RuntimeError("Could not build a BVH over the selected Ara skin-material surfaces")
+    return tree, records, material_face_counts
 
 
 def body_vertex_weight_maps(body_obj, supported_bones):
@@ -397,7 +417,10 @@ def main():
             f"minimum required is {args.minimum_morph_count}"
         )
     supported_bones = {bone.name for bone in body_armature.data.bones}
-    tree, triangle_records = build_body_surface(body_meshes)
+    skin_material_names = args.body_skin_material or ["Skin", "Skin_Anatomy"]
+    tree, triangle_records, body_surface_material_counts = build_body_surface(
+        body_meshes, skin_material_names
+    )
 
     body_asset_hash = sha256_file(args.body)
     garment_asset_hash = sha256_file(args.garment)
@@ -453,6 +476,8 @@ def main():
         "body_morph_support": (
             "transferred_supported_morphs" if morph_keys else "none_exact_body_only"
         ),
+        "body_surface_material_face_counts": body_surface_material_counts,
+        "body_surface_triangle_count": len(triangle_records),
         "body_morph_keys": sorted(morph_keys),
         "body_morph_parameters": sorted({
             body_parameter_for_shape_key(name) for name in morph_keys
