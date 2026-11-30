@@ -517,6 +517,18 @@ func _restore_active_lich_hunt_wave() -> void:
 		push_warning("Could not resume saved Silver Flame hunt wave: %s" % begin_result)
 		return
 	active_combat_session = begin_result.get("session", {})
+	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
+	var restored_enemy_rewards: Dictionary = {}
+	for spec_value in saved_specs:
+		if not spec_value is Dictionary:
+			continue
+		var reward_id := String(spec_value.get("character_id", ""))
+		restored_enemy_rewards[reward_id] = {
+			"experience": int(spec_value.get("experience", spec_value.get("exp_value", 0))),
+			"gold": int(spec_value.get("gold", 0))
+		}
+	active_combat_session["enemy_rewards"] = restored_enemy_rewards
+	active_combat_session["encounter_type"] = "campaign_wave"
 	active_encounter_resolver = Callable(LICH_HUNT_ENCOUNTER_RESOLVER, "resolve_combat")
 	encounter_active = true
 	if not party_ids.has(active_character_id):
