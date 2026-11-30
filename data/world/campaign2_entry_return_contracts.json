@@ -830,8 +830,8 @@
         "q": 22,
         "r": -494
       },
-      "entry_mode": "continuous_building",
-      "link_status": "linked",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "silverhart_barracks_front_door",
         "object_type": "door_open",
@@ -840,7 +840,7 @@
           "r": -494
         }
       },
-      "exterior_building_id": "silverhart_barracks",
+      "exterior_building_id": "",
       "exterior_approach": {
         "q": 17,
         "r": -494
@@ -849,7 +849,7 @@
         "q": 17,
         "r": -494
       },
-      "return_policy": "walk_back_through_same_physical_threshold_and_reciprocal_stairs",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 2,
       "stair_objects": [
@@ -1401,8 +1401,8 @@
         "q": -9,
         "r": -492
       },
-      "entry_mode": "secret_network",
-      "link_status": "site_transition",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "palace_secret_passage",
         "object_type": "secret_passage",
@@ -1414,7 +1414,7 @@
       "exterior_building_id": "",
       "exterior_approach": null,
       "return_anchor": null,
-      "return_policy": "return_through_discovered_surface_passage",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 0,
       "entry_source_location": "silverhart_palace_council_chamber",
@@ -1426,8 +1426,8 @@
         "q": -20,
         "r": -489
       },
-      "entry_mode": "secret_network",
-      "link_status": "site_transition",
+      "entry_mode": "deferred_beyond_world_map_1_0",
+      "link_status": "deferred_beyond_world_map_1_0",
       "primary_entry": {
         "object_id": "city_secret_passage",
         "object_type": "secret_passage",
@@ -1439,7 +1439,7 @@
       "exterior_building_id": "",
       "exterior_approach": null,
       "return_anchor": null,
-      "return_policy": "return_through_discovered_surface_passage",
+      "return_policy": "deferred_beyond_world_map_1_0",
       "secondary_door_objects": [],
       "transition_count": 0,
       "entry_source_location": "silverhart_general_goods",
