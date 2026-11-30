@@ -1,9 +1,19 @@
-name: iPhone IPA build
+name: iOS build (iPhone 17)
 
 on:
   push:
     branches:
       - iphone-deploy
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scenes/**"
+      - "scripts/**"
+      - "data/**"
+      - "art/**"
+      - ".github/workflows/ios-build.yml"
+  pull_request:
+    branches: [dev]
     paths:
       - "project.godot"
       - "export_presets.cfg"
@@ -18,14 +28,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: iphone-ipa-${{ github.ref }}
+  group: ios-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   export-ios:
-    name: Export unsigned iPhone IPA
+    name: Export and compile iOS project
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - name: Check out Silverhart
         uses: actions/checkout@v7
@@ -46,6 +56,27 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           godot --headless --editor --path . --quit
 
+      - name: Diagnose iOS export prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEMPLATE_DIR="$HOME/Library/Application Support/Godot/export_templates/4.7.2.stable"
+          echo "Godot export template directory: $TEMPLATE_DIR"
+          if [ -d "$TEMPLATE_DIR" ]; then
+            find "$TEMPLATE_DIR" -maxdepth 1 -type f -print -exec ls -lh {} \;
+          else
+            echo "Expected Godot export template directory is missing."
+            find "$HOME/Library/Application Support/Godot" -maxdepth 4 -print 2>/dev/null || true
+          fi
+          echo "iOS preset:"
+          sed -n '/^\[preset.1\]/,$p' export_presets.cfg
+          echo "Application icon:"
+          if [ -f art/app_icon/icon-1024.png ]; then
+            sips -g pixelWidth -g pixelHeight art/app_icon/icon-1024.png
+          else
+            echo "No project-specific iOS icon is committed yet; continuing with the engine/default icon."
+          fi
+
       - name: Export iOS Xcode project
         shell: bash
         run: |
@@ -53,6 +84,9 @@ jobs:
           mkdir -p build/ios
           godot --headless --path . --export-debug "iOS" build/ios/SilverhartSaga.zip --verbose 2>&1 | tee build/ios/godot-export.log
 
+          # Godot's iOS project-only export can place the Xcode project directly
+          # in the destination rather than producing a ZIP archive. Accept both
+          # layouts and only unzip when the output is actually an archive.
           if [ -f build/ios/SilverhartSaga.zip ]; then
             unzip -q build/ios/SilverhartSaga.zip -d build/ios/unpacked
           fi
@@ -60,14 +94,16 @@ jobs:
           PROJECT="$(find build/ios -maxdepth 6 -name '*.xcodeproj' -type d -print -quit)"
           if [ -z "$PROJECT" ]; then
             echo "Godot export completed but no Xcode project was found." >&2
+            echo "Export output listing:"
             find build/ios -maxdepth 6 -print
             exit 1
           fi
 
           ditto -c -k --sequesterRsrc --keepParent "$PROJECT" build/ios/XcodeProject.zip
+          echo "Found Xcode project: $PROJECT"
           echo "IOS_XCODE_PROJECT=$PROJECT" >> "$GITHUB_ENV"
 
-      - name: Compile and package unsigned IPA
+      - name: Compile and package unsigned IPA for AltServer
         shell: bash
         run: |
           set -euo pipefail
@@ -82,7 +118,6 @@ jobs:
           print(schemes[0])
           PY
           )"
-
           set -o pipefail
           xcodebuild \
             -project "$IOS_XCODE_PROJECT" \
@@ -108,15 +143,17 @@ jobs:
           ditto "$APP_PATH" "build/ios/ipa/Payload/$(basename "$APP_PATH")"
           (cd build/ios/ipa && /usr/bin/zip -qry ../SilverhartSaga-unsigned.ipa Payload)
           test -s build/ios/SilverhartSaga-unsigned.ipa
+          echo "Created unsigned IPA for AltServer signing: build/ios/SilverhartSaga-unsigned.ipa"
 
-      - name: Upload IPA and diagnostics
+      - name: Upload unsigned IPA, Xcode export and build diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: silverhart-iphone-ipa-${{ github.sha }}
+          name: silverhart-ios-iphone17-${{ github.sha }}
           path: |
-            build/ios/SilverhartSaga-unsigned.ipa
+            build/ios/SilverhartSaga.zip
             build/ios/XcodeProject.zip
+            build/ios/SilverhartSaga-unsigned.ipa
             build/ios/xcode-project.json
             build/ios/xcodebuild.log
             build/ios/godot-export.log
