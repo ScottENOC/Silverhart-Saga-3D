@@ -100,7 +100,7 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) ->
 	var base_colour := Color.from_string(String(colour.get("hex", "#E9E5D9")), Color("#E9E5D9"))
 	# Keep the NPC palette muted, but add a tiny seeded dye variation so two
 	# otherwise similar garments do not all use exactly the same RGB value.
-	var colour_jitter := 0.035
+	var colour_jitter := clampf(float(garment.get("npc_colour_jitter", 0.0)), 0.0, 0.12)
 	var varied_colour := Color(
 		clampf(base_colour.r + rng.randf_range(-colour_jitter, colour_jitter), 0.0, 1.0),
 		clampf(base_colour.g + rng.randf_range(-colour_jitter, colour_jitter), 0.0, 1.0),
