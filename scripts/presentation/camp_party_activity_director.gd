@@ -56,6 +56,7 @@ const ACTIVITY_STATION_ROLES := {
 
 var simulation: WorldSimulation
 var _actor_lookup: Callable
+var _controlled_character_id_lookup: Callable
 var _camp_hex: Vector2i = Vector2i.ZERO
 var _layout_id: String = ""
 var _layout_station_offsets: Dictionary = {}
@@ -71,9 +72,14 @@ var _morning_exchange_stages: Dictionary = {}
 var _running: bool = false
 
 
-func configure(world_simulation: WorldSimulation, actor_lookup: Callable = Callable()) -> void:
+func configure(
+	world_simulation: WorldSimulation,
+	actor_lookup: Callable = Callable(),
+	controlled_character_id_lookup: Callable = Callable()
+) -> void:
 	simulation = world_simulation
 	_actor_lookup = actor_lookup
+	_controlled_character_id_lookup = controlled_character_id_lookup
 	var assignment_callback := Callable(self, "_on_activity_assigned")
 	if not simulation.camp_simulation.activity_assigned.is_connected(assignment_callback):
 		simulation.camp_simulation.activity_assigned.connect(assignment_callback)
@@ -432,11 +438,14 @@ func _present_social_exchange(exchange: Dictionary) -> void:
 	var second_id := String(exchange.get("second_id", ""))
 	if first_id.is_empty() or second_id.is_empty():
 		return
+	var controlled_id := ""
+	if _controlled_character_id_lookup.is_valid():
+		controlled_id = String(_controlled_character_id_lookup.call())
 	var conversation_duration := _exchange_display_duration(exchange)
-	if first_id != simulation.player_character_id:
+	if first_id != simulation.player_character_id and first_id != controlled_id:
 		_social_pause_remaining[first_id] = conversation_duration
 		_play_social_animation(first_id)
-	if second_id != simulation.player_character_id:
+	if second_id != simulation.player_character_id and second_id != controlled_id:
 		_social_pause_remaining[second_id] = conversation_duration
 		_play_social_animation(second_id)
 	# The protagonist's line is presented as dialogue, but the player actor is
