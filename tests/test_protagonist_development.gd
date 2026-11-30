@@ -54,7 +54,12 @@ func _run() -> void:
 		failures += 1
 	if exchange.get("lines", []).size() != 2 or String(exchange.lines[0].get("character_id", "")) != "player":
 		failures += 1
+	var familiarity_before_idle := relationships.snapshot("reyna_fletcher").get("familiarity", 0.0)
 	DEVELOPMENT_SERVICE.record_idle_exchange(world, exchange)
+	if float(relationships.snapshot("reyna_fletcher").get("familiarity", 0.0)) != float(familiarity_before_idle):
+		failures += 1
+	if not DEVELOPMENT_SERVICE.build_idle_exchange(world, reyna.id, 2).is_empty():
+		failures += 1
 	var saved := RUNTIME_STORE.to_dict(world)
 	var restored_world := WorldSimulation.new()
 	if not RUNTIME_STORE.restore(restored_world, saved):
