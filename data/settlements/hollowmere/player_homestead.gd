@@ -61,8 +61,8 @@ const FIELD := {
 ## Stable slots are reserved in the map now; future simulation services may
 ## attach well/rainwater, fuel and storage behaviour without moving the house.
 const FACILITY_SLOTS := [
-	{"id": "player_homestead_water_supply", "role": "water_supply", "position": Vector2i(15, 27), "state": "reserved"},
-	{"id": "player_homestead_fuel_store", "role": "fuel_storage", "position": Vector2i(12, 29), "state": "reserved"},
+	{"id": "player_homestead_water_supply", "role": "water_supply", "position": Vector2i(16, 24), "state": "reserved"},
+	{"id": "player_homestead_fuel_store", "role": "fuel_storage", "position": Vector2i(10, 27), "state": "reserved"},
 	{"id": "player_homestead_food_plot", "role": "food_production", "field_id": "player_homestead_field", "state": "available"}
 ]
 
