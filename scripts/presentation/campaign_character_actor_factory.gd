@@ -38,7 +38,7 @@ static func create_actor(
 		push_error("Cannot create character presentation without simulation state.")
 		return null
 
-	var player_presentation := String(player_profile.get("gender_presentation", "Feminine")).to_lower()
+	var player_presentation := String(player_profile.get("gender_presentation", "Masculine")).to_lower()
 	var default_player_body := "male" if player_presentation in ["masculine", "male", "man"] else "female"
 	var body_variant := String(player_profile.get("body_variant", default_player_body)) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", 0)) == 1 else "female")
 	var model_path := PLAYER_MALE_ASSET if body_variant == "male" else PLAYER_FEMALE_ASSET
