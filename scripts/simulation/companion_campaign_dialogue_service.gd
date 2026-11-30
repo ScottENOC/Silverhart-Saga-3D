@@ -124,17 +124,19 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
-	var protagonist_topics: Dictionary = PROTAGONIST_INTEREST_TOPICS.get(canonical_id, {})
-	for topic_value in protagonist_topics:
-		var topic := String(topic_value)
-		var topic_data: Dictionary = protagonist_topics[topic_value]
-		choices.append({
-			"id": "protagonist_interest:" + topic,
-			"label": String(topic_data.get("label", "Discuss a shared interest")),
-			"companion_id": character_id,
-			"protagonist_topic": topic,
-			"protagonist_evidence": topic_data.get("evidence", {})
-		})
+	var is_party_companion := simulation.is_party_member(character_id) or simulation.is_party_member(canonical_id)
+	if is_party_companion:
+		var protagonist_topics: Dictionary = PROTAGONIST_INTEREST_TOPICS.get(canonical_id, {})
+		for topic_value in protagonist_topics:
+			var topic := String(topic_value)
+			var topic_data: Dictionary = protagonist_topics[topic_value]
+			choices.append({
+				"id": "protagonist_interest:" + topic,
+				"label": String(topic_data.get("label", "Discuss a shared interest")),
+				"companion_id": character_id,
+				"protagonist_topic": topic,
+				"protagonist_evidence": topic_data.get("evidence", {})
+			})
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
