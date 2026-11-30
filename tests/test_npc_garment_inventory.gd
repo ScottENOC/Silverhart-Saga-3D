@@ -1,7 +1,7 @@
 extends SceneTree
 
 const PLAYER_CREATION = preload("res://scripts/simulation/character_creation_rules.gd")
-const NATURAL_COLOURS := ["ivory", "white", "grey", "brown", "black"]
+const NATURAL_COLOURS := ["white", "grey", "brown", "black"]
 
 var _failures := 0
 
