@@ -116,7 +116,6 @@ def uv_sphere(name, loc, scale, mat="steel", segments=24, rings=12):
 def cylinder(name, loc, radius, depth, mat="steel", vertices=24, rotation=None):
     bpy.ops.mesh.primitive_cylinder_add(
         vertices=vertices, radius=radius, depth=depth,
-        mat=mat,  # ignored by Blender operator; material is assigned below
         location=loc, rotation=rotation or (0, 0, 0)
     )
     return finish_object(bpy.context.object, name, mat)
