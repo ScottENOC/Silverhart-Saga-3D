@@ -19,6 +19,7 @@ const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_qu
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
@@ -42,6 +43,7 @@ func _initialize() -> void:
 	_test_corvin_lichdom_bound_resolution()
 	_test_corvin_lichdom_parley_alliance()
 	_test_lich_companion_fallout()
+	_test_companion_major_quest_counsel()
 	_test_silver_flame_lich_hunt_pressure()
 	_test_silver_flame_hunt_combat_resolution()
 	print("Campaign quest service tests passed.")
@@ -558,6 +560,99 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 65.0))
 	simulation.free()
 
+
+
+
+func _test_companion_major_quest_counsel() -> void:
+	var simulation := WorldSimulation.new()
+	var party_ids: Array[String] = ["player", "ser_aldric_thorne", "mirabel_quill", "fenn_oakheart", "wren_talbot", "reyna_fletcher", "brother_alden"]
+	for character_id in party_ids:
+		var display_name := character_id.replace("_", " ").capitalize()
+		if character_id == "ser_aldric_thorne":
+			display_name = "Ser Aldric Thorne"
+		elif character_id == "wren_talbot":
+			display_name = "Wren Talbot"
+		elif character_id == "mirabel_quill":
+			display_name = "Mirabel Quill"
+		elif character_id == "fenn_oakheart":
+			display_name = "Fenn Oakheart"
+		elif character_id == "reyna_fletcher":
+			display_name = "Reyna Fletcher"
+		elif character_id == "brother_alden":
+			display_name = "Brother Alden"
+		var actor := CharacterState.new(character_id, display_name)
+		actor.side = "player"
+		simulation.register_character(actor)
+	simulation.restore_party_members(party_ids)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+
+	var chain := COMPANION_RUNTIME_STORE.quest_chain_state_for(simulation)
+	chain.arc_states["mirabel_quill"] = {"restraint": 20.0}
+	chain.arc_states["fenn_oakheart"] = {"stewardship": 12.0}
+	chain.arc_states["brother_alden"] = {"particularity": 12.0, "engagement": 12.0}
+	var wren_arc := COMPANION_RUNTIME_STORE.wren_arc_state_for(simulation)
+	wren_arc.wren["personalLoyalty"] = 26.0
+	wren_arc.wren["mercy"] = -1.0
+	wren_arc.wren["security"] = 40.0
+	simulation.campaign_journal.quests["aldric_broken_vigil"] = {"status":"completed","resolution":"spare_patrol"}
+	simulation.campaign_journal.quests["mirabel_unquiet_concordance"] = {"status":"completed","resolution":"destroy_appendix"}
+	simulation.campaign_journal.quests["reyna_empty_blind"] = {"status":"completed","resolution":"witness_deal"}
+	simulation.campaign_journal.quests["alden_uncounted"] = {"status":"completed","clues":{"necromancy_parallel":true}}
+
+	var hunt_offer := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
+	var hunt_counsel_choice := ""
+	for choice_value in hunt_offer.get("choices", []):
+		if String(choice_value.get("id", "")).begins_with("necromancer_hunt_counsel_open:"):
+			hunt_counsel_choice = String(choice_value.get("id", ""))
+	assert(hunt_counsel_choice == "necromancer_hunt_counsel_open:hunt", "Captain Ilsa's crypt offer exposes counsel when companions are present.")
+	var counsel_menu := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":hunt_counsel_choice})
+	assert(bool(counsel_menu.get("handled", false)) and counsel_menu.get("dialogue", {}).get("choices", []).size() == 7,
+		"The counsel menu lists every present core companion and a return option.")
+	var aldric_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:ser_aldric_thorne"})
+	assert(String(aldric_choice.get("dialogue", {}).get("text", "")).contains("frightened servants"),
+		"Aldric's Broken Vigil resolution changes his counsel about coerced followers.")
+	var mirabel_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:mirabel_quill"})
+	assert(String(mirabel_choice.get("dialogue", {}).get("text", "")).contains("dangerous part will look clever"),
+		"Mirabel's restraint arc changes how she reads the necromantic ritual.")
+	var fenn_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:fenn_oakheart"})
+	assert(String(fenn_choice.get("dialogue", {}).get("text", "")).contains("cannot choose"),
+		"Fenn's stewardship arc changes his counsel about the dead.")
+	var wren_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:wren_talbot"})
+	assert(String(wren_choice.get("dialogue", {}).get("text", "")).contains("one chance"),
+		"Wren's loyalty and mercy axes change her counsel.")
+	var reyna_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:reyna_fletcher"})
+	assert(String(reyna_choice.get("dialogue", {}).get("text", "")).contains("way to talk"),
+		"Reyna's Empty Blind resolution changes her counsel.")
+	var alden_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:brother_alden"})
+	assert(String(alden_choice.get("dialogue", {}).get("text", "")).contains("vanished between the fort and the cathedral"),
+		"Alden's missing-dead clue links his personal story to the necromancer hunt.")
+	var return_menu := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_open:hunt"})
+	assert(bool(return_menu.get("ok", false)), "A companion's line returns to the counsel menu.")
+	var return_discussion := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_done:hunt"})
+	assert(String(return_discussion.get("dialogue", {}).get("speaker", "")) == "Captain Ilsa Rennick",
+		"The counsel menu can return to the original Captain Ilsa discussion.")
+
+	simulation.campaign_journal.quests["necromancer_hunt"] = {"status":"completed"}
+	simulation.campaign_journal.set_world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, true)
+	var lich_offer := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
+	assert(lich_offer.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")).begins_with("necromancer_hunt_counsel_open:lich")),
+		"Captain Ilsa's Corvin warning exposes the lich-stage counsel.")
+	var lich_line := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:lich:reyna_fletcher"})
+	assert(String(lich_line.get("dialogue", {}).get("text", "")).contains("body gets back up"),
+		"Reyna's lich-stage counsel responds to the revenant threat.")
+	simulation.campaign_journal.quests["necromancer_lichdom"] = {"status":"active"}
+	var parley := NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation)
+	assert(parley.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")).begins_with("necromancer_hunt_counsel_open:parley")),
+		"Corvin's parley exposes companion counsel before the player decides.")
+	var wren_parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:parley:wren_talbot"})
+	assert(String(wren_parley.get("dialogue", {}).get("text", "")).contains("staying my permission"),
+		"Wren's secure attachment state changes her response to the lich alliance.")
+	var aldric_parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:parley:ser_aldric_thorne"})
+	assert(String(aldric_parley.get("dialogue", {}).get("text", "")).contains("will not follow you down it"),
+		"Aldric explicitly states his boundary before the lich alliance decision.")
+	simulation.free()
 
 
 func _test_lich_companion_fallout() -> void:
