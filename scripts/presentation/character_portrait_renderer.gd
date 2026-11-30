@@ -84,7 +84,7 @@ func set_expression(expression: String) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(_portrait_model, meshes)
 	for mesh in meshes:
-		if mesh.mesh == null:
+		if mesh.mesh == null or not (mesh.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh.mesh.get_blend_shape_count()):
 			var shape_name := _normalise_shape_name(String(mesh.mesh.get_blend_shape_name(shape_index)))
@@ -106,7 +106,7 @@ func get_facial_blend_shape_names() -> Array[String]:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(_portrait_model, meshes)
 	for mesh in meshes:
-		if mesh.mesh == null:
+		if mesh.mesh == null or not (mesh.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh.mesh.get_blend_shape_count()):
 			var shape_name := String(mesh.mesh.get_blend_shape_name(shape_index))
@@ -255,7 +255,7 @@ func _apply_blink(value: float) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(_portrait_model, meshes)
 	for mesh in meshes:
-		if mesh.mesh == null:
+		if mesh.mesh == null or not (mesh.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh.mesh.get_blend_shape_count()):
 			var shape_name := _normalise_shape_name(String(mesh.mesh.get_blend_shape_name(shape_index)))
