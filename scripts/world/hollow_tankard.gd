@@ -867,7 +867,7 @@ func _toggle_camp_site_selection() -> void:
 		return
 	if simulation.camp_simulation.phase == "evening" or simulation.camp_simulation.phase == "night":
 		if camp_status_label != null:
-			camp_status_label.text = "Your camp is already established. Finish the evening or sleep until morning."
+			camp_status_label.text = "Your camp is already established. Finish the evening or choose a rest duration."
 		return
 	camp_selection_mode = not camp_selection_mode
 	if camp_status_label != null:
