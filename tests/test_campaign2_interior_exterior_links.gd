@@ -7,6 +7,8 @@ const HOLLOWMERE_BUILDINGS_PATH := "res://data/settlements/hollowmere/buildings.
 const LINK_MANIFEST_PATH := "res://data/world/campaign2_interior_exterior_links.json"
 const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 const HOLLOWMERE_BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
+const FLOOR_BUILDER = preload("res://scripts/world/campaign2_multistory_floor_map_builder.gd")
+const DUNGEON_SITE_INTEGRATOR = preload("res://scripts/world/campaign2_dungeon_site_integrator.gd")
 
 var failures: int = 0
 
@@ -42,7 +44,9 @@ func _initialize() -> void:
 			var building_id := String(building_id_variant)
 			_check(not all_building_ids.has(building_id), "An exterior building may only be owned by one interior location: " + building_id)
 			all_building_ids[building_id] = location_id
-			if settlement_building_ids.has(building_id):
+			if String(link.get("integration_kind", "")) == "dungeon_site":
+				_check(building_id == location_id + "_site", "Dungeon site must use one stable site identity rather than one building per room: " + location_id)
+			elif settlement_building_ids.has(building_id):
 				_check(true, "Settlement catalogue ID resolves: " + building_id)
 			elif building_id == HOLLOW_TANKARD_LAYOUT.BUILDING_ID:
 				_check(true, "Bespoke Hollow Tankard building ID resolves to its authored shell layout")
@@ -171,6 +175,55 @@ func _initialize() -> void:
 		]
 	})
 	_check(bool(exceptional_dungeon.get("ok", false)), "A complex underground dungeon may explicitly use a physical entrance and streamed dungeon-scene transition")
+	var barrow_site_link := registry.get_link("corvin_ashgrave_barrow")
+	var crypt_site_link := registry.get_link("vessel_seekers_crypt")
+	_check(barrow_site_link.get("status", "") == "linked" and barrow_site_link.get("building_ids", []).size() == 1, "Corvin's Barrow must resolve to one continuous site identity")
+	_check(barrow_site_link.get("room_links", []).size() == 2 and barrow_site_link.get("entrance_door_id", "") == "barrow_entrance_door", "Barrow rooms must share one site identity and preserve the cave-mouth entrance")
+	_check(crypt_site_link.get("status", "") == "linked" and crypt_site_link.get("building_ids", []).size() == 1, "Vessel-Seeker's Crypt must resolve to one continuous site identity")
+	_check(crypt_site_link.get("room_links", []).size() == 3 and crypt_site_link.get("entrance_door_id", "") == "crypt_entrance_door", "Crypt rooms must share one site identity and preserve the cave-mouth entrance")
+	_check(barrow_site_link.get("transition_policy", "") == "physical_entrance_continuous_single_floor" and crypt_site_link.get("transition_policy", "") == "physical_entrance_continuous_single_floor", "Both single-floor crypt sites must remain continuous from their physical entrances")
+
+	# The source regional terrain already owns these room/corridor cells. Register
+	# stable site/door state against those cells without generating another floor.
+	var site_simulation := WorldSimulation.new()
+	var site_floor_maps: Dictionary = {}
+	for site_id in ["corvin_ashgrave_barrow", "vessel_seekers_crypt"]:
+		var site_location := locations.get_definition(site_id)
+		var site_floor: Dictionary = FLOOR_BUILDER.build_floor_map(site_location, 0)
+		_check(bool(site_floor.get("ok", false)), "Continuous dungeon site floor must build: " + site_id)
+		var site_map: HexMapData = site_floor.get("map_data") as HexMapData
+		_check(site_map != null, "Continuous dungeon site floor must expose its authored map: " + site_id)
+		site_floor_maps[site_id] = site_map
+		for hex_variant in site_map.cells.keys():
+			var hex: Vector2i = hex_variant
+			if hex.x >= 48:
+				continue
+			var cell: Dictionary = site_map.cells[hex]
+			site_simulation.map_data.add_cell(hex, float(cell.get("elevation", 0.0)), bool(cell.get("walkable", false)), String(cell.get("terrain_id", "cave_floor")))
+	var first_site_pass: Dictionary = DUNGEON_SITE_INTEGRATOR.integrate_loaded_cells(site_simulation)
+	_check(bool(first_site_pass.get("ok", false)), "Loaded crypt cells must register against existing regional terrain")
+	_check(site_simulation.building_registry.definitions.has("vessel_seekers_crypt_site"), "Crypt must register its one stable site building identity")
+	_check(not site_simulation.building_registry.definitions.has("corvin_ashgrave_barrow_site"), "Barrow identity must wait for its physical entrance cell to stream in")
+	for site_map_variant in site_floor_maps.values():
+		var site_map: HexMapData = site_map_variant
+		for hex_variant in site_map.cells.keys():
+			var hex: Vector2i = hex_variant
+			if hex.x < 48 or site_simulation.map_data.has_cell(hex):
+				continue
+			var cell: Dictionary = site_map.cells[hex]
+			site_simulation.map_data.add_cell(hex, float(cell.get("elevation", 0.0)), bool(cell.get("walkable", false)), String(cell.get("terrain_id", "cave_floor")))
+	var second_site_pass: Dictionary = DUNGEON_SITE_INTEGRATOR.integrate_loaded_cells(site_simulation)
+	_check(bool(second_site_pass.get("ok", false)), "Barrow and crypt door registrations must complete as further cells stream in")
+	_check(site_simulation.building_registry.definitions.has("corvin_ashgrave_barrow_site"), "Barrow must register one stable site identity once its cave mouth is loaded")
+	for door_id in ["barrow_entrance_door", "lich_sanctum_door", "crypt_entrance_door", "crypt_entrance_east_opening", "crypt_ossuary_door", "crypt_ossuary_east_opening", "crypt_ritual_door"]:
+		_check(site_simulation.building_registry.get_door(door_id) != null, "Every source-authored dungeon opening must register as a shared door: " + door_id)
+	_check(site_simulation.building_registry.get_door("barrow_entrance_door").hex == Vector2i(60, -160), "Barrow physical entrance must retain its authored cave-mouth hex")
+	_check(site_simulation.building_registry.get_door("crypt_entrance_door").hex == Vector2i(29, -154), "Crypt physical entrance must retain its authored cave-mouth hex")
+	_check(site_simulation.building_registry.set_door_open("crypt_entrance_door", false), "Crypt entrance state must be authoritative")
+	_check(not site_simulation.map_data.is_walkable(Vector2i(29, -154)), "Closing the crypt entrance must block the existing regional terrain cell")
+	_check(site_simulation.building_registry.set_door_open("crypt_entrance_door", true), "Crypt entrance must reopen through the shared door registry")
+	_check(site_simulation.map_data.is_walkable(Vector2i(29, -154)), "Reopening the crypt entrance must restore its authored walkability")
+
 	if failures > 0:
 		push_error("%d interior/exterior identity test(s) failed." % failures)
 		quit(1)
