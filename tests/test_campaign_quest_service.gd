@@ -561,6 +561,10 @@ func _test_lich_companion_fallout() -> void:
 	aldric.side = "player"
 	simulation.register_character(aldric)
 
+	var fallout_events: Array[SimulationEvent] = []
+	simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		fallout_events.append(event)
+	)
 	var result := NECROMANCER_HUNT_CONTENT.apply_lich_companion_fallout(simulation)
 	assert(bool(result.get("ok", false)))
 	assert(simulation.is_party_member("player"))
@@ -574,6 +578,15 @@ func _test_lich_companion_fallout() -> void:
 	assert(int(wren.skills.get("life_drain", 0)) == 2)
 	assert(int(wren.skills.get("vampire_life_drain_bonus", 0)) == 4)
 	assert(wren.companion_never_voluntarily_leaves)
+	var departure_events := 0
+	var wren_vampire_event_found := false
+	for event in fallout_events:
+		if event.event_type == "companion_departed_lich_fallout":
+			departure_events += 1
+		if event.event_type == "wren_became_vampire":
+			wren_vampire_event_found = true
+	assert(departure_events == 2 and wren_vampire_event_found,
+		"The source departure lines and Wren's vampire transformation are emitted as campaign events.")
 
 	wren.health = 50
 	var target := CharacterState.new("vampire_drain_target", "Target", Vector2i(4, 0))
