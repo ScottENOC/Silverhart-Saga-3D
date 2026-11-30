@@ -82,7 +82,7 @@ def panel_curves(x, zmin, height, width, back=False):
 
 
 def panel_grid(name, back, zmin, height, width, grid, bvh, body_normals,
-               offset, collection, material):
+               center, offset, collection, material):
     side = width*0.34
     nx = max(2, int(math.ceil(2*side/grid)))
     nz = max(2, int(math.ceil(height*0.34/grid)))
@@ -99,7 +99,10 @@ def panel_grid(name, back, zmin, height, width, grid, bvh, body_normals,
         if loc is None:
             raise RuntimeError(f"{name}: cannot project pattern point {p}")
         # Use the actual local body normal at the nearest point.
-        point = loc + nrm.normalized()*offset
+        outward = nrm.normalized()
+        if outward.dot(loc-center) < 0:
+            outward.negate()
+        point = loc + outward*offset
         vertex_map[key] = len(vertices)
         vertices.append(point)
         return vertex_map[key]
@@ -129,7 +132,7 @@ def panel_grid(name, back, zmin, height, width, grid, bvh, body_normals,
 
 
 def gusset_panel(name, verts, faces, body_normals, zmin, height, width,
-                 offset, collection, material, grid):
+                 center, offset, collection, material, grid):
     """A distinct diamond-ended underside panel, projected onto downward-facing skin."""
     tri = triangulate(faces)
     underside = [t for t in tri if (body_normals[t[0]].z +
@@ -163,7 +166,10 @@ def gusset_panel(name, verts, faces, body_normals, zmin, height, width,
         if loc is None:
             raise RuntimeError("Could not project gusset point")
         point_ids[key] = len(points)
-        points.append(loc+nrm.normalized()*offset)
+        outward=nrm.normalized()
+        if outward.dot(loc-center) < 0:
+            outward.negate()
+        points.append(loc+outward*offset)
         return point_ids[key]
 
     for ix in range(nx):
@@ -246,6 +252,7 @@ def main():
     nrm=normals(verts,tris)
     zmin=min(v.z for v in verts); zmax=max(v.z for v in verts)
     height=zmax-zmin; width=max(abs(v.x) for v in verts)
+    center=sum(verts,Vector((0,0,0)))/len(verts)
     # Directional surface trees prevent front/back projections jumping across the body.
     front_tris=[t for t in tris if sum(nrm[i].y for i in t)/3 < -0.12]
     back_tris=[t for t in tris if sum(nrm[i].y for i in t)/3 > 0.12]
@@ -268,14 +275,14 @@ def main():
                         "seam_allowance_mm":opt.seam_allowance_mm}
     for name,is_back,bvh in panel_specs:
         obj,nv,nf=panel_grid(name,is_back,zmin,height,width,grid,bvh,nrm,
-                             offset,collection,fabric)
+                             center,offset,collection,fabric)
         objects.append(obj)
         edge_count,path_count,seam=boundary_curves(obj,name+"Cutline",collection,seam_mat)
         objects.append(seam)
         report["panels"][name]={"vertices":nv,"triangles":nf,
                                 "cutline_edges":edge_count,"cutline_paths":path_count}
     gusset,gv,gf=gusset_panel("GussetPanel",verts,source_faces,nrm,zmin,height,width,
-                              offset,collection,fabric,grid)
+                              center,offset,collection,fabric,grid)
     objects.append(gusset)
     ge,gp,gseam=boundary_curves(gusset,"GussetCutline",collection,seam_mat)
     objects.append(gseam)
