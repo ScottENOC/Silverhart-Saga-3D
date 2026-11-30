@@ -96,6 +96,7 @@ func _sleep_for_hours(hours: float) -> void:
 	# If the player starts resting before the companion finishes unpacking,
 	# complete the visible gear setup before entering the sleep transition.
 	await camp_presentation.complete_gear_setup()
+	simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
 	# Let the Ara lie-down transition begin, then fast-forward the simulation
 	# in one deterministic operation rather than waiting through game hours.
 	await get_tree().create_timer(1.0).timeout
