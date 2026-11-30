@@ -83,7 +83,6 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	if state == null:
 		push_error("Settlement character '%s' requires authoritative CharacterState inventory/equipment." % character_id)
 		return null
-	NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc)
 	var appearance: Dictionary = npc.get("appearance", {})
 	var body_variant := String(npc.get("body_base", npc.get("body_variant", appearance.get("body_variant", ""))))
 	if body_variant.is_empty():
