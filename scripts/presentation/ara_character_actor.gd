@@ -247,7 +247,7 @@ func _mesh_surface_name(mesh: Mesh, surface: int) -> String:
 func _surface_label(mesh_instance: MeshInstance3D, surface: int) -> String:
 	var material := mesh_instance.mesh.surface_get_material(surface)
 	var material_name := material.resource_name.to_lower() if material != null else ""
-	return material_name + " " + mesh_instance.mesh.surface_get_name(surface).to_lower()
+	return material_name + " " + _mesh_surface_name(mesh_instance.mesh, surface).to_lower()
 
 
 func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, visible: bool) -> void:
@@ -309,9 +309,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 			if appearance is Dictionary and not appearance.is_empty():
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
 
-	# Replace only source surfaces for which a fitted, skinned attachment really
-	# loaded. This applies equally to generic Ara bodies and authored companion
-	# bodies such as Wren; missing assets leave their existing clothing visible.
+	# Render clothing only through fitted, skinned attachments created from the
+	# equipped item map. This applies equally to generic Ara bodies and authored
+	# companion/NPC GLBs; unequipped baked garment surfaces are hidden.
 	if model_root != null:
 		var character_meshes: Array[MeshInstance3D] = []
 		_collect_meshes(model_root, character_meshes)
