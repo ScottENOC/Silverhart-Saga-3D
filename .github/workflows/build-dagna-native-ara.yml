@@ -207,5 +207,6 @@ jobs:
             build/dagna-native/Dagna.glb
             build/dagna-native/Dagna_native_Ara_bundle.zip
             build/dagna-native/preview/
+            build/dagna-native/garments/
           if-no-files-found: error
           retention-days: 30
