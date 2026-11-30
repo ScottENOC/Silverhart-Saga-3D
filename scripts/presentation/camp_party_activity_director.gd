@@ -310,19 +310,22 @@ func move_party_to_sleeping_positions() -> void:
 		var target_hexes: Array = tent_sleep_hexes[tent_index]
 		var member_ids: Array = arrangement.get("character_ids", [])
 		var unassigned := member_ids.duplicate()
+		var available_targets: Array[Vector2i] = []
 		# If a party member is already standing in a tent footprint hex, keep
 		# them there and assign the remaining positions around them.
 		for target_value in target_hexes:
 			if not target_value is Vector2i:
 				continue
-			var occupant_id := String(simulation.occupied_hexes.get(target_value, ""))
+			var target_hex: Vector2i = target_value
+			var occupant_id := String(simulation.occupied_hexes.get(target_hex, ""))
 			if unassigned.has(occupant_id):
-				_destination_by_character[occupant_id] = target_value
+				_destination_by_character[occupant_id] = target_hex
 				unassigned.erase(occupant_id)
-		for target_index in range(mini(target_hexes.size(), unassigned.size())):
+			else:
+				available_targets.append(target_hex)
+		for target_index in range(mini(available_targets.size(), unassigned.size())):
 			var character_id := String(unassigned[target_index])
-			var target_hex: Vector2i = target_hexes[target_index]
-			_destination_by_character[character_id] = target_hex
+			_destination_by_character[character_id] = available_targets[target_index]
 		for character_id in _destination_by_character:
 			_activity_by_character[String(character_id)] = "sleep"
 			if not _active_character_ids.has(String(character_id)):
