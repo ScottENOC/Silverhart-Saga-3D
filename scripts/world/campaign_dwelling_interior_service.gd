@@ -59,13 +59,13 @@ static func integrate_owned_dwelling(
 			previous_presentation.free()
 		presentation_runtime = PRESENTATION_RUNTIME.new() as Campaign2MultiStoryLocationRuntime
 		presentation_runtime.name = "PlayerCottageInteriorPresentation"
-		presentation_parent.add_child(presentation_runtime)
 		presentation_runtime.position = HexGrid.axial_to_world(layout.centre, HexGrid.DEFAULT_RADIUS_M)
 		presentation_runtime.configure_location(definition)
 		presentation_runtime.configure_campaign(simulation, {}, {})
 		if presentation_runtime.location_state == null:
 			presentation_runtime.free()
 			return {"ok": false, "reason": "cottage_presentation_runtime_failed"}
+		presentation_parent.add_child(presentation_runtime)
 	return {
 		"ok": true,
 		"building_id": "player_cottage",
