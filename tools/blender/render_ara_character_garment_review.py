@@ -40,6 +40,10 @@ def main():
         if not armature_modifiers or not obj.vertex_groups:
             raise RuntimeError("Exported garment did not retain its armature skinning: " + obj.name)
 
+    body_armatures = [o for o in scene.objects if o.type == "ARMATURE"]
+    if len(body_armatures) != 1:
+        raise RuntimeError("Combined preview must retain exactly one accepted character armature")
+    expected_bones = [bone.name for bone in body_armatures[0].data.bones]
     skin = [o for o in meshes if any(m and any(k in m.name.lower() for k in ("skin", "anatomy")) for m in o.data.materials)]
     if not skin:
         skin = [o for o in meshes if o not in garment]
@@ -111,6 +115,9 @@ def main():
     runtime_armatures = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
     if not runtime_meshes or len(runtime_armatures) != 1:
         raise RuntimeError("Separate garment GLB must contain garment mesh(es) and exactly one armature")
+    runtime_bones = [bone.name for bone in runtime_armatures[0].data.bones]
+    if runtime_bones != expected_bones:
+        raise RuntimeError("Separate garment skeleton does not match the accepted character skeleton")
     for obj in runtime_meshes:
         if not obj.vertex_groups or not any(m.type == "ARMATURE" and m.object == runtime_armatures[0] for m in obj.modifiers):
             raise RuntimeError("Separate garment GLB lost its matching armature skin: " + obj.name)
@@ -120,6 +127,7 @@ def main():
         "mesh_count": len(runtime_meshes),
         "armature": runtime_armatures[0].name,
         "bone_count": len(runtime_armatures[0].data.bones),
+        "skeleton_matches_accepted_character": runtime_bones == expected_bones,
     })
 
 
