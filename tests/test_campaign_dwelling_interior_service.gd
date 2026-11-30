@@ -3,6 +3,7 @@ extends SceneTree
 const SERVICE = preload("res://scripts/world/campaign_dwelling_interior_service.gd")
 const DWELLING_STATE = preload("res://scripts/simulation/campaign_dwelling_state.gd")
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
+const PRESENTATION_RUNTIME = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
 
 var failures := 0
 
@@ -40,7 +41,9 @@ func _test_continuous_cottage_entry_and_upgrade() -> void:
 	player.axial = approach
 	simulation.register_character(player)
 
-	var base: Dictionary = SERVICE.integrate_owned_dwelling(simulation, state, "crossroads_cottage")
+	var presentation_parent := Node3D.new()
+	root.add_child(presentation_parent)
+	var base: Dictionary = SERVICE.integrate_owned_dwelling(simulation, state, "crossroads_cottage", presentation_parent)
 	_check(bool(base.get("ok", false)), "An owned cottage must integrate its floor into the shared regional map")
 	_check(String(base.get("building_id", "")) == "player_cottage", "Cottage must use one stable building identity")
 	_check(String(base.get("door_id", "")) == "player_cottage_front_door", "Cottage must use one stable physical door identity")
@@ -51,6 +54,9 @@ func _test_continuous_cottage_entry_and_upgrade() -> void:
 	_check(door != null and door.hex == Vector2i(13, 29), "Base cottage door must occupy its source +2 south threshold")
 	_check(door != null and door.is_passable() and simulation.map_data.is_walkable(Vector2i(13, 29)), "Open cottage threshold must remain walkable")
 	_check(player.axial == approach, "Integrating the cottage must not move or teleport the player")
+	var base_runtime := base.get("presentation_runtime") as Campaign2MultiStoryLocationRuntime
+	_check(base_runtime != null and base_runtime.get_floor_tile_count(0) > 0, "Cottage floor must be rendered as presentation over the shared walkable map")
+	_check(base_runtime != null and base_runtime.has_floor_object(0, "player_cottage_storage"), "Base cottage must visibly present its storage chest")
 	var base_cell_count := simulation.map_data.cells.size()
 
 	_check(simulation.building_registry.set_door_open("player_cottage_front_door", false), "Shared BuildingRegistry must close the cottage door")
@@ -58,7 +64,7 @@ func _test_continuous_cottage_entry_and_upgrade() -> void:
 
 	state.upgrades["crossroads_cottage"] = "upgrade_country_house"
 	simulation.map_data.add_cell(Vector2i(13, 31), 0.0, true, "path")
-	var upgraded: Dictionary = SERVICE.integrate_owned_dwelling(simulation, state, "crossroads_cottage")
+	var upgraded: Dictionary = SERVICE.integrate_owned_dwelling(simulation, state, "crossroads_cottage", presentation_parent)
 	_check(bool(upgraded.get("ok", false)), "Upgrading the cottage must replace its continuous floor layout in place")
 	_check(bool(upgraded.get("integrator", {}).get("replaced_existing_layout", false)), "Upgrade must replace the existing layout rather than register a duplicate building")
 	_check(simulation.map_data.cells.size() > base_cell_count, "Country house must add its larger source-authored footprint")
@@ -69,6 +75,9 @@ func _test_continuous_cottage_entry_and_upgrade() -> void:
 	_check(not simulation.map_data.is_walkable(Vector2i(13, 30)), "The upgraded closed threshold must remain blocked")
 	_check(upgraded.get("exterior_approach", Vector2i.ZERO) == Vector2i(13, 31), "Upgraded house must move the return approach with its door")
 	_check(player.axial == approach, "Upgrading the house must not teleport the player")
+	var upgraded_runtime := upgraded.get("presentation_runtime") as Campaign2MultiStoryLocationRuntime
+	_check(upgraded_runtime != null and upgraded_runtime.get_floor_tile_count(0) > base_cell_count, "Country-house floor presentation must use the larger upgraded footprint")
+	_check(presentation_parent.get_child_count() == 1, "Upgrading must replace, not duplicate, the cottage floor presentation")
 
 	var upgraded_objects: Array = upgraded.get("tile_objects", [])
 	_check(_has_object(upgraded_objects, "player_cottage_bed", "player_bed"), "Country house must retain the bed fixture")
@@ -80,6 +89,7 @@ func _test_continuous_cottage_entry_and_upgrade() -> void:
 	_check(simulation.building_registry.set_door_open("player_cottage_front_door", true), "The moved cottage door must remain controllable through shared door authority")
 	_check(simulation.map_data.is_walkable(Vector2i(13, 30)), "Opening the upgraded door must restore movement through the new threshold")
 	_check(not simulation.building_registry.definitions.has("dwelling_crossroads_cottage"), "Cottage integration must not create a second private interior zone")
+	presentation_parent.free()
 	simulation.free()
 
 
