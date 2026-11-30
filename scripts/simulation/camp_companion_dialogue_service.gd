@@ -6,6 +6,37 @@ extends RefCounted
 
 const TOPICS: Array[String] = ["road", "work", "home", "danger"]
 
+const PLAYER_CAMP_LINES := {
+	"road": [
+		"I'm glad we stopped. My feet were beginning to complain.",
+		"I wonder what we'll find when we set out again.",
+		"That last stretch of road seemed longer than it looked on the map.",
+		"I hope tomorrow's path is kinder to our boots.",
+		"It's easier to think clearly once the pack is off your shoulders."
+	],
+	"work": [
+		"It's been a long day. I think we've earned a little rest.",
+		"The fire is coming along nicely. We make a decent team.",
+		"There's always another strap to mend or buckle to tighten.",
+		"I'll check the supplies again before we turn in.",
+		"Good work today. We would have struggled without it."
+	],
+	"home": [
+		"The fire makes this place feel almost welcoming.",
+		"Sometimes I miss a proper roof and a familiar bed.",
+		"I wonder what everyone back home is doing tonight.",
+		"A small camp can feel like home, if the company is right.",
+		"One day I'd like to stay somewhere long enough to know it well."
+	],
+	"danger": [
+		"Keep an ear open tonight. The wilderness has its own sounds.",
+		"Let's keep the weapons close, just in case.",
+		"That silence beyond the firelight is unsettling.",
+		"We should decide who takes the first watch.",
+		"If anything approaches, I would rather hear it before it sees us."
+	]
+}
+
 
 ## Authored two-person exchanges for the morning routine. Keys use canonical IDs,
 ## and each exchange is deliberately short enough to play during a routine stage.
@@ -401,13 +432,7 @@ static func build_player_exchange(
 	if not PROFILES.has(companion_key):
 		return {}
 	var topic := TOPICS[posmod(sequence, TOPICS.size())]
-	var player_lines := [
-		"I'm glad we stopped. My feet were beginning to complain.",
-		"It's been a long day. I think we've earned a little rest.",
-		"I wonder what we'll find when we set out again.",
-		"The fire makes this place feel almost welcoming.",
-		"Keep an ear open tonight. The wilderness has its own sounds."
-	]
+	var player_lines: Array = PLAYER_CAMP_LINES.get(topic, PLAYER_CAMP_LINES["road"])
 	var profile: Dictionary = PROFILES[companion_key]
 	var companion_line := String(profile.get("openers", {}).get(topic, "A quiet camp is a welcome change."))
 	var player_line := String(player_lines[posmod(sequence, player_lines.size())])
