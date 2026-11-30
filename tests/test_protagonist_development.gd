@@ -112,14 +112,15 @@ func _run() -> void:
 		failures += 1
 	if wren_exchange.get("lines", []).size() != 2 or String(wren_exchange.lines[1].get("character_id", "")) != wren.id:
 		failures += 1
-	DEVELOPMENT_SERVICE.record_idle_exchange(wren_world, wren_exchange)
-	if not DEVELOPMENT_SERVICE.build_idle_exchange(wren_world, wren.id, 4).is_empty():
-		failures += 1
+	wren_world.camp_simulation.phase = "evening"
+	wren_world.camp_simulation.party_ids = ["player", wren.id]
 	var camp_director = CAMP_DIRECTOR.new()
 	camp_director.configure(wren_world, Callable(), Callable(self, "_controlled_character_id_for_test"))
 	test_controlled_character_id = wren.id
-	camp_director._present_social_exchange(wren_exchange)
+	camp_director._process_social_exchanges(22.0)
 	if not camp_director._social_pause_remaining.is_empty():
+		failures += 1
+	if not DEVELOPMENT_SERVICE.build_idle_exchange(wren_world, wren.id, 4).is_empty():
 		failures += 1
 	camp_director.free()
 	var saved := RUNTIME_STORE.to_dict(world)
