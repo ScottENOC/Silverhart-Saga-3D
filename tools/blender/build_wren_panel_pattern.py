@@ -285,7 +285,7 @@ def main():
         objects.append(seam)
         report["panels"][name]={"vertices":nv,"triangles":nf,
                                 "cutline_edges":edge_count,"cutline_paths":path_count}
-    gusset,gv,gf=gusset_panel("GussetPanel",verts,source_faces,nrm,ymin,height,width,depth_extent,
+    gusset,gv,gf=gusset_panel("GussetPanel",verts,source_faces,nrm,ymin,height,width,depth_extent,depth_extent,
                               center,offset,collection,fabric,grid)
     objects.append(gusset)
     ge,gp,gseam=boundary_curves(gusset,"GussetCutline",collection,seam_mat)
