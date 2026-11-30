@@ -314,6 +314,11 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 	if String(journal.world_flag("lich_phylactery_state", "intact")) != "intact":
 		return {"handled": true, "ok": false, "reason": "phylactery_already_resolved"}
 	var resolution := "destroyed" if choice_id == "lich_phylactery_destroy" else "bound"
+	var player: CharacterState = null
+	if resolution == "bound":
+		player = simulation.get_character(simulation.player_character_id)
+		if player == null:
+			return {"handled": true, "ok": false, "reason": "missing_player"}
 	var recorded := journal.record_decision(LICH_QUEST_ID, LICH_CORE_DECISION, resolution)
 	if not bool(recorded.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "decision_record_failed"))}
@@ -325,9 +330,6 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 			"status_message": "The shard cracks apart in your hands like old ash. Whatever tether Ashgrave had to this world just snapped.",
 			"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": 5}]}
 		}
-	var player := simulation.get_character(simulation.player_character_id)
-	if player == null:
-		return {"handled": true, "ok": false, "reason": "missing_player"}
 	journal.set_world_flag("player_is_lich", true)
 	journal.set_world_flag("lich_became_known_at", simulation.clock.world_seconds)
 	journal.set_world_flag("lich_companion_fallout_pending", true)
