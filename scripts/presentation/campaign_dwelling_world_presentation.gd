@@ -27,6 +27,7 @@ static func present_all(parent: Node3D, state: CampaignDwellingState, hex_radius
 		"shop_display": _material(Color("#a17a4f"))
 	}
 	_present_cottage(root, state, hex_radius, materials)
+	_present_player_field(root, state, hex_radius)
 	_present_abandoned_house(root, state, hex_radius, materials)
 	_present_manor(root, state, hex_radius, materials)
 	_present_furniture_shop(root, hex_radius, materials)
@@ -36,7 +37,7 @@ static func present_all(parent: Node3D, state: CampaignDwellingState, hex_radius
 static func _present_cottage(parent: Node3D, state: CampaignDwellingState, radius: float, materials: Dictionary) -> void:
 	var site := Node3D.new()
 	site.name = "CrossroadsCottageSite"
-	site.position = HexGrid.axial_to_world(Vector2i(13, 27), radius)
+	site.position = HexGrid.axial_to_world(HOMESTEAD_LAYOUT.PLOT, radius)
 	parent.add_child(site)
 	if not bool(state.owned.get("crossroads_cottage", false)):
 		for offset in [Vector3(-1.8, 0.45, -1.35), Vector3(1.8, 0.45, -1.35), Vector3(-1.8, 0.45, 1.35), Vector3(1.8, 0.45, 1.35)]:
@@ -50,6 +51,63 @@ static func _present_cottage(parent: Node3D, state: CampaignDwellingState, radiu
 		_add_box(site, "CountryHouseUpperWindowLeft", Vector3(-width * 0.30, 3.45, depth * 0.5 + 0.11), Vector3(0.62, 0.55, 0.06), materials.glass)
 		_add_box(site, "CountryHouseUpperWindowRight", Vector3(width * 0.30, 3.45, depth * 0.5 + 0.11), Vector3(0.62, 0.55, 0.06), materials.glass)
 		_add_box(site, "CountryHouseRearExtension", Vector3(0.0, 1.1, -depth * 0.42), Vector3(width * 0.72, 2.2, 1.25), materials.wood)
+
+
+static func _present_player_field(parent: Node3D, state: CampaignDwellingState, radius: float) -> void:
+	if not state.field_owned:
+		return
+	var field_root := Node3D.new()
+	field_root.name = "PlayerHomesteadField"
+	parent.add_child(field_root)
+	for fence_value in state.field_fences.values():
+		if not fence_value is Dictionary:
+			continue
+		var fence: Dictionary = fence_value
+		_present_field_fence(field_root, fence, radius)
+	for tree_value in state.field_trees.values():
+		if not tree_value is Dictionary:
+			continue
+		var tree_record: Dictionary = tree_value
+		var tree_hex: Vector2i = tree_record.get("position", Vector2i.ZERO)
+		var tree := SEASONAL_TREE_SCRIPT.new() as SeasonalTreeVisual
+		tree.name = String(tree_record.get("id", "PlayerAppleTree"))
+		tree.evergreen = false
+		tree.species_variant = "oak"
+		tree.tree_seed = tree_hex.x * 1009 + tree_hex.y * 9176
+		tree.tree_scale = 2.35
+		tree.position = HexGrid.axial_to_world(tree_hex, radius)
+		field_root.add_child(tree)
+	var sheep_scene := load(SHEEP_SCENE_PATH) as PackedScene
+	if sheep_scene != null:
+		for animal_value in state.field_livestock:
+			if not animal_value is Dictionary:
+				continue
+			var animal: Dictionary = animal_value
+			var sheep := sheep_scene.instantiate() as Node3D
+			if sheep == null:
+				continue
+			sheep.name = String(animal.get("id", "PlayerFieldLamb"))
+			sheep.position = HexGrid.axial_to_world(animal.get("position", Vector2i.ZERO), radius)
+			sheep.scale = Vector3.ONE * 0.72
+			field_root.add_child(sheep)
+
+
+static func _present_field_fence(parent: Node3D, fence: Dictionary, radius: float) -> void:
+	var position: Vector2i = fence.get("position", Vector2i.ZERO)
+	var root := Node3D.new()
+	root.name = String(fence.get("id", "PlayerFieldFence"))
+	root.position = HexGrid.axial_to_world(position, radius)
+	parent.add_child(root)
+	var wood := _material(Color("#765333"))
+	var vertical := String(fence.get("kind", "")) == "fence_v"
+	var width := radius * 1.25
+	for side in [-1.0, 1.0]:
+		var offset := side * width * 0.5
+		var post_position := Vector3(0.0, 0.48, offset) if vertical else Vector3(offset, 0.48, 0.0)
+		_add_box(root, "FencePost_%s" % side, post_position, Vector3(0.14, 0.96, 0.14), wood)
+	for height in [0.34, 0.72]:
+		var rail_size := Vector3(0.12, 0.12, width) if vertical else Vector3(width, 0.12, 0.12)
+		_add_box(root, "FenceRail_%s" % height, Vector3(0.0, height, 0.0), rail_size, wood)
 
 
 static func _present_abandoned_house(parent: Node3D, state: CampaignDwellingState, radius: float, materials: Dictionary) -> void:
