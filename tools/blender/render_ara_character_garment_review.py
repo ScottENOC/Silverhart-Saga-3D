@@ -87,9 +87,6 @@ def main():
     camera_data.type = "ORTHO"
     distance = max(3.0, height * 2.5)
     views = {
-        "front": (centre + Vector((0, -distance, 0)), centre, height * 1.12),
-        "side": (centre + Vector((distance, 0, 0)), centre, height * 1.12),
-        "back": (centre + Vector((0, distance, 0)), centre, height * 1.12),
         "lower_front": (pelvis + Vector((0, -distance * 0.48, 0)), pelvis, height * 0.48),
         "lower_side": (pelvis + Vector((distance * 0.48, 0, 0)), pelvis, height * 0.48),
         "lower_back": (pelvis + Vector((0, distance * 0.48, 0)), pelvis, height * 0.48),
