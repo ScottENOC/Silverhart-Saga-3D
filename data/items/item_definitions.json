@@ -971,8 +971,8 @@
       "weight": 2,
       "carryBonus": 0,
       "description": "A sturdy canvas and leather pack for carrying provisions and camp equipment.",
-      "icon_key": "magic_backpack",
-      "icon_index": 44
+      "icon_key": "rucksack",
+      "icon_index": 58
     },
     "canvas_tent": {
       "id": "canvas_tent",
