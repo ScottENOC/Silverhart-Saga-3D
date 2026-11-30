@@ -415,6 +415,10 @@ func _start_lichdom_quest(simulation: WorldSimulation) -> void:
 	assert(bool(simulation.campaign_journal.set_world_flag(
 		NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, true
 	).get("ok", false)))
+	var declined := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "necromancer_lichdom_decline"})
+	assert(bool(declined.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state("necromancer_lichdom").is_empty(),
+		"Declining Ilsa's follow-up offer does not create a quest record.")
 	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
 	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_lichdom_accept")
 	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "necromancer_lichdom_accept"})
@@ -507,6 +511,11 @@ func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
 func _test_corvin_lichdom_bound_resolution() -> void:
 	var simulation := _prepare_lichdom_simulation()
 	_start_lichdom_quest(simulation)
+	var leave_core := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_leave"})
+	assert(bool(leave_core.get("ok", false)))
+	assert(String(simulation.campaign_journal.world_flag("lich_phylactery_state", "intact")) == "intact")
+	assert(not simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).has(
+		NECROMANCER_HUNT_CONTENT.LICH_CORE_DECISION))
 	var result := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_bind"})
 	assert(bool(result.get("ok", false)))
 	var player := simulation.get_character("player")
@@ -630,6 +639,10 @@ func _test_corvin_lichdom_parley_alliance() -> void:
 	var boss := _make_corvin(simulation)
 	var cult_before := simulation.campaign_journal.faction_standing("necromancer_cult")
 	var kingdom_before := simulation.campaign_journal.faction_standing("silverhart_kingdom")
+	var refused := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_parley_refuse"})
+	assert(bool(refused.get("ok", false)))
+	assert(boss.alive and String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "active")
+	assert(not bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
 	var parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_parley_join"})
 	assert(bool(parley.get("ok", false)) and bool(parley.get("quest_completed", false)))
 	assert(not boss.alive and boss.health == 0)
