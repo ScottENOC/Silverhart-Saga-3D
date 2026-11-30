@@ -14,7 +14,7 @@ import sys
 import time
 
 import bpy
-from mathutils import Vector, Euler
+from mathutils import Vector
 
 
 def options():
@@ -48,7 +48,7 @@ def make_camera(scene, name, yaw_deg, center, distance, ortho_scale):
     scene.collection.objects.link(cam)
     yaw = math.radians(yaw_deg)
     cam.location = center + Vector((math.sin(yaw), -math.cos(yaw), 0.0)) * distance
-    cam.rotation_euler = Euler((math.pi / 2, 0.0, yaw), "XYZ")
+    cam.rotation_euler = (center - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
     return cam
 
