@@ -77,6 +77,9 @@ static func create_actor(
 static func create_settlement_actor(npc: Dictionary, world_position: Vector3, state: CharacterState = null) -> Node3D:
 	var character_id := String(npc.get("id", "campaign2_npc"))
 	var display_name := String(npc.get("name", character_id))
+	if state == null:
+		push_error("Settlement character '%s' requires authoritative CharacterState inventory/equipment." % character_id)
+		return null
 	var appearance: Dictionary = npc.get("appearance", {})
 	var body_variant := String(npc.get("body_base", npc.get("body_variant", appearance.get("body_variant", ""))))
 	if body_variant.is_empty():
@@ -104,7 +107,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	else:
 		body_variant = _hollowmere_body_variant_for(character_id, body_variant)
 	var model_path := _resolve_character_model_path(character_id, npc, body_variant)
-	var equipment: Dictionary = state.equipped_item_data if state != null else npc.get("visual_equipment", {})
+	var equipment: Dictionary = state.equipped_item_data
 	var actor := _create_actor_presentation(
 		character_id,
 		display_name,
