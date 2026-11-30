@@ -73,6 +73,9 @@
         "legs": 0.62,
         "breasts": 0.76,
         "skinTint": "#A77A55",
+        "piercings": [
+          "nipple_left"
+        ],
         "name": "Wren Talbot"
       },
       "hex": [
