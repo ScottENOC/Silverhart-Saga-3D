@@ -32,7 +32,7 @@ func present_camp(site: Dictionary, sleeping_arrangements: Array[Dictionary], en
 		_create_dwelling_stations(site, dwelling_profile, environment, position)
 	else:
 		_create_campfire(bool(environment.get("fire_lit", false)))
-	_create_tents(sleeping_arrangements)
+	_create_tents(sleeping_arrangements, site.get("tent_offsets", []))
 	_create_bedrolls(sleeping_arrangements)
 	_create_rucksacks(environment.get("camp_inventory", []))
 	_create_nameplate(_dwelling_display_name(String(dwelling_profile.get("dwelling_id", ""))) if is_livable_dwelling else "WILDERNESS CAMP")
@@ -222,7 +222,7 @@ func _create_campfire(is_lit: bool) -> void:
 		_camp_root.add_child(light)
 
 
-func _create_tents(arrangements: Array[Dictionary]) -> void:
+func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []) -> void:
 	var tent_material := _material(Color("#a99a78"))
 	var seam_material := _material(Color("#67583f"))
 	var floor_material := _material(Color("#6d604b"))
@@ -231,19 +231,26 @@ func _create_tents(arrangements: Array[Dictionary]) -> void:
 		if int(arrangement.get("tent_index", -1)) < 0:
 			continue
 		var offset := Vector3(-3.0 + float(tent_index % 2) * 6.0, 0.0, -3.2 - float(tent_index / 2) * 4.2)
+		var rotation_y := 0.0
+		if tent_index < authored_offsets.size() and authored_offsets[tent_index] is Dictionary:
+			var authored: Dictionary = authored_offsets[tent_index]
+			offset = authored.get("position", offset)
+			rotation_y = float(authored.get("rotation_y", 0.0))
 		var tent := Node3D.new()
 		tent.name = "Tent_%02d" % tent_index
 		tent.position = offset
+		tent.rotation.y = rotation_y
 		_camp_root.add_child(tent)
-		# The two sloping canvas sides leave a clear, walkable front entrance.
-		_mesh_box(tent, "Canvas_Left", Vector3(-0.48, 0.72, 0.0), Vector3(1.35, 0.09, 2.0), tent_material, Vector3(0.0, 0.0, deg_to_rad(-47.0)))
-		_mesh_box(tent, "Canvas_Right", Vector3(0.48, 0.72, 0.0), Vector3(1.35, 0.09, 2.0), tent_material, Vector3(0.0, 0.0, deg_to_rad(47.0)))
-		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, 1.35, 0.0), 0.055, 2.2, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
-		_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(0.86, 0.06, 1.82), floor_material)
-		_mesh_cylinder(tent, "EntrancePost_Left", Vector3(-0.55, 0.55, 0.94), 0.035, 1.1, seam_material)
-		_mesh_cylinder(tent, "EntrancePost_Right", Vector3(0.55, 0.55, 0.94), 0.035, 1.1, seam_material)
-		_mesh_box(tent, "EntranceFlap_Left", Vector3(-0.48, 0.40, 0.90), Vector3(0.12, 0.72, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(-8.0)))
-		_mesh_box(tent, "EntranceFlap_Right", Vector3(0.48, 0.40, 0.90), Vector3(0.12, 0.72, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(8.0)))
+		# A broad open-front A-frame spans both sleeping hexes. The doorway faces
+		# the camp, allowing actors to walk in rather than being hidden/teleported.
+		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(-43.0)))
+		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(43.0)))
+		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, 1.48, 0.0), 0.06, 2.9, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
+		_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(2.35, 0.06, 2.45), floor_material)
+		_mesh_cylinder(tent, "EntrancePost_Left", Vector3(-1.18, 0.60, 1.18), 0.04, 1.2, seam_material)
+		_mesh_cylinder(tent, "EntrancePost_Right", Vector3(1.18, 0.60, 1.18), 0.04, 1.2, seam_material)
+		_mesh_box(tent, "EntranceFlap_Left", Vector3(-1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(-10.0)))
+		_mesh_box(tent, "EntranceFlap_Right", Vector3(1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(10.0)))
 		tent_index += 1
 
 
@@ -259,7 +266,7 @@ func _create_bedrolls(arrangements: Array[Dictionary]) -> void:
 		for _character_id in sleeping_ids:
 			var offset: Vector3
 			if tent_index >= 0:
-				offset = tent_offset + Vector3(-0.22 + float(index % 2) * 0.44, 0.12, -0.15)
+				offset = tent_offset + Vector3(-0.62 + float(index % 2) * 1.24, 0.12, -0.15)
 			else:
 				var angle := TAU * float(index) / 6.0
 				offset = Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)
