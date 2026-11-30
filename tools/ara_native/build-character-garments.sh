@@ -38,7 +38,7 @@ mkdir -p "$output_dir"
 output_dir="$(realpath "$output_dir")"
 surface="$output_dir/body-surface.json.gz"
 
-blender --background --python-exit-code 1 \
+PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
   --python tools/blender/export_ara_character_body_surface.py -- \
   --input-glb "$body_glb" --character-name "$display_name" \
   --output "$surface" --report "$output_dir/body-surface-report.json"
@@ -62,7 +62,7 @@ for garment in "${garments[@]}"; do
     npx tsx generate-ara-garment.ts "${generator_args[@]}"
   )
   test -s "$obj"
-  blender --background --python-exit-code 1 \
+  PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
     --python tools/blender/attach_ara_character_garment.py -- \
     --input-glb "$body_glb" --garment-obj "$obj" \
     --generation-report "$garment_dir/generation-report.json" \
@@ -72,7 +72,7 @@ for garment in "${garments[@]}"; do
     --report "$garment_dir/attachment-report.json" \
     --garment-name "${character_key}_${garment}_Garment" \
     --expected-kind "$kind"
-  blender --background --python-exit-code 1 \
+  PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
     --python tools/blender/render_ara_character_garment_review.py -- \
     --input-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
     --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
