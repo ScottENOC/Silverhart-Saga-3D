@@ -59,7 +59,9 @@ A successful Blender export or Godot import alone is not a visual fit pass.
 - `tests/test_ara_fitted_garment.gd`: Godot import, skinned-mesh and transferred-morph smoke test.
 - `.github/workflows/ara-garment-fit-prototype.yml`: dedicated Blender generation and Godot import workflow.
 
-The output now targets the actual body armature after checking exact bone names and parent hierarchy. Source garment rest-pose differences are diagnostic and recorded; the output does not pretend the source garment rest pose is the target body's rest pose.\n\nThe current female Ara player body has no supported body-shape blend shapes (the anatomy audit found facial keys only). The briefs candidate therefore runs in `none_exact_body_only` mode: it may be fitted to this exact body hash, but it must not claim morph-adaptive fit or compatibility with other proportions. Wren, Dagna and Reyna still need separate authored-body fits. If a later canonical body exports real body morphs, the fitter will transfer only those it can identify and validate.
+The output now targets the actual body armature after checking exact bone names and parent hierarchy. Source garment rest-pose differences are diagnostic and recorded; the output does not pretend the source garment rest pose is the target body's rest pose.
+
+The current female Ara player body has no supported body-shape blend shapes (the anatomy audit found facial keys only). The briefs candidate therefore runs in `none_exact_body_only` mode: it may be fitted to this exact body hash, but it must not claim morph-adaptive fit or compatibility with other proportions. Wren, Dagna and Reyna still need separate authored-body fits. If a later canonical body exports real body morphs, the fitter will transfer only those it can identify and validate.
 
 ## Current blocker / next work
 
