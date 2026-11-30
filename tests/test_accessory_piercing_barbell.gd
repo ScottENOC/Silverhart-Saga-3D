@@ -42,7 +42,8 @@ func _run() -> void:
 		var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
 		var fitted_centre := root_node.to_local(piercing.global_position)
 		var measured_embed := (surface_point - fitted_centre).dot(surface_normal)
-		assert(absf(measured_embed - 0.0018 * expected_embed_percent) < 0.00001, "Shaft centreline must be embedded by the configured percentage of its own radius")
+		var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
+		assert(absf(measured_embed - shaft_radius * expected_embed_percent) < 0.00001, "Shaft centreline must be embedded by the configured percentage of its own radius")
 		for index in [1, 2]:
 			var bead := piercing.get_child(index) as MeshInstance3D
 			assert(bead != null and bead.mesh is SphereMesh, "Barbell ends must be separate spherical beads")
