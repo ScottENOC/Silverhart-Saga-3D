@@ -2,6 +2,8 @@ extends SceneTree
 
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const DWELLING_STATE = preload("res://scripts/simulation/campaign_dwelling_state.gd")
+const DWELLING_WORLD_SERVICE = preload("res://scripts/world/campaign_dwelling_world_service.gd")
+const DWELLING_DIALOGUE_SERVICE = preload("res://scripts/simulation/campaign_dwelling_dialogue_service.gd")
 
 var failures := 0
 
@@ -39,8 +41,24 @@ func _run() -> void:
 	for segment in simulation.campaign_dwellings.field_boundary_segments():
 		simulation.campaign_dwellings.field_fences[String(segment.id)] = segment.duplicate(true)
 	player.axial = Vector2i(0, 18)
-	var lamb_result: Dictionary = simulation.buy_player_field_lamb()
-	_check(bool(lamb_result.get("ok", false)), "WorldSimulation must expose livestock purchase at Wick Hallow")
+	var shop_inspection: Dictionary = DWELLING_WORLD_SERVICE.inspection_for_site(
+		simulation.campaign_dwellings,
+		simulation.campaign_journal,
+		player,
+		"wick_hallow_general_store"
+	)
+	_check(bool(shop_inspection.get("ok", false)), "Wick Hallow's livestock counter must be discoverable as a nearby site")
+	var lamb_choice_found := false
+	for choice_variant in shop_inspection.get("choices", []):
+		if choice_variant is Dictionary and String(choice_variant.get("id", "")) == "field_buy_lamb":
+			lamb_choice_found = true
+	_check(lamb_choice_found, "A fully fenced owned field must expose the lamb purchase choice")
+	var lamb_result: Dictionary = DWELLING_DIALOGUE_SERVICE.resolve_dialogue_choice(
+		simulation,
+		{"id": "field_buy_lamb"},
+		"player"
+	)
+	_check(bool(lamb_result.get("handled", false)) and bool(lamb_result.get("ok", false)), "Nearby-site dialogue must resolve the Wick Hallow lamb purchase")
 	_check(simulation.campaign_dwellings.field_livestock.size() == 1, "Purchased lamb must persist in the owned field")
 	_check(player.gold == 0, "Buying a lamb must charge the source 20-gold price")
 	_check(world_change_count == 3, "Successful livestock purchase must notify the world presentation")
