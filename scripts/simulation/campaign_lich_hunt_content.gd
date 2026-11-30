@@ -62,12 +62,20 @@ static func tick(simulation: WorldSimulation, world_seconds: float) -> Array[Dic
 	if not bool(journal.world_flag("player_is_lich", false)):
 		return events
 
-	journal.set_world_flag(ACTIVE_FLAG, true)
-	var previous_seconds := float(journal.world_flag(LAST_TICK_FLAG, world_seconds))
-	var elapsed_seconds := maxf(0.0, world_seconds - previous_seconds)
-	journal.set_world_flag(LAST_TICK_FLAG, world_seconds)
+	if not bool(journal.world_flag(ACTIVE_FLAG, false)):
+		journal.set_world_flag(ACTIVE_FLAG, true)
 	if bool(journal.world_flag(CHAPTERHOUSE_DESTROYED_FLAG, false)):
 		return events
+	if not journal.world_flags.has(LAST_TICK_FLAG):
+		journal.set_world_flag(LAST_TICK_FLAG, world_seconds)
+		return events
+	var previous_seconds := float(journal.world_flag(LAST_TICK_FLAG, world_seconds))
+	var elapsed_seconds := maxf(0.0, world_seconds - previous_seconds)
+	# Coalesce fixed 0.4-second simulation ticks into one-minute campaign updates.
+	# This keeps the journal/event stream quiet without losing meaningful pressure.
+	if elapsed_seconds < 60.0:
+		return events
+	journal.set_world_flag(LAST_TICK_FLAG, world_seconds)
 
 	var difficulty_factor := 0.5 if String(journal.world_flag("difficulty_mode", "normal")) == "easy" else 1.0
 	var awareness := clampf(
@@ -135,6 +143,8 @@ static func resolve_chapterhouse_destroyed(simulation: WorldSimulation) -> Dicti
 	var journal := simulation.campaign_journal
 	if bool(journal.world_flag(CHAPTERHOUSE_DESTROYED_FLAG, false)):
 		return {"ok": true, "already_destroyed": true, "gold_awarded": 0}
+	if not bool(journal.world_flag("player_is_lich", false)):
+		return {"ok": false, "reason": "player_not_lich"}
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"ok": false, "reason": "missing_player"}
