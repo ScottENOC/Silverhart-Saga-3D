@@ -234,7 +234,7 @@ func _test_player_wren_exchange() -> void:
 	director.configure(world, Callable(self, "_actor_for_id"))
 	director.companion_exchange.connect(_on_companion_exchange)
 	director.begin_camp(world.camp_simulation.site)
-	director.process_activity_movement(22.1)
+	director.process_activity_movement(6.1)
 	_check(_exchange_count == 1, "The player and Wren should autonomously converse at a two-person camp.")
 	_check(String(_last_exchange.get("kind", "")) == "player_companion_banter")
 	_check(player_probe.last_activity == "socialise" and wren_probe.last_activity == "socialise", "Both player and Wren should play the existing social animation during their conversation.")
