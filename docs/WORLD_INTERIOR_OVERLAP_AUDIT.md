@@ -2,6 +2,10 @@
 
 Audit scope: 50 currently eligible single-building, single-ground-floor interiors in the regional settlement catalogue, generated through the production floor-map builder. This includes Northwatch and Ridgehold keeps, whose source-authored regional fort terrain features supply the visible floors, walls and gates while the shared building registry owns their continuous ground-floor masks. The two multi-building compounds (Silverhart Palace and the Thieves Guild/vault) are audited separately and bring the regional overlap-audit total to 52 entries.
 
+## Current exterior/interior link inventory
+
+The current catalogue contains 71 location/link records: 61 fully linked building or dungeon identities, 6 deliberate site-transition records, 3 unsupported legacy Silverhart house entries retained unlinked for provenance, and 1 obsolete Hollowmere store placeholder marked legacy-unreferenced. The six site-transition records comprise three streamed deep-floor cave sites (Kragmoor, Emberlode Mine and Thieves' Cove), Sil'thandriel's continuous settlement-scale canopy, and the two named secret-tunnel network endpoints. Corvin Ashgrave's Barrow and Vessel-Seeker's Crypt are now among the 61 linked identities, each with one continuous single-floor site identity.
+
 ## Findings
 
 - 0 floor-to-floor overlaps.
