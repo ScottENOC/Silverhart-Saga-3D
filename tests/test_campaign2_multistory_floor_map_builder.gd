@@ -46,6 +46,30 @@ func _initialize() -> void:
 	_check(revealed_map.is_walkable(Vector2i(19, -426)) and revealed_map.is_walkable(Vector2i(20, -426)), "Discovered vault must become walkable through its hidden door")
 
 
+	# Thieves' Cove transition metadata must become explicit, visible stair
+	# tile objects on all four source-authored floors, including its wilderness
+	# tunnel-junction landing.
+	var thieves_cove_definition: Dictionary = registry.get_definition("thieves_cove")
+	var thieves_cove_state = LOCATION_STATE.new()
+	_check(bool(thieves_cove_state.configure(thieves_cove_definition).get("ok", false)), "Thieves' Cove traversal state must configure")
+	var cove_entrance: Dictionary = FLOOR_BUILDER.build_floor_map(thieves_cove_definition, 0, thieves_cove_state)
+	_check(bool(cove_entrance.get("ok", false)), "Thieves' Cove surface entrance floor must build")
+	_check(_has_object(cove_entrance.get("tile_objects", []), "transition_0_-1"), "Thieves' Cove entrance must present its down stair")
+	var cove_den: Dictionary = FLOOR_BUILDER.build_floor_map(thieves_cove_definition, -1, thieves_cove_state)
+	_check(bool(cove_den.get("ok", false)), "Thieves' Cove smugglers' den floor must build")
+	for stair_id in ["transition_-1_0", "transition_-1_-2", "transition_-1_-9"]:
+		_check(_has_object(cove_den.get("tile_objects", []), stair_id), "Thieves' Cove den must present source stair: " + stair_id)
+	var cove_vault: Dictionary = FLOOR_BUILDER.build_floor_map(thieves_cove_definition, -2, thieves_cove_state)
+	_check(bool(cove_vault.get("ok", false)), "Thieves' Cove hidden vault floor must build")
+	_check(_has_object(cove_vault.get("tile_objects", []), "transition_-2_-1"), "Thieves' Cove vault must present its up stair")
+	var cove_tunnel: Dictionary = FLOOR_BUILDER.build_floor_map(thieves_cove_definition, -9, thieves_cove_state)
+	_check(bool(cove_tunnel.get("ok", false)), "Thieves' Cove wilderness tunnel junction floor must build")
+	_check(_has_object(cove_tunnel.get("tile_objects", []), "transition_-9_-1"), "Thieves' Cove tunnel junction must present its return stair")
+	_check(_has_object(cove_tunnel.get("tile_objects", []), "wilderness_tunnel_junction"), "Thieves' Cove wilderness tunnel junction marker must be presented")
+	_check((cove_den.get("map_data") as HexMapData).is_walkable(Vector2i(-274, 41)), "Thieves' Cove den's first stair landing must be walkable")
+	_check((cove_den.get("map_data") as HexMapData).is_walkable(Vector2i(-274, 38)), "Thieves' Cove den's second stair landing must be walkable")
+	_check((cove_den.get("map_data") as HexMapData).is_walkable(Vector2i(-274, 40)), "Thieves' Cove tunnel stair landing must be walkable")
+
 	# Silverhart's merchant-quarter interiors are built from the source room
 	# footprints, with their exterior doors opening onto walkable floor cells.
 	var merchant_door_hexes := {
