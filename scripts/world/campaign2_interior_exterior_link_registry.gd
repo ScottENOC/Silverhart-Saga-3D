@@ -108,6 +108,9 @@ func configure(manifest: Dictionary) -> Dictionary:
 				seen_buildings[building_id] = location_id
 		if record.has("anchor_offset") and not _is_axial_offset(record.get("anchor_offset")):
 			validation_errors.append("%s: anchor_offset must contain numeric q and r values." % location_id)
+		if kind == "dungeon_site" and status == "linked" and transition_policy == "physical_entrance_continuous_single_floor":
+			if String(record.get("entrance_door_id", "")).strip_edges().is_empty():
+				validation_errors.append("%s: linked continuous dungeon sites require an explicit physical entrance door ID." % location_id)
 		var room_links: Variant = record.get("room_links", [])
 		if not room_links is Array:
 			validation_errors.append("%s: room_links must be an array." % location_id)
