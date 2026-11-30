@@ -11,7 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for path in [FEMALE_BODY, MALE_BODY]:
 		assert(ResourceLoader.exists(path), "Missing Ara runtime body: %s" % path)
-	for garment in ["female_bra.glb", "female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_trousers.glb", "male_combat_boots.glb"]:
+	for garment in ["female_bra.glb", "female_briefs.glb", "female_long_tunic.glb", "female_trousers.glb", "female_fatigue_shirt.glb", "female_fatigue_pants.glb", "female_combat_boots.glb", "female_bikini_top.glb", "female_bikini_bottom.glb", "male_briefs.glb", "male_tunic.glb", "male_long_tunic.glb", "male_fatigue_shirt.glb", "male_trousers.glb", "male_fatigue_pants.glb", "male_combat_boots.glb", "male_sandals.glb"]:
 		assert(ResourceLoader.exists(GARMENT_ROOT + garment), "Missing generated runtime garment: %s" % garment)
 
 	var female := ACTOR_SCRIPT.new() as AraCharacterActor
@@ -63,6 +63,18 @@ func _run() -> void:
 		assert(male_attachments.has(garment_id), "Male equipped garment did not attach: %s" % garment_id)
 		for mesh in male_attachments[garment_id]:
 			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male garment is not visibly skinned: %s" % garment_id)
+
+	male.apply_equipment_visuals({
+		"shirt": {"id": "long_tunic", "garment_visual": "long_tunic"},
+		"pants": {"id": "fatigue_pants", "garment_visual": "fatigue_pants"},
+		"shoes": {"id": "sandals", "garment_visual": "sandals"}
+	})
+	await process_frame
+	var male_alternate_attachments: Dictionary = male.get("garment_attachments")
+	for garment_id in ["long_tunic", "fatigue_pants", "sandals"]:
+		assert(male_alternate_attachments.has(garment_id), "Male NPC alternate garment did not attach: %s" % garment_id)
+		for mesh in male_alternate_attachments[garment_id]:
+			assert(is_instance_valid(mesh) and mesh.visible and mesh.skin != null, "Male alternate garment is not visibly skinned: %s" % garment_id)
 
 	female.apply_equipment_visuals({})
 	await process_frame
