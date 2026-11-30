@@ -110,6 +110,18 @@ func _run() -> void:
 	simulation.register_character(wren)
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Registering Wren must not refill her unequipped outer clothing slots")
 
+	var legacy_wren_simulation := WorldSimulation.new()
+	var legacy_wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 1))
+	legacy_wren.progression_mode = "companion"
+	for old_item_id in ["bra", "briefs"]:
+		var old_item := ItemCatalog.create_instance(old_item_id, "legacy_wren_%s" % old_item_id)
+		legacy_wren.add_inventory_item(old_item)
+		legacy_wren.equip_inventory_item(String(old_item.instance_id))
+	legacy_wren_simulation.register_character(legacy_wren)
+	_check(String(legacy_wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Restored Wren should be migrated to her black bikini top")
+	_check(String(legacy_wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Restored Wren should be migrated to her black bikini briefs")
+	_check(legacy_wren.tags.has("clothing_loadout_locked"), "Restored Wren outfit should be protected from NPC bulk allocation")
+
 	var authored_npc := CampaignCharacterFactory.create_npc_state(
 		"authored_clothing_npc", "Authored Clothing NPC", Vector2i(8, 1),
 		{"params": {
