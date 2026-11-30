@@ -23,9 +23,9 @@ static func definition() -> Dictionary:
 	return {
 		"id": QUEST_ID,
 		"title": "A Tonic for the Sickbed",
-		"description": "Bring three bundles of herbs to Healer Sylwen in Sil'thandriel.",
+		"description": "Bring 3 herbs to Healer Sylwen in Sil'thandriel.",
 		"objectives": [
-			{"id": OBJECTIVE_ID, "description": "Deliver three bundles of herbs to Healer Sylwen.", "target": float(HERBS_NEEDED), "required": true}
+			{"id": OBJECTIVE_ID, "description": "Deliver 3 herbs to Healer Sylwen.", "target": float(HERBS_NEEDED), "required": true}
 		]
 	}
 
@@ -55,7 +55,7 @@ static func greeting(journal: CampaignJournal, player: CharacterState) -> Dictio
 		body = "The sickbed's quieter for it. My thanks, still."
 		choices.append(_choice("silverleaf_tonic_leave", "Glad to help."))
 	else:
-		body = "Frost came early this year, and the sickbed's fuller for it. Three herbs would let me brew what I need — more than gold, out here."
+		body = "Frost came early this year, and the sickbed's fuller for it. 3 herbs would let me brew what I need — more than gold, out here."
 		choices.append(_choice("silverleaf_tonic_accept", "I'll bring you some herbs."))
 		choices.append(_choice("silverleaf_tonic_decline", "I'll keep that in mind."))
 	return {"ok": true, "handled": true, "speaker": NPC_NAME, "text": body, "choices": choices}
