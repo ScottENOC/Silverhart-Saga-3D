@@ -29,6 +29,7 @@ func _run() -> void:
 		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
 			runtime_count += 1
 			assert(child.get_child_count() == 3, "Wren runtime barbell must have one shaft and two beads")
+			assert(is_equal_approx(child.position.z, -0.00144), "The barbell shaft must be buried 80% of its 0.0018 m radius")
 	assert(runtime_count == 1, "Wren should have exactly one runtime-fitted left nipple barbell")
 	var details := actor.get_node_or_null("CharacterAppearanceDetails") as AraCharacterDetails
 	assert(details != null, "Wren appearance details were not created")
