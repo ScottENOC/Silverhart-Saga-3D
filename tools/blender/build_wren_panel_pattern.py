@@ -113,7 +113,7 @@ def panel_grid(name, back, zmin, height, width, grid, bvh, body_normals,
             z0, z1 = zmin+height*0.31+iz*dz, zmin+height*0.31+(iz+1)*dz
             poly = [(x0,z0),(x1,z0),(x1,z1),(x0,z1)]
             poly = clip_polygon(poly, lambda p: p[1]-panel_curves(p[0],zmin,height,width,back)[0])
-            poly = clip_polygon(poly, lambda p: panel_curves(p[0],zmin,height,back)[1]-p[1])
+            poly = clip_polygon(poly, lambda p: panel_curves(p[0],zmin,height,width,back)[1]-p[1])
             if len(poly) < 3:
                 continue
             ids = [map_point(p) for p in poly]
@@ -275,7 +275,7 @@ def main():
                         "seam_allowance_mm":opt.seam_allowance_mm}
     for name,is_back,bvh in panel_specs:
         obj,nv,nf=panel_grid(name,is_back,zmin,height,width,grid,bvh,nrm,
-                             center,center,offset,collection,fabric)
+                             center,offset,collection,fabric)
         objects.append(obj)
         edge_count,path_count,seam=boundary_curves(obj,name+"Cutline",collection,seam_mat)
         objects.append(seam)
