@@ -203,6 +203,8 @@ I compared each target definition and its stated objective against the source qu
 
 **Current campaign-port branch note (2026-11-30):** stacked PR #558 adds the `necromancer_hunt` and `necromancer_lichdom` content modules, the three-day Corvin escalation, Captain Ilsa's gated follow-up dialogue, Malachar's revenant lifecycle, the phylactery destroy/bind choices, and Corvin's alliance outcome. The lichdom branch also applies the source companion fallout: party members other than Wren depart, Wren remains and becomes a vampire with strengthened melee life drain, and character-specific events are emitted. Persistent state and regression coverage are included. These IDs remain counted as unmatched on `dev` until PR #556 and the stacked PR #558 are validated and merged; do not change the `dev` census early.
 
+**Next lich feature, not included in PR #558:** source `lichHunt.js` and the `checkLichHunterEncounter` section of `campaign2Dialogue.js` add the crown's ongoing response after the player becomes a lich: awareness drifts by time, human kills increase it, threshold crossings dispatch escalating hunter waves, surviving a wave grants only a respite, and destroying the Silver Flame chapterhouse ends the hunt for +200 gold. A separate wilderness encounter check escalates from militia to knights to a paladin strike team based on days since lichdom. Track this as campaign/runtime feature work; the map stream owns chapterhouse geography and placement.
+
 **Additional named character arcs — 11**
 
 - [ ] `aelwen_living_accord`
