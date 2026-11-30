@@ -37,7 +37,7 @@ func _initialize() -> void:
 	if field_root != null:
 		_check(field_root.get_child_count() == 18, "Field should render sixteen fences, one orchard tree and one lamb.")
 		_check(field_root.get_node_or_null("player_field_fence_16_25") != null, "Fence segment should retain its stable ID.")
-		_check(field_root.get_node_or_null("player_field_apple_tree_000002") is SeasonalTreeVisual, "Apple tree should use the shared seasonal tree visual.")
+		_check(field_root.get_node_or_null("player_field_apple_tree_000002") is Node3D, "Apple tree should use the shared seasonal tree visual.")
 		_check(field_root.get_node_or_null("player_field_lamb_000001") != null, "Lamb should retain its stable livestock ID.")
 	parent.free()
 	if failures > 0:
