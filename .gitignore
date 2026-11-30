@@ -1,0 +1,32 @@
+# Godot generated/imported data
+.godot/
+.import/
+.export/
+export.cfg
+
+# Build/export output
+build/
+dist/
+exports/
+*.tmp
+*.bak
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Blender backups
+*.blend1
+*.blend2
+
+# Downloaded/generated Ara runtime package (recreated by character pipeline CI)
+art/characters/ara_runtime/
+!art/characters/ara_runtime/
+!art/characters/ara_runtime/garments/
+!art/characters/ara_runtime/garments/*.glb
+!art/characters/ara_runtime/props/
+!art/characters/ara_runtime/props/*.glb
+art/characters/ara_runtime_package/
