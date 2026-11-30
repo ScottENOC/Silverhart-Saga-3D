@@ -45,6 +45,20 @@ def main():
     builder = root / "tools/ara_native/build-character-garments.sh"
 
     entries = []
+    # Generic runtime NPCs share these two Ara bases and vary through body
+    # blend shapes. Their fitted garments receive the same morph targets, so
+    # every procedural body slider moves the clothing with the body.
+    for body_name, gender, label in [
+        ("ara_player_female_body.glb", 0, "Generic female NPC base"),
+        ("ara_player_male_body.glb", 1, "Generic male NPC base"),
+    ]:
+        entries.append({
+            "key": Path(body_name).stem,
+            "body": root / "art/characters/ara_runtime" / body_name,
+            "params": {"name": label, "gender": gender, "muscle": 0.5, "weight": 0.5, "height": 0.5, "proportions": 0.5, "breasts": 0.5, "legs": 0.5},
+            "name": label,
+        })
+
     profile_data = load_json(profiles_path)
     for entry in profile_data.get("characters", []):
         if not isinstance(entry, dict) or not isinstance(entry.get("params"), dict):
