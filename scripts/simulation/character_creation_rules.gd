@@ -4,6 +4,7 @@ extends RefCounted
 
 const DATA_PATH := "res://data/characters/character_creation_rules.json"
 const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 static var _cache: Dictionary = {}
 
 static func _data() -> Dictionary:
@@ -69,6 +70,8 @@ static func create_player_state(profile: Dictionary, character_id: String, start
     state.class_level_sequence = [class_id]
     state.gold = int(_data().get("starting_resources", {}).get(state.campaign_id, 0))
     state.tags = ["humanoid", "race_%s" % race_id]
+    var body_variant := String(profile.get("body_variant", "female" if state.gender_presentation.to_lower() == "feminine" else "male")).to_lower()
+    state.tags.append("body_variant_female" if body_variant == "female" else "body_variant_male")
     var attributes: Dictionary = {}
     for key in _data().get("base_attributes", []):
         attributes[String(key)] = 0
@@ -81,21 +84,9 @@ static func create_player_state(profile: Dictionary, character_id: String, start
         state.gold = roundi(float(state.gold) * 1.5)
         state.skills["health"] = 1
         state.free_skill_ranks["health"] = 1
-    # Clothing is ordinary inventory equipment, not baked into the body model.
-    # All players start dressed; feminine presentations also receive a bra.
-    var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
-    var feminine_body := String(profile.get("body_variant", "")).to_lower() == "female"
-    if state.gender_presentation.to_lower() == "feminine" or feminine_body:
-        starting_clothing.append("bra")
-    for clothing_index in range(starting_clothing.size()):
-        var clothing_id := starting_clothing[clothing_index]
-        var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
-        var clothing_item := ITEM_CATALOG.create_instance(clothing_id, clothing_instance_id)
-        if clothing_item.is_empty() or not state.add_inventory_item(clothing_item):
-            push_error("Could not add starting clothing item: %s" % clothing_id)
-            continue
-        if not state.equip_inventory_item(clothing_instance_id):
-            push_error("Could not equip starting clothing item: %s" % clothing_id)
+    # All humanoids receive only currently accepted fitted underwear assets.
+    # This remains ordinary inventory/equipment and drives the 3D presentation.
+    NPC_GARMENT_ALLOCATOR.apply_to_state(state, profile)
 
     var equipped_ids: Array = profession.get("equipped", [])
     var starting_ids: Array = profession.get("starting_equipment", [])
