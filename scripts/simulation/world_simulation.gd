@@ -1806,7 +1806,7 @@ func record_companion_interaction(from_id: String, to_id: String, interaction_ki
     return result
 
 
-func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
+func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
     var result := camp_simulation.skip_to_morning(hours)
     if not bool(result.get("ok", false)):
         return result
@@ -1831,6 +1831,11 @@ func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> 
         state.time_points = minf(150.0, state.time_points + float(bulk_ticks) * state.time_points_per_tick * recovery_multiplier)
         _advance_character_spell_effects(state, maxf(0.0, state.time_points - previous_tp))
     return result
+
+
+## Backwards-compatible alias for older callers; new code should use skip_camp_rest.
+func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
+	return skip_camp_rest(hours)
 
 
 func continue_camp_sleep() -> Dictionary:
