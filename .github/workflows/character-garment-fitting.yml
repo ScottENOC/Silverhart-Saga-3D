@@ -11,8 +11,10 @@ on:
       - ".github/workflows/character-garment-fitting.yml"
       - "art/characters/companions/wren.glb"
       - "art/characters/companions/dagna.glb"
+      - "art/characters/companions/aldric.glb"
       - "character-preview/wren-ara.json"
       - "character-preview/dagna-ara.json"
+      - "character-preview/aldric-ara.json"
   workflow_dispatch:
 
 permissions:
@@ -58,17 +60,25 @@ jobs:
       - name: Generate bikini and skirt against each accepted body
         run: |
           set -euo pipefail
-          for character in wren dagna; do
+          for character in wren dagna aldric; do
             case "$character" in
               wren)
                 body="art/characters/companions/wren.glb"
                 profile="character-preview/wren-ara.json"
                 display="Wren Talbot"
+                garments="bikini skirt"
                 ;;
               dagna)
                 body="art/characters/companions/dagna.glb"
                 profile="character-preview/dagna-ara.json"
                 display="Dagna Stoneward"
+                garments="bikini skirt"
+                ;;
+              aldric)
+                body="art/characters/companions/aldric.glb"
+                profile="character-preview/aldric-ara.json"
+                display="Ser Aldric Thorne"
+                garments="skirt"
                 ;;
             esac
             out="build/garments/$character"
@@ -79,7 +89,7 @@ jobs:
               --output "$out/body-surface.json.gz" \
               --report "$out/body-surface-report.json"
 
-            for garment in bikini skirt; do
+            for garment in $garments; do
               cd tools/ara_native
               npx tsx generate-ara-garment.ts \
                 --profile "../../$profile" \
@@ -120,8 +130,10 @@ jobs:
           import json
           from pathlib import Path
           root = Path("build/garments")
-          for character in ("wren", "dagna"):
-              for garment, expected_kind in (("bikini", "bikini_set"), ("skirt", "silverhart_skirt")):
+          for character in ("wren", "dagna", "aldric"):
+              expected_garments = ("bikini", "skirt") if character in ("wren", "dagna") else ("skirt",)
+              for garment in expected_garments:
+                  expected_kind = "bikini_set" if garment == "bikini" else "silverhart_skirt"
                   folder = root / character / garment
                   generation = json.loads((folder / "generation-report.json").read_text())
                   attachment = json.loads((folder / "attachment-report.json").read_text())
