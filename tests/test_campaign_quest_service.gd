@@ -1173,6 +1173,21 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, false)))
 	assert(LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0).is_empty(), "An active wave cannot retrigger on every clock tick.")
 
+	var active_wave_save := journal.to_dict()
+	var restored_wave_simulation := WorldSimulation.new()
+	var restored_wave_player := CharacterState.new("player", "Player")
+	restored_wave_player.side = "player"
+	restored_wave_simulation.register_character(restored_wave_player)
+	restored_wave_simulation.campaign_journal.load_dict(active_wave_save)
+	var retried_wave_events := LICH_HUNT_CONTENT.tick(restored_wave_simulation, 120.0 * 3600.0 + 30.0)
+	assert(retried_wave_events.size() == 1 and bool(retried_wave_events[0].get("retry", false)),
+		"An unacknowledged hunter wave request is reissued after load.")
+	var acknowledged := restored_wave_simulation.acknowledge_lich_hunt_wave_spawned(["lich_hunter_1", "lich_hunter_2"])
+	assert(bool(acknowledged.get("ok", false)))
+	assert(LICH_HUNT_CONTENT.tick(restored_wave_simulation, 120.0 * 3600.0 + 60.0).is_empty(),
+		"Acknowledging spawned hunters stops request retries.")
+	restored_wave_simulation.free()
+
 	var first_resolution := LICH_HUNT_CONTENT.resolve_wave(simulation)
 	assert(bool(first_resolution.get("ok", false)))
 	assert(int(first_resolution.get("waves_survived", 0)) == 1)
