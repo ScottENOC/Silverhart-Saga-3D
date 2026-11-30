@@ -1,5 +1,7 @@
 extends SceneTree
 
+# Diagnostic baseline run: no behavioural changes; force the focused CI selector to execute this test on dev.
+
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 
