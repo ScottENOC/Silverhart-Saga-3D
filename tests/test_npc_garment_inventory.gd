@@ -59,6 +59,12 @@ func _run() -> void:
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("trousers", "female")):
 		_check(female.equipped_item_data.has("pants"), "Female NPC should receive fitted trousers when its asset is installed")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
+	var female_pants: Dictionary = female.equipped_item_data.get("pants", {})
+	if String(female_pants.get("garment_visual", "")) == "skirt":
+		var skirt_appearance: Dictionary = female_pants.get("garment_appearance", {})
+		_check(float(skirt_appearance.get("length_mm", 0.0)) >= 420.0 and float(skirt_appearance.get("length_mm", 0.0)) <= 650.0, "NPC skirt length should be generated continuously in millimetres")
+		_check(float(skirt_appearance.get("opacity", 0.0)) >= 0.94, "NPC skirt opacity should remain high")
+		_check(not String(skirt_appearance.get("material_id", "")).is_empty(), "NPC skirt should retain its selected material")
 	var female_top: Dictionary = female.equipped_item_data.get("underTop", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
 	_check(String(female_top.get("npc_wear_category", "")) == "female", "Female NPC top garment should be category-compatible")
@@ -94,7 +100,7 @@ func _run() -> void:
 	_check(player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("colour", "") == "#55565A", "Player bikini briefs should be dark grey")
 	_check(not player_start.equipped_item_data.has("shirt") and not player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
-	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
+	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty() and not GarmentCatalog.get_garment("skirt").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
 
 	var wren_profile := {
 		"params": {"gender": 0, "underTop": "bra", "underBottom": "briefs", "top": "fatigue_shirt", "bottom": "fatigue_pants"},
