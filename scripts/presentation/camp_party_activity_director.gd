@@ -90,6 +90,7 @@ func begin_camp(site: Dictionary) -> void:
 	_layout_id = String(profile.get("layout_id", site.get("layout_id", "")))
 	_layout_station_offsets = (LAYOUT_STATION_OFFSETS.get(_layout_id, {}) as Dictionary).duplicate(true)
 	_build_companion_destinations()
+	_plan_tent_layout()
 	if simulation.camp_simulation.phase == "morning":
 		var player_assignment: Dictionary = simulation.camp_simulation.assignments.get(simulation.player_character_id, {})
 		_play_actor_activity(simulation.player_character_id, String(player_assignment.get("activity", "wake")))
@@ -236,6 +237,115 @@ func _adjacent_to_terrain(hex: Vector2i, terrain_id: String) -> bool:
 
 func _play_assigned_activity(character_id: String) -> void:
 	_play_actor_activity(character_id, String(_activity_by_character.get(character_id, "socialise")))
+
+
+func _plan_tent_layout() -> void:
+	if simulation == null:
+		return
+	var camp := simulation.camp_simulation
+	var tent_offsets: Array[Dictionary] = []
+	var tent_sleep_hexes: Array = []
+	var reserved: Dictionary = {}
+	for arrangement in camp.sleeping_arrangements:
+		if int(arrangement.get("tent_index", -1)) < 0:
+			continue
+		var pair := _find_tent_sleep_hex_pair(reserved)
+		if pair.size() != 2:
+			continue
+		var first_world := HexGrid.axial_to_world(pair[0], HexGrid.DEFAULT_RADIUS_M)
+		var second_world := HexGrid.axial_to_world(pair[1], HexGrid.DEFAULT_RADIUS_M)
+		var camp_world := HexGrid.axial_to_world(_camp_hex, HexGrid.DEFAULT_RADIUS_M)
+		var centre := (first_world + second_world) * 0.5
+		var toward_camp := camp_world - centre
+		var rotation_y := atan2(toward_camp.x, toward_camp.z)
+		tent_offsets.append({
+			"position": Vector3(centre.x - camp_world.x, 0.0, centre.z - camp_world.z),
+			"rotation_y": rotation_y
+		})
+		tent_sleep_hexes.append(pair)
+		reserved[pair[0]] = true
+		reserved[pair[1]] = true
+	camp.site["tent_offsets"] = tent_offsets
+	camp.site["tent_sleep_hexes"] = tent_sleep_hexes
+
+
+func _find_tent_sleep_hex_pair(reserved: Dictionary) -> Array[Vector2i]:
+	var neighbours := HexGrid.neighbors(_camp_hex)
+	for first_index in range(neighbours.size()):
+		var first_hex := neighbours[first_index]
+		if not _is_available_tent_hex(first_hex, reserved):
+			continue
+		for second_index in range(first_index + 1, neighbours.size()):
+			var second_hex := neighbours[second_index]
+			if HexGrid.distance(first_hex, second_hex) != 1:
+				continue
+			if not _is_available_tent_hex(second_hex, reserved):
+				continue
+			return [first_hex, second_hex]
+	return []
+
+
+func _is_available_tent_hex(hex: Vector2i, reserved: Dictionary) -> bool:
+	if not simulation.map_data.has_cell(hex) or not simulation.map_data.is_walkable(hex) or reserved.has(hex):
+		return false
+	if simulation.map_data.terrain_id_at(hex).to_lower() == "water":
+		return false
+	var occupant_id := String(simulation.occupied_hexes.get(hex, ""))
+	return occupant_id.is_empty() or simulation.party_member_ids.has(occupant_id)
+
+
+## Walk the party through the open tent entrance before starting the Ara
+## lie-down transition. World movement remains authoritative and is advanced
+## by HollowTankard's ordinary camp movement tick while this coroutine waits.
+func move_party_to_sleeping_positions() -> void:
+	if simulation == null:
+		return
+	stop()
+	var camp := simulation.camp_simulation
+	var tent_sleep_hexes: Array = camp.site.get("tent_sleep_hexes", [])
+	for arrangement in camp.sleeping_arrangements:
+		var tent_index := int(arrangement.get("tent_index", -1))
+		if tent_index < 0 or tent_index >= tent_sleep_hexes.size():
+			continue
+		var target_hexes: Array = tent_sleep_hexes[tent_index]
+		var member_ids: Array = arrangement.get("character_ids", [])
+		var unassigned := member_ids.duplicate()
+		# If a party member is already standing in a tent footprint hex, keep
+		# them there and assign the remaining positions around them.
+		for target_value in target_hexes:
+			if not target_value is Vector2i:
+				continue
+			var occupant_id := String(simulation.occupied_hexes.get(target_value, ""))
+			if unassigned.has(occupant_id):
+				_destination_by_character[occupant_id] = target_value
+				unassigned.erase(occupant_id)
+		for target_index in range(mini(target_hexes.size(), unassigned.size())):
+			var character_id := String(unassigned[target_index])
+			var target_hex: Vector2i = target_hexes[target_index]
+			_destination_by_character[character_id] = target_hex
+		for character_id in _destination_by_character:
+			_activity_by_character[String(character_id)] = "sleep"
+			if not _active_character_ids.has(String(character_id)):
+				_active_character_ids.append(String(character_id))
+	if _destination_by_character.is_empty():
+		play_party_activity("sleep")
+		return
+	_running = true
+	var waited := 0.0
+	while waited < 8.0:
+		var all_arrived := true
+		for character_id_value in _destination_by_character:
+			var character_id := String(character_id_value)
+			var state := simulation.get_character(character_id)
+			if state != null and state.axial != _destination_by_character[character_id_value]:
+				all_arrived = false
+				break
+		if all_arrived:
+			break
+		await get_tree().create_timer(0.2).timeout
+		waited += 0.2
+	_running = false
+	play_party_activity("sleep")
 
 
 func play_party_activity(activity: String) -> void:
