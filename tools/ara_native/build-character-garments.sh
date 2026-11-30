@@ -60,6 +60,7 @@ for garment in "${garments[@]}"; do
     --python tools/blender/attach_ara_character_garment.py -- \
     --input-glb "$body_glb" --garment-obj "$obj" \
     --generation-report "$garment_dir/generation-report.json" \
+    --fit-data "$garment_dir/fit-data.json" \
     --output-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
     --report "$garment_dir/attachment-report.json" \
     --garment-name "${character_key}_${garment}_Garment" \
