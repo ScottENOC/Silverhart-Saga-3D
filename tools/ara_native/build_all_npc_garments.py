@@ -70,11 +70,14 @@ def main():
         model_name = str(entry.get("model", "")).strip()
         if not model_name:
             raise RuntimeError("NPC profile has no model filename: " + str(entry.get("id")))
+        garment_fit = entry.get("garment_fit", {})
+        skirt_length = garment_fit.get("skirt_length_cm", entry.get("skirt_length_cm", entry["params"].get("skirt_length_cm", opt.skirt_length_cm)))
         entries.append({
             "key": Path(model_name).stem,
             "body": hollowmere_dir / model_name,
             "params": entry["params"],
             "name": str(entry.get("name", entry["params"].get("name", entry.get("id", model_name)))),
+            "skirt_length_cm": str(skirt_length),
         })
 
     # Approved companion GLBs are the runtime bodies for these three identities.
@@ -92,6 +95,7 @@ def main():
             "body": companions_dir / body_name,
             "params": profile.get("params", {}),
             "name": str(profile.get("params", {}).get("name", key)),
+            "skirt_length_cm": {"wren": "45", "aldric": "70", "dagna": "55"}[key],
         })
 
     seen = set()
@@ -126,7 +130,7 @@ def main():
             "--character-key", key,
             "--display-name", entry["name"],
             "--output-dir", str(output_dir),
-            "--skirt-length-cm", str(opt.skirt_length_cm),
+            "--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm)),
         ]
         if is_female:
             command.extend(["--bikini-top", "--bikini-bottom"])
