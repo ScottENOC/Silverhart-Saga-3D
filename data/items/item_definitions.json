@@ -980,7 +980,9 @@
       "type": "camping_gear",
       "subType": "shelter",
       "weight": 8,
-      "description": "A reusable two-person canvas tent with a simple ridge-pole frame."
+      "description": "A reusable two-person canvas tent with a simple ridge-pole frame.",
+      "icon_key": "tent",
+      "icon_index": 57
     }
   }
 }
