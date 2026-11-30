@@ -1257,6 +1257,7 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 		wilderness_simulation, Vector2i(35, 0), Vector2i.ZERO, 200.0, 42
 	)
 	assert(bool(wilderness.get("ok", false)))
+	assert(not String(wilderness.get("encounter_id", "")).is_empty(), "Wilderness encounter IDs must be stable for save/restore.")
 	assert(String(wilderness.get("tier", {}).get("label", "")) == "a paladin order's strike team",
 		"After ten days the wilderness encounters escalate to paladin strike teams.")
 	var safe_wilderness := LICH_HUNT_CONTENT.wilderness_encounter_check(
@@ -1264,6 +1265,22 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	)
 	assert(not bool(safe_wilderness.get("triggered", false)), "The wilderness hunter check is suppressed within 35 hexes of the crossroads.")
 	wilderness_simulation.free()
+
+	var chapterhouse_simulation := WorldSimulation.new()
+	var chapterhouse_player := CharacterState.new("player", "Player")
+	chapterhouse_player.side = "player"
+	chapterhouse_simulation.register_character(chapterhouse_player)
+	chapterhouse_simulation.campaign_journal.set_world_flag("player_is_lich", true)
+	chapterhouse_simulation.campaign_journal.set_world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, true)
+	var chapterhouse_events: Array[String] = []
+	chapterhouse_simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		chapterhouse_events.append(event.event_type)
+	)
+	var chapterhouse_result := chapterhouse_simulation.resolve_lich_hunt_chapterhouse_destroyed()
+	assert(bool(chapterhouse_result.get("ok", false)) and chapterhouse_player.gold == 200)
+	assert(chapterhouse_events.has("lich_hunt_chapterhouse_destroyed"),
+		"The world adapter API must publish the permanent chapterhouse consequence.")
+	chapterhouse_simulation.free()
 
 
 func _test_silver_flame_hunt_combat_resolution() -> void:
