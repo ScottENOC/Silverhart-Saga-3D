@@ -1267,6 +1267,9 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	assert(not String(wilderness.get("encounter_id", "")).is_empty(), "Wilderness encounter IDs must be stable for save/restore.")
 	assert(String(wilderness.get("tier", {}).get("label", "")) == "a paladin order's strike team",
 		"After ten days the wilderness encounters escalate to paladin strike teams.")
+	assert(wilderness.get("spawn_spec", {}).get("class_levels", []).size() == 3)
+	assert(wilderness.get("spawn_spec", {}).get("equipment", []).has("nasal_helm"),
+		"The ten-day paladin tier should carry stronger progression and equipment.")
 	var safe_wilderness := LICH_HUNT_CONTENT.wilderness_encounter_check(
 		wilderness_simulation, Vector2i(34, 0), Vector2i.ZERO, 200.0, 42
 	)
