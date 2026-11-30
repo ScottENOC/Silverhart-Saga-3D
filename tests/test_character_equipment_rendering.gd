@@ -35,7 +35,7 @@ func _run() -> void:
 	# Even if an authored body GLB contains a baked tunic surface, it must not
 	# survive when clothing is governed by equipped inventory items.
 	var baked_tunic := MeshInstance3D.new()
-	baked_tunic.name = "BakedTunic"
+	baked_tunic.name = "Baked_Tunic"
 	baked_tunic.mesh = BoxMesh.new()
 	model.model_root.add_child(baked_tunic)
 	model.apply_equipment_visuals(state.equipped_item_data)
