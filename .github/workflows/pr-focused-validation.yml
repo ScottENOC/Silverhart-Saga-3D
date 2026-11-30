@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: pr-focused-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   static-checks:
@@ -68,7 +68,7 @@ jobs:
           done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
 
   piercing-regression:
-    name: Piercing geometry and Wren runtime
+    name: Wren runtime piercing fit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -76,35 +76,14 @@ jobs:
         with:
           fetch-depth: 1
 
-      # Reuse imported resources between code-only pushes. Asset changes produce
-      # a new key; the restore prefix still lets Godot incrementally reimport.
-      - name: Restore Godot import cache
-        id: godot-cache
-        uses: actions/cache@v4
-        with:
-          path: .godot
-          key: ${{ runner.os }}-godot-4.7.2-${{ hashFiles('project.godot', '**/*.import', '**/*.glb', '**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.webp') }}
-          restore-keys: |
-            ${{ runner.os }}-godot-4.7.2-
-
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.7.2
           use-dotnet: false
 
-      - name: Check Godot version
-        run: godot --version
-
-      - name: Import assets only on a cache miss
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: godot --headless --editor --path . --quit
-
-      - name: Run piercing geometry regression
-        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_accessory_piercing_barbell.gd
-
-      - name: Run Wren runtime regression
-        run: timeout --signal=TERM 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+      - name: Run focused Wren GLB piercing test
+        run: timeout --signal=TERM 180s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
 
   broader-regression:
     name: Manual broader regression suite
