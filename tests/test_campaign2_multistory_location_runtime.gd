@@ -207,7 +207,7 @@ func _run() -> void:
 		_check(bool(reveal_result.get("ok", false)), "A character beside the concealed wall must be able to reveal the source secret door")
 		_check(guild_runtime.has_floor_object(0, "guild_hidden_vault_door"), "Discovered secret door must be presented")
 		_check(guild_runtime.has_floor_object(0, "guild_vault_chest"), "Vault treasure must appear after discovery")
-		var guild_secret_door := restored_simulation.building_registry.get_door("guild_hidden_vault_door")
+		var guild_secret_door: BuildingDoorState = restored_simulation.building_registry.get_door("guild_hidden_vault_door")
 		_check(guild_secret_door != null and not guild_secret_door.is_passable(), "Discovered Guild secret door must become a normal closed shared door")
 		_check(not restored_simulation.map_data.is_walkable(Vector2i(19, -426)), "Discovered but closed vault door must continue blocking movement")
 		_check(restored_simulation.map_data.is_walkable(Vector2i(20, -426)), "Discovery must reveal walkable vault interior cells")
