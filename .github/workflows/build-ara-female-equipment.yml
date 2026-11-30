@@ -2,7 +2,7 @@ name: Build Separate Ara Female Runtime Equipment
 
 on:
   push:
-    branches: [feature/character-equipment-piercing-integration]
+    branches: [feature/character-equipment-piercing-integration, feature/game-wide-character-equipment-loadouts]
     paths:
       - ".github/workflows/build-ara-female-equipment.yml"
       - "tools/ara/extract_garment_glb.py"
