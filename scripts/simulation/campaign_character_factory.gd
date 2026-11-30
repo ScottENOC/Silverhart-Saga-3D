@@ -34,6 +34,8 @@ static func create_npc_state(
 	state.progression_mode = "npc"
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
+	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+		_apply_wren_bikini_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
 	if not progression.is_empty():
@@ -87,6 +89,36 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 			continue
 		if not state.equip_inventory_item(instance_id):
 			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
+
+
+static func _apply_wren_bikini_loadout(state: CharacterState) -> void:
+	for garment_id in ["bikini_bottom", "bikini_top"]:
+		var instance_id := "wren_start_%s" % garment_id
+		var item := ItemCatalog.create_instance(garment_id, instance_id)
+		if item.is_empty():
+			push_error("Wren bikini item definition is missing: %s" % garment_id)
+			continue
+		item["garment_style_id"] = garment_id
+		var regions: Dictionary = {}
+		for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body"]):
+			regions[region_id] = {
+				"material_id": "solid",
+				"colour_id": "black",
+				"colour": "#171717",
+				"opacity": 1.0
+			}
+		item["garment_appearance"] = {
+			"material_id": "solid",
+			"colour_id": "black",
+			"colour": "#171717",
+			"opacity": 1.0,
+			"regions": regions
+		}
+		if not state.add_inventory_item(item):
+			push_error("Could not add Wren's %s to inventory." % garment_id)
+			continue
+		if not state.equip_inventory_item(instance_id):
+			push_error("Could not equip Wren's %s." % garment_id)
 
 
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
