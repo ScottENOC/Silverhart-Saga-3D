@@ -618,9 +618,9 @@ func field_progress() -> Dictionary:
 func place_field_fence(q: int, r: int, player: CharacterState, actor_hex: Vector2i) -> Dictionary:
 	if not field_owned:
 		return {"ok": false, "reason": "field_not_owned"}
-	if not is_at_site("crossroads_plot", actor_hex):
-		return {"ok": false, "reason": "not_at_dwelling"}
 	var target := Vector2i(q, r)
+	if HexGrid.distance(actor_hex, target) > 2:
+		return {"ok": false, "reason": "too_far_from_field_hex"}
 	var segment: Dictionary = {}
 	for candidate in field_boundary_segments():
 		if candidate.position == target:
@@ -672,9 +672,9 @@ func buy_field_lamb(player: CharacterState, actor_hex: Vector2i) -> Dictionary:
 func plant_apple_tree(q: int, r: int, player: CharacterState, actor_hex: Vector2i) -> Dictionary:
 	if not field_owned:
 		return {"ok": false, "reason": "field_not_owned"}
-	if not is_at_site("crossroads_plot", actor_hex):
-		return {"ok": false, "reason": "not_at_dwelling"}
 	var position := Vector2i(q, r)
+	if HexGrid.distance(actor_hex, position) > 2:
+		return {"ok": false, "reason": "too_far_from_field_hex"}
 	if not field_interior_hexes().has(position):
 		return {"ok": false, "reason": "not_plantable_field_hex"}
 	if _field_occupied_positions().has(_field_position_key(position)):
@@ -700,7 +700,9 @@ func _field_occupied_positions() -> Dictionary:
 
 
 func _field_position_key(position: Variant) -> String:
-	var hex := position as Vector2i if position is Vector2i else Vector2i.ZERO
+	var hex := Vector2i.ZERO
+	if position is Vector2i:
+		hex = position
 	return "%d,%d" % [hex.x, hex.y]
 
 
@@ -923,7 +925,8 @@ func from_dict(data: Dictionary) -> bool:
 		var tree_key := _field_position_key(tree_position)
 		if occupied_field_hexes.has(tree_key):
 			return false
-		if not tree.get("has_fruit", false) is bool or float(tree.get("regrow_at", -1.0)) < 0.0:
+		var has_fruit: Variant = tree.get("has_fruit", false)
+		if not has_fruit is bool or float(tree.get("regrow_at", -1.0)) < 0.0:
 			return false
 		seen_field_ids[tree_id] = true
 		occupied_field_hexes[tree_key] = true
