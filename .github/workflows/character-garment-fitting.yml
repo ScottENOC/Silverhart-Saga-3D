@@ -93,7 +93,7 @@ jobs:
             esac
             args=(--body-glb "$body" --profile "$profile" --character-key "$character" --display-name "$display" --output-dir "build/garments/$character" --skirt-length-cm "$skirt_length_cm")
             if [ "$has_bikini" -eq 1 ]; then args+=(--bikini-top --bikini-bottom); fi
-            bash tools/ara_native/build-character-garments.sh "\${args[@]}"
+            bash tools/ara_native/build-character-garments.sh "${args[@]}"
           done
 
       - name: Validate separate fitted runtime assets, reports and previews
@@ -141,7 +141,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: \${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.event.pull_request.head.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -202,7 +202,7 @@ jobs:
       - name: Commit generated wearer-specific runtime garments to the feature branch
         if: github.event_name == 'pull_request'
         env:
-          BRANCH_NAME: \${{ github.event.pull_request.head.ref }}
+          BRANCH_NAME: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -213,7 +213,7 @@ jobs:
             exit 0
           fi
           git commit -m "Add wearer-fitted runtime garments for all NPC body types"
-          git push origin "HEAD:\${BRANCH_NAME}"
+          git push origin "HEAD:${BRANCH_NAME}"
 
       - uses: actions/upload-artifact@v6
         with:
