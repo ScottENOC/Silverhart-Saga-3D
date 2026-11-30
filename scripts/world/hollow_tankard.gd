@@ -103,6 +103,7 @@ var save_load_menu: CanvasLayer
 var pending_save_data: Dictionary = {}
 var campaign_faction_simulation: CampaignFactionSimulation
 var campaign_quest_service: CampaignQuestService
+var lich_hunt_last_wilderness_tick_seconds: float = -1.0
 var initial_character_baselines: Dictionary = {}
 
 var autosave_accumulator: float = 0.0
@@ -313,6 +314,8 @@ func _configure_location_simulation() -> void:
 		push_error("Campaign simulation was not configured before HollowTankard entered the scene tree.")
 		return
 	simulation.clock.ticked.connect(_on_world_clock_ticked)
+	if not simulation.world_tick.is_connected(_on_lich_hunt_world_tick):
+		simulation.world_tick.connect(_on_lich_hunt_world_tick)
 	if not simulation.weather_changed.is_connected(_on_world_weather_changed):
 		simulation.weather_changed.connect(_on_world_weather_changed)
 	simulation.action_committed.connect(_on_simulation_action_committed)
@@ -338,6 +341,26 @@ func _configure_location_simulation() -> void:
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
 	simulation.movement_reaction_resolved.connect(_on_movement_reaction_resolved)
 	simulation.turn_scheduler.turn_started.connect(_on_combat_turn_started)
+
+
+func _on_lich_hunt_world_tick(_tick_index: int, world_seconds: float) -> void:
+	if simulation == null:
+		return
+	if lich_hunt_last_wilderness_tick_seconds < 0.0:
+		lich_hunt_last_wilderness_tick_seconds = world_seconds
+		return
+	var elapsed := maxf(0.0, world_seconds - lich_hunt_last_wilderness_tick_seconds)
+	lich_hunt_last_wilderness_tick_seconds = world_seconds
+	if elapsed <= 0.0 or simulation.is_in_combat:
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null or not player.can_act():
+		return
+	simulation.check_lich_hunter_wilderness_encounter(
+		player.axial,
+		HOLLOWMERE_PLACEMENTS.CROSSROADS_HEX,
+		elapsed
+	)
 
 
 func _camp_weather_summary(conditions: Dictionary) -> String:
