@@ -68,7 +68,7 @@ func configure(manifest: Dictionary, links: Variant = null, locations: Variant =
 		var primary: Variant = record.get("primary_entry")
 		if primary is Dictionary:
 			_validate_primary_entry(location_id, record, primary, location, locations)
-		elif String(record.get("link_status", "")) not in ["legacy_unreferenced", "geometry_incomplete"]:
+		elif String(record.get("link_status", "")) not in ["legacy_unreferenced", "geometry_incomplete", "deferred_beyond_world_map_1_0"]:
 			validation_errors.append("%s: playable location has no primary entry contract." % location_id)
 		var building_id := String(record.get("exterior_building_id", ""))
 		var linked_building_ids: Array = link.get("building_ids", [])
@@ -79,6 +79,11 @@ func configure(manifest: Dictionary, links: Variant = null, locations: Variant =
 		var policy := String(record.get("return_policy", ""))
 		if policy.is_empty():
 			validation_errors.append("%s: return policy is required." % location_id)
+		if String(record.get("link_status", "")) == "deferred_beyond_world_map_1_0":
+			if String(record.get("entry_mode", "")) != "deferred_beyond_world_map_1_0" or policy != "deferred_beyond_world_map_1_0":
+				validation_errors.append("%s: deferred locations must carry an explicit deferred entry and return policy." % location_id)
+			if not building_id.is_empty():
+				validation_errors.append("%s: deferred locations cannot claim an active exterior building link." % location_id)
 		if approach is Dictionary or return_anchor is Dictionary:
 			if not _is_axial(approach) or not _is_axial(return_anchor):
 				validation_errors.append("%s: approach and return anchor must both be valid axial coordinates." % location_id)
