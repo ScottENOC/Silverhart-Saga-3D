@@ -183,7 +183,8 @@ func _test_door_aware_pathfinding_and_movement() -> void:
 	locked_simulation.sync_door_map_state("locked_house_front")
 	var npc = CharacterState.new("villager", "Villager", Vector2i.ZERO)
 	locked_simulation.register_character(npc)
-	assert(locked_simulation.find_path("villager", Vector2i(2, 0)).is_empty(), "Pathfinding must not route through a locked door.")
+	var locked_route: Array[Vector2i] = locked_simulation.find_path("villager", Vector2i(2, 0))
+	assert(not locked_route.has(Vector2i(1, 0)), "Pathfinding must not route through a locked door; a valid detour around it is allowed.")
 	assert(not locked_simulation.try_move_character_step("villager", Vector2i(1, 0)), "Movement must not open a locked door.")
 	assert(locked_simulation.building_registry.unlock_door("locked_house_front"))
 	npc.time_points = 30.0
