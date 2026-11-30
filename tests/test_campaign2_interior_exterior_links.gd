@@ -205,13 +205,13 @@ func _initialize() -> void:
 	_check(site_simulation.building_registry.definitions.has("vessel_seekers_crypt_site"), "Crypt must register its one stable site building identity")
 	_check(not site_simulation.building_registry.definitions.has("corvin_ashgrave_barrow_site"), "Barrow identity must wait for its physical entrance cell to stream in")
 	for site_map_variant in site_floor_maps.values():
-		var site_map: HexMapData = site_map_variant
-		for hex_variant in site_map.cells.keys():
-			var hex: Vector2i = hex_variant
-			if hex.x < 48 or site_simulation.map_data.has_cell(hex):
+		var later_site_map: HexMapData = site_map_variant
+		for later_hex_variant in later_site_map.cells.keys():
+			var later_hex: Vector2i = later_hex_variant
+			if later_hex.x < 48 or site_simulation.map_data.has_cell(later_hex):
 				continue
-			var cell: Dictionary = site_map.cells[hex]
-			site_simulation.map_data.add_cell(hex, float(cell.get("elevation", 0.0)), bool(cell.get("walkable", false)), String(cell.get("terrain_id", "cave_floor")))
+			var later_cell: Dictionary = later_site_map.cells[later_hex]
+			site_simulation.map_data.add_cell(later_hex, float(later_cell.get("elevation", 0.0)), bool(later_cell.get("walkable", false)), String(later_cell.get("terrain_id", "cave_floor")))
 	var second_site_pass: Dictionary = DUNGEON_SITE_INTEGRATOR.integrate_loaded_cells(site_simulation)
 	_check(bool(second_site_pass.get("ok", false)), "Barrow and crypt door registrations must complete as further cells stream in")
 	_check(site_simulation.building_registry.definitions.has("corvin_ashgrave_barrow_site"), "Barrow must register one stable site identity once its cave mouth is loaded")
