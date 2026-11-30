@@ -169,6 +169,10 @@ func _load_garment_attachment(garment_id: String) -> bool:
 		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
 		path = GarmentCatalog.get_asset_path("tunic", "male")
+	if not ResourceLoader.exists(path) and garment_id == "bikini_bottom" and body_variant == "male":
+		# The only accepted bottom asset currently shares the Ara skeleton.
+		# Reuse it until a male-specific fitted export is accepted.
+		path = GARMENT_ASSET_ROOT + "female_bikini_bottom.glb"
 	if not ResourceLoader.exists(path):
 		push_warning("Ara garment '%s' is not installed at %s" % [garment_id, path])
 		return false
@@ -247,7 +251,7 @@ func _mesh_surface_name(mesh: Mesh, surface: int) -> String:
 func _surface_label(mesh_instance: MeshInstance3D, surface: int) -> String:
 	var material := mesh_instance.mesh.surface_get_material(surface)
 	var material_name := material.resource_name.to_lower() if material != null else ""
-	return material_name + " " + mesh_instance.mesh.surface_get_name(surface).to_lower()
+	return material_name + " " + _mesh_surface_name(mesh_instance.mesh, surface).to_lower()
 
 
 func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, visible: bool) -> void:
@@ -326,11 +330,12 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					_set_modular_surface_visible(mesh_instance, surface, true)
 					mesh_instance.remove_meta(hidden_key)
 				var label := _surface_label(mesh_instance, surface) + " " + mesh_instance.name
-				for garment_id in active_replacements:
-					if _garment_label_matches(label, garment_id):
-						_set_modular_surface_visible(mesh_instance, surface, false)
-						mesh_instance.set_meta(hidden_key, true)
-						break
+				# Authored/baked garment meshes are never an independent outfit
+				# source. Only the fitted attachments loaded from equipped items
+				# above may remain visible.
+				if _is_known_garment_surface(label):
+					_set_modular_surface_visible(mesh_instance, surface, false)
+					mesh_instance.set_meta(hidden_key, true)
 
 	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
 	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else "")
