@@ -35,7 +35,7 @@ static func create_npc_state(
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		_apply_wren_bikini_loadout(state)
+		ensure_wren_bikini_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
 	if not progression.is_empty():
@@ -91,41 +91,76 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
 
-static func _apply_wren_bikini_loadout(state: CharacterState) -> void:
-	# Wren's requested swimwear is her visible outfit. Keep replaced garments
-	# and armour in inventory rather than rendering them over the bikini. Mark
-	# the loadout explicit so the generic NPC allocator does not refill those slots.
+static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
+	if state == null or state.id.to_lower() not in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+		return false
+	var changed := false
 	if not state.tags.has("clothing_loadout_locked"):
 		state.tags.append("clothing_loadout_locked")
+		changed = true
+	# Wren's requested swimwear is her visible outfit. Keep replaced garments
+	# and armour in inventory rather than rendering them over the bikini.
 	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
-		state.unequip_equipment_slot(slot)
+		changed = state.unequip_equipment_slot(slot) or changed
 	for garment_id in ["bikini_bottom", "bikini_top"]:
-		var instance_id := "wren_start_%s" % garment_id
-		var item := ItemCatalog.create_instance(garment_id, instance_id)
-		if item.is_empty():
-			push_error("Wren bikini item definition is missing: %s" % garment_id)
+		var slot := "underBottom" if garment_id == "bikini_bottom" else "underTop"
+		var appearance := _wren_bikini_appearance(garment_id)
+		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
+		if String(equipped.get("id", "")) == garment_id:
+			if equipped.get("garment_appearance", {}) != appearance:
+				equipped["garment_style_id"] = garment_id
+				equipped["garment_appearance"] = appearance
+				state.equipped_item_data[slot] = equipped
+				changed = true
 			continue
-		item["garment_style_id"] = garment_id
-		var regions: Dictionary = {}
-		for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body"]):
-			regions[region_id] = {
-				"material_id": "solid",
-				"colour_id": "black",
-				"colour": "#171717",
-				"opacity": 1.0
-			}
-		item["garment_appearance"] = {
+		var instance_id := "wren_start_%s" % garment_id
+		var item: Dictionary = {}
+		for index in range(state.inventory.size()):
+			if String(state.inventory[index].get("instance_id", "")) == instance_id:
+				item = state.inventory[index].duplicate(true)
+				item["garment_style_id"] = garment_id
+				item["garment_appearance"] = appearance
+				state.inventory[index] = item.duplicate(true)
+				break
+		if item.is_empty():
+			item = ItemCatalog.create_instance(garment_id, instance_id)
+			if item.is_empty():
+				push_error("Wren bikini item definition is missing: %s" % garment_id)
+				continue
+			item["garment_style_id"] = garment_id
+			item["garment_appearance"] = appearance
+			if not state.add_inventory_item(item):
+				push_error("Could not add Wren's %s to inventory." % garment_id)
+				continue
+		if not state.equip_inventory_item(instance_id):
+			push_error("Could not equip Wren's %s." % garment_id)
+		else:
+			changed = true
+	if changed and not state.equipment_changed.is_connected(_on_wren_loadout_changed):
+		state.equipment_changed.emit()
+	return changed
+
+
+static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
+	var regions: Dictionary = {}
+	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body"]):
+		regions[region_id] = {
 			"material_id": "solid",
 			"colour_id": "black",
 			"colour": "#171717",
-			"opacity": 1.0,
-			"regions": regions
+			"opacity": 1.0
 		}
-		if not state.add_inventory_item(item):
-			push_error("Could not add Wren's %s to inventory." % garment_id)
-			continue
-		if not state.equip_inventory_item(instance_id):
-			push_error("Could not equip Wren's %s." % garment_id)
+	return {
+		"material_id": "solid",
+		"colour_id": "black",
+		"colour": "#171717",
+		"opacity": 1.0,
+		"regions": regions
+	}
+
+
+static func _on_wren_loadout_changed() -> void:
+	pass
 
 
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
