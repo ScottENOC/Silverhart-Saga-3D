@@ -44,6 +44,10 @@ def main():
     if len(body_armatures) != 1:
         raise RuntimeError("Combined preview must retain exactly one accepted character armature")
     expected_bones = [bone.name for bone in body_armatures[0].data.bones]
+    expected_shape_keys = sorted({
+        key.name for obj in meshes if obj not in garment and obj.data.shape_keys
+        for key in obj.data.shape_keys.key_blocks if key.name.lower() != "basis"
+    })
     skin = [o for o in meshes if any(m and any(k in m.name.lower() for k in ("skin", "anatomy")) for m in o.data.materials)]
     if not skin:
         skin = [o for o in meshes if o not in garment]
@@ -119,15 +123,25 @@ def main():
     if runtime_bones != expected_bones:
         raise RuntimeError("Separate garment skeleton does not match the accepted character skeleton")
     for obj in runtime_meshes:
+        if not any(token in obj.name.lower() for token in ("garment", "skirt", "bikini", "brief")):
+            raise RuntimeError("Separate garment GLB contains a non-garment mesh: " + obj.name)
         if not obj.vertex_groups or not any(m.type == "ARMATURE" and m.object == runtime_armatures[0] for m in obj.modifiers):
             raise RuntimeError("Separate garment GLB lost its matching armature skin: " + obj.name)
         if any(material and "skin" in material.name.lower() for material in obj.data.materials):
             raise RuntimeError("Separate garment GLB unexpectedly contains body skin material: " + obj.name)
+        actual_shape_keys = sorted(
+            key.name for key in obj.data.shape_keys.key_blocks if key.name.lower() != "basis"
+        ) if obj.data.shape_keys else []
+        missing_shape_keys = sorted(set(expected_shape_keys) - set(actual_shape_keys))
+        if missing_shape_keys:
+            raise RuntimeError("Separate garment GLB lost body morph shape keys on %s: %s" % (obj.name, missing_shape_keys))
     print("ARA_RUNTIME_GARMENT_ASSET_SKINNED_OK", {
         "mesh_count": len(runtime_meshes),
         "armature": runtime_armatures[0].name,
         "bone_count": len(runtime_armatures[0].data.bones),
         "skeleton_matches_accepted_character": runtime_bones == expected_bones,
+        "body_shape_keys": expected_shape_keys,
+        "transferred_shape_key_count": len(expected_shape_keys),
     })
 
 
