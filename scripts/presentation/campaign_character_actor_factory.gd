@@ -42,7 +42,8 @@ static func create_actor(
 	if not is_player:
 		NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc_profile)
 
-	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", 0)) == 1 else "female")
+	var default_gender := 1 if state.gender_presentation.to_lower() in ["male", "masculine", "man", "he/him"] else 0
+	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", default_gender)) == 1 else "female")
 	var model_path := PLAYER_MALE_ASSET if body_variant == "male" else PLAYER_FEMALE_ASSET
 	if not is_player:
 		var companion_asset := _companion_asset_definition(state.id)
