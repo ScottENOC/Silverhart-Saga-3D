@@ -12,6 +12,9 @@ const CHAPTERHOUSE_REVEALED_FLAG := "lich_hunt_chapterhouse_revealed"
 const CHAPTERHOUSE_DESTROYED_FLAG := "lich_hunt_chapterhouse_destroyed"
 const LAST_TICK_FLAG := "lich_hunt_last_world_seconds"
 const WILDERNESS_ACCUMULATOR_FLAG := "lich_hunt_wilderness_accumulator"
+const ACTIVE_WAVE_SPECS_FLAG := "lich_hunt_active_wave_specs"
+const ACTIVE_WAVE_IDS_FLAG := "lich_hunt_active_wave_hunter_ids"
+const ACTIVE_WAVE_LAST_REQUEST_FLAG := "lich_hunt_active_wave_last_request_seconds"
 
 const BASE_DRIFT_PER_HOUR := 0.5
 const HUMAN_KILL_AWARENESS_BUMP := 4.0
@@ -21,6 +24,7 @@ const WAVE_SIZE_BASE := 2
 const WAVE_SIZE_MAX := 5
 const CHAPTERHOUSE_REWARD_GOLD := 200
 const WILDERNESS_CHECK_INTERVAL := 200.0
+const WAVE_REQUEST_RETRY_SECONDS := 30.0
 
 const HUNTER_SPECS := [
 	{
@@ -83,18 +87,36 @@ static func tick(simulation: WorldSimulation, world_seconds: float) -> Array[Dic
 		)
 		journal.set_world_flag(AWARENESS_FLAG, updated_awareness)
 	var awareness := float(journal.world_flag(AWARENESS_FLAG, 0.0))
-	if awareness < WAVE_THRESHOLD or bool(journal.world_flag(TRIGGERED_FLAG, false)):
+	if bool(journal.world_flag(TRIGGERED_FLAG, false)):
+		var spawned_ids: Array = journal.world_flag(ACTIVE_WAVE_IDS_FLAG, [])
+		var last_request_seconds := float(journal.world_flag(ACTIVE_WAVE_LAST_REQUEST_FLAG, world_seconds))
+		if spawned_ids.is_empty() and world_seconds - last_request_seconds >= WAVE_REQUEST_RETRY_SECONDS:
+			journal.set_world_flag(ACTIVE_WAVE_LAST_REQUEST_FLAG, world_seconds)
+			events.append({
+				"event_type": "lich_hunt_wave_requested",
+				"wave_number": int(journal.world_flag(WAVES_FLAG, 0)) + 1,
+				"wave_size": int(journal.world_flag(ACTIVE_WAVE_SPECS_FLAG, []).size()),
+				"awareness": awareness,
+				"hunter_specs": journal.world_flag(ACTIVE_WAVE_SPECS_FLAG, []).duplicate(true),
+				"retry": true
+			})
+		return events
+	if awareness < WAVE_THRESHOLD:
 		return events
 
 	var waves_survived := int(journal.world_flag(WAVES_FLAG, 0))
 	var wave_size := mini(WAVE_SIZE_BASE + waves_survived, WAVE_SIZE_MAX)
+	var hunter_specs := _wave_specs(wave_size)
 	journal.set_world_flag(TRIGGERED_FLAG, true)
+	journal.set_world_flag(ACTIVE_WAVE_SPECS_FLAG, hunter_specs)
+	journal.set_world_flag(ACTIVE_WAVE_IDS_FLAG, [])
+	journal.set_world_flag(ACTIVE_WAVE_LAST_REQUEST_FLAG, world_seconds)
 	events.append({
 		"event_type": "lich_hunt_wave_requested",
 		"wave_number": waves_survived + 1,
 		"wave_size": wave_size,
 		"awareness": awareness,
-		"hunter_specs": _wave_specs(wave_size)
+		"hunter_specs": hunter_specs
 	})
 	if not bool(journal.world_flag(CHAPTERHOUSE_REVEALED_FLAG, false)):
 		journal.set_world_flag(CHAPTERHOUSE_REVEALED_FLAG, true)
@@ -118,6 +140,17 @@ static func record_human_kill(simulation: WorldSimulation, killer_id: String, vi
 	return true
 
 
+static func acknowledge_wave_spawned(simulation: WorldSimulation, hunter_ids: Array[String]) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	if not bool(simulation.campaign_journal.world_flag(TRIGGERED_FLAG, false)):
+		return {"ok": false, "reason": "no_active_hunt_wave"}
+	if hunter_ids.is_empty():
+		return {"ok": false, "reason": "missing_hunter_ids"}
+	simulation.campaign_journal.set_world_flag(ACTIVE_WAVE_IDS_FLAG, hunter_ids.duplicate())
+	return {"ok": true, "hunter_ids": hunter_ids.duplicate()}
+
+
 static func resolve_wave(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_campaign"}
@@ -127,6 +160,9 @@ static func resolve_wave(simulation: WorldSimulation) -> Dictionary:
 	var waves_survived := int(journal.world_flag(WAVES_FLAG, 0)) + 1
 	journal.set_world_flag(WAVES_FLAG, waves_survived)
 	journal.set_world_flag(TRIGGERED_FLAG, false)
+	journal.set_world_flag(ACTIVE_WAVE_SPECS_FLAG, [])
+	journal.set_world_flag(ACTIVE_WAVE_IDS_FLAG, [])
+	journal.set_world_flag(ACTIVE_WAVE_LAST_REQUEST_FLAG, 0.0)
 	journal.set_world_flag(AWARENESS_FLAG, AWARENESS_AFTER_WAVE)
 	return {
 		"ok": true,
@@ -150,6 +186,9 @@ static func resolve_chapterhouse_destroyed(simulation: WorldSimulation) -> Dicti
 	journal.set_world_flag(CHAPTERHOUSE_DESTROYED_FLAG, true)
 	journal.set_world_flag(AWARENESS_FLAG, 0.0)
 	journal.set_world_flag(TRIGGERED_FLAG, false)
+	journal.set_world_flag(ACTIVE_WAVE_SPECS_FLAG, [])
+	journal.set_world_flag(ACTIVE_WAVE_IDS_FLAG, [])
+	journal.set_world_flag(ACTIVE_WAVE_LAST_REQUEST_FLAG, 0.0)
 	player.gold += CHAPTERHOUSE_REWARD_GOLD
 	return {
 		"ok": true,
