@@ -87,8 +87,8 @@ const parts = garmentKind === "skirt"
   ? (() => {
       const built = buildSilverhartSkirt(g, topStyle, skirtLength);
       return [
-        { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt" },
-        { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt_waistband" },
+        { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true },
+        { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
       ];
     })()
   : onlyBottom
