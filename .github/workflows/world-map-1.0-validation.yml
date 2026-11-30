@@ -13,6 +13,8 @@ on:
       - "scripts/world/campaign2_multistory_location_runtime.gd"
       - "scripts/world/campaign2_physical_object_presenter.gd"
       - "scripts/world/campaign_dwelling_world_service.gd"
+      - "scripts/world/world_border_fort_presentation.gd"
+      - "tests/test_world_border_fort_presentation.gd"
       - "tests/test_campaign2_entry_return_contracts.gd"
       - "tests/test_campaign2_physical_object_*.gd"
       - "tests/test_campaign2_player_homestead.gd"
@@ -74,6 +76,8 @@ jobs:
         run: godot --headless --path . --script res://tests/test_campaign2_physical_object_presenter.gd
       - name: Run physical object source crosswalk tests
         run: godot --headless --path . --script res://tests/test_campaign2_physical_object_crosswalk.gd
+      - name: Run border fort physical prop tests
+        run: godot --headless --path . --script res://tests/test_world_border_fort_presentation.gd
       - name: Run player homestead spatial definition tests
         run: godot --headless --path . --script res://tests/test_campaign2_player_homestead.gd
       - name: Run player cottage and field persistence tests
