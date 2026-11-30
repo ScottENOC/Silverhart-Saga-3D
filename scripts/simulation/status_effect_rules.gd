@@ -35,7 +35,7 @@ static func apply_on_hit(
         events.append({"effect": "poison", "target_id": target.id, "duration_tp": POISON_DURATION_TP, "damage_per_tp": POISON_DAMAGE_PER_TP})
 
     if not is_ranged and int(attacker.skills.get("life_drain", 0)) > 0:
-        var drained := mini(damage_dealt, 2)
+        var drained := mini(damage_dealt, 2) + maxi(0, int(attacker.skills.get("vampire_life_drain_bonus", 0)))
         var health_before := attacker.health
         attacker.apply_healing(drained)
         var healed := attacker.health - health_before
