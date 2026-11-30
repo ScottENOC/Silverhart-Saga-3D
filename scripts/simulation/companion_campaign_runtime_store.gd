@@ -6,6 +6,8 @@ extends RefCounted
 const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const PROTAGONIST_DEVELOPMENT_META_KEY := "protagonist_development_state"
+const PROTAGONIST_DEVELOPMENT = preload("res://scripts/simulation/protagonist_development_state.gd")
 
 
 static func relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
@@ -50,13 +52,15 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	var relationships := relationship_state_for(simulation)
 	var quest_chain := quest_chain_state_for(simulation)
 	var wren_arc := wren_arc_state_for(simulation)
-	if relationships == null or quest_chain == null or wren_arc == null:
+	var protagonist := protagonist_development_state_for(simulation)
+	if relationships == null or quest_chain == null or wren_arc == null or protagonist == null:
 		return {}
 	return {
-		"version": 2,
+		"version": 3,
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
-		"wren_character_arc": wren_arc.to_dict()
+		"wren_character_arc": wren_arc.to_dict(),
+		"protagonist_development": protagonist.to_dict()
 	}
 
 
@@ -66,18 +70,34 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var relationships := relationship_state_for(simulation)
 	var quest_chain := quest_chain_state_for(simulation)
 	var wren_arc := wren_arc_state_for(simulation)
-	if relationships == null or quest_chain == null or wren_arc == null:
+	var protagonist := protagonist_development_state_for(simulation)
+	if relationships == null or quest_chain == null or wren_arc == null or protagonist == null:
 		return false
 	var relationship_data: Variant = saved_state.get("relationships", {})
 	var quest_chain_data: Variant = saved_state.get("quest_chain", {})
 	var wren_arc_data: Variant = saved_state.get("wren_character_arc", {})
+	var protagonist_data: Variant = saved_state.get("protagonist_development", {})
 	if relationship_data is Dictionary:
 		relationships.load_dict(relationship_data)
 	if quest_chain_data is Dictionary:
 		quest_chain.from_dict(quest_chain_data)
 	if wren_arc_data is Dictionary:
 		wren_arc.from_dict(wren_arc_data)
+	if protagonist_data is Dictionary:
+		protagonist.from_dict(protagonist_data)
 	return true
+
+
+static func protagonist_development_state_for(simulation: WorldSimulation) -> ProtagonistDevelopmentState:
+	if simulation == null:
+		return null
+	if simulation.has_meta(PROTAGONIST_DEVELOPMENT_META_KEY):
+		var existing: Variant = simulation.get_meta(PROTAGONIST_DEVELOPMENT_META_KEY)
+		if existing is ProtagonistDevelopmentState:
+			return existing
+	var state := ProtagonistDevelopmentState.new()
+	simulation.set_meta(PROTAGONIST_DEVELOPMENT_META_KEY, state)
+	return state
 
 
 static func _canonical_companion_id(character_id: String) -> String:
