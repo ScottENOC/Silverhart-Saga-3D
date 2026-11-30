@@ -127,6 +127,8 @@ func dismiss() -> void:
 	if portrait_actor != null and is_instance_valid(portrait_actor):
 		portrait_actor.set_portrait_live(false)
 	portrait_actor = null
+	portrait_frame.visible = false
+	portrait_texture_rect.texture = null
 	visible = false
 
 
