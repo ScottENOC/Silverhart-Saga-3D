@@ -84,11 +84,11 @@ static func integrate_building(
 	var existing_door := simulation.building_registry.get_door(door_id)
 	var replacing_existing := not existing_building.is_empty()
 	if replacing_existing:
-		if not replace_existing:
-			return {"ok": true, "already_integrated": true, "building_id": building_id}
 		if existing_door == null or existing_door.building_id != building_id:
 			return {"ok": false, "reason": "existing_building_door_cannot_be_replaced"}
-		if String(existing_building.get("continuous_interior_layout_id", "")) == String(location_definition.get("layout_id", "")):
+		var existing_layout_id := String(existing_building.get("continuous_interior_layout_id", ""))
+		var requested_layout_id := String(location_definition.get("layout_id", ""))
+		if existing_layout_id != requested_layout_id and not replace_existing:
 			return {"ok": true, "already_integrated": true, "building_id": building_id}
 	elif existing_door != null:
 		return {"ok": false, "reason": "door_id_empty_or_already_registered"}
