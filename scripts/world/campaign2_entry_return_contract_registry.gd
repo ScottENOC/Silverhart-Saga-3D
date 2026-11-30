@@ -62,7 +62,8 @@ func configure(manifest: Dictionary, links: Variant = null, locations: Variant =
 			validation_errors.append("%s: contract status disagrees with the interior/exterior link registry." % location_id)
 		if _read_hex(record.get("source_anchor", {})) != _read_hex(location.get("anchor", {})):
 			validation_errors.append("%s: contract source anchor disagrees with the location manifest." % location_id)
-		if int(record.get("transition_count", -1)) != (location.get("transitions", []) as Array).size():
+		var location_transitions: Array = location.get("transitions", [])
+		if int(record.get("transition_count", -1)) != location_transitions.size():
 			validation_errors.append("%s: contract transition count is stale." % location_id)
 		var primary: Variant = record.get("primary_entry")
 		if primary is Dictionary:
@@ -70,7 +71,8 @@ func configure(manifest: Dictionary, links: Variant = null, locations: Variant =
 		elif String(record.get("link_status", "")) not in ["legacy_unreferenced", "geometry_incomplete"]:
 			validation_errors.append("%s: playable location has no primary entry contract." % location_id)
 		var building_id := String(record.get("exterior_building_id", ""))
-		if not building_id.is_empty() and not (link.get("building_ids", []) as Array).has(building_id):
+		var linked_building_ids: Array = link.get("building_ids", [])
+		if not building_id.is_empty() and not linked_building_ids.has(building_id):
 			validation_errors.append("%s: exterior building ID is not owned by its stable-ID link." % location_id)
 		var approach: Variant = record.get("exterior_approach")
 		var return_anchor: Variant = record.get("return_anchor")
