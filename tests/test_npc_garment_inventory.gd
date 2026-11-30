@@ -12,6 +12,23 @@ func _run() -> void:
 	var material_ids := GarmentCatalog.get_material_ids()
 	_check(material_ids.size() == 33, "Catalogue should expose exactly 33 materials")
 	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
+	var skirt_definition := GarmentCatalog.get_garment("skirt")
+	_check(not skirt_definition.is_empty(), "A female skirt should be available in the pants slot catalogue")
+	_check(String(skirt_definition.get("slot", "")) == "pants" and String(skirt_definition.get("wear_category", "")) == "female", "Skirt should occupy the pants slot for female wearers")
+	var skirt_material_pool: Dictionary = skirt_definition.get("material_pool", {})
+	_check(material_ids.size() == skirt_material_pool.size(), "Skirt catalogue should expose all 33 established materials")
+	for material_id in material_ids:
+		_check(skirt_material_pool.has(material_id), "Skirt material pool should include " + material_id)
+	var skirt_candidates := GarmentCatalog.get_garments_for_slot("pants", "female", "female")
+	_check(skirt_candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "skirt"), "Installed female skirt should be eligible for NPC pants-slot allocation")
+	var sampled_lengths: Array[float] = []
+	for seed_value in range(1, 31):
+		var length_rng := RandomNumberGenerator.new()
+		length_rng.seed = seed_value
+		var generated := NpcGarmentAllocator._make_appearance(skirt_definition, length_rng)
+		sampled_lengths.append(float(generated.get("length_mm", 0.0)))
+	_check(sampled_lengths.min() >= 420.0 and sampled_lengths.max() <= 650.0, "Generated skirt lengths should stay within the configured millimetre range")
+	_check(sampled_lengths.size() == sampled_lengths.duplicate().size() and sampled_lengths.max() > sampled_lengths.min(), "Skirt length generation should vary continuously between NPCs")
 	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
 	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
 	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
