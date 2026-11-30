@@ -4,6 +4,7 @@ extends Node
 signal companion_exchange(exchange: Dictionary)
 
 const CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
+const PROTAGONIST_DIALOGUE_SERVICE := preload("res://scripts/simulation/protagonist_development_service.gd")
 const CAMPAIGN_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const ROWAN_CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/rowan_fletcher_camp_dialogue_service.gd")
 const ROWAN_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
@@ -298,6 +299,22 @@ func _process_social_exchanges(delta: float) -> void:
 			companions.append(character_id)
 	if _process_rowan_guest_exchange(companions):
 		return
+	# The player joins only when authored evidence, shared interests and the
+	# existing companion relationship all support a natural conversation.
+	# Every third ambient slot gives this path a chance without crowding out
+	# companion-to-companion exchanges.
+	if _exchange_index % 3 == 2 or companions.size() < 2:
+		for offset in range(companions.size()):
+			var companion_id := companions[posmod(_exchange_index + offset, companions.size())]
+			var protagonist_exchange := PROTAGONIST_DIALOGUE_SERVICE.build_idle_exchange(
+				simulation, companion_id, _exchange_index
+			)
+			if protagonist_exchange.is_empty():
+				continue
+			PROTAGONIST_DIALOGUE_SERVICE.record_idle_exchange(simulation, protagonist_exchange)
+			_exchange_index += 1
+			_present_social_exchange(protagonist_exchange)
+			return
 	if companions.size() < 2:
 		return
 	var pairs: Array[Array] = []
@@ -416,8 +433,12 @@ func _present_social_exchange(exchange: Dictionary) -> void:
 	if first_id.is_empty() or second_id.is_empty():
 		return
 	var conversation_duration := _exchange_display_duration(exchange)
-	_social_pause_remaining[first_id] = conversation_duration
-	_social_pause_remaining[second_id] = conversation_duration
+	if first_id != simulation.player_character_id:
+		_social_pause_remaining[first_id] = conversation_duration
+	if second_id != simulation.player_character_id:
+		_social_pause_remaining[second_id] = conversation_duration
+	# The protagonist may speak, but must remain under direct player control.
+	# Their talk gesture is opportunistic and never pauses movement or input.
 	_play_social_animation(first_id)
 	_play_social_animation(second_id)
 	companion_exchange.emit(exchange)
