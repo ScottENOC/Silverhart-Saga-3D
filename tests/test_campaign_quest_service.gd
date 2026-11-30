@@ -500,7 +500,8 @@ func _test_corvin_lichdom_bound_resolution() -> void:
 	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
 	assert(CombatRules.damage_reduction(player) == 1,
 		"Deathless Flesh adds one point of melee damage reduction per rank.")
-	var spell_damage := SpellEffectRules.new()._apply_spell_damage(player, 10)
+	var spell_rules := SpellEffectRules.new()
+	var spell_damage := spell_rules._apply_spell_damage(player, 10)
 	assert(spell_damage == 9, "Deathless Flesh also reduces incoming spell damage.")
 	player.health = 80
 	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
