@@ -93,38 +93,48 @@ def bone_records(armature):
 
 
 def validate_skeletons(body_armature, garment_armature):
+    """Validate semantic rig compatibility and make the body rig authoritative.
+
+    The source garment's rest matrices are diagnostic only: separate GLB exports
+    can contain different rest transforms even when they share the same Ara
+    hierarchy. We transfer weights by exact bone name and bind the output mesh
+    to the actual wearer's body armature, rather than pretending those rest poses
+    are identical.
+    """
     body = {bone.name: bone for bone in body_armature.data.bones}
     garment = {bone.name: bone for bone in garment_armature.data.bones}
     if set(body) != set(garment):
         missing = sorted(set(body) - set(garment))
         extra = sorted(set(garment) - set(body))
         raise RuntimeError(f"Ara skeleton bone sets differ; missing={missing[:8]}, extra={extra[:8]}")
+    differences = []
     for name, body_bone in body.items():
         garment_bone = garment[name]
         body_parent = body_bone.parent.name if body_bone.parent else ""
         garment_parent = garment_bone.parent.name if garment_bone.parent else ""
         if body_parent != garment_parent:
             raise RuntimeError(f"Skeleton parent mismatch at {name}: {body_parent} != {garment_parent}")
-        for row in range(4):
-            for column in range(4):
-                body_local = float(body_bone.matrix_local[row][column])
-                garment_local = float(garment_bone.matrix_local[row][column])
-                if abs(body_local - garment_local) > 1e-4:
-                    body_world = body_armature.matrix_world @ body_bone.matrix_local
-                    garment_world = garment_armature.matrix_world @ garment_bone.matrix_local
-                    body_world_rows = [[round(float(body_world[r][c]), 6) for c in range(4)] for r in range(4)]
-                    garment_world_rows = [[round(float(garment_world[r][c]), 6) for c in range(4)] for r in range(4)]
-                    body_armature_rows = [[round(float(body_armature.matrix_world[r][c]), 6) for c in range(4)] for r in range(4)]
-                    garment_armature_rows = [[round(float(garment_armature.matrix_world[r][c]), 6) for c in range(4)] for r in range(4)]
-                    raise RuntimeError(
-                        f"Skeleton rest-pose mismatch at {name}[{row},{column}]: "
-                        f"body_local={body_local:.6f}, garment_local={garment_local:.6f}; "
-                        f"body_world={body_world_rows}; garment_world={garment_world_rows}; "
-                        f"body_armature_world={body_armature_rows}; "
-                        f"garment_armature_world={garment_armature_rows}"
-                    )
-    return skeleton_signature(bone_records(body_armature))
-
+        max_matrix_delta = max(
+            abs(float(body_bone.matrix_local[row][column]) -
+                float(garment_bone.matrix_local[row][column]))
+            for row in range(4) for column in range(4)
+        )
+        translation_delta = (
+            body_bone.matrix_local.translation -
+            garment_bone.matrix_local.translation
+        ).length * 1000.0
+        if max_matrix_delta > 1e-4:
+            differences.append({
+                "bone": name,
+                "max_abs_rest_matrix_delta": max_matrix_delta,
+                "rest_translation_delta_mm": translation_delta,
+            })
+    return {
+        "body_skeleton_signature": skeleton_signature(bone_records(body_armature)),
+        "source_garment_skeleton_signature": skeleton_signature(bone_records(garment_armature)),
+        "rest_pose_differences": differences,
+        "binding_policy": "exact_bone_names_and_parent_hierarchy; output_uses_body_armature_rest_pose",
+    }
 
 def is_skinned_mesh(obj):
     return obj.type == "MESH" and any(mod.type == "ARMATURE" and mod.object for mod in obj.modifiers)
@@ -378,7 +388,7 @@ def main():
     garment_objects = import_glb(args.garment)
     body_armature = armature_for(body_objects, "Body")
     garment_armature = armature_for(garment_objects, "Garment")
-    signature = validate_skeletons(body_armature, garment_armature)
+    skeleton_validation = validate_skeletons(body_armature, garment_armature)
     body_meshes = select_body_meshes(body_objects, args.body_mesh)
     garment_meshes = select_garment_meshes(garment_objects, args.garment_mesh)
     morph_keys = body_morph_keys(body_meshes)
@@ -397,7 +407,7 @@ def main():
         modifiers = [mod for mod in garment_obj.modifiers if mod.type == "ARMATURE"]
         if not modifiers:
             raise RuntimeError(f"Garment mesh {garment_obj.name} has no armature modifier")
-        modifiers[0].object = garment_armature
+        modifiers[0].object = body_armature
         report = transfer_mesh(
             garment_obj, body_meshes, tree, triangle_records, morph_keys,
             supported_bones, args.clearance_mm / 1000.0,
@@ -406,15 +416,20 @@ def main():
         )
         reports.append(report)
 
-    # Remove the reference body from the export scene. The output remains a separate garment GLB.
+    # Keep the wearer's body armature as the authoritative output skeleton.
+    # The source garment armature is discarded after exact name/hierarchy
+    # compatibility has been established and all meshes target the body rig.
     for obj in body_objects:
-        if obj.name in bpy.data.objects:
+        if obj != body_armature and obj.name in bpy.data.objects:
             bpy.data.objects.remove(obj, do_unlink=True)
+    if garment_armature.name in bpy.data.objects:
+        bpy.data.objects.remove(garment_armature, do_unlink=True)
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in garment_objects:
+    body_armature.select_set(True)
+    for obj in garment_meshes:
         if obj.name in bpy.data.objects:
             obj.select_set(True)
-    bpy.context.view_layer.objects.active = garment_armature
+    bpy.context.view_layer.objects.active = body_armature
     args.output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=str(args.output.resolve()),
@@ -435,7 +450,7 @@ def main():
         "garment_source": {"path": str(args.garment), "sha256": garment_asset_hash},
         "garment_output": {"path": str(args.output), "bytes": args.output.stat().st_size,
                            "sha256": sha256_file(args.output)},
-        "skeleton_signature": signature,
+        "skeleton_validation": skeleton_validation,
         "body_morph_keys": sorted(morph_keys),
         "body_morph_parameters": sorted({
             body_parameter_for_shape_key(name) for name in morph_keys
