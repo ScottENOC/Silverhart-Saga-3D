@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 
 def arguments():
@@ -21,6 +23,7 @@ def arguments():
     p.add_argument("--input-glb", required=True)
     p.add_argument("--garment-obj", required=True)
     p.add_argument("--generation-report", required=True)
+    p.add_argument("--fit-data", required=True)
     p.add_argument("--output-glb", required=True)
     p.add_argument("--report", required=True)
     p.add_argument("--garment-name", default="Ara_Character_Garment")
@@ -139,6 +142,129 @@ def parse_obj(path):
     return vertices, uvs, faces, face_uvs, face_materials
 
 
+def barycentric(point, a, b, c):
+    v0, v1, v2 = b - a, c - a, point - a
+    d00, d01, d11 = v0.dot(v0), v0.dot(v1), v1.dot(v1)
+    d20, d21 = v2.dot(v0), v2.dot(v1)
+    denom = d00 * d11 - d01 * d01
+    if abs(denom) < 1e-12:
+        return (1.0, 0.0, 0.0)
+    v = (d11 * d20 - d01 * d21) / denom
+    w = (d00 * d21 - d01 * d20) / denom
+    u = 1.0 - v - w
+    values = [max(0.0, u), max(0.0, v), max(0.0, w)]
+    total = sum(values)
+    return tuple(x / total for x in values) if total > 1e-12 else (1.0, 0.0, 0.0)
+
+
+def build_skin_weight_source(body_meshes, armature):
+    deform_bones = {bone.name for bone in armature.data.bones if bone.use_deform}
+    body_vertices, vertex_weights, triangles = [], [], []
+    skin_meshes = []
+    for obj in body_meshes:
+        skin_slots = {
+            index for index, slot in enumerate(obj.material_slots)
+            if slot.material and slot.material.name.lower() in {"skin_anatomy", "skin"}
+        }
+        if not skin_slots:
+            continue
+        skin_meshes.append(obj)
+        group_names = {group.index: group.name for group in obj.vertex_groups}
+        base = len(body_vertices)
+        for vertex in obj.data.vertices:
+            body_vertices.append(obj.matrix_world @ vertex.co)
+            weights = {}
+            for membership in vertex.groups:
+                name = group_names.get(membership.group)
+                if name in deform_bones and membership.weight > 0:
+                    weights[name] = float(membership.weight)
+            vertex_weights.append(weights)
+        for polygon in obj.data.polygons:
+            if polygon.material_index not in skin_slots or len(polygon.vertices) < 3:
+                continue
+            ids = list(polygon.vertices)
+            for index in range(1, len(ids) - 1):
+                triangles.append((base + ids[0], base + ids[index], base + ids[index + 1]))
+    if not skin_meshes or not triangles:
+        raise RuntimeError("Could not find triangulated anatomical skin surfaces for garment skinning")
+    if not any(vertex_weights):
+        raise RuntimeError("Accepted anatomical skin surfaces contain no deform-bone weights")
+    tree = BVHTree.FromPolygons(body_vertices, triangles, all_triangles=True)
+    reference = max(skin_meshes, key=lambda obj: len(obj.data.polygons))
+    return tree, body_vertices, vertex_weights, triangles, reference, deform_bones
+
+
+def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
+    if fit_data.get("schema") != 1 or fit_data.get("coordinateSystem") != "Ara XYZ, decimetres":
+        raise RuntimeError("Unsupported garment fit-data schema or coordinate system")
+    if fit_data.get("totalGarmentVertices") != len(vertices):
+        raise RuntimeError("Garment fit-data vertex count does not match generated OBJ")
+    fit_points = [None] * len(vertices)
+    for part in fit_data.get("parts", []):
+        start, count = int(part.get("vertexStart", -1)), int(part.get("vertexCount", -1))
+        coords = part.get("skinAt", [])
+        if start < 0 or count < 1 or len(coords) != count * 3 or start + count > len(vertices):
+            raise RuntimeError("Invalid per-part skinAt lookup data")
+        for local_index in range(count):
+            index = start + local_index
+            if fit_points[index] is not None:
+                raise RuntimeError("Overlapping per-part garment skinAt ranges")
+            x, y, z = coords[local_index * 3:local_index * 3 + 3]
+            fit_points[index] = Vector((float(x) * 0.1, -float(z) * 0.1, float(y) * 0.1))
+    if any(point is None for point in fit_points):
+        raise RuntimeError("Garment fit-data does not cover every generated vertex")
+
+    tree, body_vertices, vertex_weights, triangles, reference, deform_bones = build_skin_weight_source(body_meshes, armature)
+    groups = {}
+    assigned = 0
+    influence_counts = []
+    max_distance = 0.0
+    for index, query in enumerate(fit_points):
+        location, _normal, face_index, distance = tree.find_nearest(query)
+        if location is None or face_index is None:
+            raise RuntimeError("Could not find a body triangle for garment vertex %d" % index)
+        triangle = triangles[face_index]
+        bary = barycentric(location, *(body_vertices[v] for v in triangle))
+        combined = {}
+        for vertex_index, factor in zip(triangle, bary):
+            for bone_name, weight in vertex_weights[vertex_index].items():
+                combined[bone_name] = combined.get(bone_name, 0.0) + weight * factor
+        combined = {name: weight for name, weight in combined.items() if weight > 1e-5}
+        if not combined:
+            raise RuntimeError("No deform-bone weights could be interpolated for garment vertex %d" % index)
+        strongest = sorted(combined.items(), key=lambda item: item[1], reverse=True)[:4]
+        total = sum(weight for _name, weight in strongest)
+        if total <= 1e-8:
+            raise RuntimeError("Interpolated skin weights are empty for garment vertex %d" % index)
+        for bone_name, weight in strongest:
+            group = groups.get(bone_name)
+            if group is None:
+                group = garment.vertex_groups.new(name=bone_name)
+                groups[bone_name] = group
+            group.add([index], weight / total, "REPLACE")
+        assigned += 1
+        influence_counts.append(len(strongest))
+        max_distance = max(max_distance, float(distance or 0.0))
+
+    modifier = garment.modifiers.new(name="Accepted Character Armature", type="ARMATURE")
+    modifier.object = armature
+    garment.matrix_world = reference.matrix_world.copy()
+    garment["skinned_to_armature"] = armature.name
+    garment["skin_weight_source"] = "barycentric interpolation from nearest accepted anatomical skin triangle"
+    return {
+        "skinned_vertex_count": assigned,
+        "unweighted_vertex_count": len(vertices) - assigned,
+        "vertex_group_count": len(groups),
+        "max_influences_per_vertex": max(influence_counts, default=0),
+        "average_influences_per_vertex": round(sum(influence_counts) / max(1, len(influence_counts)), 3),
+        "max_weight_lookup_distance_m": round(max_distance, 6),
+        "source_skin_meshes": [obj.name for obj in body_meshes if obj in [reference] or any(slot.material and slot.material.name.lower() in {"skin_anatomy", "skin"} for slot in obj.material_slots)],
+        "reference_mesh": reference.name,
+        "armature": armature.name,
+        "method": "nearest accepted anatomical skin triangle; barycentric interpolation; strongest four deform-bone influences normalised",
+    }
+
+
 def main():
     opt = arguments()
     body_path, obj_path, out_path = map(os.path.abspath, (opt.input_glb, opt.garment_obj, opt.output_glb))
@@ -153,6 +279,8 @@ def main():
     original_armature_names = sorted(o.name for o in armatures)
 
     vertices, uvs, faces, face_uvs, face_materials = parse_obj(obj_path)
+    with open(opt.fit_data, "r", encoding="utf-8") as f:
+        fit_data = json.load(f)
     mtl_path = os.path.splitext(obj_path)[0] + ".mtl"
     specs = read_mtl(mtl_path)
     mats = {name: blender_material(spec, os.path.dirname(obj_path)) for name, spec in specs.items()}
@@ -161,6 +289,7 @@ def main():
     mesh.update()
     garment = bpy.data.objects.new(opt.garment_name, mesh)
     bpy.context.scene.collection.objects.link(garment)
+    skinning = transfer_skin_weights(garment, fit_data, vertices, body_meshes, armatures[0])
     for name, mat in mats.items():
         mesh.materials.append(mat)
     material_index = {name: i for i, name in enumerate(mats)}
@@ -234,7 +363,9 @@ def main():
         "body_meshes_modified": False,
         "body_meshes_hidden_or_deleted": False,
         "original_armature_preserved": True,
-        "garment_is_static_preview_geometry": True,
+        "garment_is_static_preview_geometry": False,
+        "garment_is_skinned": True,
+        "skinning": skinning,
     }
     Path(opt.report).parent.mkdir(parents=True, exist_ok=True)
     Path(opt.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
