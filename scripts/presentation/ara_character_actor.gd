@@ -137,7 +137,7 @@ func _dump_garment_surface_report() -> void:
 			print("[Ara garment report] SURFACE mesh=%s index=%d name=%s material=%s" % [
 				mesh_instance.name,
 				surface,
-				mesh_instance.mesh.surface_get_name(surface),
+				_mesh_surface_name(mesh_instance.mesh, surface),
 				material_name
 			])
 	print("[Ara garment report] END")
@@ -234,6 +234,14 @@ func _transform_from_scene_root(node: Node3D, scene_root: Node3D) -> Transform3D
 	for local_transform in chain:
 		result = result * local_transform
 	return result
+
+
+func _mesh_surface_name(mesh: Mesh, surface: int) -> String:
+	# PrimitiveMesh resources (including SphereMesh used by piercing details)
+	# do not implement ArrayMesh's surface label accessor.
+	if mesh is ArrayMesh:
+		return String((mesh as ArrayMesh).surface_get_name(surface))
+	return ""
 
 
 func _surface_label(mesh_instance: MeshInstance3D, surface: int) -> String:
