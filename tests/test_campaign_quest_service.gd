@@ -1203,3 +1203,34 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	assert(bool(restored.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_DESTROYED_FLAG, false)))
 	assert(is_equal_approx(float(restored.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 0.0))
 	simulation.free()
+
+	var easy_simulation := WorldSimulation.new()
+	var easy_player := CharacterState.new("player", "Player")
+	easy_player.side = "player"
+	easy_simulation.register_character(easy_player)
+	easy_simulation.campaign_journal.set_world_flag("player_is_lich", true)
+	easy_simulation.campaign_journal.set_world_flag("difficulty_mode", "easy")
+	LICH_HUNT_CONTENT.tick(easy_simulation, 0.0)
+	LICH_HUNT_CONTENT.tick(easy_simulation, 120.0 * 3600.0)
+	assert(is_equal_approx(float(easy_simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 30.0),
+		"Easy difficulty halves the source awareness drift.")
+	easy_simulation.free()
+
+	var wilderness_simulation := WorldSimulation.new()
+	var wilderness_player := CharacterState.new("player", "Player")
+	wilderness_player.side = "player"
+	wilderness_simulation.register_character(wilderness_player)
+	wilderness_simulation.clock.set_world_seconds(10.0 * 86400.0)
+	wilderness_simulation.campaign_journal.set_world_flag("player_is_lich", true)
+	wilderness_simulation.campaign_journal.set_world_flag("lich_became_known_at", 0.0)
+	var wilderness := LICH_HUNT_CONTENT.wilderness_encounter_check(
+		wilderness_simulation, Vector2i(35, 0), Vector2i.ZERO, 200.0, 42
+	)
+	assert(bool(wilderness.get("ok", false)))
+	assert(String(wilderness.get("tier", {}).get("label", "")) == "a paladin order's strike team",
+		"After ten days the wilderness encounters escalate to paladin strike teams.")
+	var safe_wilderness := LICH_HUNT_CONTENT.wilderness_encounter_check(
+		wilderness_simulation, Vector2i(34, 0), Vector2i.ZERO, 200.0, 42
+	)
+	assert(not bool(safe_wilderness.get("triggered", false)), "The wilderness hunter check is suppressed within 35 hexes of the crossroads.")
+	wilderness_simulation.free()
