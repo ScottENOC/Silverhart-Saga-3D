@@ -17,6 +17,7 @@ const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_qu
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 
@@ -39,6 +40,7 @@ func _initialize() -> void:
 	_test_corvin_lichdom_bound_resolution()
 	_test_corvin_lichdom_parley_alliance()
 	_test_lich_companion_fallout()
+	_test_silver_flame_lich_hunt_pressure()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1151,3 +1153,53 @@ func _test_reddale_cut_source_flow() -> void:
 	assert(String(restored.quest_state("reddale_cut").get("status", "")) == "completed")
 	assert(String(restored.quest_state("reddale_cut").get("decisions", {}).get("reddale_response", "")) == "broker")
 	broker_simulation.free()
+
+func _test_silver_flame_lich_hunt_pressure() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var journal := simulation.campaign_journal
+	journal.set_world_flag("player_is_lich", true)
+	journal.set_world_flag("lich_became_known_at", 0.0)
+
+	assert(LICH_HUNT_CONTENT.tick(simulation, 0.0).is_empty(), "The lich hunt starts without an immediate awareness jump.")
+	var first_wave_events := LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0)
+	assert(first_wave_events.size() == 2, "Crossing 60 awareness requests a hunter wave and reveals the chapterhouse once.")
+	assert(String(first_wave_events[0].get("event_type", "")) == "lich_hunt_wave_requested")
+	assert(int(first_wave_events[0].get("wave_size", 0)) == 2)
+	assert(String(first_wave_events[1].get("event_type", "")) == "lich_hunt_chapterhouse_revealed")
+	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, false)))
+	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, false)))
+	assert(LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0).is_empty(), "An active wave cannot retrigger on every clock tick.")
+
+	var first_resolution := LICH_HUNT_CONTENT.resolve_wave(simulation)
+	assert(bool(first_resolution.get("ok", false)))
+	assert(int(first_resolution.get("waves_survived", 0)) == 1)
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 20.0))
+	assert(not bool(journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, true)))
+
+	journal.set_world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, 56.0)
+	var human_victim := CharacterState.new("human_victim", "Human Victim")
+	human_victim.race = "human"
+	assert(LICH_HUNT_CONTENT.record_human_kill(simulation, "player", human_victim))
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 60.0))
+	var second_wave_events := LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0)
+	assert(not second_wave_events.is_empty())
+	assert(int(second_wave_events[0].get("wave_size", 0)) == 3, "Hunter waves escalate after each surviving wave.")
+	assert(LICH_HUNT_CONTENT.resolve_wave(simulation).get("ok", false))
+
+	var destroyed := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(simulation)
+	assert(bool(destroyed.get("ok", false)) and int(destroyed.get("gold_awarded", 0)) == 200)
+	assert(player.gold == 200)
+	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_DESTROYED_FLAG, false)))
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 0.0))
+	var repeated := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(simulation)
+	assert(bool(repeated.get("already_destroyed", false)) and player.gold == 200, "Chapterhouse rewards are one-shot.")
+
+	var saved := journal.to_dict()
+	var restored := CampaignJournal.new()
+	restored.load_dict(saved)
+	assert(bool(restored.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_DESTROYED_FLAG, false)))
+	assert(is_equal_approx(float(restored.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 0.0))
+	simulation.free()
