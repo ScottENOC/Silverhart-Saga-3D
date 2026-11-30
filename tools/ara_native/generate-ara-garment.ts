@@ -105,8 +105,12 @@ const obj: string[] = ["# Ara 3D Gen garment source fitted to accepted " + chara
 const mtl: string[] = [];
 let vertexOffset = 0, uvOffset = 0;
 const partReport: any[] = [];
+const fitParts: any[] = [];
 for (let pi = 0; pi < parts.length; pi++) {
   const part: any = parts[pi], mesh = part.mesh, mat = part.material;
+  const fitStart = vertexOffset;
+  const skinAt = part.skinAt ? Float32Array.from(part.skinAt) : Float32Array.from(mesh.positions);
+  if (skinAt.length !== mesh.positions.length) throw new Error("Garment skinAt array does not match its mesh vertex count: " + part.sourceGarment);
   if (!mesh?.positions?.length || !mesh.faceSizes?.length || !mesh.faceVerts?.length) throw new Error("Ara produced an empty garment mesh at part " + pi);
   const materialName = String(mat.name || "AraGarment").replace(/[^A-Za-z0-9_]/g, "_") + "_" + pi;
   obj.push("o " + part.sourceGarment + "_" + pi, "usemtl " + materialName);
@@ -135,10 +139,12 @@ for (let pi = 0; pi < parts.length; pi++) {
     if (mat.normalMap) mtl.push("map_Bump " + mat.normalMap);
     mtl.push("");
   }
+  fitParts.push({ garment: part.sourceGarment, part: pi, vertexStart: fitStart, vertexCount: mesh.positions.length / 3, skinAt: Array.from(skinAt) });
   partReport.push({ garment: part.sourceGarment, part: pi, vertices: mesh.positions.length / 3, faces: mesh.faceSizes.length, hasSkinHideMask: !!part.hides });
 }
 writeFileSync(join(outDir, outputStem + ".obj"), obj.join("\n") + "\n");
 writeFileSync(join(outDir, outputStem + ".mtl"), mtl.join("\n") + "\n");
+writeFileSync(join(outDir, "fit-data.json"), JSON.stringify({ schema: 1, characterName, characterKey, coordinateSystem: "Ara XYZ, decimetres", bodySurfaceSha256: surface.source_sha256, totalGarmentVertices: vertexOffset, parts: fitParts }, null, 2) + "\n");
 const report = {
   schema: 2,
   generator: "Silverhart vendored Ara garment builder",
