@@ -67,6 +67,8 @@ func _run() -> void:
 	var restored_development := RUNTIME_STORE.protagonist_development_state_for(restored_world)
 	if restored_development.score_for("arcane_magic") <= 0.0:
 		failures += 1
+	if restored_development.last_idle_exchange_seconds("reyna_fletcher", "arcane_magic") != 0.0:
+		failures += 1
 
 	if failures > 0:
 		push_error("Protagonist development assertions failed: %d" % failures)
