@@ -33,6 +33,7 @@ const ABANDONED_HOUSE_DIALOGUE_SERVICE = preload("res://scripts/simulation/aband
 const REYNA_RESCUE_SERVICE = preload("res://scripts/quests/reyna_rescue_service.gd")
 const HOLLOWMERE_SHAKEDOWN_DIALOGUE_SERVICE = preload("res://scripts/quests/hollowmere_shakedown_dialogue_service.gd")
 const DWELLING_WORLD_PRESENTATION = preload("res://scripts/presentation/campaign_dwelling_world_presentation.gd")
+const DWELLING_INTERIOR_SERVICE = preload("res://scripts/world/campaign_dwelling_interior_service.gd")
 const SKELETAL_GUARDIAN_ACTOR_SCRIPT = preload("res://scripts/presentation/skeletal_guardian_actor.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
 const HOLLOWMERE_BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
@@ -201,6 +202,8 @@ func _ready() -> void:
 	_create_camp_lifecycle_controller()
 	if not simulation.camp_night_encounter_resolved.is_connected(_on_camp_night_encounter_resolved):
 		simulation.camp_night_encounter_resolved.connect(_on_camp_night_encounter_resolved)
+	if not simulation.dwelling_world_state_changed.is_connected(_on_dwelling_world_state_changed):
+		simulation.dwelling_world_state_changed.connect(_on_dwelling_world_state_changed)
 	ambient_chatter = AMBIENT_CHATTER_SCRIPT.new() as AmbientChatter
 	ambient_rng.randomize()
 	_create_wilderness_creature_spawn_service()
@@ -1242,8 +1245,6 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 			active_character_id
 		)
 		if bool(dwelling_result.get("handled", false)):
-			if bool(dwelling_result.get("refresh_dwelling_world", false)):
-				_refresh_dwelling_world_presentation()
 			var dwelling_dialogue: Variant = dwelling_result.get("dialogue", {})
 			if dwelling_dialogue is Dictionary and not dwelling_dialogue.is_empty():
 				_show_dialogue(
@@ -1964,10 +1965,20 @@ func _show_halvard_household_dialogue() -> void:
 	var line := household_world_service.dialogue_line() if household_world_service != null else "The manor is in good order. I shall see to the household while you are away."
 	_show_dialogue("Steward Halvard Greer", line, [{"id": "continue", "label": "Thank you, Halvard.", "text": ""}])
 
+func _on_dwelling_world_state_changed(_result: Dictionary) -> void:
+	_refresh_dwelling_world_presentation()
+
+
 func _refresh_dwelling_world_presentation() -> void:
 	if simulation == null:
 		return
 	DWELLING_WORLD_PRESENTATION.present_all(self, simulation.campaign_dwellings, HEX_RADIUS)
+	if bool(simulation.campaign_dwellings.owned.get("crossroads_cottage", false)):
+		var interior_result: Dictionary = DWELLING_INTERIOR_SERVICE.integrate_owned_dwelling(
+			simulation, simulation.campaign_dwellings, "crossroads_cottage", self
+		)
+		if not bool(interior_result.get("ok", false)):
+			push_warning("Player cottage continuous interior integration failed: %s" % interior_result)
 	household_world_service.refresh_household()
 
 
