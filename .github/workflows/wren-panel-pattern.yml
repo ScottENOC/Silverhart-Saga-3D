@@ -1,0 +1,87 @@
+name: Wren panel-pattern prototype (research)
+
+on:
+  workflow_dispatch:
+    inputs:
+      grid_mm:
+        description: Pattern sampling grid in millimetres
+        required: true
+        default: "3.0"
+  pull_request:
+    branches: [feature/wren-traditional-briefs-focused-build]
+    paths:
+      - ".github/workflows/wren-panel-pattern.yml"
+      - "tools/blender/build_wren_panel_pattern.py"
+      - "art/characters/companions/wren.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-panel-pattern-prototype
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            art/characters/companions/wren.glb
+            tools/blender/build_wren_panel_pattern.py
+          sparse-checkout-cone-mode: false
+
+      - name: Install Blender and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+          blender --background --python-expr "import numpy; print('BLENDER_NUMPY_OK', numpy.__version__)"
+
+      - name: Validate script syntax
+        run: python3 -m py_compile tools/blender/build_wren_panel_pattern.py
+
+      - name: Build independent front, back and gusset panels
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-panel-pattern
+          GRID="${{ inputs.grid_mm || '3.0' }}"
+          set +e
+          blender --background --python-exit-code 1 \
+            --python tools/blender/build_wren_panel_pattern.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --output-dir build/wren-panel-pattern \
+            --grid-mm "$GRID" --offset-mm 2.5 --seam-allowance-mm 6.0
+          BLENDER_STATUS=$?
+          set -e
+          if [ "$BLENDER_STATUS" -ne 0 ] && [ "$BLENDER_STATUS" -ne 139 ]; then
+            echo "Blender failed before completing panel build (exit $BLENDER_STATUS)"
+            exit "$BLENDER_STATUS"
+          fi
+          if [ "$BLENDER_STATUS" -eq 139 ]; then
+            echo "Blender segfaulted during shutdown; continuing only if validated outputs exist."
+          fi
+          test -s build/wren-panel-pattern/wren_panel_briefs_prototype.glb
+          test -s build/wren-panel-pattern/panel_pattern_report.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("build/wren-panel-pattern/panel_pattern_report.json").read_text())
+          p=r["panels"]
+          assert set(p)=={"FrontPanel","BackPanel","GussetPanel"}, p
+          for name, item in p.items():
+              assert item["vertices"] > 20, (name,item)
+              assert item["triangles"] > 20, (name,item)
+              assert item["cutline_edges"] > 0, (name,item)
+          assert r["seam_allowance_mm"] == 6.0
+          print("WREN_PANEL_PATTERN_VALIDATED",json.dumps(r,indent=2))
+          PY
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wren-panel-pattern-prototype
+          path: build/wren-panel-pattern/
+          if-no-files-found: error
+          retention-days: 14
