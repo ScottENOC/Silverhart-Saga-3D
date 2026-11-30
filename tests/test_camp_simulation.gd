@@ -69,13 +69,28 @@ func _test_starting_camp_inventory() -> void:
 			var hex := Vector2i(q, r)
 			if HexGrid.distance(Vector2i.ZERO, hex) <= 4:
 				world.map_data.add_cell(hex, 0.0, true, "grass")
-	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
-	player.side = "player"
-	var wren := CharacterState.new("companion_wren_talbot", "Wren", Vector2i(1, 0))
-	wren.side = "player"
-	player.add_inventory_item(ItemCatalog.create_instance("rucksack", "test_player_rucksack"))
-	player.add_inventory_item(ItemCatalog.create_instance("canvas_tent", "test_party_tent"))
-	wren.add_inventory_item(ItemCatalog.create_instance("rucksack", "test_wren_rucksack"))
+	var player_profile := {
+		"name": "Player", "race": "human", "character_class": "fighter",
+		"campaign_id": "2", "gender_presentation": "Masculine"
+	}
+	var player := CharacterCreationRules.create_player_state(player_profile, "player", Vector2i.ZERO)
+	var wren_profile := {
+		"extra_inventory": ["rucksack"],
+		"party": {"starts_in_party": true, "never_voluntarily_leaves": true}
+	}
+	var wren := CampaignCharacterFactory.create_npc_state(
+		"companion_wren_talbot", "Wren", Vector2i(1, 0),
+		wren_profile, CampaignCharacterFactory.load_starting_loadouts()
+	)
+	var player_item_ids: Array[String] = []
+	for item in player.inventory:
+		player_item_ids.append(String(item.get("id", "")))
+	_check(player_item_ids.has("rucksack") and player_item_ids.has("canvas_tent"), "The player should start with one rucksack and the reusable canvas tent.")
+	var wren_has_rucksack := false
+	for item in wren.inventory:
+		if String(item.get("id", "")) == "rucksack":
+			wren_has_rucksack = true
+	_check(wren_has_rucksack, "Wren should start with the second rucksack as carried inventory.")
 	world.register_character(player)
 	world.register_character(wren)
 	world.restore_party_members([player.id, wren.id])
