@@ -12,7 +12,7 @@ import { solidBand } from "./ring";
 import type { PolyMesh } from "../geometry";
 import { PATTERNS } from "./textures";
 
-export type SkirtLength = "short" | "knee" | "long";
+export type SkirtLengthCm = number;
 
 function average(values: number[]): number {
   if (!values.length) throw new Error("Skirt fitting could not find required body landmarks");
@@ -22,21 +22,22 @@ function average(values: number[]): number {
 export function buildSilverhartSkirt(
   g: GCtx,
   style: GarmentStyle,
-  length: SkirtLength = "knee",
+  lengthCm: SkirtLengthCm = 45,
 ): { mesh: PolyMesh; waistband: PolyMesh; skinAt: Float32Array } {
   const b = g.body;
-  const kneeY = average([
-    b.joint("lowerleg01.L____head")[1],
-    b.joint("lowerleg01.R____head")[1],
-  ]);
   const ankleY = average([
     b.joint("foot.L____head")[1],
     b.joint("foot.R____head")[1],
   ]);
   const yTop = b.L.hipY + (b.L.neckY - b.L.hipY) * 0.12;
-  const yBot = length === "short"
-    ? b.L.hipY + (kneeY - b.L.hipY) * 0.42
-    : length === "long" ? ankleY + cm(8) : kneeY;
+  if (!Number.isFinite(lengthCm) || lengthCm < 15 || lengthCm > 120)
+    throw new Error("Skirt length must be between 15 and 120 cm");
+  // Length is measured down from the waistband top along the body Y axis.
+  // Because this is a physical cm value, each wearer can have an independent
+  // hem length without scaling or distorting the whole skirt mesh.
+  const yBot = yTop - cm(lengthCm);
+  if (yBot < ankleY - cm(8))
+    throw new Error("Requested skirt length extends more than 8 cm below the ankle");
 
   if (!(yTop > yBot)) throw new Error("Skirt landmarks produced an invalid top/bottom range");
 
@@ -75,8 +76,8 @@ export const SILVERHART_SKIRT: GarmentDef = {
   patterns: PATTERNS,
   color: "#25232A",
   color2: "#17151A",
-  build(g: GCtx, style: GarmentStyle): GPart[] {
-    const built = buildSilverhartSkirt(g, style, "knee");
+  build(g: GCtx, style: GarmentStyle, lengthCm: SkirtLengthCm = 45): GPart[] {
+    const built = buildSilverhartSkirt(g, style, lengthCm);
     const material = cloth(g, "Silverhart skirt fabric", style, { doubleSided: true });
     const waistbandMaterial = cloth(g, "Silverhart skirt waistband", style, { doubleSided: true });
     return [
