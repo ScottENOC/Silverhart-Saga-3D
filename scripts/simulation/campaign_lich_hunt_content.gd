@@ -170,7 +170,7 @@ static func wilderness_encounter_check(
 	var journal := simulation.campaign_journal
 	if not bool(journal.world_flag("player_is_lich", false)) or bool(journal.world_flag(CHAPTERHOUSE_DESTROYED_FLAG, false)):
 		return {"ok": true, "triggered": false}
-	if simulation.is_in_combat or _hex_distance(player_hex, crossroads_hex) < 35:
+	if simulation.is_in_combat or bool(journal.world_flag(TRIGGERED_FLAG, false)) or _hex_distance(player_hex, crossroads_hex) < 35:
 		return {"ok": true, "triggered": false}
 	var accumulated := float(journal.world_flag(WILDERNESS_ACCUMULATOR_FLAG, 0.0)) + maxf(0.0, delta_world_seconds)
 	if accumulated < WILDERNESS_CHECK_INTERVAL:
