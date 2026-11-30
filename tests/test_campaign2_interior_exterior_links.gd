@@ -79,14 +79,15 @@ func _initialize() -> void:
 	_check(guild.get("building_ids", []).has("silverhart_thieves_guild") and guild.get("building_ids", []).has("silverhart_thieves_guild_vault"), "Guild and hidden vault must retain separate stable exterior IDs")
 	_check(guild.get("room_links", []).size() == 2, "Guild and vault rooms must each have an explicit building join")
 	_check(registry.get_link("emberlode_mine").get("building_ids", []).has("emberlode_mine_entrance"), "Mine floors must remain linked to the physical surface entrance building")
-	_check(registry.get_link("silverhart_corstane_manor").get("status", "") == "geometry_incomplete", "Corstane identity may be linked while its missing room geometry remains explicit")
+	_check(registry.get_link("silverhart_corstane_manor").get("status", "") == "deferred_beyond_world_map_1_0", "Corstane Manor must remain deferred with the unresolved Silverhart spatial backlog")
+	_check(registry.get_link("silverhart_corstane_manor").get("candidate_building_ids", []).has("silverhart_corstane_manor"), "Corstane Manor must retain its candidate exterior identity for later work")
 	var corvane_link := registry.get_link("silverhart_corvane_embassy")
 	_check(corvane_link.get("status", "") == "linked", "Corvane must resolve by its explicit source building ID despite the authored one-hex room offset")
 	var corvane_offset: Dictionary = corvane_link.get("room_links", [])[0].get("origin_offset", {})
 	_check(int(corvane_offset.get("q", 999)) == 0 and int(corvane_offset.get("r", 999)) == -1, "Corvane must retain its explicit source-authored room offset")
 	var builder_link := registry.get_link("silverhart_builder_house")
-	_check(builder_link.get("status", "") == "geometry_incomplete", "Builder's House identity must resolve while its polygon geometry remains incomplete")
-	_check(builder_link.get("building_ids", []).has("silverhart_builder_house"), "Builder's House must bind to its explicit stable exterior ID")
+	_check(builder_link.get("status", "") == "deferred_beyond_world_map_1_0", "Builder's House must remain deferred with the unresolved Silverhart spatial backlog")
+	_check(builder_link.get("candidate_building_ids", []).has("silverhart_builder_house"), "Builder's House must retain its candidate exterior identity for later work")
 	var builder_offset: Dictionary = builder_link.get("anchor_offset", {})
 	_check(int(builder_offset.get("q", 999)) == 0 and int(builder_offset.get("r", 999)) == -1, "Builder's House must retain its authored location anchor offset")
 	var guild_den_link := registry.get_link("hollowmere_guild_den")
@@ -110,8 +111,9 @@ func _initialize() -> void:
 	_check(tankard_link.get("room_links", []).size() == 1, "Hollow Tankard ground-floor room must have one explicit stable-ID join")
 	_check(registry.get_link("hollowmere_store").get("status", "") == "legacy_unreferenced", "Obsolete Hollowmere store carve must not be mistaken for an active building interior")
 	_check(registry.get_link("hollowmere_tavern").get("status", "") == "linked", "Hollow Tankard must not remain classified as missing exterior")
-	_check(registry.get_link("silverhart_palace_tunnel").get("transition_policy", "") == "named_secret_tunnel_network_exception", "Secret tunnel network must remain an explicit special-case exception")
-	for location_id in ["kragmoor", "emberlode_mine", "thieves_cove"]:
+	_check(registry.get_link("silverhart_palace_tunnel").get("status", "") == "deferred_beyond_world_map_1_0", "Silverhart secret-tunnel work must remain deferred")
+	_check(registry.get_link("kragmoor").get("status", "") == "deferred_beyond_world_map_1_0", "Kragmoor must remain deferred beyond World Map 1.0")
+	for location_id in ["emberlode_mine", "thieves_cove"]:
 		_check(registry.get_link(location_id).get("transition_policy", "") == "physical_surface_entrance_streamed_deep_floors", "Deep cave sites may retain streamed lower floors: " + location_id)
 
 	var invalid := registry.configure({
