@@ -43,31 +43,36 @@ static func apply_hunt_completion_reactivity(simulation: WorldSimulation) -> Dic
 			"relationship": {"approval": 6, "trust": 7, "familiarity": 2},
 			"affinity": {"friendship": 4, "romantic_bond": 1},
 			"relationship_reason": "helped Aldric end the Vessel-Seeker crypt threat",
-			"affinity_reason": "faced the Vessel-Seeker threat together"
+			"affinity_reason": "faced the Vessel-Seeker threat together",
+			"affinity_event_key": "major_quest:necromancer_hunt:aldric"
 		},
 		"mirabel_quill": {
 			"relationship": {"approval": 4, "trust": 5, "familiarity": 2},
 			"affinity": {"friendship": 3},
 			"relationship_reason": "survived the Vessel-Seeker crypt and tested Mirabel’s theories against reality",
-			"affinity_reason": "shared dangerous magical fieldwork"
+			"affinity_reason": "shared dangerous magical fieldwork",
+			"affinity_event_key": "major_quest:necromancer_hunt:mirabel"
 		},
 		"fenn_oakheart": {
 			"relationship": {"approval": 4, "trust": 4, "familiarity": 2},
 			"affinity": {"friendship": 2},
 			"relationship_reason": "ended a necromantic threat together",
-			"affinity_reason": "faced the crypt together"
+			"affinity_reason": "faced the crypt together",
+			"affinity_event_key": "major_quest:necromancer_hunt:fenn"
 		},
 		"reyna_fletcher": {
 			"relationship": {"approval": 4, "trust": 4, "familiarity": 2},
 			"affinity": {"friendship": 2},
 			"relationship_reason": "cleared the Vessel-Seeker crypt together",
-			"affinity_reason": "faced the crypt together"
+			"affinity_reason": "faced the crypt together",
+			"affinity_event_key": "major_quest:necromancer_hunt:reyna"
 		},
 		"brother_alden": {
 			"relationship": {"approval": 6, "trust": 6, "familiarity": 2},
 			"affinity": {"friendship": 3, "romantic_bond": 1},
 			"relationship_reason": "faced the misuse of the dead in the Vessel-Seeker crypt together",
-			"affinity_reason": "faced the necromancer threat together"
+			"affinity_reason": "faced the necromancer threat together",
+			"affinity_event_key": "major_quest:necromancer_hunt:alden"
 		}
 	}
 	var witnesses: Array[String] = []
@@ -95,7 +100,7 @@ static func apply_hunt_completion_reactivity(simulation: WorldSimulation) -> Dic
 			return {"ok": false, "reason": String(relationship_result.get("reason", "relationship_event_failed")), "companion_id": companion_id}
 		var affinity_result: Dictionary = relationships.record_event(
 			companion_id,
-			"major_quest:necromancer_hunt:%s" % String(companion_id.trim_prefix("ser_").trim_prefix("mirabel_").trim_prefix("fenn_").trim_prefix("reyna_").trim_prefix("brother_")),
+			String(reward.get("affinity_event_key", "major_quest:necromancer_hunt:" + companion_id)),
 			reward.get("affinity", {}),
 			String(reward.get("affinity_reason", ""))
 		)
