@@ -392,8 +392,9 @@ static func build_exchange(
 				"second_to_first": second_bond
 			}
 		}
-	var opener := String(first_profile.openers.get(topic, "We should talk about the road ahead."))
-	var reply := String(second_profile.openers.get(topic, "I had been thinking the same thing."))
+	var universal_lines: Array = UNIVERSAL_CAMP_LINES.get(topic, UNIVERSAL_CAMP_LINES["road"])
+	var opener := String(first_profile.openers.get(topic, universal_lines[posmod(sequence, universal_lines.size())]))
+	var reply := String(second_profile.openers.get(topic, universal_lines[posmod(sequence + 1, universal_lines.size())]))
 	var dwelling_observation := _dwelling_home_observation(String(camp_context.get("layout_id", ""))) if topic == "home" else ""
 	if not dwelling_observation.is_empty():
 		opener += " " + dwelling_observation
