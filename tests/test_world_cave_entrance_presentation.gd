@@ -8,6 +8,7 @@ var failures := 0
 func _initialize() -> void:
 	_test_source_entrances()
 	_test_chunk_ownership()
+	_test_surface_site_approaches()
 	if failures > 0:
 		push_error("%d cave entrance presentation test(s) failed." % failures)
 		quit(1)
@@ -62,6 +63,39 @@ func _test_chunk_ownership() -> void:
 		_check(bool(result.get("ok", false)), "Unrelated chunks should remain valid")
 		_check(int(result.get("features", -1)) == 0 and parent.get_child_count() == 0, "Cave entrance dressing must remain chunk-owned")
 		parent.free()
+
+func _test_surface_site_approaches() -> void:
+	var data := TERRAIN_DATA.new() as Campaign2WorldTerrainData
+	var cave_doors := {
+		"Thieves' Cove": Vector2i(-277, 40),
+		"Vessel-Seeker's Crypt": Vector2i(29, -154),
+		"Corvin Ashgrave's Barrow": Vector2i(60, -160)
+	}
+	for site_name in cave_doors:
+		var door: Vector2i = cave_doors[site_name]
+		_check(data.gameplay_terrain_for_hex(door) == "cave_floor", site_name + " physical cave mouth must land on its source surface floor")
+		_check(data.is_walkable_for_hex(door), site_name + " cave mouth must be walkable")
+		_check(data.is_walkable_for_hex(door + Vector2i(-1, 0)), site_name + " west-facing approach must be walkable")
+
+	# Emberlode's mine is a surface-connected village building with a short
+	# path to the road; only its deeper mine floors are streamed.
+	var emberlode_door := Vector2i(-252, 18)
+	_check(data.gameplay_terrain_for_hex(emberlode_door) == "cave_floor", "Emberlode mine entrance must retain its source cave-floor threshold")
+	_check(data.is_walkable_for_hex(emberlode_door), "Emberlode mine entrance must be walkable")
+	for r in range(19, 22):
+		var approach_hex := Vector2i(-252, r)
+		_check(data.gameplay_terrain_for_hex(approach_hex) == "path", "Emberlode mine approach must remain a source path at %s" % approach_hex)
+		_check(data.is_walkable_for_hex(approach_hex), "Emberlode mine approach must be walkable at %s" % approach_hex)
+
+	# Kragmoor's Gate Hall is the physical surface entrance; the approach is
+	# a continuous path from the threshold to the road network.
+	var kragmoor_door := Vector2i(908, -605)
+	_check(data.gameplay_terrain_for_hex(kragmoor_door) == "path", "Kragmoor Gate Hall threshold must remain a source path")
+	_check(data.is_walkable_for_hex(kragmoor_door), "Kragmoor Gate Hall threshold must be walkable")
+	for r in range(-604, -592):
+		var approach_hex := Vector2i(908, r)
+		_check(data.gameplay_terrain_for_hex(approach_hex) == "path", "Kragmoor surface approach must remain a continuous path at %s" % approach_hex)
+		_check(data.is_walkable_for_hex(approach_hex), "Kragmoor surface approach must be walkable at %s" % approach_hex)
 
 func _source_door_hex(data: Campaign2WorldTerrainData, entrance: Dictionary) -> Vector2i:
 	var entrance_id := String(entrance.get("id", ""))
