@@ -90,10 +90,10 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 		return {}
 	var hunt := journal.quest_state(QUEST_ID)
 	if hunt.is_empty():
-		return _with_companion_counsel(simulation, _dialogue("Captain Ilsa Rennick",
+		return _dialogue("Captain Ilsa Rennick",
 			"That disciple was one thread. Whatever she served isn't done — there are crypts north of here, past that ruined house, that no one's cleared out in a generation. If it's building itself a body that won't die, that's where it's doing it.",
 			[{"id": "necromancer_hunt_accept", "label": "I'll find it and end this."},
-			{"id": "necromancer_hunt_decline", "label": "Not yet."}]), "hunt")
+			{"id": "necromancer_hunt_decline", "label": "Not yet."}])
 	if String(hunt.get("status", "")) == "active":
 	if String(hunt.get("status", "")) == "active":
 		return _dialogue("Captain Ilsa Rennick",
@@ -116,10 +116,10 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 				"Ashgrave's gone for good this time. You've done more for this town than the Watch ever could.",
 				[{"id": "continue", "label": "Just doing what's needed."}])
 		if bool(journal.world_flag(LICH_NEWS_FLAG, false)):
-			return _with_companion_counsel(simulation, _dialogue("Captain Ilsa Rennick",
+			return _dialogue("Captain Ilsa Rennick",
 				"Corvin Ashgrave. That's the name it goes by now, if it's still a 'who' at all. Whatever it built in that crypt, it finished — I've got scouts describing something that doesn't die twice. There's a barrow further out past the ritual chamber. If you're going, you'll want to find whatever's keeping it standing before you try to put it down for good.",
 				[{"id": "necromancer_lichdom_accept", "label": "I'll finish what I started."},
-				{"id": "necromancer_lichdom_decline", "label": "Not yet."}]), "lich")
+				{"id": "necromancer_lichdom_decline", "label": "Not yet."}])
 		return _dialogue("Captain Ilsa Rennick",
 			"You did what none of us could.
 		return _dialogue("Captain Ilsa Rennick",
@@ -131,26 +131,6 @@ static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": true, "ok": false, "reason": "missing_campaign"}
-	if choice_id.begins_with("necromancer_hunt_counsel_open:"):
-		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_open:")
-		var reactivity_script := _companion_major_reactivity_script()
-		if reactivity_script == null:
-			return {"handled":true,"ok":false,"reason":"companion_reactivity_unavailable"}
-		var menu: Dictionary = reactivity_script.call("menu_dialogue", simulation, stage)
-		return {"handled":true,"ok":not menu.is_empty(),"dialogue":menu}
-	if choice_id.begins_with("necromancer_hunt_counsel_line:"):
-		var parts := choice_id.split(":")
-		if parts.size() != 3:
-			return {"handled":true,"ok":false,"reason":"invalid_counsel_choice"}
-		var reactivity_script := _companion_major_reactivity_script()
-		if reactivity_script == null:
-			return {"handled":true,"ok":false,"reason":"companion_reactivity_unavailable"}
-		var line: Dictionary = reactivity_script.call("line_dialogue", simulation, String(parts[1]), String(parts[2]))
-		return {"handled":true,"ok":not line.is_empty(),"dialogue":line}
-	if choice_id.begins_with("necromancer_hunt_counsel_done:"):
-		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_done:")
-		var discussion := dialogue_for_lich_boss(simulation) if stage == "parley" else dialogue_for_captain(simulation)
-		return {"handled":true,"ok":not discussion.is_empty(),"dialogue":discussion}
 	if choice_id == "necromancer_hunt_decline":
 		if dialogue_for_captain(simulation).is_empty():
 			return {"handled": true, "ok": false, "reason": "quest_offer_unavailable"}
@@ -265,10 +245,10 @@ static func handle_character_lifecycle(
 static func dialogue_for_lich_boss(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or String(simulation.campaign_journal.quest_state(LICH_QUEST_ID).get("status", "")) != "active":
 		return {}
-	return _with_companion_counsel(simulation, _dialogue("Corvin Ashgrave, the Lich",
+	return _dialogue("Corvin Ashgrave, the Lich",
 		"Ashgrave doesn't lower his blade, but he stops advancing. \"You didn't come all this way just to swing at a dead man. Say what you actually want.\"",
 		[{"id": "lich_parley_join", "label": "Join you. Teach me what you know."},
-		{"id": "lich_parley_refuse", "label": "No — this ends here."}]), "parley")
+		{"id": "lich_parley_refuse", "label": "No — this ends here."}])
 
 
 static func dialogue_for_phylactery_core(simulation: WorldSimulation) -> Dictionary:
@@ -484,22 +464,6 @@ static func record_crypt_minion_kill(
 	return true
 
 
-static func _with_companion_counsel(simulation: WorldSimulation, dialogue: Dictionary, stage: String) -> Dictionary:
-	if dialogue.is_empty():
-		return dialogue
-	var reactivity_script := _companion_major_reactivity_script()
-	if reactivity_script == null or Array(reactivity_script.call("counsel_lines", simulation, stage)).is_empty():
-		return dialogue
-	var choices: Array[Dictionary] = dialogue.get("choices", []).duplicate(true)
-	choices.append({
-		"id":"necromancer_hunt_counsel_open:%s" % stage,
-		"label":"Look to your companions before answering." if stage == "parley" else "Ask the companions what they make of this."
-	})
-	dialogue["choices"] = choices
-	return dialogue
-
-static func _companion_major_reactivity_script() -> GDScript:
-	return load("res://scripts/simulation/companion_major_quest_reactivity_content.gd") as GDScript
 
 static func _dialogue(speaker: String, body: String, choices: Array[Dictionary]) -> Dictionary:
 	return {"speaker": speaker, "text": body, "choices": choices.duplicate(true)}
