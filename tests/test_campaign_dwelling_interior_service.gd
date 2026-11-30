@@ -3,7 +3,6 @@ extends SceneTree
 const SERVICE = preload("res://scripts/world/campaign_dwelling_interior_service.gd")
 const DWELLING_STATE = preload("res://scripts/simulation/campaign_dwelling_state.gd")
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
-const PRESENTATION_RUNTIME = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
 
 var failures := 0
 
@@ -57,6 +56,7 @@ func _test_continuous_cottage_entry_and_upgrade() -> void:
 	var base_runtime := base.get("presentation_runtime") as Campaign2MultiStoryLocationRuntime
 	_check(base_runtime != null and base_runtime.get_floor_tile_count(0) > 0, "Cottage floor must be rendered as presentation over the shared walkable map")
 	_check(base_runtime != null and base_runtime.has_floor_object(0, "player_cottage_storage"), "Base cottage must visibly present its storage chest")
+	var base_floor_tile_count := base_runtime.get_floor_tile_count(0) if base_runtime != null else 0
 	var base_cell_count := simulation.map_data.cells.size()
 
 	_check(simulation.building_registry.set_door_open("player_cottage_front_door", false), "Shared BuildingRegistry must close the cottage door")
@@ -76,7 +76,7 @@ func _test_continuous_cottage_entry_and_upgrade() -> void:
 	_check(upgraded.get("exterior_approach", Vector2i.ZERO) == Vector2i(13, 31), "Upgraded house must move the return approach with its door")
 	_check(player.axial == approach, "Upgrading the house must not teleport the player")
 	var upgraded_runtime := upgraded.get("presentation_runtime") as Campaign2MultiStoryLocationRuntime
-	_check(upgraded_runtime != null and upgraded_runtime.get_floor_tile_count(0) > base_cell_count, "Country-house floor presentation must use the larger upgraded footprint")
+	_check(upgraded_runtime != null and upgraded_runtime.get_floor_tile_count(0) > base_floor_tile_count, "Country-house floor presentation must use the larger upgraded footprint")
 	_check(presentation_parent.get_child_count() == 1, "Upgrading must replace, not duplicate, the cottage floor presentation")
 
 	var upgraded_objects: Array = upgraded.get("tile_objects", [])
