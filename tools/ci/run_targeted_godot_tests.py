@@ -2,6 +2,7 @@
 """Run a focused Godot test set based on the files changed in a pull request."""
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -75,6 +76,17 @@ def changed_files() -> list[str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--only", nargs="+", metavar="TEST",
+        help="Run only these test_*.gd files (bypasses changed-file selection).",
+    )
+    parser.add_argument(
+        "--exclude", nargs="*", default=[], metavar="TEST",
+        help="Exclude these test_*.gd files from the selected subsystem suite.",
+    )
+    args = parser.parse_args()
+
     changed = changed_files()
     groups: set[str] = set()
     explicit_tests: set[str] = set()
@@ -98,9 +110,16 @@ def main() -> int:
         if "core" in parts:
             groups.add("shared")
 
-    selected = set(explicit_tests)
-    for group in groups:
-        selected.update(GROUPS[group])
+    selected = set(args.only) if args.only else set(explicit_tests)
+    if not args.only:
+        for group in groups:
+            selected.update(GROUPS[group])
+    selected.difference_update(args.exclude)
+    invalid = sorted(name for name in selected if not name.startswith("test_") or not name.endswith(".gd"))
+    missing = sorted(name for name in selected if not (PurePosixPath("tests") / name).is_file())
+    if invalid or missing:
+        print(f"Invalid test names: {invalid}; missing test files: {missing}", file=sys.stderr)
+        return 2
 
     if not selected:
         print("No subsystem-specific tests selected; import and startup smoke checks still run.")
