@@ -844,7 +844,7 @@ func _on_camp_activity_reached(character_id: String, activity: String) -> void:
 	if simulation != null:
 		simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
 		if simulation.camp_simulation.phase == "evening" and camp_activity_director.complete_camp_setup_activity(character_id):
-			simulation.camp_simulation.assign_activity(character_id, "socialise")
+			simulation.camp_simulation.assign_activity(character_id, "socialise", false)
 
 
 func _on_camp_companion_exchange(exchange: Dictionary) -> void:
