@@ -54,6 +54,12 @@ func _ready() -> void:
 	target = _world_position_for_hex(player_state.axial)
 	if not campaign_simulation.character_moved.is_connected(_on_campaign_character_moved):
 		campaign_simulation.character_moved.connect(_on_campaign_character_moved)
+	if not campaign_simulation.dwelling_world_state_changed.is_connected(_on_dwelling_world_state_changed):
+		campaign_simulation.dwelling_world_state_changed.connect(_on_dwelling_world_state_changed)
+	_update_streamed_chunks(true)
+
+
+func _on_dwelling_world_state_changed(_result: Dictionary) -> void:
 	_update_streamed_chunks(true)
 
 
