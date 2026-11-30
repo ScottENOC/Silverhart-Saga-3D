@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { makeBody } from "./vendor/src/core/garments/body.ts";
 import { SWIMWEAR } from "./vendor/src/core/garments/swimwear.ts";
-import { buildSilverhartSkirt, type SkirtLengthCm } from "./vendor/src/core/garments/skirt.ts";
+import { buildSilverhartSkirt } from "./vendor/src/core/garments/skirt.ts";
 import { PATTERNS, type Pattern } from "./vendor/src/core/garments/textures.ts";
 import type { GCtx, GarmentStyle, GPart } from "./vendor/src/core/garments/kit.ts";
 
