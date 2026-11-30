@@ -39,11 +39,36 @@ static func apply_hunt_completion_reactivity(simulation: WorldSimulation) -> Dic
 	if relationships == null:
 		return {"ok": false, "reason": "missing_relationship_state"}
 	var reward_by_id := {
-		"ser_aldric_thorne": {"approval": 6, "trust": 7, "familiarity": 2, "friendship": 4, "romantic_bond": 1},
-		"mirabel_quill": {"approval": 4, "trust": 5, "familiarity": 2, "friendship": 3},
-		"fenn_oakheart": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
-		"reyna_fletcher": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
-		"brother_alden": {"approval": 6, "trust": 6, "familiarity": 2, "friendship": 3, "romantic_bond": 1}
+		"ser_aldric_thorne": {
+			"relationship": {"approval": 6, "trust": 7, "familiarity": 2},
+			"affinity": {"friendship": 4, "romantic_bond": 1},
+			"relationship_reason": "helped Aldric end the Vessel-Seeker crypt threat",
+			"affinity_reason": "faced the Vessel-Seeker threat together"
+		},
+		"mirabel_quill": {
+			"relationship": {"approval": 4, "trust": 5, "familiarity": 2},
+			"affinity": {"friendship": 3},
+			"relationship_reason": "survived the Vessel-Seeker crypt and tested Mirabel’s theories against reality",
+			"affinity_reason": "shared dangerous magical fieldwork"
+		},
+		"fenn_oakheart": {
+			"relationship": {"approval": 4, "trust": 4, "familiarity": 2},
+			"affinity": {"friendship": 2},
+			"relationship_reason": "ended a necromantic threat together",
+			"affinity_reason": "faced the crypt together"
+		},
+		"reyna_fletcher": {
+			"relationship": {"approval": 4, "trust": 4, "familiarity": 2},
+			"affinity": {"friendship": 2},
+			"relationship_reason": "cleared the Vessel-Seeker crypt together",
+			"affinity_reason": "faced the crypt together"
+		},
+		"brother_alden": {
+			"relationship": {"approval": 6, "trust": 6, "familiarity": 2},
+			"affinity": {"friendship": 3, "romantic_bond": 1},
+			"relationship_reason": "faced the misuse of the dead in the Vessel-Seeker crypt together",
+			"affinity_reason": "faced the necromancer threat together"
+		}
 	}
 	var witnesses: Array[String] = []
 	var applied: Array[String] = []
@@ -60,14 +85,22 @@ static func apply_hunt_completion_reactivity(simulation: WorldSimulation) -> Dic
 		if not reward_by_id.has(companion_id):
 			continue
 		var reward: Dictionary = reward_by_id[companion_id]
-		var result: Dictionary = relationships.record_event(
+		var relationship_result: Dictionary = relationships.record_event(
 			companion_id,
-			"necromancer_hunt_completed",
-			reward,
-			"stood with the party against the Vessel-Seeker"
+			"major_quest:necromancer_hunt:%s:relationship" % companion_id,
+			reward.get("relationship", {}),
+			String(reward.get("relationship_reason", ""))
 		)
-		if not bool(result.get("ok", false)):
-			return {"ok": false, "reason": String(result.get("reason", "relationship_event_failed")), "companion_id": companion_id}
+		if not bool(relationship_result.get("ok", false)):
+			return {"ok": false, "reason": String(relationship_result.get("reason", "relationship_event_failed")), "companion_id": companion_id}
+		var affinity_result: Dictionary = relationships.record_event(
+			companion_id,
+			"major_quest:necromancer_hunt:%s" % String(companion_id.trim_prefix("ser_").trim_prefix("mirabel_").trim_prefix("fenn_").trim_prefix("reyna_").trim_prefix("brother_")),
+			reward.get("affinity", {}),
+			String(reward.get("affinity_reason", ""))
+		)
+		if not bool(affinity_result.get("ok", false)):
+			return {"ok": false, "reason": String(affinity_result.get("reason", "affinity_event_failed")), "companion_id": companion_id}
 		applied.append(companion_id)
 
 	var witnesses_result := journal.record_decision("necromancer_hunt", "companion_witnesses", JSON.stringify(witnesses))
