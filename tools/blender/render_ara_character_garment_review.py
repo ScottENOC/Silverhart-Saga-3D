@@ -13,6 +13,7 @@ def args():
     p = argparse.ArgumentParser()
     p.add_argument("--input-glb", required=True)
     p.add_argument("--output-dir", required=True)
+    p.add_argument("--garment-only-glb", required=True)
     return p.parse_args(raw)
 
 
@@ -101,6 +102,25 @@ def main():
         if not os.path.isfile(scene.render.filepath) or os.path.getsize(scene.render.filepath) < 1000:
             raise RuntimeError("Missing or empty review render: " + name)
         print("ARA_CHARACTER_SKINNED_GARMENT_REVIEW_RENDER_OK", name)
+
+    # The deployable asset must contain only the garment and its matching rig,
+    # not a second copy of the character body.
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(opt.garment_only_glb))
+    runtime_meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    runtime_armatures = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
+    if not runtime_meshes or len(runtime_armatures) != 1:
+        raise RuntimeError("Separate garment GLB must contain garment mesh(es) and exactly one armature")
+    for obj in runtime_meshes:
+        if not obj.vertex_groups or not any(m.type == "ARMATURE" and m.object == runtime_armatures[0] for m in obj.modifiers):
+            raise RuntimeError("Separate garment GLB lost its matching armature skin: " + obj.name)
+        if any(material and "skin" in material.name.lower() for material in obj.data.materials):
+            raise RuntimeError("Separate garment GLB unexpectedly contains body skin material: " + obj.name)
+    print("ARA_RUNTIME_GARMENT_ASSET_SKINNED_OK", {
+        "mesh_count": len(runtime_meshes),
+        "armature": runtime_armatures[0].name,
+        "bone_count": len(runtime_armatures[0].data.bones),
+    })
 
 
 if __name__ == "__main__":
