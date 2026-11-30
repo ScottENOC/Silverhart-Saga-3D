@@ -53,7 +53,7 @@ func _initialize() -> void:
 	assert(PLACEMENTS.CHARACTER_STARTS.has("wren_talbot"), "Starting party member Wren must be present")
 	assert(not PLACEMENTS.CHARACTER_STARTS.has("reyna_fletcher"), "Reyna belongs at Old Mac's Farmstead, not in Hollowmere's opening placements")
 	assert(PLACEMENTS.CHARACTER_STARTS["wren_talbot"] == Vector2i(-2, 1))
-	assert(PLACEMENTS.CHARACTER_STARTS["garrick_holt"] == Vector2i(-3, -2))
+	assert(PLACEMENTS.CHARACTER_STARTS["garrick_holt"] == Vector2i(1, -2), "Garrick starts inside the tavern at his authored opening placement")
 	assert(PLACEMENTS.OLD_MAC_START_HEX == Vector2i(12, 58))
 	assert(PLACEMENTS.REYNA_SHELTER_HEX == Vector2i(27, 62))
 	assert(PLACEMENTS.MISSING_CHILD_START_HEX == PLACEMENTS.REYNA_SHELTER_HEX)
