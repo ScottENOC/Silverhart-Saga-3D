@@ -239,6 +239,7 @@ def transfer_mesh(garment_obj, body_meshes, tree, triangle_records,
     bindings = []
     pre_clearances = []
     corrections = []
+    bind_distances = []
     post_clearances = []
     weight_rows = []
     body_weight_cache = {obj.name: body_vertex_weight_maps(obj, supported_bones)
@@ -286,6 +287,7 @@ def transfer_mesh(garment_obj, body_meshes, tree, triangle_records,
         post_signed = max(signed, clearance)
         pre_clearances.append(signed)
         post_clearances.append(post_signed)
+        bind_distances.append(float(distance))
         corrections.append(correction)
         bindings.append((body_obj, tri_indices, bary))
 
@@ -326,8 +328,9 @@ def transfer_mesh(garment_obj, body_meshes, tree, triangle_records,
         "mesh": garment_obj.name,
         "vertices": len(garment_obj.data.vertices),
         "surface_bind_distance_mm": {
-            "min": min([0.0] + [0.0 for _ in bindings]),
-            "max": max((0.0 for _ in bindings), default=0.0),
+            "min": min(bind_distances) * 1000.0,
+            "mean": sum(bind_distances) / len(bind_distances) * 1000.0,
+            "max": max(bind_distances) * 1000.0,
         },
         "neutral_signed_clearance_mm": {
             "before_min": min(pre_clearances) * 1000.0,
