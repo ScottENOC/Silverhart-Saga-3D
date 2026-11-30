@@ -3,13 +3,12 @@
  * This is our own garment definition: it uses the shared wearer surface and
  * pattern helpers, not Ara's CLI/service or an external Blender clothing add-on.
  */
-import { cm, REGION } from "./body";
+import { cm } from "./body";
 import {
   cloth, hplane, isLegs, isTrunk, points, skirt as buildSkirt,
   type GarmentDef, type GCtx, type GarmentStyle, type GPart,
 } from "./kit";
 import { solidBand } from "./ring";
-import type { Vec3 } from "../math";
 import type { PolyMesh } from "../geometry";
 import { PATTERNS } from "./textures";
 
