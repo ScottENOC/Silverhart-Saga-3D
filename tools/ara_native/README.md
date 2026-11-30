@@ -1,17 +1,41 @@
-# Native Ara garment generation
+# Silverhart native garment-fitting foundation
 
-This folder vendors and runs Ara 3D Gen's original swimwear garment source locally.
+This folder contains a locally vendored, source-pinned subset of Ara 3D Gen's garment construction code. Silverhart runs the code locally and extends the pattern/building system; it does not call Ara's CLI, hosted service, or garment catalogue at runtime.
 
-- Upstream: https://github.com/olatunde85/3d-gen
-- Exact source revision: `b60b5bece6d383d2cbb7067fd50e7c8e68b5a395`
+- Upstream source: https://github.com/olatunde85/3d-gen
+- Source revision: `b60b5bece6d383d2cbb7067fd50e7c8e68b5a395`
 - Source licence: MIT; see [vendor/LICENSE](vendor/LICENSE).
 
-`export_wren_ara_body_surface.py` reads the accepted `art/characters/companions/wren.glb` and exports the actual skin geometry, semantic regions, rig landmarks and polygon topology in Ara's coordinate system. It also adds every body-piercing mesh to the fitting surface. Piercings remain independent scene objects in the character GLB; their geometry is included in Ara's surface projection so fabric is generated over them.
+## Current working path
 
-`generate-wren-bikini.ts` runs Ara's original `bikini_top` and `bikini_bottom` builders directly against that accepted Wren surface. It does not create a MakeHuman proxy body, apply a morph-only approximation, or call Ara's CLI or hosted service. Both pieces default to black cotton jersey with a matte, non-metallic finish; the top remains 50% opacity. Fabric and colour are selectable with `--material`, `--color` and `--accent` (for example `--material solid`, `--material satin` or `--material foil`). Ara's optional skin-hide masks are deliberately not applied.
+1. `tools/blender/export_ara_character_body_surface.py` exports the accepted wearer's actual skin and body-piercing geometry, semantic bone regions and body-derived landmarks into Ara coordinates.
+2. `tools/ara_native/generate-ara-bikini.ts` builds the top and briefs directly against that wearer's exported surface using the vendored projection, geometry and pattern code.
+3. The OBJ/MTL and generation report are wearer-specific. The accepted body is not modified.
 
-The Ara projection code accepts the accepted GLB's variable polygon topology rather than assuming MakeHuman's quad layout. Breast landmarks are taken from the actual nipple-piercing bar geometry where present; the opposite landmark is mirrored only when the corresponding piercing is absent. Piercing face indices are also passed separately to the cup builder, which adds a local clearance envelope around the bar instead of relying on sparse sampling of the combined skin surface.
+The original Wren-only scripts remain as compatibility/reference tools while the shared path is validated. The neutral scripts accept a profile, accepted GLB and output directory, so the same build can be run for Wren, Dagna, Reyna, Mirabel or another compatible character without a Wren-specific fit stage.
 
-The Blender attachment step is deliberately geometry-preserving: it adds Ara's generated garment as an independent mesh and verifies that the fitting surface hash matches the exact accepted Wren GLB. It performs no post-generation vertex projection, panel extension or other corrective deformation.
+Example:
 
-The generated garment is currently a static preview mesh, not yet weighted to Wren's skeleton for runtime animation. A successful geometry/render check is not final fit approval: inspect front, back, side, three-quarter and close-up views, especially around the piercing and garment coverage.
+```bash
+blender --background --python-exit-code 1 \
+  --python tools/blender/export_ara_character_body_surface.py -- \
+  --input-glb art/characters/companions/dagna.glb \
+  --character-name "Dagna Stoneward" \
+  --output build/dagna/body-surface.json.gz \
+  --report build/dagna/body-surface-report.json
+
+cd tools/ara_native
+npm ci
+npx tsx generate-ara-bikini.ts \
+  --profile ../../character-preview/dagna-ara.json \
+  --body-surface ../../build/dagna/body-surface.json.gz \
+  --out ../../build/dagna/garments
+```
+
+## Extension direction
+
+The vendored body/projection/mesh utilities are the shared foundation, not a hard-coded dependency on Ara's clothing range. New Silverhart garments should be authored as our own pattern/build definitions and use the same wearer surface, fitting landmarks, material system, diagnostics and export path. Bikini top/briefs are the first validated garment family; skirt pattern construction is the next garment family being brought into this shared pipeline.
+
+## Current limitation
+
+The generated geometry is currently a static rest-shape preview. It is not yet proven to have runtime skin weights, body-hide masks, or animation deformation. Do not treat a successful geometry build as runtime-ready clothing or as final visual fit approval. Inspect front, side, back and underside views, and validate contact/coverage before integration.
