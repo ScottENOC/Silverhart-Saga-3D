@@ -1774,6 +1774,11 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
     var resolved_resources := resource_data.duplicate(true)
     if not resolved_resources.has("tents"):
         resolved_resources["tents"] = carried_tent_count
+    if carried_tent_count > 0:
+        if not resolved_resources.has("tent_capacity"):
+            resolved_resources["tent_capacity"] = 2
+        if not resolved_resources.has("tent_max_capacity"):
+            resolved_resources["tent_max_capacity"] = 2
     var result := camp_simulation.begin_camp(resolved_site, party_member_ids, resolved_environment, resolved_resources)
     if bool(result.get("ok", false)):
         if steward_meal_available:
