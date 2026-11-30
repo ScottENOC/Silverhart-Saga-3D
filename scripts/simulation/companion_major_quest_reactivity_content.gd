@@ -17,6 +17,68 @@ const COMPANIONS := [
 ]
 
 
+## Apply the source-authored relationship response when the party defeats the
+## Vessel-Seeker. Each event has a stable key so save/load or repeated lifecycle
+## notifications cannot award the same relationship change twice.
+static func apply_hunt_completion_reactivity(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign_journal"}
+	var journal := simulation.campaign_journal
+	var quest := journal.quest_state("necromancer_hunt")
+	if String(quest.get("status", "")) != "completed":
+		return {"ok": false, "reason": "hunt_not_completed"}
+	var decisions: Dictionary = quest.get("decisions", {})
+	if String(decisions.get("companion_reactivity_applied", "")) == "true":
+		return {
+			"ok": true,
+			"already_applied": true,
+			"witnesses": JSON.parse_string(String(decisions.get("companion_witnesses", "[]")))
+		}
+
+	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
+	if relationships == null:
+		return {"ok": false, "reason": "missing_relationship_state"}
+	var reward_by_id := {
+		"ser_aldric_thorne": {"approval": 6, "trust": 7, "familiarity": 2, "friendship": 4, "romantic_bond": 1},
+		"mirabel_quill": {"approval": 4, "trust": 5, "familiarity": 2, "friendship": 3},
+		"fenn_oakheart": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
+		"reyna_fletcher": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
+		"brother_alden": {"approval": 6, "trust": 6, "familiarity": 2, "friendship": 3, "romantic_bond": 1}
+	}
+	var witnesses: Array[String] = []
+	var applied: Array[String] = []
+	var seen: Dictionary = {}
+	for index in range(1, simulation.get_party_member_ids().size()):
+		var member_id := String(simulation.get_party_member_ids()[index])
+		var character: CharacterState = simulation.get_character(member_id)
+		var witness_name := character.display_name if character != null else member_id
+		witnesses.append(witness_name)
+		var companion_id := String(CAMPAIGN_CONTENT.CANONICAL_IDS.get(member_id, member_id.trim_prefix("companion_")))
+		if seen.has(companion_id):
+			continue
+		seen[companion_id] = true
+		if not reward_by_id.has(companion_id):
+			continue
+		var reward: Dictionary = reward_by_id[companion_id]
+		var result: Dictionary = relationships.record_event(
+			companion_id,
+			"necromancer_hunt_completed",
+			reward,
+			"stood with the party against the Vessel-Seeker"
+		)
+		if not bool(result.get("ok", false)):
+			return {"ok": false, "reason": String(result.get("reason", "relationship_event_failed")), "companion_id": companion_id}
+		applied.append(companion_id)
+
+	var witnesses_result := journal.record_decision("necromancer_hunt", "companion_witnesses", JSON.stringify(witnesses))
+	if not bool(witnesses_result.get("ok", false)):
+		return {"ok": false, "reason": "witness_record_failed"}
+	var applied_result := journal.record_decision("necromancer_hunt", "companion_reactivity_applied", "true")
+	if not bool(applied_result.get("ok", false)):
+		return {"ok": false, "reason": "reactivity_flag_record_failed"}
+	return {"ok": true, "applied_companions": applied, "witnesses": witnesses}
+
+
 static func counsel_lines(simulation: WorldSimulation, stage: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if simulation == null or simulation.campaign_journal == null or stage not in ["hunt", "lich", "parley"]:
