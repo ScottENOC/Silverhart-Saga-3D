@@ -954,7 +954,7 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	for mesh_instance in meshes:
-		if mesh_instance.mesh == null:
+		if mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
 			var shape_name: String = String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower().replace("_", "").replace("-", "").replace(" ", "")
