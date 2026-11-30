@@ -145,6 +145,28 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 		if item.is_empty():
 			push_warning("NPC %s has Ara garment '%s' without an inventory definition." % [state.id, garment_id])
 			continue
+		var garment_style: Dictionary = params.get("garmentStyles", {}).get(garment_id, {})
+		if not garment_style.is_empty():
+			var garment_definition := GarmentCatalog.get_garment_for_visual(String(item.get("garment_visual", "")))
+			var material_id := String(garment_style.get("pattern", garment_definition.get("default_material", "solid")))
+			if GarmentCatalog.get_material(material_id).is_empty():
+				material_id = String(garment_definition.get("default_material", "solid"))
+			var colour := String(garment_style.get("color", garment_style.get("colour", "#E9E5D9")))
+			var regions: Dictionary = {}
+			for region_id in garment_definition.get("regions", ["body"]):
+				regions[String(region_id)] = {
+					"material_id": material_id,
+					"colour_id": "authored",
+					"colour": colour,
+					"opacity": 1.0
+				}
+			item["garment_appearance"] = {
+				"material_id": material_id,
+				"colour_id": "authored",
+				"colour": colour,
+				"opacity": 1.0,
+				"regions": regions
+			}
 		if not state.add_inventory_item(item):
 			push_error("Could not add NPC clothing '%s' to %s." % [garment_id, state.id])
 			continue
