@@ -1906,6 +1906,13 @@ func check_lich_hunter_wilderness_encounter(player_hex: Vector2i, crossroads_hex
     return result
 
 
+func acknowledge_lich_hunt_wave_spawned(hunter_ids: Array[String]) -> Dictionary:
+    var result := LICH_HUNT_CONTENT.acknowledge_wave_spawned(self, hunter_ids)
+    if bool(result.get("ok", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_wave_spawned", "", player_character_id, result))
+    return result
+
+
 func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
     var escalation: Dictionary = NECROMANCER_HUNT_CONTENT.process_delayed_escalation(self, world_seconds)
     if bool(escalation.get("newly_ready", false)):
