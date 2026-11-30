@@ -1273,7 +1273,8 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 		"reyna_fletcher",
 		"brother_alden"
 	]
-	for character_id in party_ids:
+	for index in range(party_ids.size()):
+		var character_id: String = party_ids[index]
 		var display_name := character_id.replace("_", " ").capitalize()
 		match character_id:
 			"ser_aldric_thorne":
@@ -1288,7 +1289,7 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 				display_name = "Reyna Fletcher"
 			"brother_alden":
 				display_name = "Brother Alden"
-		var actor := CharacterState.new(character_id, display_name)
+		var actor := CharacterState.new(character_id, display_name, Vector2i(index, 0))
 		actor.side = "player"
 		simulation.register_character(actor)
 	simulation.restore_party_members(party_ids)
