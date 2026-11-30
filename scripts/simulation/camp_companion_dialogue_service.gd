@@ -6,7 +6,7 @@ extends RefCounted
 
 const TOPICS: Array[String] = ["road", "work", "home", "danger"]
 
-const PLAYER_CAMP_LINES := {
+const UNIVERSAL_CAMP_LINES := {
 	"road": [
 		"I'm glad we stopped. My feet were beginning to complain.",
 		"I wonder what we'll find when we set out again.",
@@ -432,10 +432,10 @@ static func build_player_exchange(
 	if not PROFILES.has(companion_key):
 		return {}
 	var topic := TOPICS[posmod(sequence, TOPICS.size())]
-	var player_lines: Array = PLAYER_CAMP_LINES.get(topic, PLAYER_CAMP_LINES["road"])
+	var universal_lines: Array = UNIVERSAL_CAMP_LINES.get(topic, UNIVERSAL_CAMP_LINES["road"])
 	var profile: Dictionary = PROFILES[companion_key]
-	var companion_line := String(profile.get("openers", {}).get(topic, "A quiet camp is a welcome change."))
-	var player_line := String(player_lines[posmod(sequence, player_lines.size())])
+	var companion_line := String(profile.get("openers", {}).get(topic, universal_lines[posmod(sequence + 1, universal_lines.size())]))
+	var player_line := String(universal_lines[posmod(sequence, universal_lines.size())])
 	return {
 		"kind": "player_companion_banter",
 		"topic": topic,
