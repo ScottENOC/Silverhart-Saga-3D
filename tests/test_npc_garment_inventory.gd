@@ -22,13 +22,17 @@ func _run() -> void:
 	var skirt_candidates := GarmentCatalog.get_garments_for_slot("pants", "female", "female")
 	_check(skirt_candidates.any(func(entry: Dictionary) -> bool: return String(entry.get("id", "")) == "skirt"), "Installed female skirt should be eligible for NPC pants-slot allocation")
 	var sampled_lengths: Array[float] = []
+	var unique_lengths: Array[float] = []
 	for seed_value in range(1, 31):
 		var length_rng := RandomNumberGenerator.new()
 		length_rng.seed = seed_value
 		var generated := NpcGarmentAllocator._make_appearance(skirt_definition, length_rng)
-		sampled_lengths.append(float(generated.get("length_mm", 0.0)))
+		var generated_length := float(generated.get("length_mm", 0.0))
+		sampled_lengths.append(generated_length)
+		if not unique_lengths.has(generated_length):
+			unique_lengths.append(generated_length)
 	_check(sampled_lengths.min() >= 420.0 and sampled_lengths.max() <= 650.0, "Generated skirt lengths should stay within the configured millimetre range")
-	_check(sampled_lengths.size() == sampled_lengths.duplicate().size() and sampled_lengths.max() > sampled_lengths.min(), "Skirt length generation should vary continuously between NPCs")
+	_check(unique_lengths.size() >= 29 and sampled_lengths.max() > sampled_lengths.min(), "Skirt length generation should vary continuously between NPCs")
 	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
 	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
 	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
