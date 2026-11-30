@@ -92,7 +92,9 @@ func _run() -> void:
 	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with bikini briefs equipped")
 	_check(player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "") == "solid", "Player bikini top should use the common solid Ara fabric")
 	_check(player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("colour", "") == "#55565A", "Player bikini briefs should be dark grey")
-	_check(not player_start.equipped_item_data.has("shirt") and not player_start.equipped_item_data.has("pants"), "Unequipped outer clothing must not be visually equipped on the starting player")
+	_check(not player_start.equipped_item_data.has("shirt") and not player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
+	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
+	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
 
 	var wren_profile := {
 		"params": {"gender": 0, "underTop": "bra", "underBottom": "briefs", "top": "fatigue_shirt", "bottom": "fatigue_pants"},
@@ -103,6 +105,7 @@ func _run() -> void:
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should have her black bikini briefs equipped")
 	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#171717", "Wren bikini should use black solid fabric")
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
+	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants") and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
 
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))
