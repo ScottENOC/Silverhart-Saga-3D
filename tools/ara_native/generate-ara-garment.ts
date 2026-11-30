@@ -32,11 +32,13 @@ const openwork = openworkArg ?? (selectedPattern === "fishnet" ? "fishnet" : und
 const gussetPattern = args.includes("--gusset-material") ? arg("--gusset-material") as Pattern : undefined;
 const bottomCut = args.includes("--bottom-cut") ? arg("--bottom-cut") as "brief" | "string" : undefined;
 const onlyBottom = args.includes("--only-bottom");
+const onlyTop = args.includes("--only-top");
 const garmentKind = arg("--garment", "bikini");
 const skirtLengthCm = Number(arg("--skirt-length-cm", "45"));
 if (!["bikini", "skirt"].includes(garmentKind)) throw new Error("Unsupported garment family: " + garmentKind);
 if (!Number.isFinite(skirtLengthCm) || skirtLengthCm < 15 || skirtLengthCm > 120) throw new Error("--skirt-length-cm must be between 15 and 120");
-if (onlyBottom && garmentKind !== "bikini") throw new Error("--only-bottom is only valid for bikini generation");
+if ((onlyBottom || onlyTop) && garmentKind !== "bikini") throw new Error("--only-top/--only-bottom are only valid for bikini generation");
+if (onlyBottom && onlyTop) throw new Error("--only-top and --only-bottom cannot be combined");
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
 if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
 if (bottomCut && !["brief", "string"].includes(bottomCut)) throw new Error("Unsupported bikini bottom cut: " + bottomCut);
@@ -91,16 +93,18 @@ const parts = garmentKind === "skirt"
         { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
       ];
     })()
-  : onlyBottom
-    ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" }))
-    : [
+  : onlyTop
+    ? topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" }))
+    : onlyBottom
+      ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" }))
+      : [
         ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
         ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
       ];
 if (onlyBottom && bottomCut !== "brief") throw new Error("--only-bottom is reserved for the traditional brief cut");
-if (parts.length < (garmentKind === "skirt" ? 2 : 3)) throw new Error("Garment builder returned too few parts");
+if (parts.length < (garmentKind === "skirt" ? 2 : (onlyTop || onlyBottom ? 1 : 3))) throw new Error("Garment builder returned too few parts");
 const materials = new Map<string, any>();
-const outputStem = garmentKind === "skirt" ? characterKey + "_Silverhart_Skirt_" + String(skirtLengthCm).replace(".", "p") + "cm" : onlyBottom ? characterKey + "_Ara_Traditional_Briefs" : characterKey + "_Ara_Bikini";
+const outputStem = garmentKind === "skirt" ? characterKey + "_Silverhart_Skirt_" + String(skirtLengthCm).replace(".", "p") + "cm" : onlyTop ? characterKey + "_Ara_Bikini_Top" : onlyBottom ? characterKey + (bottomCut === "brief" ? "_Ara_Traditional_Briefs" : "_Ara_Bikini_Bottom") : characterKey + "_Ara_Bikini";
 const obj: string[] = ["# Ara 3D Gen garment source fitted to accepted " + characterName + " surface", "mtllib " + outputStem + ".mtl"];
 const mtl: string[] = [];
 let vertexOffset = 0, uvOffset = 0;
@@ -149,7 +153,7 @@ const report = {
   schema: 2,
   generator: "Silverhart vendored Ara garment builder",
   characterKey,
-  outputKind: garmentKind === "skirt" ? "silverhart_skirt" : onlyBottom ? "traditional_briefs_only" : "bikini_set",
+  outputKind: garmentKind === "skirt" ? "silverhart_skirt" : onlyTop ? "bikini_top_only" : onlyBottom ? (bottomCut === "brief" ? "traditional_briefs_only" : "bikini_bottom_only") : "bikini_set",
   skirtLengthCm: garmentKind === "skirt" ? skirtLengthCm : null,
   sourceCommit: "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395",
   characterName,
@@ -180,12 +184,12 @@ if (garmentKind === "skirt") {
   if (!partReport.some(x => x.garment === "silverhart_skirt") || !partReport.some(x => x.garment === "silverhart_skirt_waistband"))
     throw new Error("Silverhart skirt output is missing its skirt body or waistband");
 } else {
-  if (!partReport.some(x => x.garment === "bikini_bottom"))
-    throw new Error("Generated output did not contain the Ara bottom garment");
-  if (!onlyBottom && !partReport.some(x => x.garment === "bikini_top"))
-    throw new Error("Generated bikini set did not contain the Ara top garment");
-  if (onlyBottom && partReport.some(x => x.garment !== "bikini_bottom"))
-    throw new Error("Traditional briefs-only output unexpectedly contains another garment");
+  if (onlyTop && (partReport.length !== 1 || partReport[0].garment !== "bikini_top"))
+    throw new Error("Bikini-top-only output contains unexpected garment parts");
+  if (onlyBottom && (partReport.length !== 1 || partReport[0].garment !== "bikini_bottom"))
+    throw new Error("Bikini-bottom-only output contains unexpected garment parts");
+  if (!onlyTop && !onlyBottom && (!partReport.some(x => x.garment === "bikini_bottom") || !partReport.some(x => x.garment === "bikini_top")))
+    throw new Error("Generated bikini set did not contain both top and bottom garments");
 }
 writeFileSync(join(outDir, "generation-report.json"), JSON.stringify(report, null, 2) + "\n");
 console.log("ARA_NATIVE_CHARACTER_BIKINI_OK", JSON.stringify(report));
