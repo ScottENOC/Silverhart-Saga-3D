@@ -14,6 +14,24 @@ static func resolve_dialogue_choice(
 	if simulation == null:
 		return {"handled": false, "ok": false, "reason": "missing_simulation"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "field_buy_lamb":
+		var livestock_result := simulation.buy_player_field_lamb(active_character_id)
+		if bool(livestock_result.get("ok", false)):
+			return {
+				"handled": true,
+				"ok": true,
+				"refresh_dwelling_world": true,
+				"dialogue": {
+					"speaker": "Wick Hallow's Goods",
+					"text": "A lamb is yours. It has been settled safely inside the fenced field.",
+					"choices": [{"id": "continue", "label": "Thank you.", "text": ""}]
+				}
+			}
+		return _dialogue_result(
+			false,
+			"Wick Hallow's Goods",
+			"The lamb cannot be purchased: %s." % String(livestock_result.get("reason", "purchase_failed")).replace("_", " ")
+		)
 	if choice_id.begins_with("furniture_buy:"):
 		var item_id := choice_id.trim_prefix("furniture_buy:")
 		var purchase := simulation.buy_dwelling_furniture(item_id, 1, active_character_id)
