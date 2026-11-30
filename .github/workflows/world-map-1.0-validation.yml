@@ -8,10 +8,14 @@ on:
       - "data/world/campaign2_entry_return_contracts.json"
       - "data/world/campaign2_physical_object_crosswalk.json"
       - "scripts/presentation/campaign_dwelling_world_presentation.gd"
+      - "scripts/simulation/world_simulation.gd"
       - "scripts/simulation/campaign_dwelling_state.gd"
       - "scripts/world/campaign2_entry_return_contract_registry.gd"
       - "scripts/world/campaign2_continuous_interior_integrator.gd"
       - "scripts/world/campaign_dwelling_interior_service.gd"
+      - "scripts/world/world_root.gd"
+      - "scripts/world/campaign2_campaign_terrain_stream.gd"
+      - "scripts/world/campaign2_settlement_builder.gd"
       - "scripts/world/campaign2_multistory_location_runtime.gd"
       - "scripts/world/campaign2_physical_object_presenter.gd"
       - "scripts/world/campaign_dwelling_world_service.gd"
@@ -20,6 +24,7 @@ on:
       - "tests/test_campaign2_entry_return_contracts.gd"
       - "tests/test_campaign2_continuous_interior_integrator.gd"
       - "tests/test_campaign_dwelling_interior_service.gd"
+      - "tests/test_campaign_dwelling_world_simulation.gd"
       - "tests/test_campaign2_physical_object_*.gd"
       - "tests/test_campaign2_player_homestead.gd"
       - "tests/test_campaign_dwelling_*.gd"
@@ -70,6 +75,8 @@ jobs:
         run: godot --headless --path . --script res://tests/test_campaign2_continuous_interior_integrator.gd
       - name: Run owned cottage continuous interior tests
         run: godot --headless --path . --script res://tests/test_campaign_dwelling_interior_service.gd
+      - name: Run player field world-simulation tests
+        run: godot --headless --path . --script res://tests/test_campaign_dwelling_world_simulation.gd
       - name: Run interior and exterior identity tests
         run: godot --headless --path . --script res://tests/test_campaign2_interior_exterior_links.gd
       - name: Run multi-story location registry tests
