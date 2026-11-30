@@ -42,6 +42,8 @@ static func create_instance(item_id: String, instance_id: String) -> Dictionary:
     var item := get_definition(item_id)
     if item.is_empty():
         return {}
+    if String(item.get("type", "")).to_lower() == "clothing" and item_id not in SUPPORTED_CLOTHING_ITEM_IDS:
+        return {}
     item["instance_id"] = instance_id
     item["quantity"] = 1
     return item
