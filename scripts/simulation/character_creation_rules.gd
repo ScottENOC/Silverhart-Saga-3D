@@ -81,17 +81,23 @@ static func create_player_state(profile: Dictionary, character_id: String, start
         state.gold = roundi(float(state.gold) * 1.5)
         state.skills["health"] = 1
         state.free_skill_ranks["health"] = 1
-    # Clothing is ordinary inventory equipment, not baked into the body model.
-    # All players start dressed; feminine presentations also receive a bra.
-    var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
+    # Clothing is ordinary inventory equipment. The female player starts in
+    # the requested two-piece; both pieces use the common solid Ara fabric.
     var feminine_body := String(profile.get("body_variant", "")).to_lower() == "female"
-    if state.gender_presentation.to_lower() == "feminine" or feminine_body:
-        starting_clothing.append("bra")
-    for clothing_index in range(starting_clothing.size()):
-        var clothing_id := starting_clothing[clothing_index]
+    var feminine_presentation := state.gender_presentation.to_lower() == "feminine"
+    var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
+    if feminine_body or feminine_presentation:
+        starting_clothing = ["bikini_bottom", "bikini_top"]
+    for clothing_id in starting_clothing:
         var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
         var clothing_item := ITEM_CATALOG.create_instance(clothing_id, clothing_instance_id)
-        if clothing_item.is_empty() or not state.add_inventory_item(clothing_item):
+        if clothing_item.is_empty():
+            push_error("Could not create starting clothing item: %s" % clothing_id)
+            continue
+        if clothing_id in ["bikini_top", "bikini_bottom"]:
+            clothing_item["garment_style_id"] = clothing_id
+            clothing_item["garment_appearance"] = _starting_bikini_appearance(clothing_id)
+        if not state.add_inventory_item(clothing_item):
             push_error("Could not add starting clothing item: %s" % clothing_id)
             continue
         if not state.equip_inventory_item(clothing_instance_id):
@@ -111,6 +117,23 @@ static func create_player_state(profile: Dictionary, character_id: String, start
     SkillProgression.initialise(state)
     state.sync_skill_effects()
     return state
+
+static func _starting_bikini_appearance(garment_id: String) -> Dictionary:
+    var regions: Dictionary = {}
+    for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body"]):
+        regions[region_id] = {
+            "material_id": "solid",
+            "colour_id": "dark_grey",
+            "colour": "#55565A",
+            "opacity": 1.0
+        }
+    return {
+        "material_id": "solid",
+        "colour_id": "dark_grey",
+        "colour": "#55565A",
+        "opacity": 1.0,
+        "regions": regions
+    }
 
 static func preview_text(race_id: String, class_id: String, difficulty_id: String) -> String:
     var race := race_definition(race_id)
