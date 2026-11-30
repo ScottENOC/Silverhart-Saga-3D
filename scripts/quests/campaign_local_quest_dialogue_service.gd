@@ -17,6 +17,7 @@ const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_qu
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -73,10 +74,9 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
-		var disciple_dialogue := DISCIPLE_EXPOSED_CONTENT.dialogue_for_captain(simulation)
-		return disciple_dialogue if not disciple_dialogue.is_empty() else NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
+		return _captain_dialogue_with_counsel(simulation)
 	if npc_id in ["corvin_ashgrave_lich", "corvin_ashgrave"]:
-		return NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation)
+		return _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley")
 	if npc_id == "mirella_thorn":
 		return DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
 	return {}
@@ -223,6 +223,20 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
+	elif choice_id.begins_with("necromancer_hunt_counsel_open:"):
+		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_open:")
+		var menu := COMPANION_MAJOR_REACTIVITY.menu_dialogue(simulation, stage)
+		result = {"handled":true,"ok":not menu.is_empty(),"dialogue":menu}
+	elif choice_id.begins_with("necromancer_hunt_counsel_line:"):
+		var parts := choice_id.split(":")
+		if parts.size() != 3:
+			return {"handled":true,"ok":false,"reason":"invalid_counsel_choice"}
+		var line := COMPANION_MAJOR_REACTIVITY.line_dialogue(simulation, String(parts[1]), String(parts[2]))
+		result = {"handled":true,"ok":not line.is_empty(),"dialogue":line}
+	elif choice_id.begins_with("necromancer_hunt_counsel_done:"):
+		var stage := choice_id.trim_prefix("necromancer_hunt_counsel_done:")
+		var discussion := _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley") if stage == "parley" else _captain_dialogue_with_counsel(simulation)
+		result = {"handled":true,"ok":not discussion.is_empty(),"dialogue":discussion}
 	elif choice_id.begins_with("necromancer_hunt_") or choice_id.begins_with("necromancer_lichdom_") or choice_id.begins_with("lich_phylactery_") or choice_id.begins_with("lich_parley_"):
 		result = NECROMANCER_HUNT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
@@ -331,6 +345,41 @@ static func resolve_choice(
 		"close": close_when_empty and bool(result.get("handled", false)) and not has_dialogue
 	}
 
+
+
+static func _captain_dialogue_with_counsel(simulation: WorldSimulation) -> Dictionary:
+	var disciple_dialogue := DISCIPLE_EXPOSED_CONTENT.dialogue_for_captain(simulation)
+	if not disciple_dialogue.is_empty():
+		return disciple_dialogue
+	var dialogue := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
+	var stage := ""
+	for choice_value in dialogue.get("choices", []):
+		var choice: Dictionary = choice_value
+		var choice_id := String(choice.get("id", ""))
+		if choice_id == "necromancer_hunt_accept":
+			stage = "hunt"
+			break
+		if choice_id == "necromancer_lichdom_accept":
+			stage = "lich"
+			break
+	return _with_companion_counsel(simulation, dialogue, stage)
+
+
+static func _with_companion_counsel(simulation: WorldSimulation, dialogue: Dictionary, stage: String) -> Dictionary:
+	if dialogue.is_empty() or stage.is_empty():
+		return dialogue
+	if COMPANION_MAJOR_REACTIVITY.counsel_lines(simulation, stage).is_empty():
+		return dialogue
+	var choices: Array[Dictionary] = []
+	for choice_value in dialogue.get("choices", []):
+		if choice_value is Dictionary:
+			choices.append(choice_value.duplicate(true))
+	choices.append({
+		"id":"necromancer_hunt_counsel_open:%s" % stage,
+		"label":"Look to your companions before answering." if stage == "parley" else "Ask the companions what they make of this."
+	})
+	dialogue["choices"] = choices
+	return dialogue
 
 
 static func _failure(speaker: String, message: String) -> Dictionary:
