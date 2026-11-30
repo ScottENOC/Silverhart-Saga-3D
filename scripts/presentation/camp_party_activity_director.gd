@@ -238,6 +238,13 @@ func _play_assigned_activity(character_id: String) -> void:
 	_play_actor_activity(character_id, String(_activity_by_character.get(character_id, "socialise")))
 
 
+func play_party_activity(activity: String) -> void:
+	if simulation == null:
+		return
+	for character_id_value in simulation.camp_simulation.party_ids:
+		_play_actor_activity(String(character_id_value), activity)
+
+
 func _play_actor_activity(character_id: String, activity: String) -> void:
 	if not _actor_lookup.is_valid():
 		return
