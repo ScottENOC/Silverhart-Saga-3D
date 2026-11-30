@@ -62,7 +62,7 @@ The highest-scoring eligible topics are considered, with limited variation to av
 
 The protagonist is included only in an occasional ambient slot (every third scheduled evening exchange, or when fewer than two companions are available). The player is never added to companion pair selection. The existing two-line exchange presentation is reused. Companions pause for their lines; the protagonist is not paused and remains under direct player control.
 
-An idle exchange adds only a small amount of companion familiarity through the existing personal-dialogue record. It does not change trust, friendship, approval, attraction or romantic bond.
+An idle exchange does not change any relationship axis. A saved eight-in-game-hour topic cooldown prevents repetitive lines without rewarding or penalising the player for autonomous chatter.
 
 ## Save compatibility
 
