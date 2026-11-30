@@ -130,6 +130,7 @@ func _test_dialogue_panel_presentation_and_choice_signal() -> void:
 	panel.dismiss()
 	assert(not panel.visible)
 	assert(not panel.portrait_frame.visible)
+	assert(panel.portrait_texture_rect.texture == null, "Dismissed dialogue must release its portrait texture")
 	panel.free()
 
 
