@@ -246,6 +246,9 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
         influence_counts.append(len(strongest))
         max_distance = max(max_distance, float(distance or 0.0))
 
+    inverse = reference.matrix_world.inverted()
+    for vertex in garment.data.vertices:
+        vertex.co = inverse @ vertex.co
     modifier = garment.modifiers.new(name="Accepted Character Armature", type="ARMATURE")
     modifier.object = armature
     garment.matrix_world = reference.matrix_world.copy()
@@ -308,6 +311,8 @@ def main():
     # Do not extend, project or deform it here: that would reintroduce post-generation repair.
     with open(opt.generation_report, "r", encoding="utf-8") as f:
         generation = json.load(f)
+    if fit_data.get("bodySurfaceSha256") != generation.get("bodySurfaceSha256"):
+        raise RuntimeError("Garment skin-weight lookup data does not match the generated body surface")
     expected_source = "accepted %s GLB geometry" % generation.get("characterName", "")
     if generation.get("bodySource") != expected_source:
         raise RuntimeError("Garment was not generated against the named accepted character body")
