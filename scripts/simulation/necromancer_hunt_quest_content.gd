@@ -346,6 +346,7 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 
 static func _grant_skill(character: CharacterState, skill_id: String) -> void:
 	character.skills[skill_id] = maxi(1, int(character.skills.get(skill_id, 0)))
+	character.sync_skill_effects()
 
 
 static func _resolve_lich_boss_death(simulation: WorldSimulation, character: CharacterState) -> Dictionary:
