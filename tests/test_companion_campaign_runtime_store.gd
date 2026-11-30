@@ -274,6 +274,13 @@ func _test_camp_start_vignette() -> void:
 	_check(bool(first.get("ok", false)), "The highest-scoring eligible companion receives the camp-start vignette")
 	_check(String(first.get("companion_id", "")) == "wren_talbot", "Wren is selected after reaching the source camp-vignette relationship threshold")
 	_check(MOMENT_CONTENT.POOLS["Wren Talbot"]["campFriend"].has(String(first.get("text", ""))), "The camp-start vignette uses the authored camp relationship pool")
+	var camp_temperature := float(simulation.camp_simulation.environment.get("temperature", simulation.camp_simulation.environment.get("temperature_c", 15.0)))
+	var camp_token := "%s:%s:Wren Talbot" % [
+		MOMENT_SERVICE._source_number_token(float(site.get("started_at", 0.0))),
+		MOMENT_SERVICE._source_number_token(camp_temperature)
+	]
+	var expected_variant := posmod(MOMENT_SERVICE._source_token_hash(camp_token), MOMENT_CONTENT.POOLS["Wren Talbot"]["campFriend"].size())
+	_check(int(first.get("variant_index", -1)) == expected_variant, "Camp moments use the source's deterministic time/temperature token selection")
 	var repeated := MOMENT_SERVICE.camp_start_vignette(simulation, site)
 	_check(not bool(repeated.get("ok", true)) and String(repeated.get("reason", "")) == "already_shown_for_camp", "The same camp cannot replay its opening vignette")
 	var saved_journal := simulation.campaign_journal.to_dict()
