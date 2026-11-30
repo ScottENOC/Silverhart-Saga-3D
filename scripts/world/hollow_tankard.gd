@@ -900,8 +900,8 @@ func _select_camp_site(hex: Vector2i) -> void:
 	if not bool(result.get("ok", false)):
 		camp_status_label.text = "Could not establish camp: %s" % String(result.get("reason", "unknown"))
 		return
-	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
 	camp_activity_director.begin_camp(simulation.camp_simulation.site)
+	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
 	var weather_summary := _camp_weather_summary(simulation.camp_simulation.environment)
 	camp_status_label.text = "Camp established · %s. The party's evening routines will adapt to the conditions." % weather_summary
 	if camp_sleep_button != null:
