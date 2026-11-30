@@ -44,7 +44,7 @@ Companion dialogue choices may optionally include:
 }
 ```
 
-The companion conversation builder attaches the stable companion ID to its choices. When the player selects a choice carrying `protagonist_evidence`, the Hollow Tankard dialogue adapter records it using a world-time event key. Choices without this metadata do not influence development. Do not infer traits by keyword-scanning the displayed prose; authors must choose the evidence deliberately.
+The companion conversation builder attaches the stable companion ID to its choices. When a companion dialogue choice carrying `protagonist_evidence` is successfully resolved by the companion dialogue service, the Hollow Tankard dialogue adapter records it using a world-time event key. Choices without this metadata do not influence development. Do not infer traits by keyword-scanning the displayed prose; authors must choose the evidence deliberately.
 
 A future generalisation can move this one adapter call into the shared campaign conversation controller when non-companion NPC dialogue also needs to contribute evidence. The current contract deliberately starts with companion conversations, which are the relevant path for relationship-specific idle banter.
 
