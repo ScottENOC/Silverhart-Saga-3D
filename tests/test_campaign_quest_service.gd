@@ -608,7 +608,7 @@ func _test_companion_major_quest_counsel() -> void:
 	simulation.campaign_journal.quests["reyna_empty_blind"] = {"status":"completed","resolution":"witness_deal"}
 	simulation.campaign_journal.quests["alden_uncounted"] = {"status":"completed","clues":{"necromancy_parallel":true}}
 
-	var hunt_offer := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
+	var hunt_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
 	var hunt_counsel_choice := ""
 	for choice_value in hunt_offer.get("choices", []):
 		if String(choice_value.get("id", "")).begins_with("necromancer_hunt_counsel_open:"):
@@ -643,14 +643,14 @@ func _test_companion_major_quest_counsel() -> void:
 
 	simulation.campaign_journal.quests["necromancer_hunt"] = {"status":"completed"}
 	simulation.campaign_journal.set_world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, true)
-	var lich_offer := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
+	var lich_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
 	assert(_has_choice_prefix(lich_offer.get("choices", []), "necromancer_hunt_counsel_open:lich"),
 		"Captain Ilsa's Corvin warning exposes the lich-stage counsel.")
 	var lich_line := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:lich:reyna_fletcher"})
 	assert(String(lich_line.get("dialogue", {}).get("text", "")).contains("body gets back up"),
 		"Reyna's lich-stage counsel responds to the revenant threat.")
 	simulation.campaign_journal.quests["necromancer_lichdom"] = {"status":"active"}
-	var parley := NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation)
+	var parley := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "corvin_ashgrave_lich")
 	assert(_has_choice_prefix(parley.get("choices", []), "necromancer_hunt_counsel_open:parley"),
 		"Corvin's parley exposes companion counsel before the player decides.")
 	var wren_parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:parley:wren_talbot"})
