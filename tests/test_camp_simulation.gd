@@ -30,6 +30,7 @@ func _on_camp_night_encounter_resolved(result: Dictionary) -> void:
 
 func _initialize() -> void:
 	_test_starting_camp_inventory()
+	_test_two_person_canvas_tent_capacity()
 	_test_site_validation()
 	_test_activity_planning_and_player_override()
 	_test_tent_capacity_and_relationship_matching()
@@ -145,6 +146,20 @@ func _test_activity_planning_and_player_override() -> void:
 	camp.advance_real_time(1.0)
 	_check(String(camp.assignments.player.activity) != "train", "Player-directed activity should return to autonomous duties after ten idle seconds")
 	_check(is_equal_approx(camp.elapsed_world_seconds, 50.0), "Camp evening should advance at normal exploration time, not an accelerated camp rate")
+
+
+func _test_two_person_canvas_tent_capacity() -> void:
+	var camp := CampSimulation.new()
+	camp.begin_camp({"walkable": true}, ["player", "wren", "aldric"], {}, {"tents": 1, "tent_capacity": 2, "tent_max_capacity": 2})
+	var arrangements := camp.plan_sleeping_arrangements(1)
+	var tent_occupants := 0
+	var open_air_occupants := 0
+	for arrangement in arrangements:
+		if int(arrangement.get("tent_index", -1)) >= 0:
+			tent_occupants += (arrangement.get("character_ids", []) as Array).size()
+		else:
+			open_air_occupants += (arrangement.get("character_ids", []) as Array).size()
+	_check(tent_occupants == 2 and open_air_occupants == 1, "The starting two-person tent should not silently allocate three or more sleepers inside it.")
 
 
 func _test_tent_capacity_and_relationship_matching() -> void:
