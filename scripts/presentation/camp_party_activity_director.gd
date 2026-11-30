@@ -2,6 +2,7 @@ class_name CampPartyActivityDirector
 extends Node
 
 signal companion_exchange(exchange: Dictionary)
+signal activity_reached(character_id: String, activity: String)
 
 const CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
 const CAMPAIGN_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
@@ -61,6 +62,7 @@ var _layout_station_offsets: Dictionary = {}
 var _active_character_ids: Array[String] = []
 var _destination_by_character: Dictionary = {}
 var _activity_by_character: Dictionary = {}
+var _activity_reached_by_character: Dictionary = {}
 var _social_pause_remaining: Dictionary = {}
 var _step_accumulator: float = 0.0
 var _social_accumulator: float = 0.0
@@ -104,6 +106,7 @@ func stop() -> void:
 	_active_character_ids.clear()
 	_destination_by_character.clear()
 	_activity_by_character.clear()
+	_activity_reached_by_character.clear()
 	_social_pause_remaining.clear()
 	_step_accumulator = 0.0
 	_social_accumulator = 0.0
@@ -148,7 +151,11 @@ func _process_companion_step(character_id: String) -> void:
 		return
 	var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
 	if state.axial == destination:
-		_play_assigned_activity(character_id)
+		if not bool(_activity_reached_by_character.get(character_id, false)):
+			_activity_reached_by_character[character_id] = true
+			var activity := String(_activity_by_character.get(character_id, "socialise"))
+			_play_actor_activity(character_id, activity)
+			activity_reached.emit(character_id, activity)
 		return
 	var path := simulation.find_path(character_id, destination)
 	if path.size() < 2:
