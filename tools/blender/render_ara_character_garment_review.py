@@ -44,8 +44,14 @@ def main():
     if len(body_armatures) != 1:
         raise RuntimeError("Combined preview must retain exactly one accepted character armature")
     expected_bones = [bone.name for bone in body_armatures[0].data.bones]
+    # The fitter transfers morphs from the anatomical skin source meshes only;
+    # face-expression, hair and accessory morphs are not garment body-fit keys.
+    body_skin_meshes = [
+        obj for obj in meshes if obj not in garment
+        and any(material and material.name.lower() in {"skin_anatomy", "skin"} for material in obj.data.materials)
+    ]
     expected_shape_keys = sorted({
-        key.name for obj in meshes if obj not in garment and obj.data.shape_keys
+        key.name for obj in body_skin_meshes if obj.data.shape_keys
         for key in obj.data.shape_keys.key_blocks if key.name.lower() != "basis"
     })
     skin = [o for o in meshes if any(m and any(k in m.name.lower() for k in ("skin", "anatomy")) for m in o.data.materials)]
