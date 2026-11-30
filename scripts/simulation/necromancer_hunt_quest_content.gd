@@ -387,7 +387,6 @@ static func apply_lich_companion_fallout(simulation: WorldSimulation) -> Diction
 			"message": "\"Well,\" Wren says, studying her own too-sharp teeth in a puddle's reflection, \"I suppose someone has to keep you company. Guess I'm not getting any older from here.\""
 		}))
 	journal.set_world_flag("lich_companion_fallout_triggered", true)
-	journal.set_world_flag("lich_companion_fallout_pending", false)
 	return {
 		"ok": true,
 		"departed_companions": departed,
