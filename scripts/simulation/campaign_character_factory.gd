@@ -152,13 +152,13 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 			"material_id": "solid",
 			"colour_id": "black",
 			"colour": "#171717",
-			"opacity": 1.0
+			"opacity": 0.5
 		}
 	return {
 		"material_id": "solid",
 		"colour_id": "black",
 		"colour": "#171717",
-		"opacity": 1.0,
+		"opacity": 0.5,
 		"regions": regions
 	}
 
