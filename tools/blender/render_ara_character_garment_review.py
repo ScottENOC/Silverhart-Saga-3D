@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Render review views of an accepted character with one attached Silverhart garment."""
 import argparse
+import json
 import os
+import struct
 import sys
 
 import bpy
@@ -119,6 +121,29 @@ def main():
 
     # The deployable asset must contain only the garment and its matching rig,
     # not a second copy of the character body.
+    # Read the GLB's authoritative mesh/node inventory before importing it.
+    # Blender's glTF importer can materialise non-GLB helper meshes (for
+    # example an unskinned 42-vertex Icosphere) while reconstructing the rig.
+    # Those helpers must not be mistaken for exported garment geometry.
+    with open(os.path.abspath(opt.garment_only_glb), "rb") as glb_file:
+        header = glb_file.read(12)
+        magic, version, total_length = struct.unpack("<4sII", header)
+        if magic != b"glTF" or version != 2 or total_length != os.path.getsize(opt.garment_only_glb):
+            raise RuntimeError("Runtime garment output is not a valid GLB 2.0 container")
+        chunk_length, chunk_type = struct.unpack("<I4s", glb_file.read(8))
+        if chunk_type != b"JSON":
+            raise RuntimeError("Runtime garment GLB does not start with a JSON chunk")
+        gltf_json = json.loads(glb_file.read(chunk_length).decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+    exported_mesh_names = sorted(mesh.get("name", "<unnamed>") for mesh in gltf_json.get("meshes", []))
+    exported_node_meshes = sorted(
+        (node.get("name", "<unnamed>"), gltf_json.get("meshes", [])[node["mesh"]].get("name", "<unnamed>"))
+        for node in gltf_json.get("nodes", []) if "mesh" in node
+    )
+    if not exported_mesh_names or len(exported_mesh_names) != len(exported_node_meshes):
+        raise RuntimeError("Runtime GLB mesh/node inventory is empty or inconsistent")
+    print("ARA_RUNTIME_GLB_EXPECTED_MESHES", exported_mesh_names)
+    print("ARA_RUNTIME_GLB_EXPECTED_MESH_NODES", exported_node_meshes)
+
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(opt.garment_only_glb))
     imported_objects = [
@@ -137,10 +162,37 @@ def main():
         for obj in bpy.context.scene.objects
     ]
     print("ARA_RUNTIME_GLB_IMPORTED_OBJECTS", imported_objects)
-    runtime_meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    imported_meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     runtime_armatures = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
-    if not runtime_meshes or len(runtime_armatures) != 1:
-        raise RuntimeError("Separate garment GLB must contain garment mesh(es) and exactly one armature")
+    if len(runtime_armatures) != 1:
+        raise RuntimeError("Separate garment GLB must contain exactly one armature")
+    # Match imported geometry against the mesh/node inventory embedded in the
+    # GLB, not every MESH object the importer happens to create. An importer
+    # helper is ignorable only when it is absent from the GLB and has no skin
+    # data; any unexpected skinned mesh remains a hard failure.
+    expected_node_names = {node_name for node_name, _mesh_name in exported_node_meshes}
+    expected_mesh_name_set = set(exported_mesh_names)
+    runtime_meshes = [
+        obj for obj in imported_meshes
+        if obj.name in expected_node_names or obj.data.name in expected_mesh_name_set
+    ]
+    unexpected_meshes = [obj for obj in imported_meshes if obj not in runtime_meshes]
+    for obj in unexpected_meshes:
+        has_skin_data = bool(obj.vertex_groups) or any(
+            modifier.type == "ARMATURE" and modifier.object is not None
+            for modifier in obj.modifiers
+        )
+        if has_skin_data:
+            raise RuntimeError("Unexpected imported mesh contains skin data: " + obj.name)
+    if len(runtime_meshes) != len(exported_node_meshes):
+        raise RuntimeError(
+            "Imported garment mesh count does not match GLB nodes: expected %d, got %d"
+            % (len(exported_node_meshes), len(runtime_meshes))
+        )
+    print("ARA_RUNTIME_GLB_IGNORED_UNSKINNED_IMPORT_HELPERS", [
+        {"name": obj.name, "data_name": obj.data.name, "vertices": len(obj.data.vertices)}
+        for obj in unexpected_meshes
+    ])
     runtime_bones = [bone.name for bone in runtime_armatures[0].data.bones]
     if runtime_bones != expected_bones:
         raise RuntimeError("Separate garment skeleton does not match the accepted character skeleton")
