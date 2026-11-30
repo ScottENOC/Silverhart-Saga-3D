@@ -214,31 +214,31 @@ static func _dialogue_for(companion_id: String, topic: String) -> Dictionary:
 			"companion": "Usually. I find it helps to leave a little room for someone to surprise you."
 		},
 		"wren_talbot|arcane_magic": {
-			"player": "I have been trying to understand magic a little better. There is a lot more to it than the flash when a spell goes off.",
+			"player": "Magic seems to have a lot more to it than the flash when a spell goes off.",
 			"companion": "I won't pretend to understand the workings. But I like hearing what you've noticed, especially the parts that aren't obvious."
 		},
 		"reyna_fletcher|arcane_magic": {
-			"player": "The more I learn about a spell, the less it feels like reciting words. It becomes a way of seeing what the world will let me change.",
+			"player": "There seems to be much more to spellcraft than the words themselves. The difficult part may be knowing what a spell can change — and what it cannot.",
 			"companion": "I can follow a trail by what it leaves behind. I suppose you are learning to follow the marks magic leaves instead."
 		},
 		"mirabel_quill|arcane_magic": {
-			"player": "I keep finding that the theory is only half the work. The difficult part is knowing when not to cast.",
+			"player": "Theory is fascinating, but knowing when not to cast seems just as important as knowing how.",
 			"companion": "Restraint is an underrated discipline. Most old magical disasters began with someone certain they had one more experiment in them."
 		},
 		"brother_alden|divine_magic": {
-			"player": "I am still trying to understand whether faith makes the magic possible, or whether it simply helps me understand what I am asking for.",
+			"player": "I wonder whether faith makes the magic possible, or whether it helps someone understand what they are asking for.",
 			"companion": "Perhaps the distinction matters less than the honesty with which you ask. But I would not pretend to know the answer for you."
 		},
 		"fenn_oakheart|nature_magic": {
-			"player": "Nature magic feels less like commanding something and more like asking to be heard.",
+			"player": "Nature magic can seem less like commanding something and more like asking to be heard.",
 			"companion": "That is a better beginning than most. The living world is not a tool waiting for a clever hand."
 		},
 		"mirabel_quill|history": {
-			"player": "The more old places we find, the more I wonder how much of our history is simply what survived.",
+			"player": "It is strange how much of history may simply be what happened to survive.",
 			"companion": "A useful suspicion. Records are written by the people who had the time, ink and safety to write them."
 		},
 		"reyna_fletcher|wilderness": {
-			"player": "I have started noticing the small things out here. A broken stem can tell you more than a clear track.",
+			"player": "A broken stem can sometimes say as much as a clear track, can it not?",
 			"companion": "Now you are learning. The trick is noticing before you have walked straight past it."
 		}
 	}
