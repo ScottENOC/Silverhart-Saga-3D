@@ -104,8 +104,11 @@ def setup_render(scene, output_dir, body, garment):
         cam = make_camera(scene, "ReviewCamera", yaw, center, max(3.5, height*2.5), height*1.12)
         scene.render.filepath = os.path.join(output_dir, "wren_" + name + ".png")
         bpy.ops.render.render(write_still=True)
+        # Keep the datablock reference before removing the object; accessing
+        # cam.data afterwards raises ReferenceError because cam is invalidated.
+        camera_data = cam.data
         bpy.data.objects.remove(cam, do_unlink=True)
-        bpy.data.cameras.remove(cam.data)
+        bpy.data.cameras.remove(camera_data)
 
 
 def main():
