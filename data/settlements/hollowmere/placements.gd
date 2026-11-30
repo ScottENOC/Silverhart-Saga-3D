@@ -3,6 +3,7 @@ extends RefCounted
 ## Character appearance lives in the character manifest; this file alone owns
 ## where those characters and settlement creatures begin in the continuous world.
 
+const CROSSROADS_HEX := Vector2i(8, 24)
 const PLAYER_START_HEX := Vector2i(-1, 2)
 const CHARACTER_STARTS := {
 	"wren_talbot": Vector2i(-2, 1),
