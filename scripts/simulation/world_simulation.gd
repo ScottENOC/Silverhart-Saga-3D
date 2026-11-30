@@ -3,6 +3,7 @@ extends Node
 
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 var _active_damage_source_id: String = ""
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
@@ -784,6 +785,15 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             "status_message": String(necromancer_result.get("status_message", ""))
         }))
         return
+    if transition in ["died", "died_from_poison"]:
+        var lich_kill_source_id := _active_damage_source_id
+        if lich_kill_source_id.is_empty():
+            lich_kill_source_id = state.poison_source_id if not state.poison_source_id.is_empty() else state.wither_source_id
+        if LICH_HUNT_CONTENT.record_human_kill(self, lich_kill_source_id, state):
+            action_committed.emit(SimulationEvent.new("lich_hunt_awareness_increased", character_id, lich_kill_source_id, {
+                "awareness": float(campaign_journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, 0.0)),
+                "reason": "human_killed"
+            }))
     if bool(necromancer_result.get("quest_completed", false)):
         campaign_journal.apply_world_effects(necromancer_result.get("world_effects", {}), "character_defeated:%s" % character_id)
         var completed_quest_id := "necromancer_lichdom" if state.tags.has("corvin_ashgrave_lich") else "necromancer_hunt"
@@ -814,6 +824,17 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             _force_dismount_pair(state, get_character(state.mounted_animal_id), transition)
         elif not state.mounted_by_id.is_empty():
             _force_dismount_pair(get_character(state.mounted_by_id), state, transition)
+    if transition in ["died", "died_from_poison"] and state.tags.has("lich_hunt_combatant"):
+        var remaining_hunters := false
+        for candidate_value in characters.values():
+            var candidate := candidate_value as CharacterState
+            if candidate != null and candidate.alive and candidate.tags.has("lich_hunt_combatant"):
+                remaining_hunters = true
+                break
+        if not remaining_hunters:
+            var wave_result := LICH_HUNT_CONTENT.resolve_wave(self)
+            if bool(wave_result.get("ok", false)):
+                action_committed.emit(SimulationEvent.new("lich_hunt_wave_defeated", character_id, player_character_id, wave_result))
     if not state.can_act() and not pending_reaction.is_empty() and (String(pending_reaction.get("reactor_id", "")) == character_id or pending_reaction.get("reactor_ids", []).has(character_id)):
         _finish_pending_reaction("", "reactor_incapacitated")
     if not state.can_act() and turn_scheduler.has_active_turn() and turn_scheduler.current_character_id == character_id:
@@ -1871,6 +1892,20 @@ func finish_interrupted_camp_night() -> Dictionary:
     return result
 
 
+func resolve_lich_chapterhouse_destroyed() -> Dictionary:
+    var result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
+    if bool(result.get("ok", false)) and not bool(result.get("already_destroyed", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_destroyed", "", player_character_id, result))
+    return result
+
+
+func check_lich_hunter_wilderness_encounter(player_hex: Vector2i, crossroads_hex: Vector2i, delta_world_seconds: float, random_seed: int = 0) -> Dictionary:
+    var result := LICH_HUNT_CONTENT.wilderness_encounter_check(self, player_hex, crossroads_hex, delta_world_seconds, random_seed)
+    if bool(result.get("triggered", false)):
+        action_committed.emit(SimulationEvent.new("lich_hunt_wilderness_encounter_requested", "", player_character_id, result))
+    return result
+
+
 func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
     var escalation: Dictionary = NECROMANCER_HUNT_CONTENT.process_delayed_escalation(self, world_seconds)
     if bool(escalation.get("newly_ready", false)):
@@ -1878,6 +1913,9 @@ func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
             "quest_id": "necromancer_lichdom",
             "message": "Word reaches you from Reddale: something crawled out of that crypt after all. It has a name now — Corvin Ashgrave — and it isn't finished."
         }))
+    for hunt_event in LICH_HUNT_CONTENT.tick(self, world_seconds):
+        var event_type := String(hunt_event.get("event_type", "lich_hunt_event"))
+        action_committed.emit(SimulationEvent.new(event_type, "", player_character_id, hunt_event))
     # Guard direct/test-driven clock advancement as well as the normal
     # _process freeze: no TP or world tick work occurs during an active turn.
     if is_in_combat and (turn_scheduler.has_active_turn() or not pending_reaction.is_empty()):
