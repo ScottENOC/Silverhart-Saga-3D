@@ -62,6 +62,7 @@ for garment in "${garments[@]}"; do
     --generation-report "$garment_dir/generation-report.json" \
     --fit-data "$garment_dir/fit-data.json" \
     --output-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
+    --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
     --report "$garment_dir/attachment-report.json" \
     --garment-name "${character_key}_${garment}_Garment" \
     --expected-kind "$kind"
