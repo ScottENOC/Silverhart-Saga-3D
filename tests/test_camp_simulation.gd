@@ -73,7 +73,7 @@ func _test_starting_camp_inventory() -> void:
 		"name": "Player", "race": "human", "character_class": "fighter",
 		"campaign_id": "2", "gender_presentation": "Masculine"
 	}
-	var player := CharacterCreationRules.create_player_state(player_profile, "player", Vector2i.ZERO)
+	var player := CampaignCharacterFactory.create_player_state(player_profile, "player", Vector2i.ZERO)
 	var wren_profile := {
 		"extra_inventory": ["rucksack"],
 		"party": {"starts_in_party": true, "never_voluntarily_leaves": true}
