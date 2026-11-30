@@ -24,6 +24,7 @@ const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
 const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor"]
 var current_hair_colour: Color = Color("#49372a")
+var _camp_sleep_transition_pending: bool = false
 
 func configure(glb_path: String) -> bool:
 	if model_root != null and is_instance_valid(model_root):
@@ -108,6 +109,9 @@ func configure(glb_path: String) -> bool:
 	portrait_renderer.configure(model_root)
 	if animation_player == null:
 		animation_player = _find_animation_player(model_root)
+	if animation_player != null and not animation_player.animation_finished.is_connected(_on_camp_animation_finished):
+		animation_player.animation_finished.connect(_on_camp_animation_finished)
+	_camp_sleep_transition_pending = false
 	call_deferred("_play_idle_if_available")
 	call_deferred("_dump_garment_surface_report")
 	return true
@@ -814,11 +818,16 @@ func play_camp_activity(activity: String) -> bool:
 	elif activity == "sleep":
 		var lie_down := _find_animation_clip(["lie_down"])
 		var sleep := _find_animation_clip(["sleep"])
-		if current == lie_down.to_lower() and current_playing:
-			return true
 		if current == sleep.to_lower() and current_playing:
 			return true
-		clip = sleep if lie_down.is_empty() or (current == lie_down.to_lower() and not current_playing) else lie_down
+		if not lie_down.is_empty() and current != lie_down.to_lower():
+			_camp_sleep_transition_pending = true
+			clip = lie_down
+		elif not lie_down.is_empty() and current == lie_down.to_lower() and current_playing:
+			return true
+		else:
+			_camp_sleep_transition_pending = false
+			clip = sleep
 	else:
 		clip = _find_animation_clip(preferred)
 	if clip.is_empty():
@@ -1046,3 +1055,19 @@ func apply_npc_parameters(params: Dictionary) -> void:
 	])
 	_apply_appearance_details(params)
 	refresh_portrait()
+
+
+func _on_camp_animation_finished(animation_name: StringName) -> void:
+	if not _camp_sleep_transition_pending or animation_player == null:
+		return
+	var lie_down := _find_animation_clip(["lie_down"])
+	if String(animation_name).to_lower() != lie_down.to_lower():
+		return
+	_camp_sleep_transition_pending = false
+	var sleep_clip := _find_animation_clip(["sleep"])
+	if sleep_clip.is_empty():
+		return
+	var sleep_animation := animation_player.get_animation(StringName(sleep_clip))
+	if sleep_animation != null:
+		sleep_animation.loop_mode = Animation.LOOP_LINEAR
+	animation_player.play(sleep_clip, 0.2)
