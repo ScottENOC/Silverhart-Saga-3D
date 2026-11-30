@@ -63,6 +63,7 @@ var _active_character_ids: Array[String] = []
 var _destination_by_character: Dictionary = {}
 var _activity_by_character: Dictionary = {}
 var _activity_reached_by_character: Dictionary = {}
+var _player_banter_has_fired: bool = false
 var _social_pause_remaining: Dictionary = {}
 var _step_accumulator: float = 0.0
 var _social_accumulator: float = 0.0
@@ -107,6 +108,7 @@ func stop() -> void:
 	_destination_by_character.clear()
 	_activity_by_character.clear()
 	_activity_reached_by_character.clear()
+	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
 	_step_accumulator = 0.0
 	_social_accumulator = 0.0
@@ -430,7 +432,11 @@ func _process_social_exchanges(delta: float) -> void:
 	# A two-person starting party has only one companion. Let the player and
 	# that companion converse instead of requiring two NPC companions.
 	if companions.size() == 1:
+		var player_banter_interval := 18.0 if _player_banter_has_fired else 6.0
+		if _social_accumulator < player_banter_interval:
+			return
 		_social_accumulator = 0.0
+		_player_banter_has_fired = true
 		var companion_id := companions[0]
 		var companion_state := simulation.get_character(companion_id)
 		if companion_state == null:
