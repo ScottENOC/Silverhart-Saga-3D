@@ -103,7 +103,14 @@ static func camp_start_vignette(simulation: WorldSimulation, camp_site: Dictiona
 	)
 	var selected_id := String(candidates[0].companion_id)
 	var camp_context := camp_context_for_companion(simulation, selected_id)
-	var moment := choose_moment(relationships, selected_id, 0, camp_context)
+	var camp_environment: Dictionary = simulation.camp_simulation.environment
+	var temperature := float(camp_environment.get("temperature", camp_environment.get("temperature_c", 15.0)))
+	var token := "%s:%s:%s" % [
+		_source_number_token(started_at),
+		_source_number_token(temperature),
+		String(COMPANION_NAMES.get(selected_id, selected_id))
+	]
+	var moment := choose_moment(relationships, selected_id, _source_token_hash(token), camp_context)
 	if moment.is_empty():
 		return {"ok": false, "reason": "no_authored_camp_moment"}
 	journal.set_world_flag("companion_relationship_last_camp_vignette_started_at", started_at)
@@ -112,6 +119,23 @@ static func camp_start_vignette(simulation: WorldSimulation, camp_site: Dictiona
 	moment["score"] = float(candidates[0].score)
 	moment["started_at"] = started_at
 	return moment
+
+
+## Match the source's FNV-1a token selection so a camp's temperature/time
+## deterministically select one of the authored camp moments.
+static func _source_token_hash(token: String) -> int:
+	var hash_value: int = 2166136261
+	for index in range(token.length()):
+		hash_value = hash_value ^ int(token.unicode_at(index))
+		hash_value = (hash_value * 16777619) & 0xffffffff
+	return hash_value
+
+
+static func _source_number_token(value: float) -> String:
+	var rounded := roundf(value)
+	if is_equal_approx(value, rounded):
+		return str(int(rounded))
+	return str(value)
 
 
 static func relationship_band(relationships: CompanionRelationshipState, companion_id: String) -> String:
