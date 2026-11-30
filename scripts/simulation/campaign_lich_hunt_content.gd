@@ -73,17 +73,16 @@ static func tick(simulation: WorldSimulation, world_seconds: float) -> Array[Dic
 	var elapsed_seconds := maxf(0.0, world_seconds - previous_seconds)
 	# Coalesce fixed 0.4-second simulation ticks into one-minute campaign updates.
 	# This keeps the journal/event stream quiet without losing meaningful pressure.
-	if elapsed_seconds < 60.0:
-		return events
-	journal.set_world_flag(LAST_TICK_FLAG, world_seconds)
-
-	var difficulty_factor := 0.5 if String(journal.world_flag("difficulty_mode", "normal")) == "easy" else 1.0
-	var awareness := clampf(
-		float(journal.world_flag(AWARENESS_FLAG, 0.0)) + BASE_DRIFT_PER_HOUR * elapsed_seconds / 3600.0 * difficulty_factor,
-		0.0,
-		100.0
-	)
-	journal.set_world_flag(AWARENESS_FLAG, awareness)
+	if elapsed_seconds >= 60.0:
+		journal.set_world_flag(LAST_TICK_FLAG, world_seconds)
+		var difficulty_factor := 0.5 if String(journal.world_flag("difficulty_mode", "normal")) == "easy" else 1.0
+		var updated_awareness := clampf(
+			float(journal.world_flag(AWARENESS_FLAG, 0.0)) + BASE_DRIFT_PER_HOUR * elapsed_seconds / 3600.0 * difficulty_factor,
+			0.0,
+			100.0
+		)
+		journal.set_world_flag(AWARENESS_FLAG, updated_awareness)
+	var awareness := float(journal.world_flag(AWARENESS_FLAG, 0.0))
 	if awareness < WAVE_THRESHOLD or bool(journal.world_flag(TRIGGERED_FLAG, false)):
 		return events
 
