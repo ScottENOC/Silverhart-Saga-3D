@@ -86,6 +86,22 @@ jobs:
           godot --headless --editor --path . --quit
       - name: Run simulation encounter service tests
         run: godot --headless --path . --script res://tests/test_combat_encounter_service.gd
+      - name: Test Ara modular garment morph-target mapping
+        run: python tests/test_assemble_modular_glb.py
+      - name: Test shared barbell piercing geometry
+        run: godot --headless --path . --script res://tests/test_accessory_piercing_barbell.gd
+      - name: Test Wren uses the shared runtime piercing fitting
+        if: ${{ hashFiles('art/characters/companions/wren_runtime_piercing.json', 'art/characters/companions/wren.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+      - name: Test inventory-backed NPC garment allocation when runtime garments are installed
+        if: ${{ hashFiles('art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb', 'art/characters/ara_runtime/garments/female_tunic_over_bra.glb', 'art/characters/ara_runtime/garments/male_tunic.glb', 'art/characters/ara_runtime/garments/female_trousers.glb', 'art/characters/ara_runtime/garments/male_trousers.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_npc_garment_inventory.gd
+      - name: Test Wren bikini attachments when their separate runtime assets are installed
+        if: ${{ hashFiles('art/characters/companions/wren.glb', 'art/characters/ara_runtime/garments/female_bikini_top.glb', 'art/characters/ara_runtime/garments/female_bikini_bottom.glb', 'art/characters/ara_runtime/garments/female_fatigue_shirt.glb', 'art/characters/ara_runtime/garments/female_fatigue_pants.glb', 'art/characters/ara_runtime/garments/female_combat_boots.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_wren_bikini_runtime.gd
+      - name: Test settlement NPC equipped clothing rendering when runtime assets are installed
+        if: ${{ hashFiles('art/characters/ara_runtime/ara_player_female_body.glb', 'art/characters/ara_runtime/ara_player_male_body.glb', 'art/characters/ara_runtime/garments/female_bra.glb', 'art/characters/ara_runtime/garments/female_briefs.glb', 'art/characters/ara_runtime/garments/male_briefs.glb', 'art/characters/ara_runtime/garments/female_tunic_over_bra.glb', 'art/characters/ara_runtime/garments/male_tunic.glb', 'art/characters/ara_runtime/garments/female_trousers.glb', 'art/characters/ara_runtime/garments/male_trousers.glb') != '' }}
+        run: godot --headless --path . --script res://tests/test_character_equipment_rendering.gd
       - name: Run player body asset import regression test when generated assets are present
         if: ${{ hashFiles('art/characters/ara_runtime/ara_player_female_body.glb', 'art/characters/ara_runtime/ara_player_male_body.glb') != '' }}
         run: godot --headless --path . --script res://tests/test_player_body_assets.gd
