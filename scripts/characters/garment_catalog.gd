@@ -60,6 +60,18 @@ static func get_recipe(recipe_id: String) -> Dictionary:
 	var recipe: Variant = recipes.get(recipe_id, {})
 	return recipe.duplicate(true) if recipe is Dictionary else {}
 
+static func get_asset_path_for_character(garment_id: String, body_variant: String, character_id: String) -> String:
+	# Prefer a garment generated against this exact accepted NPC body. The
+	# gender-wide catalogue asset remains the fallback for characters without
+	# an authored body-specific fit.
+	var character_key := character_id.to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	if not character_key.is_empty():
+		var specific_path := ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
+		if ResourceLoader.exists(specific_path):
+			return specific_path
+	return get_asset_path(garment_id, body_variant)
+
+
 static func get_asset_path(garment_id: String, body_variant: String) -> String:
 	var garment := get_garment(garment_id)
 	if garment.is_empty():
