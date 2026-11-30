@@ -62,7 +62,7 @@ func _run() -> void:
 		failures += 1
 	if exchange.get("lines", []).size() != 2 or String(exchange.lines[0].get("character_id", "")) != "player":
 		failures += 1
-	var familiarity_before_idle := relationships.snapshot("reyna_fletcher").get("familiarity", 0.0)
+	var familiarity_before_idle: float = float(relationships.snapshot("reyna_fletcher").get("familiarity", 0.0))
 	DEVELOPMENT_SERVICE.record_idle_exchange(world, exchange)
 	if float(relationships.snapshot("reyna_fletcher").get("familiarity", 0.0)) != float(familiarity_before_idle):
 		failures += 1
