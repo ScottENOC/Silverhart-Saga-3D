@@ -81,8 +81,10 @@ the character's stable ID and the weighted `data/garments/garment_catalog.json`
 catalogue. It runs when NPC states are registered/restored, and only selects
 garments whose fitted runtime GLB is installed. Authored per-character
 appearance parameters (underTop, underBottom, top, bottom and shoes) remain
-the individual override path. Add the `clothing_loadout_locked` character tag
-when an intentionally sparse outfit must not be refilled by the bulk allocator.
+the individual style override path; `garmentStyles` can additionally specify
+each garment's material pattern and colour. Add the `clothing_loadout_locked`
+character tag when an intentionally sparse outfit must not be refilled by the
+bulk allocator.
 
 Player and companion swimwear are ordinary inventory items. Their solid-fabric
 finish and colour are stored per item; the body GLB is not modified. Nipple
