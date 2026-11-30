@@ -325,8 +325,10 @@ def main():
         raise RuntimeError("Available piercing geometry was not included in garment fitting")
     if generation.get("bodySurfaceSha256") != sha256(body_path):
         raise RuntimeError("Garment fitting surface does not match the supplied accepted character GLB")
+    view_layer_names = {obj.name for obj in bpy.context.view_layer.objects}
+    visible_body_objects = [obj for obj in body_objects if obj.name in view_layer_names and obj.visible_get()]
     piercing_objects = sorted(
-        o.name for o in body_objects
+        o.name for o in visible_body_objects
         if o.type == "MESH" and (
             o.name.lower().startswith("piercing")
             or any(slot.material and "piercing" in slot.material.name.lower() for slot in o.material_slots)
@@ -335,8 +337,12 @@ def main():
     if sorted(generation.get("includedPiercingObjects", [])) != piercing_objects:
         raise RuntimeError("The fitted surface piercing list does not match the supplied character GLB piercing meshes")
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in body_objects + [garment]:
-        obj.select_set(True)
+    for obj in body_objects:
+        if obj.name not in view_layer_names:
+            continue
+        if obj.type == "ARMATURE" or (obj.type in {"MESH", "EMPTY"} and obj.visible_get()):
+            obj.select_set(True)
+    garment.select_set(True)
     bpy.context.view_layer.objects.active = garment
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     bpy.ops.export_scene.gltf(
