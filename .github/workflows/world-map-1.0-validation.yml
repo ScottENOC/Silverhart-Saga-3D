@@ -13,7 +13,7 @@ on:
       - "scripts/world/campaign2_entry_return_contract_registry.gd"
       - "scripts/world/campaign2_continuous_interior_integrator.gd"
       - "scripts/world/campaign_dwelling_interior_service.gd"
-      - "scripts/world/world_root.gd"
+      - "scripts/world/hollow_tankard.gd"
       - "scripts/world/campaign2_campaign_terrain_stream.gd"
       - "scripts/world/campaign2_settlement_builder.gd"
       - "scripts/world/campaign2_multistory_location_runtime.gd"
