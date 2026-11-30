@@ -86,8 +86,13 @@ func set_expression(expression: String) -> void:
 	for mesh in meshes:
 		if mesh.mesh == null:
 			continue
-		for shape_index in range(mesh.mesh.get_blend_shape_count()):
-			var shape_name := _normalise_shape_name(String(mesh.mesh.get_blend_shape_name(shape_index)))
+		# PrimitiveMesh resources (SphereMesh, BoxMesh, etc.) do not expose
+		# blend-shape APIs. Facial morphs are provided by imported ArrayMesh data.
+		var array_mesh := mesh.mesh as ArrayMesh
+		if array_mesh == null:
+			continue
+		for shape_index in range(array_mesh.get_blend_shape_count()):
+			var shape_name := _normalise_shape_name(String(array_mesh.get_blend_shape_name(shape_index)))
 			if not _is_facial_shape(shape_name):
 				continue
 			var value := 0.0
@@ -108,8 +113,11 @@ func get_facial_blend_shape_names() -> Array[String]:
 	for mesh in meshes:
 		if mesh.mesh == null:
 			continue
-		for shape_index in range(mesh.mesh.get_blend_shape_count()):
-			var shape_name := String(mesh.mesh.get_blend_shape_name(shape_index))
+		var array_mesh := mesh.mesh as ArrayMesh
+		if array_mesh == null:
+			continue
+		for shape_index in range(array_mesh.get_blend_shape_count()):
+			var shape_name := String(array_mesh.get_blend_shape_name(shape_index))
 			if _is_facial_shape(_normalise_shape_name(shape_name)) and not result.has(shape_name):
 				result.append(shape_name)
 	return result
@@ -257,8 +265,11 @@ func _apply_blink(value: float) -> void:
 	for mesh in meshes:
 		if mesh.mesh == null:
 			continue
-		for shape_index in range(mesh.mesh.get_blend_shape_count()):
-			var shape_name := _normalise_shape_name(String(mesh.mesh.get_blend_shape_name(shape_index)))
+		var array_mesh := mesh.mesh as ArrayMesh
+		if array_mesh == null:
+			continue
+		for shape_index in range(array_mesh.get_blend_shape_count()):
+			var shape_name := _normalise_shape_name(String(array_mesh.get_blend_shape_name(shape_index)))
 			if shape_name.contains("blink") or shape_name.contains("eyelidclose"):
 				mesh.set_blend_shape_value(shape_index, value)
 
