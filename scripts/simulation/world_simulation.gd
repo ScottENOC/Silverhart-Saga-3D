@@ -1757,6 +1757,7 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
     if is_in_combat:
         return {"ok": false, "reason": "cannot_camp_during_combat"}
     var resolved_site := site_data.duplicate(true)
+    resolved_site["started_at"] = clock.world_seconds
     if resolved_site.has("dwelling_id"):
         var dwelling_id := String(resolved_site.get("dwelling_id", ""))
         var dwelling_profile := campaign_dwellings.camp_profile_for(dwelling_id)
