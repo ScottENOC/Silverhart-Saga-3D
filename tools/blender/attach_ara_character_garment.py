@@ -429,23 +429,36 @@ def main():
         if modifier.type == "ARMATURE":
             modifier.object = export_armature
 
-    # Isolate the actual datablocks as well as scene links. The runtime GLB
-    # needs only the garment mesh and its rig; no body or rig helper geometry.
+    # Move the two deployable objects into a genuinely separate scene.
+    # Deleting other objects from the original scene was not sufficient:
+    # Blender's glTF exporter could still traverse imported rig/helper links
+    # and serialise an unrelated Icosphere mesh into the runtime GLB.
     garment.parent = None
-    for obj in list(bpy.data.objects):
-        if obj not in (garment, export_armature):
-            bpy.data.objects.remove(obj, do_unlink=True)
-    remaining_meshes = [obj.name for obj in bpy.data.objects if obj.type == "MESH"]
+    for pose_bone in export_armature.pose.bones:
+        pose_bone.custom_shape = None
+        pose_bone.custom_shape_transform = None
+    runtime_scene = bpy.data.scenes.new("Silverhart_Runtime_Garment_Export")
+    for obj in (garment, export_armature):
+        for collection in list(obj.users_collection):
+            collection.objects.unlink(obj)
+        runtime_scene.collection.objects.link(obj)
+    runtime_objects = list(runtime_scene.objects)
+    if len(runtime_objects) != 2 or {obj.name for obj in runtime_objects} != {garment.name, export_armature.name}:
+        raise RuntimeError("Runtime garment export scene must contain only the garment and its fresh rig: " + str([obj.name for obj in runtime_objects]))
+    remaining_meshes = [obj.name for obj in runtime_objects if obj.type == "MESH"]
     if remaining_meshes != [garment.name]:
         raise RuntimeError("Runtime garment export scene contains unexpected meshes: " + str(remaining_meshes))
-    bpy.ops.object.select_all(action="DESELECT")
-    garment.select_set(True)
-    export_armature.select_set(True)
-    bpy.context.view_layer.objects.active = export_armature
-    bpy.ops.export_scene.gltf(
-        filepath=runtime_path, export_format="GLB", use_selection=True,
-        export_apply=False, export_animations=False,
-    )
+    runtime_view_layer = runtime_scene.view_layers[0]
+    for obj in runtime_objects:
+        obj.select_set(False, view_layer=runtime_view_layer)
+    garment.select_set(True, view_layer=runtime_view_layer)
+    export_armature.select_set(True, view_layer=runtime_view_layer)
+    runtime_view_layer.objects.active = export_armature
+    with bpy.context.temp_override(scene=runtime_scene, view_layer=runtime_view_layer):
+        bpy.ops.export_scene.gltf(
+            filepath=runtime_path, export_format="GLB", use_selection=True,
+            export_apply=False, export_animations=False,
+        )
     if not os.path.isfile(runtime_path) or os.path.getsize(runtime_path) < 1000:
         raise RuntimeError("Separate skinned garment GLB export failed or was unexpectedly small")
     report = {
