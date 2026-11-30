@@ -29,7 +29,11 @@ def strip_body_mesh(doc, keep_materials):
             continue
         mesh = doc["meshes"][node["mesh"]]
         if any(
-            any(material_name(doc, primitive).strip().lower().startswith(token) for token in tokens)
+            any(
+                material_name(doc, primitive).strip().lower().startswith(token)
+                or (" " + token) in material_name(doc, primitive).strip().lower()
+                for token in tokens
+            )
             for primitive in mesh.get("primitives", [])
         ):
             garment_node = node
@@ -40,7 +44,11 @@ def strip_body_mesh(doc, keep_materials):
     available = [material_name(doc, primitive) for primitive in mesh.get("primitives", [])]
     mesh["primitives"] = [
         primitive for primitive in mesh["primitives"]
-        if any(material_name(doc, primitive).strip().lower().startswith(token) for token in tokens)
+        if any(
+            material_name(doc, primitive).strip().lower().startswith(token)
+            or (" " + token) in material_name(doc, primitive).strip().lower()
+            for token in tokens
+        )
     ]
     if not mesh["primitives"]:
         raise ValueError("No selected garment primitives remain; requested=%s available=%s" % (tokens, available))
