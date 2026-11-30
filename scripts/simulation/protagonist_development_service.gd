@@ -106,7 +106,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 	if float(bond.get("familiarity", 0.0)) < 25.0 or float(bond.get("trust", 0.0)) < 25.0 or float(bond.get("friendship", 0.0)) < 30.0:
 		return {}
 	var candidates: Array[Dictionary] = []
-	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith", "combat", "craft", "animals", "lore", "people"]:
+	for topic in ["arcane_magic", "divine_magic", "nature_magic", "history", "wilderness", "faith", "combat", "craft", "animals", "lore", "people", "food", "weather"]:
 		var global_score := development.score_for(topic)
 		var shared_score := development.shared_interest_for(canonical, topic)
 		var last_spoken := development.last_idle_exchange_seconds(canonical, topic)
@@ -212,6 +212,14 @@ static func _dialogue_for(companion_id: String, topic: String) -> Dictionary:
 		"wren_talbot|people": {
 			"player": "The people we meet are often more complicated than the first impression they leave.",
 			"companion": "Usually. I find it helps to leave a little room for someone to surprise you."
+		},
+		"wren_talbot|food": {
+			"player": "A hot meal can make an ordinary evening feel rather special. I wonder what makes the difference between a decent camp meal and a memorable one.",
+			"companion": "Mostly patience, I think. And remembering to take the pot off the fire before the bottom becomes part of the meal."
+		},
+		"wren_talbot|weather": {
+			"player": "The sky can change so quickly out here. I wonder which signs are worth trusting.",
+			"companion": "The wind is usually more honest than the clouds. Watch the treetops and you can sometimes see a change coming."
 		},
 		"wren_talbot|arcane_magic": {
 			"player": "Magic seems to have a lot more to it than the flash when a spell goes off.",
