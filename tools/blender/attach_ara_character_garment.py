@@ -399,14 +399,26 @@ def main():
     # character rigs parent unskinned detail meshes (e.g. piercing spheres) to
     # the armature. A standalone duplicate preserves the exact bone data and
     # transform without dragging unrelated character meshes into the garment GLB.
-    export_armature = armatures[0].copy()
-    export_armature.data = armatures[0].data.copy()
-    export_armature.name = armatures[0].name + "_GarmentRuntimeRig"
+    # Build a clean, standalone armature object rather than copying the imported
+    # armature object. The imported object can have child detail meshes (notably
+    # unskinned Icosphere piercing placeholders); selecting it for glTF export
+    # can pull those children into the supposedly garment-only asset.
+    export_armature = bpy.data.objects.new(
+        armatures[0].name + "_GarmentRuntimeRig",
+        armatures[0].data.copy(),
+    )
     bpy.context.scene.collection.objects.link(export_armature)
     export_armature.matrix_world = armatures[0].matrix_world.copy()
+    export_armature.parent = None
     for modifier in garment.modifiers:
         if modifier.type == "ARMATURE":
             modifier.object = export_armature
+
+    # The combined preview has already been written. Remove every imported
+    # character/detail object from the scene before the isolated runtime export.
+    for obj in list(bpy.context.scene.objects):
+        if obj not in (garment, export_armature):
+            bpy.data.objects.remove(obj, do_unlink=True)
     bpy.ops.object.select_all(action="DESELECT")
     garment.select_set(True)
     export_armature.select_set(True)
