@@ -2399,6 +2399,24 @@
                 "r": -494
               },
               "to_floor": 1
+            },
+            {
+              "id": "silverhart_barracks_front_door",
+              "type": "door_open",
+              "position": {
+                "q": 18,
+                "r": -494
+              },
+              "lightRadius": 0
+            },
+            {
+              "id": "silverhart_barracks_loft_stairs_up",
+              "type": "stair_up",
+              "position": {
+                "q": 23,
+                "r": -494
+              },
+              "to_floor": 1
             }
           ],
           "actors": [
@@ -2483,6 +2501,15 @@
             },
             {
               "id": "barracks_loft_stair_down",
+              "type": "stair_down",
+              "position": {
+                "q": 23,
+                "r": -494
+              },
+              "to_floor": 0
+            },
+            {
+              "id": "silverhart_barracks_loft_stairs_down",
               "type": "stair_down",
               "position": {
                 "q": 23,
