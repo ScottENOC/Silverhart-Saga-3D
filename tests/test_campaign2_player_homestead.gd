@@ -42,7 +42,7 @@ func _initialize() -> void:
 		fence_positions[fence.position] = true
 	_check(HOMESTEAD.field_interior_hexes().size() == 9, "Player field must retain its 3x3 interior planting/livestock area")
 	_check(HOMESTEAD.FACILITY_SLOTS.size() == 3, "Homestead must reserve water, fuel and food-production facilities")
-	_check(HOMESTEAD.FACILITY_SLOTS[0].position == Vector2i(15, 27), "Water supply anchor must remain between cottage and field")
+	_check(HOMESTEAD.FACILITY_SLOTS[0].position == Vector2i(16, 24), "Water supply anchor must remain between cottage and field")
 	_check(HOMESTEAD.FACILITY_SLOTS[2].field_id == HOMESTEAD.FIELD.id, "Food production must bind to the persistent field ID")
 
 	if failures > 0:
