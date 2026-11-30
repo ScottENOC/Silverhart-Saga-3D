@@ -79,7 +79,10 @@
       "party": {
         "starts_in_party": true,
         "never_voluntarily_leaves": true
-      }
+      },
+      "extra_inventory": [
+        "rucksack"
+      ]
     },
     {
       "id": "garrick_holt",
