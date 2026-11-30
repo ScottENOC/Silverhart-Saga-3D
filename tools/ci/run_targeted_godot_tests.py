@@ -109,11 +109,19 @@ def main() -> int:
     print("Changed files:")
     for name in changed:
         print(f"  {name}")
+    # Run the directly affected runtime regression first. Broad subsystem suites
+    # may contain unrelated pre-existing failures; they must not prevent this
+    # change-specific test from executing and reporting its own result.
+    ordered_tests = sorted(
+        selected,
+        key=lambda name: (name != "test_wren_runtime_piercing.gd", name),
+    )
+
     print("Selected focused tests:")
-    for name in sorted(selected):
+    for name in ordered_tests:
         print(f"  {name}")
 
-    for name in sorted(selected):
+    for name in ordered_tests:
         path = f"res://tests/{name}"
         command = [
             "bash", "tools/ci/run_godot_checked.sh",
