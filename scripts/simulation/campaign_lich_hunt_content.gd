@@ -241,6 +241,8 @@ static func wilderness_encounter_check(
 		"ok": true,
 		"triggered": true,
 		"count": count,
+		"encounter_id": "%d_%d_%d" % [floori(simulation.clock.world_seconds / WILDERNESS_CHECK_INTERVAL), player_hex.x, player_hex.y],
+		"player_hex": player_hex,
 		"tier": tier.duplicate(true),
 		"spawn_spec": {
 			"name": "Silverhart Hunter",
