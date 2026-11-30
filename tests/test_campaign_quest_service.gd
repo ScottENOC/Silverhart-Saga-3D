@@ -1341,13 +1341,17 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 		"Brother Alden"
 	], "The journal records the actual party witnesses in source party order.")
 
+	var after_rewards: Dictionary = {}
+	for companion_id in party_ids.slice(1):
+		after_rewards[companion_id] = relationships.snapshot(companion_id)
 	var repeated: Dictionary = load("res://scripts/simulation/companion_major_quest_reactivity_content.gd").call(
 		"apply_hunt_completion_reactivity", simulation
 	)
 	assert(bool(repeated.get("ok", false)) and bool(repeated.get("already_applied", false)),
 		"Repeated completion reactivity is safely ignored.")
 	for companion_id in party_ids.slice(1):
-		assert(relationships.snapshot(companion_id) == before[companion_id] if companion_id == "wren_talbot" else true)
+		assert(relationships.snapshot(companion_id) == after_rewards[companion_id],
+			"Repeated quest completion must not change %s's relationship state." % companion_id)
 	simulation.free()
 
 
