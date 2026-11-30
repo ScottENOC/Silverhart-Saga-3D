@@ -265,6 +265,10 @@ func _test_camp_start_vignette() -> void:
 	var started := simulation.begin_camp({"walkable": true}, {}, {"tents": 1}, "player")
 	_check(bool(started.get("ok", false)), "The camp-start vignette test establishes a valid camp")
 	var site: Dictionary = simulation.camp_simulation.site
+	# Exercise the ordinary warm-camp relationship pool deterministically;
+	# cold-weather and watch variants are covered by the contextual selector.
+	simulation.camp_simulation.environment["temperature"] = 15.0
+	simulation.camp_simulation.environment["temperature_c"] = 15.0
 	_check(site.has("started_at"), "Camp establishment records a stable world-time timestamp")
 	var ineligible := MOMENT_SERVICE.camp_start_vignette(simulation, site)
 	_check(not bool(ineligible.get("ok", true)) and String(ineligible.get("reason", "")) == "no_eligible_companion", "The source relationship-score threshold prevents an early vignette")
