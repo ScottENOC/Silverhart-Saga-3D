@@ -285,7 +285,7 @@ static func resolve_parley(simulation: WorldSimulation, character: CharacterStat
 	simulation.campaign_journal.set_world_flag("necromancer_allied", true)
 	simulation.campaign_journal.set_world_flag("player_is_lich", true)
 	simulation.campaign_journal.set_world_flag("lich_became_known_at", simulation.clock.world_seconds)
-	simulation.campaign_journal.set_world_flag("lich_companion_fallout_pending", true)
+	var fallout := apply_lich_companion_fallout(simulation)
 	_grant_skill(player, "lich_deathless_flesh")
 	simulation.campaign_journal.adjust_faction_reputation(CULT_FACTION_ID, 40.0, 30.0, "allied_with_corvin_ashgrave")
 	simulation.campaign_journal.adjust_faction_reputation("silverhart_kingdom", -35.0, 20.0, "allied_with_corvin_ashgrave")
@@ -297,7 +297,8 @@ static func resolve_parley(simulation: WorldSimulation, character: CharacterStat
 		"handled": true, "ok": true, "close": true, "quest_completed": true, "resolution": "allied",
 		"status_message": "\"Good,\" Ashgrave says, and something ancient and patient settles into you. \"Then let's begin properly.\"",
 		"world_effects": {"region_stat_deltas": [{"region_id": REGION_ID, "stat": "security", "delta": -10}]},
-		"companion_fallout": true
+		"companion_fallout": bool(fallout.get("ok", false)),
+		"departed_companions": fallout.get("departed_companions", [])
 	}
 
 
@@ -331,7 +332,7 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 		}
 	journal.set_world_flag("player_is_lich", true)
 	journal.set_world_flag("lich_became_known_at", simulation.clock.world_seconds)
-	journal.set_world_flag("lich_companion_fallout_pending", true)
+	var fallout := apply_lich_companion_fallout(simulation)
 	_grant_skill(player, "lich_grave_chill")
 	_grant_skill(player, "lich_withering_touch")
 	journal.adjust_faction_reputation("silverhart_kingdom", -20.0, 15.0, "bound_corvin_phylactery")
@@ -342,6 +343,44 @@ static func resolve_core_choice(simulation: WorldSimulation, choice_id: String) 
 		"companion_fallout": true
 	}
 
+
+
+## Source-faithful lichdom fallout: companions other than Wren leave; Wren
+## remains and becomes a vampire. This mutates party membership, not character
+## records, so dismissed companions retain their identity/progression in saves.
+static func apply_lich_companion_fallout(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	if bool(journal.world_flag("lich_companion_fallout_triggered", false)):
+		return {"ok": true, "already_triggered": true, "departed_companions": []}
+	var departed: Array[String] = []
+	var wren: CharacterState = null
+	for companion_id in simulation.get_party_member_ids():
+		if companion_id == simulation.player_character_id:
+			continue
+		var companion := simulation.get_character(companion_id)
+		if companion == null:
+			continue
+		if companion.id.to_lower() == "wren_talbot" or companion.display_name.to_lower() == "wren talbot":
+			wren = companion
+			continue
+		var dismissal := simulation.dismiss_companion(companion_id, true)
+		if bool(dismissal.get("ok", false)):
+			departed.append(companion_id)
+	if wren != null:
+		if not wren.tags.has("vampire"):
+			wren.tags.append("vampire")
+		wren.skills["life_drain"] = maxi(2, int(wren.skills.get("life_drain", 0)))
+		wren.skills["vampire_life_drain_bonus"] = maxi(4, int(wren.skills.get("vampire_life_drain_bonus", 0)))
+	journal.set_world_flag("lich_companion_fallout_triggered", true)
+	journal.set_world_flag("lich_companion_fallout_pending", false)
+	return {
+		"ok": true,
+		"departed_companions": departed,
+		"wren_transformed": wren != null,
+		"wren_id": wren.id if wren != null else ""
+	}
 
 static func _grant_skill(character: CharacterState, skill_id: String) -> void:
 	var definition := SkillCatalog.get_skill(skill_id)
