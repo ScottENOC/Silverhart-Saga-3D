@@ -331,6 +331,11 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				# runtime mesh; unequipping therefore cannot leave baked clothing
 				# behind on companion or generated NPC GLBs.
 				var hide_source_garment := _is_known_garment_surface(label)
+				# Until a fitted armour attachment is available for this body variant,
+				# retain its authored armour surface only while an armour item is
+				# actually equipped. Unequipped baked armour is still hidden.
+				if _garment_label_matches(label, "leather_armor") and visible_garments.has("leather_armor") and not active_replacements.has("leather_armor"):
+					hide_source_garment = false
 				for garment_id in active_replacements:
 					if _garment_label_matches(label, garment_id):
 						hide_source_garment = true
