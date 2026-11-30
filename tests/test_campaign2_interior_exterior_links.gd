@@ -175,8 +175,9 @@ func _initialize() -> void:
 		]
 	})
 	_check(bool(exceptional_dungeon.get("ok", false)), "A complex underground dungeon may explicitly use a physical entrance and streamed dungeon-scene transition")
-	var barrow_site_link := registry.get_link("corvin_ashgrave_barrow")
-	var crypt_site_link := registry.get_link("vessel_seekers_crypt")
+	var authored_registry = REGISTRY.new()
+	var barrow_site_link := authored_registry.get_link("corvin_ashgrave_barrow")
+	var crypt_site_link := authored_registry.get_link("vessel_seekers_crypt")
 	_check(barrow_site_link.get("status", "") == "linked" and barrow_site_link.get("building_ids", []).size() == 1, "Corvin's Barrow must resolve to one continuous site identity")
 	_check(barrow_site_link.get("room_links", []).size() == 2 and barrow_site_link.get("entrance_door_id", "") == "barrow_entrance_door", "Barrow rooms must share one site identity and preserve the cave-mouth entrance")
 	_check(crypt_site_link.get("status", "") == "linked" and crypt_site_link.get("building_ids", []).size() == 1, "Vessel-Seeker's Crypt must resolve to one continuous site identity")
