@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
+const FACTORY_SCRIPT = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
 
 func _initialize() -> void:
@@ -40,6 +41,29 @@ func _run() -> void:
 		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
 			runtime_count += 1
 	assert(runtime_count == 1, "Refreshing Wren details must not duplicate the piercing")
+	# Exercise the real campaign actor factory: Wren's config supplies the
+	# left bar, while an authored NPC profile can independently request the right.
+	var wren_state := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(0, 0))
+	var campaign_actor := FACTORY_SCRIPT.create_actor(
+		wren_state, Vector3.ZERO, false, {},
+		{"params": {"gender": 0, "piercings": ["nipple_right"]}},
+		"", ""
+	) as Node3D
+	assert(campaign_actor != null, "Campaign factory should create Wren's accepted actor")
+	root.add_child(campaign_actor)
+	await process_frame
+	var campaign_model := campaign_actor.get_node_or_null("CharacterModel") as AraCharacterActor
+	assert(campaign_model != null, "Campaign factory should use the shared Ara actor")
+	for socket_name in ["SOCKET_Nipple_L", "SOCKET_Nipple_R"]:
+		var campaign_socket := campaign_model.model_root.find_child(socket_name, true, false) as Node3D
+		assert(campaign_socket != null, "Wren rig should expose %s" % socket_name)
+		var bar_count := 0
+		for child in campaign_socket.get_children():
+			if child is Node3D and String(child.get_meta("accessory_id", "")).begins_with("nipple_piercing_"):
+				bar_count += 1
+		assert(bar_count == 1, "Campaign actor factory should attach one barbell to %s" % socket_name)
+	campaign_actor.queue_free()
+
 	print("WREN_RUNTIME_PIERCING_TEST: PASS")
 	actor.queue_free()
 	quit(0)
