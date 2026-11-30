@@ -64,6 +64,56 @@ static func resolve_moment(simulation: WorldSimulation, companion_id: String) ->
 	return moment
 
 
+
+## Select the single strongest companion for the source-authored camp-start vignette.
+## The global camp timestamp is stored in CampaignJournal so a restored camp or
+## repeated presentation callback cannot replay the same opening moment.
+static func camp_start_vignette(simulation: WorldSimulation, camp_site: Dictionary) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null or camp_site.is_empty():
+		return {"ok": false, "reason": "missing_camp_context"}
+	var started_at := float(camp_site.get("started_at", simulation.clock.world_seconds))
+	var journal := simulation.campaign_journal
+	var previous_started_at := float(journal.world_flag("companion_relationship_last_camp_vignette_started_at", -1.0))
+	if is_equal_approx(previous_started_at, started_at):
+		return {"ok": false, "reason": "already_shown_for_camp"}
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	if relationships == null:
+		return {"ok": false, "reason": "missing_relationship_state"}
+	var candidates: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for member_id_value in simulation.get_party_member_ids():
+		var companion_id := _canonical_companion_id(String(member_id_value))
+		if companion_id.is_empty() or seen.has(companion_id) or not relationships.has_profile(companion_id):
+			continue
+		seen[companion_id] = true
+		var band := relationship_band(relationships, companion_id)
+		var state := relationships.snapshot(companion_id)
+		var band_order := {"committed": 60.0, "romantic": 50.0, "casual": 38.0, "strained": 35.0, "friend": 30.0, "attracted": 24.0, "early": 0.0}
+		var score := float(band_order.get(band, 0.0))
+		score += minf(20.0, float(state.get("trust", 0.0)) / 5.0)
+		score += minf(15.0, float(state.get("friendship", 0.0)) / 7.0)
+		if score >= 25.0:
+			candidates.append({"companion_id": companion_id, "score": score, "name": String(COMPANION_NAMES.get(companion_id, companion_id))})
+	if candidates.is_empty():
+		return {"ok": false, "reason": "no_eligible_companion"}
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if not is_equal_approx(float(a.score), float(b.score)):
+			return float(a.score) > float(b.score)
+		return String(a.name) < String(b.name)
+	)
+	var selected_id := String(candidates[0].companion_id)
+	var camp_context := camp_context_for_companion(simulation, selected_id)
+	var moment := choose_moment(relationships, selected_id, 0, camp_context)
+	if moment.is_empty():
+		return {"ok": false, "reason": "no_authored_camp_moment"}
+	journal.set_world_flag("companion_relationship_last_camp_vignette_started_at", started_at)
+	journal.set_world_flag("companion_relationship_last_camp_vignette_companion", selected_id)
+	moment["ok"] = true
+	moment["score"] = float(candidates[0].score)
+	moment["started_at"] = started_at
+	return moment
+
+
 static func relationship_band(relationships: CompanionRelationshipState, companion_id: String) -> String:
 	if relationships == null or not relationships.has_profile(companion_id):
 		return "early"
