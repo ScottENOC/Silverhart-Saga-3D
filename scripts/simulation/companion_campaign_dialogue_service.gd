@@ -25,7 +25,7 @@ const PROTAGONIST_INTEREST_TOPICS := {
 		"campcraft": {
 			"label": "Talk about making camp",
 			"reply": "A comfortable camp is mostly little things done before you need them. Dry kindling, a sensible place for the packs, and knowing where your boots are.",
-			"evidence": {"interests": {"craft": 1.0}, "tendencies": {"pragmatism": 0.2}, "shared_topic": "campcraft", "shared_interest_weight": 1.0}
+			"evidence": {"interests": {"craft": 1.0}, "tendencies": {"pragmatism": 0.2}, "shared_topic": "craft", "shared_interest_weight": 1.0}
 		},
 		"animals": {
 			"label": "Ask about animals we've encountered",
