@@ -19,6 +19,7 @@ const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_qu
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
@@ -48,6 +49,7 @@ func _initialize() -> void:
 	_test_vessel_seeker_companion_completion_reactivity()
 	_test_silver_flame_lich_hunt_pressure()
 	_test_silver_flame_hunt_combat_resolution()
+	_test_silverleaf_tonic_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1535,3 +1537,50 @@ func _test_silver_flame_hunt_combat_resolution() -> void:
 	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), LICH_HUNT_CONTENT.AWARENESS_AFTER_WAVE))
 	simulation.free()
 
+
+
+
+func _test_silverleaf_tonic_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(SILVERLEAF_TONIC_CONTENT.QUEST_ID))
+	assert(simulation.campaign_journal.quest_definitions.has("fenn_herb_gathering"),
+		"Fenn's three-bundle gathering remains a separate companion quest.")
+	assert(SILVERLEAF_TONIC_CONTENT.QUEST_ID != "fenn_herb_gathering")
+
+	var greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
+	assert(bool(greeting.get("handled", false)))
+	assert(String(greeting.get("text", "")).contains("sickbed's fuller for it"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_accept"})
+	assert(bool(accepted.get("handled", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(SILVERLEAF_TONIC_CONTENT.QUEST_ID).get("status", "")) == "active")
+
+	assert(player.add_inventory_item({"instance_id":"sylwen_herbs_a","id":"herbs","quantity":2}))
+	var short_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
+	assert(String(short_greeting.get("text", "")).contains("1 herbs short"))
+	var premature_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
+	assert(not bool(premature_turn_in.get("ok", false)), "Sylwen must not accept fewer than three herbs.")
+	assert(player.inventory.size() == 1 and int(player.inventory[0].get("quantity", 0)) == 2)
+	assert(player.gold == 0 and player.experience == 0)
+
+	assert(player.add_inventory_item({"instance_id":"sylwen_herbs_b","id":"herbs","quantity":1}))
+	var ready_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
+	assert(String(ready_greeting.get("text", "")).contains("These will do nicely"))
+	var completed := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
+	assert(bool(completed.get("handled", false)) and bool(completed.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state(SILVERLEAF_TONIC_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(player.inventory.is_empty(), "The three source herbs are consumed from stacked inventory.")
+	assert(player.gold == 20 and player.experience == 50)
+	assert(is_equal_approx(float(simulation.campaign_journal.npc_standings.get("healer_sylwen", 0.0)), 10.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.npc_knowledge.get("healer_sylwen", 0.0)), 15.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("elven_realm", 0.0)), 5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("elven_realm", 0.0)), 5.0))
+
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
+	assert(not bool(repeated.get("ok", false)))
+	assert(player.gold == 20 and player.experience == 50, "Repeat turn-in cannot duplicate rewards.")
+	simulation.free()
