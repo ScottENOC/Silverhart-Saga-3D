@@ -304,11 +304,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# hide the source garment and leave a character naked.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(String(garment_id), false)
-	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		_set_garment_attachment_visible(garment_id, true)
 		if garment_attachments.has(garment_id):
-			active_replacements.append(garment_id)
 			var appearance: Variant = garment_appearances.get(garment_id, {})
 			if appearance is Dictionary and not appearance.is_empty():
 				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
