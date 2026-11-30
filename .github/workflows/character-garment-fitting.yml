@@ -11,6 +11,7 @@ on:
       - "scripts/characters/garment_catalog.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
       - ".github/workflows/character-garment-fitting.yml"
       - "art/characters/companions/wren.glb"
       - "art/characters/companions/dagna.glb"
@@ -21,7 +22,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: shared-character-garment-fitting
@@ -129,6 +130,88 @@ jobs:
                       assert image.is_file() and image.stat().st_size > 1000, image
                   print(character, garment, "OK", generation["garmentPartCount"], "parts")
           PY
+
+
+  build-all-npc-fits:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: fit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: \${{ github.event.pull_request.head.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Blender 5.2.3
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1 libgomp1
+          wget -q https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-5.2.3-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Install native garment builder
+        run: npm install --prefix tools/ara_native --no-audit --no-fund
+
+      - name: Generate body-fitted garments for all authored and procedural NPC body types
+        run: |
+          set -euo pipefail
+          python3 tools/ara_native/build_all_npc_garments.py \
+            --profiles art/characters/hollowmere/profiles.json \
+            --asset-root art/characters/ara_runtime/garments/characters \
+            --work-dir build/all-npc-garments \
+            --skirt-length-cm 45
+
+      - name: Validate deployed character-specific garment assets
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("art/characters/ara_runtime/garments/characters")
+          manifest = {}
+          for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+              files = sorted(p.name for p in folder.glob("*.glb"))
+              if not files:
+                  continue
+              assert "skirt.glb" in files, (folder, files)
+              for name in files:
+                  assert (folder / name).stat().st_size > 1000, folder / name
+              manifest[folder.name] = files
+          assert "ara_player_female_body" in manifest, manifest.keys()
+          assert "ara_player_male_body" in manifest, manifest.keys()
+          assert "wren" in manifest and "aldric" in manifest and "dagna" in manifest, manifest.keys()
+          Path("build/all-npc-garments/deployed-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+          print("NPC_FITTED_GARMENT_ASSETS_OK", json.dumps({k: len(v) for k, v in manifest.items()}))
+          PY
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: all-npc-wearer-fitted-garments
+          path: |
+            art/characters/ara_runtime/garments/characters/
+            build/all-npc-garments/deployed-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Commit generated wearer-specific runtime garments to the feature branch
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH_NAME: \${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/characters/ara_runtime/garments/characters/
+          if git diff --cached --quiet; then
+            echo "All NPC-specific garment assets are already current."
+            exit 0
+          fi
+          git commit -m "Add wearer-fitted runtime garments for all NPC body types"
+          git push origin "HEAD:\${BRANCH_NAME}"
 
       - uses: actions/upload-artifact@v6
         with:
