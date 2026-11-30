@@ -1,0 +1,92 @@
+name: Wren upstream clothing-design workflow (research)
+
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: Upstream parametric garment block
+        required: true
+        default: SKIRT
+        type: choice
+        options: [SKIRT, TANK, TSHIRT]
+  pull_request:
+    branches: [feature/wren-traditional-briefs-focused-build]
+    paths:
+      - ".github/workflows/wren-clothing-design.yml"
+      - "tools/blender/run_wren_clothing_design.py"
+      - "art/characters/companions/wren.glb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wren-upstream-clothing-design
+  cancel-in-progress: false
+
+jobs:
+  upstream-workflow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Silverhart research branch
+        uses: actions/checkout@v6
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            art/characters/companions/wren.glb
+            tools/blender/run_wren_clothing_design.py
+          sparse-checkout-cone-mode: false
+
+      - name: Install Blender 5.2.3
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils libxrender1 libxi6 libxxf86vm1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1 libgomp1
+          wget -q https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz -O /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          echo "/tmp/blender-5.2.3-linux-x64" >> "$GITHUB_PATH"
+          /tmp/blender-5.2.3-linux-x64/blender --background --python-expr "import bpy; print('BLENDER_VERSION', bpy.app.version_string)"
+
+      - name: Fetch pinned upstream Clothing Design add-on
+        run: |
+          git clone https://github.com/MarcelloMorettoni/opensew-2.git /tmp/opensew
+          git -C /tmp/opensew checkout 86b432238464d88e3d2c5e1cf3fbf693f1e51722
+          test -f /tmp/opensew/clothing_design/__init__.py
+          test -f /tmp/opensew/clothing_design/library.py
+          git -C /tmp/opensew rev-parse HEAD
+
+      - name: Run upstream garment workflow on Wren
+        env:
+          PRESET: ${{ inputs.preset || 'SKIRT' }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/wren-clothing-design
+          blender --background --python-exit-code 1 \
+            --python tools/blender/run_wren_clothing_design.py -- \
+            --input-glb art/characters/companions/wren.glb \
+            --addon-root /tmp/opensew \
+            --output-dir build/wren-clothing-design \
+            --preset "$PRESET"
+
+      - name: Validate visual and geometry outputs
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("build/wren-clothing-design")
+          report=json.loads((root/"wren_clothing_design_report.json").read_text())
+          for name in report["outputs"]:
+              p=root/name
+              assert p.is_file() and p.stat().st_size > 1000, (name, p.stat().st_size if p.exists() else 0)
+          assert report["garment_vertices"] > 100
+          assert report["garment_faces"] > 100
+          assert report["evaluated_vertices"] > 100
+          assert report["penetration_over_4mm"] <= report["evaluated_vertices"] * 0.02
+          print(json.dumps(report, indent=2))
+          PY
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wren-upstream-clothing-design
+          path: build/wren-clothing-design/
+          if-no-files-found: error
+          retention-days: 14
