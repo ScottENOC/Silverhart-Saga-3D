@@ -287,7 +287,6 @@ func _test_necromancer_hunt_source_flow() -> void:
 	boss.max_health = 90
 	boss.health = 90
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
-	boss.tags.append("crypt_minion")
 	simulation.register_character(boss)
 	assert(boss.apply_damage(200) == "died")
 	assert(boss.alive and boss.health == 45,
