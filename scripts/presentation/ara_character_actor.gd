@@ -457,6 +457,10 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	var attachment := BoneAttachment3D.new()
 	attachment.name = "Equipment_" + slot
 	attachment.bone_name = bone_name
+	if socket_name == "ShieldForearm":
+		# Forearm bone origin is at the elbow; move the strap centre towards
+		# the wrist so the two leather loops sit over the forearm.
+		attachment.position = Vector3(0.0, 0.10, 0.0)
 	skeleton.add_child(attachment)
 	var prop := packed.instantiate()
 	prop.name = prop_id
