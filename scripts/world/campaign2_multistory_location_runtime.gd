@@ -27,12 +27,22 @@ var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
 var _configured_location := false
 var _configured_campaign := false
+var presentation_only := false
 
 func configure_location(location_definition: Dictionary) -> void:
 	definition = location_definition.duplicate(true)
 	_configured_location = not definition.is_empty()
 
+func configure_presentation_only(location_definition: Dictionary) -> void:
+	configure_location(location_definition)
+	presentation_only = true
+	location_state = Campaign2MultiStoryLocationState.new() as Campaign2MultiStoryLocationState
+	var state_result: Dictionary = location_state.configure(definition)
+	_configured_campaign = bool(state_result.get("ok", false))
+
+
 func configure_campaign(campaign_simulation: WorldSimulation, _profile: Dictionary, save_data: Dictionary) -> void:
+	presentation_only = false
 	if campaign_simulation == null:
 		push_error("Multi-story location runtime requires the shared campaign simulation.")
 		return
@@ -50,7 +60,8 @@ func _ready() -> void:
 	character_registry = CHARACTER_REGISTRY_SCRIPT.new() as Campaign2CharacterDefinitionRegistry
 	_build_floor_presentations()
 	location_state.floor_changed.connect(_on_state_floor_changed)
-	simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
+	if not presentation_only:
+		simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
 	_activate_floor(location_state.current_floor)
 
 func _exit_tree() -> void:
@@ -83,7 +94,7 @@ func has_floor_actor(floor_number: int, character_id: String) -> bool:
 ## Register an externally-owned player/companion actor so vertical floor changes
 ## update its world height while its axial position remains on the shared stair.
 func register_character_actor(character_id: String, actor: Node3D) -> bool:
-	if character_id.strip_edges().is_empty() or actor == null or not is_instance_valid(actor):
+	if presentation_only or character_id.strip_edges().is_empty() or actor == null or not is_instance_valid(actor):
 		return false
 	character_actor_nodes[character_id] = actor
 	_set_actor_location(character_id, actor, get_current_floor())
@@ -124,6 +135,8 @@ func has_floor_object(floor_number: int, object_id: String) -> bool:
 ## Interact with the nearest stair on the active floor. The character may stand
 ## on the stair or one hex away; movement to the stair uses normal occupancy rules.
 func interact_with_stair(character_id: String) -> Dictionary:
+	if presentation_only:
+		return {"ok": false, "reason": "presentation_only"}
 	if simulation == null or location_state == null:
 		return {"ok": false, "reason": "runtime_not_ready"}
 	var character := simulation.get_character(character_id)
@@ -421,6 +434,8 @@ func _tunnel_node_for_character(character_id: String) -> String:
 
 
 func try_transition_at_stair(to_floor: int, stair_position: Vector2i) -> Dictionary:
+	if presentation_only:
+		return {"ok": false, "reason": "presentation_only"}
 	if location_state == null:
 		return {"ok": false, "reason": "runtime_not_ready"}
 	return location_state.try_transition(to_floor, stair_position)
@@ -571,7 +586,7 @@ func _activate_floor(floor_number: int) -> void:
 		var group := floor_groups[floor_key] as Node3D
 		group.visible = int(floor_key) == floor_number
 	_restore_active_map_cells()
-	if simulation == null:
+	if presentation_only or simulation == null:
 		return
 	var active_map := floor_maps.get(floor_number) as HexMapData
 	if active_map == null:
