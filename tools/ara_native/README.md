@@ -10,7 +10,7 @@ This folder contains a locally vendored, source-pinned subset of Ara 3D Gen's ga
 
 1. `tools/blender/export_ara_character_body_surface.py` exports the accepted wearer's actual skin and body-piercing geometry, semantic bone regions and body-derived landmarks into Ara coordinates.
 2. `tools/ara_native/generate-ara-garment.ts` builds the bikini top/briefs or Silverhart's own skirt directly against that wearer's exported surface using the vendored projection, geometry and pattern code.
-3. The OBJ/MTL and generation report are wearer-specific. The accepted body is not modified.
+3. The OBJ/MTL, fit-data and generation report are wearer-specific. The attachment step exports both a combined body+garment review GLB and a separate garment+armature GLB for runtime use. The accepted body is not modified.
 
 The shared scripts accept a profile, accepted GLB and output directory, so the same build can be run for Wren, Dagna, Reyna, Mirabel, Aldric or another compatible character without a Wren-specific fit stage.
 
