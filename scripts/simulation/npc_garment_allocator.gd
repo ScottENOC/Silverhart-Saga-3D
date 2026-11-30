@@ -100,7 +100,9 @@ static func _apply_default_metadata(state: CharacterState, slot: String, item_id
 			break
 
 static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
-	var visual := String(item.get("garment_visual", item.get("id", "")))
+	var visual := String(item.get("garment_visual", ""))
+	if visual.is_empty():
+		visual = String(item.get("id", ""))
 	if visual.is_empty():
 		return false
 	var path := GarmentCatalog.get_asset_path(visual, body_variant)
