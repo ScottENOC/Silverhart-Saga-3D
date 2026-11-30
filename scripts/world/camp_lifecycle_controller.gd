@@ -55,7 +55,7 @@ func sync_sleep_button_state() -> void:
 		"interrupted":
 			sleep_button.text = "Continue sleeping"
 		"morning":
-			sleep_button.text = "Morning routine…"
+			sleep_button.text = "Wake-up routine…"
 		"resolved":
 			sleep_button.text = "Pack camp"
 		"inactive":
