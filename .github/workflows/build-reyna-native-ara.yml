@@ -228,5 +228,6 @@ jobs:
             build/reyna-native/Reyna.glb
             build/reyna-native/Reyna_native_Ara_bundle.zip
             build/reyna-native/preview/
+            build/reyna-native/garments/
           if-no-files-found: error
           retention-days: 30
