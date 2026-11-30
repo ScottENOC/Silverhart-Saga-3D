@@ -7,7 +7,7 @@ extends RefCounted
 const CONTINUOUS_INTEGRATOR = preload("res://scripts/world/campaign2_continuous_interior_integrator.gd")
 const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
 const HOMESTEAD_LAYOUT = preload("res://data/settlements/hollowmere/player_homestead.gd")
-const PHYSICAL_OBJECT_PRESENTER = preload("res://scripts/world/campaign2_physical_object_presenter.gd")
+const PRESENTATION_RUNTIME = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
 
 static func integrate_owned_dwelling(
 	simulation: WorldSimulation,
@@ -52,21 +52,20 @@ static func integrate_owned_dwelling(
 	var layout: Dictionary = HOMESTEAD_LAYOUT.COTTAGE_STATES["upgraded" if upgraded else "base"]
 	var door_hex: Vector2i = layout.door
 	var approach: Vector2i = layout.get("exterior_approach", Vector2i(door_hex.x, door_hex.y + 1))
+	var presentation_runtime: Campaign2MultiStoryLocationRuntime = null
 	if presentation_parent != null:
-		var previous_presentation := presentation_parent.get_node_or_null("PlayerCottageInteriorObjects")
+		var previous_presentation := presentation_parent.get_node_or_null("PlayerCottageInteriorPresentation")
 		if previous_presentation != null:
 			previous_presentation.free()
-		var presentation_root := Node3D.new()
-		presentation_root.name = "PlayerCottageInteriorObjects"
-		presentation_root.position = HexGrid.axial_to_world(layout.centre, HexGrid.DEFAULT_RADIUS_M)
-		presentation_parent.add_child(presentation_root)
-		for object_variant in definition.floors[0].tile_objects:
-			if not object_variant is Dictionary:
-				continue
-			var object_data: Dictionary = object_variant
-			if String(object_data.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
-				continue
-			PHYSICAL_OBJECT_PRESENTER.present(presentation_root, object_data, layout.centre, HexGrid.DEFAULT_RADIUS_M)
+		presentation_runtime = PRESENTATION_RUNTIME.new() as Campaign2MultiStoryLocationRuntime
+		presentation_runtime.name = "PlayerCottageInteriorPresentation"
+		presentation_runtime.position = HexGrid.axial_to_world(layout.centre, HexGrid.DEFAULT_RADIUS_M)
+		presentation_runtime.configure_location(definition)
+		presentation_runtime.configure_campaign(simulation, {}, {})
+		if presentation_runtime.location_state == null:
+			presentation_runtime.free()
+			return {"ok": false, "reason": "cottage_presentation_runtime_failed"}
+		presentation_parent.add_child(presentation_runtime)
 	return {
 		"ok": true,
 		"building_id": "player_cottage",
@@ -78,6 +77,7 @@ static func integrate_owned_dwelling(
 		"return_anchor": approach,
 		"return_policy": "walk_back_through_same_physical_threshold",
 		"tile_objects": (definition.floors[0].tile_objects as Array).duplicate(true),
+		"presentation_runtime": presentation_runtime,
 		"integrator": integrated
 	}
 
