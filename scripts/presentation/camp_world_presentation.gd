@@ -282,23 +282,26 @@ func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array =
 	for arrangement in arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
 		var tent_offset := Vector3(-3.0 + float(maxi(0, tent_index) % 2) * 6.0, 0.0, -3.2 - float(maxi(0, tent_index) / 2) * 4.2)
+		var tent_rotation_y := 0.0
 		if tent_index >= 0 and tent_index < authored_offsets.size() and authored_offsets[tent_index] is Dictionary:
 			var authored: Dictionary = authored_offsets[tent_index]
 			var authored_position: Variant = authored.get("position", tent_offset)
 			if authored_position is Vector3:
 				tent_offset = authored_position
+			tent_rotation_y = float(authored.get("rotation_y", 0.0))
 		# Every tent occupant gets a visible sleeping mat; open-air sleepers only
 		# receive a bedroll prop when they actually own a sleeping bag.
 		var sleeping_ids: Array = arrangement.get("character_ids", []) if tent_index >= 0 else arrangement.get("sleeping_bag_character_ids", [])
 		for _character_id in sleeping_ids:
 			var offset: Vector3
 			if tent_index >= 0:
-				offset = tent_offset + Vector3(-0.62 + float(index % 2) * 1.24, 0.12, -0.15)
+				var local_bedroll_offset := Vector3(-0.62 + float(index % 2) * 1.24, 0.12, -0.15)
+				offset = tent_offset + local_bedroll_offset.rotated(Vector3.UP, tent_rotation_y)
 			else:
 				var angle := TAU * float(index) / 6.0
 				offset = Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)
 			var roll := _mesh_box(_camp_root, "Bedroll_%02d" % index, offset, Vector3(0.36, 0.14, 1.25), bedroll_material)
-			roll.rotation.y = 0.0 if tent_index >= 0 else -atan2(offset.z, offset.x)
+			roll.rotation.y = tent_rotation_y if tent_index >= 0 else -atan2(offset.z, offset.x)
 			if _defer_gear_setup:
 				roll.visible = false
 				_pending_gear_nodes.append(roll)
