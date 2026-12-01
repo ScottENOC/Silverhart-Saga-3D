@@ -1793,6 +1793,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 			return
 	if choice_id == "conversation_end" or choice_id == "continue":
 		_close_dialogue()
+		await _finish_opening_tavern_scene()
 		return
 
 	var response_text := String(choice.get("text", ""))
