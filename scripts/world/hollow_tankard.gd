@@ -2243,7 +2243,7 @@ func _finish_opening_tavern_scene() -> void:
 		var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		if model == null:
 			continue
-		var stand_result := model.start_interaction_animation(["stand_from_sit", "stand_up", "get_up", "sit_to_stand", "rise_from_sit"])
+		var stand_result := model.start_interaction_animation(["stand_from_sit", "stand_up", "get_up", "sit_to_stand", "rise_from_sit", "stand"])
 		if bool(stand_result.get("ok", false)):
 			transition_duration = maxf(transition_duration, float(stand_result.get("duration", 0.0)))
 		else:
