@@ -2266,7 +2266,9 @@ func _finish_opening_tavern_scene() -> void:
 		var actor := actor_by_id.get(character_id) as Node3D
 		if actor is HexActorPresentation:
 			(actor as HexActorPresentation).stop_moving()
-		var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor if actor != null else null
+		var model: AraCharacterActor = null
+		if actor != null:
+			model = actor.get_node_or_null("CharacterModel") as AraCharacterActor
 		if model != null:
 			model.play_idle()
 	opening_tavern_saved_transforms.clear()
