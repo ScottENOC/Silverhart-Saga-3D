@@ -127,8 +127,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			opening_choices.append({"id":String(option.get("id", "continue")),"label":String(option.get("label", "Continue."))})
 		return {"handled":true,"ok":true,"dialogue":{"speaker":COMPANION_NAME,"text":String(definition.get("opening", "")),"choices":opening_choices}}
 	if choice_id in ["alden_uncounted_find_names", "alden_uncounted_living"]:
-		var definition := chain.prerequisite_for(QUEST_ID)
-		for option_value in definition.get("opening_choices", []):
+		var opening_definition := chain.prerequisite_for(QUEST_ID)
+		for option_value in opening_definition.get("opening_choices", []):
 			var option: Dictionary = option_value
 			if String(option.get("id", "")) == choice_id:
 				var response := String(option.get("response", "Alden gives a quiet nod. “Then let’s begin with the records.”"))
@@ -147,7 +147,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		if not bool(resolved.get("ok", false)):
 			return _choice_failure(COMPANION_NAME, "That decision cannot be recorded: %s." % String(resolved.get("reason", "unknown reason")).replace("_", " "))
 		var flags: Dictionary = resolved.get("outcome_flags", {})
-		if bool(flags.get("alden_necromancer_body_trail", false)) or String(journal.quest_state(QUEST_ID).get("clues", {}).get("necromancy_parallel", {}).get("text", "")) != "":
+		var resolved_state := journal.quest_state(QUEST_ID)
+		var resolved_clues: Dictionary = resolved_state.get("clues", {})
+		if bool(flags.get("alden_necromancer_body_trail", false)) or resolved_clues.has("necromancy_parallel"):
 			journal.record_decision(QUEST_ID, "necromancer_body_trail", "true")
 		var line := String(resolved.get("line", "The decision is made."))
 		return {"handled":true,"ok":true,"quest_completed":true,"dialogue":{"speaker":COMPANION_NAME,"text":line,"choices":[{"id":"alden_uncounted_aftermath_prompt","label":"“And what does that mean for you?”"},{"id":"continue","label":"Leave it there."}]}}
