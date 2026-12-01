@@ -4,6 +4,7 @@ extends Node
 signal companion_exchange(exchange: Dictionary)
 
 const CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
+const PROTAGONIST_DIALOGUE_SERVICE := preload("res://scripts/simulation/protagonist_development_service.gd")
 const CAMPAIGN_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const ROWAN_CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/rowan_fletcher_camp_dialogue_service.gd")
 const ROWAN_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
@@ -55,6 +56,7 @@ const ACTIVITY_STATION_ROLES := {
 
 var simulation: WorldSimulation
 var _actor_lookup: Callable
+var _controlled_character_id_lookup: Callable
 var _camp_hex: Vector2i = Vector2i.ZERO
 var _layout_id: String = ""
 var _layout_station_offsets: Dictionary = {}
@@ -70,9 +72,14 @@ var _morning_exchange_stages: Dictionary = {}
 var _running: bool = false
 
 
-func configure(world_simulation: WorldSimulation, actor_lookup: Callable = Callable()) -> void:
+func configure(
+	world_simulation: WorldSimulation,
+	actor_lookup: Callable = Callable(),
+	controlled_character_id_lookup: Callable = Callable()
+) -> void:
 	simulation = world_simulation
 	_actor_lookup = actor_lookup
+	_controlled_character_id_lookup = controlled_character_id_lookup
 	var assignment_callback := Callable(self, "_on_activity_assigned")
 	if not simulation.camp_simulation.activity_assigned.is_connected(assignment_callback):
 		simulation.camp_simulation.activity_assigned.connect(assignment_callback)
@@ -298,6 +305,18 @@ func _process_social_exchanges(delta: float) -> void:
 			companions.append(character_id)
 	if _process_rowan_guest_exchange(companions):
 		return
+	# Occasional protagonist/companion exchanges require demonstrated shared interest.
+	# The player-controlled actor is never paused by ambient dialogue.
+	if _exchange_index % 3 == 2 or companions.size() < 2:
+		for offset in range(companions.size()):
+			var companion_id := companions[posmod(_exchange_index + offset, companions.size())]
+			var protagonist_exchange := PROTAGONIST_DIALOGUE_SERVICE.build_idle_exchange(simulation, companion_id, _exchange_index)
+			if protagonist_exchange.is_empty():
+				continue
+			PROTAGONIST_DIALOGUE_SERVICE.record_idle_exchange(simulation, protagonist_exchange)
+			_exchange_index += 1
+			_present_social_exchange(protagonist_exchange)
+			return
 	if companions.size() < 2:
 		return
 	var pairs: Array[Array] = []
@@ -415,9 +434,14 @@ func _present_social_exchange(exchange: Dictionary) -> void:
 	var second_id := String(exchange.get("second_id", ""))
 	if first_id.is_empty() or second_id.is_empty():
 		return
+	var controlled_id := ""
+	if _controlled_character_id_lookup.is_valid():
+		controlled_id = String(_controlled_character_id_lookup.call())
 	var conversation_duration := _exchange_display_duration(exchange)
-	_social_pause_remaining[first_id] = conversation_duration
-	_social_pause_remaining[second_id] = conversation_duration
+	if first_id != controlled_id:
+		_social_pause_remaining[first_id] = conversation_duration
+	if second_id != controlled_id:
+		_social_pause_remaining[second_id] = conversation_duration
 	_play_social_animation(first_id)
 	_play_social_animation(second_id)
 	companion_exchange.emit(exchange)
