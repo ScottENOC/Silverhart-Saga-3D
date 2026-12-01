@@ -1,6 +1,6 @@
 # Campaign 2 migration tracker — stable identities and separate content/world status
 
-**Target snapshot:** `ScottENOC/Silverhart-Saga-3D` `dev` at `6076e3d76bca48444169b5fa762ecf8522621f47` (2026-12-01).  
+**Target snapshot:** `ScottENOC/Silverhart-Saga-3D` `dev` at `0f7ccaa4bfe90f1557dd9c111dd6abeb83432d0d` (2026-12-01).  
 **Source baseline:** `ScottENOC/Hex-crpg` source inventory pinned in [the content gap audit](campaign2_content_gap_audit.md).  
 **Purpose:** one row per source NPC identity and source quest ID, with campaign-content completion kept separate from physical-world integration.
 
@@ -181,12 +181,12 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `corvane_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `crimson_court` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `deepholds_infestation` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `deepholds_letter` | content_recorded_unverified | spatial_dependency_pending | PR #593 / `tests/test_campaign_quest_service.gd` | Source letter quest logic is present on the stacked branch; Brokk and King Balrik physical placement/live interaction remain map-stream dependencies |
+| `deepholds_letter` | logic_tested | spatial_dependency_pending | PR #596 / `tests/test_campaign_quest_service.gd` | Source letter quest logic and source-flow regression are present; Brokk and King Balrik live interaction anchors remain map-stream dependencies |
 | `disciple_exposed` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `druid_grove` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `dwarven_toll` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `elder_locket` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `elven_gift` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `elven_gift` | content_recorded_unverified | adapter_pending | PR #598 / `tests/test_campaign_quest_service.gd` | Elarion dialogue, party-sensitive herb count, druid line, inventory turn-in and rewards are ported; generic world NPC interaction dispatch still needs live integration validation |
 | `eyes_on_border` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `farm_wolves` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `fenn_fire_in_understory` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |

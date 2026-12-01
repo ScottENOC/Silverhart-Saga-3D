@@ -21,6 +21,8 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
+const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
@@ -52,6 +54,8 @@ func _initialize() -> void:
 	_test_silver_flame_hunt_combat_resolution()
 	_test_silverleaf_tonic_source_flow()
 	_test_deepholds_letter_source_flow()
+	_test_elven_gift_source_flow()
+	_test_silver_accord_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -72,7 +76,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("deepholds_letter"), "The source A Word to the King quest must be registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 24, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 26, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -107,7 +111,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 24, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 26, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -1653,3 +1657,97 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(String(brokk_after_delivery.get("text", "")).contains("Word came back from Kragmoor already"))
 	assert(not _has_choice_prefix(brokk_after_delivery.get("choices", []), "deepholds_letter_accept"), "Brokk must not offer the completed letter quest again.")
 	simulation.free()
+
+
+func _test_elven_gift_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	player.class_levels["druid"] = 1
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_elarion")
+	assert(bool(opening.get("handled", false)))
+	assert(String(opening.get("text", "")).contains("three, if you can spare them"))
+	assert(_has_choice_prefix(opening.get("choices", []), "elven_gift_druid_note"), "Druids receive the source-specific optional dialogue choice.")
+	var druid_line := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"elven_gift_druid_note"})
+	assert(bool(druid_line.get("ok", false)))
+	assert(String(druid_line.get("dialogue", {}).get("text", "")).contains("more than herbs"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"elven_gift_accept"})
+	assert(bool(accepted.get("handled", false)) and bool(accepted.get("quest_started", false)))
+	assert(player.add_inventory_item({"id":"herbs", "instance_id":"elven-herbs-1", "quantity":2}))
+	var short_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_elarion")
+	assert(String(short_greeting.get("text", "")).contains("3 should do"))
+	assert(player.add_inventory_item({"id":"herbs", "instance_id":"elven-herbs-2", "quantity":1}))
+	var delivered := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"elven_gift_turn_in"})
+	assert(bool(delivered.get("handled", false)) and bool(delivered.get("quest_completed", false)))
+	assert(player.inventory.is_empty(), "Elarion consumes the three herbs.")
+	assert(player.gold == 15 and player.experience == 60)
+	assert(is_equal_approx(float(simulation.campaign_journal.npc_standings.get("ambassador_elarion", 0.0)), 10.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.npc_knowledge.get("ambassador_elarion", 0.0)), 15.0))
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"elven_gift_turn_in"})
+	assert(not bool(repeated.get("ok", false)), "The completed herb gift cannot be rewarded twice.")
+	simulation.free()
+
+	var kin_simulation := WorldSimulation.new()
+	var kin_player := CharacterState.new("player", "Player")
+	kin_player.side = "player"
+	kin_simulation.register_character(kin_player)
+	var elf_companion := CharacterState.new("elf_companion", "Elven Companion")
+	elf_companion.axial = Vector2i(1, 0)
+	elf_companion.race = "elf"
+	elf_companion.side = "player"
+	kin_simulation.register_character(elf_companion)
+	var kin_opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(kin_simulation, "ambassador_elarion")
+	assert(String(kin_opening.get("text", "")).contains("two, from you"))
+	var kin_accept := LOCAL_QUEST_DIALOGUE.resolve_choice(kin_simulation, {"id":"elven_gift_accept"})
+	assert(bool(kin_accept.get("quest_started", false)))
+	assert(kin_player.add_inventory_item({"id":"herbs", "instance_id":"kin-herbs", "quantity":2}))
+	var kin_delivery := LOCAL_QUEST_DIALOGUE.resolve_choice(kin_simulation, {"id":"elven_gift_turn_in"})
+	assert(bool(kin_delivery.get("quest_completed", false)))
+	assert(kin_player.inventory.is_empty())
+	assert(kin_player.gold == 15 and kin_player.experience == 60)
+	kin_simulation.free()
+
+func _test_silver_accord_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var journal := simulation.campaign_journal
+	assert(journal.register_quest_definition({
+		"id":"elven_gift", "title":"A Gift of Green", "giver":"Ambassador Elarion",
+		"objectives":[{"id":"deliver_herbs", "description":"Deliver herbs.", "target":1.0, "required":true}]
+	}).get("ok", false))
+	assert(journal.start_quest("elven_gift").get("ok", false))
+	assert(journal.set_objective_progress("elven_gift", "deliver_herbs", 1.0).get("ok", false))
+	assert(journal.complete_quest("elven_gift").get("ok", false))
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(journal.quest_definitions.has(SILVER_ACCORD_CONTENT.QUEST_ID))
+
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_elarion")
+	assert(bool(offer.get("handled", false)))
+	assert(_has_choice_prefix(offer.get("choices", []), "silver_accord_accept"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silver_accord_accept"})
+	assert(bool(accepted.get("handled", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(journal.quest_state(SILVER_ACCORD_CONTENT.QUEST_ID).get("status", "")) == "active")
+
+	var queen_before := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "elf_queen")
+	assert(_has_choice_prefix(queen_before.get("choices", []), "silver_accord_receive_seal"))
+	var received := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silver_accord_receive_seal"})
+	assert(bool(received.get("ok", false)))
+	assert(player.inventory.size() == 1)
+	assert(String(player.inventory[0].get("id", "")) == SILVER_ACCORD_CONTENT.SEAL_ITEM_ID)
+
+	var delivered := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silver_accord_deliver"})
+	assert(bool(delivered.get("handled", false)) and bool(delivered.get("quest_completed", false)))
+	assert(String(journal.quest_state(SILVER_ACCORD_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(player.inventory.is_empty())
+	assert(player.gold == 40 and player.experience == 120)
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silver_accord_deliver"})
+	assert(not bool(repeated.get("ok", false)))
+	assert(player.gold == 40 and player.experience == 120, "Silver Accord rewards are one-shot.")
+	simulation.free()
+
