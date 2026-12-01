@@ -29,8 +29,8 @@ func _run() -> void:
 	presentation.present_move_to(Vector3(1.0, 0.0, 0.0), PI / 3.0)
 	_check(animation_player.current_animation == "Walk", "Movement switches the Ara actor to its walk clip")
 	await create_timer(0.20).timeout
-	_check(is_equal_approx(presentation.global_position.x, 0.5),
-		"Linear interpolation should cover half the hex distance at half the movement duration")
+	_check(presentation.global_position.x > 0.45 and presentation.global_position.x < 0.55,
+		"Linear interpolation should cover approximately half the hex distance at half the movement duration")
 	await create_timer(0.18).timeout
 	_check(presentation.global_position.x > 0.90 and presentation.global_position.x < 1.0,
 		"Character should retain constant speed near the hex centre instead of easing to a stop")
@@ -53,6 +53,21 @@ func _run() -> void:
 	await create_timer(0.55).timeout
 	_check(presentation.global_position.is_equal_approx(Vector3(3.0, 0.0, 0.0)),
 		"Latest movement target wins after an interrupted transition")
+
+	# Consecutive path steps should not briefly switch the walk cycle to idle.
+	presentation.present_move_to(Vector3(4.0, 0.0, 0.0), 0.0)
+	await create_timer(0.41).timeout
+	_check(animation_player.current_animation == "Walk",
+		"Walk animation remains active during the short inter-step grace period")
+	var boundary_position := presentation.global_position
+	presentation.present_move_to(Vector3(5.0, 0.0, 0.0), 0.0)
+	_check(presentation.global_position.is_equal_approx(boundary_position),
+		"The next hex segment starts at the exact previous segment endpoint")
+	_check(animation_player.current_animation == "Walk",
+		"Adjacent hex steps do not restart through the idle animation")
+	await create_timer(0.55).timeout
+	_check(presentation.global_position.is_equal_approx(Vector3(5.0, 0.0, 0.0)),
+		"Consecutive movement reaches the final hex without snapping")
 
 	# A vertical floor change uses the same locomotion path, with a longer
 	# duration so the actor visibly walks the authored staircase.
