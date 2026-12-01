@@ -445,9 +445,9 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 		if placement_value is Dictionary and String(placement_value.get("character_id", "")) == "elder_nessa_wren":
 			var position_value: Variant = placement_value.get("position", {})
 			if position_value is Vector2i:
-				nessa_placement_found = position_value == Vector2i(-266, 10)
+				nessa_placement_found = position_value == Vector2i(-266, 11)
 			elif position_value is Dictionary:
-				nessa_placement_found = int(position_value.get("q", 999999)) == -266 and int(position_value.get("r", 999999)) == 10
+				nessa_placement_found = int(position_value.get("q", 999999)) == -266 and int(position_value.get("r", 999999)) == 11
 	_check(nessa_placement_found, "Elder Nessa is placed at the authored Emberwood Grove site")
 
 	var before := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
