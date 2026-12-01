@@ -61,25 +61,17 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	# the nipple or on the breast silhouette.
 	var surface_point: Vector3 = surface_frame.position
 	var surface_normal: Vector3 = surface_frame.normal
-	# Constrain the shaft to the ground-horizontal plane AND the local skin
-	# tangent plane. Their intersection gives a horizontal direction across
-	# the nipple, independent of unreliable authored socket roll.
+	# Follow Ara's established anatomical orientation: project the authored
+	# socket X axis onto the measured skin tangent plane. Keep the direction
+	# selected by the socket, but do not add an arbitrary yaw or roll.
 	var socket_axis := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	var ground_up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
-	var piercing_axis := surface_normal.cross(ground_up)
+	var piercing_axis: Vector3 = surface_frame.tangent
 	if piercing_axis.length_squared() < 0.000001:
-		# Degenerate only when the skin normal is almost vertical. Retain the
-		# authored direction, but remove its vertical component.
-		piercing_axis = socket_axis - ground_up * socket_axis.dot(ground_up)
+		piercing_axis = socket_axis - surface_normal * socket_axis.dot(surface_normal)
 	piercing_axis = piercing_axis.normalized()
 	if piercing_axis.dot(socket_axis) < 0.0:
 		piercing_axis = -piercing_axis
-	# Add a small mirrored yaw so the outer end of each bar points laterally:
-	# left nipple angles toward character-left, right nipple toward character-right.
-	# Keep the shaft horizontal; the slight yaw trades a little exact tangency
-	# for the more natural side-specific orientation requested.
-	var side_yaw_degrees := -12.0 if socket_name.ends_with("_L") else 12.0
-	piercing_axis = (Basis(ground_up, deg_to_rad(side_yaw_degrees)) * piercing_axis).normalized()
 	var transverse_axis := surface_normal.cross(piercing_axis).normalized()
 	var local_basis := Basis(piercing_axis, transverse_axis, surface_normal).orthonormalized()
 	var material := StandardMaterial3D.new()
@@ -112,18 +104,12 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		push_warning("Cannot fit piercing '%s': measured buried shaft span is too short" % accessory_id)
 		return null
 	var total_shaft_length := buried_span / resolved_buried_length_percent
-	# The tangent-plane fit left the bar entirely outside the breast. Bury
-	# its centreline beneath the measured outer skin so the cylinder visibly
-	# intersects the nipple/body mesh. A small ground-up correction centres it
-	# slightly higher on the nipple without changing the shaft's horizontal axis.
-	var inward_offset := maxf(shaft_radius * 2.5, 0.0045)
-	var vertical_correction := 0.0015
-	var assembly_centre := (
-		surface_point
-		+ piercing_axis * ((left_offset + right_offset) * 0.5)
-		- surface_normal * inward_offset
-		+ ground_up * vertical_correction
-	)
+	# Keep the centreline on the measured skin surface, following Ara's
+	# surface-based attachment. The shaft radius then naturally straddles the
+	# mesh instead of burying the whole assembly by an arbitrary fixed offset.
+	var inward_offset := 0.0
+	var vertical_correction := 0.0
+	var assembly_centre := surface_point + piercing_axis * ((left_offset + right_offset) * 0.5)
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
 	assembly.set_meta("piercing_fit_mode", "ground_horizontal_bar_80_percent_length_buried")
 	assembly.set_meta("shaft_radius", shaft_radius)
@@ -135,7 +121,6 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("shaft_skin_entry", left_offset)
 	assembly.set_meta("shaft_skin_exit", right_offset)
 	assembly.set_meta("piercing_axis", piercing_axis)
-	assembly.set_meta("shaft_side_yaw_degrees", side_yaw_degrees)
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
 	assembly.set_meta("socket_position", socket_point)
