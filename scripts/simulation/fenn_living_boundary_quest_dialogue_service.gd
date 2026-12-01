@@ -351,7 +351,7 @@ static func _resolve_quest(simulation: WorldSimulation, resolution_id: String) -
 			"speaker": COMPANION_NAME,
 			"text": reward_text,
 			"choices": [
-				{"id": "fenn_living_boundary_open_aftermath", "label": "What did the marsh change for you?"},
+				{"id": "fenn_living_boundary_open_aftermath", "label": "And what do you think now?"},
 				{"id": "continue", "label": "Leave it there for now.", "text": ""}
 			]
 		}
