@@ -938,7 +938,7 @@ func _get_or_create_settlement_character_state(
 		starting_loadouts
 	)
 	if state == null:
-		push_error("Could not create authoritative settlement CharacterState for %s." % character_id)
+		push_error("Could not create authoritative settlement CharacterState for %s in location %s." % [character_id, String(definition.get("id", ""))])
 		return null
 	state.gender_presentation = "Feminine" if body_variant == "female" else "Masculine"
 	state.side = String(npc_profile.get("side", "neutral"))

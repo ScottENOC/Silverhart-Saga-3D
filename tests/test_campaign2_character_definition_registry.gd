@@ -107,6 +107,23 @@ func _initialize() -> void:
 		push_error("Brokk and Toren must retain their source-authored eye colours.")
 		quit(1)
 		return
+	var multistory_manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/world/campaign2_multistory_locations.json"))
+	if not multistory_manifest is Dictionary:
+		push_error("Multi-story location manifest must load while validating floor actor definitions.")
+		quit(1)
+		return
+	for location in multistory_manifest.get("locations", []):
+		for floor in location.get("floors", []):
+			for actor in floor.get("actors", []):
+				var actor_id := String(actor.get("character_id", actor.get("id", "")))
+				if actor_id.is_empty() or registry.get_character(actor_id).is_empty():
+					push_error("Multi-story floor actor %s in %s floor %s has no character definition." % [actor_id, String(location.get("id", "")), str(floor.get("floor", 0))])
+					quit(1)
+					return
+	if registry.get_character("dwarf_king").get("race", "") != "dwarf" or registry.get_character("hall_guard_02").get("gender", "") != "female":
+		push_error("Kragmoor's source-authored dwarf actor identity and gender profiles must be preserved.")
+		quit(1)
+		return
 	var settlement_registry := Campaign2SettlementDefinitionRegistry.new()
 	if not settlement_registry.validation_errors.is_empty():
 		push_error("Settlement definitions failed while checking ambassador placements: %s" % settlement_registry.validation_errors)
