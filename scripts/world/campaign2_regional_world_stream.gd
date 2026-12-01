@@ -324,7 +324,7 @@ func _process_chunk_stream_queue() -> void:
 	if _pending_chunk_queue.is_empty():
 		_prune_stale_chunks()
 		return
-	var chunk := _pending_chunk_queue.pop_front()
+	var chunk: Vector2i = _pending_chunk_queue.pop_front()
 	var key := _chunk_key(chunk)
 	if not _wanted_chunk_keys.has(key) or chunk_nodes.has(key):
 		return
