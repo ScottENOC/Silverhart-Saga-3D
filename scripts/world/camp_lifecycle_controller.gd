@@ -41,6 +41,7 @@ func restore_saved_camp() -> void:
 	if simulation == null or simulation.camp_simulation.phase not in ["evening", "night", "interrupted", "morning", "resolved"]:
 		return
 	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
+	simulation.set_campfire_hex_blocked(true)
 	if simulation.camp_simulation.phase == "evening":
 		camp_activity_director.begin_camp(simulation.camp_simulation.site)
 	sync_sleep_button_state()
