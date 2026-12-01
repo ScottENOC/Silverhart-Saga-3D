@@ -162,12 +162,16 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 	var journal := simulation.campaign_journal
 	var actor_key := actor_id.strip_edges().to_lower()
 	var name_key := actor_name.strip_edges().to_lower()
+	# Several companion quests deliberately share Northwatch personnel. Record
+	# every relevant topic from one visit rather than allowing the first active
+	# quest to starve another quest of the same actor's evidence.
+	var consultations: Array[Dictionary] = []
 	var reyna_consultation := REYNA_EMPTY_BLIND_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
 	if not reyna_consultation.is_empty():
-		return reyna_consultation
+		consultations.append(reyna_consultation)
 	var alden_consultation := ALDEN_UNCOUNTED_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
 	if not alden_consultation.is_empty():
-		return alden_consultation
+		consultations.append(alden_consultation)
 	for chapter_value in chain.all_chapters():
 		var chapter: Dictionary = chapter_value
 		var expected_id := String(chapter.get("actor_id", "")).to_lower()
@@ -180,8 +184,29 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 		var quest_state := journal.quest_state(chapter_id)
 		if String(quest_state.get("status", "")) != "active" or bool(quest_state.get("consulted", false)):
 			continue
-		return chain.consult(chapter_id, journal, expected_id, simulation.clock.world_seconds)
-	return {}
+		var chapter_consultation := chain.consult(chapter_id, journal, expected_id, simulation.clock.world_seconds)
+		if bool(chapter_consultation.get("ok", false)):
+			consultations.append(chapter_consultation)
+	if consultations.is_empty():
+		return {}
+	if consultations.size() == 1:
+		return consultations[0]
+	var combined_text := PackedStringArray()
+	var clue_ids: Array[String] = []
+	for consultation in consultations:
+		var consultation_text := String(consultation.get("text", ""))
+		if not consultation_text.is_empty():
+			combined_text.append(consultation_text)
+		var clue_id := String(consultation.get("clue_id", ""))
+		if not clue_id.is_empty():
+			clue_ids.append(clue_id)
+	return {
+		"ok": true,
+		"actor": String(consultations[0].get("actor", actor_name)),
+		"text": "\n\n".join(combined_text),
+		"prompt": "Understood.",
+		"clue_ids": clue_ids
+	}
 
 
 static func resolve_chapter(simulation: WorldSimulation, chapter_id: String, resolution_id: String) -> Dictionary:
