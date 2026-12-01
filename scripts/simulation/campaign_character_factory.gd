@@ -101,7 +101,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		changed = true
 	# Wren's requested swimwear is her visible outfit. Keep replaced garments
 	# and armour in inventory rather than rendering them over the bikini.
-	for slot in ["armour", "helmet", "shirt", "shoes"]:
+	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
@@ -155,14 +155,16 @@ static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
 			"colour": "#171717",
 			"opacity": opacity
 		}
-	return {
+	var appearance := {
 		"material_id": "solid",
 		"colour_id": "black",
 		"colour": "#171717",
 		"opacity": opacity,
-		"skirt_length_cm": 45 if garment_id == "skirt" else 0,
 		"regions": regions
 	}
+	if garment_id == "skirt":
+		appearance["skirt_length_cm"] = 45
+	return appearance
 
 
 static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dictionary) -> void:
