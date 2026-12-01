@@ -28,6 +28,8 @@ func _test_definition_and_evidence_gate() -> void:
 	_check(String(definition.get("id", "")) == "aldric_broken_vigil", "The source quest has a stable journal ID")
 	_check(int(definition.get("objectives", [])[0].get("target", 0)) == 2, "Two independent clues are required")
 	_check(QUEST.RESOLUTIONS.size() == 4, "All four source-authored resolutions are exposed")
+	_check(QUEST.PETRA_IDS.has("petra_voss"), "Petra consultation uses her existing stable world ID")
+	_check(QUEST.BARON_IDS.has("baron_corwin_aldervale"), "The Baron consultation uses his existing stable world ID")
 	_check(bool(QUEST.register_definition(journal).get("ok", false)), "Quest definition registers")
 	_check(bool(QUEST.start_quest(journal).get("ok", false)), "Quest starts")
 	_check(not QUEST.has_enough_evidence(journal), "Quest cannot resolve without evidence")
