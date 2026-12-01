@@ -135,7 +135,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 			bead.set_meta("bead_embed_depth", bead_radius * resolved_embed_percent)
 		else:
 			push_warning("Could not independently fit piercing end bead on side %s" % str(side))
-		bead.position = local_basis.inverse() * (bead_centre - socket_point)
+		bead.position = local_basis.inverse() * (bead_centre - assembly_centre)
 		bead.set_meta("bead_side", side)
 		assembly.add_child(bead)
 
