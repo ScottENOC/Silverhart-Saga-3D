@@ -9,6 +9,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_test_skirt_length_variation()
+	_test_fabric_patterns()
+	_test_all_female_profiles()
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
 	var material_ids := GarmentCatalog.get_material_ids()
 	_check(material_ids.size() == 33, "Catalogue should expose exactly 33 materials")
@@ -182,6 +184,78 @@ func _has_inventory_instance(state: CharacterState, instance_id: String) -> bool
 		if String(item.get("instance_id", "")) == instance_id:
 			return true
 	return false
+
+
+func _test_all_female_profiles() -> void:
+	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
+	_check(profile_file != null, "Authored Hollowmere NPC profiles should be readable")
+	if profile_file == null:
+		return
+	var parsed: Variant = JSON.parse_string(profile_file.get_as_text())
+	_check(parsed is Dictionary, "Authored Hollowmere NPC profiles should parse")
+	if not parsed is Dictionary:
+		return
+	var simulation := WorldSimulation.new()
+	var checked := 0
+	for profile_value in parsed.get("characters", []):
+		if not profile_value is Dictionary:
+			continue
+		var profile: Dictionary = profile_value
+		var params: Dictionary = profile.get("params", {})
+		if int(params.get("gender", 1)) != 0 or String(profile.get("game_id", "")) == "player":
+			continue
+		var character_id := String(profile.get("game_id", profile.get("id", "")))
+		var state := CampaignCharacterFactory.create_npc_state(
+			character_id, String(profile.get("name", character_id)), Vector2i(checked, 8), profile, {}
+		)
+		simulation.register_character(state)
+		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile" % character_id)
+		_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "%s should receive the bikini top" % character_id)
+		_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
+		checked += 1
+	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
+
+	var dagna_file := FileAccess.open("res://character-preview/dagna-ara.json", FileAccess.READ)
+	_check(dagna_file != null, "Accepted Dagna companion profile should be readable")
+	if dagna_file != null:
+		var dagna_data: Variant = JSON.parse_string(dagna_file.get_as_text())
+		var dagna_profile := {"params": dagna_data.get("params", {}), "party": {"starts_in_party": true}}
+		var dagna := CampaignCharacterFactory.create_npc_state("dagna", "Dagna Stoneward", Vector2i(20, 8), dagna_profile, {})
+		simulation.register_character(dagna)
+		_check(dagna.gender_presentation == "Feminine", "Dagna should be identified as a female companion")
+		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Dagna should receive the bikini top")
+		_check(String(dagna.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Dagna should receive the skirt")
+
+
+func _test_fabric_patterns() -> void:
+	for material_id in GarmentCatalog.get_material_ids():
+		var texture := GarmentFabricPatterns.get_texture(material_id)
+		_check(texture != null, "Every catalogue material should have a visible fabric texture: " + material_id)
+		if texture != null:
+			_check(texture.get_width() == 64 and texture.get_height() == 64, "Fabric texture should have the expected swatch size: " + material_id)
+	for material_id in ["open_lace", "fishnet"]:
+		var image := GarmentFabricPatterns.get_texture(material_id).get_image()
+		var has_transparent_pixels := false
+		for y in range(image.get_height()):
+			for x in range(image.get_width()):
+				if image.get_pixel(x, y).a < 0.99:
+					has_transparent_pixels = true
+					break
+			if has_transparent_pixels:
+				break
+		_check(has_transparent_pixels, material_id + " should contain transparent openwork areas")
+
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	mesh.set_surface_override_material(0, StandardMaterial3D.new())
+	GarmentAppearance.apply_to([mesh], {
+		"material_id": "denim",
+		"colour": "#FFFFFF",
+		"regions": {"body": {"material_id": "denim", "colour": "#FFFFFF", "opacity": 1.0}}
+	})
+	var applied := mesh.get_surface_override_material(0) as StandardMaterial3D
+	_check(applied != null and applied.albedo_texture == GarmentFabricPatterns.get_texture("denim"), "Equipped denim should use its generated pattern texture")
+	mesh.free()
 
 
 func _test_skirt_length_variation() -> void:
