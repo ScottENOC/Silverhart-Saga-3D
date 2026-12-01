@@ -181,7 +181,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `corvane_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `crimson_court` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `deepholds_infestation` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `deepholds_letter` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `deepholds_letter` | content_recorded_unverified | spatial_dependency_pending | PR #593 / `tests/test_campaign_quest_service.gd` | Source letter quest logic is present on the stacked branch; Brokk and King Balrik physical placement/live interaction remain map-stream dependencies |
 | `disciple_exposed` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `druid_grove` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `dwarven_toll` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
@@ -269,6 +269,7 @@ For every PR that changes campaign content or world placement:
 ## Baseline caveats
 
 - The roster row count is an inventory key count, not a count of simultaneously spawned NPCs.
+- Rows whose evidence points to an open PR describe in-flight branch content, not content already merged into the target snapshot. Promote them to the merged baseline only after that PR is merged and its latest-head checks pass.
 - Static target-record checks use `hollowmere_npcs.json`, `campaign2_named_npc_profiles.json` and `campaign2_settlement_layouts.json` at the target snapshot above. They do not cover every runtime spawn builder.
 - The previous content audit's 120-name / 74-match / 46-gap figures and quest/dialogue counts are historical inventory results. Do not combine them with the row-level static-record flags above as if they were produced by the same matching method.
 - The 28 exact quest IDs and 44 unmatched source IDs are a historical source-to-target comparison. The exact-ID roster here preserves that audit's 72-ID census; any new source census must update the list and source pin together.
