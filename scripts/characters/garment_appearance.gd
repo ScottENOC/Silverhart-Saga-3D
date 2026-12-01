@@ -46,6 +46,8 @@ static func apply_to(meshes: Array, appearance: Dictionary) -> int:
 			var texture_path := String(profile.get("texture_path", ""))
 			if not texture_path.is_empty() and ResourceLoader.exists(texture_path):
 				material.albedo_texture = load(texture_path) as Texture2D
+			else:
+				material.albedo_texture = GarmentFabricPatterns.get_texture(material_id)
 			var normal_texture_path := String(profile.get("normal_texture_path", ""))
 			if not normal_texture_path.is_empty() and ResourceLoader.exists(normal_texture_path):
 				material.normal_enabled = true
