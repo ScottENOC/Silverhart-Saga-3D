@@ -199,25 +199,16 @@ func _add_body_surface_overlay(model: Node3D) -> void:
 	for instance in meshes:
 		if instance.mesh == null or not ACCESSORY_ATTACHMENT._is_body_surface_mesh(instance, largest_triangle_count):
 			continue
-		var posed_mesh := ACCESSORY_ATTACHMENT._mesh_for_current_body_pose(instance)
-		if posed_mesh == null:
-			continue
-		var overlay := MeshInstance3D.new()
-		overlay.name = "DiagnosticCyanBodySurface_" + instance.name
-		overlay.mesh = posed_mesh
-		root.add_child(overlay)
-		overlay.global_transform = instance.global_transform
+		# Tint the actual selected mesh, rather than drawing a coincident
+		# transparent duplicate that can z-fight with the original surface.
 		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.0, 0.9, 1.0, 0.48)
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(0.0, 0.88, 1.0, 1.0)
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		material.render_priority = 1
-		overlay.material_override = material
-		overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.material_override = material
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		overlay_count += 1
-	print("WREN_PIERCING_BODY_OVERLAY: cyan_overlay_meshes=%d candidate_meshes=%d largest_triangle_count=%d" % [overlay_count, meshes.size(), largest_triangle_count])
+	print("WREN_PIERCING_BODY_OVERLAY: cyan_tinted_meshes=%d candidate_meshes=%d largest_triangle_count=%d" % [overlay_count, meshes.size(), largest_triangle_count])
 	if overlay_count == 0:
 		push_error("No body mesh qualified for the cyan diagnostic surface overlay")
 
