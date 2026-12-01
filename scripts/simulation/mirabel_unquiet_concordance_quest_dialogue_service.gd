@@ -140,7 +140,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			var started := chain.start_prerequisite(QUEST_ID, journal, party_ids, relationships, simulation.clock.world_seconds)
 			if not bool(started.get("ok", false)):
 				return _failure("Mirabel Quill","We cannot take that on just now: %s." % String(started.get("reason","unknown reason")).replace("_"," "))
-			return {"handled":true,"ok":true,"quest_started":true,"dialogue":_opening_dialogue(simulation)}
+			return {"handled":true,"ok":true,"quest_started":true,"status_message":"Companion quest added: The Unquiet Concordance.","dialogue":_opening_dialogue(simulation)}
 		"mirabel_unquiet_concordance_find_appendix":
 			return _dialogue_result(COMPANION_NAME,"“Good. Silverhart has the missing appendix, and I would very much like to know why someone removed it.”", "Let's start with Corvin.")
 		"mirabel_unquiet_concordance_soul_binding":
@@ -232,7 +232,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				player.experience += xp
 				reward_text += " %d XP gained." % xp
 			return {
-				"handled":true,"ok":true,"quest_completed":true,
+				"handled":true,"ok":true,"quest_completed":true,"status_message":"Companion quest complete: The Unquiet Concordance.",
 				"dialogue":{
 					"speaker":COMPANION_NAME,
 					"text":reward_text,
