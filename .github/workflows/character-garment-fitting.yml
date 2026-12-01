@@ -47,7 +47,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.sha }}
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -102,7 +103,9 @@ jobs:
             exit 0
           fi
           git commit -m "Add incremental NPC garment fitting batch"
-          git push origin "HEAD:${{ github.event.pull_request.head.ref || github.ref_name }}"
+          git fetch origin "${{ github.ref_name }}"
+          git rebase "origin/${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
 
   runtime-clothing-regression:
     if: github.event_name == 'pull_request'
