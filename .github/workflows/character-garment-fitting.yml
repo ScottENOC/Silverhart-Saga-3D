@@ -46,6 +46,16 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
 
+      # Blender's Ubuntu package pulls ~222 MB of archives. Cache those
+      # packages so later fitting batches don't spend 30+ minutes downloading them.
+      - name: Cache Blender and native garment system packages
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives/*.deb
+          key: ubuntu-24.04-blender-native-garment-apt-v1
+          restore-keys: |
+            ubuntu-24.04-blender-native-garment-apt-
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
