@@ -157,7 +157,7 @@ The 98 core keys below are the extracted `legacy_named_npcs.json` record IDs, pr
 | `npc:emberlode:nessa_vane` | Nessa Vane | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — |
 | `npc:emberlode:cal_wren` | Cal Wren | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — |
 
-**Important interpretation:** identity-record presence is checked against `hollowmere_npcs.json` and `campaign2_named_npc_profiles.json`; settlement-placement presence is checked only against the `npcs` arrays in `campaign2_settlement_layouts.json`. These are static-record checks, not proof of actor spawn, authoritative state, correct floor, visual correctness or interaction. A profile-only NPC is not considered world-placed. A placement record remains pending floor/runtime validation until tested.
+**Important interpretation:** these initial presence flags are normalized display-name matches, not a completed source-ID-to-target-ID crosswalk. Duplicate source display names can therefore share one target name match; they must be resolved individually before upgrading any row to a validated status. Identity-record presence is checked against `hollowmere_npcs.json` and `campaign2_named_npc_profiles.json`; settlement-placement presence is checked only against the `npcs` arrays in `campaign2_settlement_layouts.json`. These are static-record checks, not proof of actor spawn, authoritative state, correct floor, visual correctness or interaction. A profile-only NPC is not considered world-placed. A placement record remains pending floor/runtime validation until tested.
 
 ## Quest roster — 72 source quest IDs
 
