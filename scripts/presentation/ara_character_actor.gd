@@ -142,6 +142,19 @@ func _dump_garment_surface_report() -> void:
 			])
 	print("[Ara garment report] END")
 
+func _character_garment_asset_path(garment_id: String) -> String:
+	if loaded_asset_path.is_empty():
+		return ""
+	var character_key := loaded_asset_path.get_file().get_basename().to_lower().replace("-", "_")
+	match character_key:
+		"wren_talbot":
+			character_key = "wren"
+		"ser_aldric_thorne":
+			character_key = "aldric"
+	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
+	return candidate if ResourceLoader.exists(candidate) else ""
+
+
 func _clear_garment_attachments() -> void:
 	for garment_id in garment_attachments:
 		for instance in garment_attachments[garment_id]:
@@ -164,7 +177,9 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
-	var path := GarmentCatalog.get_asset_path(garment_id, body_variant)
+	var path := _character_garment_asset_path(garment_id)
+	if path.is_empty():
+		path = GarmentCatalog.get_asset_path(garment_id, body_variant)
 	if path.is_empty():
 		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
