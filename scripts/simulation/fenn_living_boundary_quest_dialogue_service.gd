@@ -156,49 +156,13 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if not _is_fenn_in_party(simulation):
 		return _choice_failure("Fenn Oakheart", "Fenn needs to be travelling with you before this conversation can continue.")
 	ensure_fenn_start(simulation)
-	if choice_id == "fenn_living_boundary_offer":
-		var started := _start_quest(simulation)
-		if not bool(started.get("ok", false)):
-			return _choice_failure(COMPANION_NAME, "The conversation could not be opened: %s." % String(started.get("reason", "unknown reason")).replace("_", " "))
-		var definition: Dictionary = RUNTIME_STORE.quest_chain_state_for(simulation).prerequisite_for(QUEST_ID)
-		var opening_choices: Array = definition.get("opening_choices", [])
-		var choices: Array[Dictionary] = []
-		if not opening_choices.is_empty():
-			choices.append({
-				"id": "fenn_living_boundary_hear_both_sides",
-				"label": String(opening_choices[0].get("label", "We should hear both sides."))
-			})
-		var capabilities := _available_capabilities(simulation)
-		if capabilities.has("nature") or capabilities.has("perception"):
-			var skill_label := "Knowledge: Nature" if capabilities.has("nature") else "Keen Perception"
-			choices.append({
-				"id": "fenn_living_boundary_old_channel",
-				"label": "[%s] Trace the old waterline with Fenn." % skill_label
-			})
-		if opening_choices.size() > 1:
-			choices.append({
-				"id": "fenn_living_boundary_nature_not_interference",
-				"label": String(opening_choices[1].get("label", "Why interfere with nature?"))
-			})
-		return {
-			"handled": true,
-			"ok": true,
-			"dialogue": {
-				"speaker": COMPANION_NAME,
-				"text": String(definition.get("opening", "")),
-				"choices": choices
-			}
-		}
-	if choice_id == "fenn_living_boundary_hear_both_sides":
-		return {
-			"handled": true,
-			"ok": true,
-			"dialogue": {
-				"speaker": COMPANION_NAME,
-				"text": "Fenn nods. “Then we start with the people living with the change.”",
-				"choices": [{"id": "continue", "label": "Let's go.", "text": ""}]
-			}
-		}
+\tif choice_id == "fenn_living_boundary_offer":
+\t\tvar started := _start_quest(simulation)
+\t\tif not bool(started.get("ok", false)):
+\t\t\treturn _choice_failure(COMPANION_NAME, "The conversation could not be opened: %s." % String(started.get("reason", "unknown reason")).replace("_", " "))
+\t\treturn {"handled": true, "ok": true, "dialogue": _opening_dialogue(simulation)}
+\tif choice_id == "fenn_living_boundary_hear_both_sides":
+\t\treturn {"handled": true, "ok": true, "dialogue": _opening_dialogue(simulation)}
 	if choice_id == "fenn_living_boundary_nature_not_interference":
 		var nature_definition := RUNTIME_STORE.quest_chain_state_for(simulation).prerequisite_for(QUEST_ID)
 		var nature_opening_choices: Array = nature_definition.get("opening_choices", [])
@@ -236,6 +200,16 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"choices": [{"id": "continue", "label": "Keep that option in mind.", "text": ""}]
 			}
 		}
+\tif choice_id == "fenn_living_boundary_road":
+\t\treturn {
+\t\t\t"handled": true,
+\t\t\t"ok": true,
+\t\t\t"dialogue": {
+\t\t\t\t"speaker": COMPANION_NAME,
+\t\t\t\t"text": "“Louder than the grove. More interesting too. I miss knowing the names of every bird outside my window. I don’t miss knowing exactly what tomorrow will look like.”",
+\t\t\t\t"choices": [{"id": "continue", "label": "Fair enough.", "text": ""}]
+\t\t\t}
+\t\t}
 	if choice_id == "fenn_living_boundary_changed_watercourse":
 		return {"handled": true, "ok": true, "dialogue": _investigation_hint_dialogue(simulation)}
 	if choice_id == "fenn_living_boundary_open_resolution":
@@ -249,6 +223,34 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if choice_id.begins_with("fenn_living_boundary_relationship_"):
 		return _apply_relationship_choice(simulation, choice_id.trim_prefix("fenn_living_boundary_relationship_"))
 	return {"handled": false}
+
+
+static func _opening_dialogue(simulation: WorldSimulation) -> Dictionary:
+\tvar definition: Dictionary = RUNTIME_STORE.quest_chain_state_for(simulation).prerequisite_for(QUEST_ID)
+\tvar opening_choices: Array = definition.get("opening_choices", [])
+\tvar choices: Array[Dictionary] = []
+\tif not opening_choices.is_empty():
+\t\tchoices.append({
+\t\t\t"id": "fenn_living_boundary_hear_both_sides",
+\t\t\t"label": String(opening_choices[0].get("label", "We should hear both sides."))
+\t\t})
+\tvar capabilities := _available_capabilities(simulation)
+\tif capabilities.has("nature") or capabilities.has("perception"):
+\t\tvar skill_label := "Knowledge: Nature" if capabilities.has("nature") else "Keen Perception"
+\t\tchoices.append({
+\t\t\t"id": "fenn_living_boundary_old_channel",
+\t\t\t"label": "[%s] Trace the old waterline with Fenn." % skill_label
+\t\t})
+\tif opening_choices.size() > 1:
+\t\tchoices.append({
+\t\t\t"id": "fenn_living_boundary_nature_not_interference",
+\t\t\t"label": String(opening_choices[1].get("label", "Why interfere with nature?"))
+\t\t})
+\treturn {
+\t\t"speaker": COMPANION_NAME,
+\t\t"text": String(definition.get("opening", "")),
+\t\t"choices": choices
+\t}
 
 
 static func _start_quest(simulation: WorldSimulation) -> Dictionary:
