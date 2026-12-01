@@ -1,4 +1,4 @@
-extends SceneTree
+extends RefCounted
 
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
@@ -9,7 +9,7 @@ const COMPANION_ID := "companion_mirabel_quill"
 var _failures := 0
 
 
-func _initialize() -> void:
+func run() -> bool:
 	_test_party_gate_and_authored_start()
 	_test_dealer_and_archive_route()
 	_test_arcane_and_stealth_shortcuts()
@@ -19,10 +19,9 @@ func _initialize() -> void:
 	_test_save_restore()
 	if _failures > 0:
 		push_error("%d Mirabel Concordance assertion(s) failed." % _failures)
-		quit(1)
-		return
+		return false
 	print("Mirabel Unquiet Concordance quest tests passed.")
-	quit(0)
+	return true
 
 
 func _check(condition: bool, message: String) -> void:
