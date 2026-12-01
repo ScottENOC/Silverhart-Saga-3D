@@ -10,6 +10,7 @@ var sleep_button: Button
 var status_label: Label
 var return_rowan: Callable
 var encounter_active: Callable
+var sleep_duration_menu: PopupMenu
 
 func configure(
 	world_simulation: WorldSimulation,
@@ -46,13 +47,13 @@ func sync_sleep_button_state() -> void:
 	sleep_button.disabled = phase == "morning"
 	match phase:
 		"evening":
-			sleep_button.text = "Sleep until morning"
+			sleep_button.text = "Choose sleep duration…"
 		"night":
 			sleep_button.text = "Pack camp"
 		"interrupted":
 			sleep_button.text = "Continue sleeping"
 		"morning":
-			sleep_button.text = "Morning routine…"
+			sleep_button.text = "Wake-up routine…"
 		"resolved":
 			sleep_button.text = "Pack camp"
 		"inactive":
@@ -65,35 +66,15 @@ func sleep_or_pack() -> void:
 	if simulation == null or simulation.is_in_combat:
 		return
 	if simulation.camp_simulation.phase == "evening":
-		camp_activity_director.stop()
-		var result := simulation.skip_camp_to_morning()
-		if not bool(result.get("ok", false)):
-			status_label.text = "Could not begin the night: %s" % String(result.get("reason", "unknown"))
-			sync_sleep_button_state()
+		if sleep_duration_menu == null or sleep_button == null:
 			return
-		var summary: Dictionary = result.get("summary", {})
-		if not bool(summary.get("sleep_interrupted", false)):
-			await return_rowan.call()
-		camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
-		if encounter_active.is_valid() and bool(encounter_active.call()):
-			status_label.text = "Night ambush! The party has been roused to defend the camp."
-			sync_sleep_button_state()
-			return
-		status_label.text = "Morning. Camp comfort: %d/100 · estimated overnight ambush risk: %d%%." % [
-			roundi(float(summary.get("average_comfort", 0.0))),
-			roundi(float(summary.get("ambush_chance", 0.0)) * 100.0)
-		]
+		sleep_duration_menu.position = Vector2i(
+			int(sleep_button.global_position.x),
+			int(sleep_button.global_position.y + sleep_button.size.y)
+		)
+		sleep_duration_menu.popup()
 	elif simulation.camp_simulation.phase == "interrupted":
-		camp_activity_director.stop()
-		var resumed := simulation.continue_camp_sleep()
-		if not bool(resumed.get("ok", false)):
-			status_label.text = "Could not resume sleep: %s" % String(resumed.get("reason", "unknown"))
-			sync_sleep_button_state()
-			return
-		var resumed_summary: Dictionary = resumed.get("summary", {})
-		await return_rowan.call()
-		camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
-		status_label.text = "Morning. The party completed the remaining %.1f hours of sleep." % float(resumed_summary.get("hours", 0.0))
+		await _continue_interrupted_sleep()
 	elif simulation.camp_simulation.phase == "resolved":
 		camp_activity_director.stop()
 		camp_presentation.clear_camp()
@@ -101,25 +82,77 @@ func sleep_or_pack() -> void:
 		simulation.camp_simulation.phase = "inactive"
 	sync_sleep_button_state()
 
+
+func _on_sleep_duration_selected(hours: int) -> void:
+	await _sleep_for_hours(float(hours))
+
+
+func _sleep_for_hours(hours: float) -> void:
+	if simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+		return
+	await camp_activity_director.move_party_to_sleeping_positions()
+	# If the player starts resting before the companion finishes unpacking,
+	# complete the visible gear setup before entering the sleep transition.
+	await camp_presentation.complete_gear_setup()
+	simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
+	# Let the Ara lie-down transition begin, then fast-forward the simulation
+	# in one deterministic operation rather than waiting through game hours.
+	await get_tree().create_timer(1.0).timeout
+	var result := simulation.skip_camp_rest(clampf(hours, 1.0, 16.0))
+	if not bool(result.get("ok", false)):
+		status_label.text = "Could not begin resting: %s" % String(result.get("reason", "unknown"))
+		sync_sleep_button_state()
+		return
+	var summary: Dictionary = result.get("summary", {})
+	if not bool(summary.get("sleep_interrupted", false)):
+		await return_rowan.call()
+	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
+	if encounter_active.is_valid() and bool(encounter_active.call()):
+		camp_activity_director.play_party_activity("wake")
+		status_label.text = "Camp ambush! The party has been roused to defend the camp."
+		sync_sleep_button_state()
+		return
+	camp_activity_director.play_party_activity("wake")
+	camp_activity_director.begin_camp(simulation.camp_simulation.site)
+	status_label.text = "Rest complete: %.1f hours. Camp comfort: %d/100 · estimated ambush risk: %d%%." % [
+		float(summary.get("hours", hours)),
+		roundi(float(summary.get("average_comfort", 0.0))),
+		roundi(float(summary.get("ambush_chance", 0.0)) * 100.0)
+	]
+	sync_sleep_button_state()
+
+
+func _continue_interrupted_sleep() -> void:
+	await camp_activity_director.move_party_to_sleeping_positions()
+	await get_tree().create_timer(0.75).timeout
+	var resumed := simulation.continue_camp_sleep()
+	if not bool(resumed.get("ok", false)):
+		status_label.text = "Could not resume rest: %s" % String(resumed.get("reason", "unknown"))
+		sync_sleep_button_state()
+		return
+	var resumed_summary: Dictionary = resumed.get("summary", {})
+	await return_rowan.call()
+	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
+	camp_activity_director.play_party_activity("wake")
+	camp_activity_director.begin_camp(simulation.camp_simulation.site)
+	status_label.text = "Rest resumed: another %.1f hours completed." % float(resumed_summary.get("hours", 0.0))
+	sync_sleep_button_state()
+
+
 func continue_sleep_after_ambush() -> void:
 	if simulation == null or simulation.is_in_combat:
 		return
-	var resumed := simulation.continue_camp_sleep()
-	if not bool(resumed.get("ok", false)):
-		status_label.text = "Could not resume sleep: %s" % String(resumed.get("reason", "unknown"))
-		return
-	var summary: Dictionary = resumed.get("summary", {})
-	await return_rowan.call()
-	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
-	status_label.text = "Morning. The party completed the remaining %.1f hours of sleep." % float(summary.get("hours", 0.0))
-	sync_sleep_button_state()
+	await _continue_interrupted_sleep()
+
 
 func pack_after_ambush() -> void:
 	if simulation == null:
 		return
 	simulation.finish_interrupted_camp_night()
 	await return_rowan.call()
-	status_label.text = "The party stays awake through the remaining night hours. Dawn has arrived; pack camp when ready."
+	camp_activity_director.play_party_activity("wake")
+	camp_activity_director.begin_camp(simulation.camp_simulation.site)
+	status_label.text = "The party stays awake through the remaining planned rest period. Pack camp when ready."
 	sync_sleep_button_state()
 
 
