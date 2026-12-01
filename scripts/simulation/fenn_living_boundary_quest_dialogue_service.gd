@@ -216,8 +216,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			}
 		}
 	if choice_id == "fenn_living_boundary_old_channel":
-		var capabilities := _available_capabilities(simulation)
-		var source := "Knowledge: Nature" if capabilities.has("nature") else "Keen Perception"
+		var channel_capabilities := _available_capabilities(simulation)
+		var source := "Knowledge: Nature" if channel_capabilities.has("nature") else "Keen Perception"
 		var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 		var added := chain.add_prerequisite_clue(
 			QUEST_ID,
@@ -225,7 +225,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			source,
 			simulation.campaign_journal,
 			simulation.clock.world_seconds,
-			capabilities
+			channel_capabilities
 		)
 		if not bool(added.get("ok", false)):
 			return _choice_failure(COMPANION_NAME, "You cannot trace the old channel clearly enough yet.")
