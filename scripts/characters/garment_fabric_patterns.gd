@@ -32,7 +32,7 @@ static func _distance_to_grid(value: float, count: float) -> float:
 static func _sample(id: String, u: float, v: float) -> float:
 	var fine_x := _distance_to_grid(u, 18.0)
 	var fine_y := _distance_to_grid(v, 18.0)
-	var diagonal := abs((u * 18.0 + v * 18.0) - round(u * 18.0 + v * 18.0))
+	var diagonal: float = abs((u * 18.0 + v * 18.0) - round(u * 18.0 + v * 18.0))
 	var noise := _noise(floor(u * 14.0), floor(v * 14.0))
 	var value: float = 0.88
 	match id:
@@ -53,7 +53,7 @@ static func _sample(id: String, u: float, v: float) -> float:
 		"ankara_floral", "tropical":
 			var fx: float = u * 5.0 - floor(u * 5.0) - 0.5
 			var fy: float = v * 5.0 - floor(v * 5.0) - 0.5
-			var radius := sqrt(fx * fx + fy * fy)
+			var radius: float = sqrt(fx * fx + fy * fy)
 			value = 0.4 if radius < 0.13 or (radius > 0.22 and radius < 0.28) else 0.95
 		"ankara_web":
 			value = 0.45 if fine_x < 0.035 or fine_y < 0.035 or diagonal < 0.035 else 0.95
@@ -76,7 +76,7 @@ static func _sample(id: String, u: float, v: float) -> float:
 		"leopard":
 			var lx: float = u * 7.0 - floor(u * 7.0) - 0.5
 			var ly: float = v * 7.0 - floor(v * 7.0) - 0.5
-			var lr := sqrt(lx * lx + ly * ly)
+			var lr: float = sqrt(lx * lx + ly * ly)
 			value = 0.32 if lr > 0.20 and lr < 0.31 else (0.58 if lr < 0.20 else 0.96)
 		"linen":
 			value = 0.55 if fine_x < 0.06 or fine_y < 0.06 else 0.94
