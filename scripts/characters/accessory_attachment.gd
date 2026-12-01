@@ -19,7 +19,7 @@ static func attach(character_root: Node3D, socket_name: String, accessory_scene:
 	instance.transform = Transform3D.IDENTITY
 	return instance
 
-static func attach_piercing(character_root: Node3D, accessory_id: String, embed_percent: float = 0.8) -> Node3D:
+static func attach_piercing(character_root: Node3D, accessory_id: String, embed_percent: float = 0.8, bead_embed_percent: float = 0.5) -> Node3D:
 	if character_root == null or accessory_id.is_empty():
 		return null
 	var socket_name := ""
@@ -52,6 +52,9 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	var resolved_embed_percent := clampf(embed_percent, 0.0, 1.0)
 	if not is_finite(resolved_embed_percent):
 		resolved_embed_percent = default_embed_percent
+	var resolved_bead_embed_percent := clampf(bead_embed_percent, 0.0, 1.0)
+	if not is_finite(resolved_bead_embed_percent):
+		resolved_bead_embed_percent = 0.5
 	var socket_point := character_root.to_local(socket.global_position)
 	var surface_frame := _find_body_surface_frame(character_root, socket)
 	if surface_frame.is_empty():
@@ -129,10 +132,11 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		var bead_centre: Vector3 = expected_bead_point
 		if not bead_surface.is_empty():
 			var bead_normal: Vector3 = bead_surface.normal
-			bead_centre = bead_surface.position - bead_normal * bead_radius * resolved_embed_percent
+			bead_centre = bead_surface.position - bead_normal * bead_radius * resolved_bead_embed_percent
 			bead.set_meta("body_surface_point", bead_surface.position)
 			bead.set_meta("body_surface_normal", bead_normal)
-			bead.set_meta("bead_embed_depth", bead_radius * resolved_embed_percent)
+			bead.set_meta("bead_embed_depth", bead_radius * resolved_bead_embed_percent)
+			bead.set_meta("bead_embed_percent", resolved_bead_embed_percent)
 		else:
 			push_warning("Could not independently fit piercing end bead on side %s" % str(side))
 		bead.position = local_basis.inverse() * (bead_centre - assembly_centre)
