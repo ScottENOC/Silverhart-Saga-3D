@@ -97,11 +97,15 @@ func begin_camp(site_data: Dictionary, member_ids: Array, environment_data: Dict
 		for occupant_data in supplied_occupants:
 			if occupant_data is Dictionary:
 				register_camp_occupant(occupant_data)
+	var tent_capacity := maxi(1, int(resource_data.get("tent_capacity", TENT_COMFORTABLE_CAPACITY)))
+	var tent_max_capacity := maxi(tent_capacity, int(resource_data.get("tent_max_capacity", TENT_MAX_CAPACITY)))
 	resources = {
 		"wood": maxi(0, int(resource_data.get("wood", 0))),
 		"rations": maxi(0, int(resource_data.get("rations", 0))),
 		"water": maxi(0, int(resource_data.get("water", 0))),
 		"tents": maxi(0, int(resource_data.get("tents", 0))),
+		"tent_capacity": tent_capacity,
+		"tent_max_capacity": tent_max_capacity,
 		"sleeping_bags": maxi(0, int(resource_data.get("sleeping_bags", 0))),
 		"repair_kits": maxi(0, int(resource_data.get("repair_kits", 0))),
 		"fodder": maxi(0, int(resource_data.get("fodder", 0)))
@@ -540,12 +544,19 @@ func occupants_of_kind(kind: String) -> Array[Dictionary]:
 
 
 func _plan_initial_activities() -> void:
+	# Camp chores are companion-led. The player remains directly controllable,
+	# while companions take the autonomous setup and preparation assignments.
 	var available := party_ids.duplicate()
-	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
-		_assign_from_pool(available, "gather_wood", 1)
+	var player_id := String(environment.get("player_character_id", ""))
+	if available.has(player_id):
+		available.erase(player_id)
+	# Shelter is the first camp priority: do not send the only companion off
+	# to gather wood while the party is still sleeping in the open.
 	var outdoor_sleepers := maxi(0, party_ids.size() - _indoor_sleeping_capacity())
 	if resources.tents > 0 and outdoor_sleepers > 0:
 		_assign_from_pool(available, "set_up_tents", mini(resources.tents, 1))
+	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
+		_assign_from_pool(available, "gather_wood", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
 	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false))):
@@ -556,6 +567,8 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "study_map", 1)
 	for character_id in available:
 		_set_assignment(character_id, "socialise")
+	if not player_id.is_empty() and party_ids.has(player_id):
+		_set_assignment(player_id, "socialise")
 
 
 func _assign_from_pool(available: Array, activity: String, count: int) -> void:
@@ -904,11 +917,13 @@ func plan_sleeping_arrangements(tent_count: int, bonds: CompanionBondState = nul
 			"sleeping_bag_character_ids": [floor_user] if has_floor_bag else [],
 			"comfort_penalty": 8 if not has_floor_bag else 3
 		})
-	var tent_limit := mini(maxi(0, tent_count), ceili(float(remaining.size()) / float(TENT_COMFORTABLE_CAPACITY)))
+	var comfortable_capacity := maxi(1, int(resources.get("tent_capacity", TENT_COMFORTABLE_CAPACITY)))
+	var maximum_capacity := maxi(comfortable_capacity, int(resources.get("tent_max_capacity", TENT_MAX_CAPACITY)))
+	var tent_limit := mini(maxi(0, tent_count), ceili(float(remaining.size()) / float(comfortable_capacity)))
 	var next_tent_index := 0
 	while tent_limit > 0 and not remaining.is_empty():
 		var group: Array[String] = [String(remaining.pop_front())]
-		var target_size := mini(TENT_MAX_CAPACITY, maxi(TENT_COMFORTABLE_CAPACITY, remaining.size() + 1 - (tent_limit - 1) * TENT_COMFORTABLE_CAPACITY))
+		var target_size := mini(maximum_capacity, maxi(comfortable_capacity, remaining.size() + 1 - (tent_limit - 1) * comfortable_capacity))
 		while group.size() < target_size and not remaining.is_empty():
 			var best_index := _best_sleeping_candidate(remaining, group, bonds)
 			group.append(String(remaining.pop_at(best_index)))

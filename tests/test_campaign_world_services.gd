@@ -27,10 +27,10 @@ func _test_camp_sleep_button_phase_mapping() -> void:
 	controller.simulation = simulation
 	controller.sleep_button = button
 	var expected := {
-		"evening": ["Sleep until morning", true, false],
+		"evening": ["Choose sleep duration…", true, false],
 		"interrupted": ["Continue sleeping", true, false],
 		"night": ["Pack camp", true, false],
-		"morning": ["Morning routine…", true, true],
+		"morning": ["Wake-up routine…", true, true],
 		"resolved": ["Pack camp", true, false],
 		"inactive": ["", false, false]
 	}

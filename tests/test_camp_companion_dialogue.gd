@@ -7,6 +7,7 @@ const ROWAN_CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/rowan_fle
 
 var _failures := 0
 var _exchange_count := 0
+var _rowan_exchange_count := 0
 var _last_exchange: Dictionary = {}
 var _actor_probes: Dictionary = {}
 
@@ -25,6 +26,8 @@ func _actor_for_id(character_id: String) -> Object:
 
 func _on_companion_exchange(exchange: Dictionary) -> void:
 	_exchange_count += 1
+	if String(exchange.get("kind", "")) == "rowan_guest_banter":
+		_rowan_exchange_count += 1
 	_last_exchange = exchange.duplicate(true)
 
 
@@ -130,6 +133,7 @@ func _initialize() -> void:
 	_check(SERVICE.build_exchange("player", "companion_ser_aldric_thorne", 0, bonds).is_empty())
 	_check(SERVICE.build_exchange("companion_ser_aldric_thorne", "companion_ser_aldric_thorne", 0, bonds).is_empty())
 
+	_test_player_wren_exchange()
 	_test_autonomous_director_exchange()
 	_test_morning_routine_exchange()
 	_test_rowan_guest_exchange()
@@ -199,6 +203,49 @@ func _test_morning_routine_exchange() -> void:
 	_actor_probes.clear()
 
 
+func _test_player_wren_exchange() -> void:
+	var direct := SERVICE.build_player_exchange("player", "companion_wren_talbot", 0, "Wren")
+	_check(String(direct.get("kind", "")) == "player_companion_banter", "Player and Wren should have universal camp dialogue without a second companion.")
+	_check((direct.get("lines", []) as Array).size() == 2)
+	_check(String(direct.lines[0].get("character_id", "")) == "player")
+	_check(String(direct.lines[1].get("character_id", "")) == "companion_wren_talbot")
+	_check(String(direct.lines[0].get("text", "")).length() > 10)
+	_check(String(direct.lines[1].get("text", "")).length() > 10)
+
+	var world := WorldSimulation.new()
+	for q in range(-6, 7):
+		for r in range(-6, 7):
+			var hex := Vector2i(q, r)
+			if HexGrid.distance(Vector2i.ZERO, hex) <= 6:
+				world.map_data.add_cell(hex, 0.0, true, "grass")
+	var player := CharacterState.new("player", "Player", Vector2i(-4, 0))
+	player.side = "player"
+	var wren := CharacterState.new("companion_wren_talbot", "Wren", Vector2i(4, 0))
+	wren.side = "player"
+	world.register_character(player)
+	world.register_character(wren)
+	world.restore_party_members([player.id, wren.id])
+	var started := world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, {})
+	_check(bool(started.get("ok", false)), "Player and Wren should be able to establish camp alone.")
+	var player_probe := DialogueActorProbe.new()
+	var wren_probe := DialogueActorProbe.new()
+	_actor_probes[player.id] = player_probe
+	_actor_probes[wren.id] = wren_probe
+	_exchange_count = 0
+	_last_exchange.clear()
+	var director := CampPartyActivityDirector.new()
+	director.configure(world, Callable(self, "_actor_for_id"))
+	director.companion_exchange.connect(_on_companion_exchange)
+	director.begin_camp(world.camp_simulation.site)
+	director.process_activity_movement(6.1)
+	_check(_exchange_count == 1, "The player and Wren should autonomously converse at a two-person camp.")
+	_check(String(_last_exchange.get("kind", "")) == "player_companion_banter")
+	_check(player_probe.last_activity == "socialise" and wren_probe.last_activity == "socialise", "Both player and Wren should play the existing social animation during their conversation.")
+	director.stop()
+	director.free()
+	_actor_probes.clear()
+
+
 func _test_rowan_guest_exchange() -> void:
 	var world := WorldSimulation.new()
 	for q in range(-6, 7):
@@ -263,6 +310,7 @@ func _test_rowan_guest_exchange() -> void:
 	_actor_probes[reyna.id] = reyna_probe
 	_actor_probes[rowan.id] = rowan_probe
 	_exchange_count = 0
+	_rowan_exchange_count = 0
 	_last_exchange.clear()
 	var director := CampPartyActivityDirector.new()
 	director.configure(world, Callable(self, "_actor_for_id"))
@@ -270,10 +318,10 @@ func _test_rowan_guest_exchange() -> void:
 	director.begin_camp(world.camp_simulation.site)
 	director.process_activity_movement(22.0)
 	_check(_exchange_count == 1, "The camp director should autonomously surface Rowan's guest conversation.")
-	_check(String(_last_exchange.get("kind", "")) == "rowan_guest_banter")
+	_check(_rowan_exchange_count == 1 and String(_last_exchange.get("kind", "")) == "rowan_guest_banter")
 	_check(reyna_probe.last_activity == "socialise" and rowan_probe.last_activity == "socialise", "Both Rowan and his companion should use the existing socialise animation.")
 	director.process_activity_movement(22.0)
-	_check(_exchange_count == 1, "Rowan should not repeat the same companion conversation during one visit.")
+	_check(_rowan_exchange_count == 1, "Rowan should not repeat the same companion conversation during one visit; other camp banter may continue.")
 	director.stop()
 	director.free()
 	_actor_probes.clear()

@@ -2,6 +2,7 @@ class_name CampPartyActivityDirector
 extends Node
 
 signal companion_exchange(exchange: Dictionary)
+signal activity_reached(character_id: String, activity: String)
 
 const CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
 const CAMPAIGN_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
@@ -61,6 +62,8 @@ var _layout_station_offsets: Dictionary = {}
 var _active_character_ids: Array[String] = []
 var _destination_by_character: Dictionary = {}
 var _activity_by_character: Dictionary = {}
+var _activity_reached_by_character: Dictionary = {}
+var _player_banter_has_fired: bool = false
 var _social_pause_remaining: Dictionary = {}
 var _step_accumulator: float = 0.0
 var _social_accumulator: float = 0.0
@@ -90,6 +93,7 @@ func begin_camp(site: Dictionary) -> void:
 	_layout_id = String(profile.get("layout_id", site.get("layout_id", "")))
 	_layout_station_offsets = (LAYOUT_STATION_OFFSETS.get(_layout_id, {}) as Dictionary).duplicate(true)
 	_build_companion_destinations()
+	_plan_tent_layout()
 	if simulation.camp_simulation.phase == "morning":
 		var player_assignment: Dictionary = simulation.camp_simulation.assignments.get(simulation.player_character_id, {})
 		_play_actor_activity(simulation.player_character_id, String(player_assignment.get("activity", "wake")))
@@ -103,6 +107,8 @@ func stop() -> void:
 	_active_character_ids.clear()
 	_destination_by_character.clear()
 	_activity_by_character.clear()
+	_activity_reached_by_character.clear()
+	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
 	_step_accumulator = 0.0
 	_social_accumulator = 0.0
@@ -147,7 +153,13 @@ func _process_companion_step(character_id: String) -> void:
 		return
 	var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
 	if state.axial == destination:
-		_play_assigned_activity(character_id)
+		var activity := String(_activity_by_character.get(character_id, "socialise"))
+		# Keep requesting the semantic activity so multi-clip actions can advance
+		# from pick-up to use-press; emit the arrival event only once.
+		_play_actor_activity(character_id, activity)
+		if not bool(_activity_reached_by_character.get(character_id, false)):
+			_activity_reached_by_character[character_id] = true
+			activity_reached.emit(character_id, activity)
 		return
 	var path := simulation.find_path(character_id, destination)
 	if path.size() < 2:
@@ -238,6 +250,153 @@ func _play_assigned_activity(character_id: String) -> void:
 	_play_actor_activity(character_id, String(_activity_by_character.get(character_id, "socialise")))
 
 
+func _plan_tent_layout() -> void:
+	if simulation == null:
+		return
+	var camp := simulation.camp_simulation
+	var tent_offsets: Array[Dictionary] = []
+	var tent_sleep_hexes: Array = []
+	var reserved: Dictionary = {}
+	var setup_hexes: Array[Vector2i] = []
+	for arrangement in camp.sleeping_arrangements:
+		if int(arrangement.get("tent_index", -1)) < 0:
+			continue
+		var pair := _find_tent_sleep_hex_pair(reserved)
+		if pair.size() != 2:
+			continue
+		var first_world := HexGrid.axial_to_world(pair[0], HexGrid.DEFAULT_RADIUS_M)
+		var second_world := HexGrid.axial_to_world(pair[1], HexGrid.DEFAULT_RADIUS_M)
+		var camp_world := HexGrid.axial_to_world(_camp_hex, HexGrid.DEFAULT_RADIUS_M)
+		var centre := (first_world + second_world) * 0.5
+		var toward_camp := camp_world - centre
+		var rotation_y := atan2(toward_camp.x, toward_camp.z)
+		tent_offsets.append({
+			"position": Vector3(centre.x - camp_world.x, 0.0, centre.z - camp_world.z),
+			"rotation_y": rotation_y
+		})
+		tent_sleep_hexes.append(pair)
+		if setup_hexes.is_empty():
+			setup_hexes = pair.duplicate()
+		reserved[pair[0]] = true
+		reserved[pair[1]] = true
+	camp.site["tent_offsets"] = tent_offsets
+	camp.site["tent_sleep_hexes"] = tent_sleep_hexes
+	# The companion assigned to erect the tent walks to one of its actual
+	# sleeping-footprint hexes, so the setup animation happens at the prop.
+	for character_id_value in camp.party_ids:
+		var character_id := String(character_id_value)
+		if character_id == simulation.player_character_id:
+			continue
+		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "set_up_tents":
+			continue
+		for candidate_hex in setup_hexes:
+			var occupant_id := String(simulation.occupied_hexes.get(candidate_hex, ""))
+			if occupant_id.is_empty() or occupant_id == character_id:
+				_destination_by_character[character_id] = candidate_hex
+				_activity_by_character[character_id] = "set_up_tents"
+				if not _active_character_ids.has(character_id):
+					_active_character_ids.append(character_id)
+				break
+		break
+
+
+func _find_tent_sleep_hex_pair(reserved: Dictionary) -> Array[Vector2i]:
+	var neighbours := HexGrid.neighbors(_camp_hex)
+	for first_index in range(neighbours.size()):
+		var first_hex := neighbours[first_index]
+		if not _is_available_tent_hex(first_hex, reserved):
+			continue
+		for second_index in range(first_index + 1, neighbours.size()):
+			var second_hex := neighbours[second_index]
+			if HexGrid.distance(first_hex, second_hex) != 1:
+				continue
+			if not _is_available_tent_hex(second_hex, reserved):
+				continue
+			return [first_hex, second_hex]
+	return []
+
+
+func _is_available_tent_hex(hex: Vector2i, reserved: Dictionary) -> bool:
+	if not simulation.map_data.has_cell(hex) or not simulation.map_data.is_walkable(hex) or reserved.has(hex):
+		return false
+	if simulation.map_data.terrain_id_at(hex).to_lower() == "water":
+		return false
+	var occupant_id := String(simulation.occupied_hexes.get(hex, ""))
+	return occupant_id.is_empty() or simulation.party_member_ids.has(occupant_id)
+
+
+## Walk the party through the open tent entrance before starting the Ara
+## lie-down transition. World movement remains authoritative and is advanced
+## by HollowTankard's ordinary camp movement tick while this coroutine waits.
+func move_party_to_sleeping_positions() -> void:
+	if simulation == null:
+		return
+	stop()
+	var camp := simulation.camp_simulation
+	var tent_sleep_hexes: Array = camp.site.get("tent_sleep_hexes", [])
+	for arrangement in camp.sleeping_arrangements:
+		var tent_index := int(arrangement.get("tent_index", -1))
+		if tent_index < 0 or tent_index >= tent_sleep_hexes.size():
+			continue
+		var target_hexes: Array = tent_sleep_hexes[tent_index]
+		var member_ids: Array = arrangement.get("character_ids", [])
+		var unassigned := member_ids.duplicate()
+		var available_targets: Array[Vector2i] = []
+		# If a party member is already standing in a tent footprint hex, keep
+		# them there and assign the remaining positions around them.
+		for target_value in target_hexes:
+			if not target_value is Vector2i:
+				continue
+			var target_hex: Vector2i = target_value
+			var occupant_id := String(simulation.occupied_hexes.get(target_hex, ""))
+			if unassigned.has(occupant_id):
+				_destination_by_character[occupant_id] = target_hex
+				unassigned.erase(occupant_id)
+			else:
+				available_targets.append(target_hex)
+		for target_index in range(mini(available_targets.size(), unassigned.size())):
+			var character_id := String(unassigned[target_index])
+			_destination_by_character[character_id] = available_targets[target_index]
+		for character_id in _destination_by_character:
+			_activity_by_character[String(character_id)] = "sleep"
+			if not _active_character_ids.has(String(character_id)):
+				_active_character_ids.append(String(character_id))
+	if _destination_by_character.is_empty():
+		play_party_activity("sleep")
+		return
+	_running = true
+	var waited := 0.0
+	while waited < 5.0:
+		var all_arrived := true
+		for character_id_value in _destination_by_character:
+			var character_id := String(character_id_value)
+			var state := simulation.get_character(character_id)
+			if state != null and state.axial != _destination_by_character[character_id_value]:
+				all_arrived = false
+				break
+		if all_arrived:
+			break
+		await get_tree().create_timer(0.2).timeout
+		waited += 0.2
+	_running = false
+	play_party_activity("sleep")
+
+
+func complete_camp_setup_activity(character_id: String) -> bool:
+	if not _running or String(_activity_by_character.get(character_id, "")) != "set_up_tents":
+		return false
+	_activity_by_character[character_id] = "socialise"
+	_play_actor_activity(character_id, "socialise")
+	return true
+
+
+func play_party_activity(activity: String) -> void:
+	if simulation == null:
+		return
+	for character_id_value in simulation.camp_simulation.party_ids:
+		_play_actor_activity(String(character_id_value), activity)
+
+
 func _play_actor_activity(character_id: String, activity: String) -> void:
 	if not _actor_lookup.is_valid():
 		return
@@ -269,6 +428,11 @@ func _on_activity_assigned(character_id: String, activity: String) -> void:
 		return
 	_destination_by_character[character_id] = target
 	_activity_by_character[character_id] = activity
+	# Routine changes can happen while an actor is already standing at their
+	# station. Start the newly assigned animation immediately instead of waiting
+	# for another movement step to revisit the same destination.
+	if state.axial == target:
+		_play_actor_activity(character_id, activity)
 
 
 ## Companions keep talking to one another while camp duties continue. This is
@@ -283,9 +447,8 @@ func _process_social_exchanges(delta: float) -> void:
 	if simulation.camp_simulation.phase != "evening":
 		return
 	_social_accumulator += delta
-	if _social_accumulator < 22.0:
+	if _social_accumulator < 6.0:
 		return
-	_social_accumulator = 0.0
 	var companions: Array[String] = []
 	for value in simulation.camp_simulation.party_ids:
 		var character_id := String(value)
@@ -297,7 +460,44 @@ func _process_social_exchanges(delta: float) -> void:
 		if state != null and state.alive and state.can_act():
 			companions.append(character_id)
 	if _process_rowan_guest_exchange(companions):
+		_social_accumulator = 0.0
 		return
+	# A two-person starting party has only one companion. Let the player and
+	# that companion converse instead of requiring two NPC companions.
+	if companions.size() == 1:
+		var player_banter_interval := 18.0 if _player_banter_has_fired else 6.0
+		if _social_accumulator < player_banter_interval:
+			return
+		_social_accumulator = 0.0
+		_player_banter_has_fired = true
+		var companion_id := companions[0]
+		var companion_state := simulation.get_character(companion_id)
+		if companion_state == null:
+			return
+		var player_state := simulation.get_character(simulation.player_character_id)
+		if player_state == null or not player_state.alive or not player_state.can_act():
+			return
+		var exchange := CAMP_DIALOGUE_SERVICE.build_player_exchange(
+			simulation.player_character_id, companion_id, _exchange_index,
+			companion_state.display_name
+		)
+		var camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
+		var camp_identity := "camp"
+		if camp_hex is Vector2i:
+			camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
+		var event_key := "camp_player_banter:%s:%d:%d" % [
+			camp_identity, int(simulation.clock.world_seconds), _exchange_index
+		]
+		if not exchange.is_empty():
+			CAMP_DIALOGUE_SERVICE.record_exchange(
+				simulation.companion_bonds, simulation.camp_simulation, exchange, event_key
+			)
+			_exchange_index += 1
+			_present_social_exchange(exchange)
+		return
+	if _social_accumulator < 22.0:
+		return
+	_social_accumulator = 0.0
 	if companions.size() < 2:
 		return
 	var pairs: Array[Array] = []

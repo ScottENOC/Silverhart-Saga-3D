@@ -1142,6 +1142,7 @@ func _create_camp_presentation() -> void:
 	camp_activity_director.name = "CampPartyActivityDirector"
 	camp_activity_director.configure(simulation, Callable(self, "_camp_actor_for_id"))
 	camp_activity_director.companion_exchange.connect(_on_camp_companion_exchange)
+	camp_activity_director.activity_reached.connect(_on_camp_activity_reached)
 	add_child(camp_activity_director)
 	rowan_world_service = ROWAN_WORLD_SERVICE_SCRIPT.new() as RowanFletcherWorldService
 	rowan_world_service.name = "RowanFletcherWorldService"
@@ -1176,6 +1177,16 @@ func _create_camp_lifecycle_controller() -> void:
 func _is_encounter_active() -> bool:
 	return encounter_active
 
+func _on_camp_activity_reached(character_id: String, activity: String) -> void:
+	if activity != "set_up_tents" or camp_presentation == null:
+		return
+	await camp_presentation.complete_gear_setup()
+	if simulation != null:
+		simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
+		if simulation.camp_simulation.phase == "evening" and camp_activity_director.complete_camp_setup_activity(character_id):
+			simulation.camp_simulation.assign_activity(character_id, "socialise", false)
+
+
 func _on_camp_companion_exchange(exchange: Dictionary) -> void:
 	if dialogue_open or encounter_active or simulation == null or simulation.is_in_combat:
 		return
@@ -1207,7 +1218,7 @@ func _toggle_camp_site_selection() -> void:
 		return
 	if simulation.camp_simulation.phase == "evening" or simulation.camp_simulation.phase == "night":
 		if camp_status_label != null:
-			camp_status_label.text = "Your camp is already established. Finish the evening or sleep until morning."
+			camp_status_label.text = "Your camp is already established. Finish the evening or choose a rest duration."
 		return
 	camp_selection_mode = not camp_selection_mode
 	if camp_status_label != null:
@@ -1240,8 +1251,18 @@ func _select_camp_site(hex: Vector2i) -> void:
 	if not bool(result.get("ok", false)):
 		camp_status_label.text = "Could not establish camp: %s" % String(result.get("reason", "unknown"))
 		return
-	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
+	var tent_setup_worker := false
+	for assignment_id in simulation.camp_simulation.assignments:
+		var assignment: Dictionary = simulation.camp_simulation.assignments[assignment_id]
+		if String(assignment.get("activity", "")) != "set_up_tents":
+			continue
+		var worker := simulation.get_character(String(assignment_id))
+		if worker != null and worker.alive and worker.can_act() and String(assignment_id) != simulation.player_character_id:
+			tent_setup_worker = true
+			break
+	simulation.camp_simulation.environment["defer_camp_gear_setup"] = tent_setup_worker
 	camp_activity_director.begin_camp(simulation.camp_simulation.site)
+	camp_presentation.present_camp(simulation.camp_simulation.site, simulation.camp_simulation.sleeping_arrangements, simulation.camp_simulation.environment)
 	var weather_summary := _camp_weather_summary(simulation.camp_simulation.environment)
 	camp_status_label.text = "Camp established · %s. The party's evening routines will adapt to the conditions." % weather_summary
 	if camp_sleep_button != null:
