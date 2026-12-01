@@ -23,6 +23,8 @@ on:
     branches: [feature/female-npc-skirt-bikini-rollout]
     paths:
       - "tools/ara_native/build_all_npc_garments.py"
+      - "scripts/characters/garment_catalog.gd"
+      - "scripts/simulation/npc_garment_allocator.gd"
       - ".github/workflows/character-garment-fitting.yml"
   workflow_dispatch:
     inputs:
