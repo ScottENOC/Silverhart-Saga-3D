@@ -18,11 +18,11 @@ func register_building(definition: Dictionary) -> bool:
 	definitions[building_id] = definition.duplicate(true)
 	return true
 
-func register_door(door_id: String, building_id: String, door_hex: Vector2i, starts_open: bool = true, starts_locked: bool = false, durability: int = 20) -> bool:
+func register_door(door_id: String, building_id: String, door_hex: Vector2i, starts_open: bool = true, starts_locked: bool = false, durability: int = 20, access_control: Dictionary = {}) -> bool:
 	if door_id.is_empty() or doors.has(door_id) or not definitions.has(building_id):
 		return false
 	var door := BuildingDoorState.new()
-	door.configure(door_id, building_id, door_hex, starts_open, starts_locked, durability)
+	door.configure(door_id, building_id, door_hex, starts_open, starts_locked, durability, access_control)
 	var pending_state: Variant = pending_door_states.get(door_id, null)
 	if pending_state is Dictionary:
 		door.load_dict(pending_state)
@@ -45,11 +45,11 @@ func get_door_at(hex: Vector2i) -> BuildingDoorState:
 			return door
 	return null
 
-func set_door_open(door_id: String, should_open: bool) -> bool:
+func set_door_open(door_id: String, should_open: bool, bypass_lock: bool = false) -> bool:
 	var door := get_door(door_id)
 	if door == null:
 		return false
-	var changed := door.open() if should_open else door.close()
+	var changed := door.open(bypass_lock) if should_open else door.close()
 	if changed:
 		door_state_changed.emit(door_id)
 	return changed
