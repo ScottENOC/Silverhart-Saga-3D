@@ -3,6 +3,7 @@ extends RefCounted
 ## Applies per-item, per-region appearance to duplicated garment surface materials.
 
 static func apply_to(meshes: Array, appearance: Dictionary) -> int:
+	_apply_skirt_length(meshes, appearance)
 	var regions: Dictionary = appearance.get("regions", {})
 	var changed := 0
 	for mesh_value in meshes:
@@ -80,3 +81,25 @@ static func _duplicate_standard(source: Material) -> StandardMaterial3D:
 		result.roughness = base.roughness
 		result.metallic = base.metallic
 	return result
+
+static func _apply_skirt_length(meshes: Array, appearance: Dictionary) -> void:
+	if not appearance.has("skirt_length_cm"):
+		return
+	var length_cm := clampf(float(appearance.get("skirt_length_cm", 45.0)), 30.0, 70.0)
+	var length_scale := length_cm / 45.0
+	for mesh_value in meshes:
+		if not mesh_value is MeshInstance3D:
+			continue
+		var mesh_instance := mesh_value as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		if not mesh_instance.has_meta("ara_skirt_base_scale"):
+			mesh_instance.set_meta("ara_skirt_base_scale", mesh_instance.scale)
+			mesh_instance.set_meta("ara_skirt_base_position", mesh_instance.position)
+		var base_scale: Vector3 = mesh_instance.get_meta("ara_skirt_base_scale")
+		var base_position: Vector3 = mesh_instance.get_meta("ara_skirt_base_position")
+		var bounds := mesh_instance.mesh.get_aabb()
+		var top_y := bounds.position.y + bounds.size.y
+		mesh_instance.scale = Vector3(base_scale.x, base_scale.y * length_scale, base_scale.z)
+		# Anchor the waistband at its original height while moving only the hem.
+		mesh_instance.position = base_position + Vector3(0.0, top_y * base_scale.y * (1.0 - length_scale), 0.0)
