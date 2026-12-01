@@ -191,10 +191,11 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		if not bool(result.get("ok", false)):
 			return _choice_failure(COMPANION_NAME, "We cannot settle the boundary that way: %s." % String(result.get("reason", "unknown reason")).replace("_", " "))
 		var reward_text := String(result.get("line", "The decision is made."))
+		reward_text += "\n\nQuest complete: The Living Boundary."
 		var xp_reward := int(result.get("xp_reward", 0))
 		if player != null and xp_reward > 0:
 			player.experience += xp_reward
-			reward_text += "\n\nQuest complete · %d XP gained." % xp_reward
+			reward_text += " %d XP gained." % xp_reward
 		return {
 			"handled": true,
 			"ok": true,
