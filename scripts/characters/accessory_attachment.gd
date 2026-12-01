@@ -106,11 +106,24 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		push_warning("Cannot fit piercing '%s': measured buried shaft span is too short" % accessory_id)
 		return null
 	var total_shaft_length := buried_span / resolved_buried_length_percent
-	var assembly_centre := surface_point + piercing_axis * ((left_offset + right_offset) * 0.5)
+	# The tangent-plane fit left the bar entirely outside the breast. Bury
+	# its centreline beneath the measured outer skin so the cylinder visibly
+	# intersects the nipple/body mesh. A small ground-up correction centres it
+	# slightly higher on the nipple without changing the shaft's horizontal axis.
+	var inward_offset := maxf(shaft_radius * 2.5, 0.0045)
+	var vertical_correction := 0.0015
+	var assembly_centre := (
+		surface_point
+		+ piercing_axis * ((left_offset + right_offset) * 0.5)
+		- surface_normal * inward_offset
+		+ ground_up * vertical_correction
+	)
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
 	assembly.set_meta("piercing_fit_mode", "ground_horizontal_bar_80_percent_length_buried")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", total_shaft_length)
+	assembly.set_meta("shaft_inward_offset", inward_offset)
+	assembly.set_meta("shaft_vertical_correction", vertical_correction)
 	assembly.set_meta("shaft_buried_length_percent", resolved_buried_length_percent)
 	assembly.set_meta("shaft_buried_span", buried_span)
 	assembly.set_meta("shaft_skin_entry", left_offset)
