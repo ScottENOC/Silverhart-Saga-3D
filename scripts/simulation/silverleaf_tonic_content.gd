@@ -50,7 +50,8 @@ static func greeting(journal: CampaignJournal, player: CharacterState) -> Dictio
 			choices.append(_choice("silverleaf_tonic_turn_in", "Here you go."))
 		else:
 			var herbs_needed := maxi(0, HERBS_NEEDED - _herb_count(player))
-			body = "Still %d herbs short, by my count. Take your time — the sick aren't going anywhere, thank the Leaf." % herbs_needed
+			var herb_label := "herb" if herbs_needed == 1 else "herbs"
+			body = "Still %d %s short, by my count. Take your time — the sick aren't going anywhere, thank the Leaf." % [herbs_needed, herb_label]
 			choices.append(_choice("silverleaf_tonic_wait", "Still looking."))
 	elif status == "completed":
 		body = "The sickbed's quieter for it. My thanks, still."
