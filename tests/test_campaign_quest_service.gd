@@ -1796,7 +1796,7 @@ func _test_sylvan_bowmaster_source_flow() -> void:
 	human_simulation.campaign_journal.seed_faction_reputation("elven_realm", 10.0, 0.0)
 	var human_locked := SYLVAN_BOWMASTER_CONTENT.greeting(human_simulation, human)
 	assert(not String(human_locked.get("text", "")).contains("two hides"))
-	human_simulation.campaign_journal.seed_faction_reputation("elven_realm", 30.0, 0.0)
+	human_simulation.campaign_journal.adjust_faction_reputation("elven_realm", 20.0, 0.0, "Bowmaster test standing")
 	var human_offer := SYLVAN_BOWMASTER_CONTENT.greeting(human_simulation, human)
 	assert(String(human_offer.get("text", "")).contains("2 hide and 2 lengths of wood"))
 	var human_accept := SYLVAN_BOWMASTER_CONTENT.resolve_choice(human_simulation, "sylvan_bowmaster_accept")
