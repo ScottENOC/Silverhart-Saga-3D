@@ -519,6 +519,17 @@ func _test_fenn_dialogue_integration() -> void:
 		if String(chapter_choice.get("id", "")) == "companion_chapter_start" and String(chapter_choice.get("chapter_id", "")) == "fenn_fire_in_understory":
 			next_chapter_found = true
 	_check(next_chapter_found, "Completing The Living Boundary unlocks Fenn's next authored companion chapter")
+\tvar aftermath_dialogue: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_open_aftermath"})
+\tvar reflection_found := false
+\tfor aftermath_choice_value in aftermath_dialogue.get("dialogue", {}).get("choices", []):
+\t\tif String(aftermath_choice_value.get("id", "")) == "fenn_living_boundary_reflection_people_are_nature":
+\t\t\treflection_found = true
+\t_check(reflection_found, "Fenn's aftermath offers his source-authored reflection choices")
+\tvar reflection_result: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_reflection_people_are_nature"})
+\t_check(bool(reflection_result.get("handled", false)) and bool(reflection_result.get("ok", false)), "Fenn's post-quest reflection is routed through companion dialogue")
+\tvar reflected_arc: Dictionary = chain.arc_states.get("fenn_oakheart", {})
+\t_check(float(reflected_arc.get("stewardship", 0.0)) == 5.0 and float(reflected_arc.get("independence", 0.0)) == -3.0, "Fenn's reflection persists its character-arc changes")
+\t_check(reflected_arc.get("dialogue_choice_keys", []).has("people_are_nature"), "Fenn's reflection choice is recorded to prevent replaying it")
 
 	var actor_first_simulation := WorldSimulation.new()
 	var actor_first_player := CharacterState.new("player", "Player")
