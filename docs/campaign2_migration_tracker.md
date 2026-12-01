@@ -36,77 +36,77 @@ The 98 core keys below are the extracted `legacy_named_npcs.json` record IDs, pr
 
 | Stable source/audit key | Display name | Roster | Target identity record | Target settlement placement record | Content status | Placement level | Floor validation | World status | Evidence (PR/test/file) |
 |---|---|---|---|---|---|---|---|---|---|
- | `garrick_holt_human_male` | Garrick Holt | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `mira_ashbrook_human_female` | Mira Ashbrook | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `oskar_vinn_human_male` | Oskar Vinn | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `wick_hallow_human_male` | Wick Hallow | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `dray_coltayne_human_male` | Dray Coltayne | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `tomlin_brask_human_male` | Tomlin Brask | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `hask_greel_human_male` | Hask Greel | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `yvette_marlow_human_female` | Yvette Marlow | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `hendra_wells_human_female` | Hendra Wells | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
+ | `garrick_holt_human_male` | Garrick Holt | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `mira_ashbrook_human_female` | Mira Ashbrook | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `oskar_vinn_human_male` | Oskar Vinn | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `wick_hallow_human_male` | Wick Hallow | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `dray_coltayne_human_male` | Dray Coltayne | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `tomlin_brask_human_male` | Tomlin Brask | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `hask_greel_human_male` | Hask Greel | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `yvette_marlow_human_female` | Yvette Marlow | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `hendra_wells_human_female` | Hendra Wells | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
  | `tavern_patron_human_male` | Tavern Patron | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `tam_wells_human_male` | Tam Wells | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `renn_ashby_human_female` | Renn Ashby | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `rowan_fletcher_human_male` | Rowan Fletcher | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `old_mac_human_male` | Old Mac | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `captain_ilsa_rennick_human_female` | Captain Ilsa Rennick | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `watchman_bram_oswick_human_male` | Watchman Bram Oswick | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `reeve_aldous_finch_human_male` | Reeve Aldous Finch | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `nella_brook_human_female` | Nella Brook | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `torvald_anvik_human_male` | Torvald Anvik | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `mirella_thorn_human_female` | Mirella Thorn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `ser_aldric_thorne_human_male` | Ser Aldric Thorne | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `reyna_fletcher_human_female` | Reyna Fletcher | core_campaign2 | recorded | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `mirabel_quill_elf_female` | Mirabel Quill | core_campaign2 | recorded | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `fenn_oakheart_human_male` | Fenn Oakheart | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `petra_hollis_human_female` | Petra Hollis | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `elder_marta_wynfield_human_female` | Elder Marta Wynfield | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `corran_vale_human_male` | Corran Vale | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `bettina_marrow_dwarf_female` | Bettina Marrow | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `baron_corwin_aldervale_human_male` | Baron Corwin Aldervale | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `guildmaster_petra_voss_human_female` | Guildmaster Petra Voss | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `guild_watchman_corley_human_male` | Guild Watchman Corley | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
+ | `tam_wells_human_male` | Tam Wells | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `renn_ashby_human_female` | Renn Ashby | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `rowan_fletcher_human_male` | Rowan Fletcher | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `old_mac_human_male` | Old Mac | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `captain_ilsa_rennick_human_female` | Captain Ilsa Rennick | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `watchman_bram_oswick_human_male` | Watchman Bram Oswick | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `reeve_aldous_finch_human_male` | Reeve Aldous Finch | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `nella_brook_human_female` | Nella Brook | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `torvald_anvik_human_male` | Torvald Anvik | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `mirella_thorn_human_female` | Mirella Thorn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `ser_aldric_thorne_human_male` | Ser Aldric Thorne | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `reyna_fletcher_human_female` | Reyna Fletcher | core_campaign2 | recorded | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `mirabel_quill_elf_female` | Mirabel Quill | core_campaign2 | recorded | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `fenn_oakheart_human_male` | Fenn Oakheart | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `petra_hollis_human_female` | Petra Hollis | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `elder_marta_wynfield_human_female` | Elder Marta Wynfield | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `corran_vale_human_male` | Corran Vale | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `bettina_marrow_dwarf_female` | Bettina Marrow | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `baron_corwin_aldervale_human_male` | Baron Corwin Aldervale | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `guildmaster_petra_voss_human_female` | Guildmaster Petra Voss | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `guild_watchman_corley_human_male` | Guild Watchman Corley | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
  | `guild_assassin_human_female` | Guild Assassin | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `steward_halvard_greer_human_male` | Steward Halvard Greer | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `queen_seraphine_corrin_human_female` | Queen Seraphine Corrin | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `royal_guard_denna_human_female` | Royal Guard Denna | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `royal_guard_corwin_human_male` | Royal Guard Corwin | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `royal_guard_ashe_human_male` | Royal Guard Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `royal_guard_petra_human_female` | Royal Guard Petra | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `royal_guard_osric_human_male` | Royal Guard Osric | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `royal_guard_isolde_human_female` | Royal Guard Isolde | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `wall_guard_brennan_human_male` | Wall Guard Brennan | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `wall_guard_yara_human_female` | Wall Guard Yara | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `wall_guard_tomas_human_male` | Wall Guard Tomas | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `wall_guard_sela_human_female` | Wall Guard Sela | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `wall_guard_draven_human_male` | Wall Guard Draven | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `wall_guard_ottilie_human_female` | Wall Guard Ottilie | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
+ | `steward_halvard_greer_human_male` | Steward Halvard Greer | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `queen_seraphine_corrin_human_female` | Queen Seraphine Corrin | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `royal_guard_denna_human_female` | Royal Guard Denna | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `royal_guard_corwin_human_male` | Royal Guard Corwin | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `royal_guard_ashe_human_male` | Royal Guard Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `royal_guard_petra_human_female` | Royal Guard Petra | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `royal_guard_osric_human_male` | Royal Guard Osric | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `royal_guard_isolde_human_female` | Royal Guard Isolde | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `wall_guard_brennan_human_male` | Wall Guard Brennan | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `wall_guard_yara_human_female` | Wall Guard Yara | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `wall_guard_tomas_human_male` | Wall Guard Tomas | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `wall_guard_sela_human_female` | Wall Guard Sela | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `wall_guard_draven_human_male` | Wall Guard Draven | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `wall_guard_ottilie_human_female` | Wall Guard Ottilie | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
  | `tomas_wren_human_male` | Tomas Wren | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `master_builder_hallis_dwarf_female` | Master Builder Hallis | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `petra_ashfield_human_female` | Petra Ashfield | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `ossian_fell_human_male` | Ossian Fell | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `mirelle_sondhe_human_female` | Mirelle Sondhe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `corvin_ashe_elf_male` | Corvin Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `perrin_vance_human_male` | Perrin Vance | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `quartermaster_osric_vane_human_male` | Quartermaster Osric Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `tessa_nightshade_human_female` | Tessa Nightshade | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `corvin_ashe_human_male` | Corvin Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `marsh_dobbins_human_male` | Marsh Dobbins | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
+ | `master_builder_hallis_dwarf_female` | Master Builder Hallis | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `petra_ashfield_human_female` | Petra Ashfield | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `ossian_fell_human_male` | Ossian Fell | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `mirelle_sondhe_human_female` | Mirelle Sondhe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `corvin_ashe_elf_male` | Corvin Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `perrin_vance_human_male` | Perrin Vance | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `quartermaster_osric_vane_human_male` | Quartermaster Osric Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `tessa_nightshade_human_female` | Tessa Nightshade | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `corvin_ashe_human_male` | Corvin Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `marsh_dobbins_human_male` | Marsh Dobbins | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
  | `del_ashworth_human_male` | Del Ashworth | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `rennik_coalmarrow_human_male` | Rennik Coalmarrow | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `mira_selk_human_female` | Mira Selk | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `silas_crane_human_male` | Silas Crane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
+ | `rennik_coalmarrow_human_male` | Rennik Coalmarrow | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `mira_selk_human_female` | Mira Selk | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `silas_crane_human_male` | Silas Crane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
  | `the_bone_trader_human_male` | The Bone Trader | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `lady_miriel_corstane_human_female` | Lady Miriel Corstane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `chancellor_merric_vane_human_male` | Chancellor Merric Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `court_wizard_thessaly_elf_female` | Court Wizard Thessaly | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `ambassador_elarion_elf_male` | Ambassador Elarion | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `ambassador_brokk_stonehammer_dwarf_male` | Ambassador Brokk Stonehammer | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `ambassador_cassia_wren_human_female` | Ambassador Cassia Wren | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `ambassador_toren_aldwyn_human_male` | Ambassador Toren Aldwyn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `factor_willem_drass_human_male` | Factor Willem Drass | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `high_cleric_adelram_human_male` | High Cleric Adelram | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
+ | `lady_miriel_corstane_human_female` | Lady Miriel Corstane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `chancellor_merric_vane_human_male` | Chancellor Merric Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `court_wizard_thessaly_elf_female` | Court Wizard Thessaly | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `ambassador_elarion_elf_male` | Ambassador Elarion | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `ambassador_brokk_stonehammer_dwarf_male` | Ambassador Brokk Stonehammer | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `ambassador_cassia_wren_human_female` | Ambassador Cassia Wren | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `ambassador_toren_aldwyn_human_male` | Ambassador Toren Aldwyn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `factor_willem_drass_human_male` | Factor Willem Drass | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `high_cleric_adelram_human_male` | High Cleric Adelram | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
  | `old_hessa_dwarf_female` | Old Hessa | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `fort_soldier_halric_human_male` | Fort Soldier Halric | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `fort_soldier_wenna_human_female` | Fort Soldier Wenna | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
@@ -114,26 +114,26 @@ The 98 core keys below are the extracted `legacy_named_npcs.json` record IDs, pr
  | `fort_soldier_ysolt_human_female` | Fort Soldier Ysolt | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `fort_soldier_bram_human_male` | Fort Soldier Bram | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `fort_soldier_cadha_human_female` | Fort Soldier Cadha | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `commander_ysolde_hart_human_female` | Commander Ysolde Hart | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `quartermaster_rurik_voss_human_male` | Quartermaster Rurik Voss | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `elder_nessa_wren_elf_female` | Elder Nessa Wren | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `king_balrik_deepholm_dwarf_male` | King Balrik Deepholm | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `hall_guard_dwarf_male` | Hall Guard | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `hall_guard_dwarf_female` | Hall Guard | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `foreman_dornik_coalbeard_dwarf_male` | Foreman Dornik Coalbeard | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `ingra_silvertongue_dwarf_female` | Ingra Silvertongue | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
- | `thrain_emberhand_dwarf_male` | Thrain Emberhand | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
+ | `commander_ysolde_hart_human_female` | Commander Ysolde Hart | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `quartermaster_rurik_voss_human_male` | Quartermaster Rurik Voss | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `elder_nessa_wren_elf_female` | Elder Nessa Wren | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `king_balrik_deepholm_dwarf_male` | King Balrik Deepholm | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `hall_guard_dwarf_male` | Hall Guard | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `hall_guard_dwarf_female` | Hall Guard | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `foreman_dornik_coalbeard_dwarf_male` | Foreman Dornik Coalbeard | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `ingra_silvertongue_dwarf_female` | Ingra Silvertongue | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
+ | `thrain_emberhand_dwarf_male` | Thrain Emberhand | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
  | `sentinel_ilyndra_elf_female` | Sentinel Ilyndra | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `sentinel_thaeril_elf_male` | Sentinel Thaeril | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `loremaster_faelan_elf_male` | Loremaster Faelan | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `healer_sylwen_elf_female` | Healer Sylwen | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | — | 
+ | `healer_sylwen_elf_female` | Healer Sylwen | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded | data/characters/campaign2_named_npc_profiles.json / hollowmere_npcs.json | 
  | `bowmaster_ellandrie_elf_female` | Bowmaster Ellandrie | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
- | `hollis_vane_human_male` | Hollis Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `sergeant_bell_human_female` | Sergeant Bell | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `nix_the_cutpurse_human_male` | Nix the Cutpurse | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `osric_fenn_human_male` | Osric Fenn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `greta_aldwyn_human_female` | Greta Aldwyn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
- | `tomlin_reed_human_male` | Tomlin Reed | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | — | 
+ | `hollis_vane_human_male` | Hollis Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `sergeant_bell_human_female` | Sergeant Bell | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `nix_the_cutpurse_human_male` | Nix the Cutpurse | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `osric_fenn_human_male` | Osric Fenn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `greta_aldwyn_human_female` | Greta Aldwyn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
+ | `tomlin_reed_human_male` | Tomlin Reed | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded | data/world/campaign2_settlement_layouts.json | 
  | `npc:millbrook:edda_crowl` | Edda Crowl | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `npc:millbrook:bran_tallow` | Bran Tallow | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
  | `npc:millbrook:brother_cale` | Brother Cale | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record | — | 
