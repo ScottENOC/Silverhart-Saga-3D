@@ -894,15 +894,18 @@ func start_interaction_animation(preferred_tokens: Array[String], fade: float = 
 
 ## Preserve the last frame of the current interaction clip. Useful for Ara's
 ## sit transition: it reaches the authored seated pose and stays there through dialogue.
-func hold_current_animation_at_end() -> bool:
+func hold_current_animation_at_end(clip_name: String = "") -> bool:
 	if animation_player == null or not is_instance_valid(animation_player):
 		return false
-	var clip := String(animation_player.current_animation)
+	var clip := clip_name if not clip_name.is_empty() else String(animation_player.current_animation)
 	if clip.is_empty():
 		return false
 	var animation := animation_player.get_animation(StringName(clip))
 	if animation == null:
 		return false
+	# Re-select the named clip before seeking so this also works if
+	# AnimationPlayer has already cleared current_animation on completion.
+	animation_player.play(clip)
 	animation_player.seek(maxf(0.0, animation.length - 0.001), true)
 	animation_player.pause()
 	return true
