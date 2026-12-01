@@ -424,3 +424,23 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 	_check(String(restored.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed", "Alden's quest resolution survives journal save/restore")
 	simulation.free()
 	restored.free()
+
+
+func _test_fenn_resolution_branches() -> void:
+\tfor resolution_id in ["preserve_marsh", "drain_marsh"]:
+\t\tvar chains: Variant = _new_chain_state()
+\t\tif chains == null:
+\t\t\treturn
+\t\tvar journal := _new_fenn_journal(chains)
+\t\tvar relationships := CompanionRelationshipState.new()
+\t\t_start_fenn(chains, journal, relationships)
+\t\t_add_fenn_required_clues(chains, journal)
+\t\tvar result: Dictionary = chains.resolve_prerequisite("fenn_living_boundary", resolution_id, journal, relationships, 1700.0)
+\t\t_check(bool(result.get("ok", false)), "Fenn's %s resolution should complete." % resolution_id)
+\t\t_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "completed")
+\t\tif resolution_id == "preserve_marsh":
+\t\t\t_check(bool(result.get("outcome_flags", {}).get("marsh_preserved", false)) and not bool(result.get("outcome_flags", {}).get("pasture_protected", true)))
+\t\t\t_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == -30.0)
+\t\telse:
+\t\t\t_check(bool(result.get("outcome_flags", {}).get("pasture_protected", false)) and not bool(result.get("outcome_flags", {}).get("marsh_preserved", true)))
+\t\t\t_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == 3.0)
