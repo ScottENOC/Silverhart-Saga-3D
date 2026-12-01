@@ -52,8 +52,12 @@ static func greeting(simulation: WorldSimulation, player: CharacterState) -> Dic
 		else:
 			body = "Still need %d more hide and %d more wood before I'll teach you anything." % [maxi(0, material_count - have_hide), maxi(0, material_count - have_wood)]
 			choices.append(_choice("sylvan_bowmaster_wait", "I'll gather more."))
-	elif status == "completed" or taught:
+	elif status == "completed":
 		body = "The craft's yours now. Mind the grain of the wood, and the hide won't fight you."
+		choices.append(_choice("sylvan_bowmaster_leave", "My thanks."))
+	elif taught:
+		body = "You already know the craft. Keep your edge sharp and your timber dry."
+		choices.append(_choice("sylvan_bowmaster_leave", "I will."))
 		choices.append(_choice("sylvan_bowmaster_leave", "My thanks."))
 	elif standing >= 10.0 and (is_elf or standing >= 30.0):
 		body = "You've shown the Court more patience than most who wander through. Bring me %d hide and %d lengths of wood, and I'll teach you the craft." % [material_count, material_count]
