@@ -1,15 +1,17 @@
 class_name WorldSimulation
 extends Node
 
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 var _active_damage_source_id: String = ""
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
-const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 
 signal character_moved(character_id: String, from_hex: Vector2i, to_hex: Vector2i)
+signal party_relocated(player_arrival_hex: Vector2i)
 signal world_tick(tick_index: int, world_seconds: float)
 signal combat_started
 signal combat_ended
@@ -211,8 +213,8 @@ func register_character(state: CharacterState) -> void:
     if occupied_hexes.has(state.axial):
         push_error("Cannot register %s: hex %s is already occupied." % [state.id, state.axial])
         return
-    ensure_npc_garments(state)
     state.sync_skill_effects()
+    ensure_npc_garments(state)
     # A combatant who enters an encounter after it has started joins with a
     # full turn available, matching the campaign's intended encounter rule.
     if is_in_combat and state.side != "neutral" and not state.combat_dormant:
@@ -263,8 +265,8 @@ func restore_character_states(states: Array[CharacterState]) -> bool:
         if previous != null:
             _detach_character_lifecycle(previous)
         var restored := candidate_characters[character_id] as CharacterState
-        ensure_npc_garments(restored)
         characters[character_id] = restored
+        ensure_npc_garments(restored)
         _attach_character_lifecycle(restored)
 
     occupied_hexes.clear()
@@ -585,6 +587,173 @@ func relocate_character(character_id: String, destination: Vector2i) -> bool:
     character_moved.emit(character_id, origin, destination)
     return true
 
+## Developer-only relocation for the complete active party. The entire party
+## formation is validated before any state is changed, so a failed arrival
+## cannot leave only part of the party at the destination.
+func ensure_npc_garments(state: CharacterState) -> void:
+    if _should_auto_allocate_npc_garments(state):
+        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
+
+
+func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
+    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
+        return false
+    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
+
+
+func relocate_party_to_hex(destination: Vector2i) -> Dictionary:
+    if is_in_combat or has_pending_reaction():
+        return {"ok": false, "reason": "party_teleport_unavailable_during_combat"}
+    if _is_virtual_building_floor_hex(destination):
+        return {"ok": false, "reason": "destination_is_an_interior_floor"}
+
+    ensure_exploration_region(destination, 1)
+
+    var ordered_party_ids: Array[String] = [player_character_id]
+    for party_id in party_member_ids:
+        if not ordered_party_ids.has(party_id):
+            ordered_party_ids.append(party_id)
+
+    var groups: Array[Dictionary] = []
+    var party_occupancy_ids: Dictionary = {}
+    var seen_character_ids: Dictionary = {}
+    for party_id in ordered_party_ids:
+        var state := get_character(party_id)
+        if state == null or seen_character_ids.has(state.id):
+            continue
+        # A mounted animal shares its rider's position and is handled as part
+        # of that rider's movement group, not as a second party formation slot.
+        if not state.mounted_by_id.is_empty():
+            continue
+
+        var group_states: Array[CharacterState] = [state]
+        var occupancy_state := state
+        if not state.mounted_animal_id.is_empty():
+            var mount := get_character(state.mounted_animal_id)
+            if mount == null or mount.mounted_by_id != state.id:
+                return {"ok": false, "reason": "invalid_mounted_party_pair", "character_id": state.id}
+            group_states.append(mount)
+            occupancy_state = mount
+            seen_character_ids[mount.id] = true
+            party_occupancy_ids[mount.id] = true
+
+        seen_character_ids[state.id] = true
+        party_occupancy_ids[state.id] = true
+        groups.append({
+            "occupancy_id": occupancy_state.id,
+            "origin": occupancy_state.axial,
+            "states": group_states
+        })
+
+    if groups.is_empty():
+        return {"ok": false, "reason": "party_has_no_relocatable_members"}
+
+    # Search outward from the requested marker. The map marker itself may be
+    # inside a building or on blocked terrain, so arrivals use nearby walkable
+    # exterior cells instead of placing the party inside a structure.
+    var candidates: Array[Vector2i] = []
+    var frontier: Array[Vector2i] = [destination]
+    var visited: Dictionary = {_party_teleport_hex_key(destination): true}
+    for _radius in range(0, 11):
+        var next_frontier: Array[Vector2i] = []
+        for candidate in frontier:
+            var candidate_door := building_registry.get_door_at(candidate) if building_registry != null else null
+            var is_exterior_arrival := (
+                candidate != destination
+                and not _is_virtual_building_floor_hex(candidate)
+                and candidate_door == null
+            )
+            if is_exterior_arrival and map_data.has_cell(candidate) and map_data.is_walkable(candidate):
+                var occupant_id := String(occupied_hexes.get(candidate, ""))
+                if occupant_id.is_empty() or party_occupancy_ids.has(occupant_id):
+                    candidates.append(candidate)
+            for neighbour in HexGrid.neighbors(candidate):
+                var neighbour_key := _party_teleport_hex_key(neighbour)
+                if visited.has(neighbour_key):
+                    continue
+                visited[neighbour_key] = true
+                next_frontier.append(neighbour)
+        frontier = next_frontier
+        if frontier.is_empty():
+            break
+
+    candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+        var distance_a := HexGrid.distance(destination, a)
+        var distance_b := HexGrid.distance(destination, b)
+        if distance_a != distance_b:
+            return distance_a < distance_b
+        return a.x < b.x if a.x != b.x else a.y < b.y
+    )
+
+    var assignments: Array[Dictionary] = []
+    var reserved_hexes: Dictionary = {}
+    for group in groups:
+        var assigned_hex := Vector2i(2147483647, 2147483647)
+        for candidate in candidates:
+            var candidate_key := _party_teleport_hex_key(candidate)
+            if reserved_hexes.has(candidate_key):
+                continue
+            var occupant_id := String(occupied_hexes.get(candidate, ""))
+            if not occupant_id.is_empty() and not party_occupancy_ids.has(occupant_id):
+                continue
+            assigned_hex = candidate
+            reserved_hexes[candidate_key] = true
+            break
+        if assigned_hex.x == 2147483647:
+            return {"ok": false, "reason": "not_enough_walkable_arrival_hexes", "party_size": groups.size()}
+        assignments.append({
+            "destination": assigned_hex,
+            "occupancy_id": String(group["occupancy_id"]),
+            "states": group["states"]
+        })
+
+    # Commit atomically: clear every old occupied cell before assigning any
+    # destination, then notify presentation listeners for each moved state.
+    for group in groups:
+        var origin: Vector2i = group["origin"]
+        occupied_hexes.erase(origin)
+
+    var movement_events: Array[Dictionary] = []
+    for assignment in assignments:
+        var arrival: Vector2i = assignment["destination"]
+        for state in assignment["states"]:
+            var previous_hex: Vector2i = state.axial
+            state.axial = arrival
+            if not state.mounted_animal_id.is_empty():
+                var mount_state := get_character(state.mounted_animal_id)
+                if mount_state != null:
+                    state.facing_direction = mount_state.facing_direction
+            if previous_hex != arrival:
+                movement_events.append({
+                    "character_id": state.id,
+                    "from_hex": previous_hex,
+                    "to_hex": arrival
+                })
+        occupied_hexes[arrival] = String(assignment["occupancy_id"])
+
+    for movement_event in movement_events:
+        character_moved.emit(
+            String(movement_event["character_id"]),
+            movement_event["from_hex"],
+            movement_event["to_hex"]
+        )
+
+    var player_state := get_character(player_character_id)
+    if player_state != null:
+        party_relocated.emit(player_state.axial)
+
+    return {
+        "ok": true,
+        "destination": destination,
+        "party_groups_moved": assignments.size(),
+        "characters_moved": movement_events.size()
+    }
+
+
+func _party_teleport_hex_key(hex: Vector2i) -> String:
+    return "%d,%d" % [hex.x, hex.y]
+
+
 
 ## Player and recruited companion points remain unspent; ordinary NPCs auto-allocate.
 func grant_character_level(character_id: String, class_id: String, grant_id: String) -> Dictionary:
@@ -775,17 +944,6 @@ func _attach_character_lifecycle(state: CharacterState) -> void:
 func _detach_character_lifecycle(state: CharacterState) -> void:
     if state != null and state.lifecycle_changed.is_connected(_on_character_lifecycle_changed):
         state.lifecycle_changed.disconnect(_on_character_lifecycle_changed)
-
-func ensure_npc_garments(state: CharacterState) -> void:
-    if _should_auto_allocate_npc_garments(state):
-        NPC_GARMENT_ALLOCATOR.apply_to_state(state)
-
-
-func _should_auto_allocate_npc_garments(state: CharacterState) -> bool:
-    if state == null or state.id.is_empty() or state.id == player_character_id or not state.alive or state.race == "animal":
-        return false
-    return state.progression_mode != "player" or state.tags.has("campaign_npc") or state.tags.has("campaign2_streamed_npc")
-
 
 func _on_character_lifecycle_changed(character_id: String, transition: String) -> void:
     var state := get_character(character_id)
@@ -1883,34 +2041,6 @@ func record_companion_interaction(from_id: String, to_id: String, interaction_ki
     return result
 
 
-func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
-    var result := camp_simulation.skip_to_morning(hours)
-    if not bool(result.get("ok", false)):
-        return result
-    var skipped_seconds := float(result.summary.get("hours", hours)) * WorldClock.SECONDS_PER_HOUR
-    var encounter_interrupted_sleep := bool(result.summary.get("sleep_interrupted", false))
-    # The encounter signal is emitted before the clock fast-forwards. Freeze TP
-    # regeneration across those ticks even if combat starts synchronously.
-    _suppress_time_point_regeneration = encounter_interrupted_sleep
-    var skipped_ticks := clock.skip_world_seconds(skipped_seconds)
-    _suppress_time_point_regeneration = false
-    # The remaining night is resumed explicitly after combat; it must not be
-    # granted as free TP regeneration during the interrupted segment.
-    if encounter_interrupted_sleep:
-        return result
-    for state_variant in characters.values():
-        var state := state_variant as CharacterState
-        if state == null or not state.alive:
-            continue
-        var recovery_multiplier := camp_simulation.time_point_regeneration_multiplier(state.id)
-        var bulk_ticks := maxi(0, skipped_ticks - 1)
-        var previous_tp := state.time_points
-        state.time_points = minf(150.0, state.time_points + float(bulk_ticks) * state.time_points_per_tick * recovery_multiplier)
-        _advance_character_spell_effects(state, maxf(0.0, state.time_points - previous_tp))
-    return result
-
-
-## Backwards-compatible alias for older callers; new code should use skip_camp_rest.
 func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
     return skip_camp_rest(hours)
 
@@ -2298,3 +2428,32 @@ func load_dict(data: Dictionary) -> void:
     for value in characters.values():
         _attach_character_lifecycle(value as CharacterState)
     turn_scheduler.clear()
+
+func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
+    var result := camp_simulation.skip_to_morning(hours)
+    if not bool(result.get("ok", false)):
+        return result
+    var skipped_seconds := float(result.summary.get("hours", hours)) * WorldClock.SECONDS_PER_HOUR
+    var encounter_interrupted_sleep := bool(result.summary.get("sleep_interrupted", false))
+    # The encounter signal is emitted before the clock fast-forwards. Freeze TP
+    # regeneration across those ticks even if combat starts synchronously.
+    _suppress_time_point_regeneration = encounter_interrupted_sleep
+    var skipped_ticks := clock.skip_world_seconds(skipped_seconds)
+    _suppress_time_point_regeneration = false
+    # The remaining night is resumed explicitly after combat; it must not be
+    # granted as free TP regeneration during the interrupted segment.
+    if encounter_interrupted_sleep:
+        return result
+    for state_variant in characters.values():
+        var state := state_variant as CharacterState
+        if state == null or not state.alive:
+            continue
+        var recovery_multiplier := camp_simulation.time_point_regeneration_multiplier(state.id)
+        var bulk_ticks := maxi(0, skipped_ticks - 1)
+        var previous_tp := state.time_points
+        state.time_points = minf(150.0, state.time_points + float(bulk_ticks) * state.time_points_per_tick * recovery_multiplier)
+        _advance_character_spell_effects(state, maxf(0.0, state.time_points - previous_tp))
+    return result
+
+
+## Backwards-compatible alias for older callers; new code should use skip_camp_rest.

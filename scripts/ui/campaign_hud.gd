@@ -77,7 +77,6 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	location_label.add_theme_font_size_override("font_size", 20)
 	location_label.add_theme_color_override("font_color", Color(0.94, 0.84, 0.62))
 	layer.add_child(location_label)
-
 	world_clock_label = Label.new()
 	world_clock_label.name = "WorldClockDisplay"
 	world_clock_label.anchor_left = 1.0
@@ -97,6 +96,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	world_clock_label.add_theme_constant_override("shadow_offset_y", 1)
 	layer.add_child(world_clock_label)
 	_update_world_clock_display()
+
 
 	var menu_button := Button.new()
 	menu_button.text = "Menu"
@@ -294,6 +294,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 
 	world_map_panel = WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
 	world_map_panel.name = "MainCampaignWorldMap"
+	world_map_panel.call("configure", simulation)
 	add_child(world_map_panel)
 
 	reaction_prompt = REACTION_PROMPT_SCRIPT.new() as CanvasLayer
@@ -306,9 +307,9 @@ func set_zoom_value(value: float) -> void:
 	if is_instance_valid(zoom_slider):
 		zoom_slider.set_value_no_signal(value)
 
-
 func _process(_delta: float) -> void:
 	_update_world_clock_display()
+
 
 
 func _update_world_clock_display() -> void:
@@ -324,3 +325,4 @@ func _update_world_clock_display() -> void:
 	]
 	if world_clock_label.text != display_text:
 		world_clock_label.text = display_text
+

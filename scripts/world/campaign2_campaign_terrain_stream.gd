@@ -1,4 +1,4 @@
-extends "res://scripts/world/campaign2_regional_world_preview.gd"
+extends "res://scripts/world/campaign2_regional_world_stream.gd"
 class_name Campaign2CampaignTerrainStream
 ## Reuses the regional terrain renderer inside the authoritative main campaign.
 ## It deliberately does not create a second simulation, player, camera or UI.
