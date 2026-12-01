@@ -11,6 +11,7 @@ const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empt
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
 const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_broken_vigil_quest_dialogue_service.gd")
+const MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 
@@ -101,6 +102,13 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			body += "\n\n" + aldric_body
 		for aldric_choice_value in aldric_quest_dialogue.get("choices", []):
 			choices.append(aldric_choice_value.duplicate(true))
+	var mirabel_quest_dialogue := MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+	if not mirabel_quest_dialogue.is_empty():
+		var mirabel_body := String(mirabel_quest_dialogue.get("body", ""))
+		if not mirabel_body.is_empty():
+			body += "\n\n" + mirabel_body
+		for mirabel_choice_value in mirabel_quest_dialogue.get("choices", []):
+			choices.append(mirabel_choice_value.duplicate(true))
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -348,6 +356,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				}
 			}
 		return {"handled": true, "ok": false, "action": "show_wren_dialogue"}
+	if choice_id.begins_with("mirabel_unquiet_concordance_"):
+		return MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("reyna_bear_"):
 		return REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("reyna_empty_blind_"):
