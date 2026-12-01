@@ -101,9 +101,9 @@ func _sleep_for_hours(hours: float) -> void:
 	# complete the visible gear setup before entering the sleep transition.
 	await camp_presentation.complete_gear_setup()
 	simulation.camp_simulation.environment["defer_camp_gear_setup"] = false
-	# Let the Ara lie-down transition begin, then fast-forward the simulation
-	# in one deterministic operation rather than waiting through game hours.
-	await get_tree().create_timer(1.0).timeout
+	# Do not skip the world clock until the actual Ara lie-down transition has
+	# finished and each actor has entered its looping sleep pose.
+	await camp_activity_director.wait_for_sleep_transitions()
 	var result := simulation.skip_camp_rest(clampf(hours, 1.0, 16.0))
 	if not bool(result.get("ok", false)):
 		status_label.text = "Could not begin resting: %s" % String(result.get("reason", "unknown"))
