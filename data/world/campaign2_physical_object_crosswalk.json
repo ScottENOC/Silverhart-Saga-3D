@@ -29,6 +29,13 @@
       "notes": "Door state and interactions remain owned by the shared building/location systems; the new generic presenter leaves the existing door marker path unchanged."
     },
     {
+      "source_type": "secret_door",
+      "category": "secret_traversal",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
+      "status": "simulation_owned",
+      "notes": "Secret door discovery and traversal remain owned by the shared building/location systems; generic presentation deliberately excludes door geometry."
+    },
+    {
       "source_type": "fence_h",
       "category": "construction",
       "target_system": "agricultural feature presenter + homestead fence segment data",
