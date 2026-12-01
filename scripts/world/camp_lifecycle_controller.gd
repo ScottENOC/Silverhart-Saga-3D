@@ -28,6 +28,12 @@ func configure(
 	status_label = label
 	return_rowan = rowan_return_callback
 	encounter_active = encounter_active_callback
+	sleep_duration_menu = PopupMenu.new()
+	sleep_duration_menu.name = "CampSleepDurationMenu"
+	for hours in [1, 2, 4, 6, 8, 10, 12, 16]:
+		sleep_duration_menu.add_item("%d hour%s" % [hours, "" if hours == 1 else "s"], hours)
+	sleep_duration_menu.id_pressed.connect(_on_sleep_duration_selected)
+	add_child(sleep_duration_menu)
 	if simulation != null and not simulation.camp_simulation.camp_started.is_connected(_on_camp_started):
 		simulation.camp_simulation.camp_started.connect(_on_camp_started)
 
