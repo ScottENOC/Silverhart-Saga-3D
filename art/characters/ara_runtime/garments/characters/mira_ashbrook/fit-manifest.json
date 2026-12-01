@@ -1,0 +1,22 @@
+{
+  "character": "mira-ashbrook",
+  "garments": {
+    "bikini_top": {
+      "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
+      "cache_key": "66e61779ccddfec46aeb2730886ba1ddf40e43fd147bd134dbea970cc928de8e",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
+      "generator_sha256": "bfd044bafa5d2ab6fa3e8592867961bae0232a4396df4d0058fdb708ea83fe70",
+      "status": "failed"
+    },
+    "skirt": {
+      "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
+      "cache_key": "a16896864b259b323b4509c1f37c20ca87c449ef79eae069222d245ddd577a98",
+      "generator_sha256": "bfd044bafa5d2ab6fa3e8592867961bae0232a4396df4d0058fdb708ea83fe70",
+      "output_sha256": "be6896a7662c98d858b91cdba738f568e88d39af834072f46d7d1a24f974e2c6",
+      "review_dir": "build/all-npc-garments/mira-ashbrook/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}
