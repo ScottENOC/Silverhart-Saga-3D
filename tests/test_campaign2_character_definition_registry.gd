@@ -158,7 +158,13 @@ func _initialize() -> void:
 		if placement_value is Dictionary and String(placement_value.get("character_id", placement_value.get("id", ""))) == "northwatch_commander":
 			commander_placement = placement_value
 			break
-	if commander_placement.is_empty() or commander_placement.get("position", {}) != {"q":268,"r":-22}:
+	var commander_position: Variant = commander_placement.get("position", {})
+	var commander_at_authored_hex := false
+	if commander_position is Vector2i:
+		commander_at_authored_hex = commander_position == Vector2i(268, -22)
+	elif commander_position is Dictionary:
+		commander_at_authored_hex = int(commander_position.get("q", 999999)) == 268 and int(commander_position.get("r", 999999)) == -22
+	if commander_placement.is_empty() or not commander_at_authored_hex:
 		push_error("Commander Ysolde Hart must be placed inside the Northwatch Keep at her authored hex.")
 		quit(1)
 		return
