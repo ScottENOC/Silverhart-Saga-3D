@@ -64,6 +64,7 @@ func _initialize() -> void:
 	_test_old_mac_farmstead(terrain, entries)
 	_test_skarn_tooth_camp(terrain, entries)
 	_test_skarnaks_hold(terrain, entries)
+	_test_northwatch(terrain, entries)
 
 	var hollowmere_entry := _entry_by_id(entries, "hollowmere")
 	_check(not hollowmere_entry.is_empty(), "Canonical Hollowmere definition must remain available")
@@ -503,6 +504,32 @@ func _test_skarnaks_hold(terrain: Campaign2WorldTerrainData, entries: Array) -> 
 	_check(terrain.terrain_for_hex(Vector2i(420, 17)) == "path", "Stronghold west gate must connect to the authored road approach")
 	_check(terrain.terrain_for_hex(Vector2i(436, 17)) == "climbable_wall", "Orc stronghold perimeter must remain a climbable wall")
 	_check(String(definition.get("source", "")).contains("buildOrcStronghold"), "Orc stronghold must retain source traceability")
+
+
+func _test_northwatch(terrain: Campaign2WorldTerrainData, entries: Array) -> void:
+	var entry := _entry_by_id(entries, "northwatch_keep_site")
+	_check(not entry.is_empty(), "Northwatch Keep must remain an authored settlement integration site")
+	if entry.is_empty():
+		return
+	var definition: Dictionary = entry.get("definition", {})
+	var buildings: Array = definition.get("layout", {}).get("buildings", [])
+	var keep := _find_record(buildings, "northwatch_keep")
+	_check(not keep.is_empty(), "Northwatch must retain its source-authored keep footprint")
+	if not keep.is_empty():
+		_check(BUILDING_FACTORY.supports_definition(keep), "Northwatch keep must use a supported shared building definition")
+		var floor_cells: Array = keep.get("footprint_geometry", {}).get("floor_hexes", [])
+		var commander_cell_found := false
+		for cell in floor_cells:
+			if int(cell.get("q", 999999)) == 268 and int(cell.get("r", 999999)) == -22:
+				commander_cell_found = true
+		_check(commander_cell_found, "Commander Ysolde Hart must stand on a walkable keep-floor cell")
+	var placements: Array = definition.get("placements", {}).get("characters", [])
+	_check(placements.size() == 1, "Northwatch Keep must have one authored commander placement")
+	var commander := _find_record(placements, "northwatch_commander")
+	_check(not commander.is_empty(), "Commander Ysolde Hart must be placed in Northwatch Keep")
+	if not commander.is_empty():
+		_assert_axial(commander.get("position", {}), Vector2i(268, -22), "Commander Ysolde Hart source position")
+	_check(String(definition.get("source", "")).contains("buildNorthwatchFort"), "Northwatch Keep placement must retain source traceability")
 
 func _entry_by_id(entries: Array, settlement_id: String) -> Dictionary:
 	for entry in entries:
