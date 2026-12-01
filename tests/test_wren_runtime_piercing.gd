@@ -94,6 +94,10 @@ func _run() -> void:
 		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
 			piercing = child
 	if piercing == null:
+		# A failed fit is still a useful visual-debugging result. Capture Wren
+		# with the socket anchor and attempted horizontal shaft line before
+		# returning the failing assertion status.
+		_capture_failed_fit_diagnostic(model, socket)
 		_finish()
 		return
 
@@ -179,3 +183,75 @@ func _run() -> void:
 		push_error("Rendering viewport returned no image; diagnostic capture is required")
 		_failures += 1
 	_finish()
+
+
+func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
+	var anchor := socket.global_position
+	var ground_up := Vector3.UP
+	var authored_axis := (model.global_basis.inverse() * socket.global_basis.x).normalized()
+	var local_up := (model.global_basis.inverse() * ground_up).normalized()
+	var local_axis := authored_axis - local_up * authored_axis.dot(local_up)
+	if local_axis.length_squared() < 0.000001:
+		local_axis = model.global_basis.inverse() * socket.global_basis.y
+		local_axis -= local_up * local_axis.dot(local_up)
+	local_axis = local_axis.normalized()
+	var world_axis := (model.global_basis * local_axis).normalized()
+	print("WREN_PIERCING_FAILED_FIT_DIAGNOSTIC: socket_world=%s socket_local=%s authored_axis=%s horizontal_axis=%s" % [anchor, model.to_local(anchor), authored_axis, local_axis])
+
+	# Red cylinder: the exact horizontal line the fitter attempted to
+	# intersect. Yellow sphere: authored socket position.
+	var marker := MeshInstance3D.new()
+	var marker_mesh := SphereMesh.new()
+	marker_mesh.radius = 0.0035
+	marker_mesh.height = 0.007
+	marker.mesh = marker_mesh
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = Color(1.0, 0.85, 0.05, 1.0)
+	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.material_override = marker_material
+	root.add_child(marker)
+	marker.global_position = anchor
+
+	var line := MeshInstance3D.new()
+	var line_mesh := CylinderMesh.new()
+	line_mesh.top_radius = 0.0008
+	line_mesh.bottom_radius = 0.0008
+	line_mesh.height = 0.08
+	line.mesh = line_mesh
+	var line_material := StandardMaterial3D.new()
+	line_material.albedo_color = Color(1.0, 0.05, 0.05, 1.0)
+	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line.material_override = line_material
+	root.add_child(line)
+	line.global_position = anchor
+	line.look_at(anchor + world_axis, Vector3.UP)
+	line.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
+	var camera := Camera3D.new()
+	camera.name = "FailedFitDiagnosticCamera"
+	camera.fov = 48.0
+	root.add_child(camera)
+	var outward := (model.global_basis * (model.global_basis.inverse() * socket.global_basis.z).normalized()).normalized()
+	if outward.length_squared() < 0.5:
+		outward = Vector3.FORWARD
+	camera.global_position = anchor + outward * 0.13 + Vector3.UP * 0.015
+	camera.look_at(anchor, Vector3.UP)
+	camera.current = true
+	var light := DirectionalLight3D.new()
+	root.add_child(light)
+	light.global_position = anchor + outward * 0.1 + Vector3(0.04, 0.06, 0.08)
+	light.look_at(anchor, Vector3.UP)
+	light.light_energy = 1.8
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var diagnostic_image := get_root().get_texture().get_image()
+	if diagnostic_image == null or diagnostic_image.is_empty():
+		push_error("Failed-fit diagnostic viewport returned no image")
+		return
+	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
+	var image_error := diagnostic_image.save_png(diagnostic_path)
+	if image_error == OK:
+		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = attempted shaft line, yellow = socket)" % diagnostic_path)
+	else:
+		push_error("Could not save failed-fit diagnostic image (error %d)" % image_error)
