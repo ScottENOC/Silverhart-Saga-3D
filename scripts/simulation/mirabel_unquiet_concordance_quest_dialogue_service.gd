@@ -508,6 +508,9 @@ static func _sync_existing_necromancy_evidence(simulation: WorldSimulation) -> v
 
 
 static func _disciple_suspected(simulation: WorldSimulation) -> bool:
+	var disciple := simulation.get_character("mirella_thorn")
+	if disciple != null and disciple.tags.has("disciple_suspected"):
+		return true
 	return bool(simulation.campaign_journal.world_flag("disciple_suspected",false)) or String(simulation.campaign_journal.quest_state("disciple_exposed").get("status","")) == "completed"
 
 
