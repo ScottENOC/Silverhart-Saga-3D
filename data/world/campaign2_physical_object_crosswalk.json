@@ -10,23 +10,23 @@
     {
       "source_type": "door_open",
       "category": "traversal",
-      "target_system": "BuildingRegistry door state and location-owned door presentation",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
       "status": "simulation_owned",
-      "notes": "Door state and interaction remain owned by the shared building/location systems; the generic object presenter does not create a competing door."
+      "notes": "Door state and interactions remain owned by the shared building/location systems; the new generic presenter leaves the existing door marker path unchanged."
     },
     {
       "source_type": "door_closed",
       "category": "traversal",
-      "target_system": "BuildingRegistry door state and location-owned door presentation",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
       "status": "simulation_owned",
-      "notes": "Door state and interaction remain owned by the shared building/location systems; the generic object presenter does not create a competing door."
+      "notes": "Door state and interactions remain owned by the shared building/location systems; the new generic presenter leaves the existing door marker path unchanged."
     },
     {
       "source_type": "door_locked",
       "category": "traversal",
-      "target_system": "BuildingRegistry door state and location-owned door presentation",
+      "target_system": "BuildingRegistry door state + existing location-owned floor marker",
       "status": "simulation_owned",
-      "notes": "Door state and interaction remain owned by the shared building/location systems; the generic object presenter does not create a competing door."
+      "notes": "Door state and interactions remain owned by the shared building/location systems; the new generic presenter leaves the existing door marker path unchanged."
     },
     {
       "source_type": "fence_h",
@@ -151,8 +151,8 @@
       "source_type": "storage_chest",
       "category": "storage",
       "target_system": "physical object presenter + home-storage facility role",
-      "status": "spatial_definition_added",
-      "notes": "Stable container anchor exists; contents and capacity must be stored separately from presentation. Spatial anchors do not imply completed gameplay interaction or persistence."
+      "status": "presentation_implemented",
+      "notes": "Dedicated chest geometry is presented; contents and capacity remain simulation state and are not stored in the mesh."
     },
     {
       "source_type": "table",
