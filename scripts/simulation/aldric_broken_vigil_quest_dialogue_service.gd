@@ -4,6 +4,7 @@ extends RefCounted
 ## CampaignJournal owns clue, decision and completion state; Reddale's existing
 ## Guildmaster Petra Voss and Baron Corwin Aldervale provide the investigation.
 
+const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const QUEST_ID := "aldric_broken_vigil"
 const COMPANION_ID := "ser_aldric_thorne"
 const COMPANION_NAME := "Ser Aldric Thorne"
@@ -278,10 +279,12 @@ static func resolve_quest(simulation: WorldSimulation, resolution_id: String) ->
 	var spec: Dictionary = RESOLUTIONS[resolution_id]
 	var changes: Dictionary = spec.relationship.duplicate(true)
 	changes["trust"] = int(changes.get("trust", 0)) + proof_bonus
+	var recorded_resolution := journal.record_decision(QUEST_ID, "resolution", resolution_id)
+	if not bool(recorded_resolution.get("ok", false)):
+		return recorded_resolution
 	var completed := journal.complete_quest(QUEST_ID)
 	if not bool(completed.get("ok", false)):
 		return completed
-	journal.record_decision(QUEST_ID, "resolution", resolution_id)
 	if resolution_id == "public_accountability":
 		journal.adjust_faction_reputation("ironbond_company", -5.0, 10.0, "Aldric's Broken Vigil: public accountability")
 		journal.adjust_npc_reputation("guildmaster_petra_voss", -5.0, 10.0, "Aldric's Broken Vigil: public record")
