@@ -124,6 +124,9 @@ func _run() -> void:
 			_expect(absf(float(bead.get_meta("bead_embed_depth", 0.0)) - float((bead.mesh as SphereMesh).radius) * embed_ratio) < 0.00001, "Each bead must be embedded by the authored proportion of its own radius")
 			var bead_surface_point: Vector3 = bead.get_meta("body_surface_point")
 			var bead_surface_normal: Vector3 = bead.get_meta("body_surface_normal")
+			_expect(bead_surface_normal.normalized().dot(fitted_surface_normal.normalized()) > 0.35, "Both end beads must remain on the same outward-facing breast surface patch")
+			var expected_bead_point: Vector3 = fitted_surface_point + fitted_axis * float(bead.get_meta("bead_side")) * 0.0105
+			_expect(bead_surface_point.distance_to(expected_bead_point) < 0.012, "Each end bead contact must remain near its intended side of the nipple")
 			var bead_centre := model.to_local(bead.global_position)
 			var actual_bead_embed := (bead_surface_point - bead_centre).dot(bead_surface_normal)
 			_expect(absf(actual_bead_embed - float((bead.mesh as SphereMesh).radius) * embed_ratio) < 0.00001, "Each bead centre must actually sit at its measured proportional embed depth")
