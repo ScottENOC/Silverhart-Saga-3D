@@ -278,7 +278,7 @@ static func integrate_building(
 			"hex": exterior_door,
 			"interior_hex": interior_door,
 			"starts_open": String(door_object.get("type", "")) == "door_open",
-			"starts_locked": String(door_object.get("type", "")) == "door_locked"
+			"starts_locked": String(door_object.get("type", "")) == "door_locked" or bool(door_object.get("locked", false))
 		})
 
 	if connector_required and not floor_map.cells.has(connector_hex):
@@ -489,7 +489,7 @@ static func integrate_compound_location(
 					"hex": exterior_hex,
 					"interior_hex": selected_interior_hex,
 					"starts_open": String(door_object.get("type", "")) == "door_open",
-					"starts_locked": String(door_object.get("type", "")) == "door_locked"
+					"starts_locked": String(door_object.get("type", "")) == "door_locked" or bool(door_object.get("locked", false))
 				})
 			entrance_hex = exterior_door_hexes[0]
 		registered_building["id"] = building_id
