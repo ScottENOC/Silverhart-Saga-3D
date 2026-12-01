@@ -146,3 +146,11 @@ A line is not complete just because its text exists in a resource. A conversatio
 - Profile/placement presence is not proof of correct model, actor registration, dialogue routing, floor validity or in-game reachability.
 - Dialogue call-site counts are source complexity indicators, not unique utterance counts or a port percentage.
 - The audit should be refreshed as NPC and dialogue PRs merge; the source and target commit SHAs above define this snapshot.
+
+## 7. Post-snapshot follow-up — Bowmaster Ellandrie
+
+The static audit above is pinned to the `dev` base before the Bowmaster profile follow-up. A closer source/target check found that her leatherworking lesson was already implemented in `SylvanBowmasterTeachContent`, routed through `CampaignLocalQuestDialogueService`, and exercised by `test_campaign_quest_service.gd`. The gap was the character-owned identity profile, not the quest dialogue logic.
+
+The follow-up adds profile ID `sylvan_bowmaster` (the ID expected by the existing dialogue service), explicitly maps it to source roster key `bowmaster_ellandrie_elf_female`, and validates the identity/appearance in `test_campaign2_character_definition_registry.gd`. It intentionally adds **no coordinates or physical placement**: the source NPC belongs to Sil'thandriel's upper-canopy city, and the world stream must own placement after that multi-story location is validated.
+
+Once this follow-up merges, the source-name/profile-or-placement match rises from **82/120 to 83/120**; **37** remain unmatched in those two datasets. Bowmaster still does not count as end-to-end validated until the actor is placed, spawned, and interacted with in the running world.
