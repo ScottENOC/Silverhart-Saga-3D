@@ -20,6 +20,7 @@ const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_h
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
+const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 
 
@@ -60,6 +61,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id == SYLVAN_BOWMASTER_CONTENT.NPC_ID:
+		return SYLVAN_BOWMASTER_CONTENT.greeting(simulation, simulation.get_character(simulation.player_character_id))
 	if npc_id == ELVEN_GIFT_CONTENT.NPC_ID:
 		return ELVEN_GIFT_CONTENT.greeting(simulation, simulation.get_character(simulation.player_character_id))
 	if npc_id == SILVERLEAF_TONIC_CONTENT.NPC_ID:
@@ -146,7 +149,17 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
-	if choice_id.begins_with("elven_gift_"):
+	if choice_id.begins_with("sylvan_bowmaster_"):
+		result = SYLVAN_BOWMASTER_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Bowmaster Ellandrie", "I cannot teach you just yet: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		if bool(result.get("quest_started", false)):
+			status_message = "Quest added: The Bow Remembers the Hand."
+		elif bool(result.get("quest_completed", false)):
+			status_message = "Quest complete: The Bow Remembers the Hand. You have learned Leatherworking."
+	elif choice_id.begins_with("elven_gift_"):
 		result = ELVEN_GIFT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
