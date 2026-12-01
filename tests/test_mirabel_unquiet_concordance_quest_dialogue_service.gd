@@ -1,0 +1,210 @@
+extends SceneTree
+
+const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const QUEST_ID := "mirabel_unquiet_concordance"
+const COMPANION_ID := "companion_mirabel_quill"
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	_test_party_gate_and_authored_start()
+	_test_dealer_and_archive_route()
+	_test_arcane_and_stealth_shortcuts()
+	_test_optional_necromancy_clue()
+	_test_all_resolutions_and_chapter_unlock()
+	_test_save_restore()
+	if _failures > 0:
+		push_error("%d Mirabel Concordance assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("Mirabel Unquiet Concordance quest tests passed.")
+	quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _new_simulation() -> WorldSimulation:
+	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
+	var mirabel := CharacterState.new(COMPANION_ID, "Mirabel Quill")
+	simulation.register_character(mirabel)
+	simulation.recruit_companion(mirabel.id)
+	RUNTIME_STORE.register_quest_definitions(simulation)
+	return simulation
+
+
+func _has_choice(dialogue: Dictionary, choice_id: String) -> bool:
+	for choice_value in dialogue.get("choices", []):
+		if String(choice_value.get("id", "")) == choice_id:
+			return true
+	return false
+
+
+func _start(simulation: WorldSimulation) -> Dictionary:
+	return DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_start"})
+
+
+func _prepare_supervised_appendix(simulation: WorldSimulation) -> bool:
+	var started := _start(simulation)
+	if not bool(started.get("quest_started", false)):
+		return false
+	var dealer := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_ask_dealer"})
+	if not bool(dealer.get("ok", false)):
+		return false
+	var court := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
+	if not bool(court.get("ok", false)):
+		return false
+	var options := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "court_wizard_thessaly")
+	if not _has_choice(options, "mirabel_unquiet_concordance_appendix_supervised"):
+		return false
+	var appendix := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_appendix_supervised"})
+	return bool(appendix.get("ok", false))
+
+
+func _test_party_gate_and_authored_start() -> void:
+	var absent := WorldSimulation.new()
+	absent.register_character(CharacterState.new("player", "Player"))
+	RUNTIME_STORE.register_quest_definitions(absent)
+	var absent_conversation := DIALOGUE.conversation_for_companion(absent, COMPANION_ID)
+	_check(not _has_choice(absent_conversation, "mirabel_unquiet_concordance_start"), "Mirabel's personal quest is not offered before she joins the party")
+	absent.free()
+
+	var simulation := _new_simulation()
+	var conversation := DIALOGUE.conversation_for_companion(simulation, COMPANION_ID)
+	_check(_has_choice(conversation, "mirabel_unquiet_concordance_start"), "Mirabel offers the spider-ruin book conversation after recruitment")
+	var started := _start(simulation)
+	_check(bool(started.get("handled", false)) and bool(started.get("quest_started", false)), "The authored first personal quest starts through companion dialogue")
+	var state := simulation.campaign_journal.quest_state(QUEST_ID)
+	_check(String(state.get("status", "")) == "active", "The Concordance quest is active in CampaignJournal")
+	_check(state.get("clues", {}).has("ruin_folio"), "The recovered spider-ruin folio is recorded as the automatic opening clue")
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	_check(float(relationships.snapshot("mirabel_quill").get("familiarity", 0.0)) == 17.0, "The source-authored starting familiarity and opening conversation are applied once")
+	_check(float(relationships.snapshot("mirabel_quill").get("trust", 0.0)) == 16.0, "The source-authored starting trust is preserved")
+	var arc := RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"]
+	_check(float(arc.get("restraint", 0.0)) == -20.0 and float(arc.get("rootedness", 0.0)) == -25.0, "Mirabel's source-authored arc axes initialise")
+	simulation.free()
+
+
+func _test_dealer_and_archive_route() -> void:
+	var simulation := _new_simulation()
+	_start(simulation)
+	var dealer_menu := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "corvin_ashe")
+	_check(bool(dealer_menu.get("handled", false)) and _has_choice(dealer_menu, "mirabel_unquiet_concordance_ask_dealer"), "Corvin Ashe receives the source provenance conversation hook")
+	var dealer_result := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_ask_dealer"})
+	_check(bool(dealer_result.get("ok", false)) and String(dealer_result.get("dialogue", {}).get("text", "")).contains("Concordance of Last Echoes"), "Corvin identifies the withdrawn Concordance")
+	_check(simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("dealer_provenance"), "Corvin's provenance clue persists")
+
+	var thessaly_menu := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "court_wizard_thessaly")
+	_check(_has_choice(thessaly_menu, "mirabel_unquiet_concordance_ask_thessaly"), "Thessaly receives the source archive-catalogue conversation hook")
+	var thessaly_result := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
+	_check(bool(thessaly_result.get("ok", false)) and String(thessaly_result.get("dialogue", {}).get("text", "")).contains("restricted, not forbidden"), "Thessaly explains the restricted appendix")
+	var access_menu := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "court_wizard_thessaly")
+	_check(_has_choice(access_menu, "mirabel_unquiet_concordance_appendix_supervised"), "Dealer provenance plus the court catalogue unlocks supervised transcription")
+	var appendix := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_appendix_supervised"})
+	_check(bool(appendix.get("ok", false)) and simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "Supervised transcription records the required appendix clue")
+	var hub_choice := DIALOGUE.conversation_for_companion(simulation, COMPANION_ID)
+	_check(_has_choice(hub_choice, "mirabel_unquiet_concordance_hub"), "Mirabel's personal conversation exposes the Concordance topic")
+	var hub := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_hub"})
+	_check(hub.get("dialogue", {}).get("choices", []).size() == 4, "The source's four final resolutions are exposed once the appendix is obtained")
+	simulation.free()
+
+
+func _test_arcane_and_stealth_shortcuts() -> void:
+	var arcane_simulation := _new_simulation()
+	var player := arcane_simulation.get_character("player")
+	player.class_levels["wizard"] = 1
+	_start(arcane_simulation)
+	LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
+	var arcane_menu := LOCAL_DIALOGUE.dialogue_for_npc(arcane_simulation, "court_wizard_thessaly")
+	_check(_has_choice(arcane_menu, "mirabel_unquiet_concordance_appendix_arcane"), "Wizard training opens the source Arcane archive shortcut without the dealer clue")
+	var arcane_result := LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_appendix_arcane"})
+	_check(bool(arcane_result.get("ok", false)) and arcane_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The Arcane shortcut obtains the appendix")
+	arcane_simulation.free()
+
+	var stealth_simulation := _new_simulation()
+	var stealth_player := stealth_simulation.get_character("player")
+	stealth_player.skills["stealth_agility"] = 1
+	_start(stealth_simulation)
+	LOCAL_DIALOGUE.resolve_choice(stealth_simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
+	var stealth_conversation := DIALOGUE.conversation_for_companion(stealth_simulation, COMPANION_ID)
+	_check(_has_choice(stealth_conversation, "mirabel_unquiet_concordance_hub"), "Mirabel exposes the investigation hub while the appendix remains missing")
+	DIALOGUE.resolve_dialogue_choice(stealth_simulation, {"id":"mirabel_unquiet_concordance_hub"})
+	var stealth_menu := DIALOGUE.resolve_dialogue_choice(stealth_simulation, {"id":"mirabel_unquiet_concordance_hub"})
+	_check(_has_choice(stealth_menu.get("dialogue", {}), "mirabel_unquiet_concordance_steal"), "Stealth training exposes the after-hours appendix route")
+	var stolen := DIALOGUE.resolve_dialogue_choice(stealth_simulation, {"id":"mirabel_unquiet_concordance_steal"})
+	_check(bool(stolen.get("ok", false)) and stealth_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The after-hours copy route obtains the appendix")
+	stealth_simulation.free()
+
+
+func _test_optional_necromancy_clue() -> void:
+	var simulation := _new_simulation()
+	_start(simulation)
+	var player := simulation.get_character("player")
+	player.skills["knowledge_religion"] = 1
+	var mirella := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "mirella_thorn")
+	_check(_has_choice(mirella, "mirabel_unquiet_concordance_ask_mirella"), "Religion training exposes the optional Mirella clue")
+	var result := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_ask_mirella"})
+	_check(bool(result.get("ok", false)) and simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("cult_parallel"), "Mirella's reaction records the optional Vessel-Seeker parallel")
+	simulation.free()
+
+	var phylactery_simulation := _new_simulation()
+	_start(phylactery_simulation)
+	phylactery_simulation.get_character("player").inventory.append({"id":"phylactery_shard"})
+	DIALOGUE.conversation_for_companion(phylactery_simulation, COMPANION_ID)
+	_check(phylactery_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("cult_parallel"), "Existing phylactery evidence automatically synchronises the optional clue")
+	phylactery_simulation.free()
+
+
+func _test_all_resolutions_and_chapter_unlock() -> void:
+	var scenarios: Array[Dictionary] = [
+		{"id":"preserve_open","approval":8.0,"trust":5.0,"restraint":-18.0,"archive":"open_copy","destroyed":false,"experimented":false},
+		{"id":"preserve_sealed","approval":6.0,"trust":10.0,"restraint":16.0,"archive":"sealed_copy","destroyed":false,"experimented":false},
+		{"id":"destroy_appendix","approval":-5.0,"trust":4.0,"restraint":28.0,"archive":"","destroyed":true,"experimented":false},
+		{"id":"experiment","approval":10.0,"trust":6.0,"restraint":-28.0,"archive":"","destroyed":false,"experimented":true}
+	]
+	for scenario_value in scenarios:
+		var scenario: Dictionary = scenario_value
+		var simulation := _new_simulation()
+		_check(_prepare_supervised_appendix(simulation), "The source-supported provenance and archive route obtains the appendix for " + String(scenario.id))
+		var before := RUNTIME_STORE.relationship_state_for(simulation).snapshot("mirabel_quill")
+		var result := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_resolution","resolution_id":String(scenario.id)})
+		_check(bool(result.get("quest_completed", false)), "The " + String(scenario.id) + " resolution completes")
+		var state := simulation.campaign_journal.quest_state(QUEST_ID)
+		_check(String(state.get("status", "")) == "completed", "The resolution persists completed quest state")
+		_check(String(state.get("resolution", "")) == String(scenario.id), "The chosen resolution is saved")
+		_check(bool(state.get("appendix_destroyed", false)) == bool(scenario.destroyed), "Appendix destruction outcome matches the source")
+		_check(String(state.get("archive_policy", "")) == String(scenario.archive), "Archive policy outcome matches the source")
+		_check(bool(state.get("echo_experimented", false)) == bool(scenario.experimented), "Experiment outcome matches the source")
+		_check(simulation.get_character("player").experience == 250, "The source 250 XP reward is granted once")
+		var after := RUNTIME_STORE.relationship_state_for(simulation).snapshot("mirabel_quill")
+		_check(float(after.get("approval", 0.0)) - float(before.get("approval", 0.0)) == float(scenario.approval), "Approval consequence matches the source for " + String(scenario.id))
+		_check(float(after.get("trust", 0.0)) - float(before.get("trust", 0.0)) == float(scenario.trust), "Trust consequence matches the source for " + String(scenario.id))
+		var arc := RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"]
+		_check(float(arc.get("restraint", 0.0)) == -20.0 + float(scenario.restraint), "Mirabel's restraint arc consequence matches the source")
+		if bool(scenario.experimented):
+			_check(bool(simulation.campaign_journal.world_flag("mirabel_echo_technique_learned", false)), "The constrained echo technique flag is saved")
+		var next_chapter := DIALOGUE.chapter_dialogue_for_companion(simulation, COMPANION_ID)
+		_check(_has_choice(next_chapter, "companion_chapter_start"), "Completing the first Concordance quest unlocks Mirabel's next authored chapter")
+		simulation.free()
+
+
+func _test_save_restore() -> void:
+	var simulation := _new_simulation()
+	_start(simulation)
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_ask_dealer"})
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var saved_runtime := RUNTIME_STORE.to_dict(simulation)
+	var restored := _new_simulation()
+	restored.campaign_journal.load_dict(saved_journal)
+	_check(RUNTIME_STORE.restore(restored, saved_runtime), "Mirabel relationship and quest-arc runtime state restores")
+	_check(restored.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("dealer_provenance"), "Mirabel clue progress survives journal save/load")
+	_check(RUNTIME_STORE.quest_chain_state_for(restored).arc_states.has("mirabel_quill"), "Mirabel's restraint/rootedness arc survives runtime save/load")
+	simulation.free()
+	restored.free()
