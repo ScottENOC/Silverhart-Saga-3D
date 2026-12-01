@@ -684,7 +684,8 @@
             "appendix_destroyed": false,
             "archive_policy": "open_copy",
             "echo_experimented": false
-          }
+          },
+          "description": "You preserved the whole Concordance without restricting the recovered appendix."
         },
         "preserve_sealed": {
           "label": "“Preserve it, but keep the dangerous appendix restricted.”",
@@ -708,7 +709,8 @@
             "appendix_destroyed": false,
             "archive_policy": "sealed_copy",
             "echo_experimented": false
-          }
+          },
+          "description": "You preserved the whole Concordance, keeping the dangerous appendix under deliberate restriction."
         },
         "destroy_appendix": {
           "label": "“Keep the harmless scholarship. Destroy the binding method.”",
@@ -731,7 +733,8 @@
             "appendix_destroyed": true,
             "archive_policy": "",
             "echo_experimented": false
-          }
+          },
+          "description": "The harmless Concordance survives, but you and Mirabel destroyed the restricted echo-anchoring appendix."
         },
         "experiment": {
           "label": "“Before deciding, we test the method under controlled conditions.”",
@@ -755,7 +758,8 @@
             "appendix_destroyed": false,
             "archive_policy": "",
             "echo_experimented": true
-          }
+          },
+          "description": "You preserved the Concordance and successfully tested a constrained form of its echo-anchoring method."
         }
       }
     }
