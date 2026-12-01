@@ -162,7 +162,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			var stolen := _add_clue(simulation,"restricted_appendix","Stealth — copied after hours from the royal archive")
 			if not bool(stolen.get("ok",false)):
 				return _failure(COMPANION_NAME,"The appendix could not be copied just now.")
-			return _dialogue_result(COMPANION_NAME,"Mirabel checks the copied diagrams against the folio by lamplight. “For the record, I was absolutely going to suggest asking again before we burgled the Court Wizard.” A pause. “For the other record, this is an excellent copy.”","You are welcome.")
+			return _appendix_obtained_dialogue(COMPANION_NAME,"Mirabel checks the copied diagrams against the folio by lamplight. “For the record, I was absolutely going to suggest asking again before we burgled the Court Wizard.” A pause. “For the other record, this is an excellent copy.”")
 		"mirabel_unquiet_concordance_compare_phylactery":
 			if not _has_phylactery_evidence(simulation):
 				return _failure(COMPANION_NAME,"We do not have the phylactery evidence to make that comparison.")
@@ -188,7 +188,19 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			var court_clue := _add_clue(simulation,"court_catalogue","Court Wizard Thessaly")
 			if not bool(court_clue.get("ok",false)):
 				return _failure("Court Wizard Thessaly","The archive citation could not be confirmed.")
-			return _dialogue_result("Court Wizard Thessaly","Thessaly recognises the citation immediately. “The original appendix is restricted, not forbidden. There is a difference. It describes how to anchor a fading magical echo into a prepared vessel. Useful for investigation, memorial magic, sometimes medicine. Dangerous when an idiot decides an echo and a soul are the same thing.”","We want to read it.")
+			return {
+				"handled":true,"ok":true,
+				"dialogue":{
+					"speaker":"Court Wizard Thessaly",
+					"text":"Thessaly recognises the citation immediately. “The original appendix is restricted, not forbidden. There is a difference. It describes how to anchor a fading magical echo into a prepared vessel. Useful for investigation, memorial magic, sometimes medicine. Dangerous when an idiot decides an echo and a soul are the same thing.”",
+					"choices":[{"id":"mirabel_unquiet_concordance_archive_access","label":"We want to read it."}]
+				}
+			}
+		"mirabel_unquiet_concordance_archive_access":
+			var archive_dialogue := dialogue_for_actor(simulation,"court_wizard_thessaly")
+			if archive_dialogue.is_empty():
+				return _failure("Court Wizard Thessaly","The archive access options are no longer available.")
+			return {"handled":true,"ok":true,"dialogue":archive_dialogue}
 		"mirabel_unquiet_concordance_appendix_supervised","mirabel_unquiet_concordance_appendix_arcane","mirabel_unquiet_concordance_appendix_persuasion":
 			var source := "supervised royal archive transcription"
 			if choice_id == "mirabel_unquiet_concordance_appendix_arcane":
@@ -204,7 +216,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			var appendix := _add_clue(simulation,"restricted_appendix",source)
 			if not bool(appendix.get("ok",false)):
 				return _failure("Court Wizard Thessaly","The appendix has already been transcribed or the quest is no longer active.")
-			return _dialogue_result("Court Wizard Thessaly","A supervised transcription takes most of an hour. Mirabel copies the equations twice and the cautions once. When she reaches the final diagram her quill stops. “Oh,” she says softly. “That really is clever.” Then, after another moment: “And I can see exactly why someone locked it up.”","We should talk about what we do with it.")
+			return _appendix_obtained_dialogue("Court Wizard Thessaly","A supervised transcription takes most of an hour. Mirabel copies the equations twice and the cautions once. When she reaches the final diagram her quill stops. “Oh,” she says softly. “That really is clever.” Then, after another moment: “And I can see exactly why someone locked it up.”")
 		"mirabel_unquiet_concordance_ask_mirella":
 			var cult_clue := _add_clue(simulation,"cult_parallel","Mirella Thorn’s reaction")
 			if not bool(cult_clue.get("ok",false)):
@@ -559,6 +571,17 @@ static func _max_party_skill(simulation: WorldSimulation, skill_id: String) -> i
 		if member != null:
 			maximum = maxi(maximum,int(member.skills.get(skill_id,0)))
 	return maximum
+
+
+static func _appendix_obtained_dialogue(speaker: String, text: String) -> Dictionary:
+	return {
+		"handled":true,"ok":true,
+		"dialogue":{
+			"speaker":speaker,
+			"text":text,
+			"choices":[{"id":"mirabel_unquiet_concordance_resolve","label":"We should talk about what we do with it."}]
+		}
+	}
 
 
 static func _dialogue_result(speaker: String, text: String, choice_label: String) -> Dictionary:
