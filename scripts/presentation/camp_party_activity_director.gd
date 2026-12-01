@@ -105,6 +105,12 @@ func begin_camp(site: Dictionary) -> void:
 
 func stop() -> void:
 	_running = false
+	if simulation != null:
+		for edge in _tent_blocked_edges:
+			simulation.map_data.set_edge_blocked(
+				edge["first"], edge["second"], false, int(edge.get("floor", 0))
+			)
+	_tent_blocked_edges.clear()
 	_active_character_ids.clear()
 	_destination_by_character.clear()
 	_activity_by_character.clear()
