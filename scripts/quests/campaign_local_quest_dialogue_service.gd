@@ -153,6 +153,13 @@ static func resolve_choice(
 			status_message = "Quest added: A Tonic for the Sickbed."
 		elif bool(result.get("quest_completed", false)):
 			status_message = "Quest complete: A Tonic for the Sickbed  ·  +20 gold  ·  +50 XP"
+	elif choice_id.begins_with("brokk_") or choice_id.begins_with("deepholds_letter_"):
+		result = DEEPHOLDS_LETTER_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("missing_child_"):
 		result = MISSING_CHILD_CONTENT.resolve_choice(
 			simulation.campaign_journal,
