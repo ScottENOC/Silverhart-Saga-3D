@@ -17506,7 +17506,16 @@
         }
       ],
       "paths": [],
-      "npcs": [],
+      "npcs": [
+        {
+          "id": "northwatch_commander",
+          "position": {
+            "q": 268,
+            "r": -22
+          },
+          "source": "Hex-crpg/campaign2World.js:buildNorthwatchFort campaign2NorthwatchCommander"
+        }
+      ],
       "creatures": [],
       "source_note": "Integration-only building identity. Existing regional fort terrain features supply the keep floor and wall presentation; this record adds no duplicate building shell."
     },

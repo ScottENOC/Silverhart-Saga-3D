@@ -101,6 +101,24 @@ func _initialize() -> void:
 			push_error("Old Mac's source feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	var northwatch_chunk := Node3D.new()
+	root.add_child(northwatch_chunk)
+	builder.add_settlements_in_chunk(northwatch_chunk, Vector2i(264, -24), 24)
+	var commander_actor := northwatch_chunk.get_node_or_null("NPC_northwatch_commander") as Node3D
+	if commander_actor == null:
+		push_error("Commander Ysolde Hart was not spawned into the Northwatch keep chunk.")
+		quit(1)
+		return
+	if String(commander_actor.get_meta("dialogue_id", "")) != "northwatch_commander":
+		push_error("Commander Ysolde Hart must retain the dialogue ID used by Alden and Reyna's shared investigation.")
+		quit(1)
+		return
+	var commander_state := test_simulation.get_character("northwatch_commander") as CharacterState
+	if commander_state == null or commander_state.axial != Vector2i(268, -22):
+		push_error("Commander Ysolde Hart must register at her source-authored keep-floor hex.")
+		quit(1)
+		return
+
 	var pasture_chunk := Node3D.new()
 	root.add_child(pasture_chunk)
 	builder.add_settlements_in_chunk(pasture_chunk, Vector2i(-24, 192), 24)
