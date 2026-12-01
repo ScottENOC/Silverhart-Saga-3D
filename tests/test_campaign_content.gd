@@ -702,6 +702,7 @@ func _test_companion_dialogue_choice_routing() -> void:
 
 func _test_dwelling_dialogue_choice_routing() -> void:
 	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
 	var invalid_purchase := DWELLING_DIALOGUE_SERVICE.resolve_dialogue_choice(
 		simulation,
 		{"id": "furniture_buy:not_a_catalogue_item"},
