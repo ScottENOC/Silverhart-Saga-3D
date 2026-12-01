@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_arcane_and_stealth_shortcuts()
 	_test_optional_necromancy_clue()
 	_test_all_resolutions_and_chapter_unlock()
+	_test_postquest_personal_dialogue()
 	_test_save_restore()
 	if _failures > 0:
 		push_error("%d Mirabel Concordance assertion(s) failed." % _failures)
@@ -205,6 +206,33 @@ func _test_all_resolutions_and_chapter_unlock() -> void:
 		var next_chapter := DIALOGUE.chapter_dialogue_for_companion(simulation, COMPANION_ID)
 		_check(_has_choice(next_chapter, "companion_chapter_start"), "Completing the first Concordance quest unlocks Mirabel's next authored chapter")
 		simulation.free()
+
+
+func _test_postquest_personal_dialogue() -> void:
+	var simulation := _new_simulation()
+	_check(_prepare_supervised_appendix(simulation), "Mirabel's personal dialogue test obtains the appendix")
+	var completed := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_resolution","resolution_id":"preserve_open"})
+	_check(bool(completed.get("quest_completed", false)), "The Concordance can be completed before personal aftermath")
+	var aftermath := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_aftermath"})
+	_check(String(aftermath.get("dialogue", {}).get("text", "")).contains("research partner"), "The scholarly aftermath line is available at the source default relationship")
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	relationships.adjust("mirabel_quill", {"familiarity":10.0}, "unlock Mirabel's moving-on conversation")
+	var conversation := DIALOGUE.conversation_for_companion(simulation, COMPANION_ID)
+	_check(_has_choice(conversation, "mirabel_unquiet_concordance_postquest"), "The completed Concordance remains a personal conversation topic")
+	_check(_has_choice(conversation, "mirabel_unquiet_concordance_moving_on"), "The source familiarity gate unlocks Mirabel's moving-on topic")
+	var moving_on := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_moving_on"})
+	_check(moving_on.get("dialogue", {}).get("choices", []).size() == 3, "Mirabel exposes all three source-authored choices about staying")
+	var before_arc := float(RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"].get("rootedness",0.0))
+	var before_relationship := relationships.snapshot("mirabel_quill")
+	var choice := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_stay_choice"})
+	_check(bool(choice.get("ok", false)), "The staying-by-choice response is accepted")
+	var after_arc := float(RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"].get("rootedness",0.0))
+	var after_relationship := relationships.snapshot("mirabel_quill")
+	_check(after_arc == before_arc + 8.0, "The staying-by-choice response changes Mirabel's rootedness arc")
+	_check(float(after_relationship.get("friendship",0.0)) == float(before_relationship.get("friendship",0.0)) + 4.0, "The staying-by-choice response applies its friendship consequence")
+	var repeated := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_stay_choice"})
+	_check(not bool(repeated.get("ok", true)), "Mirabel's personal dialogue choices are idempotent")
+	simulation.free()
 
 
 func _test_save_restore() -> void:
