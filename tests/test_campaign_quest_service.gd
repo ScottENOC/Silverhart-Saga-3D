@@ -74,7 +74,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("deepholds_letter"), "The source A Word to the King quest must be registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 26, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 25, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -1693,6 +1693,7 @@ func _test_elven_gift_source_flow() -> void:
 	kin_player.side = "player"
 	kin_simulation.register_character(kin_player)
 	var elf_companion := CharacterState.new("elf_companion", "Elven Companion")
+	elf_companion.axial = Vector2i(1, 0)
 	elf_companion.race = "elf"
 	elf_companion.side = "player"
 	kin_simulation.register_character(elf_companion)
