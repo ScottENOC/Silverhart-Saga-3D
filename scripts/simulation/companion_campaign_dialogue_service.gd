@@ -20,6 +20,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		return {}
 	var canonical_id := _canonical_companion_id(character_id)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	if canonical_id == "mirabel_quill" and (simulation.is_party_member(character_id) or simulation.is_party_member(canonical_id) or simulation.is_party_member("companion_" + canonical_id)):
+		MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE.ensure_authored_start(simulation)
 	if canonical_id == "wren_talbot":
 		var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
 		if arc == null:
