@@ -854,7 +854,7 @@
       "entry_mode": "deferred_beyond_world_map_1_0",
       "link_status": "linked",
       "primary_entry": {
-        "object_id": "silverhart_barracks_front_door",
+        "object_id": "barracks_front_door",
         "object_type": "door_open",
         "position": {
           "q": 18,
@@ -885,16 +885,6 @@
           "to_floor": 1
         },
         {
-          "floor": 0,
-          "object_id": "silverhart_barracks_loft_stairs_up",
-          "object_type": "stair_up",
-          "position": {
-            "q": 23,
-            "r": -494
-          },
-          "to_floor": 1
-        },
-        {
           "floor": 1,
           "object_id": "barracks_loft_stair_down",
           "object_type": "stair_down",
@@ -904,16 +894,6 @@
           },
           "to_floor": 0
         },
-        {
-          "floor": 1,
-          "object_id": "silverhart_barracks_loft_stairs_down",
-          "object_type": "stair_down",
-          "position": {
-            "q": 23,
-            "r": -494
-          },
-          "to_floor": 0
-        }
       ],
       "entry_status": "deferred_beyond_world_map_1_0"
     },
