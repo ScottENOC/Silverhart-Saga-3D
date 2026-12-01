@@ -3,16 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "594bef8936ba085e4da2b3b925a5768554c9fabe1591b61497160595ab893f0f",
+      "cache_key": "2b2c049af579e621227d755bc427abeded3b0da2da22ef3c1142ac19bbd6ce0c",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/wren.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/wren.json', '--character-key', 'wren', '--display-name', 'Wren', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/wren/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "b67d7cd4b34de8669a172b3353a074096f6cb48c0e05c8b46a71017563e3aa7e",
+      "generator_sha256": "276c3729d7c1bb0e138b3130c30f2e0d1892079d4bd6143728521d2528e10a57",
       "status": "failed"
     },
     "skirt": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "a6baa680382c317e3e04fa0c966f2db6cf68bbca2c532c7745c73ec290d85ea0",
+      "cache_key": "ccfbc265b067a17c7f36c3820b2d9c7b17c2ede1a538fd5a7eaacd1cc25ed3a9",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/wren.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/wren.json', '--character-key', 'wren', '--display-name', 'Wren', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/wren/skirt', '--skirt-length-cm', '45']' returned non-zero exit status 1.",
-      "generator_sha256": "b67d7cd4b34de8669a172b3353a074096f6cb48c0e05c8b46a71017563e3aa7e",
+      "generator_sha256": "276c3729d7c1bb0e138b3130c30f2e0d1892079d4bd6143728521d2528e10a57",
       "status": "failed"
     }
   },
