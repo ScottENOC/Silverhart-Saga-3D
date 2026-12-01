@@ -126,17 +126,23 @@ func _run() -> void:
 	# Save a close-up diagnostic render for visual review in CI.
 	var camera := Camera3D.new()
 	camera.name = "PiercingDiagnosticCamera"
-	camera.fov = 38.0
-	camera.global_position = socket.global_position + socket.global_basis.z.normalized() * 0.24
-	camera.look_at(socket.global_position, Vector3.UP)
+	camera.fov = 32.0
 	root.add_child(camera)
+	camera.global_position = socket.global_position + socket.global_basis.z.normalized() * 0.20
+	camera.look_at(socket.global_position, socket.global_basis.y.normalized())
 	camera.current = true
 	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-25.0, -25.0, 0.0)
-	key_light.light_energy = 1.4
 	root.add_child(key_light)
+	key_light.global_position = socket.global_position + socket.global_basis.z.normalized() * 0.12 + Vector3(0.04, 0.06, 0.08)
+	key_light.look_at(socket.global_position, Vector3.UP)
+	key_light.light_energy = 1.8
+	var fill_light := OmniLight3D.new()
+	root.add_child(fill_light)
+	fill_light.global_position = socket.global_position + Vector3(-0.08, 0.04, 0.08)
+	fill_light.light_energy = 0.7
 	await process_frame
 	await process_frame
+	await RenderingServer.frame_post_draw
 	var diagnostic_image := get_root().get_texture().get_image()
 	if diagnostic_image != null and not diagnostic_image.is_empty():
 		var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
@@ -144,7 +150,9 @@ func _run() -> void:
 		if image_error == OK:
 			print("WREN_PIERCING_DIAGNOSTIC: %s" % diagnostic_path)
 		else:
-			push_warning("Could not save piercing diagnostic image (error %d)" % image_error)
+			push_error("Could not save piercing diagnostic image (error %d)" % image_error)
+			_failures += 1
 	else:
-		push_warning("Headless renderer did not provide a diagnostic image")
+		push_error("Rendering viewport returned no image; diagnostic capture is required")
+		_failures += 1
 	_finish()
