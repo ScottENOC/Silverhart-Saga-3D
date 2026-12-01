@@ -116,7 +116,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	for side: float in [-1.0, 1.0]:
 		var expected_bead_point: Vector3 = surface_point + piercing_axis * side * bead_offset
 		var probe_offset := (surface_point - socket_point) + piercing_axis * side * bead_offset
-		var bead_surface: Dictionary = _find_body_surface_frame(character_root, socket, probe_offset)
+		var bead_surface: Dictionary = _find_body_surface_frame(character_root, socket, probe_offset, surface_normal)
 		var bead := MeshInstance3D.new()
 		bead.name = "BarbellEnd_L" if side < 0.0 else "BarbellEnd_R"
 		var bead_mesh := SphereMesh.new()
@@ -143,7 +143,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 
 
 
-static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, probe_offset: Vector3 = Vector3.ZERO) -> Dictionary:
+static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, probe_offset: Vector3 = Vector3.ZERO, normal_hint: Vector3 = Vector3.ZERO) -> Dictionary:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_mesh_instances(character_root, meshes)
 	var largest_triangle_count := 0
@@ -198,6 +198,12 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, pro
 				else:
 					if triangle_normal.dot(outward_hint) < 0.0:
 						triangle_normal = -triangle_normal
+				# End beads must remain on the same outward-facing local skin
+				# patch as the central nipple contact. Without this constraint,
+				# a nearest-triangle query can jump around the breast silhouette
+				# to a nearby but differently oriented surface.
+				if normal_hint.length_squared() > 0.5 and triangle_normal.dot(normal_hint.normalized()) < 0.35:
+					continue
 				var closest := _closest_point_on_triangle(socket_point, a, b, c)
 				var distance := socket_point.distance_squared_to(closest)
 				if distance < best_distance:
