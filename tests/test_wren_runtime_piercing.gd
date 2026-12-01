@@ -248,15 +248,35 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	_add_body_surface_overlay(model)
 	# Green markers identify any line/triangle crossings found by the fitter.
 	var socket_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket)
-	var line_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, model.to_local(anchor), local_axis)
-	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s crossings=%s" % [
+	var surface_normal: Vector3 = socket_frame.get("normal", Vector3.ZERO)
+	var line_origin := model.to_local(anchor)
+	var selected_depth := 0.0
+	var line_crossings: Array[float] = []
+	for depth_step in range(1, 41):
+		var candidate_depth := float(depth_step) * 0.001
+		var candidate_origin := model.to_local(anchor) - surface_normal * candidate_depth
+		var candidate_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, candidate_origin, local_axis)
+		var has_negative := false
+		var has_positive := false
+		for crossing: float in candidate_crossings:
+			if crossing < -0.0001:
+				has_negative = true
+			elif crossing > 0.0001:
+				has_positive = true
+		if has_negative and has_positive:
+			line_origin = candidate_origin
+			selected_depth = candidate_depth
+			line_crossings = candidate_crossings
+			break
+	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s selected_inward_depth=%s crossings=%s" % [
 		socket_frame.get("position", Vector3.ZERO),
-		socket_frame.get("normal", Vector3.ZERO),
+		surface_normal,
 		model.to_local(anchor).distance_to(socket_frame.get("position", model.to_local(anchor))),
+		selected_depth,
 		line_crossings
 	])
 	for crossing: float in line_crossings:
-		_add_failed_fit_marker(model.to_global(model.to_local(anchor) + local_axis * crossing), Color(0.1, 1.0, 0.2, 1.0), 0.0022, "DetectedSkinCrossing")
+		_add_failed_fit_marker(model.to_global(line_origin + local_axis * crossing), Color(0.1, 1.0, 0.2, 1.0), 0.0022, "DetectedSkinCrossing")
 
 	# Red cylinder: the exact horizontal line the fitter attempted to
 	# intersect. Yellow sphere: authored socket position.
@@ -283,7 +303,7 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	line.material_override = line_material
 	root.add_child(line)
-	line.global_position = anchor
+	line.global_position = model.to_global(line_origin)
 	line.look_at(anchor + world_axis, Vector3.UP)
 	line.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 
@@ -312,6 +332,6 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
 	var image_error := diagnostic_image.save_png(diagnostic_path)
 	if image_error == OK:
-		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = attempted shaft line, yellow = socket)" % diagnostic_path)
+		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = inward-shifted shaft line, yellow = anatomical socket)" % diagnostic_path)
 	else:
 		push_error("Could not save failed-fit diagnostic image (error %d)" % image_error)
