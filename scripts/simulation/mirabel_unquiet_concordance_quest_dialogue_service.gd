@@ -38,40 +38,10 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 		if float(relationships.snapshot(COMPANION_ID).get("familiarity", 0.0)) >= 20.0:
 			choices.append({"id":"mirabel_unquiet_concordance_moving_on","label":"Why don’t you ever stay anywhere long?"})
 		return {"body":"Mirabel has packed the Concordance carefully, but the questions it raised have not quite left her.", "choices":choices}
-	var clues: Dictionary = quest_state.get("clues", {})
-	if chain.can_resolve_prerequisite(QUEST_ID, simulation.campaign_journal):
-		return {
-			"body":"Mirabel spreads the copied appendix beside the ruined folio. “We have the missing pages. Now we have to decide what sort of scholars we mean to be.”",
-			"choices":[{"id":"mirabel_unquiet_concordance_resolve","label":"Decide what should happen to the appendix."}]
-		}
-	var labels := PackedStringArray()
-	var clue_definitions: Dictionary = definition.get("clues", {})
-	for clue_id_value in quest_state.get("clue_order", []):
-		var clue_id := String(clue_id_value)
-		labels.append(String(clue_definitions.get(clue_id, {}).get("label", clue_id)))
-	var body := "Mirabel has filled the margins of the ruined folio with increasingly impatient notes."
-	if not labels.is_empty():
-		body += "\n\nSo far: " + "; ".join(labels) + "."
-	var choices: Array[Dictionary] = [{
-		"id":"mirabel_unquiet_concordance_review",
-		"label":"Review what we know."
-	}]
-	if clues.has("court_catalogue") and not clues.has("restricted_appendix") and _has_stealth_training(simulation):
-		choices.append({
-			"id":"mirabel_unquiet_concordance_steal",
-			"label":"[Stealth] Copy Thessaly’s appendix after hours."
-		})
-	if not clues.has("cult_parallel") and _has_phylactery_evidence(simulation):
-		choices.append({
-			"id":"mirabel_unquiet_concordance_compare_phylactery",
-			"label":"Compare the Concordance with the phylactery evidence."
-		})
-	choices.append({
-		"id":"mirabel_unquiet_concordance_keep_looking",
-		"label":"Keep looking in Silverhart."
-	})
-	return {"body":body,"choices":choices}
-
+	return {
+		"body": "",
+		"choices": [{"id":"mirabel_unquiet_concordance_hub","label":"About the Concordance…"}]
+	}
 
 static func dialogue_for_actor(simulation: WorldSimulation, actor_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
@@ -185,6 +155,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 					"choices":[{"id":"mirabel_unquiet_concordance_dealer_archive","label":"The royal archive still has it?"}]
 				}
 			}
+		"mirabel_unquiet_concordance_leave_archive":
+			return _dialogue_result("Court Wizard Thessaly","“Very well. The archive will remain here when you are ready.”","Understood.")
 		"mirabel_unquiet_concordance_dealer_archive":
 			return _dialogue_result("Corvin Ashe","“Almost certainly. Thessaly’s tower keeps things too dangerous to sell and too useful to burn.”","Good to know.")
 		"mirabel_unquiet_concordance_ask_thessaly":
