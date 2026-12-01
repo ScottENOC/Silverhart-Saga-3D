@@ -3,16 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "14e947601349902295c9208df16ab6e9e1174605a34e7b8a793898d2f6a35f8e",
+      "cache_key": "5f9113a7351c5c169bbf589fb9cb26c14659ff322affc347fa47100df0748180",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "276c3729d7c1bb0e138b3130c30f2e0d1892079d4bd6143728521d2528e10a57",
+      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
       "status": "failed"
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "51009dc0ed09234e2e40e65e4be4d57c7dd7c8eda1cefba523609519f554e965",
+      "cache_key": "42665bf933e70e2250e1664e021b955f13dd5a830a47a3e32b0403cd9cc7c908",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/skirt', '--skirt-length-cm', '45']' returned non-zero exit status 1.",
-      "generator_sha256": "276c3729d7c1bb0e138b3130c30f2e0d1892079d4bd6143728521d2528e10a57",
+      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
       "status": "failed"
     }
   },

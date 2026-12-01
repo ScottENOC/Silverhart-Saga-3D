@@ -3,16 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "be5f5cec0bbc9275aee428bc7b309dfc98e3e6c4409e7854ede4c034bd868a9d",
+      "cache_key": "9c85390d57c9770a24b72c785f681bbba49ce7d02cf05136ea5bde5e7666beac",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/yvette.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/yvette.json', '--character-key', 'yvette', '--display-name', 'Yvette Marlow', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/yvette/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "276c3729d7c1bb0e138b3130c30f2e0d1892079d4bd6143728521d2528e10a57",
+      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
       "status": "failed"
     },
     "skirt": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "d81ed50694116b3f4aceadd4252beb713552759aa2ed0e41b615804142b4ebb2",
+      "cache_key": "75c751c9e5eed25285494e1f99838692ab622d3f7ebfecf09547586c4ff773f8",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/yvette.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/yvette.json', '--character-key', 'yvette', '--display-name', 'Yvette Marlow', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/yvette/skirt', '--skirt-length-cm', '45']' returned non-zero exit status 1.",
-      "generator_sha256": "276c3729d7c1bb0e138b3130c30f2e0d1892079d4bd6143728521d2528e10a57",
+      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
       "status": "failed"
     }
   },
