@@ -12,6 +12,8 @@ func _initialize() -> void:
 	_test_compensation_cost_is_atomic()
 	_test_reyna_empty_blind_source_data_and_resolution()
 	_test_reyna_empty_blind_dialogue_integration()
+	_test_alden_uncounted_source_data_and_resolution()
+	_test_alden_uncounted_dialogue_integration()
 	if _failures > 0:
 		push_error("%d companion prerequisite quest assertion(s) failed." % _failures)
 		quit(1)
@@ -291,3 +293,119 @@ func _test_reyna_empty_blind_dialogue_integration() -> void:
 	restored_relationships.load_dict(relationship_snapshot)
 	_check(String(restored_relationships.snapshot("reyna_fletcher").get("romance_state", "")) == "friends_by_choice", "The authored romance state survives relationship save/restore")
 	simulation.free()
+
+
+
+func _test_alden_uncounted_source_data_and_resolution() -> void:
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	var definition: Dictionary = chains.prerequisite_for("alden_uncounted")
+	_check(not definition.is_empty(), "The Uncounted is loaded from source-authored prerequisite data")
+	_check(String(definition.get("title", "")) == "The Uncounted")
+	_check(definition.get("clues", {}).size() == 5, "All five source clues, including the optional necromancy parallel, are present")
+	_check(definition.get("required_clues", []).size() == 3, "The three records required by the source quest gate resolution")
+	_check(definition.get("resolutions", {}).size() == 4, "All four source resolution paths are present")
+	_check(float(definition.get("initial_relationship", {}).get("trust", 0.0)) == 28.0)
+	_check(float(definition.get("initial_arc", {}).get("engagement", 0.0)) == -20.0)
+	_check(float(definition.get("initial_arc", {}).get("particularity", 0.0)) == -25.0)
+
+	var journal := CampaignJournal.new()
+	chains.register_quest_definitions(journal)
+	var relationships := CompanionRelationshipState.new()
+	relationships.ensure("brother_alden", "masculine")
+	var no_party: Array[String] = []
+	var denied: Dictionary = chains.start_prerequisite("alden_uncounted", journal, no_party, relationships, 1000.0)
+	_check(String(denied.get("reason", "")) == "companion_not_in_party", "Alden's first personal quest requires him to be recruited")
+	var party_ids: Array[String] = ["brother_alden"]
+	var started: Dictionary = chains.start_prerequisite("alden_uncounted", journal, party_ids, relationships, 1000.0)
+	_check(bool(started.get("ok", false)), "Alden can start The Uncounted once he is in the party")
+	var quest_state := journal.quest_state("alden_uncounted")
+	_check(quest_state.get("clues", {}).has("alden_memory"), "Alden's memory is the automatic opening clue")
+	var relationship := relationships.snapshot("brother_alden")
+	_check(float(relationship.get("approval", 0.0)) == 58.0, "The authored starting approval is applied to a fresh relationship")
+	_check(float(relationship.get("trust", 0.0)) == 28.0, "The authored starting trust is applied")
+	_check(float(relationship.get("familiarity", 0.0)) == 21.0, "Opening the quest records the source conversation familiarity")
+
+	chains.add_prerequisite_clue("alden_uncounted", "garrison_roll", "Commander Hart", journal, 1100.0)
+	_check(not chains.can_resolve_prerequisite("alden_uncounted", journal), "The quartermaster and cathedral records are still required")
+	chains.add_prerequisite_clue("alden_uncounted", "quartermaster_names", "Rurik Voss", journal, 1200.0)
+	_check(not chains.can_resolve_prerequisite("alden_uncounted", journal), "The missing burial receipt is still required")
+	chains.add_prerequisite_clue("alden_uncounted", "cathedral_receipt", "High Cleric Adelram", journal, 1300.0)
+	_check(chains.can_resolve_prerequisite("alden_uncounted", journal), "The three required records unlock the four-way resolution")
+	var optional_clue := chains.add_prerequisite_clue("alden_uncounted", "necromancy_parallel", "Vessel-Seeker investigation", journal, 1350.0)
+	_check(bool(optional_clue.get("ok", false)), "The necromancy link can be recorded without becoming a required clue")
+
+	var player := CharacterState.new("player", "Player")
+	var resolutions := ["restore_names", "quiet_memorial", "hunt_missing", "rites_over_names"]
+	for resolution_id in resolutions:
+		var branch_chain: Variant = _new_chain_state()
+		var branch_journal := CampaignJournal.new()
+		branch_chain.register_quest_definitions(branch_journal)
+		var branch_relationships := CompanionRelationshipState.new()
+		branch_relationships.ensure("brother_alden", "masculine")
+		var branch_party: Array[String] = ["brother_alden"]
+		var branch_started := branch_chain.start_prerequisite("alden_uncounted", branch_journal, branch_party, branch_relationships, 10.0)
+		_check(bool(branch_started.get("ok", false)))
+		for clue_id in ["garrison_roll", "quartermaster_names", "cathedral_receipt"]:
+			branch_chain.add_prerequisite_clue("alden_uncounted", clue_id, "source test", branch_journal, 20.0)
+		var branch_result: Dictionary = branch_chain.resolve_prerequisite("alden_uncounted", resolution_id, branch_journal, branch_relationships, 30.0, player)
+		_check(bool(branch_result.get("ok", false)), "The %s source resolution remains available." % resolution_id)
+		_check(String(branch_journal.quest_state("alden_uncounted").get("status", "")) == "completed")
+		if resolution_id == "hunt_missing":
+			_check(bool(branch_result.get("outcome_flags", {}).get("alden_necromancer_body_trail", false)), "Hunt Missing records the necromancer body-trail outcome")
+	_check(String(journal.quest_state("alden_uncounted").get("status", "")) == "active", "Independent resolution branches do not mutate the original test journal")
+
+
+func _test_alden_uncounted_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var alden := CharacterState.new("brother_alden", "Brother Alden")
+	alden.side = "player"
+	simulation.register_character(alden)
+	if not simulation.party_member_ids.has("brother_alden"):
+		simulation.party_member_ids.append("brother_alden")
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads Alden's prerequisite quest data")
+	var pre_start := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
+	var start_found := false
+	for choice_value in pre_start.get("choices", []):
+		var option: Dictionary = choice_value
+		if String(option.get("id", "")) == "alden_uncounted_start":
+			start_found = true
+	_check(start_found, "Alden offers The Uncounted when he is in the party")
+	var opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"alden_uncounted_start"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The companion dialogue resolver starts The Uncounted")
+	_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Brother Alden")
+	for actor in [
+		{"id":"northwatch_commander","name":"Commander Hart","clue":"garrison_roll"},
+		{"id":"border_war_quartermaster","name":"Rurik Voss","clue":"quartermaster_names"},
+		{"id":"high_cleric","name":"High Cleric Adelram","clue":"cathedral_receipt"}
+	]:
+		var consultation: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, String(actor.id), String(actor.name))
+		_check(bool(consultation.get("ok", false)), "%s consultation records its source clue" % String(actor.name))
+		_check(String(consultation.get("clue_id", "")) == String(actor.clue))
+	var ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
+	var resolution_found := false
+	for choice_value in ready_conversation.get("choices", []):
+		var option: Dictionary = choice_value
+		if String(option.get("id", "")) == "alden_uncounted_resolve":
+			resolution_found = true
+	_check(resolution_found, "Alden offers the four resolutions after all three records are checked")
+	var resolved: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {
+		"id":"alden_uncounted_resolve",
+		"resolution_id":"hunt_missing"
+	})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "The companion dialogue resolver completes the selected outcome")
+	_check(bool(resolved.get("quest_completed", false)))
+	_check(String(simulation.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed")
+	_check(String(simulation.campaign_journal.quest_state("alden_uncounted").get("outcome_flags", {}).get("alden_necromancer_body_trail", false)) == "true" or bool(simulation.campaign_journal.quest_state("alden_uncounted").get("outcome_flags", {}).get("alden_necromancer_body_trail", false)), "The missing-body outcome is persisted in the campaign journal")
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var restored := WorldSimulation.new()
+	restored.register_character(CharacterState.new("player", "Player"))
+	QUEST_REGISTRY.register_definitions(restored)
+	restored.campaign_journal.load_dict(saved_journal)
+	_check(String(restored.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed", "Alden's quest resolution survives journal save/restore")
+	simulation.free()
+	restored.free()
