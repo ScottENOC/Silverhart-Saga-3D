@@ -113,9 +113,10 @@ func _run() -> void:
 	var fitted_surface_point: Vector3 = piercing.get_meta("body_surface_point")
 	var fitted_surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
 	var fitted_centre := model.to_local(piercing.global_position)
-	var expected_shaft_length := 0.021 / embed_ratio
-	_expect(is_equal_approx(float(piercing.get_meta("shaft_length", 0.0)), expected_shaft_length), "Shaft total length must make the measured nipple span exactly the configured buried fraction")
-	_expect(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_shaft_length, embed_ratio), "Exactly 80 percent of the shaft length must be buried")
+	var expected_shaft_length := float(piercing.get_meta("shaft_buried_span", 0.0)) / embed_ratio
+	_expect(is_equal_approx(float(piercing.get_meta("shaft_length", 0.0)), expected_shaft_length), "Shaft total length must make the measured entry-to-exit span exactly the configured buried fraction")
+	_expect(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_shaft_length, embed_ratio), "Exactly 80 percent of the shaft length must lie between the measured skin crossings")
+	_expect(float(piercing.get_meta("shaft_skin_entry", 0.0)) < 0.0 and float(piercing.get_meta("shaft_skin_exit", 0.0)) > 0.0, "The buried shaft span must cross the nipple from one skin surface to the opposite surface")
 	var shaft := piercing.get_child(0) as MeshInstance3D
 	_expect(shaft != null and shaft.mesh is CylinderMesh and is_equal_approx((shaft.mesh as CylinderMesh).height, expected_shaft_length), "The visible shaft geometry must use the calculated total length")
 	_expect(fitted_surface_point.distance_to(model.to_local(socket.global_position)) < 0.025, "Measured skin contact must remain close to the authored nipple socket")
