@@ -389,7 +389,7 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number }): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number; rowStats?: { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] }): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
   const projected: ({ p: Vec3; face: number } | null)[][] = [];
   let minRetainedColumns = cols;
@@ -432,10 +432,17 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
     const first = row.findIndex((hit) => hit !== null);
     let last = row.length - 1;
     while (last >= 0 && row[last] === null) last--;
+    const hits = row.reduce((n, hit) => n + (hit ? 1 : 0), 0);
+    let gaps = 0, seenHit = false, seenGapAfterHit = false;
+    for (const hit of row) {
+      if (hit) { if (seenGapAfterHit) gaps++; seenHit = true; }
+      else if (seenHit) seenGapAfterHit = true;
+    }
+    trace?.rowStats?.push({ side: c.side, row: i, hits, first, last, gaps });
     if (first < 0 || last - first + 1 < Math.ceil(cols * 0.55)) {
       if (trace) {
         trace.trimmedRows = trimmedRows;
-        trace.minRetainedColumns = Math.min(minRetainedColumns, Math.max(0, last - first + 1));
+        trace.minRetainedColumns = Math.min(minRetainedColumns, hits);
       }
       return null;
     }
@@ -511,7 +518,7 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const centreZ = b.L.torsoZ - cm(2);
   const anchorHits = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1]));
   const anchorZ = anchorHits.map((hit) => hit?.p[2]);
-  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null };
+  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
   const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast, 24, 22, projectionTrace) : null));
   if (g.diagnostics) g.diagnostics.cupProjectionTrace = {
     anchors: cs.map((c, k) => ({ side: c.side, x: c.side * c.anchor[0], y: c.anchor[1], hit: !!anchorHits[k] })),
