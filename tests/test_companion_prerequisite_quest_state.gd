@@ -444,3 +444,98 @@ func _test_fenn_resolution_branches() -> void:
 \t\telse:
 \t\t\t_check(bool(result.get("outcome_flags", {}).get("pasture_protected", false)) and not bool(result.get("outcome_flags", {}).get("marsh_preserved", true)))
 \t\t\t_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == 3.0)
+
+
+func _test_fenn_dialogue_integration() -> void:
+\tvar simulation := WorldSimulation.new()
+\tvar player := CharacterState.new("player", "Player")
+\tplayer.skills["knowledge_nature"] = 1
+\tsimulation.register_character(player)
+\tvar fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+\tfenn.side = "player"
+\tsimulation.register_character(fenn)
+\tsimulation.party_member_ids.append("fenn_oakheart")
+\tvar registration := QUEST_REGISTRY.register_definitions(simulation)
+\t_check(bool(registration.get("ok", false)), "The campaign registry loads Fenn's prerequisite quest data")
+
+\tvar conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+\tvar offer_found := false
+\tfor choice_value in conversation.get("choices", []):
+\t\tvar choice: Dictionary = choice_value
+\t\tif String(choice.get("id", "")) == "fenn_living_boundary_offer":
+\t\t\toffer_found = true
+\t_check(offer_found, "Fenn offers The Living Boundary when he is in the party")
+\tvar relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+\tvar authored_start := relationships.snapshot("fenn_oakheart")
+\t_check(float(authored_start.get("familiarity", 0.0)) == 15.0 and float(authored_start.get("trust", 0.0)) == 18.0 and float(authored_start.get("approval", 0.0)) == 55.0, "Fenn's authored relationship baseline is established before the quest opens")
+\tvar chain := CompanionCampaignRuntimeStore.quest_chain_state_for(simulation)
+\t_check(float(chain.arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == -15.0 and float(chain.arc_states.get("fenn_oakheart", {}).get("independence", 0.0)) == -20.0, "Fenn's character arc is initialized when he joins the party")
+
+\tvar opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_offer"})
+\t_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "Fenn's opening choice starts the quest")
+\t_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Fenn Oakheart")
+\tvar opening_choices: Array = opened.get("dialogue", {}).get("choices", [])
+\tvar old_channel_offer_found := false
+\tfor choice_value in opening_choices:
+\t\tif String(choice_value.get("id", "")) == "fenn_living_boundary_old_channel":
+\t\t\told_channel_offer_found = true
+\t_check(old_channel_offer_found, "Nature-trained party members receive the optional old-channel opening choice")
+\tvar optional_channel: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_old_channel"})
+\t_check(bool(optional_channel.get("handled", false)) and bool(optional_channel.get("ok", false)), "The optional hydrology choice records the old-channel clue")
+
+\tvar mac: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "old_mac", "Old Mac")
+\t_check(bool(mac.get("ok", false)) and String(mac.get("clue_id", "")) == "flooded_pasture", "Old Mac's streamed actor interaction records the pasture clue")
+\tvar nessa: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "elder_nessa_wren_elf_female", "Elder Nessa Wren")
+\t_check(bool(nessa.get("ok", false)) and String(nessa.get("clue_id", "")) == "young_marsh", "Elder Nessa's streamed actor interaction records the marsh clue")
+
+\tvar ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+\tvar resolution_open_found := false
+\tfor choice_value in ready_conversation.get("choices", []):
+\t\tif String(choice_value.get("id", "")) == "fenn_living_boundary_open_resolution":
+\t\t\tresolution_open_found = true
+\t_check(resolution_open_found, "Fenn offers the resolution conversation after both required witnesses are heard")
+\tvar resolution_dialogue: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_open_resolution"})
+\tvar resolution_choice_found := false
+\tfor choice_value in resolution_dialogue.get("dialogue", {}).get("choices", []):
+\t\tvar choice: Dictionary = choice_value
+\t\tif String(choice.get("id", "")) == "fenn_living_boundary_resolve" and String(choice.get("resolution_id", "")) == "managed_spillway":
+\t\t\tresolution_choice_found = true
+\t_check(resolution_choice_found, "The controlled spillway resolution is offered after the investigation")
+
+\tvar resolved: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_resolve", "resolution_id": "managed_spillway"})
+\t_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "The managed spillway resolution is routed through the companion dialogue service")
+\t_check(player.experience == 300, "The completed Fenn quest grants 300 XP to the player")
+\tvar completed_state := simulation.campaign_journal.quest_state("fenn_living_boundary")
+\t_check(String(completed_state.get("status", "")) == "completed")
+\t_check(bool(completed_state.get("outcome_flags", {}).get("managed_flow", false)) and bool(completed_state.get("outcome_flags", {}).get("pasture_protected", false)) and bool(completed_state.get("outcome_flags", {}).get("marsh_preserved", false)), "The world outcome flags are persisted")
+\tvar final_relationship := relationships.snapshot("fenn_oakheart")
+\t_check(float(final_relationship.get("trust", 0.0)) == 32.0 and float(final_relationship.get("approval", 0.0)) == 66.0, "The managed spillway applies Fenn's source-authored relationship changes")
+\t_check(float(chain.arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == -3.0 and float(chain.arc_states.get("fenn_oakheart", {}).get("independence", 0.0)) == -7.0, "The managed spillway applies Fenn's source-authored character arc changes")
+
+\tvar post_quest_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+\tvar next_chapter_found := false
+\tfor choice_value in post_quest_conversation.get("choices", []):
+\t\tvar choice: Dictionary = choice_value
+\t\tif String(choice.get("id", "")) == "companion_chapter_start" and String(choice.get("chapter_id", "")) == "fenn_fire_in_understory":
+\t\t\tnext_chapter_found = true
+\t_check(next_chapter_found, "Completing The Living Boundary unlocks Fenn's next authored companion chapter")
+
+\tvar actor_first_simulation := WorldSimulation.new()
+\tvar actor_first_player := CharacterState.new("player", "Player")
+\tactor_first_simulation.register_character(actor_first_player)
+\tvar actor_first_fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+\tactor_first_fenn.side = "player"
+\tactor_first_simulation.register_character(actor_first_fenn)
+\tactor_first_simulation.party_member_ids.append("fenn_oakheart")
+\tQUEST_REGISTRY.register_definitions(actor_first_simulation)
+\tvar actor_first := COMPANION_DIALOGUE.consult_for_actor(actor_first_simulation, "old_mac", "Old Mac")
+\t_check(bool(actor_first.get("ok", false)), "Talking to Old Mac can start the quest before opening Fenn's companion topic")
+\tvar actor_first_state := actor_first_simulation.campaign_journal.quest_state("fenn_living_boundary")
+\t_check(actor_first_state.get("clues", {}).has("changed_flow") and actor_first_state.get("clues", {}).has("flooded_pasture"), "Actor-first discovery records the automatic and pasture clues")
+
+\tvar no_companion_simulation := WorldSimulation.new()
+\tno_companion_simulation.register_character(CharacterState.new("player", "Player"))
+\tQUEST_REGISTRY.register_definitions(no_companion_simulation)
+\tvar no_companion_consultation := COMPANION_DIALOGUE.consult_for_actor(no_companion_simulation, "old_mac", "Old Mac")
+\t_check(no_companion_consultation.is_empty(), "Old Mac cannot start Fenn's personal quest before Fenn joins the party")
+\t_check(no_companion_simulation.campaign_journal.quest_state("fenn_living_boundary").is_empty(), "No quest state is created without Fenn in the party")
