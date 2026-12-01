@@ -1768,7 +1768,7 @@ func _test_sylvan_bowmaster_source_flow() -> void:
 	assert(String(locked.get("text", "")).contains("Earn our trust"))
 	var too_early := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"sylvan_bowmaster_accept"})
 	assert(not bool(too_early.get("ok", false)))
-	simulation.campaign_journal.seed_faction_reputation("elven_realm", 10.0, 0.0)
+	simulation.campaign_journal.adjust_faction_reputation("elven_realm", 10.0, 0.0, "Bowmaster test standing")
 	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "sylvan_bowmaster")
 	assert(bool(offer.get("handled", false)))
 	assert(String(offer.get("text", "")).contains("Bring me a hide and a length of wood"))
