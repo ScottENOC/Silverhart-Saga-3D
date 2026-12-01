@@ -833,6 +833,11 @@ func play_camp_activity(activity: String) -> bool:
 		if current == sleep.to_lower() and current_playing:
 			return true
 		if not lie_down.is_empty() and current != lie_down.to_lower():
+			# Lie-down must be a one-shot so animation_finished reliably advances
+			# the actor into the looping sleep pose.
+			var lie_down_animation := animation_player.get_animation(StringName(lie_down))
+			if lie_down_animation != null:
+				lie_down_animation.loop_mode = Animation.LOOP_NONE
 			_camp_sleep_transition_pending = true
 			clip = lie_down
 		elif not lie_down.is_empty() and current == lie_down.to_lower() and current_playing:
