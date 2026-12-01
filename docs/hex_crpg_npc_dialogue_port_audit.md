@@ -33,7 +33,7 @@ On the audited `dev` snapshot:
 - `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **32 unique non-empty display names**.
 - `campaign2_settlement_layouts.json` contains **58 NPC placement entries**, representing **57 unique non-empty names**, across its settlement layouts.
 - **2** names appear in both profile and placement datasets.
-- The union contains **87** unique names. By matching duplicate display names by frequency, **82 of the 120 source roster records** are represented; those are **80 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
+- The target profile/placement union contains **87** unique names. By matching duplicate display names by frequency, **82 of the 120 source roster records** are represented; those are **80 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
 
 ### Core source names with no target profile or settlement placement match
 
