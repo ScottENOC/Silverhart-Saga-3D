@@ -25,7 +25,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	var socket_name := ""
 	var shaft_radius := 0.0018
 	var bead_radius := 0.0035
-	var buried_half_span := 0.0105
+	var surface_probe_offset := 0.0105
 	var default_embed_percent := 0.8
 	var colour := Color(0.78, 0.80, 0.83, 1.0)
 	match accessory_id:
@@ -37,7 +37,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 			socket_name = "SOCKET_ClitoralHood"
 			shaft_radius = 0.0014
 			bead_radius = 0.0025
-			buried_half_span = 0.0065
+			surface_probe_offset = 0.0065
 			default_embed_percent = 0.8
 			colour = Color(0.78, 0.64, 0.38, 1.0)
 		_:
@@ -85,17 +85,36 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("accessory_id", accessory_id)
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
-	# The shaft crosses the nipple along a ground-horizontal skin tangent.
-	# The measured nipple span is the buried 80%; the remaining length is
-	# exposed equally at both ends. End balls are fixed to the shaft endpoints.
-	var total_shaft_length := (buried_half_span * 2.0) / resolved_buried_length_percent
-	var assembly_centre := surface_point
+	# Measure where the straight shaft enters and exits the body along its
+	# horizontal axis. These two skin crossings define the buried shaft span;
+	# the end balls are not independently fitted or assigned penetration.
+	var left_probe := (surface_point - socket_point) - piercing_axis * surface_probe_offset
+	var right_probe := (surface_point - socket_point) + piercing_axis * surface_probe_offset
+	var left_surface := _find_body_surface_frame(character_root, socket, left_probe, surface_normal)
+	var right_surface := _find_body_surface_frame(character_root, socket, right_probe, surface_normal)
+	if left_surface.is_empty() or right_surface.is_empty():
+		push_warning("Cannot fit piercing '%s': both shaft skin crossings must be measurable" % accessory_id)
+		return null
+	var left_offset: float = (left_surface.position - surface_point).dot(piercing_axis)
+	var right_offset: float = (right_surface.position - surface_point).dot(piercing_axis)
+	if left_offset > right_offset:
+		var swap_offset := left_offset
+		left_offset = right_offset
+		right_offset = swap_offset
+	var buried_span := right_offset - left_offset
+	if buried_span <= 0.001:
+		push_warning("Cannot fit piercing '%s': measured buried shaft span is too short" % accessory_id)
+		return null
+	var total_shaft_length := buried_span / resolved_buried_length_percent
+	var assembly_centre := surface_point + piercing_axis * ((left_offset + right_offset) * 0.5)
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
 	assembly.set_meta("piercing_fit_mode", "ground_horizontal_bar_80_percent_length_buried")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", total_shaft_length)
 	assembly.set_meta("shaft_buried_length_percent", resolved_buried_length_percent)
-	assembly.set_meta("shaft_buried_span", buried_half_span * 2.0)
+	assembly.set_meta("shaft_buried_span", buried_span)
+	assembly.set_meta("shaft_skin_entry", left_offset)
+	assembly.set_meta("shaft_skin_exit", right_offset)
 	assembly.set_meta("piercing_axis", piercing_axis)
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
