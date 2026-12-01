@@ -288,31 +288,36 @@ static func _investigation_hint_dialogue(simulation: WorldSimulation) -> Diction
 
 
 static func _resolution_dialogue(simulation: WorldSimulation) -> Dictionary:
-	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
-	var player_state := simulation.get_character(simulation.player_character_id)
-	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
-	var has_channel := quest_state.get("clues", {}).has("old_channel")
-	var choices: Array[Dictionary] = []
-	for option_value in chain.prerequisite_resolution_options(QUEST_ID, player_state):
-		var option: Dictionary = option_value
-		var resolution_id := String(option.get("id", ""))
-		var label := String(option.get("label", "Choose"))
-		if resolution_id == "managed_spillway" and has_channel:
-			label = "Use the old channel as a controlled spillway and keep the marsh core."
-		if not bool(option.get("available", true)):
-			label += " (Requires %d gold)" % int(option.get("required_gold", 60))
-		choices.append({
-			"id": "fenn_living_boundary_resolve",
-			"resolution_id": resolution_id,
-			"label": label
-		})
-	choices.append({"id": "continue", "label": "Not yet.", "text": ""})
-	return {
-		"speaker": COMPANION_NAME,
-		"text": "Fenn draws three lines in the dirt: the old ditch, the new wetland, the edge of Mac's meadow. “There isn't a choice where nothing changes. We can protect the marsh and make Mac carry the loss. We can give the pasture back and erase what grew here. Or we can deliberately manage the water and accept that neither side gets the landscape it had in mind.”",
-		"choices": choices
-	}
-
+\tvar chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+\tvar player_state := simulation.get_character(simulation.player_character_id)
+\tvar quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
+\tvar has_channel := quest_state.get("clues", {}).has("old_channel")
+\tvar labels := {
+\t\t"preserve_marsh": "Leave the new marsh alone. Mac will have to adapt.",
+\t\t"drain_marsh": "Reopen the old drainage fully. Mac needs his pasture.",
+\t\t"managed_spillway": "Cut a narrow spillway: drain the pasture enough, but keep the marsh core.",
+\t\t"compensate_preserve": "Keep the marsh and pay 60 gold to fence and seed higher ground for Mac."
+\t}
+\tif has_channel:
+\t\tlabels["managed_spillway"] = "Use the old channel as a controlled spillway and keep the marsh core."
+\tvar choices: Array[Dictionary] = []
+\tfor option_value in chain.prerequisite_resolution_options(QUEST_ID, player_state):
+\t\tvar option: Dictionary = option_value
+\t\tvar resolution_id := String(option.get("id", ""))
+\t\tvar label := String(labels.get(resolution_id, option.get("label", "Choose")))
+\t\tif not bool(option.get("available", true)):
+\t\t\tlabel += " (Requires %d gold)" % int(option.get("required_gold", 60))
+\t\tchoices.append({
+\t\t\t"id": "fenn_living_boundary_resolve",
+\t\t\t"resolution_id": resolution_id,
+\t\t\t"label": label
+\t\t})
+\tchoices.append({"id": "continue", "label": "Not yet.", "text": ""})
+\treturn {
+\t\t"speaker": COMPANION_NAME,
+\t\t"text": "Fenn draws three lines in the dirt: the old ditch, the new wetland, the edge of Mac’s meadow. “There isn’t a choice where nothing changes. We can protect the marsh and make Mac carry the loss. We can give the pasture back and erase what grew here. Or we can deliberately manage the water and accept that neither side gets the landscape it had in mind.”",
+\t\t"choices": choices
+\t}
 
 static func _resolve_quest(simulation: WorldSimulation, resolution_id: String) -> Dictionary:
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
