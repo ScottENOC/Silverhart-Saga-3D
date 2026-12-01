@@ -99,9 +99,15 @@ def main() -> int:
             groups.add("shared")
         if "world" in parts or name.startswith("data/world/"):
             groups.add("world")
-        if parts.intersection({"campaign", "quests", "simulation", "save"}) or name.startswith("data/characters/"):
+        if name == "data/characters/campaign2_named_npc_profiles.json":
+            # These profiles are consumed by streamed world actors. The
+            # registry/runtime regression tests cover this path directly;
+            # do not fan out into unrelated campaign dialogue/quest suites.
+            groups.add("world")
+        elif parts.intersection({"campaign", "quests", "simulation", "save"}) or name.startswith("data/characters/"):
             groups.add("campaign")
-        if "characters" in parts or name.startswith("art/characters/"):
+        if (("characters" in parts and name != "data/characters/campaign2_named_npc_profiles.json")
+                or name.startswith("art/characters/")):
             groups.add("characters")
         if "combat" in parts or "spells" in parts:
             groups.add("combat")

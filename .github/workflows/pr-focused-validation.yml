@@ -22,6 +22,8 @@ on:
       - "tools/ci/**"
       - ".github/workflows/**"
   workflow_dispatch:
+  push:
+    branches: ["world/**"]
 
 permissions:
   contents: read
@@ -66,6 +68,38 @@ jobs:
           while IFS= read -r file; do
             [ -f "$file" ] && python -m json.tool "$file" > /dev/null
           done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
+
+  affected-system-tests:
+    if: github.event_name == 'push'
+    name: Focused affected-system tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch verified Kenney Nature Kit models
+        run: python tools/ci/fetch_kenney_nature_assets.py
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project and smoke-test opening scene
+        run: |
+          godot --headless --editor --path . --quit
+          godot --headless --path . --scene res://scenes/main.tscn --quit-after 10
+
+      - name: Run focused tests for changed systems
+        env:
+          CHECK_SHA: ${{ github.sha }}
+        run: |
+          BASE_SHA="$(git merge-base "$CHECK_SHA" origin/dev)"
+          export BASE_SHA
+          python tools/ci/run_targeted_godot_tests.py
 
   piercing-regression:
     name: Wren runtime piercing fit
