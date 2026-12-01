@@ -107,10 +107,12 @@ func _test_dealer_and_archive_route() -> void:
 	_check(_has_choice(thessaly_menu, "mirabel_unquiet_concordance_ask_thessaly"), "Thessaly receives the source archive-catalogue conversation hook")
 	var thessaly_result := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
 	_check(bool(thessaly_result.get("ok", false)) and String(thessaly_result.get("dialogue", {}).get("text", "")).contains("restricted, not forbidden"), "Thessaly explains the restricted appendix")
-	var access_menu := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "court_wizard_thessaly")
-	_check(_has_choice(access_menu, "mirabel_unquiet_concordance_appendix_supervised"), "Dealer provenance plus the court catalogue unlocks supervised transcription")
+	_check(_has_choice(thessaly_result.get("dialogue", {}), "mirabel_unquiet_concordance_archive_access"), "Thessaly's catalogue response offers the next archive-access step")
+	var access_result := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_archive_access"})
+	_check(_has_choice(access_result.get("dialogue", {}), "mirabel_unquiet_concordance_appendix_supervised"), "Dealer provenance plus the court catalogue unlocks supervised transcription")
 	var appendix := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"mirabel_unquiet_concordance_appendix_supervised"})
 	_check(bool(appendix.get("ok", false)) and simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "Supervised transcription records the required appendix clue")
+	_check(_has_choice(appendix.get("dialogue", {}), "mirabel_unquiet_concordance_resolve"), "Obtaining the appendix immediately offers the four-resolution conversation")
 	var hub_choice := DIALOGUE.conversation_for_companion(simulation, COMPANION_ID)
 	_check(_has_choice(hub_choice, "mirabel_unquiet_concordance_hub"), "Mirabel's personal conversation exposes the Concordance topic")
 	var hub := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_hub"})
@@ -124,7 +126,7 @@ func _test_arcane_and_stealth_shortcuts() -> void:
 	player.class_levels["wizard"] = 1
 	_start(arcane_simulation)
 	LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
-	var arcane_menu := LOCAL_DIALOGUE.dialogue_for_npc(arcane_simulation, "court_wizard_thessaly")
+	var arcane_menu := LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_archive_access"}).get("dialogue", {})
 	_check(_has_choice(arcane_menu, "mirabel_unquiet_concordance_appendix_arcane"), "Wizard training opens the source Arcane archive shortcut without the dealer clue")
 	var arcane_result := LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_appendix_arcane"})
 	_check(bool(arcane_result.get("ok", false)) and arcane_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The Arcane shortcut obtains the appendix")
@@ -134,7 +136,7 @@ func _test_arcane_and_stealth_shortcuts() -> void:
 	persuasion_simulation.get_character("player").skills["persuasion"] = 1
 	_start(persuasion_simulation)
 	LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
-	var persuasion_menu := LOCAL_DIALOGUE.dialogue_for_npc(persuasion_simulation, "court_wizard_thessaly")
+	var persuasion_menu := LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_archive_access"}).get("dialogue", {})
 	_check(_has_choice(persuasion_menu, "mirabel_unquiet_concordance_appendix_persuasion"), "Persuasion training exposes the source archive shortcut")
 	var persuasion_result := LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_appendix_persuasion"})
 	_check(bool(persuasion_result.get("ok", false)) and persuasion_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The Persuasion shortcut obtains the appendix")
@@ -152,6 +154,7 @@ func _test_arcane_and_stealth_shortcuts() -> void:
 	_check(_has_choice(stealth_menu.get("dialogue", {}), "mirabel_unquiet_concordance_steal"), "Stealth training exposes the after-hours appendix route")
 	var stolen := DIALOGUE.resolve_dialogue_choice(stealth_simulation, {"id":"mirabel_unquiet_concordance_steal"})
 	_check(bool(stolen.get("ok", false)) and stealth_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The after-hours copy route obtains the appendix")
+	_check(_has_choice(stolen.get("dialogue", {}), "mirabel_unquiet_concordance_resolve"), "The after-hours copy route immediately offers the resolution")
 	stealth_simulation.free()
 
 
