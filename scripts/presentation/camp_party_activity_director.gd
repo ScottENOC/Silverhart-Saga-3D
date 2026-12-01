@@ -70,6 +70,7 @@ var _social_accumulator: float = 0.0
 var _exchange_index: int = 0
 var _rowan_exchange_index: int = 0
 var _morning_exchange_stages: Dictionary = {}
+var _tent_blocked_edges: Array[Dictionary] = []
 var _running: bool = false
 
 
