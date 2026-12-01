@@ -10,9 +10,9 @@ func _run() -> void:
 	var root_node := Node3D.new()
 	root.add_child(root_node)
 	for entry in [
-		{"socket": "SOCKET_Nipple_L", "centre": Vector3(-0.05, 0.0, 0.0), "socket_position": Vector3(-0.05, 0.0, 0.04), "radius": 0.04, "shape": "sphere"},
-		{"socket": "SOCKET_Nipple_R", "centre": Vector3(0.05, 0.0, 0.0), "socket_position": Vector3(0.05, 0.0, 0.025), "radius": 0.025, "shape": "capsule"},
-		{"socket": "SOCKET_ClitoralHood", "centre": Vector3(0.0, -0.15, 0.0), "socket_position": Vector3(0.0, -0.15, 0.03), "radius": 0.03, "shape": "sphere"}
+		{"socket": "SOCKET_Nipple_L", "centre": Vector3(-0.05, 0.0, 0.0), "socket_position": Vector3(-0.05, 0.0, 0.0), "radius": 0.04, "shape": "sphere"},
+		{"socket": "SOCKET_Nipple_R", "centre": Vector3(0.05, 0.0, 0.0), "socket_position": Vector3(0.05, 0.0, 0.0), "radius": 0.025, "shape": "capsule"},
+		{"socket": "SOCKET_ClitoralHood", "centre": Vector3(0.0, -0.15, 0.0), "socket_position": Vector3(0.0, -0.15, 0.0), "radius": 0.03, "shape": "sphere"}
 	]:
 		var body_surface := MeshInstance3D.new()
 		body_surface.name = "BodySurface_" + String(entry.socket)
@@ -42,7 +42,7 @@ func _run() -> void:
 		var shaft := piercing.get_child(0) as MeshInstance3D
 		assert(shaft != null and shaft.mesh is CylinderMesh, "Barbell shaft must be a straight cylindrical rod")
 		assert(is_equal_approx((shaft.mesh as CylinderMesh).height, float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_embed_percent), "Nipple shaft length must match Wren's barbell")
-		assert(String(piercing.get_meta("piercing_fit_mode", "")) == "ground_horizontal_bar_80_percent_length_buried", "Piercing must use a straight ground-horizontal bar with endpoint balls")
+		assert(String(piercing.get_meta("piercing_fit_mode", "")) == "socket_anchored_ground_horizontal_line_intersection", "Piercing must use a straight ground-horizontal bar with endpoint balls")
 		assert(is_equal_approx(float(piercing.get_meta("shaft_buried_length_percent", -1.0)), expected_embed_percent), "Piercing must retain its authored proportional embed setting")
 		assert(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / float(piercing.get_meta("shaft_length", 1.0)), expected_embed_percent), "Exactly the configured fraction of shaft length must lie between the measured skin crossings")
 		var socket := root_node.get_node("SOCKET_Nipple_" + side) as Node3D
