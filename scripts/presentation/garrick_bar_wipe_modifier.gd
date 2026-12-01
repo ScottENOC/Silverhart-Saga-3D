@@ -7,8 +7,10 @@ const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
 const MODEL_RIGHT := Vector3.RIGHT
 const MODEL_FORWARD := Vector3.FORWARD
 const MODEL_UP := Vector3.UP
-const SHOULDER_LIFT_RAD := 0.72
-const ELBOW_LIFT_RAD := 0.78
+# Negative rotations around the model-right axis bring a hanging arm toward
+# model +Z. The positive angles previously sent Garrick's hand behind him.
+const SHOULDER_LIFT_RAD := -0.72
+const ELBOW_LIFT_RAD := -0.78
 const SHOULDER_OUTWARD_RAD := 0.18
 const WRIST_PALM_DOWN_RAD := PI * 0.5
 
@@ -57,10 +59,8 @@ func _process_modification() -> void:
 	_last_tick_usec = now_usec
 	var sweep: float = sin(TAU * _elapsed_s / wipe_period_s)
 
-	# Establish a usable working pose first: lift the upper arm and forearm
-	# forward from the hanging idle, then move the shoulder slightly outward.
-	# These are skeleton/model-space rotations, so they are independent of
-	# the arm bone's own roll axis.
+	# Bring the arm forward from its hanging idle. On this rig, negative
+	# model-right rotation moves the arm toward model +Z, the bar-facing side.
 	_apply_model_rotation(skeleton, int(_bones["upper"]), MODEL_RIGHT, SHOULDER_LIFT_RAD)
 	_apply_model_rotation(skeleton, int(_bones["upper"]), MODEL_FORWARD, SHOULDER_OUTWARD_RAD)
 	_apply_model_rotation(skeleton, int(_bones["fore"]), MODEL_RIGHT, ELBOW_LIFT_RAD)
@@ -68,8 +68,7 @@ func _process_modification() -> void:
 	# Roll the wrist so the palm faces down onto the bar rather than inward.
 	_apply_model_rotation(skeleton, int(_bones["hand"]), MODEL_FORWARD, WRIST_PALM_DOWN_RAD)
 
-	# Sweep horizontally across the bar. Keep the centre of the motion forward
-	# of Garrick's torso; the small shoulder contribution keeps it natural.
+	# Sweep horizontally across the bar.
 	_apply_model_rotation(skeleton, int(_bones["upper"]), MODEL_UP, sweep * 0.08)
 	_apply_model_rotation(skeleton, int(_bones["fore"]), MODEL_UP, sweep * 0.24)
 	last_target_world = Vector3(sweep, 0.0, 0.0)
