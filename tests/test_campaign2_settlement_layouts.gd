@@ -516,7 +516,7 @@ func _test_northwatch(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 	var keep := _find_record(buildings, "northwatch_keep")
 	_check(not keep.is_empty(), "Northwatch must retain its source-authored keep footprint")
 	if not keep.is_empty():
-		_check(BUILDING_FACTORY.supports_definition(keep), "Northwatch keep must use a supported shared building definition")
+		_check(not bool(keep.get("render_shell", true)), "Northwatch keep must remain an integration-only identity without a duplicate shell")
 		var floor_cells: Array = keep.get("footprint_geometry", {}).get("floor_hexes", [])
 		var commander_cell_found := false
 		for cell in floor_cells:
