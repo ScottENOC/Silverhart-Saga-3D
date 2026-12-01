@@ -280,10 +280,38 @@ const chestFaces = (g: GCtx) => {
  * outward until the surface faces sideways (the chest's outer side), inward to the cleavage.
  */
 function fitCup(cast: Caster, c: Cup): void {
-  const [nx, ny] = c.anchor;
+  let [nx, ny] = c.anchor;
   const s = c.side;
-  const nip = cast.hit(s * nx, ny);
-  if (!nip) return;
+  let nip = cast.hit(s * nx, ny);
+  // Very small or shallow chests can put the authored chest landmark just
+  // outside the accepted front-surface triangles. Search a small body-derived
+  // neighbourhood for the nearest front-facing sample rather than dropping
+  // the entire cup and leaving only its strings.
+  if (!nip) {
+    let bestDistance = Infinity;
+    let bestX = nx, bestY = ny;
+    let bestHit: ReturnType<Caster["hit"]> = null;
+    for (let dx = -cm(10); dx <= cm(10); dx += cm(0.5)) {
+      for (let dy = -cm(10); dy <= cm(10); dy += cm(0.5)) {
+        const candidateX = Math.max(cm(0.5), nx + dx);
+        const candidateY = ny + dy;
+        const hit = cast.hit(s * candidateX, candidateY);
+        if (!hit || hit.n[2] < 0.15) continue;
+        const distance = dx * dx + dy * dy;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestX = candidateX;
+          bestY = candidateY;
+          bestHit = hit;
+        }
+      }
+    }
+    if (!bestHit) return;
+    nx = bestX;
+    ny = bestY;
+    c.anchor = [nx, ny];
+    nip = bestHit;
+  }
   let outer = nx;
   for (let x = nx; x < nx + cm(25); x += cm(0.4)) {
     const h = cast.hit(s * x, ny);
