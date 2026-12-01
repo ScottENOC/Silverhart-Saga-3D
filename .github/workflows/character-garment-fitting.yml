@@ -19,31 +19,24 @@ on:
       - "character-preview/wren-ara.json"
       - "character-preview/dagna-ara.json"
       - "character-preview/aldric-ara.json"
-  push:
-    branches: [feature/female-npc-skirt-bikini-rollout]
-    paths:
-      - "tools/ara_native/build_all_npc_garments.py"
-      - "scripts/characters/garment_catalog.gd"
-      - "scripts/simulation/npc_garment_allocator.gd"
-      - ".github/workflows/character-garment-fitting.yml"
   workflow_dispatch:
     inputs:
       max_builds:
         description: "Maximum NPC/garment fits to build in this batch (0 = all remaining)"
         required: false
-        default: "4"
+        default: "0"
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: female-npc-skirt-bikini-rollout-${{ github.event_name }}
+  group: female-npc-skirt-bikini-rollout
   cancel-in-progress: true
 
 jobs:
   incremental-npc-fit-batch:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -82,7 +75,7 @@ jobs:
             --profiles art/characters/hollowmere/profiles.json \
             --asset-root art/characters/ara_runtime/garments/characters \
             --work-dir build/all-npc-garments \
-            --max-builds "${{ inputs.max_builds || '4' }}" \
+            --max-builds "${{ inputs.max_builds || '0' }}" \
             --skip-existing
 
       - uses: actions/upload-artifact@v6
