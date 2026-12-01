@@ -282,6 +282,21 @@ func _plan_tent_layout() -> void:
 			"rotation_y": rotation_y
 		})
 		tent_sleep_hexes.append(pair)
+		# The tent has two open ends along its length. Characters may cross
+		# into either end, but the canvas sides are solid movement boundaries.
+		var shared_entrances: Array[Vector2i] = []
+		for neighbour in HexGrid.neighbors(pair[0]):
+			if HexGrid.neighbors(pair[1]).has(neighbour):
+				shared_entrances.append(neighbour)
+		for sleeping_hex in pair:
+			for neighbour in HexGrid.neighbors(sleeping_hex):
+				if pair.has(neighbour) or shared_entrances.has(neighbour):
+					continue
+				if simulation.map_data.set_edge_blocked(sleeping_hex, neighbour, true):
+					_tent_blocked_edges.append({
+						"first": sleeping_hex, "second": neighbour,
+						"floor": simulation.map_data.active_floor
+					})
 		if setup_hexes.is_empty():
 			setup_hexes = pair.duplicate()
 		reserved[pair[0]] = true
