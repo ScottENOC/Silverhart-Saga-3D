@@ -113,6 +113,10 @@ func _run() -> void:
 	var fitted_surface_point: Vector3 = piercing.get_meta("body_surface_point")
 	var fitted_surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
 	var fitted_centre := model.to_local(piercing.global_position)
+	var inward_offset := float(piercing.get_meta("shaft_inward_offset", 0.0))
+	_expect(inward_offset >= 0.0045, "Barbell shaft centreline must be buried beneath the nipple skin, not tangent to the outer surface")
+	_expect((fitted_centre - fitted_surface_point).dot(fitted_surface_normal) <= -inward_offset + 0.0001, "Barbell centreline must sit inward from the measured skin surface")
+	_expect(float(piercing.get_meta("shaft_vertical_correction", 0.0)) > 0.0, "Barbell should receive the small upward centring correction")
 	var expected_shaft_length := float(piercing.get_meta("shaft_buried_span", 0.0)) / embed_ratio
 	_expect(is_equal_approx(float(piercing.get_meta("shaft_length", 0.0)), expected_shaft_length), "Shaft total length must make the measured entry-to-exit span exactly the configured buried fraction")
 	_expect(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_shaft_length, embed_ratio), "Exactly 80 percent of the shaft length must lie between the measured skin crossings")
