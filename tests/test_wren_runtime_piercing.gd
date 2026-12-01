@@ -98,23 +98,19 @@ func _run() -> void:
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "body_surface_proportional", "Piercing must use measured body-surface fitting")
-	var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "anatomical_socket_axis_surface_fitted_beads", "Piercing must use measured body-surface fitting")
 	var embed_ratio := float(piercing.get_meta("shaft_embed_percent", -1.0))
-	var embed_depth := float(piercing.get_meta("shaft_embed_depth", -1.0))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
-	_expect(is_equal_approx(embed_depth, shaft_radius * embed_ratio), "Embed depth must be derived from shaft radius and ratio")
-
-	var surface_point: Vector3 = piercing.get_meta("body_surface_point")
-	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
-	var socket_probe := model.to_local(socket.global_position)
-	_expect(surface_point.distance_to(socket_probe) < 0.05, "Measured skin point must be local to Wren's nipple socket")
+	var expected_axis := model.global_basis.inverse() * socket.global_basis.x
+	_expect(piercing.global_basis.x.normalized().dot(expected_axis.normalized()) > 0.95, "Barbell must pass through the authored nipple socket along its local piercing axis")
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
 	_expect(reference_normal.length_squared() > 0.9, "The selected body triangle must have a valid authored surface normal")
-	_expect(surface_normal.dot(reference_normal) > 0.95, "Fitted normal must follow the body's authored outward surface normal")
-	var fitted_centre := model.to_local(piercing.global_position)
-	var measured_embed := (surface_point - fitted_centre).dot(surface_normal)
-	_expect(absf(measured_embed - shaft_radius * embed_ratio) < 0.00001, "Shaft centreline must be embedded by exactly the configured proportion")
+	for index in [1, 2]:
+		var bead := piercing.get_child(index) as MeshInstance3D
+		_expect(bead != null and bead.mesh is SphereMesh, "Both barbell ends must be spherical")
+		if bead != null:
+			_expect(bead.has_meta("body_surface_point") and bead.has_meta("body_surface_normal"), "Each bead must be fitted against its own measured skin contact")
+			_expect(absf(float(bead.get_meta("bead_embed_depth", 0.0)) - float(bead.mesh.radius) * embed_ratio) < 0.00001, "Each bead must be embedded by the authored proportion of its own radius")
 
 	# Refresh the appearance details to prove the normal runtime update path
 	# replaces the old accessory rather than stacking a duplicate.
