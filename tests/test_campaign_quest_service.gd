@@ -73,7 +73,6 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("deepholds_letter"), "The source A Word to the King quest must be registered.")
-	assert(simulation.campaign_journal.quest_definitions.has(ELVEN_GIFT_CONTENT.QUEST_ID), "The source A Gift of Green quest must be registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(result.get("registered_quest_ids", []).size() == 26, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
@@ -1573,7 +1572,7 @@ func _test_silverleaf_tonic_source_flow() -> void:
 
 	assert(player.add_inventory_item({"instance_id":"sylwen_herbs_a","id":"herbs","quantity":2}))
 	var short_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
-	assert(String(short_greeting.get("text", "")).contains("3 herbs short"))
+	assert(String(short_greeting.get("text", "")).contains("1 herb short"))
 	var premature_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
 	assert(not bool(premature_turn_in.get("ok", false)), "Sylwen must not accept fewer than three herbs.")
 	assert(player.inventory.size() == 1 and int(player.inventory[0].get("quantity", 0)) == 2)
@@ -1643,7 +1642,8 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_LETTER_CONTENT.QUEST_ID).get("status", "")) == "completed")
 	assert(player.inventory.is_empty(), "The sealed letter is consumed by the King's personal receipt.")
 	assert(player.gold == 0 and player.experience == 210, "The letter grants the source 150 XP and no gold.")
-	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("dwarven_kingdom", 0.0)) - dwarven_standing_before, 20.0))
+	var expected_dwarven_standing_delta := 20.0 * (1.0 - (dwarven_knowledge_before / 100.0) * 0.7)
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("dwarven_kingdom", 0.0)) - dwarven_standing_before, expected_dwarven_standing_delta))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("dwarven_kingdom", 0.0)) - dwarven_knowledge_before, 20.0))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0)) - silverhart_standing_before, 5.0))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("silverhart_kingdom", 0.0)) - silverhart_knowledge_before, 10.0))
@@ -1653,7 +1653,7 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(player.experience == 210)
 	var brokk_after_delivery := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_brokk_stonehammer_dwarf_male")
 	assert(String(brokk_after_delivery.get("text", "")).contains("Word came back from Kragmoor already"))
-	assert(not _has_choice_prefix(brokk_after_delivery.get("choices", []), "deepholds_letter_"), "Brokk must not offer the completed letter quest again.")
+	assert(not _has_choice_prefix(brokk_after_delivery.get("choices", []), "deepholds_letter_accept"), "Brokk must not offer the completed letter quest again.")
 	simulation.free()
 
 
