@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/garrick_bar_wipe_modifier.gd" id="1_modifier"]
+
+[node name="GarrickBarWipePose" type="SkeletonModifier3D"]
+script = ExtResource("1_modifier")
