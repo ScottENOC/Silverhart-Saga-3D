@@ -36,7 +36,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: shared-character-garment-fitting
+  group: shared-character-garment-fitting-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
