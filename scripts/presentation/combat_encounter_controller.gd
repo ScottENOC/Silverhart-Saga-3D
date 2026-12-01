@@ -118,11 +118,12 @@ func update_hud(encounter_active: bool, selected_character_id: String) -> void:
 		return
 	var combat_visible := active and encounter_active and simulation != null and simulation.is_in_combat
 	if not combat_visible:
-		hud.present(false, false, false, "")
+		hud.present(false, false, false, "", false)
 		return
 	var current := simulation.get_current_turn_character()
 	var player_turn := current != null and current.side == "player" and current.id == selected_character_id and current.can_act() and not simulation.has_pending_reaction()
 	var can_attack := player_turn and _nearest_enemy_in_attack_range(current) != null
+	var can_parley := player_turn and _nearby_lich_boss(current) != null
 	var status_text := ""
 	if simulation.has_pending_reaction():
 		status_text = "Reaction pending..."
@@ -136,7 +137,21 @@ func update_hud(encounter_active: bool, selected_character_id: String) -> void:
 		status_text = "%s is acting..." % current.display_name
 	else:
 		status_text = "%s  ·  HP %d/%d  ·  TP %d" % [current.display_name, current.health, current.max_health, roundi(current.time_points)]
-	hud.present(true, player_turn, can_attack, status_text)
+	hud.present(true, player_turn, can_attack, status_text, can_parley)
+
+
+func _nearby_lich_boss(attacker: CharacterState) -> CharacterState:
+	if simulation == null or attacker == null:
+		return null
+	if String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) != "active":
+		return null
+	for enemy_id in enemy_ids:
+		var enemy := simulation.get_character(enemy_id)
+		if enemy == null or not enemy.can_act() or not enemy.tags.has("corvin_ashgrave_lich"):
+			continue
+		if HexGrid.distance(attacker.axial, enemy.axial) <= 2:
+			return enemy
+	return null
 
 
 func _nearest_enemy_in_attack_range(attacker: CharacterState) -> CharacterState:
