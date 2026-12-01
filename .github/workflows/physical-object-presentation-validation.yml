@@ -1,0 +1,51 @@
+name: Campaign 2 physical-object validation
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "data/world/campaign2_physical_object_crosswalk.json"
+      - "scripts/world/campaign2_physical_object_presenter.gd"
+      - "scripts/world/campaign2_multistory_location_runtime.gd"
+      - "tests/test_campaign2_physical_object_*.gd"
+      - ".github/workflows/physical-object-presentation-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: physical-object-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  physical-object-validation:
+    name: Physical-object presentation and crosswalk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Check changed GDScript indentation
+        run: |
+          mapfile -t changed < <(git diff --name-only "${{ github.event.pull_request.base.sha || 'HEAD^' }}" HEAD -- '*.gd')
+          if [ "${#changed[@]}" -gt 0 ]; then
+            python tools/ci/check_gdscript_indentation.py "${changed[@]}"
+          else
+            echo "No changed GDScript files."
+          fi
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Validate crosswalk JSON
+        run: python -m json.tool data/world/campaign2_physical_object_crosswalk.json > /dev/null
+      - name: Run physical-object crosswalk tests
+        run: godot --headless --path . --script res://tests/test_campaign2_physical_object_crosswalk.gd
+      - name: Run physical-object presentation tests
+        run: godot --headless --path . --script res://tests/test_campaign2_physical_object_presenter.gd
