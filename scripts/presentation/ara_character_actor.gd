@@ -850,6 +850,10 @@ func play_camp_activity(activity: String) -> bool:
 	return true
 
 
+func is_camp_sleep_transition_pending() -> bool:
+	return _camp_sleep_transition_pending
+
+
 func set_moving(is_moving: bool) -> bool:
 	if animation_player == null or not is_instance_valid(animation_player):
 		return false
