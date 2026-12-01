@@ -64,7 +64,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
-	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm"]:
+	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
