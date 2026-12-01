@@ -278,7 +278,12 @@ static func integrate_building(
 			"hex": exterior_door,
 			"interior_hex": interior_door,
 			"starts_open": String(door_object.get("type", "")) == "door_open",
-			"starts_locked": String(door_object.get("type", "")) == "door_locked" or bool(door_object.get("locked", false))
+			"starts_locked": String(door_object.get("type", "")) == "door_locked" or bool(door_object.get("locked", false)),
+			"access_control": {
+				"faction": String(door_object.get("access_faction", "")),
+				"threshold": float(door_object.get("access_threshold", 0.0)),
+				"denied_message": String(door_object.get("access_denied_message", ""))
+			}
 		})
 
 	if connector_required and not floor_map.cells.has(connector_hex):
@@ -309,7 +314,9 @@ static func integrate_building(
 			building_id,
 			registration.hex,
 			bool(registration["starts_open"]),
-			bool(registration["starts_locked"])
+			bool(registration["starts_locked"]),
+			20,
+			registration.get("access_control", {})
 		):
 			for registered_id in registered_door_ids:
 				simulation.building_registry.doors.erase(registered_id)
@@ -489,7 +496,12 @@ static func integrate_compound_location(
 					"hex": exterior_hex,
 					"interior_hex": selected_interior_hex,
 					"starts_open": String(door_object.get("type", "")) == "door_open",
-					"starts_locked": String(door_object.get("type", "")) == "door_locked" or bool(door_object.get("locked", false))
+					"starts_locked": String(door_object.get("type", "")) == "door_locked" or bool(door_object.get("locked", false)),
+					"access_control": {
+						"faction": String(door_object.get("access_faction", "")),
+						"threshold": float(door_object.get("access_threshold", 0.0)),
+						"denied_message": String(door_object.get("access_denied_message", ""))
+					}
 				})
 			entrance_hex = exterior_door_hexes[0]
 		registered_building["id"] = building_id
@@ -545,7 +557,9 @@ static func integrate_compound_location(
 			building_id,
 			registration["hex"],
 			bool(registration["starts_open"]),
-			bool(registration["starts_locked"])
+			bool(registration["starts_locked"]),
+			20,
+			registration.get("access_control", {})
 		):
 			for registered_id in registered_door_ids:
 				simulation.building_registry.doors.erase(registered_id)
