@@ -97,7 +97,7 @@ func _run() -> void:
 		# A failed fit is still a useful visual-debugging result. Capture Wren
 		# with the socket anchor and attempted horizontal shaft line before
 		# returning the failing assertion status.
-		_capture_failed_fit_diagnostic(model, socket)
+		await _capture_failed_fit_diagnostic(model, socket)
 		_finish()
 		return
 
