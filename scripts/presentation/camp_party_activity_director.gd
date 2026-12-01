@@ -323,18 +323,21 @@ func _plan_tent_layout() -> void:
 
 
 func _find_tent_sleep_hex_pair(reserved: Dictionary) -> Array[Vector2i]:
-	var neighbours := HexGrid.neighbors(_camp_hex)
-	for first_index in range(neighbours.size()):
-		var first_hex := neighbours[first_index]
-		if not _is_available_tent_hex(first_hex, reserved):
+	# Keep the tent two hexes from the fire: the intervening ring stays clear
+	# as a walking lane around the campsite.
+	var candidates: Array[Vector2i] = []
+	for cell_value in simulation.map_data.cells.keys():
+		if not cell_value is Vector2i:
 			continue
-		for second_index in range(first_index + 1, neighbours.size()):
-			var second_hex := neighbours[second_index]
-			if HexGrid.distance(first_hex, second_hex) != 1:
-				continue
-			if not _is_available_tent_hex(second_hex, reserved):
-				continue
-			return [first_hex, second_hex]
+		var candidate: Vector2i = cell_value
+		if HexGrid.distance(_camp_hex, candidate) == 2 and _is_available_tent_hex(candidate, reserved):
+			candidates.append(candidate)
+	for first_index in range(candidates.size()):
+		var first_hex := candidates[first_index]
+		for second_index in range(first_index + 1, candidates.size()):
+			var second_hex := candidates[second_index]
+			if HexGrid.distance(first_hex, second_hex) == 1:
+				return [first_hex, second_hex]
 	return []
 
 
