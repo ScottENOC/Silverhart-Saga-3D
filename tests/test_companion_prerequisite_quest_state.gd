@@ -6,12 +6,14 @@ const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_
 const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const SETTLEMENT_REGISTRY = preload("res://scripts/world/campaign2_settlement_definition_registry.gd")
+const QUEST_ID_FENN := "fenn_living_boundary"
 
 
 func _initialize() -> void:
 	_test_authored_fenn_quest_data()
 	_test_clue_gates_and_managed_spillway()
 	_test_compensation_cost_is_atomic()
+	_test_fenn_all_resolution_branches()
 	_test_fenn_living_boundary_dialogue_integration()
 	_test_reyna_empty_blind_source_data_and_resolution()
 	_test_reyna_empty_blind_dialogue_integration()
@@ -490,4 +492,20 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	_check(bool(final_state.get("outcome_flags", {}).get("hydrology_understood", false)))
 	_check(player.experience > 0, "Fenn's completed chapter awards its authored XP")
 	simulation.free()
+
+func _test_fenn_all_resolution_branches() -> void:
+	for resolution_id in ["preserve_marsh", "drain_marsh", "compensate_preserve", "managed_spillway"]:
+		var chains: Variant = _new_chain_state()
+		if chains == null:
+			return
+		var journal := _new_fenn_journal(chains)
+		var relationships := CompanionRelationshipState.new()
+		var started := _start_fenn(chains, journal, relationships)
+		_check(bool(started.get("ok", false)), "Fenn's quest can start for the %s resolution test." % resolution_id)
+		_add_fenn_required_clues(chains, journal)
+		var player := CharacterState.new("player", "Player")
+		player.gold = 100
+		var result := chains.resolve_prerequisite(QUEST_ID_FENN, resolution_id, journal, relationships, 2000.0, player)
+		_check(bool(result.get("ok", false)), "The %s Fenn resolution is accepted." % resolution_id)
+		_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "completed", "The %s Fenn resolution completes the quest." % resolution_id)
 
