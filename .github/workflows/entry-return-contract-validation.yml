@@ -10,6 +10,8 @@ on:
       - "data/world/campaign2_physical_object_crosswalk.json"
       - "scripts/world/campaign2_physical_object_presenter.gd"
       - "scripts/world/campaign2_multistory_location_runtime.gd"
+      - "scripts/world/campaign2_continuous_interior_integrator.gd"
+      - "tests/test_campaign2_continuous_interior_integrator.gd"
       - "tests/test_campaign2_physical_object_*.gd"
       - ".github/workflows/entry-return-contract-validation.yml"
 
@@ -30,7 +32,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Check changed GDScript indentation
-        run: python tools/ci/check_gdscript_indentation.py scripts/world/campaign2_entry_return_contract_registry.gd tests/test_campaign2_entry_return_contracts.gd
+        run: python tools/ci/check_gdscript_indentation.py scripts/world/campaign2_entry_return_contract_registry.gd tests/test_campaign2_entry_return_contracts.gd scripts/world/campaign2_continuous_interior_integrator.gd tests/test_campaign2_continuous_interior_integrator.gd
       - name: Install Godot 4.7.2
         uses: chickensoft-games/setup-godot@v2
         with:
@@ -38,6 +40,8 @@ jobs:
           use-dotnet: false
       - name: Import project
         run: godot --headless --editor --path . --quit
+      - name: Run continuous interior integration and door-state regressions
+        run: timeout 150s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_continuous_interior_integrator.gd
       - name: Validate contract JSON
         run: python -m json.tool data/world/campaign2_entry_return_contracts.json > /dev/null
       - name: Run entry and return contract tests

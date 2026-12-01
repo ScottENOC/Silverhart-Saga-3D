@@ -28,6 +28,22 @@ func _initialize() -> void:
 	_check(bool(result.get("ok", false)), "General store ground floor must integrate into the regional map")
 	_check(simulation.building_registry.definitions.has("general_store"), "Integrated building must use the shared BuildingRegistry")
 	_check(simulation.building_registry.get_door("hollowmere_general_store_north_door") != null, "Interior threshold must register as a shared world door")
+	var locked_location := location_definition.duplicate(true)
+	for locked_floor_variant in locked_location.get("floors", []):
+		if not locked_floor_variant is Dictionary or int(locked_floor_variant.get("floor", 999999)) != 0:
+			continue
+		for locked_object_variant in locked_floor_variant.get("tile_objects", []):
+			if locked_object_variant is Dictionary and String(locked_object_variant.get("id", "")) == "hollowmere_general_store_north_door":
+				locked_object_variant["type"] = "door_closed"
+				locked_object_variant["locked"] = true
+	var locked_state := LOCATION_STATE.new()
+	_check(bool(locked_state.configure(locked_location).get("ok", false)), "Explicitly locked single-building location state must configure")
+	var locked_simulation := WorldSimulation.new()
+	var locked_result: Dictionary = INTEGRATOR.integrate_building(locked_simulation, building, link, locked_location, locked_state)
+	_check(bool(locked_result.get("ok", false)), "Single-building integration must accept an authored closed-and-locked door")
+	var authored_locked_door := locked_simulation.building_registry.get_door("hollowmere_general_store_north_door")
+	_check(authored_locked_door != null and authored_locked_door.locked and not authored_locked_door.is_passable(), "Explicit locked flag must reach authoritative single-building door state")
+	locked_simulation.free()
 	_check(simulation.map_data.is_walkable(Vector2i(0, 17)), "Interior room cells must be walkable in the regional map")
 	_check(not simulation.map_data.is_walkable(Vector2i(0, 14)), "Interior perimeter walls must block regional pathfinding")
 	_check(simulation.map_data.is_walkable(Vector2i(0, 15)), "Open doorway must initially be traversable")
@@ -125,6 +141,10 @@ func _initialize() -> void:
 	_check(bool(palace_result.get("ok", false)), "Palace Grand Hall and Queen's chambers must integrate as one continuous compound: %s" % palace_result)
 	_check(regional_simulation.building_registry.definitions.has("silverhart_grand_hall") and regional_simulation.building_registry.definitions.has("silverhart_queens_bedroom"), "Both Palace buildings must register independently")
 	_check(regional_simulation.building_registry.get_door("grand_hall_front_door") != null and regional_simulation.building_registry.get_door("queen_chambers_rear_door") != null, "Palace exterior and internal door thresholds must both use shared door state")
+	var palace_front_door := regional_simulation.building_registry.get_door("grand_hall_front_door")
+	var queen_rear_door := regional_simulation.building_registry.get_door("queen_chambers_rear_door")
+	_check(palace_front_door != null and palace_front_door.locked and not palace_front_door.is_passable(), "Palace compound integration must preserve the authored locked front-door flag")
+	_check(queen_rear_door != null and queen_rear_door.is_passable() and not queen_rear_door.locked, "Queen's rear door must remain an open, unlocked internal passage")
 	_check(not regional_simulation.map_data.is_walkable(Vector2i(8, -491)), "Closed Palace front door must block the continuous ground-floor map")
 	_check(regional_simulation.map_data.is_walkable(Vector2i(8, -502)), "Queen's chamber connector must remain traversable through its authored open door")
 
