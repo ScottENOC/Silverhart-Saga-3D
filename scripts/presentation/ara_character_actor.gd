@@ -24,6 +24,7 @@ const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
 const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
+var _camp_sleep_transition_pending: bool = false
 
 func configure(glb_path: String) -> bool:
 	if model_root != null and is_instance_valid(model_root):
@@ -108,6 +109,9 @@ func configure(glb_path: String) -> bool:
 	portrait_renderer.configure(model_root)
 	if animation_player == null:
 		animation_player = _find_animation_player(model_root)
+	if animation_player != null and not animation_player.animation_finished.is_connected(_on_camp_animation_finished):
+		animation_player.animation_finished.connect(_on_camp_animation_finished)
+	_camp_sleep_transition_pending = false
 	call_deferred("_play_idle_if_available")
 	call_deferred("_dump_garment_surface_report")
 	return true
