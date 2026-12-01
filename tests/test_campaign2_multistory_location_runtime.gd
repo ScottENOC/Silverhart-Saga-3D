@@ -299,3 +299,5 @@ func _check(condition: bool, message: String) -> void:
 		return
 	failures += 1
 	push_error(message)
+
+# Diagnostic baseline trigger: no behaviour change.
