@@ -41,7 +41,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		elif body_variant == "female" and slot == "pants":
 			preferred_style = "skirt"
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
-		if _has_runtime_visual(equipped, body_variant) and (preferred_style.is_empty() or equipped_style == preferred_style):
+		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
 		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
 		# Keep that item in inventory, but replace the equipped visual with a
@@ -60,7 +60,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		var item_category := String(item.get("npc_wear_category", "unisex"))
 		if item_category != "unisex" and item_category != wearer_category:
 			continue
-		if not _has_runtime_visual(item, body_variant):
+		if not _has_catalog_visual(item):
 			continue
 		return state.equip_inventory_item(String(item.get("instance_id", "")))
 	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
@@ -85,17 +85,16 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		return false
 	return true
 
-static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
+static func _has_catalog_visual(item: Dictionary) -> bool:
 	var visual := String(item.get("garment_visual", ""))
 	if visual.is_empty():
 		visual = String(item.get("id", ""))
 	if visual.is_empty():
 		return false
-	var path := GarmentCatalog.get_asset_path(visual, body_variant)
-	if path.is_empty():
-		var gender_prefix := "female" if body_variant == "female" else "male"
-		path = "res://art/characters/ara_runtime/garments/%s_%s.glb" % [gender_prefix, visual]
-	return ResourceLoader.exists(path)
+	# Allocation is an equipment decision, not an asset-build decision. The
+	# fitted GLB batch runs separately; requiring it here leaves female NPCs
+	# undressed until every per-character asset has been generated.
+	return not GarmentCatalog.get_garment_for_visual(visual).is_empty() or not GarmentCatalog.get_garment(visual).is_empty()
 
 
 static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
