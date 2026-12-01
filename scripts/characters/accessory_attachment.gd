@@ -105,33 +105,6 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("accessory_id", accessory_id)
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
-	# Measure where the straight shaft enters and exits the body along its
-	# horizontal axis. These two skin crossings define the buried shaft span;
-	# the end balls are not independently fitted or assigned penetration.
-	var left_probe := (surface_point - socket_point) - piercing_axis * surface_probe_offset
-	var right_probe := (surface_point - socket_point) + piercing_axis * surface_probe_offset
-	var left_surface := _find_body_surface_frame(character_root, socket, left_probe, surface_normal)
-	var right_surface := _find_body_surface_frame(character_root, socket, right_probe, surface_normal)
-	if left_surface.is_empty() or right_surface.is_empty():
-		push_warning("Cannot fit piercing '%s': both shaft skin crossings must be measurable" % accessory_id)
-		return null
-	var left_offset: float = (left_surface.position - surface_point).dot(piercing_axis)
-	var right_offset: float = (right_surface.position - surface_point).dot(piercing_axis)
-	if left_offset > right_offset:
-		var swap_offset := left_offset
-		left_offset = right_offset
-		right_offset = swap_offset
-	var buried_span := right_offset - left_offset
-	if buried_span <= 0.001:
-		push_warning("Cannot fit piercing '%s': measured buried shaft span is too short" % accessory_id)
-		return null
-	var total_shaft_length := buried_span / resolved_buried_length_percent
-	# Keep the centreline on the measured skin surface, following Ara's
-	# surface-based attachment. The shaft radius then naturally straddles the
-	# mesh instead of burying the whole assembly by an arbitrary fixed offset.
-	var inward_offset := 0.0
-	var vertical_correction := 0.0
-	var assembly_centre := surface_point + piercing_axis * ((left_offset + right_offset) * 0.5)
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
 	assembly.set_meta("piercing_fit_mode", "socket_anchored_ground_horizontal_line_intersection")
 	assembly.set_meta("shaft_radius", shaft_radius)
