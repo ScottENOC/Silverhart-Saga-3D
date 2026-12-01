@@ -275,7 +275,6 @@ func _test_hollowmere_campaign_content() -> void:
 	_check(bool(HollowmereCampaignContent.apply_shakedown_choice(journal_derived, "fight").get("ok", false)))
 	var journal_greeting := HollowmereCampaignContent.npc_greeting_from_journal(journal_derived, "garrick_holt", true)
 	_check(String(journal_greeting.get("text", "")).contains("stood up"), "The content owner should derive the recorded shakedown response and NPC standing from the journal")
-	journal_derived.free()
 
 	var exchanges := HollowmereCampaignContent.ambient_exchanges()
 	_check(exchanges.size() >= 40, "Hollowmere should have a broad set of ambient exchanges")
