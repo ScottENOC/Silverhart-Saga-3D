@@ -189,11 +189,18 @@ export function skirt(
   let centre: Vec3 | null = null;
   for (let i = 0; i <= k; i++) {
     const y = yTop + ((yBot - yTop) * i) / k;
-    const r = hullRing(src, hplane(b, y), { slab: cm(2.5), samples, offset: offset + flare * (yTop - y), arc });
+    // Prefer the tight slice for a clean hull. Some accepted bodies have
+    // sparse vertical sampling around the waist/upper thigh, so retry a wider
+    // slice before declaring the wearer impossible to fit.
+    const ringOptions = { samples, offset: offset + flare * (yTop - y), arc };
+    const r = hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(2.5) })
+      ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(5) });
     if (!r) return null;
     if (!centre) {
       centre = [0, 0, 0];
-      const full = hullRing(src, hplane(b, y), { slab: cm(2.5), samples: 16, offset: 0 })!;
+      const full = hullRing(src, hplane(b, y), { slab: cm(2.5), samples: 16, offset: 0 })
+        ?? hullRing(src, hplane(b, y), { slab: cm(5), samples: 16, offset: 0 });
+      if (!full) return null;
       for (const p of full) centre = v3.add(centre, v3.scale(p, 1 / full.length));
     }
     if (rings.length) {
