@@ -317,7 +317,7 @@
       "source": "silverhart",
       "kind": "openwork",
       "rarity": "very_rare",
-      "npc_weight": 0,
+      "npc_weight": 0.15,
       "roughness": 0.78,
       "metallic": 0,
       "default_opacity": 1,
@@ -327,7 +327,7 @@
       "source": "silverhart",
       "kind": "openwork",
       "rarity": "very_rare",
-      "npc_weight": 0,
+      "npc_weight": 0.15,
       "roughness": 0.72,
       "metallic": 0,
       "default_opacity": 1,
@@ -464,7 +464,7 @@
         "female": "female_bra.glb"
       },
       "default_material": "solid",
-      "npc_weight": 100,
+      "npc_weight": 0,
       "regions": [
         "cups",
         "band",
@@ -555,7 +555,7 @@
         "female": "female_halter_bra_lace.glb"
       },
       "default_material": "open_lace",
-      "npc_weight": 0.4,
+      "npc_weight": 0,
       "regions": [
         "cups",
         "band",
@@ -575,7 +575,7 @@
         "female": "female_halter_bra_fishnet.glb"
       },
       "default_material": "fishnet",
-      "npc_weight": 0.05,
+      "npc_weight": 0,
       "regions": [
         "cups",
         "straps"
@@ -613,12 +613,12 @@
         "female": "female_bikini_top.glb"
       },
       "default_material": "solid",
-      "npc_weight": 0,
+      "npc_weight": 100,
       "regions": [
         "cups",
         "straps"
       ],
-      "material_selection": "fixed"
+      "material_selection": "npc_weighted"
     },
     {
       "id": "bikini_bottom",
@@ -802,6 +802,25 @@
       "npc_weight": 25,
       "regions": [
         "body"
+      ],
+      "material_selection": "npc_weighted"
+    },
+    {
+      "id": "skirt",
+      "name": "Silverhart skirt",
+      "item_id": "skirt",
+      "garment_type": "skirt",
+      "slot": "pants",
+      "wear_category": "female",
+      "garment_visual": "skirt",
+      "assets": {
+        "female": "characters/ara_player_female_body/skirt.glb"
+      },
+      "default_material": "jersey",
+      "npc_weight": 100,
+      "regions": [
+        "body",
+        "waistband"
       ],
       "material_selection": "npc_weighted"
     }
