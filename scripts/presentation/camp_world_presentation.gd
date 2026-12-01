@@ -265,8 +265,8 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 			_pending_gear_nodes.append(tent)
 		# A broad open-front A-frame spans both sleeping hexes. The doorway faces
 		# the camp, allowing actors to walk in rather than being hidden/teleported.
-		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(-43.0)))
-		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(43.0)))
+		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(43.0)))
+		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(-43.0)))
 		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, 1.48, 0.0), 0.06, 2.9, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
 		_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(2.35, 0.06, 2.45), floor_material)
 		_mesh_cylinder(tent, "EntrancePost_Left", Vector3(-1.18, 0.60, 1.18), 0.04, 1.2, seam_material)
