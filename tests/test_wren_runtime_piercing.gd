@@ -41,7 +41,7 @@ func _run() -> void:
 		_expect(false, "Wren piercing profile is not valid JSON")
 		_finish()
 		return
-	var embed_percent := float(profile.get("shaft_embed_percent", 0.0))
+	var embed_percent := float(profile.get("shaft_buried_length_percent", 0.0))
 	_expect(is_equal_approx(embed_percent, 80.0), "Wren's authored embed setting must remain 80 percent")
 
 	# Parse the existing GLB directly. This avoids importing the entire game
@@ -84,7 +84,7 @@ func _run() -> void:
 	var details := DETAILS.new() as Node3D
 	details.name = "CharacterAppearanceDetails"
 	root.add_child(details)
-	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_embed_percent": embed_percent})
+	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_buried_length_percent": embed_percent})
 	await process_frame
 
 	var runtime_count := _count_piercings(socket)
@@ -98,8 +98,8 @@ func _run() -> void:
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "ground_horizontal_skin_tangent_surface_fitted_beads", "Piercing must use measured body-surface fitting")
-	var embed_ratio := float(piercing.get_meta("shaft_embed_percent", -1.0))
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "ground_horizontal_bar_80_percent_length_buried", "Piercing must use a ground-horizontal shaft with endpoint balls")
+	var embed_ratio := float(piercing.get_meta("shaft_buried_length_percent", -1.0))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
 	var fitted_axis := piercing.global_basis.x.normalized()
 	var ground_up: Vector3 = model.global_basis * piercing.get_meta("ground_up")
@@ -113,25 +113,17 @@ func _run() -> void:
 	var fitted_surface_point: Vector3 = piercing.get_meta("body_surface_point")
 	var fitted_surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
 	var fitted_centre := model.to_local(piercing.global_position)
-	var expected_shaft_sink := float(piercing.get_meta("shaft_radius", 0.0)) * embed_ratio
-	_expect(absf((fitted_surface_point - fitted_centre).dot(fitted_surface_normal) - expected_shaft_sink) < 0.00001, "Shaft centreline must be anchored to the measured skin contact with the configured embed depth")
+	var expected_shaft_length := 0.021 / embed_ratio
+	_expect(is_equal_approx(float(piercing.get_meta("shaft_length", 0.0)), expected_shaft_length), "Shaft total length must make the measured nipple span exactly the configured buried fraction")
+	var shaft := piercing.get_child(0) as MeshInstance3D
+	_expect(shaft != null and shaft.mesh is CylinderMesh and is_equal_approx((shaft.mesh as CylinderMesh).height, expected_shaft_length), "The visible shaft geometry must use the calculated total length")
 	_expect(fitted_surface_point.distance_to(model.to_local(socket.global_position)) < 0.025, "Measured skin contact must remain close to the authored nipple socket")
 	for index in [1, 2]:
 		var bead := piercing.get_child(index) as MeshInstance3D
 		_expect(bead != null and bead.mesh is SphereMesh, "Both barbell ends must be spherical")
 		if bead != null:
-			_expect(bead.has_meta("body_surface_point") and bead.has_meta("body_surface_normal"), "Each bead must be fitted against its own measured skin contact")
-			_expect(absf(float(bead.get_meta("bead_embed_depth", 0.0)) - float((bead.mesh as SphereMesh).radius) * embed_ratio) < 0.00001, "Each bead must be embedded by the authored proportion of its own radius")
-			var bead_surface_point: Vector3 = bead.get_meta("body_surface_point")
-			var bead_surface_normal: Vector3 = bead.get_meta("body_surface_normal")
-			_expect(bead_surface_normal.normalized().dot(fitted_surface_normal.normalized()) > 0.35, "Both end beads must remain on the same outward-facing breast surface patch")
-			var expected_bead_point: Vector3 = fitted_surface_point + fitted_axis * float(bead.get_meta("bead_side")) * 0.0105
-			_expect(bead_surface_point.distance_to(expected_bead_point) < 0.012, "Each end bead contact must remain near its intended side of the nipple")
-			var bead_centre := model.to_local(bead.global_position)
-			var actual_bead_embed := (bead_surface_point - bead_centre).dot(bead_surface_normal)
-			var bead_embed_ratio := float(bead.get_meta("bead_embed_percent", -1.0))
-			_expect(is_equal_approx(bead_embed_ratio, 0.5), "Both end beads should be half embedded independently of the deeper shaft")
-			_expect(absf(actual_bead_embed - float((bead.mesh as SphereMesh).radius) * bead_embed_ratio) < 0.00001, "Each bead centre must actually sit at its measured proportional embed depth")
+			_expect(is_equal_approx(absf(bead.position.x), expected_shaft_length * 0.5), "Each end ball must be positioned directly at a shaft endpoint")
+			_expect(not bead.has_meta("bead_embed_percent") and not bead.has_meta("body_surface_point"), "End balls must not have independent skin fitting or penetration settings")
 
 	# Refresh the appearance details to prove the normal runtime update path
 	# replaces the old accessory rather than stacking a duplicate.
