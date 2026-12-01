@@ -41,7 +41,8 @@ static func create_npc_state(
 	var gender_text := str(gender_value).to_lower()
 	var body_variant := String(npc_profile.get("body_variant", appearance.get("body_variant", ""))).to_lower()
 	var presentation := String(appearance.get("gender_presentation", npc_profile.get("gender_presentation", ""))).to_lower()
-	var is_feminine := gender_text in ["0", "female", "feminine", "woman", "she/her"] or body_variant == "female" or presentation in ["female", "feminine"]
+	var is_numeric_female := gender_value is int or gender_value is float
+	var is_feminine := (is_numeric_female and int(gender_value) == 0) or gender_text in ["0", "female", "feminine", "woman", "she/her"] or body_variant == "female" or presentation in ["female", "feminine"]
 	state.gender_presentation = "Feminine" if is_feminine else "Masculine"
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
