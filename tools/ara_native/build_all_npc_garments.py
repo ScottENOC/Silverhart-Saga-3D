@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
-"""Build wearer-specific runtime garment assets for every authored NPC body.
+"""Incrementally build cached wearer-specific runtime garments for NPC bodies.
 
-Each garment is generated against that NPC's accepted GLB, not a gender proxy.
-Female NPCs receive separate bikini-top and bikini-bottom assets; all NPCs
-receive the configurable Silverhart skirt. The game resolves these assets by
-the body model's filename stem.
+Each character/garment is an independent build unit. Successful assets and
+manifest entries are saved immediately; failures do not discard other results.
 """
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 
@@ -18,9 +16,23 @@ def load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def write_profile(path: Path, params: dict):
+def write_json_atomic(path: Path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"kind": "ara-character", "params": params}, indent=2) + "\n", encoding="utf-8")
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sha256_value(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def main():
@@ -32,35 +44,40 @@ def main():
     parser.add_argument("--asset-root", default="art/characters/ara_runtime/garments/characters")
     parser.add_argument("--work-dir", default="build/all-npc-garments")
     parser.add_argument("--skirt-length-cm", default="45")
-    parser.add_argument("--skip-existing", action="store_true")
+    parser.add_argument("--max-builds", type=int, default=2, help="Maximum character/garment jobs in this batch; 0 means unlimited.")
+    parser.add_argument("--skip-existing", action="store_true", help="Skip outputs whose manifest cache key and output hash still match.")
     opt = parser.parse_args()
+    if opt.max_builds < 0:
+        parser.error("--max-builds must be zero or greater")
 
     root = Path.cwd()
-    profiles_path = root / opt.profiles
     hollowmere_dir = root / opt.hollowmere_dir
     companions_dir = root / opt.companions_dir
     companion_profiles = root / opt.companion_profiles_dir
     asset_root = root / opt.asset_root
     work_dir = root / opt.work_dir
     builder = root / "tools/ara_native/build-character-garments.sh"
+    generator_files = [
+        builder,
+        root / "tools/ara_native/generate-ara-garment.ts",
+        root / "tools/blender/export_ara_character_body_surface.py",
+        root / "tools/blender/attach_ara_character_garment.py",
+        root / "tools/blender/render_ara_character_garment_review.py",
+    ]
+    generator_hash = sha256_value({str(p.relative_to(root)): sha256_file(p) for p in generator_files})
 
     entries = []
-    # Generic runtime NPCs share these two Ara bases and vary through body
-    # blend shapes. Their fitted garments receive the same morph targets, so
-    # every procedural body slider moves the clothing with the body.
     for body_name, gender, label in [
         ("ara_player_female_body.glb", 0, "Generic female NPC base"),
         ("ara_player_male_body.glb", 1, "Generic male NPC base"),
     ]:
         entries.append({
-            "key": Path(body_name).stem,
-            "body": root / "art/characters/ara_runtime" / body_name,
+            "key": Path(body_name).stem, "body": root / "art/characters/ara_runtime" / body_name,
             "params": {"name": label, "gender": gender, "muscle": 0.5, "weight": 0.5, "height": 0.5, "proportions": 0.5, "breasts": 0.5, "legs": 0.5},
             "name": label,
         })
 
-    profile_data = load_json(profiles_path)
-    for entry in profile_data.get("characters", []):
+    for entry in load_json(root / opt.profiles).get("characters", []):
         if not isinstance(entry, dict) or not isinstance(entry.get("params"), dict):
             continue
         if entry.get("id") == "player_avatar" or entry.get("role") == "player":
@@ -70,35 +87,27 @@ def main():
         model_name = str(entry.get("model", "")).strip()
         if not model_name:
             raise RuntimeError("NPC profile has no model filename: " + str(entry.get("id")))
-        garment_fit = entry.get("garment_fit", {})
-        skirt_length = garment_fit.get("skirt_length_cm", entry.get("skirt_length_cm", entry["params"].get("skirt_length_cm", opt.skirt_length_cm)))
+        params = entry["params"]
+        fit = entry.get("garment_fit", {})
         entries.append({
-            "key": Path(model_name).stem,
-            "body": hollowmere_dir / model_name,
-            "params": entry["params"],
-            "name": str(entry.get("name", entry["params"].get("name", entry.get("id", model_name)))),
-            "skirt_length_cm": str(skirt_length),
+            "key": Path(model_name).stem, "body": hollowmere_dir / model_name,
+            "params": params, "name": str(entry.get("name", params.get("name", entry.get("id", model_name)))),
+            "skirt_length_cm": str(fit.get("skirt_length_cm", entry.get("skirt_length_cm", params.get("skirt_length_cm", opt.skirt_length_cm)))),
         })
 
-    # Approved companion GLBs are the runtime bodies for these three identities.
     for profile_name, body_name, key in [
         ("wren-ara.json", "wren.glb", "wren"),
         ("aldric-ara.json", "aldric.glb", "aldric"),
         ("dagna-ara.json", "dagna.glb", "dagna"),
     ]:
-        profile_path = companion_profiles / profile_name
-        if not profile_path.is_file():
-            raise FileNotFoundError("Missing approved companion profile: " + str(profile_path))
-        profile = load_json(profile_path)
+        profile = load_json(companion_profiles / profile_name)
         entries.append({
-            "key": key,
-            "body": companions_dir / body_name,
-            "params": profile.get("params", {}),
+            "key": key, "body": companions_dir / body_name, "params": profile.get("params", {}),
             "name": str(profile.get("params", {}).get("name", key)),
             "skirt_length_cm": {"wren": "45", "aldric": "70", "dagna": "55"}[key],
         })
 
-    seen = set()
+    seen, completed, skipped, failed, attempted = set(), [], [], [], 0
     for entry in entries:
         key = entry["key"].lower().replace("_", "-")
         if key in seen:
@@ -106,48 +115,81 @@ def main():
         seen.add(key)
         body = entry["body"]
         if not body.is_file():
-            raise FileNotFoundError("Accepted NPC body GLB is missing: " + str(body))
+            failed.append({"character": key, "garment": "*", "error": "Missing accepted body: " + str(body)})
+            print("FAIL", key, "missing body", body, flush=True)
+            continue
+
         params = dict(entry["params"])
         params.setdefault("name", entry["name"])
         params.setdefault("gender", 0)
-        profile_file = work_dir / "profiles" / (key + ".json")
-        write_profile(profile_file, params)
-        output_dir = work_dir / key
+        is_female = int(params.get("gender", 0)) != 1
+        garment_specs = [("skirt", ["--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm))])]
+        if is_female:
+            garment_specs.extend([("bikini_top", ["--bikini-top"]), ("bikini_bottom", ["--bikini-bottom"])])
         target_dir = asset_root / key.replace("-", "_")
         target_dir.mkdir(parents=True, exist_ok=True)
-        wanted = ["skirt.glb"]
-        is_female = int(params.get("gender", 0)) != 1
-        if is_female:
-            wanted.extend(["bikini_top.glb", "bikini_bottom.glb"])
-        if opt.skip_existing and all((target_dir / name).is_file() for name in wanted):
-            print("SKIP", key, "all wearer-specific garment assets already exist")
-            continue
+        manifest_path = target_dir / "fit-manifest.json"
+        manifest = load_json(manifest_path) if manifest_path.is_file() else {"schema": 1, "character": key, "garments": {}}
+        body_hash = sha256_file(body)
+        for garment, garment_args in garment_specs:
+            filename = garment + ".glb"
+            output_path = target_dir / filename
+            settings = {"params": params, "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None}
+            cache_key = sha256_value({
+                "body_sha256": body_hash, "garment": garment, "settings": settings,
+                "generator_sha256": generator_hash,
+            })
+            previous = manifest.get("garments", {}).get(garment, {})
+            if opt.skip_existing and output_path.is_file() and previous.get("cache_key") == cache_key and previous.get("output_sha256") == sha256_file(output_path):
+                skipped.append(f"{key}/{garment}")
+                print("CACHE_HIT", key, garment, flush=True)
+                continue
+            if opt.max_builds and attempted >= opt.max_builds:
+                print("BATCH_LIMIT_REACHED", opt.max_builds, flush=True)
+                break
+            attempted += 1
+            profile_file = work_dir / "profiles" / (key + ".json")
+            write_json_atomic(profile_file, {"kind": "ara-character", "params": params})
+            output_dir = work_dir / key / garment
+            command = [
+                "bash", str(builder), "--body-glb", str(body), "--profile", str(profile_file),
+                "--character-key", key, "--display-name", entry["name"], "--output-dir", str(output_dir),
+            ] + garment_args
+            print("BUILD", key, garment, "body=", body, flush=True)
+            try:
+                subprocess.run(command, cwd=root, check=True)
+                source = output_dir / garment / (key + "-" + garment + "-runtime.glb")
+                if not source.is_file() or source.stat().st_size < 1000:
+                    raise RuntimeError("Missing fitted runtime output: " + str(source))
+                temporary = output_path.with_suffix(".glb.tmp")
+                shutil.copy2(source, temporary)
+                temporary.replace(output_path)
+                manifest.setdefault("garments", {})[garment] = {
+                    "cache_key": cache_key, "body_sha256": body_hash,
+                    "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
+                    "review_dir": str((output_dir / "review").relative_to(root)),
+                    "status": "built",
+                }
+                manifest["updated_by"] = "build_all_npc_garments.py"
+                write_json_atomic(manifest_path, manifest)
+                completed.append(f"{key}/{garment}")
+                print("NPC_GARMENT_FIT_COMPLETE", key, garment, str(output_path), flush=True)
+            except Exception as exc:
+                failed.append({"character": key, "garment": garment, "error": str(exc)})
+                manifest.setdefault("garments", {})[garment] = {
+                    "cache_key": cache_key, "body_sha256": body_hash,
+                    "generator_sha256": generator_hash, "status": "failed", "error": str(exc),
+                }
+                write_json_atomic(manifest_path, manifest)
+                print("NPC_GARMENT_FIT_FAILED", key, garment, repr(exc), flush=True)
+        if opt.max_builds and attempted >= opt.max_builds:
+            break
 
-        command = [
-            "bash", str(builder),
-            "--body-glb", str(body),
-            "--profile", str(profile_file),
-            "--character-key", key,
-            "--display-name", entry["name"],
-            "--output-dir", str(output_dir),
-            "--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm)),
-        ]
-        if is_female:
-            command.extend(["--bikini-top", "--bikini-bottom"])
-        print("BUILD", key, "body=", body, "garments=", ",".join(wanted), flush=True)
-        subprocess.run(command, cwd=root, check=True)
-
-        source_map = {
-            "skirt.glb": output_dir / "skirt" / (key + "-skirt-runtime.glb"),
-            "bikini_top.glb": output_dir / "bikini_top" / (key + "-bikini_top-runtime.glb"),
-            "bikini_bottom.glb": output_dir / "bikini_bottom" / (key + "-bikini_bottom-runtime.glb"),
-        }
-        for filename in wanted:
-            source = source_map[filename]
-            if not source.is_file() or source.stat().st_size < 1000:
-                raise RuntimeError("Missing fitted runtime garment output: " + str(source))
-            shutil.copy2(source, target_dir / filename)
-        print("NPC_GARMENT_FIT_COMPLETE", key, str(target_dir), flush=True)
+    summary = {"built": completed, "cached": skipped, "failed": failed, "attempted": attempted}
+    write_json_atomic(work_dir / "batch-summary.json", summary)
+    print("NPC_GARMENT_BATCH_SUMMARY", json.dumps(summary, sort_keys=True), flush=True)
+    if not completed and failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
