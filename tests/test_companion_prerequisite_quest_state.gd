@@ -491,7 +491,7 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	_check(String(final_state.get("status", "")) == "completed")
 	_check(bool(final_state.get("outcome_flags", {}).get("managed_flow", false)))
 	_check(bool(final_state.get("outcome_flags", {}).get("hydrology_understood", false)))
-	_check(not String(resolved.get("dialogue", {}).get("text", "")).is_empty(), "Fenn receives the authored resolution response")
+	_check(String(resolved.get("dialogue", {}).get("text", "")).contains("Quest complete: The Living Boundary."), "Fenn receives the authored resolution and completion response")
 	var saved_journal := simulation.campaign_journal.to_dict()
 	var saved_runtime := RUNTIME_STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
