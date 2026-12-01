@@ -35,7 +35,7 @@ static func create_npc_state(
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		ensure_wren_bikini_loadout(state)
+		ensure_wren_skirt_loadout(state)
 
 	var progression: Dictionary = npc_profile.get("progression", {})
 	if not progression.is_empty():
@@ -91,7 +91,7 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
 
-static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
+static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 	if state == null or state.id.to_lower() not in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		return false
 	var changed := false
@@ -101,12 +101,12 @@ static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
 		changed = true
 	# Wren's requested swimwear is her visible outfit. Keep replaced garments
 	# and armour in inventory rather than rendering them over the bikini.
-	for slot in ["armour", "helmet", "shirt", "pants", "shoes"]:
+	for slot in ["armour", "helmet", "shirt", "shoes"]:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["bikini_bottom", "bikini_top"]:
-		var slot := "underBottom" if garment_id == "bikini_bottom" else "underTop"
+	for garment_id in ["skirt", "bikini_top"]:
+		var slot := "pants" if garment_id == "skirt" else "underTop"
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
 		if String(equipped.get("id", "")) == garment_id:
@@ -128,7 +128,7 @@ static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
 		if item.is_empty():
 			item = ItemCatalog.create_instance(garment_id, instance_id)
 			if item.is_empty():
-				push_error("Wren bikini item definition is missing: %s" % garment_id)
+				push_error("Wren starting garment item definition is missing: %s" % garment_id)
 				continue
 			item["garment_style_id"] = garment_id
 			item["garment_appearance"] = appearance
@@ -146,19 +146,21 @@ static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
 
 
 static func _wren_bikini_appearance(garment_id: String) -> Dictionary:
+	var opacity := 0.5 if garment_id == "bikini_top" else 1.0
 	var regions: Dictionary = {}
-	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body"]):
+	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body", "waistband"]):
 		regions[region_id] = {
 			"material_id": "solid",
 			"colour_id": "black",
 			"colour": "#171717",
-			"opacity": 0.5
+			"opacity": opacity
 		}
 	return {
 		"material_id": "solid",
 		"colour_id": "black",
 		"colour": "#171717",
-		"opacity": 0.5,
+		"opacity": opacity,
+		"skirt_length_cm": 45 if garment_id == "skirt" else 0,
 		"regions": regions
 	}
 
