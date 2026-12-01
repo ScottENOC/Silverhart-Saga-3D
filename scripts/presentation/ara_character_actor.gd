@@ -921,6 +921,10 @@ func _find_animation_clip(preferred_tokens: Array) -> String:
 		for animation_name in available:
 			if _normalise_animation_token(String(animation_name)) == token:
 				return String(animation_name)
+		# `stand` is a valid exact clip name, but must not fuzzy-match a
+		# `Standing Idle` loop when a stand-up transition is requested.
+		if token == "stand":
+			continue
 		for animation_name in available:
 			if _normalise_animation_token(String(animation_name)).contains(token):
 				return String(animation_name)
