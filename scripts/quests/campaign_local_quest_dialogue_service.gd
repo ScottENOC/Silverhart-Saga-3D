@@ -19,6 +19,7 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
+const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 
 
@@ -59,6 +60,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id == ELVEN_GIFT_CONTENT.NPC_ID:
+		return ELVEN_GIFT_CONTENT.greeting(simulation, simulation.get_character(simulation.player_character_id))
 	if npc_id == SILVERLEAF_TONIC_CONTENT.NPC_ID:
 		return SILVERLEAF_TONIC_CONTENT.greeting(
 			simulation.campaign_journal,
@@ -143,7 +146,17 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
-	if choice_id.begins_with("silverleaf_tonic_"):
+	if choice_id.begins_with("elven_gift_"):
+		result = ELVEN_GIFT_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Ambassador Elarion", "I cannot accept those herbs just yet: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		if bool(result.get("quest_started", false)):
+			status_message = "Quest added: A Gift of Green."
+		elif bool(result.get("quest_completed", false)):
+			status_message = "Quest complete: A Gift of Green  ·  +15 gold  ·  +60 XP"
+	elif choice_id.begins_with("silverleaf_tonic_"):
 		result = SILVERLEAF_TONIC_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
@@ -153,13 +166,6 @@ static func resolve_choice(
 			status_message = "Quest added: A Tonic for the Sickbed."
 		elif bool(result.get("quest_completed", false)):
 			status_message = "Quest complete: A Tonic for the Sickbed  ·  +20 gold  ·  +50 XP"
-	elif choice_id.begins_with("brokk_") or choice_id.begins_with("deepholds_letter_"):
-		result = DEEPHOLDS_LETTER_CONTENT.resolve_choice(simulation, choice_id)
-		if not bool(result.get("handled", false)):
-			return {"handled": false}
-		if not bool(result.get("ok", false)):
-			return result
-		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("missing_child_"):
 		result = MISSING_CHILD_CONTENT.resolve_choice(
 			simulation.campaign_journal,
