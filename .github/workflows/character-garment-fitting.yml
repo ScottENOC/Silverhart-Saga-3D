@@ -19,6 +19,11 @@ on:
       - "character-preview/wren-ara.json"
       - "character-preview/dagna-ara.json"
       - "character-preview/aldric-ara.json"
+  push:
+    branches: [feature/shared-character-garment-fitting]
+    paths:
+      - "tools/ara_native/build_all_npc_garments.py"
+      - ".github/workflows/character-garment-fitting.yml"
   workflow_dispatch:
     inputs:
       max_builds:
@@ -137,7 +142,7 @@ jobs:
 
 
   incremental-npc-fit-batch:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -163,7 +168,7 @@ jobs:
             --profiles art/characters/hollowmere/profiles.json \
             --asset-root art/characters/ara_runtime/garments/characters \
             --work-dir build/all-npc-garments \
-            --max-builds "${{ inputs.max_builds }}" \
+            --max-builds "${{ inputs.max_builds || '2' }}" \
             --skip-existing
 
       - uses: actions/upload-artifact@v6
