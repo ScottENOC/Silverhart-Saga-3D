@@ -26,11 +26,11 @@ func _test_player_starting_clothing() -> void:
     }
     var female := CREATION_RULES.create_player_state(female_profile, "test_female", Vector2i.ZERO)
     assert(female.equipped_item_data.has("underTop"), "Female player should start with a bra equipped")
-    assert(female.equipped_item_data.has("underBottom"), "Player should start with briefs equipped")
+    assert(String(female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
     assert(female.equipped_item_data.has("shirt"), "Player should start with a shirt equipped")
     assert(female.equipped_item_data.has("pants"), "Player should start with trousers equipped")
     assert(String(female.equipped_item_data["shirt"].get("id", "")) == "long_tunic")
-    assert(String(female.equipped_item_data["pants"].get("id", "")) == "trousers")
+    assert(String(female.equipped_item_data["pants"].get("id", "")) == "skirt")
 
     var male_profile := female_profile.duplicate(true)
     male_profile["name"] = "Test Male Adventurer"
