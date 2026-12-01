@@ -290,7 +290,7 @@ static func _investigation_hint_dialogue(simulation: WorldSimulation) -> Diction
 
 static func _resolution_dialogue(simulation: WorldSimulation) -> Dictionary:
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
-	var player_state := simulation.get_character("player")
+	var player_state := simulation.get_character(simulation.player_character_id)
 	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
 	var has_channel := quest_state.get("clues", {}).has("old_channel")
 	var choices: Array[Dictionary] = []
