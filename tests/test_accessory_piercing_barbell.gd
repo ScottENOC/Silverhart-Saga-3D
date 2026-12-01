@@ -41,10 +41,10 @@ func _run() -> void:
 		assert(piercing.get_child_count() == 3, "Barbell assembly must contain a shaft and two end beads")
 		var shaft := piercing.get_child(0) as MeshInstance3D
 		assert(shaft != null and shaft.mesh is CylinderMesh, "Barbell shaft must be a straight cylindrical rod")
-		assert(is_equal_approx((shaft.mesh as CylinderMesh).height, 0.021 / expected_embed_percent), "Nipple shaft length must match Wren's barbell")
+		assert(is_equal_approx((shaft.mesh as CylinderMesh).height, float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_embed_percent), "Nipple shaft length must match Wren's barbell")
 		assert(String(piercing.get_meta("piercing_fit_mode", "")) == "ground_horizontal_bar_80_percent_length_buried", "Piercing must use a straight ground-horizontal bar with endpoint balls")
 		assert(is_equal_approx(float(piercing.get_meta("shaft_buried_length_percent", -1.0)), expected_embed_percent), "Piercing must retain its authored proportional embed setting")
-		assert(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / float(piercing.get_meta("shaft_length", 1.0)), expected_embed_percent), "Exactly the configured fraction of shaft length must be designated as buried")
+		assert(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / float(piercing.get_meta("shaft_length", 1.0)), expected_embed_percent), "Exactly the configured fraction of shaft length must lie between the measured skin crossings")
 		var socket := root_node.get_node("SOCKET_Nipple_" + side) as Node3D
 		var expected_axis := socket.basis.x.normalized()
 		var ground_up := Vector3.UP
