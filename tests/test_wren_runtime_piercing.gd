@@ -32,31 +32,7 @@ func _count_piercings(socket: Node) -> int:
 func _run() -> void:
 	if not FileAccess.file_exists(WREN_BODY) or not FileAccess.file_exists(WREN_PROFILE):
 		_expect(false, "Wren GLB or authored piercing profile is missing")
-		# Save a close-up diagnostic render for visual review in CI.
-	var camera := Camera3D.new()
-	camera.name = "PiercingDiagnosticCamera"
-	camera.fov = 38.0
-	camera.global_position = socket.global_position + socket.global_basis.z.normalized() * 0.24
-	camera.look_at(socket.global_position, Vector3.UP)
-	root.add_child(camera)
-	camera.current = true
-	var key_light := DirectionalLight3D.new()
-	key_light.rotation_degrees = Vector3(-25.0, -25.0, 0.0)
-	key_light.light_energy = 1.4
-	root.add_child(key_light)
-	await process_frame
-	await process_frame
-	var diagnostic_image := get_root().get_texture().get_image()
-	if diagnostic_image != null and not diagnostic_image.is_empty():
-		var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
-		var image_error := diagnostic_image.save_png(diagnostic_path)
-		if image_error == OK:
-			print("WREN_PIERCING_DIAGNOSTIC: %s" % diagnostic_path)
-		else:
-			push_warning("Could not save piercing diagnostic image (error %d)" % image_error)
-	else:
-		push_warning("Headless renderer did not provide a diagnostic image")
-	_finish()
+		_finish()
 		return
 
 	var profile_text := FileAccess.get_file_as_string(WREN_PROFILE)
@@ -146,4 +122,29 @@ func _run() -> void:
 	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_embed_percent": embed_percent})
 	await process_frame
 	_expect(_count_piercings(socket) == 1, "Refreshing appearance details must not duplicate the barbell")
+
+	# Save a close-up diagnostic render for visual review in CI.
+	var camera := Camera3D.new()
+	camera.name = "PiercingDiagnosticCamera"
+	camera.fov = 38.0
+	camera.global_position = socket.global_position + socket.global_basis.z.normalized() * 0.24
+	camera.look_at(socket.global_position, Vector3.UP)
+	root.add_child(camera)
+	camera.current = true
+	var key_light := DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-25.0, -25.0, 0.0)
+	key_light.light_energy = 1.4
+	root.add_child(key_light)
+	await process_frame
+	await process_frame
+	var diagnostic_image := get_root().get_texture().get_image()
+	if diagnostic_image != null and not diagnostic_image.is_empty():
+		var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
+		var image_error := diagnostic_image.save_png(diagnostic_path)
+		if image_error == OK:
+			print("WREN_PIERCING_DIAGNOSTIC: %s" % diagnostic_path)
+		else:
+			push_warning("Could not save piercing diagnostic image (error %d)" % image_error)
+	else:
+		push_warning("Headless renderer did not provide a diagnostic image")
 	_finish()
