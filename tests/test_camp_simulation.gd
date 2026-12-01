@@ -114,18 +114,26 @@ func _test_starting_camp_inventory() -> void:
 	_check(planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2, "The two-person party should receive two adjacent sleeping positions inside the tent.")
 	if planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2:
 		var tent_pair: Array = planned_sleep_hexes[0]
-		_check(HexGrid.distance(Vector2i.ZERO, tent_pair[0]) == 2 and HexGrid.distance(Vector2i.ZERO, tent_pair[1]) == 2, "The tent must sit two hexes from the fire, leaving one clear hex between them.")
+		var first_sleep_hex: Vector2i = tent_pair[0]
+		var second_sleep_hex: Vector2i = tent_pair[1]
+		_check(HexGrid.distance(Vector2i.ZERO, first_sleep_hex) == 2 and HexGrid.distance(Vector2i.ZERO, second_sleep_hex) == 2, "The tent must sit two hexes from the fire, leaving one clear hex between them.")
 		var shared_entrances: Array[Vector2i] = []
-		for neighbour in HexGrid.neighbors(tent_pair[0]):
-			if HexGrid.neighbors(tent_pair[1]).has(neighbour):
+		for neighbour in HexGrid.neighbors(first_sleep_hex):
+			if HexGrid.neighbors(second_sleep_hex).has(neighbour):
 				shared_entrances.append(neighbour)
 		_check(shared_entrances.size() == 2, "The tent footprint should expose exactly two shared front/back approach hexes.")
-		for sleeping_hex in tent_pair:
+		for sleeping_hex in [first_sleep_hex, second_sleep_hex]:
 			for neighbour in HexGrid.neighbors(sleeping_hex):
-				if tent_pair.has(neighbour) or shared_entrances.has(neighbour):
+				if neighbour == first_sleep_hex or neighbour == second_sleep_hex or shared_entrances.has(neighbour):
 					continue
 				_check(world.map_data.is_edge_blocked(sleeping_hex, neighbour), "Tent side walls must block lateral entry and exit.")
-	_check(not world.map_data.is_edge_blocked((planned_sleep_hexes[0] as Array)[0], (HexGrid.neighbors((planned_sleep_hexes[0] as Array)[0]).filter(func(h: Vector2i) -> bool: return HexGrid.neighbors((planned_sleep_hexes[0] as Array)[1]).has(h)))[0]), "The tent's open end must remain traversable.")
+		var open_entrance_edges := 0
+		for entrance_hex in shared_entrances:
+			if not world.map_data.is_edge_blocked(first_sleep_hex, entrance_hex):
+				open_entrance_edges += 1
+			if not world.map_data.is_edge_blocked(second_sleep_hex, entrance_hex):
+				open_entrance_edges += 1
+		_check(open_entrance_edges == 4, "Both tent ends must remain open for entry and exit.")
 	var wren_setup_hex: Vector2i = director._destination_by_character.get(wren.id, Vector2i(-99, -99))
 	_check((planned_sleep_hexes[0] as Array).has(wren_setup_hex), "The companion should walk to the tent footprint to perform the setup animation.")
 	director.stop()
