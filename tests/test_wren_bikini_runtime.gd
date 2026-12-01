@@ -2,14 +2,14 @@ extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
-const BIKINI_TOP := "res://art/characters/ara_runtime/garments/characters/wren/bikini_top.glb"
-const BIKINI_BOTTOM := "res://art/characters/ara_runtime/garments/characters/wren/skirt.glb"
+const WREN_BIKINI_TOP := "res://art/characters/ara_runtime/garments/characters/wren/bikini_top.glb"
+const WREN_SKIRT := "res://art/characters/ara_runtime/garments/characters/wren/skirt.glb"
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	for path in [WREN_BODY, BIKINI_TOP, BIKINI_BOTTOM]:
+	for path in [WREN_BODY, WREN_BIKINI_TOP, WREN_SKIRT]:
 		assert(ResourceLoader.exists(path), "Required Wren fitted clothing runtime asset is missing: %s" % path)
 
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
@@ -17,7 +17,7 @@ func _run() -> void:
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
 
 	# Piercing and garments must coexist on the same accepted body/rig. Keep
-	# this test scoped to the bikini assets: unrelated bra/briefs/tunic assets
+	# this test scoped to the fitted skirt and bikini-top assets: unrelated bra/briefs/tunic assets
 	# are optional and are validated by their own equipment-pipeline tests.
 	actor.apply_character_details({"piercings": ["nipple_left"]})
 	await process_frame
@@ -32,7 +32,7 @@ func _run() -> void:
 	assert(clothing_state.add_inventory_item(bikini_top), "Bikini top should be carried as an inventory item")
 	assert(clothing_state.add_inventory_item(skirt), "Skirt should be carried as an inventory item")
 	assert(clothing_state.equip_inventory_item("wren_bikini_top"), "Bikini top should equip to underTop")
-	assert(clothing_state.equip_inventory_item("wren_skirt"), "Skirt should equip to underBottom")
+	assert(clothing_state.equip_inventory_item("wren_skirt"), "Skirt should equip to pants")
 
 	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
 	await process_frame
@@ -49,7 +49,7 @@ func _run() -> void:
 	assert(_runtime_piercing_count(socket) == 1, "Equipping the skirt and top must not remove or duplicate Wren's runtime piercing")
 	for child in socket.get_children():
 		if String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
-			assert(child.visible, "Wren's runtime nipple piercing became hidden when the bikini was equipped")
+			assert(child.visible, "Wren's runtime nipple piercing became hidden when the skirt and top were equipped")
 
 	print("WREN_SKIRT_RUNTIME_TEST: PASS (separate fitted skirt and bikini-top garments coexist with one runtime nipple barbell)")
 	actor.queue_free()
