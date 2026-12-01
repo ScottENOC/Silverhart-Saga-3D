@@ -295,7 +295,6 @@ static func resolve_quest(simulation: WorldSimulation, resolution_id: String) ->
 		return completed
 	if resolution_id == "public_accountability":
 		journal.adjust_faction_reputation("ironbond_company", -5.0, 10.0, "Aldric's Broken Vigil: public accountability")
-		journal.adjust_npc_reputation("petra_voss", -5.0, 10.0, "Aldric's Broken Vigil: public record")
 		journal.world_flags["aldric_broken_vigil_public_record"] = true
 	elif resolution_id == "spare_patrol":
 		journal.adjust_faction_reputation("ironbond_company", -3.0, 8.0, "Aldric's Broken Vigil: command held responsible")
@@ -305,7 +304,6 @@ static func resolve_quest(simulation: WorldSimulation, resolution_id: String) ->
 		if player != null:
 			player.gold += REWARD_GOLD
 		journal.adjust_faction_reputation("ironbond_company", 6.0, 10.0, "Aldric's Broken Vigil: evidence buried")
-		journal.adjust_npc_reputation("petra_voss", 6.0, 10.0, "Aldric's Broken Vigil: quiet settlement")
 		journal.world_flags["aldric_broken_vigil_evidence_buried"] = true
 	elif resolution_id == "private_closure":
 		journal.world_flags["aldric_broken_vigil_private_closure"] = true
