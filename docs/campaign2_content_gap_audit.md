@@ -103,7 +103,7 @@ The separate `data/characters/legacy_named_npcs.json` is a migration/appearance 
 
 ### Additional named actors to reconcile
 
-The explicit 120-name roster does not include every named actor created by world/encounter builders. At minimum, reconcile **Kesh, Inquisitor Halden Voss, Corvin Ashgrave and Grondle** against the runtime actor registry and this roster. They are deliberately not included in the 120/48 arithmetic above. Grondle has dialogue logic in the target but lacks a static actor placement/profile in the audited records.
+The explicit 120-name roster does not include every named actor created by world/encounter builders. At minimum, reconcile **Kesh, Inquisitor Halden Voss, Corvin Ashgrave and Grondle** against the runtime actor registry and this roster. They are deliberately not included in the 120-name roster baseline. Grondle has dialogue logic in the target but lacks a static actor placement/profile in the audited records.
 
 ## 2. Dialogue coverage
 
@@ -416,8 +416,8 @@ Pinned source files: [campaign2Content.js](https://github.com/ScottENOC/Hex-crpg
 
 ## 4. Work order — smallest verifiable steps first
 
-1. [ ] **NPC reconciliation:** resolve the 48 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
-2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 46 of the 72 source IDs.
+1. [ ] **NPC reconciliation:** resolve the 46 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
+2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 44 of the 72 source IDs.
 3. [ ] **Quest branch parity:** for each source quest, compare start gates, objectives, decision branches, completion, failure/alternate outcomes, rewards and world-state consequences.
 4. [ ] **Dialogue tree mapping:** reconcile the 69 dialogue IDs and then map each source call-site/branch to target nodes and typed effects.
 5. [ ] **Runtime integration:** verify persistence, actor spawning, interaction routing, schedules, companion reactivity and save/load. Static data alone does not close a row.
