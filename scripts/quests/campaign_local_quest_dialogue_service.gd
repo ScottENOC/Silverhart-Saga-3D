@@ -18,6 +18,7 @@ const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
+const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -55,6 +56,13 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	if npc_id == SILVERLEAF_TONIC_CONTENT.NPC_ID:
+		return SILVERLEAF_TONIC_CONTENT.greeting(
+			simulation.campaign_journal,
+			simulation.get_character(simulation.player_character_id)
+		)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -132,7 +140,17 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
-	if choice_id.begins_with("missing_child_"):
+	if choice_id.begins_with("silverleaf_tonic_"):
+		result = SILVERLEAF_TONIC_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Healer Sylwen", "I cannot use those herbs just yet: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		if bool(result.get("quest_started", false)):
+			status_message = "Quest added: A Tonic for the Sickbed."
+		elif bool(result.get("quest_completed", false)):
+			status_message = "Quest complete: A Tonic for the Sickbed  ·  +20 gold  ·  +50 XP"
+	elif choice_id.begins_with("missing_child_"):
 		result = MISSING_CHILD_CONTENT.resolve_choice(
 			simulation.campaign_journal,
 			player,
