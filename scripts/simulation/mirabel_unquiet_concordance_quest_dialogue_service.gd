@@ -12,6 +12,29 @@ const WIZARD_IDS := ["court_wizard_thessaly", "royal_wizard"]
 const DISCIPLE_IDS := ["mirella_thorn", "reddale_disciple"]
 
 
+static func ensure_authored_start(simulation: WorldSimulation) -> void:
+	if simulation == null:
+		return
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var state := relationships.ensure(COMPANION_ID)
+	if state.is_empty():
+		return
+	var history: Array = state.get("history", [])
+	var untouched_generic := (
+		is_equal_approx(float(state.get("familiarity", 10.0)), 10.0)
+		and is_equal_approx(float(state.get("trust", 10.0)), 10.0)
+		and is_equal_approx(float(state.get("approval", 50.0)), 50.0)
+		and history.is_empty()
+	)
+	if untouched_generic:
+		relationships.record_event(
+			COMPANION_ID,
+			"authored_start:" + QUEST_ID,
+			{"familiarity":4.0,"trust":6.0,"approval":5.0},
+			"applied Mirabel's source-authored starting relationship"
+		)
+
+
 static func dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null or _canonical_companion_id(companion_id) != COMPANION_ID:
 		return {}
