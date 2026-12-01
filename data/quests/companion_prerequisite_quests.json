@@ -1,6 +1,6 @@
 {
   "source": "Hex-crpg/fennLivingBoundary.js; Hex-crpg/reynaEmptyBlind.js; Hex-crpg/aldenUncounted.js",
-  "source_build": "20261202-companion-prerequisite-quests-v2",
+  "source_build": "20261202-companion-prerequisite-quests-v3",
   "quests": [
     {
       "id": "fenn_living_boundary",
@@ -196,7 +196,18 @@
             "compensated_farm": false
           }
         }
-      }
+      },
+      "initial_relationship": {
+        "familiarity": 15,
+        "trust": 18,
+        "approval": 55
+      },
+      "initial_arc": {
+        "stewardship": -15,
+        "independence": -20
+      },
+      "automatic_clue_source": "Fenn's observation of the changed grove spring",
+      "xp": 300
     },
     {
       "id": "reyna_empty_blind",
