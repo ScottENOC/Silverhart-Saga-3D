@@ -43,7 +43,6 @@ var panning := false
 var last_stream_centre := Vector2i(999999, 999999)
 var _pending_chunk_queue: Array[Vector2i] = []
 var _wanted_chunk_keys: Dictionary = {}
-var _queued_chunk_keys: Dictionary = {}
 var _chunk_build_in_progress := false
 var _chunk_building_key := ""
 var materials: Dictionary = {}
@@ -321,11 +320,9 @@ func _update_streamed_chunks(force: bool) -> void:
 		return distance_a < distance_b
 	)
 	_pending_chunk_queue.clear()
-	_queued_chunk_keys.clear()
 	for chunk in candidates:
 		var key := _chunk_key(chunk)
 		_pending_chunk_queue.append(chunk)
-		_queued_chunk_keys[key] = true
 	_record_chunk_stage("stream_enqueue", stream_started)
 
 
@@ -337,7 +334,6 @@ func _process_chunk_stream_queue() -> void:
 		return
 	var chunk := _pending_chunk_queue.pop_front()
 	var key := _chunk_key(chunk)
-	_queued_chunk_keys.erase(key)
 	if not _wanted_chunk_keys.has(key) or chunk_nodes.has(key):
 		return
 	_chunk_build_in_progress = true
