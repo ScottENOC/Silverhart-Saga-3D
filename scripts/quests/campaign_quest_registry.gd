@@ -29,6 +29,7 @@ const HIDDEN_BODIES = preload("res://scripts/simulation/hidden_bodies_quest_cont
 const REDDALE_CUT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const SILVERLEAF_TONIC = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT = preload("res://scripts/simulation/elven_gift_content.gd")
+const SYLVAN_BOWMASTER = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const DISCIPLE_EXPOSED = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 
@@ -57,6 +58,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "reddale_cut", "register": Callable(REDDALE_CUT, "register_definition")},
 	{"id": "silverleaf_tonic", "register": Callable(SILVERLEAF_TONIC, "register_definition")},
 	{"id": "elven_gift", "register": Callable(ELVEN_GIFT, "register_definition")},
+	{"id": "sylvan_bowmaster_teach", "register": Callable(SYLVAN_BOWMASTER, "register_definition")},
 	{"id": "disciple_exposed", "register": Callable(DISCIPLE_EXPOSED, "register_definition")},
 	{"id": "necromancer_hunt", "register": Callable(NECROMANCER_HUNT, "register_definition")},
 	{"id": "necromancer_lichdom", "register": Callable(NECROMANCER_HUNT, "register_lichdom_definition")},
