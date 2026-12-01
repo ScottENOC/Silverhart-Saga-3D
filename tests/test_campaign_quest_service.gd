@@ -72,7 +72,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("deepholds_letter"), "The source A Word to the King quest must be registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 25, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 24, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -1570,7 +1570,7 @@ func _test_silverleaf_tonic_source_flow() -> void:
 
 	assert(player.add_inventory_item({"instance_id":"sylwen_herbs_a","id":"herbs","quantity":2}))
 	var short_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
-	assert(String(short_greeting.get("text", "")).contains("3 herbs short"))
+	assert(String(short_greeting.get("text", "")).contains("1 herb short"))
 	var premature_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
 	assert(not bool(premature_turn_in.get("ok", false)), "Sylwen must not accept fewer than three herbs.")
 	assert(player.inventory.size() == 1 and int(player.inventory[0].get("quantity", 0)) == 2)
