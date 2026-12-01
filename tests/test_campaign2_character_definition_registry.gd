@@ -104,6 +104,11 @@ func _initialize() -> void:
 		push_error("Commander Ysolde Hart must retain her source-authored combat equipment and female Ara body variant.")
 		quit(1)
 		return
+	var commander_position: Dictionary = northwatch_commander.get("position", {})
+	if int(commander_position.get("q", 999999)) != 268 or int(commander_position.get("r", 999999)) != -22:
+		push_error("Merging Commander Hart's character-owned profile must preserve her authored Northwatch placement.")
+		quit(1)
+		return
 	var bowmaster := registry.get_character("sylvan_bowmaster")
 	if bowmaster.is_empty():
 		push_error("Bowmaster Ellandrie must resolve from the supplemental character-owned NPC profiles.")
