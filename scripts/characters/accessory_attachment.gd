@@ -58,14 +58,19 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		push_warning("Cannot fit piercing '%s': body surface could not be measured near %s" % [accessory_id, socket_name])
 		return null
 	var surface_normal: Vector3 = surface_frame.normal
-	# The authored socket's X axis defines the cross-nipple barbell direction.
-	# Project it onto the local skin tangent plane so the bar passes through
-	# the anatomical socket rather than following a nearby triangle edge.
+	# Constrain the shaft to the ground-horizontal plane AND the local skin
+	# tangent plane. Their intersection gives a horizontal direction across
+	# the nipple, independent of unreliable authored socket roll.
 	var socket_axis := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
-	var piercing_axis := socket_axis - surface_normal * socket_axis.dot(surface_normal)
+	var ground_up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
+	var piercing_axis := surface_normal.cross(ground_up)
 	if piercing_axis.length_squared() < 0.000001:
-		piercing_axis = surface_frame.tangent
+		# Degenerate only when the skin normal is almost vertical. Retain the
+		# authored direction, but remove its vertical component.
+		piercing_axis = socket_axis - ground_up * socket_axis.dot(ground_up)
 	piercing_axis = piercing_axis.normalized()
+	if piercing_axis.dot(socket_axis) < 0.0:
+		piercing_axis = -piercing_axis
 	var transverse_axis := surface_normal.cross(piercing_axis).normalized()
 	var local_basis := Basis(piercing_axis, transverse_axis, surface_normal).orthonormalized()
 	var material := StandardMaterial3D.new()
@@ -80,10 +85,12 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	# Keep the shaft centred on the authored anatomical socket. The two end
 	# beads are fitted independently to the live body surface at each end.
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, socket_point)
-	assembly.set_meta("piercing_fit_mode", "anatomical_socket_axis_surface_fitted_beads")
+	assembly.set_meta("piercing_fit_mode", "ground_horizontal_skin_tangent_surface_fitted_beads")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
 	assembly.set_meta("piercing_axis", piercing_axis)
+	assembly.set_meta("ground_up", ground_up)
+	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
 	assembly.set_meta("socket_position", socket_point)
 	assembly.set_meta("body_surface_point", surface_frame.position)
 	assembly.set_meta("body_surface_normal", surface_normal)
