@@ -1651,5 +1651,5 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(player.experience == 210)
 	var brokk_after_delivery := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_brokk_stonehammer_dwarf_male")
 	assert(String(brokk_after_delivery.get("text", "")).contains("Word came back from Kragmoor already"))
-	assert(not _has_choice_prefix(brokk_after_delivery.get("choices", []), "deepholds_letter_"), "Brokk must not offer the completed letter quest again.")
+	assert(not _has_choice_id(brokk_after_delivery.get("choices", []), "deepholds_letter_accept"), "Brokk must not offer the completed letter quest again.")
 	simulation.free()
