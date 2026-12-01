@@ -263,14 +263,18 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 		if _defer_gear_setup:
 			tent.visible = false
 			_pending_gear_nodes.append(tent)
-		# A broad open-front A-frame spans both sleeping hexes. The doorway faces
-		# the camp, allowing actors to walk in rather than being hidden/teleported.
-		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(43.0)))
-		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.82, 0.0), Vector3(1.95, 0.10, 2.65), tent_material, Vector3(0.0, 0.0, deg_to_rad(-43.0)))
-		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, 1.48, 0.0), 0.06, 2.9, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
+		# Full-width canvas panels overlap at the ridge so there is no daylight
+		# gap between them. The ridge pole runs the tent's length and is carried
+		# by one central upright, positioned between the two bedrolls.
+		var roof_angle := deg_to_rad(43.0)
+		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, roof_angle))
+		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, -roof_angle))
+		var ridge_height := 0.86 + sin(roof_angle) * 1.275
+		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, ridge_height, 0.0), 0.065, 2.95, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
+		_mesh_cylinder(tent, "CentreSupportPole", Vector3(0.0, ridge_height * 0.5, 0.0), 0.045, ridge_height, seam_material)
 		_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(2.35, 0.06, 2.45), floor_material)
-		_mesh_cylinder(tent, "EntrancePost_Left", Vector3(-1.18, 0.60, 1.18), 0.04, 1.2, seam_material)
-		_mesh_cylinder(tent, "EntrancePost_Right", Vector3(1.18, 0.60, 1.18), 0.04, 1.2, seam_material)
+		# Keep the front and rear ends open. The canvas itself forms the side
+		# walls; no tall entrance uprights should pierce the roofline.
 		_mesh_box(tent, "EntranceFlap_Left", Vector3(-1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(-10.0)))
 		_mesh_box(tent, "EntranceFlap_Right", Vector3(1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(10.0)))
 		tent_index += 1
