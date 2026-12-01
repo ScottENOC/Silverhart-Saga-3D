@@ -161,7 +161,7 @@ func _initialize() -> void:
 		_check(denied_path.is_empty(), "Pathfinding must not route through a reputation-gated door below its threshold")
 		regional_simulation.campaign_journal.adjust_faction_standing("silverhart_kingdom", 10, "Palace access regression")
 		var allowed := regional_simulation._door_open_permission(palace_front_door)
-		_check(bool(allowed.get("ok", false)) and bool(allowed.get("bypass_lock", false), "Grand Hall access must be granted once Crown standing reaches 15")
+		_check(bool(allowed.get("ok", false)) and bool(allowed.get("bypass_lock", false)), "Grand Hall access must be granted once Crown standing reaches 15")
 		var allowed_path := HexPathfinder.find_path(regional_simulation.map_data, {}, palace_approach_hex, palace_front_door.hex, CharacterState.new(), {}, false, regional_simulation.building_registry.doors, regional_simulation.campaign_journal.faction_standings)
 		_check(not allowed_path.is_empty(), "Pathfinding must route from a valid approach hex through the reputation-gated door once standing reaches 15")
 		_check(regional_simulation._open_door_for_movement(CharacterState.new(), palace_front_door.hex), "Eligible character must open the still-locked threshold door through movement")
