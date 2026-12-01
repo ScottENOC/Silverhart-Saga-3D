@@ -119,6 +119,14 @@ jobs:
 
       - name: Run focused Wren GLB piercing test
         run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+      - name: Upload Wren piercing diagnostic render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-piercing-diagnostic
+          path: piercing-diagnostic.png
+          if-no-files-found: warn
+          retention-days: 7
 
   campaign-regression:
     name: Focused campaign content and quest tests
