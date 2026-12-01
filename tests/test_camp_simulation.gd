@@ -48,6 +48,7 @@ func _initialize() -> void:
 	_test_livable_dwelling_avoids_unneeded_tent_setup()
 	_test_world_weather_state_and_camp_integration()
 	_test_dwelling_station_presentation()
+	_test_tent_roof_ridge_geometry()
 	_test_ara_camp_animation_mapping()
 	if _failures > 0:
 		push_error("%d camp simulation assertion(s) failed." % _failures)
@@ -839,6 +840,29 @@ func _test_dwelling_station_presentation() -> void:
 	_check(wilderness_presenter.has_node("InWorldCampsite/FireRingStone_00"), "A wilderness camp should retain its exposed fire ring.")
 	_check(wilderness_presenter.has_node("InWorldCampsite/CampfireLight"), "A lit wilderness camp should show its campfire light.")
 	_check(not wilderness_presenter.has_node("InWorldCampsite/DwellingStations"), "A wilderness camp should not receive permanent dwelling furniture.")
+
+
+func _test_tent_roof_ridge_geometry() -> void:
+	var presenter := CampWorldPresentation.new()
+	get_root().add_child(presenter)
+	presenter.present_camp(
+		{"hex": Vector2i.ZERO, "position": Vector3.ZERO},
+		[{"tent_index": 0, "character_ids": ["player", "wren"]}]
+	)
+	var left := presenter.get_node_or_null("InWorldCampsite/Tent_00/Canvas_Left") as MeshInstance3D
+	var right := presenter.get_node_or_null("InWorldCampsite/Tent_00/Canvas_Right") as MeshInstance3D
+	var ridge := presenter.get_node_or_null("InWorldCampsite/Tent_00/RidgePole") as MeshInstance3D
+	_check(left != null and right != null and ridge != null, "A canvas tent should present both roof panels and its ridge pole.")
+	if left != null and right != null and ridge != null:
+		var half_width := (left.mesh as BoxMesh).size.x * 0.5
+		var left_outer_height := left.position.y - sin(left.rotation.z) * half_width
+		var left_ridge_height := left.position.y + sin(left.rotation.z) * half_width
+		var right_ridge_height := right.position.y - sin(right.rotation.z) * half_width
+		var right_outer_height := right.position.y + sin(right.rotation.z) * half_width
+		_check(left.rotation.z > 0.0 and right.rotation.z < 0.0, "Tent roof panels must slope upwards from both outer eaves towards the centre ridge.")
+		_check(left_ridge_height > left_outer_height and right_ridge_height > right_outer_height, "The centre ridge must be higher than both outer tent walls.")
+		_check(ridge.position.y > maxf(left_outer_height, right_outer_height), "The ridge pole must sit above the outer tent walls.")
+	presenter.queue_free()
 
 
 func _test_ara_camp_animation_mapping() -> void:
