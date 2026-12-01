@@ -49,48 +49,45 @@ static func ensure_fenn_start(simulation: WorldSimulation) -> bool:
 
 
 static func dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
-	if simulation == null or simulation.campaign_journal == null:
-		return {}
-	if _canonical_companion_id(companion_id) != COMPANION_ID or not _is_fenn_in_party(simulation):
-		return {}
-	ensure_fenn_start(simulation)
-	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
-	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
-	if quest_state.is_empty():
-		return {
-			"body": "",
-			"choices": [{
-				"id": "fenn_living_boundary_offer",
-				"label": "You've been thinking about the grove. What is it?"
-			}]
-		}
-	var status := String(quest_state.get("status", ""))
-	if status == "active":
-		if chain.can_resolve_prerequisite(QUEST_ID, simulation.campaign_journal):
-			return {
-				"body": "",
-				"choices": [{
-					"id": "fenn_living_boundary_open_resolution",
-					"label": "About the pasture and the new marsh..."
-				}]
-			}
-		return {
-			"body": "",
-			"choices": [{
-				"id": "fenn_living_boundary_changed_watercourse",
-				"label": "About the changed watercourse..."
-			}]
-		}
-	if status == "completed":
-		return {
-			"body": "",
-			"choices": [{
-				"id": "fenn_living_boundary_open_aftermath",
-				"label": "What did the marsh change for you?"
-			}]
-		}
-	return {}
-
+\tif simulation == null or simulation.campaign_journal == null:
+\t\treturn {}
+\tif _canonical_companion_id(companion_id) != COMPANION_ID or not _is_fenn_in_party(simulation):
+\t\treturn {}
+\tensure_fenn_start(simulation)
+\tvar chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+\tvar quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
+\tvar choices: Array[Dictionary] = []
+\tif quest_state.is_empty():
+\t\tchoices.append({
+\t\t\t"id": "fenn_living_boundary_offer",
+\t\t\t"label": "You've been thinking about the grove. What is it?"
+\t\t})
+\telse:
+\t\tvar status := String(quest_state.get("status", ""))
+\t\tif status == "active":
+\t\t\tif chain.can_resolve_prerequisite(QUEST_ID, simulation.campaign_journal):
+\t\t\t\tchoices.append({
+\t\t\t\t\t"id": "fenn_living_boundary_open_resolution",
+\t\t\t\t\t"label": "About the pasture and the new marsh..."
+\t\t\t\t})
+\t\t\telse:
+\t\t\t\tchoices.append({
+\t\t\t\t\t"id": "fenn_living_boundary_changed_watercourse",
+\t\t\t\t\t"label": "About the changed watercourse..."
+\t\t\t\t})
+\t\telif status == "completed":
+\t\t\tchoices.append({
+\t\t\t\t"id": "fenn_living_boundary_open_aftermath",
+\t\t\t\t"label": "What did the marsh change for you?"
+\t\t\t})
+\t\telse:
+\t\t\treturn {}
+\tchoices.append({
+\t\t"id": "fenn_living_boundary_road",
+\t\t"label": "How are you finding the road?"
+\t})
+\tchoices.append({"id": "continue", "label": "Nothing right now.", "text": ""})
+\treturn {"body": "", "choices": choices}
 
 static func consult_for_actor(simulation: WorldSimulation, actor_id: String, actor_name: String = "") -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null or not _is_fenn_in_party(simulation):
