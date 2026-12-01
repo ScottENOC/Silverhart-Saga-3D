@@ -1,0 +1,40 @@
+name: Entry and return contract validation
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "data/world/campaign2_entry_return_contracts.json"
+      - "scripts/world/campaign2_entry_return_contract_registry.gd"
+      - "tests/test_campaign2_entry_return_contracts.gd"
+      - ".github/workflows/entry-return-contract-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: entry-return-contracts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Entry and return spatial contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check changed GDScript indentation
+        run: python tools/ci/check_gdscript_indentation.py scripts/world/campaign2_entry_return_contract_registry.gd tests/test_campaign2_entry_return_contracts.gd
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Validate contract JSON
+        run: python -m json.tool data/world/campaign2_entry_return_contracts.json > /dev/null
+      - name: Run entry and return contract tests
+        run: timeout 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_entry_return_contracts.gd
