@@ -19,14 +19,14 @@ static func attach(character_root: Node3D, socket_name: String, accessory_scene:
 	instance.transform = Transform3D.IDENTITY
 	return instance
 
-static func attach_piercing(character_root: Node3D, accessory_id: String, embed_percent: float = 0.8, bead_embed_percent: float = 0.5) -> Node3D:
+static func attach_piercing(character_root: Node3D, accessory_id: String, buried_length_percent: float = 0.8) -> Node3D:
 	if character_root == null or accessory_id.is_empty():
 		return null
 	var socket_name := ""
 	var shaft_radius := 0.0018
 	var shaft_length_scale := 6.0
 	var bead_radius := 0.0035
-	var bead_offset := 0.0105
+	var buried_half_span := 0.0105
 	var default_embed_percent := 0.8
 	var colour := Color(0.78, 0.80, 0.83, 1.0)
 	match accessory_id:
@@ -49,12 +49,9 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	if socket == null:
 		push_warning("Character is missing piercing socket: " + socket_name)
 		return null
-	var resolved_embed_percent := clampf(embed_percent, 0.0, 1.0)
-	if not is_finite(resolved_embed_percent):
-		resolved_embed_percent = default_embed_percent
-	var resolved_bead_embed_percent := clampf(bead_embed_percent, 0.0, 1.0)
-	if not is_finite(resolved_bead_embed_percent):
-		resolved_bead_embed_percent = 0.5
+	var resolved_buried_length_percent := clampf(buried_length_percent, 0.01, 1.0)
+	if not is_finite(resolved_buried_length_percent):
+		resolved_buried_length_percent = default_embed_percent
 	var socket_point := character_root.to_local(socket.global_position)
 	var surface_frame := _find_body_surface_frame(character_root, socket)
 	if surface_frame.is_empty():
@@ -90,13 +87,17 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.set_meta("accessory_id", accessory_id)
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
-	# Keep the shaft centred on the authored anatomical socket. The two end
-	# beads are fitted independently to the live body surface at each end.
-	var assembly_centre := surface_point - surface_normal * shaft_radius * resolved_embed_percent
+	# The shaft crosses the nipple along a ground-horizontal skin tangent.
+	# The measured nipple span is the buried 80%; the remaining length is
+	# exposed equally at both ends. End balls are fixed to the shaft endpoints.
+	var total_shaft_length := (buried_half_span * 2.0) / resolved_buried_length_percent
+	var assembly_centre := surface_point
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
-	assembly.set_meta("piercing_fit_mode", "ground_horizontal_skin_tangent_surface_fitted_beads")
+	assembly.set_meta("piercing_fit_mode", "ground_horizontal_bar_80_percent_length_buried")
 	assembly.set_meta("shaft_radius", shaft_radius)
-	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
+	assembly.set_meta("shaft_length", total_shaft_length)
+	assembly.set_meta("shaft_buried_length_percent", resolved_buried_length_percent)
+	assembly.set_meta("shaft_buried_span", buried_half_span * 2.0)
 	assembly.set_meta("piercing_axis", piercing_axis)
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
@@ -110,16 +111,14 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	var shaft_mesh := CylinderMesh.new()
 	shaft_mesh.top_radius = shaft_radius
 	shaft_mesh.bottom_radius = shaft_radius
-	shaft_mesh.height = shaft_radius * shaft_length_scale * 2.0
+	shaft_mesh.height = total_shaft_length
 	shaft_mesh.radial_segments = 16
 	shaft.mesh = shaft_mesh
 	shaft.rotation.z = PI * 0.5
 	shaft.material_override = material
 	assembly.add_child(shaft)
 	for side: float in [-1.0, 1.0]:
-		var expected_bead_point: Vector3 = surface_point + piercing_axis * side * bead_offset
-		var probe_offset := (surface_point - socket_point) + piercing_axis * side * bead_offset
-		var bead_surface: Dictionary = _find_body_surface_frame(character_root, socket, probe_offset, surface_normal)
+		var endpoint := assembly_centre + piercing_axis * side * total_shaft_length * 0.5
 		var bead := MeshInstance3D.new()
 		bead.name = "BarbellEnd_L" if side < 0.0 else "BarbellEnd_R"
 		var bead_mesh := SphereMesh.new()
@@ -129,17 +128,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		bead_mesh.rings = 12
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		var bead_centre: Vector3 = expected_bead_point
-		if not bead_surface.is_empty():
-			var bead_normal: Vector3 = bead_surface.normal
-			bead_centre = bead_surface.position - bead_normal * bead_radius * resolved_bead_embed_percent
-			bead.set_meta("body_surface_point", bead_surface.position)
-			bead.set_meta("body_surface_normal", bead_normal)
-			bead.set_meta("bead_embed_depth", bead_radius * resolved_bead_embed_percent)
-			bead.set_meta("bead_embed_percent", resolved_bead_embed_percent)
-		else:
-			push_warning("Could not independently fit piercing end bead on side %s" % str(side))
-		bead.position = local_basis.inverse() * (bead_centre - assembly_centre)
+		bead.position = piercing_axis * side * total_shaft_length * 0.5
+		bead.set_meta("shaft_endpoint", endpoint)
 		bead.set_meta("bead_side", side)
 		assembly.add_child(bead)
 
