@@ -57,6 +57,11 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	if surface_frame.is_empty():
 		push_warning("Cannot fit piercing '%s': body surface could not be measured near %s" % [accessory_id, socket_name])
 		return null
+	# The authored socket is an anatomical hint, not a guaranteed skin
+	# contact point. Snap the assembly origin to the nearest measured skin
+	# point so a small socket offset cannot leave the jewellery perched off
+	# the nipple or on the breast silhouette.
+	var surface_point: Vector3 = surface_frame.position
 	var surface_normal: Vector3 = surface_frame.normal
 	# Constrain the shaft to the ground-horizontal plane AND the local skin
 	# tangent plane. Their intersection gives a horizontal direction across
@@ -84,7 +89,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.transform = Transform3D.IDENTITY
 	# Keep the shaft centred on the authored anatomical socket. The two end
 	# beads are fitted independently to the live body surface at each end.
-	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, socket_point)
+	var assembly_centre := surface_point - surface_normal * shaft_radius * resolved_embed_percent
+	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
 	assembly.set_meta("piercing_fit_mode", "ground_horizontal_skin_tangent_surface_fitted_beads")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
@@ -92,7 +98,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
 	assembly.set_meta("socket_position", socket_point)
-	assembly.set_meta("body_surface_point", surface_frame.position)
+	assembly.set_meta("body_surface_point", surface_point)
+	assembly.set_meta("assembly_centre", assembly_centre)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
 	var shaft := MeshInstance3D.new()
@@ -107,8 +114,9 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	shaft.material_override = material
 	assembly.add_child(shaft)
 	for side: float in [-1.0, 1.0]:
-		var expected_bead_point: Vector3 = socket_point + piercing_axis * side * bead_offset
-		var bead_surface: Dictionary = _find_body_surface_frame(character_root, socket, piercing_axis * side * bead_offset)
+		var expected_bead_point: Vector3 = surface_point + piercing_axis * side * bead_offset
+		var probe_offset := (surface_point - socket_point) + piercing_axis * side * bead_offset
+		var bead_surface: Dictionary = _find_body_surface_frame(character_root, socket, probe_offset)
 		var bead := MeshInstance3D.new()
 		bead.name = "BarbellEnd_L" if side < 0.0 else "BarbellEnd_R"
 		var bead_mesh := SphereMesh.new()
