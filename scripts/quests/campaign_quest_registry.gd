@@ -18,6 +18,7 @@ const REDDALE_INNKEEPER = preload("res://scripts/simulation/reddale_innkeeper_co
 const IRONBOND_MISSING_COURIER = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const BARON_TRIBUTE = preload("res://scripts/simulation/baron_tribute_content.gd")
 const DWARVEN_AMBASSADOR = preload("res://scripts/simulation/dwarven_ambassador_content.gd")
+const DEEPHOLDS_LETTER = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_content.gd")
 const ORE_ROAD_REOPENED = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -44,6 +45,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "ironbond_missing_courier", "register": Callable(IRONBOND_MISSING_COURIER, "register_definition")},
 	{"id": "baron_tribute", "register": Callable(BARON_TRIBUTE, "register_definition")},
 	{"id": "dwarven_toll", "register": Callable(DWARVEN_AMBASSADOR, "register_definition")},
+	{"id": "deepholds_letter", "register": Callable(DEEPHOLDS_LETTER, "register_definition")},
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
 	{"id": "stolen_delivery", "register": Callable(STOLEN_DELIVERY, "register_definition")},
