@@ -209,7 +209,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `millbrook_dragon` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `mirabel_borrowed_voice` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `mirabel_place_for_dangerous_books` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `mirabel_unquiet_concordance` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+ | `mirabel_unquiet_concordance` | content_recorded_unverified | not_assessed | pending PR | Exact source quest ID and prerequisite definition are added; dedicated dialogue service routes Mirabel, Corvin Ashe, Court Wizard Thessaly and Mirella Thorn. Runtime tests pending; no new NPC placements. | 
 | `missing_child` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `necromancer_hunt` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `necromancer_lichdom` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
