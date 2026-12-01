@@ -80,6 +80,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.set_meta("shaft_embed_depth", shaft_radius * resolved_embed_percent)
 	assembly.set_meta("body_surface_point", surface_point)
 	assembly.set_meta("body_surface_normal", surface_normal)
+	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
 	var shaft := MeshInstance3D.new()
 	shaft.name = "BarbellShaft"
 	var shaft_mesh := SphereMesh.new()
@@ -120,6 +121,7 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> 
 	var best_distance := INF
 	var best_point := Vector3.ZERO
 	var best_normal := Vector3.ZERO
+	var best_reference_normal := Vector3.ZERO
 	for instance in meshes:
 		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
 			continue
@@ -134,6 +136,8 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> 
 			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
 			if vertices.size() < 3:
 				continue
+			var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+			var normal_to_root := mesh_to_root.basis.inverse().transposed()
 			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
 			for triangle_index in range(triangle_total):
@@ -148,14 +152,24 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> 
 				var triangle_normal := (b - a).cross(c - a).normalized()
 				if triangle_normal.length_squared() < 0.5:
 					continue
-				if triangle_normal.dot(outward_hint) < 0.0:
-					triangle_normal = -triangle_normal
+				# Prefer the GLB's authored vertex normals to orient the triangle.
+				# Socket axes are anatomical locators, not guaranteed surface normals.
+				var reference_normal := Vector3.ZERO
+				if normals.size() == vertices.size():
+					reference_normal = (normal_to_root * (normals[ia] + normals[ib] + normals[ic])).normalized()
+				if reference_normal.length_squared() > 0.5:
+					if triangle_normal.dot(reference_normal) < 0.0:
+						triangle_normal = -triangle_normal
+				else:
+					if triangle_normal.dot(outward_hint) < 0.0:
+						triangle_normal = -triangle_normal
 				var closest := _closest_point_on_triangle(socket_point, a, b, c)
 				var distance := socket_point.distance_squared_to(closest)
 				if distance < best_distance:
 					best_distance = distance
 					best_point = closest
 					best_normal = triangle_normal
+					best_reference_normal = reference_normal if reference_normal.length_squared() > 0.5 else triangle_normal
 	if best_distance == INF:
 		return {}
 	var tangent := tangent_hint - best_normal * tangent_hint.dot(best_normal)
@@ -163,7 +177,7 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> 
 		var fallback_axis := Vector3.UP if absf(best_normal.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
 		tangent = fallback_axis - best_normal * fallback_axis.dot(best_normal)
 	tangent = tangent.normalized()
-	return {"position": best_point, "normal": best_normal.normalized(), "tangent": tangent}
+	return {"position": best_point, "normal": best_normal.normalized(), "reference_normal": best_reference_normal.normalized(), "tangent": tangent}
 
 
 ## Bake the current body shape before measuring it. Godot exposes separate
@@ -177,7 +191,10 @@ static func _mesh_for_current_body_pose(instance: MeshInstance3D) -> Mesh:
 	var array_mesh := source_mesh as ArrayMesh
 	var has_blend_shapes := array_mesh != null and array_mesh.get_blend_shape_count() > 0
 	var skeleton_path := instance.get_skeleton_path()
-	var has_skin := instance.get_skin() != null and not skeleton_path.is_empty()
+	# A GLTFDocument-generated scene can carry a Skin resource and path before
+	# Godot has resolved/registered the Skeleton3D. Only bake when the live
+	# MeshInstance3D reports a valid skeleton; otherwise use its current mesh.
+	var has_skin := instance.get_skin() != null and not skeleton_path.is_empty() and instance.get_skeleton() != null
 	if not has_blend_shapes:
 		if has_skin:
 			var posed_mesh := instance.bake_mesh_from_current_skeleton_pose()
@@ -199,6 +216,9 @@ static func _mesh_for_current_body_pose(instance: MeshInstance3D) -> Mesh:
 		return morphed_mesh
 	parent.add_child(temporary_instance)
 	temporary_instance.global_transform = instance.global_transform
+	if temporary_instance.get_skeleton() == null:
+		temporary_instance.free()
+		return morphed_mesh
 	var posed_result := temporary_instance.bake_mesh_from_current_skeleton_pose()
 	temporary_instance.free()
 	return posed_result if posed_result != null else morphed_mesh
