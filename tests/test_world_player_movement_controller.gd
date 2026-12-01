@@ -7,6 +7,7 @@ var _failures: int = 0
 func _initialize() -> void:
 	_test_shared_path_movement()
 	_test_group_following_toggle()
+	_test_party_relocation_clears_active_path()
 	if _failures > 0:
 		push_error("%d test assertion(s) failed." % _failures)
 		quit(1)
@@ -91,5 +92,34 @@ func _test_shared_path_movement() -> void:
 	_check(player.axial == before_paused_move, "Directional movement must respect the world pause")
 	_check(not controller.handle_directional_key(KEY_F), "Non-movement keys must be left to the location or UI controller")
 	controller.clear_path()
+	presentation_root.free()
+	simulation.free()
+
+
+func _test_party_relocation_clears_active_path() -> void:
+	var simulation := WorldSimulation.new()
+	for q in range(-2, 10):
+		for r in range(-2, 10):
+			simulation.map_data.add_cell(Vector2i(q, r))
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	var companion := CharacterState.new("companion", "Companion", Vector2i(1, 0))
+	companion.side = "player"
+	simulation.register_character(player)
+	simulation.register_character(companion)
+
+	var presentation_root := Node3D.new()
+	root.add_child(presentation_root)
+	var controller: Variant = CONTROLLER_SCRIPT.new()
+	presentation_root.add_child(controller)
+	controller.configure(simulation, presentation_root, BoxMesh.new(), StandardMaterial3D.new(), Callable(self, "_hex_world_position"))
+	controller.set_destination(Vector2i(6, 6))
+	_check(not controller.get_active_path().is_empty(), "The movement controller should have a queued path before teleport.")
+
+	var result: Dictionary = simulation.relocate_party_to_hex(Vector2i(6, 6))
+	_check(bool(result.get("ok", false)), "Developer party relocation should complete.")
+	_check(controller.get_active_path().is_empty(), "Party relocation must clear any stale movement path.")
+	_check(player.axial != Vector2i.ZERO and companion.axial != Vector2i(1, 0), "Party members should be moved by the relocation.")
+
 	presentation_root.free()
 	simulation.free()

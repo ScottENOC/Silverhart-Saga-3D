@@ -26,6 +26,13 @@ func configure(campaign_simulation: WorldSimulation, world_presentation_root: No
 	path_material = marker_material
 	world_position_for_hex = hex_world_position
 	active_character_id = initial_character_id
+	if not simulation.party_relocated.is_connected(_on_party_relocated):
+		simulation.party_relocated.connect(_on_party_relocated)
+
+func _on_party_relocated(_player_arrival_hex: Vector2i) -> void:
+	clear_path()
+	path_step_accumulator = 0.0
+	_follower_cursor = 0
 
 func set_active_character_id(character_id: String) -> void:
 	clear_path()
