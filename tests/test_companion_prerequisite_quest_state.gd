@@ -4,6 +4,7 @@ var _failures: int = 0
 
 const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const SETTLEMENT_REGISTRY = preload("res://scripts/world/campaign2_settlement_definition_registry.gd")
 const QUEST_ID_FENN := "fenn_living_boundary"
@@ -491,6 +492,15 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	_check(bool(final_state.get("outcome_flags", {}).get("managed_flow", false)))
 	_check(bool(final_state.get("outcome_flags", {}).get("hydrology_understood", false)))
 	_check(not String(resolved.get("dialogue", {}).get("text", "")).is_empty(), "Fenn receives the authored resolution response")
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var saved_runtime := RUNTIME_STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	QUEST_REGISTRY.register_definitions(restored)
+	restored.campaign_journal.load_dict(saved_journal)
+	_check(RUNTIME_STORE.restore(restored, saved_runtime), "Fenn's companion runtime state restores")
+	_check(String(restored.campaign_journal.quest_state("fenn_living_boundary").get("status", "")) == "completed", "Fenn's quest completion survives journal save/restore")
+	_check(float(CompanionCampaignRuntimeStore.quest_chain_state_for(restored).arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == 12.0, "Fenn's arc changes survive companion runtime save/restore")
+	restored.free()
 	simulation.free()
 
 func _test_fenn_all_resolution_branches() -> void:
