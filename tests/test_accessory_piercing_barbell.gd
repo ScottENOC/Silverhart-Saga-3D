@@ -42,12 +42,15 @@ func _run() -> void:
 		var shaft := piercing.get_child(0) as MeshInstance3D
 		assert(shaft != null and shaft.mesh is CylinderMesh, "Barbell shaft must be a straight cylindrical rod")
 		assert(is_equal_approx((shaft.mesh as CylinderMesh).height, 0.0018 * 6.0 * 2.0), "Nipple shaft length must match Wren's barbell")
-		assert(String(piercing.get_meta("piercing_fit_mode", "")) == "anatomical_socket_axis_surface_fitted_beads", "Piercing must use the anatomical socket axis and independently fitted beads")
+		assert(String(piercing.get_meta("piercing_fit_mode", "")) == "ground_horizontal_skin_tangent_surface_fitted_beads", "Piercing must use the ground-horizontal skin tangent and independently fitted beads")
 		assert(is_equal_approx(float(piercing.get_meta("shaft_embed_percent", -1.0)), expected_embed_percent), "Piercing must retain its authored proportional embed setting")
 		var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
 		var socket := root_node.get_node("SOCKET_Nipple_" + side) as Node3D
 		var expected_axis := socket.basis.x.normalized()
-		assert(piercing.basis.x.normalized().dot(expected_axis) > 0.95, "Barbell shaft must follow the authored nipple piercing axis")
+		var ground_up := Vector3.UP
+		var fitted_axis := piercing.basis.x.normalized()
+		assert(absf(fitted_axis.dot(ground_up)) < 0.001, "Barbell shaft must be horizontal relative to ground")
+		assert(fitted_axis.dot(expected_axis) > 0.0, "Barbell shaft must retain the authored left/right direction")
 		for index in [1, 2]:
 			var bead := piercing.get_child(index) as MeshInstance3D
 			assert(bead != null and bead.mesh is SphereMesh, "Barbell ends must be separate spherical beads")
