@@ -389,13 +389,15 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null }): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number }): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
-  const grid: Vec3[][] = [];
+  const projected: ({ p: Vec3; face: number } | null)[][] = [];
+  let minRetainedColumns = cols;
+  let trimmedRows = 0;
   for (let i = 0; i < rows; i++) {
     // Stop just short of the apex: a narrow top where the halter string attaches.
     const v = (i / (rows - 1)) * 0.95;
-    const row: Vec3[] = [];
+    const row: ({ p: Vec3; face: number } | null)[] = [];
     for (let j = 0; j < cols; j++) {
       const u = j / (cols - 1);
       const bx = c.inner[0] + (c.outer[0] - c.inner[0]) * u, by = c.inner[1] + (c.outer[1] - c.inner[1]) * u;
@@ -403,41 +405,74 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       const bulge = cm(0.8) * Math.sin(Math.PI * v) * (u - 0.5) * 2;
       const x = c.side * (bx + (c.apex[0] - bx) * v + bulge), y = by + (c.apex[1] - by) * v;
       const direction = v3.norm([x - o[0], y - o[1], anchorZ - o[2]]);
-      // Bust-shaped chest surfaces use radial projection to wrap their curved sides. On male pectorals,
-      // the female-style radial cup ray can graze across the shallow pectoral surface and place
-      // the panel behind it. Project each male cup sample directly from the front instead.
-      // Prefer radial projection for curved breast surfaces. If a sparse or
-      // shallow accepted chest has a small radial-ray gap, fall back to the
-      // front-facing body surface at the same design coordinate rather than
-      // dropping the entire cup (which leaves only the halter strings).
       const radialHit = cast.hit(o, direction);
       const frontHit = radialHit ? null : frontProjection?.hit(x, y) ?? null;
-      if (!radialHit) { if (trace) trace.radialMisses++; }
+      if (!radialHit && trace) trace.radialMisses++;
       if (frontHit && trace) trace.frontFallbacks++;
       const h = radialHit ?? frontHit;
       if (!h) {
-        if (trace) { trace.frontMisses++; trace.firstMiss ??= { side: c.side, row: i, col: j, x, y }; }
-        return null;
+        if (trace) {
+          trace.frontMisses++;
+          trace.firstMiss ??= { side: c.side, row: i, col: j, x, y };
+        }
+        row.push(null);
+        continue;
       }
-      // Explicitly resolve the piercing mesh separately. The main body caster can sample between
-      // thin bar/bead triangles; this second pass guarantees a fabric point clears the full bar
-      // wherever a cup ray intersects it.
-      const piercing = piercingCast?.nearest(h.p) ?? null;
-      let fittedPoint = h.p;
+      row.push({ p: h.p, face: h.face });
+    }
+    projected.push(row);
+  }
+
+  // Keep only the continuous, actually projected surface interval on each row. This
+  // lets the cup boundary follow shallow/side-facing anatomy without fabricating skin.
+  // An interior hole is not a boundary: reject it rather than stretching cloth across it.
+  const grid: Vec3[][] = [];
+  for (let i = 0; i < rows; i++) {
+    const row = projected[i];
+    const first = row.findIndex((hit) => hit !== null);
+    let last = row.length - 1;
+    while (last >= 0 && row[last] === null) last--;
+    if (first < 0 || last - first + 1 < Math.ceil(cols * 0.55)) {
+      if (trace) {
+        trace.trimmedRows = trimmedRows;
+        trace.minRetainedColumns = Math.min(minRetainedColumns, Math.max(0, last - first + 1));
+      }
+      return null;
+    }
+    for (let j = first; j <= last; j++) {
+      if (!row[j]) {
+        throw new Error(`Bikini cup has an interior projection gap: side=${c.side}, row=${i}, col=${j}, retained=${first}-${last}`);
+      }
+    }
+    if (first > 0 || last < cols - 1) trimmedRows++;
+    minRetainedColumns = Math.min(minRetainedColumns, last - first + 1);
+    const fittedRow: Vec3[] = [];
+    for (let j = 0; j < cols; j++) {
+      const sample = first + (last - first) * j / (cols - 1);
+      const lo = Math.floor(sample), hi = Math.min(last, lo + 1), t = sample - lo;
+      const a = row[lo]!, b = row[hi]!;
+      const surfacePoint = v3.lerp(a.p, b.p, t);
+      // Preserve the existing piercing clearance pass after the surface interval is resampled.
+      const piercing = piercingCast?.nearest(surfacePoint) ?? null;
+      let fittedPoint = surfacePoint;
       if (piercing && piercing.distance < cm(1.2)) {
         const cleared = v3.madd(piercing.p, piercing.n, cm(0.65));
-        const displacement = Math.max(0, cleared[2] - h.p[2]);
+        const displacement = Math.max(0, cleared[2] - surfacePoint[2]);
         if (displacement > 0) {
           fittedPoint = cleared;
           diagnostics.piercingSamples++;
           diagnostics.maxClearanceCm = Math.max(diagnostics.maxClearanceCm, displacement * 10);
         }
       }
-      // Faces well inside the cup (two rows / columns in from its edges) may hide their skin.
-      if (i >= 2 && i < rows - 2 && j >= 2 && j < cols - 2) under.add(h.face);
-      row.push(fittedPoint);
+      // Faces well inside the cup may hide their skin.
+      if (i >= 2 && i < rows - 2 && j >= 2 && j < cols - 2) under.add(t < 0.5 ? a.face : b.face);
+      fittedRow.push(fittedPoint);
     }
-    grid.push(row);
+    grid.push(fittedRow);
+  }
+  if (trace) {
+    trace.trimmedRows = trimmedRows;
+    trace.minRetainedColumns = minRetainedColumns;
   }
   return grid;
 }
