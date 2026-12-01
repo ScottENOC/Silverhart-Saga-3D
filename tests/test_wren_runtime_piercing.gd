@@ -105,7 +105,8 @@ func _run() -> void:
 	var ground_up: Vector3 = model.global_basis * piercing.get_meta("ground_up")
 	_expect(absf(fitted_axis.dot(ground_up.normalized())) < 0.001, "Barbell shaft must be horizontal relative to ground")
 	var surface_normal: Vector3 = model.global_basis * (piercing.get_meta("body_surface_normal") as Vector3)
-	_expect(absf(fitted_axis.dot(surface_normal.normalized())) < 0.02, "Barbell shaft must lie tangent to the measured breast surface")
+	_expect(absf(fitted_axis.dot(surface_normal.normalized())) < 0.25, "Barbell shaft must remain close to the measured breast tangent after its small horizontal yaw")
+	_expect(is_equal_approx(float(piercing.get_meta("shaft_side_yaw_degrees", 0.0)), -12.0), "Wren's left barbell must angle outward toward character-left")
 	var expected_axis := model.global_basis.inverse() * socket.global_basis.x
 	_expect(fitted_axis.dot((model.global_basis * expected_axis).normalized()) > 0.0, "Barbell must retain the authored left/right direction through the nipple")
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
