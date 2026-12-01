@@ -8,6 +8,7 @@ const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runt
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
+const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 
@@ -77,6 +78,13 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			body += "\n\n" + reyna_body
 		for reyna_choice_value in reyna_quest_dialogue.get("choices", []):
 			choices.append(reyna_choice_value.duplicate(true))
+	var alden_quest_dialogue := ALDEN_UNCOUNTED_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+	if not alden_quest_dialogue.is_empty():
+		var alden_body := String(alden_quest_dialogue.get("body", ""))
+		if not alden_body.is_empty():
+			body += "\n\n" + alden_body
+		for alden_choice_value in alden_quest_dialogue.get("choices", []):
+			choices.append(alden_choice_value.duplicate(true))
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -154,9 +162,16 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 	var journal := simulation.campaign_journal
 	var actor_key := actor_id.strip_edges().to_lower()
 	var name_key := actor_name.strip_edges().to_lower()
+	# Several companion quests deliberately share Northwatch personnel. Record
+	# every relevant topic from one visit rather than allowing the first active
+	# quest to starve another quest of the same actor's evidence.
+	var consultations: Array[Dictionary] = []
 	var reyna_consultation := REYNA_EMPTY_BLIND_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
 	if not reyna_consultation.is_empty():
-		return reyna_consultation
+		consultations.append(reyna_consultation)
+	var alden_consultation := ALDEN_UNCOUNTED_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
+	if not alden_consultation.is_empty():
+		consultations.append(alden_consultation)
 	for chapter_value in chain.all_chapters():
 		var chapter: Dictionary = chapter_value
 		var expected_id := String(chapter.get("actor_id", "")).to_lower()
@@ -169,8 +184,29 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 		var quest_state := journal.quest_state(chapter_id)
 		if String(quest_state.get("status", "")) != "active" or bool(quest_state.get("consulted", false)):
 			continue
-		return chain.consult(chapter_id, journal, expected_id, simulation.clock.world_seconds)
-	return {}
+		var chapter_consultation := chain.consult(chapter_id, journal, expected_id, simulation.clock.world_seconds)
+		if bool(chapter_consultation.get("ok", false)):
+			consultations.append(chapter_consultation)
+	if consultations.is_empty():
+		return {}
+	if consultations.size() == 1:
+		return consultations[0]
+	var combined_text := PackedStringArray()
+	var clue_ids: Array[String] = []
+	for consultation in consultations:
+		var consultation_text := String(consultation.get("text", ""))
+		if not consultation_text.is_empty():
+			combined_text.append(consultation_text)
+		var clue_id := String(consultation.get("clue_id", ""))
+		if not clue_id.is_empty():
+			clue_ids.append(clue_id)
+	return {
+		"ok": true,
+		"actor": String(consultations[0].get("actor", actor_name)),
+		"text": "\n\n".join(combined_text),
+		"prompt": "Understood.",
+		"clue_ids": clue_ids
+	}
 
 
 static func resolve_chapter(simulation: WorldSimulation, chapter_id: String, resolution_id: String) -> Dictionary:
@@ -294,6 +330,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("reyna_empty_blind_"):
 		return REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+	if choice_id.begins_with("alden_uncounted_"):
+		return ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	return {"handled": false}
 
 

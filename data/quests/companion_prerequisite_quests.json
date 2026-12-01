@@ -1,6 +1,6 @@
 {
-  "source": "Hex-crpg/fennLivingBoundary.js",
-  "source_build": "20260930-fenn-living-boundary-v1",
+  "source": "Hex-crpg/fennLivingBoundary.js; Hex-crpg/reynaEmptyBlind.js; Hex-crpg/aldenUncounted.js",
+  "source_build": "20261202-companion-prerequisite-quests-v2",
   "quests": [
     {
       "id": "fenn_living_boundary",
@@ -407,6 +407,187 @@
         }
       },
       "automatic_clue_source": "border-raider gear"
+    },
+    {
+      "id": "alden_uncounted",
+      "title": "The Uncounted",
+      "companion": "Brother Alden",
+      "companion_id": "brother_alden",
+      "chapter": 1,
+      "description": "Compare Alden’s memory of the Northwatch dead with the garrison and cathedral records, and find out why some people never became names on the memorial.",
+      "opening": "Alden is quiet for long enough that the silence becomes deliberate. “After Northwatch, I helped carry the dead from the breach. I remember six who had no place on the garrison roll. A carter. Two hired trackers. Three I could not name.” He looks at his hands. “The memorial names only soldiers. I told myself a name is a worldly thing and the dead are beyond it. I am no longer certain whether that was wisdom or convenience.”",
+      "opening_choices": [
+        {
+          "id": "alden_uncounted_find_names",
+          "label": "“Then let’s find out who was left out.”"
+        },
+        {
+          "id": "alden_uncounted_living",
+          "label": "“The dead may not care, but the living might.”"
+        }
+      ],
+      "initial_relationship": {
+        "familiarity": 18,
+        "trust": 28,
+        "approval": 58
+      },
+      "initial_arc": {
+        "engagement": -20,
+        "particularity": -25
+      },
+      "automatic_clue_source": "Alden’s memory of the Northwatch breach",
+      "clues": {
+        "alden_memory": {
+          "label": "Alden remembers six dead who never appeared on the memorial",
+          "text": "Alden helped carry six bodies from the Northwatch breach that were not named on the garrison memorial: civilian auxiliaries and people whose identity tokens were missing.",
+          "automatic": true
+        },
+        "garrison_roll": {
+          "label": "Northwatch counted only sworn garrison in its public memorial",
+          "text": "Commander Hart confirms that the formal memorial was built from the military roll. Six non-garrison dead were recorded separately as auxiliaries or unknowns and sent onward for burial.",
+          "actor_id": "northwatch_commander",
+          "speaker": "Commander Hart",
+          "dialogue": "Commander Hart does not evade the question. “The memorial is the sworn garrison roll. That is what the army can certify. Six more died inside our lines, but they were hired hands, carters or simply unknown. I put them on the transfer sheet. I did not invent names I could not prove.”",
+          "response": "“Where did the transfer sheet go?”"
+        },
+        "quartermaster_names": {
+          "label": "The quartermaster can restore three auxiliary names",
+          "text": "Rurik Voss identifies three of the six from ration and equipment chits: Maelin Tor, Joss Harrow and Pera Wint. They fought and died at Northwatch without ever being entered on the soldier roll.",
+          "actor_id": "border_war_quartermaster",
+          "speaker": "Quartermaster Voss",
+          "dialogue": "Rurik works backward through ration chits, arrow bundles and a mule-hire mark. “Maelin Tor. Joss Harrow. Pera Wint. None were enlisted, all three drew supplies from us that week.” He taps the page. “If they died on that wall, write them down as people, not inventory loss.”",
+          "response": "“That gives us three names.”"
+        },
+        "cathedral_receipt": {
+          "label": "Only five of the six uncounted bodies reached Silverhart",
+          "text": "The Grand Cathedral burial register expected six unclaimed Northwatch dead but records only five received. The road-transfer note for the sixth was closed administratively without a body ever reaching the cathedral.",
+          "actor_id": "high_cleric",
+          "speaker": "High Cleric Adelram",
+          "dialogue": "Adelram finds the winter burial folio. “Six unclaimed dead were expected from Northwatch. Five arrived.” One line is marked closed after a road clerk reported the sixth transfer missing. “No name, no family inquiry, and the war was still burning. It was treated as transport confusion.”",
+          "response": "“One person became easy to lose because nobody knew who they were.”"
+        },
+        "necromancy_parallel": {
+          "label": "The missing body resembles other disappearances around the necromancer investigation",
+          "text": "Once the Vessel-Seeker investigation is considered alongside the burial register, the missing Northwatch body stops looking like mere wartime confusion. Recent reports of disturbed graves and missing remains make deliberate corpse-taking plausible.",
+          "optional": true
+        }
+      },
+      "required_clues": [
+        "garrison_roll",
+        "quartermaster_names",
+        "cathedral_receipt"
+      ],
+      "resolutions": {
+        "restore_names": {
+          "label": "Restore every name we can, record the remaining unknowns separately, and demand the missing transfer be investigated.",
+          "relationship": {
+            "approval": 10,
+            "trust": 12,
+            "familiarity": 5
+          },
+          "affinity": {
+            "friendship": 7,
+            "romanticBond": 3
+          },
+          "arc": {
+            "engagement": 16,
+            "particularity": 18
+          },
+          "reason": "restored the names that could be recovered and made the missing transfer accountable",
+          "line": "Alden writes the three restored names slowly, then leaves three separate blank lines beneath them rather than one line reading “unknown”. “A universal compassion that cannot make room for particular people is only tidy thinking,” he says. “I think I have been too fond of tidy thinking.”",
+          "flags": {
+            "names_restored": true,
+            "missing_transfer_reported": true,
+            "corpse_trail_prioritised": false
+          }
+        },
+        "quiet_memorial": {
+          "label": "Make a private memorial and fix the burial register without turning this into a public fight.",
+          "relationship": {
+            "approval": 7,
+            "trust": 9,
+            "familiarity": 5
+          },
+          "affinity": {
+            "friendship": 6,
+            "romanticBond": 2
+          },
+          "arc": {
+            "engagement": 10,
+            "particularity": 12
+          },
+          "reason": "made a quiet but specific memorial for the dead without turning their names into a public dispute",
+          "line": "Alden copies the names into his own book and asks Adelram to keep six candles rather than one collective entry. “Not everything needs a proclamation,” he says. “But quiet is not the same as forgetting.”",
+          "flags": {
+            "names_restored": true,
+            "missing_transfer_reported": true,
+            "corpse_trail_prioritised": false
+          }
+        },
+        "hunt_missing": {
+          "label": "The missing body is the urgent part. Trace it before whoever took it gets another.",
+          "relationship": {
+            "approval": 5,
+            "trust": 8,
+            "familiarity": 4
+          },
+          "affinity": {
+            "friendship": 4,
+            "romanticBond": 1
+          },
+          "arc": {
+            "engagement": 13,
+            "particularity": -5
+          },
+          "reason": "prioritised tracing the missing Northwatch body over memorial work",
+          "line": "Alden closes the memorial book and keeps the transfer slip. “Then the living danger comes first. One body went missing; if someone is collecting the dead, we find out why. We can argue about monuments after we stop them making more.”",
+          "flags": {
+            "names_restored": false,
+            "missing_transfer_reported": true,
+            "corpse_trail_prioritised": true,
+            "alden_necromancer_body_trail": true
+          }
+        },
+        "rites_over_names": {
+          "label": "Names matter to the living, but rites matter more. Report the missing body and let the rest remain unknown.",
+          "relationship": {
+            "approval": 2,
+            "trust": 5,
+            "familiarity": 4
+          },
+          "affinity": {
+            "friendship": 3
+          },
+          "arc": {
+            "engagement": 2,
+            "particularity": -16
+          },
+          "reason": "prioritised proper rites and reporting the missing transfer over restoring names",
+          "line": "Alden bows his head. “Names are for the living. Rites are for acknowledging that a life ended, named or not.” He does not sound entirely convinced, but neither does he sound ashamed. “We report the missing transfer. We do not pretend a carved stone can repair every absence.”",
+          "flags": {
+            "names_restored": false,
+            "missing_transfer_reported": true,
+            "corpse_trail_prioritised": false
+          }
+        }
+      },
+      "companion_views": {
+        "wren": {
+          "default": "Wren folds her arms. “Maybe the dead do not care about names. The people who loved them do. And if nobody loved them, that seems like more reason to make sure somebody remembers they existed.”"
+        },
+        "aldric": {
+          "default": "Aldric’s answer is immediate. “If six people held the line, the record should say six people held the line. Institutions become very good at forgetting whoever does not fit their form.”"
+        },
+        "mirabel": {
+          "default": "Mirabel taps the blank beside one transfer mark. “Names are metadata, not souls. Metadata is still how you notice when one human body quietly disappears from a system.”"
+        },
+        "fenn": {
+          "default": "Fenn considers it. “The dead do not need a stone to know who they were. The living might. Give the bodies decent rites either way; give the names back where you can. Those are different jobs.”"
+        },
+        "reyna": {
+          "default": "Reyna shrugs once. “Lists are dull right up until you need to prove someone was there. I would rather have too many names written down than one person vanish because nobody bothered.”"
+        }
+      }
     }
   ]
 }
