@@ -422,9 +422,9 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 func _test_fenn_living_boundary_dialogue_integration() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
-	player.skills["knowledge_nature"] = 1
 	simulation.register_character(player)
 	var fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+	fenn.skills["druid_knowledge_nature"] = 1
 	fenn.side = "player"
 	simulation.register_character(fenn)
 	if not simulation.party_member_ids.has("fenn_oakheart"):
