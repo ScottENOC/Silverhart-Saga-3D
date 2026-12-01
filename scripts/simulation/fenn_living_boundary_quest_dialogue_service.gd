@@ -404,17 +404,17 @@ static func _apply_reflection(simulation: WorldSimulation, reflection_id: String
 		"people_are_nature": {
 			"arc": {"stewardship": 8.0, "independence": 4.0},
 			"affinity": {"friendship": 3.0, "romantic_bond": 1.0},
-			"line": "Fenn considers that. “I think I needed to hear you say it plainly. Caring for the wild doesn't mean pretending people are outside it.”"
+			"line": "Fenn nods slowly. “That sounds obvious when you say it. The grove talks about people as though we’re weather visiting from somewhere else. We build, cut, burn, mend, plant. Still animals. Still here.”"
 		},
 		"some_places_beyond_us": {
 			"arc": {"stewardship": -9.0, "independence": 2.0},
 			"affinity": {"friendship": 2.0},
-			"line": "“Maybe,” Fenn says. “I just want us to be honest about who pays for that protection.”"
+			"line": "“Yes.” Fenn looks relieved rather than triumphant. “Not because people are poison. Just because not every living thing needs to justify itself by being useful to us.”"
 		},
 		"own_judgement": {
 			"arc": {"stewardship": 2.0, "independence": 12.0},
 			"affinity": {"friendship": 4.0, "romantic_bond": 1.0},
-			"line": "Fenn smiles. “That's probably the most honest answer. The land changes. People change. We still have to choose what we do with it.”"
+			"line": "Fenn gives you a crooked look. “Dangerous advice to give someone travelling with you.” Then he sobers. “But I think you’re right. Nessa taught me how to see. She doesn’t get to decide forever what I do with the view.”"
 		}
 	}
 	if not reflection_data.has(reflection_id):
