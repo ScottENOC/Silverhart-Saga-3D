@@ -1824,7 +1824,34 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
         }
     resolved_environment["companion_profiles"] = companion_profiles
     resolved_environment["player_character_id"] = player_character_id
-    var result := camp_simulation.begin_camp(resolved_site, party_member_ids, resolved_environment, resource_data)
+    var carried_camp_items: Array[Dictionary] = []
+    var carried_tent_count := 0
+    for member_id_value in party_member_ids:
+        var member_id := String(member_id_value)
+        var member_state := get_character(member_id)
+        if member_state == null:
+            continue
+        for item_value in member_state.inventory:
+            if not item_value is Dictionary:
+                continue
+            var item_id := String(item_value.get("id", ""))
+            if item_id not in ["rucksack", "canvas_tent"]:
+                continue
+            var carried_item := item_value.duplicate(true)
+            carried_item["character_id"] = member_id
+            carried_camp_items.append(carried_item)
+            if item_id == "canvas_tent":
+                carried_tent_count += maxi(1, int(item_value.get("quantity", 1)))
+    resolved_environment["camp_inventory"] = carried_camp_items
+    var resolved_resources := resource_data.duplicate(true)
+    if not resolved_resources.has("tents"):
+        resolved_resources["tents"] = carried_tent_count
+    if carried_tent_count > 0:
+        if not resolved_resources.has("tent_capacity"):
+            resolved_resources["tent_capacity"] = 2
+        if not resolved_resources.has("tent_max_capacity"):
+            resolved_resources["tent_max_capacity"] = 2
+    var result := camp_simulation.begin_camp(resolved_site, party_member_ids, resolved_environment, resolved_resources)
     if bool(result.get("ok", false)):
         if steward_meal_available:
             campaign_dwellings.consume_steward_meal()
@@ -1856,7 +1883,7 @@ func record_companion_interaction(from_id: String, to_id: String, interaction_ki
     return result
 
 
-func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
+func skip_camp_rest(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
     var result := camp_simulation.skip_to_morning(hours)
     if not bool(result.get("ok", false)):
         return result
@@ -1881,6 +1908,11 @@ func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> 
         state.time_points = minf(150.0, state.time_points + float(bulk_ticks) * state.time_points_per_tick * recovery_multiplier)
         _advance_character_spell_effects(state, maxf(0.0, state.time_points - previous_tp))
     return result
+
+
+## Backwards-compatible alias for older callers; new code should use skip_camp_rest.
+func skip_camp_to_morning(hours: float = CampSimulation.DEFAULT_NIGHT_HOURS) -> Dictionary:
+    return skip_camp_rest(hours)
 
 
 func continue_camp_sleep() -> Dictionary:
