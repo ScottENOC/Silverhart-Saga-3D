@@ -32,6 +32,8 @@ static func create_npc_state(
 ) -> CharacterState:
 	var state := CharacterState.new(character_id, display_name, spawn_hex)
 	state.progression_mode = "npc"
+	var profile_params: Dictionary = npc_profile.get("params", {})
+	state.gender_presentation = "Feminine" if int(profile_params.get("gender", 1)) == 0 else "Masculine"
 	_apply_starting_loadout(state, starting_loadouts)
 	_apply_npc_clothing_loadout(state, npc_profile)
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
