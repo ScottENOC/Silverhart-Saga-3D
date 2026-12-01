@@ -35,7 +35,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	var changed := false
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
-		if _has_runtime_visual(equipped, body_variant):
+		if _has_runtime_visual(equipped, body_variant, state.id):
 			return false
 		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
 		# Keep that item in inventory, but replace the equipped visual with a
@@ -50,10 +50,10 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		var item_category := String(item.get("npc_wear_category", "unisex"))
 		if item_category != "unisex" and item_category != wearer_category:
 			continue
-		if not _has_runtime_visual(item, body_variant):
+		if not _has_runtime_visual(item, body_variant, state.id):
 			continue
 		return state.equip_inventory_item(String(item.get("instance_id", "")))
-	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
+	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant, state.id)
 	if candidates.is_empty():
 		return changed
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
@@ -75,13 +75,13 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		return false
 	return true
 
-static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
+static func _has_runtime_visual(item: Dictionary, body_variant: String, character_id: String = "") -> bool:
 	var visual := String(item.get("garment_visual", ""))
 	if visual.is_empty():
 		visual = String(item.get("id", ""))
 	if visual.is_empty():
 		return false
-	var path := GarmentCatalog.get_asset_path(visual, body_variant)
+	var path := GarmentCatalog.get_asset_path_for_character(visual, body_variant, character_id)
 	if path.is_empty():
 		var gender_prefix := "female" if body_variant == "female" else "male"
 		path = "res://art/characters/ara_runtime/garments/%s_%s.glb" % [gender_prefix, visual]

@@ -309,6 +309,9 @@ static func _create_actor_presentation(
 	actor.add_child(ara_model)
 
 	if ara_model.configure(model_path):
+		# The wardrobe renderer uses this identity to prefer a garment fitted
+		# against this NPC's accepted body before falling back to a shared asset.
+		ara_model.set_meta("garment_character_id", model_path.get_file().get_basename().to_lower().replace("-", "_").replace(" ", "_"))
 		var has_baked_appearance := (
 		model_path.contains("/companions/")
 		or model_path.contains("/hollowmere/")

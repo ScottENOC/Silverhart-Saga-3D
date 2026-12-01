@@ -98,6 +98,10 @@ func present(
 	portrait_texture_rect.texture = portrait_texture
 	portrait_frame.visible = portrait_texture != null
 	for child in choices_box.get_children():
+		# Detach old buttons synchronously so a same-frame prompt transition cannot
+		# retain stale choices. Defer destruction because present() may run inside
+		# a signal callback, where freeing a locked control is not permitted.
+		choices_box.remove_child(child)
 		child.queue_free()
 	for choice_value in choices:
 		var choice: Dictionary = choice_value
@@ -127,6 +131,8 @@ func dismiss() -> void:
 	if portrait_actor != null and is_instance_valid(portrait_actor):
 		portrait_actor.set_portrait_live(false)
 	portrait_actor = null
+	portrait_frame.visible = false
+	portrait_texture_rect.texture = null
 	visible = false
 
 

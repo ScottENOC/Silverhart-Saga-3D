@@ -720,8 +720,8 @@ func _test_dwelling_dialogue_choice_routing() -> void:
 	_check(String(invalid_claim.get("dialogue", {}).get("speaker", "")) == "Property", "Dwelling claim responses retain the property speaker")
 	_check(not bool(invalid_claim.get("refresh_dwelling_world", false)), "Failed dwelling claims do not request a world refresh")
 
-	var player_state := simulation.get_character("player")
-	player_state.axial = Vector2i(13, 27)
+	var player_state := CharacterState.new("player", "Player", Vector2i(13, 27))
+	simulation.register_character(player_state)
 	var successful_claim := DWELLING_DIALOGUE_SERVICE.resolve_dialogue_choice(
 		simulation,
 		{"id": "dwelling_action:build_crossroads_cottage:materials:crossroads_plot"},

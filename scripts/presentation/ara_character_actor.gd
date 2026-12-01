@@ -168,7 +168,8 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
-	var path := GarmentCatalog.get_asset_path(garment_id, body_variant)
+	var character_id := String(get_meta("garment_character_id", ""))
+	var path := GarmentCatalog.get_asset_path_for_character(garment_id, body_variant, character_id)
 	if path.is_empty():
 		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
