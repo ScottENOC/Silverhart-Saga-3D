@@ -67,12 +67,32 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	piercing_axis = piercing_axis.normalized()
 	if piercing_axis.dot(socket_axis) < 0.0:
 		piercing_axis = -piercing_axis
-	# Intersect the actual posed body triangles with a line through the socket.
-	# This finds the two skin crossings around the nipple instead of sampling
-	# unrelated nearest points on the breast silhouette.
-	var crossings := _find_body_line_crossings(character_root, socket_point, piercing_axis)
+	# The socket identifies the nipple anatomically, but the shaft must sit
+	# deeper in the breast. Do not force the bar axis through the socket.
+	# Sweep inward along the measured outward skin normal and choose the
+	# shallowest line that is genuinely inside the body with crossings on both
+	# sides of its origin.
+	var inward_offset := 0.0
+	var line_origin := socket_point
+	var crossings: Array[float] = []
+	for depth_step in range(1, 41):
+		var candidate_depth := float(depth_step) * 0.001
+		var candidate_origin := socket_point - surface_normal * candidate_depth
+		var candidate_crossings := _find_body_line_crossings(character_root, candidate_origin, piercing_axis)
+		var has_negative_crossing := false
+		var has_positive_crossing := false
+		for crossing: float in candidate_crossings:
+			if crossing < -0.0001:
+				has_negative_crossing = true
+			elif crossing > 0.0001:
+				has_positive_crossing = true
+		if has_negative_crossing and has_positive_crossing:
+			inward_offset = candidate_depth
+			line_origin = candidate_origin
+			crossings = candidate_crossings
+			break
 	if crossings.size() < 2:
-		push_warning("Cannot fit piercing '%s': horizontal socket line did not cross the body twice" % accessory_id)
+		push_warning("Cannot fit piercing '%s': no inward-shifted horizontal line crossed the breast on both sides within 40 mm of the nipple socket" % accessory_id)
 		return null
 	var left_offset := NAN
 	var right_offset := NAN
@@ -89,9 +109,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		push_warning("Cannot fit piercing '%s': measured buried shaft span is too short" % accessory_id)
 		return null
 	var total_shaft_length := buried_span / resolved_buried_length_percent
-	var inward_offset := 0.0
 	var vertical_correction := 0.0
-	var assembly_centre := socket_point + piercing_axis * ((left_offset + right_offset) * 0.5)
+	var assembly_centre := line_origin + piercing_axis * ((left_offset + right_offset) * 0.5)
 	var transverse_axis := surface_normal.cross(piercing_axis).normalized()
 	if transverse_axis.length_squared() < 0.000001:
 		transverse_axis = ground_up.cross(piercing_axis).normalized()
@@ -106,7 +125,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
-	assembly.set_meta("piercing_fit_mode", "socket_anchored_ground_horizontal_line_intersection")
+	assembly.set_meta("piercing_fit_mode", "socket_anchored_inward_offset_ground_horizontal_line_intersection")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", total_shaft_length)
 	assembly.set_meta("shaft_inward_offset", inward_offset)
@@ -119,14 +138,16 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
 	assembly.set_meta("socket_position", socket_point)
-	assembly.set_meta("body_surface_point", socket_point)
+	assembly.set_meta("piercing_line_origin", line_origin)
+	assembly.set_meta("socket_to_shaft_depth", inward_offset)
+	assembly.set_meta("body_surface_point", surface_frame.position)
 	assembly.set_meta("assembly_centre", assembly_centre)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
 	assembly.set_meta("socket_anchor_point", socket_point)
 	assembly.set_meta("surface_nearest_point", surface_frame.position)
-	assembly.set_meta("skin_crossing_left", socket_point + piercing_axis * left_offset)
-	assembly.set_meta("skin_crossing_right", socket_point + piercing_axis * right_offset)
+	assembly.set_meta("skin_crossing_left", line_origin + piercing_axis * left_offset)
+	assembly.set_meta("skin_crossing_right", line_origin + piercing_axis * right_offset)
 	var shaft := MeshInstance3D.new()
 	shaft.name = "BarbellShaft"
 	var shaft_mesh := CylinderMesh.new()
