@@ -33,6 +33,8 @@ func _run() -> void:
 	var world := WorldSimulation.new()
 	var player := CharacterState.new("player", "The Wanderer", Vector2i.ZERO)
 	var reyna := CharacterState.new("companion_reyna_fletcher", "Reyna Fletcher", Vector2i(1, 0))
+	if DEVELOPMENT_SERVICE._canonical_companion_id(reyna.id) != "reyna_fletcher":
+		failures += 1
 	world.register_character(player)
 	world.register_character(reyna)
 	world.campaign_journal = CampaignJournal.new()
