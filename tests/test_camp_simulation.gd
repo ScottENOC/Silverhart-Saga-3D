@@ -882,16 +882,24 @@ func _test_tent_roof_ridge_geometry() -> void:
 	var left := presenter.get_node_or_null("InWorldCampsite/Tent_00/Canvas_Left") as MeshInstance3D
 	var right := presenter.get_node_or_null("InWorldCampsite/Tent_00/Canvas_Right") as MeshInstance3D
 	var ridge := presenter.get_node_or_null("InWorldCampsite/Tent_00/RidgePole") as MeshInstance3D
-	_check(left != null and right != null and ridge != null, "A canvas tent should present both roof panels and its ridge pole.")
-	if left != null and right != null and ridge != null:
+	var centre_pole := presenter.get_node_or_null("InWorldCampsite/Tent_00/CentreSupportPole") as MeshInstance3D
+	_check(left != null and right != null and ridge != null and centre_pole != null, "A canvas tent should present two roof panels, a ridge pole and one centre support.")
+	_check(not presenter.has_node("InWorldCampsite/Tent_00/EntrancePost_Left") and not presenter.has_node("InWorldCampsite/Tent_00/EntrancePost_Right"), "The two tall side entrance posts should be removed.")
+	if left != null and right != null and ridge != null and centre_pole != null:
 		var half_width := (left.mesh as BoxMesh).size.x * 0.5
 		var left_outer_height := left.position.y - sin(left.rotation.z) * half_width
 		var left_ridge_height := left.position.y + sin(left.rotation.z) * half_width
 		var right_ridge_height := right.position.y - sin(right.rotation.z) * half_width
 		var right_outer_height := right.position.y + sin(right.rotation.z) * half_width
+		var left_inner_x := left.position.x + cos(left.rotation.z) * half_width
+		var right_inner_x := right.position.x - cos(right.rotation.z) * half_width
+		var ridge_radius := (ridge.mesh as CylinderMesh).top_radius
 		_check(left.rotation.z > 0.0 and right.rotation.z < 0.0, "Tent roof panels must slope upwards from both outer eaves towards the centre ridge.")
 		_check(left_ridge_height > left_outer_height and right_ridge_height > right_outer_height, "The centre ridge must be higher than both outer tent walls.")
+		_check(left_inner_x <= ridge_radius and right_inner_x >= -ridge_radius, "Both roof panels must reach the ridge pole without a visible centre gap.")
+		_check(absf(left_ridge_height - ridge.position.y) < 0.03 and absf(right_ridge_height - ridge.position.y) < 0.03, "Both roof panels must meet the ridge pole at the same height.")
 		_check(ridge.position.y > maxf(left_outer_height, right_outer_height), "The ridge pole must sit above the outer tent walls.")
+		_check(is_equal_approx(centre_pole.position.y * 2.0, ridge.position.y), "The single centre support must extend from the tent floor to the ridge.")
 	presenter.queue_free()
 
 
