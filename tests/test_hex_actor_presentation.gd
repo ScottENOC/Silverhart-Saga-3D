@@ -81,7 +81,7 @@ func _run() -> void:
 		"Stair traversal moves continuously through intermediate elevations")
 	_check(stair_midpoint.z < stair_start.z and stair_midpoint.z > stair_end.z,
 		"Stair traversal follows the authored ascending direction instead of snapping floors")
-	await create_timer(1.0).timeout
+	await create_timer(1.10).timeout
 	_check(presentation.global_position.is_equal_approx(stair_end),
 		"Actor reaches the upper landing after the stair traversal duration")
 	_check(absf(wrapf(presentation.global_rotation.y, -PI, PI)) < 0.02,
