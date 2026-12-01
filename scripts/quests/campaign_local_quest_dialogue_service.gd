@@ -20,6 +20,7 @@ const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_h
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -59,6 +60,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in [SILVER_ACCORD_CONTENT.ELARION_ID, SILVER_ACCORD_CONTENT.QUEEN_ID]:
+		return SILVER_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == SILVERLEAF_TONIC_CONTENT.NPC_ID:
 		return SILVERLEAF_TONIC_CONTENT.greeting(
 			simulation.campaign_journal,
@@ -143,7 +146,14 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
-	if choice_id.begins_with("silverleaf_tonic_"):
+	if choice_id.begins_with("silver_accord_"):
+		result = SILVER_ACCORD_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("silverleaf_tonic_"):
 		result = SILVERLEAF_TONIC_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
