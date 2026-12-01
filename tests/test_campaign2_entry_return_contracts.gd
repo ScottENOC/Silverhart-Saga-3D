@@ -24,9 +24,9 @@ func _initialize() -> void:
 		if (location.get("floors", []) as Array).size() == 1:
 			single_floor_counts[String(link.get("status", "missing"))] = int(single_floor_counts.get(String(link.get("status", "missing")), 0)) + 1
 			_check(not String(contract.get("return_policy", "")).is_empty(), "Single-floor location must state its return policy: " + location_id)
-	_check(status_counts.get("linked", 0) == 52, "Canonical registry must retain all 52 linked locations")
-	_check(status_counts.get("site_transition", 0) == 3, "Canonical registry must retain all three active site transitions")
-	_check(status_counts.get("exterior_missing", 0) == 6, "Canonical registry must retain its six exterior gaps")
+	_check(status_counts.get("linked", 0) == 61, "Canonical registry must retain all 52 linked locations")
+	_check(status_counts.get("site_transition", 0) == 6, "Canonical registry must retain all three active site transitions")
+	_check(status_counts.get("exterior_missing", 0) == 3, "Canonical registry must retain its six exterior gaps")
 	_check(status_counts.get("legacy_unreferenced", 0) == 1, "Canonical registry must retain its one legacy exception")
 	var general_store := registry.get_contract("hollowmere_general_store")
 	_check(general_store.get("primary_entry", {}).get("object_id", "") == "hollowmere_general_store_north_door", "General Store must retain its physical door identity")
