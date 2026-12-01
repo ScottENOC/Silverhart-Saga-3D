@@ -143,6 +143,13 @@ static func ensure_wren_bikini_loadout(state: CharacterState) -> bool:
 		else:
 			changed = true
 			signal_emitted = true
+	# Old saves may still carry retired basic underwear or other unrenderable
+	# clothing. Keep only the currently supported asset-backed garment items.
+	for index in range(state.inventory.size() - 1, -1, -1):
+		var carried: Dictionary = state.inventory[index]
+		if String(carried.get("type", "")).to_lower() == "clothing" and String(carried.get("id", "")) not in ItemCatalog.SUPPORTED_CLOTHING_ITEM_IDS:
+			state.inventory.remove_at(index)
+			changed = true
 	if changed and not signal_emitted:
 		state.equipment_changed.emit()
 	return changed
@@ -177,6 +184,8 @@ static func _apply_npc_clothing_loadout(state: CharacterState, npc_profile: Dict
 	]
 	for entry in clothing_parameters:
 		var garment_id := String(params.get(entry.parameter, "none"))
+		if garment_id not in ItemCatalog.SUPPORTED_CLOTHING_ITEM_IDS:
+			continue
 		if garment_id.is_empty() or garment_id == "none":
 			continue
 		var item := ItemCatalog.create_instance(garment_id, "start_%s_clothing_%s" % [state.id, entry.slot])

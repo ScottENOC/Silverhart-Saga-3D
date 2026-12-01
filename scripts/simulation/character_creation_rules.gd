@@ -84,7 +84,7 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	# Clothing is ordinary inventory equipment. The female player starts in
 	# the requested two-piece; both pieces use the common solid Ara fabric.
 	var feminine_body := String(profile.get("body_variant", "female")).to_lower() == "female"
-	var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
+	var starting_clothing: Array[String] = []
 	if feminine_body:
 		starting_clothing = ["bikini_bottom", "bikini_top"]
 	for clothing_id in starting_clothing:

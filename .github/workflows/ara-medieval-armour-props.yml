@@ -36,6 +36,8 @@ jobs:
           version: 4.7.2
           use-dotnet: false
       - name: Validate prop imports
+        env:
+          ARA_ARMOUR_ASSET_BUILD: "1"
         run: |
           set -euo pipefail
           godot --headless --editor --path . --quit
