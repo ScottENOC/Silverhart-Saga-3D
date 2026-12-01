@@ -23,6 +23,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE = preload("res://scripts/simulation/mirabel_unquiet_concordance_quest_dialogue_service.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -102,8 +103,24 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return _captain_dialogue_with_counsel(simulation)
 	if npc_id in ["corvin_ashgrave_lich", "corvin_ashgrave"]:
 		return _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley")
-	if npc_id == "mirella_thorn":
-		return DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
+	if npc_id in ["corvin_ashe", "silverhart_magic_dealer", "court_wizard_thessaly", "royal_wizard"]:
+		return MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE.dialogue_for_actor(simulation, npc_id)
+	if npc_id in ["mirella_thorn", "reddale_disciple"]:
+		var disciple_dialogue := DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
+		var mirabel_dialogue := MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE.dialogue_for_actor(simulation, npc_id)
+		if mirabel_dialogue.is_empty():
+			return disciple_dialogue
+		if disciple_dialogue.is_empty():
+			return mirabel_dialogue
+		var combined_dialogue: Dictionary = disciple_dialogue.duplicate(true)
+		var combined_text := String(combined_dialogue.get("text", ""))
+		var mirabel_text := String(mirabel_dialogue.get("text", ""))
+		if not mirabel_text.is_empty():
+			combined_dialogue["text"] = combined_text + "\n\n" + mirabel_text if not combined_text.is_empty() else mirabel_text
+		var combined_choices: Array = combined_dialogue.get("choices", [])
+		combined_choices.append_array(mirabel_dialogue.get("choices", []))
+		combined_dialogue["choices"] = combined_choices
+		return combined_dialogue
 	return {}
 
 
@@ -139,6 +156,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("mirabel_unquiet_concordance_"):
+		return MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	var player := simulation.get_character(simulation.player_character_id)
 	var result: Dictionary = {}
 	var status_message := ""
