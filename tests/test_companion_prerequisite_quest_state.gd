@@ -499,7 +499,7 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	restored.campaign_journal.load_dict(saved_journal)
 	_check(RUNTIME_STORE.restore(restored, saved_runtime), "Fenn's companion runtime state restores")
 	_check(String(restored.campaign_journal.quest_state("fenn_living_boundary").get("status", "")) == "completed", "Fenn's quest completion survives journal save/restore")
-	_check(float(CompanionCampaignRuntimeStore.quest_chain_state_for(restored).arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == 12.0, "Fenn's arc changes survive companion runtime save/restore")
+	_check(float(RUNTIME_STORE.quest_chain_state_for(restored).arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == 12.0, "Fenn's arc changes survive companion runtime save/restore")
 	restored.free()
 	simulation.free()
 
