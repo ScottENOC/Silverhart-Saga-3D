@@ -8,7 +8,6 @@ var failures := 0
 
 func _initialize() -> void:
 	var registry = CONTRACTS.new()
-	print("Entry/return registry validation errors: ", registry.validation_errors)
 	_check(registry.validation_errors.is_empty(), "All authored entry/return contracts must resolve against the source location and link registries")
 	var locations = LOCATIONS.new()
 	var links = LINKS.new()
@@ -31,7 +30,10 @@ func _initialize() -> void:
 	_check(status_counts.get("legacy_unreferenced", 0) == 1, "Canonical registry must retain its one legacy exception")
 	var general_store := registry.get_contract("hollowmere_general_store")
 	_check(general_store.get("primary_entry", {}).get("object_id", "") == "hollowmere_general_store_north_door", "General Store must retain its physical door identity")
-	_check(general_store.get("exterior_approach", {}) == {"q": 0, "r": 14}, "General Store return/approach anchor must remain outside its north threshold")
+	var store_approach: Dictionary = general_store.get("exterior_approach", {})
+	var store_return: Dictionary = general_store.get("return_anchor", {})
+	_check(int(store_approach.get("q", 999999)) == 0 and int(store_approach.get("r", 999999)) == 14, "General Store approach must remain at the authored north-side exterior hex")
+	_check(int(store_return.get("q", 999999)) == 0 and int(store_return.get("r", 999999)) == 14, "General Store return anchor must match its north-side exterior approach")
 	var barracks := registry.get_contract("silverhart_palace_barracks")
 	_check(barracks.get("link_status", "") == "linked" and barracks.get("entry_status", "") == "deferred_beyond_world_map_1_0", "Barracks entry work must be deferred with the remaining Silverhart backlog")
 	_check(barracks.get("primary_entry", {}).get("object_id", "") == "barracks_front_door" and barracks.get("primary_entry", {}).get("object_type", "") == "door_open", "Barracks must retain its existing physical door while its wider Silverhart work stays deferred")
@@ -50,7 +52,15 @@ func _initialize() -> void:
 
 	var kragmoor := registry.get_contract("kragmoor")
 	_check(kragmoor.get("link_status", "") == "site_transition" and kragmoor.get("entry_status", "") == "deferred_beyond_world_map_1_0", "Kragmoor entry work must remain deferred")
-	_check(int(kragmoor.get("transition_count", 0)) == 6, "Deferred Kragmoor must retain its existing six-floor stair data")
+	var kragmoor_location: Dictionary = locations.get_definition("kragmoor")
+	_check((kragmoor_location.get("floors", []) as Array).size() == 6, "Deferred Kragmoor must retain all six authored floors")
+	_check(int(kragmoor.get("transition_count", 0)) == 10, "Deferred Kragmoor must retain all ten directed transitions across five reciprocal shafts, including the quest-gated descent")
+	_check((kragmoor.get("stair_objects", []) as Array).size() == 9, "Deferred Kragmoor must retain its nine physical stair objects; the final descent is quest-gated")
+	var kragmoor_gate_found := false
+	for gate_variant in kragmoor_location.get("quest_gates", []):
+		if gate_variant is Dictionary and String(gate_variant.get("quest_id", "")) == "deepholds_infestation" and int(gate_variant.get("from_floor", 999999)) == -4 and int(gate_variant.get("to_floor", 999999)) == -5:
+			kragmoor_gate_found = true
+	_check(kragmoor_gate_found, "Kragmoor's final descent must remain behind the source-authored Deepholds infestation quest gate")
 	for location_id in ["emberlode_mine", "thieves_cove", "silthandriel"]:
 		var contract := registry.get_contract(location_id)
 		_check(int(contract.get("transition_count", 0)) > 0, "Multi-floor site must retain its reciprocal floor links: " + location_id)
