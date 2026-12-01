@@ -198,7 +198,7 @@ static func _present_fence(root: Node3D, object_type: String) -> void:
 	var vertical := object_type == "fence_v"
 	var width := 1.35
 	for side in [-1.0, 1.0]:
-		var offset := side * width * 0.5
+		var offset: float = side * width * 0.5
 		var position := Vector3(0.0, 0.48, offset) if vertical else Vector3(offset, 0.48, 0.0)
 		_add_box(root, "FencePost_%s" % side, position, Vector3(0.14, 0.96, 0.14), wood)
 	for y in [0.34, 0.72]:
