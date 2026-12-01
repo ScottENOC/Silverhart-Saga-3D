@@ -90,7 +90,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	if not fenn_quest_dialogue.is_empty():
 		var fenn_body := String(fenn_quest_dialogue.get("body", ""))
 		if not fenn_body.is_empty():
-			body += "\\n\\n" + fenn_body
+			body += "\n\n" + fenn_body
 		for fenn_choice_value in fenn_quest_dialogue.get("choices", []):
 			choices.append(fenn_choice_value.duplicate(true))
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
