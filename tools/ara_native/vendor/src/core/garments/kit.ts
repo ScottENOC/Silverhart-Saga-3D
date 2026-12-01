@@ -195,7 +195,12 @@ export function skirt(
     const ringOptions = { samples, offset: offset + flare * (yTop - y), arc };
     const r = hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(2.5) })
       ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(5) });
-    if (!r) return null;
+    if (!r) {
+      const near25 = src.filter((p) => Math.abs(p[1] - y) <= cm(2.5)).length;
+      const near50 = src.filter((p) => Math.abs(p[1] - y) <= cm(5)).length;
+      const nearest = src.reduce((best, p) => Math.min(best, Math.abs(p[1] - y)), Infinity);
+      throw new Error(`Skirt hull ring missing at row ${i}/${k}: y=${y.toFixed(4)}, points2.5cm=${near25}, points5cm=${near50}, nearest=${(nearest * 100).toFixed(2)}cm, sourcePoints=${src.length}`);
+    }
     if (!centre) {
       centre = [0, 0, 0];
       const full = hullRing(src, hplane(b, y), { slab: cm(2.5), samples: 16, offset: 0 })
