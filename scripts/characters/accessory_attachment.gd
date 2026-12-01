@@ -52,10 +52,22 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	var resolved_embed_percent := clampf(embed_percent, 0.0, 1.0)
 	if not is_finite(resolved_embed_percent):
 		resolved_embed_percent = default_embed_percent
+	var socket_point := character_root.to_local(socket.global_position)
 	var surface_frame := _find_body_surface_frame(character_root, socket)
 	if surface_frame.is_empty():
 		push_warning("Cannot fit piercing '%s': body surface could not be measured near %s" % [accessory_id, socket_name])
 		return null
+	var surface_normal: Vector3 = surface_frame.normal
+	# The authored socket's X axis defines the cross-nipple barbell direction.
+	# Project it onto the local skin tangent plane so the bar passes through
+	# the anatomical socket rather than following a nearby triangle edge.
+	var socket_axis := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
+	var piercing_axis := socket_axis - surface_normal * socket_axis.dot(surface_normal)
+	if piercing_axis.length_squared() < 0.000001:
+		piercing_axis = surface_frame.tangent
+	piercing_axis = piercing_axis.normalized()
+	var transverse_axis := surface_normal.cross(piercing_axis).normalized()
+	var local_basis := Basis(piercing_axis, transverse_axis, surface_normal).orthonormalized()
 	var material := StandardMaterial3D.new()
 	material.albedo_color = colour
 	material.metallic = 0.82
@@ -65,57 +77,65 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.set_meta("accessory_id", accessory_id)
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
-	# The socket locates the anatomical region; the measured body triangle
-	# supplies the skin contact point and outward normal. Embed depth is a
-	# proportion of this barbell's own radius, never an absolute distance.
-	var surface_point: Vector3 = surface_frame.position
-	var surface_normal: Vector3 = surface_frame.normal
-	var tangent: Vector3 = surface_frame.tangent
-	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
-	var local_centre := surface_point - surface_normal * shaft_radius * resolved_embed_percent
-	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
-	assembly.set_meta("piercing_fit_mode", "body_surface_proportional")
+	# Keep the shaft centred on the authored anatomical socket. The two end
+	# beads are fitted independently to the live body surface at each end.
+	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, socket_point)
+	assembly.set_meta("piercing_fit_mode", "anatomical_socket_axis_surface_fitted_beads")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
-	assembly.set_meta("shaft_embed_depth", shaft_radius * resolved_embed_percent)
-	assembly.set_meta("body_surface_point", surface_point)
+	assembly.set_meta("piercing_axis", piercing_axis)
+	assembly.set_meta("socket_position", socket_point)
+	assembly.set_meta("body_surface_point", surface_frame.position)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
 	var shaft := MeshInstance3D.new()
 	shaft.name = "BarbellShaft"
-	var shaft_mesh := SphereMesh.new()
-	shaft_mesh.radius = shaft_radius
-	shaft_mesh.height = shaft_radius * 2.0
-	shaft_mesh.radial_segments = 24
-	shaft_mesh.rings = 12
+	var shaft_mesh := CylinderMesh.new()
+	shaft_mesh.top_radius = shaft_radius
+	shaft_mesh.bottom_radius = shaft_radius
+	shaft_mesh.height = shaft_radius * shaft_length_scale * 2.0
+	shaft_mesh.radial_segments = 16
 	shaft.mesh = shaft_mesh
-	shaft.scale = Vector3(shaft_length_scale, 1.0, 1.0)
+	shaft.rotation.z = PI * 0.5
 	shaft.material_override = material
 	assembly.add_child(shaft)
 	for side in [-1.0, 1.0]:
+		var expected_bead_point := socket_point + piercing_axis * side * bead_offset
+		var bead_surface := _find_body_surface_frame(character_root, socket, piercing_axis * side * bead_offset)
 		var bead := MeshInstance3D.new()
-		bead.name = "BarbellEnd"
+		bead.name = "BarbellEnd_L" if side < 0.0 else "BarbellEnd_R"
 		var bead_mesh := SphereMesh.new()
 		bead_mesh.radius = bead_radius
 		bead_mesh.height = bead_radius * 2.0
-		bead_mesh.radial_segments = 20
-		bead_mesh.rings = 10
+		bead_mesh.radial_segments = 24
+		bead_mesh.rings = 12
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		bead.position.x = side * bead_offset
+		var bead_centre := expected_bead_point
+		if not bead_surface.is_empty():
+			var bead_normal: Vector3 = bead_surface.normal
+			bead_centre = bead_surface.position - bead_normal * bead_radius * resolved_embed_percent
+			bead.set_meta("body_surface_point", bead_surface.position)
+			bead.set_meta("body_surface_normal", bead_normal)
+			bead.set_meta("bead_embed_depth", bead_radius * resolved_embed_percent)
+		else:
+			push_warning("Could not independently fit piercing end bead on side %s" % str(side))
+		bead.position = local_basis.inverse() * (bead_centre - socket_point)
+		bead.set_meta("bead_side", side)
 		assembly.add_child(bead)
+
 	return assembly
 
 
 
-static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> Dictionary:
+static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, probe_offset: Vector3 = Vector3.ZERO) -> Dictionary:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_mesh_instances(character_root, meshes)
 	var largest_triangle_count := 0
 	for instance in meshes:
 		if instance.mesh != null:
 			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
-	var socket_point := character_root.to_local(socket.global_position)
+	var socket_point := character_root.to_local(socket.global_position) + probe_offset
 	var outward_hint := (character_root.global_basis.inverse() * socket.global_basis.z).normalized()
 	var tangent_hint := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	var best_distance := INF
