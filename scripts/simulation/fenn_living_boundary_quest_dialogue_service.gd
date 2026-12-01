@@ -153,7 +153,6 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			}
 		}
 	if choice_id == "fenn_living_boundary_find_channel":
-		var player_state := simulation.get_character(simulation.player_character_id)
 		var capabilities := _party_capabilities(simulation)
 		if capabilities.is_empty():
 			return _choice_failure(COMPANION_NAME, "We cannot read the old channel without Nature or Perception training.")
@@ -215,7 +214,10 @@ static func _party_capabilities(simulation: WorldSimulation) -> Array[String]:
 		return capabilities
 	var has_nature := false
 	var has_perception := false
-	for member_id in simulation.get_party_member_ids():
+	var member_ids: Array[String] = simulation.get_party_member_ids()
+	if not member_ids.has(simulation.player_character_id):
+		member_ids.append(simulation.player_character_id)
+	for member_id in member_ids:
 		var member_state := simulation.get_character(String(member_id))
 		if member_state == null:
 			continue
