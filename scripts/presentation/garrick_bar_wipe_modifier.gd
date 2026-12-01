@@ -4,6 +4,14 @@ extends SkeletonModifier3D
 
 const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
 
+const MODEL_RIGHT := Vector3.RIGHT
+const MODEL_FORWARD := Vector3.FORWARD
+const MODEL_UP := Vector3.UP
+const SHOULDER_LIFT_RAD := 0.72
+const ELBOW_LIFT_RAD := 0.78
+const SHOULDER_OUTWARD_RAD := 0.18
+const WRIST_PALM_DOWN_RAD := PI * 0.5
+
 @export var wipe_period_s: float = 3.2
 
 var last_status: String = "waiting"
@@ -49,17 +57,27 @@ func _process_modification() -> void:
 	_last_tick_usec = now_usec
 	var sweep: float = sin(TAU * _elapsed_s / wipe_period_s)
 
-	# Work in skeleton-global bone poses: these are the evaluated transforms
-	# at the modifier stage, after the actor's animation has been applied.
-	_apply_local_sweep(skeleton, int(_bones["upper"]), Vector3.FORWARD, sweep * 0.10)
-	_apply_local_sweep(skeleton, int(_bones["fore"]), Vector3.FORWARD, sweep * 0.22)
-	_apply_local_sweep(skeleton, int(_bones["hand"]), Vector3.RIGHT, sweep * 0.12)
+	# Establish a usable working pose first: lift the upper arm and forearm
+	# forward from the hanging idle, then move the shoulder slightly outward.
+	# These are skeleton/model-space rotations, so they are independent of
+	# the arm bone's own roll axis.
+	_apply_model_rotation(skeleton, int(_bones["upper"]), MODEL_RIGHT, SHOULDER_LIFT_RAD)
+	_apply_model_rotation(skeleton, int(_bones["upper"]), MODEL_FORWARD, SHOULDER_OUTWARD_RAD)
+	_apply_model_rotation(skeleton, int(_bones["fore"]), MODEL_RIGHT, ELBOW_LIFT_RAD)
+
+	# Roll the wrist so the palm faces down onto the bar rather than inward.
+	_apply_model_rotation(skeleton, int(_bones["hand"]), MODEL_FORWARD, WRIST_PALM_DOWN_RAD)
+
+	# Sweep horizontally across the bar. Keep the centre of the motion forward
+	# of Garrick's torso; the small shoulder contribution keeps it natural.
+	_apply_model_rotation(skeleton, int(_bones["upper"]), MODEL_UP, sweep * 0.08)
+	_apply_model_rotation(skeleton, int(_bones["fore"]), MODEL_UP, sweep * 0.24)
 	last_target_world = Vector3(sweep, 0.0, 0.0)
 	last_status = "bar wipe active"
 
 
-func _apply_local_sweep(skeleton: Skeleton3D, bone_index: int, local_axis: Vector3, angle: float) -> void:
+func _apply_model_rotation(skeleton: Skeleton3D, bone_index: int, model_axis: Vector3, angle: float) -> void:
 	var pose: Transform3D = skeleton.get_bone_global_pose(bone_index)
-	var rotation_delta := Basis(Quaternion(local_axis, angle))
-	pose.basis = pose.basis * rotation_delta
+	var rotation_delta := Basis(Quaternion(model_axis.normalized(), angle))
+	pose.basis = rotation_delta * pose.basis
 	skeleton.set_bone_global_pose(bone_index, pose)
