@@ -9,6 +9,9 @@ const STATION := Vector3(1.875, 0.0, -3.248)
 
 var _interrupted := false
 var _failures := 0
+var _has_pose_sample := false
+var _first_pose_rotation := Quaternion.IDENTITY
+var _max_pose_rotation_change := 0.0
 
 
 func _initialize() -> void:
@@ -54,14 +57,13 @@ func _start() -> void:
 	var skeleton: Skeleton3D = modifier.get_skeleton()
 	var bones: Dictionary = ARM_RIG_BUILDER.arm_bones(skeleton, modifier.selected_side)
 	var forearm_bone := int(bones["fore"])
-	var first_rotation: Quaternion = skeleton.get_bone_global_pose(forearm_bone).basis.get_rotation_quaternion()
-	var max_rotation_change := 0.0
+	# SkeletonModifier3D restores the pre-modifier pose after skinning. Sample
+	# the result during modification_processed, while the modified pose exists.
+	modifier.modification_processed.connect(_capture_modified_pose.bind(skeleton, forearm_bone))
 	for _sample in range(180):
 		await process_frame
-		var sampled_rotation: Quaternion = skeleton.get_bone_global_pose(forearm_bone).basis.get_rotation_quaternion()
-		max_rotation_change = maxf(max_rotation_change, first_rotation.angle_to(sampled_rotation))
 	_check(modifier.active and modifier.last_status == "bar wipe active", "the wipe remains active throughout the loop")
-	_check(max_rotation_change > 0.03, "the forearm visibly changes rotation during the loop (max %.3f rad)" % max_rotation_change)
+	_check(_has_pose_sample and _max_pose_rotation_change > 0.03, "the forearm visibly changes rotation during the loop (max %.3f rad)" % _max_pose_rotation_change)
 	_check(actor.global_position.distance_to(STATION) < 0.001, "the presentation never moves Garrick away from his simulation position")
 
 	_interrupted = true
@@ -83,6 +85,15 @@ func _start() -> void:
 	_check(modifier.active, "the wipe can resume if Garrick later returns to the station")
 
 	_finish()
+
+
+func _capture_modified_pose(skeleton: Skeleton3D, bone_index: int) -> void:
+	var sampled_rotation: Quaternion = skeleton.get_bone_global_pose(bone_index).basis.get_rotation_quaternion()
+	if not _has_pose_sample:
+		_first_pose_rotation = sampled_rotation
+		_has_pose_sample = true
+		return
+	_max_pose_rotation_change = maxf(_max_pose_rotation_change, _first_pose_rotation.angle_to(sampled_rotation))
 
 
 func _is_interrupted() -> bool:
