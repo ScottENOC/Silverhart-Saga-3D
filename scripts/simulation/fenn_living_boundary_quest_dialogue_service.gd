@@ -359,46 +359,45 @@ static func _resolve_quest(simulation: WorldSimulation, resolution_id: String) -
 
 
 static func _aftermath_dialogue(simulation: WorldSimulation) -> Dictionary:
-	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	var relationship: Dictionary = relationships.snapshot(COMPANION_ID) if relationships != null else {}
-	var trust := float(relationship.get("trust", 0.0))
-	var friendship := float(relationship.get("friendship", 0.0))
-	var romantic_bond := float(relationship.get("romantic_bond", 0.0))
-	var attraction := float(relationship.get("attraction", 0.0))
-	var text := "Fenn looks back toward the grove road. “I thought travelling would mostly teach me about places. Turns out people are harder terrain.”"
-	var choices: Array[Dictionary] = []
-	if romantic_bond >= 45.0 and trust >= 35.0:
-		text = "Fenn's expression softens. “I've been thinking about us, too. I don't want to make a promise just because the road is quiet. But I do want to know whether we're walking toward the same thing.”"
-		choices.append({"id": "fenn_living_boundary_relationship_romance_reciprocated", "label": "I want this to keep growing too."})
-		choices.append({"id": "fenn_living_boundary_relationship_friendship_boundary", "label": "I care about you, but I don't want romance."})
-	elif friendship >= 50.0 and attraction >= 35.0 and romantic_bond < 30.0:
-		text = "Fenn grins, then grows thoughtful. “We're friends. We want each other. I don't see why either fact needs to make the other complicated.”"
-		choices.append({"id": "fenn_living_boundary_relationship_fwb", "label": "I'd like that, if we keep talking honestly."})
-		choices.append({"id": "fenn_living_boundary_relationship_friendship_only", "label": "I'd rather keep this as friendship."})
-	elif attraction >= 50.0 and friendship < 40.0 and romantic_bond < 25.0:
-		text = "Fenn gives you an appraising smile. “There's something here. I don't know that it needs a name yet.”"
-		choices.append({"id": "fenn_living_boundary_relationship_casual_interest", "label": "I'm interested, without making promises."})
-	elif friendship >= 45.0:
-		text = "Fenn smiles. “I trust you at my back. That is not a small thing to me.”"
-		choices.append({"id": "fenn_living_boundary_relationship_close_friend", "label": "I feel the same."})
-	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
-	var arc_state: Dictionary = chain.arc_states.get(COMPANION_ID, {})
-	var used: Array = arc_state.get("dialogue_choice_keys", [])
-	if used.size() < 3:
-		var reflection_labels := {
-			"people_are_nature": "People are nature too. We should have made room for both.",
-			"some_places_beyond_us": "Some places are worth protecting even when it costs us.",
-			"own_judgement": "I don't think either side gets to decide the whole world."
-		}
-		for reflection_id in reflection_labels:
-			if not used.has(reflection_id):
-				choices.append({
-					"id": "fenn_living_boundary_reflection_" + String(reflection_id),
-					"label": String(reflection_labels[reflection_id])
-				})
-	choices.append({"id": "continue", "label": "That's enough for now.", "text": ""})
-	return {"speaker": COMPANION_NAME, "text": text, "choices": choices}
-
+\tvar relationships := RUNTIME_STORE.relationship_state_for(simulation)
+\tvar relationship: Dictionary = relationships.snapshot(COMPANION_ID) if relationships != null else {}
+\tvar trust := float(relationship.get("trust", 0.0))
+\tvar friendship := float(relationship.get("friendship", 0.0))
+\tvar romantic_bond := float(relationship.get("romantic_bond", 0.0))
+\tvar attraction := float(relationship.get("attraction", 0.0))
+\tvar text := "Fenn looks back toward the grove road. “I thought travelling would mostly teach me about places. Turns out people are harder terrain.”"
+\tvar choices: Array[Dictionary] = []
+\tif romantic_bond >= 45.0 and trust >= 35.0:
+\t\ttext = "Fenn studies you with none of Mirabel’s alarm or Wren’s guardedness. “I care about you. Properly. I don’t mean I want a fence around you, or that caring about someone else would make this smaller. I mean I have started measuring roads partly by whether you’re on them.” He smiles. “That feels worth saying plainly.”"
+\t\tchoices.append({"id": "fenn_living_boundary_relationship_romance_reciprocated", "label": "“I want this to keep growing too.”"})
+\t\tchoices.append({"id": "fenn_living_boundary_relationship_friendship_boundary", "label": "“I care about you, but I don’t want romance.”"})
+\telif friendship >= 50.0 and attraction >= 35.0 and romantic_bond < 30.0:
+\t\ttext = "Fenn leans back on his hands. “We’re friends. I fancy you. Neither of those facts has to pretend to be the other.” His grin is easy, but not careless. “If you ever want something physical without inventing a grand destiny around it, I’d rather talk about it than play coy.”"
+\t\tchoices.append({"id": "fenn_living_boundary_relationship_fwb", "label": "“Friends, and maybe more sometimes. I like that.”"})
+\t\tchoices.append({"id": "fenn_living_boundary_relationship_friendship_only", "label": "“Friends is enough for me.”"})
+\telif attraction >= 50.0 and friendship < 40.0 and romantic_bond < 25.0:
+\t\ttext = "Fenn catches you looking and laughs softly. “There’s attraction here. I don’t think we need to call it fate to admit that.” He raises an eyebrow. “If we ever act on it, honesty first. No promises smuggled in afterward.”"
+\t\tchoices.append({"id": "fenn_living_boundary_relationship_casual_interest", "label": "“Agreed.”"})
+\telif friendship >= 45.0:
+\t\ttext = "Fenn bumps his shoulder lightly against yours. “I’m glad I left the grove. Not because it was wrong. Because I didn’t know how many kinds of right there were until I had someone to argue with about them.”"
+\t\tchoices.append({"id": "fenn_living_boundary_relationship_close_friend", "label": "“I’m glad you came.”"})
+\tvar chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+\tvar arc_state: Dictionary = chain.arc_states.get(COMPANION_ID, {})
+\tvar used: Array = arc_state.get("dialogue_choice_keys", [])
+\tif used.size() < 3:
+\t\tvar reflection_labels := {
+\t\t\t"people_are_nature": "“People are part of nature too. We don’t stand outside it.”",
+\t\t\t"some_places_beyond_us": "“Some places should stay beyond our management.”",
+\t\t\t"own_judgement": "“Nessa taught you. She doesn’t have to remain your answer.”"
+\t\t}
+\t\tfor reflection_id in reflection_labels:
+\t\t\tif not used.has(reflection_id):
+\t\t\t\tchoices.append({
+\t\t\t\t\t"id": "fenn_living_boundary_reflection_" + String(reflection_id),
+\t\t\t\t\t"label": String(reflection_labels[reflection_id])
+\t\t\t\t})
+\tchoices.append({"id": "continue", "label": "Leave it there.", "text": ""})
+\treturn {"speaker": COMPANION_NAME, "text": text, "choices": choices}
 
 static func _apply_reflection(simulation: WorldSimulation, reflection_id: String) -> Dictionary:
 	var reflection_data := {
