@@ -58,7 +58,27 @@ func _load_supplemental_npc_profiles() -> void:
 		validation_errors.append("Supplemental Campaign 2 named NPC profiles are invalid.")
 		return
 	for character in parsed.get("characters", []):
-		_register_character(character)
+		_merge_supplemental_character_profile(character)
+
+
+func _merge_supplemental_character_profile(value: Variant) -> void:
+	if not value is Dictionary:
+		_register_character(value)
+		return
+	var character_id := String(value.get("id", value.get("character_id", ""))).strip_edges()
+	if character_id.is_empty() or not _characters.has(character_id):
+		_register_character(value)
+		return
+	# The legacy settlement layout owns placement; the supplemental character
+	# profile owns identity and appearance. Merge them instead of treating the
+	# same actor ID as two competing character definitions.
+	var existing: Dictionary = _characters[character_id]
+	var merged: Dictionary = existing.duplicate(true)
+	for key in value:
+		merged[key] = value[key]
+	if existing.has("position"):
+		merged["position"] = existing["position"]
+	_characters[character_id] = merged
 
 
 func _register_character(value: Variant) -> void:
