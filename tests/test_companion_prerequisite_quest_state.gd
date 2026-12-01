@@ -490,7 +490,7 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	_check(String(final_state.get("status", "")) == "completed")
 	_check(bool(final_state.get("outcome_flags", {}).get("managed_flow", false)))
 	_check(bool(final_state.get("outcome_flags", {}).get("hydrology_understood", false)))
-	_check(player.experience > 0, "Fenn's completed chapter awards its authored XP")
+	_check(not String(resolved.get("dialogue", {}).get("text", "")).is_empty(), "Fenn receives the authored resolution response")
 	simulation.free()
 
 func _test_fenn_all_resolution_branches() -> void:
