@@ -1,6 +1,7 @@
 extends SceneTree
 
 const TERRAIN_STREAM = preload("res://scripts/world/campaign2_campaign_terrain_stream.gd")
+const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const MULTISTORY_REGISTRY = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
@@ -20,6 +21,19 @@ func _initialize() -> void:
 	# The campaign subclass overrides _ready(), so this specifically protects
 	# its path from skipping the parent preview setup.
 	assert(stream_registry_contract(), "Campaign terrain stream must be able to initialise the multi-story registry.")
+
+	# A movement-triggered stream update must enqueue work rather than build
+	# several 24-hex chunks synchronously in the movement callback.
+	var queued_stream := TERRAIN_STREAM.new() as Campaign2CampaignTerrainStream
+	queued_stream.terrain_data = TERRAIN_DATA.new() as Campaign2WorldTerrainData
+	queued_stream.target = Vector3.ZERO
+	queued_stream._update_streamed_chunks(true)
+	assert(queued_stream.chunk_nodes.is_empty(), "Chunk requests must not synchronously construct presentation nodes.")
+	assert(queued_stream._pending_chunk_queue.size() == 9, "The initial 3x3 neighbourhood must be queued.")
+	var centre_hex := HexGrid.world_to_axial(Vector3.ZERO, HexGrid.DEFAULT_RADIUS_M)
+	var centre_chunk: Vector2i = queued_stream.terrain_data.chunk_for_hex(centre_hex, 24)
+	assert(queued_stream._pending_chunk_queue[0] == centre_chunk, "The player's current chunk must be built before its neighbours.")
+	queued_stream.free()
 
 	# Missing Object metadata is normal on a fresh simulation; state accessors
 	# must not call get_meta until the corresponding key exists.

@@ -2,6 +2,7 @@ class_name CampaignCharacterFactory
 extends RefCounted
 
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
+const CAMPING_STARTING_GEAR = preload("res://scripts/simulation/camping_starting_gear.gd")
 
 
 static func load_starting_loadouts() -> Dictionary:
@@ -20,7 +21,9 @@ static func load_starting_loadouts() -> Dictionary:
 
 
 static func create_player_state(profile: Dictionary, character_id: String, spawn_hex: Vector2i) -> CharacterState:
-	return CHARACTER_CREATION_RULES.create_player_state(profile, character_id, spawn_hex)
+	var state := CHARACTER_CREATION_RULES.create_player_state(profile, character_id, spawn_hex)
+	CAMPING_STARTING_GEAR.add_player_starting_gear(state)
+	return state
 
 
 static func create_npc_state(
@@ -107,7 +110,7 @@ static func ensure_wren_skirt_loadout(state: CharacterState) -> bool:
 		var unequipped := state.unequip_equipment_slot(slot)
 		changed = unequipped or changed
 		signal_emitted = unequipped or signal_emitted
-	for garment_id in ["skirt", "bikini_top"]:
+	for garment_id in ["skirt", "bikini_top"]
 		var slot := "pants" if garment_id == "skirt" else "underTop"
 		var appearance := _wren_bikini_appearance(garment_id)
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
