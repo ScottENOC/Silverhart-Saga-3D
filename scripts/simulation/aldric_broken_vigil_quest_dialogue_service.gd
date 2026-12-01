@@ -152,6 +152,14 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 	if full_proof(journal):
 		body += "\n\nThe sealed dispatch proves Ironbond command knowingly left Aldric's position uncovered."
 	var choices: Array[Dictionary] = [{"id": "continue", "label": "We'll keep looking."}]
+	if has_clue(journal, "company_roster") and not full_proof(journal):
+		var capabilities := _party_capabilities(simulation)
+		var trusted := float(journal.faction_standings.get("ironbond_company", 0.0)) >= 20.0
+		if capabilities.has("persuasion") or capabilities.has("insight") or capabilities.has("stealth") or trusted:
+			choices.append({
+				"id": "aldric_broken_vigil_signed_dispatch",
+				"label": "[Skill / Standing] Ask Petra to reveal the sealed withdrawal dispatch."
+			})
 	if has_enough_evidence(journal):
 		body += "\n\nAldric reads the evidence twice. “Then I was wrong about the six. Not about Ironbond.” What should happen now?"
 		choices.clear()
