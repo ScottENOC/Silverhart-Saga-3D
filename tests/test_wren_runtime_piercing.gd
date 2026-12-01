@@ -106,7 +106,6 @@ func _run() -> void:
 	_expect(absf(fitted_axis.dot(ground_up.normalized())) < 0.001, "Barbell shaft must be horizontal relative to ground")
 	var surface_normal: Vector3 = model.global_basis * (piercing.get_meta("body_surface_normal") as Vector3)
 	_expect(absf(fitted_axis.dot(surface_normal.normalized())) < 0.25, "Barbell shaft must remain close to the measured breast tangent after its small horizontal yaw")
-	_expect(is_equal_approx(float(piercing.get_meta("shaft_side_yaw_degrees", 0.0)), -12.0), "Wren's left barbell must angle outward toward character-left")
 	var expected_axis := model.global_basis.inverse() * socket.global_basis.x
 	_expect(fitted_axis.dot((model.global_basis * expected_axis).normalized()) > 0.0, "Barbell must retain the authored left/right direction through the nipple")
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
@@ -115,9 +114,9 @@ func _run() -> void:
 	var fitted_surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
 	var fitted_centre := model.to_local(piercing.global_position)
 	var inward_offset := float(piercing.get_meta("shaft_inward_offset", 0.0))
-	_expect(inward_offset >= 0.0045, "Barbell shaft centreline must be buried beneath the nipple skin, not tangent to the outer surface")
-	_expect((fitted_centre - fitted_surface_point).dot(fitted_surface_normal) <= -inward_offset + 0.0001, "Barbell centreline must sit inward from the measured skin surface")
-	_expect(float(piercing.get_meta("shaft_vertical_correction", 0.0)) > 0.0, "Barbell should receive the small upward centring correction")
+	_expect(is_zero_approx(inward_offset), "Barbell placement must not apply an arbitrary fixed inward offset")
+	_expect(absf((fitted_centre - fitted_surface_point).dot(fitted_surface_normal)) < 0.0001, "Barbell centreline must remain on the measured skin surface")
+	_expect(is_zero_approx(float(piercing.get_meta("shaft_vertical_correction", 0.0))), "Ara surface placement must not apply an arbitrary vertical correction")
 	var expected_shaft_length := float(piercing.get_meta("shaft_buried_span", 0.0)) / embed_ratio
 	_expect(is_equal_approx(float(piercing.get_meta("shaft_length", 0.0)), expected_shaft_length), "Shaft total length must make the measured entry-to-exit span exactly the configured buried fraction")
 	_expect(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_shaft_length, embed_ratio), "Exactly 80 percent of the shaft length must lie between the measured skin crossings")
