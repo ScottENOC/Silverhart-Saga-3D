@@ -2216,9 +2216,9 @@ func _prepare_opening_tavern_scene() -> void:
 	if duration > 0.0:
 		await get_tree().create_timer(duration).timeout
 	if player_model != null and bool(player_sit.get("ok", false)):
-		player_model.hold_current_animation_at_end()
+		player_model.hold_current_animation_at_end(String(player_sit.get("clip", "")))
 	if wren_model != null and bool(wren_sit.get("ok", false)):
-		wren_model.hold_current_animation_at_end()
+		wren_model.hold_current_animation_at_end(String(wren_sit.get("clip", "")))
 
 
 func _position_opening_tavern_actor(actor: Node3D, local_position: Vector3, facing_yaw: float) -> void:
