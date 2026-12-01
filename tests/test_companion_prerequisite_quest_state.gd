@@ -461,8 +461,8 @@ func _test_fenn_dialogue_integration() -> void:
 	var conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
 	var offer_found := false
 	for choice_value in conversation.get("choices", []):
-		var choice: Dictionary = choice_value
-		if String(choice.get("id", "")) == "fenn_living_boundary_offer":
+		var conversation_choice: Dictionary = choice_value
+		if String(conversation_choice.get("id", "")) == "fenn_living_boundary_offer":
 			offer_found = true
 	_check(offer_found, "Fenn offers The Living Boundary when he is in the party")
 	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
@@ -497,8 +497,8 @@ func _test_fenn_dialogue_integration() -> void:
 	var resolution_dialogue: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_open_resolution"})
 	var resolution_choice_found := false
 	for choice_value in resolution_dialogue.get("dialogue", {}).get("choices", []):
-		var choice: Dictionary = choice_value
-		if String(choice.get("id", "")) == "fenn_living_boundary_resolve" and String(choice.get("resolution_id", "")) == "managed_spillway":
+		var resolution_choice: Dictionary = choice_value
+		if String(resolution_choice.get("id", "")) == "fenn_living_boundary_resolve" and String(resolution_choice.get("resolution_id", "")) == "managed_spillway":
 			resolution_choice_found = true
 	_check(resolution_choice_found, "The controlled spillway resolution is offered after the investigation")
 
@@ -515,8 +515,8 @@ func _test_fenn_dialogue_integration() -> void:
 	var post_quest_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
 	var next_chapter_found := false
 	for choice_value in post_quest_conversation.get("choices", []):
-		var choice: Dictionary = choice_value
-		if String(choice.get("id", "")) == "companion_chapter_start" and String(choice.get("chapter_id", "")) == "fenn_fire_in_understory":
+		var chapter_choice: Dictionary = choice_value
+		if String(chapter_choice.get("id", "")) == "companion_chapter_start" and String(chapter_choice.get("chapter_id", "")) == "fenn_fire_in_understory":
 			next_chapter_found = true
 	_check(next_chapter_found, "Completing The Living Boundary unlocks Fenn's next authored companion chapter")
 
