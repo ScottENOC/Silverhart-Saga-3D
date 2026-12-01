@@ -33,6 +33,7 @@ static func ensure_authored_start(simulation: WorldSimulation) -> void:
 			{"familiarity":4.0,"trust":6.0,"approval":5.0},
 			"applied Mirabel's source-authored starting relationship"
 		)
+	_arc_state(simulation)
 
 
 static func dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
@@ -48,10 +49,10 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
 	var status := String(quest_state.get("status", ""))
 	if status.is_empty():
-		return {
-			"body": "",
-			"choices": [{"id":"mirabel_unquiet_concordance_start","label":"About that book from the spider ruin…"}]
-		}
+		var opening_choices: Array[Dictionary] = [{"id":"mirabel_unquiet_concordance_start","label":"About that book from the spider ruin…"}]
+		if float(RUNTIME_STORE.relationship_state_for(simulation).snapshot(COMPANION_ID).get("familiarity",0.0)) >= 20.0:
+			opening_choices.append({"id":"mirabel_unquiet_concordance_moving_on","label":"Why don’t you ever stay anywhere long?"})
+		return {"body":"","choices":opening_choices}
 	if status == "completed":
 		var choices: Array[Dictionary] = [{
 			"id":"mirabel_unquiet_concordance_postquest",
@@ -61,10 +62,10 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 		if float(relationships.snapshot(COMPANION_ID).get("familiarity", 0.0)) >= 20.0:
 			choices.append({"id":"mirabel_unquiet_concordance_moving_on","label":"Why don’t you ever stay anywhere long?"})
 		return {"body":"Mirabel has packed the Concordance carefully, but the questions it raised have not quite left her.", "choices":choices}
-	return {
-		"body": "",
-		"choices": [{"id":"mirabel_unquiet_concordance_hub","label":"About the Concordance…"}]
-	}
+	var active_choices: Array[Dictionary] = [{"id":"mirabel_unquiet_concordance_hub","label":"About the Concordance…"}]
+	if float(RUNTIME_STORE.relationship_state_for(simulation).snapshot(COMPANION_ID).get("familiarity",0.0)) >= 20.0:
+		active_choices.append({"id":"mirabel_unquiet_concordance_moving_on","label":"Why don’t you ever stay anywhere long?"})
+	return {"body":"","choices":active_choices}
 
 static func dialogue_for_actor(simulation: WorldSimulation, actor_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
