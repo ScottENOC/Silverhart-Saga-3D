@@ -22,7 +22,7 @@ static func get_texture(material_id: String) -> Texture2D:
 	return texture
 
 static func _noise(x: float, y: float) -> float:
-	var value := sin(x * 127.1 + y * 311.7) * 43758.5453
+	var value: float = sin(x * 127.1 + y * 311.7) * 43758.5453
 	return value - floor(value)
 
 static func _distance_to_grid(value: float, count: float) -> float:
