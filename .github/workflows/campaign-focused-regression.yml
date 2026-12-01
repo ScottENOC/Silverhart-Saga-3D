@@ -1,0 +1,48 @@
+name: Campaign focused regression
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "scripts/campaign/**"
+      - "scripts/quests/**"
+      - "scripts/simulation/**"
+      - "data/characters/**"
+      - "tests/test_campaign_content.gd"
+      - "tests/test_campaign_quest_service.gd"
+      - "tests/test_companion_relationship_state.gd"
+      - ".github/workflows/campaign-focused-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campaign-focused-regression-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  campaign-regression:
+    name: Godot campaign content and quest regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Campaign content regression
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_content.gd
+
+      - name: Campaign quest service regression
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_quest_service.gd
+
+      - name: Companion relationship persistence regression
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_relationship_state.gd
