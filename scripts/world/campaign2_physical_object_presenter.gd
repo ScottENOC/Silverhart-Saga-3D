@@ -65,29 +65,6 @@ static func present(
 			_present_fallback(root, object_type)
 	return root
 
-static func _present_door(root: Node3D, object_type: String) -> void:
-	var wood := _material(Color("#67472f"))
-	var stone := _material(Color("#77736a"))
-	var iron := _material(Color("#484d50"), 0.58, 0.62)
-	_add_box(root, "DoorFrameLeft", Vector3(-0.72, 1.1, 0.0), Vector3(0.16, 2.2, 0.22), stone)
-	_add_box(root, "DoorFrameRight", Vector3(0.72, 1.1, 0.0), Vector3(0.16, 2.2, 0.22), stone)
-	_add_box(root, "DoorLintel", Vector3(0.0, 2.18, 0.0), Vector3(1.6, 0.16, 0.24), stone)
-	var leaf := _add_box(root, "DoorLeaf", Vector3(0.0, 1.05, -0.04), Vector3(1.28, 2.05, 0.12), wood)
-	if object_type == "door_open":
-		leaf.position = Vector3(-0.58, 1.05, -0.48)
-		leaf.rotation.y = deg_to_rad(-62.0)
-	else:
-		_add_box(root, "DoorBrace", Vector3(0.0, 1.05, 0.04), Vector3(1.12, 0.10, 0.08), iron)
-	if object_type == "door_locked":
-		_add_box(root, "LockBar", Vector3(0.0, 1.1, -0.13), Vector3(1.15, 0.12, 0.10), iron)
-		_add_box(root, "LockPlate", Vector3(0.48, 1.0, -0.18), Vector3(0.16, 0.24, 0.08), iron)
-
-static func _present_secret_door(root: Node3D) -> void:
-	var stone := _material(Color("#595b58"))
-	var seam := _material(Color("#292d2b"), 0.8, 0.0)
-	_add_box(root, "ConcealedStonePanel", Vector3(0.0, 1.0, 0.0), Vector3(1.35, 2.0, 0.18), stone)
-	_add_box(root, "PanelSeam", Vector3(0.0, 1.0, -0.1), Vector3(0.025, 1.85, 0.025), seam)
-
 static func _present_tunnel_entrance(root: Node3D, radius: float) -> void:
 	var stone := _material(Color("#555653"))
 	var darkness := _material(Color("#171b1c"), 1.0, 0.0)
