@@ -84,6 +84,7 @@ func sleep_or_pack() -> void:
 		await _continue_interrupted_sleep()
 	elif simulation.camp_simulation.phase == "resolved":
 		camp_activity_director.stop()
+		simulation.set_campfire_hex_blocked(false)
 		camp_presentation.clear_camp()
 		status_label.text = "Camp packed. Ready to continue travelling."
 		simulation.camp_simulation.phase = "inactive"
