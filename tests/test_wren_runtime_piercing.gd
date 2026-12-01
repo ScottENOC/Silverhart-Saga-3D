@@ -110,6 +110,12 @@ func _run() -> void:
 	_expect(fitted_axis.dot((model.global_basis * expected_axis).normalized()) > 0.0, "Barbell must retain the authored left/right direction through the nipple")
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
 	_expect(reference_normal.length_squared() > 0.9, "The selected body triangle must have a valid authored surface normal")
+	var fitted_surface_point: Vector3 = piercing.get_meta("body_surface_point")
+	var fitted_surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
+	var fitted_centre := model.to_local(piercing.global_position)
+	var expected_shaft_sink := float(piercing.get_meta("shaft_radius", 0.0)) * embed_ratio
+	_expect(absf((fitted_surface_point - fitted_centre).dot(fitted_surface_normal) - expected_shaft_sink) < 0.00001, "Shaft centreline must be anchored to the measured skin contact with the configured embed depth")
+	_expect(fitted_surface_point.distance_to(model.to_local(socket.global_position)) < 0.025, "Measured skin contact must remain close to the authored nipple socket")
 	for index in [1, 2]:
 		var bead := piercing.get_child(index) as MeshInstance3D
 		_expect(bead != null and bead.mesh is SphereMesh, "Both barbell ends must be spherical")
@@ -131,10 +137,19 @@ func _run() -> void:
 	# Save a close-up diagnostic render for visual review in CI.
 	var camera := Camera3D.new()
 	camera.name = "PiercingDiagnosticCamera"
-	camera.fov = 32.0
+	camera.fov = 42.0
 	root.add_child(camera)
-	camera.global_position = socket.global_position + socket.global_basis.z.normalized() * 0.20
-	camera.look_at(socket.global_position, socket.global_basis.y.normalized())
+	# Frame the actual fitted skin contact from its outward surface normal,
+	# not the socket's arbitrary local Z axis. This makes the nipple and both
+	# beads visible instead of looking along the breast silhouette.
+	var camera_target := model.to_global(fitted_surface_point)
+	var camera_normal := (model.global_basis * fitted_surface_normal).normalized()
+	var camera_up := Vector3.UP - camera_normal * Vector3.UP.dot(camera_normal)
+	if camera_up.length_squared() < 0.001:
+		camera_up = Vector3.FORWARD - camera_normal * Vector3.FORWARD.dot(camera_normal)
+	camera_up = camera_up.normalized()
+	camera.global_position = camera_target + camera_normal * 0.095
+	camera.look_at(camera_target, camera_up)
 	camera.current = true
 	var key_light := DirectionalLight3D.new()
 	root.add_child(key_light)
