@@ -60,6 +60,7 @@ def main():
     generator_files = [
         builder,
         root / "tools/ara_native/generate-ara-garment.ts",
+        root / "tools/ara_native/vendor/src/core/garments/skirt.ts",
         root / "tools/blender/export_ara_character_body_surface.py",
         root / "tools/blender/attach_ara_character_garment.py",
         root / "tools/blender/render_ara_character_garment_review.py",
