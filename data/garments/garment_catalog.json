@@ -139,8 +139,8 @@
       "kind": "fabric_pattern",
       "rarity": "rare",
       "npc_weight": 0.1,
-      "roughness": 0.88,
-      "metallic": 0,
+      "roughness": 0.22,
+      "metallic": 0.58,
       "default_opacity": 1
     },
     "denim": {
@@ -209,7 +209,7 @@
       "kind": "fabric_pattern",
       "rarity": "rare",
       "npc_weight": 0.8,
-      "roughness": 0.88,
+      "roughness": 0.64,
       "metallic": 0,
       "default_opacity": 1
     },
@@ -219,8 +219,8 @@
       "kind": "fabric_pattern",
       "rarity": "rare",
       "npc_weight": 0.1,
-      "roughness": 0.88,
-      "metallic": 0,
+      "roughness": 0.16,
+      "metallic": 0.08,
       "default_opacity": 1
     },
     "shemagh": {
@@ -239,7 +239,7 @@
       "kind": "fabric_pattern",
       "rarity": "uncommon",
       "npc_weight": 2,
-      "roughness": 0.88,
+      "roughness": 0.28,
       "metallic": 0,
       "default_opacity": 1
     },
@@ -269,7 +269,7 @@
       "kind": "fabric_pattern",
       "rarity": "uncommon",
       "npc_weight": 1,
-      "roughness": 0.55,
+      "roughness": 0.76,
       "metallic": 0,
       "default_opacity": 1
     },
@@ -321,7 +321,7 @@
       "roughness": 0.78,
       "metallic": 0,
       "default_opacity": 1,
-      "uses_alpha_pattern": false
+      "uses_alpha_pattern": true
     },
     "fishnet": {
       "source": "silverhart",
@@ -331,7 +331,7 @@
       "roughness": 0.72,
       "metallic": 0,
       "default_opacity": 1,
-      "uses_alpha_pattern": false
+      "uses_alpha_pattern": true
     }
   },
   "colours": {
@@ -407,24 +407,28 @@
     "white": [
       {
         "opacity": 1,
-        "weight": 97
+        "weight": 90
       },
       {
-        "opacity": 0.95,
+        "opacity": 0.92,
+        "weight": 8
+      },
+      {
+        "opacity": 0.85,
         "weight": 2
-      },
-      {
-        "opacity": 0.8,
-        "weight": 1
       }
     ],
     "other": [
       {
         "opacity": 1,
-        "weight": 99
+        "weight": 95
       },
       {
-        "opacity": 0.98,
+        "opacity": 0.92,
+        "weight": 4
+      },
+      {
+        "opacity": 0.85,
         "weight": 1
       }
     ],
