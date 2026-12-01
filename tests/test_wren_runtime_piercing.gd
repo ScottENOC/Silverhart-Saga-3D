@@ -187,6 +187,40 @@ func _run() -> void:
 
 
 
+
+func _add_body_surface_overlay(model: Node3D) -> void:
+	var meshes: Array[MeshInstance3D] = []
+	ACCESSORY_ATTACHMENT._collect_mesh_instances(model, meshes)
+	var largest_triangle_count := 0
+	for instance in meshes:
+		if instance.mesh != null:
+			largest_triangle_count = maxi(largest_triangle_count, ACCESSORY_ATTACHMENT._mesh_triangle_count(instance.mesh))
+	var overlay_count := 0
+	for instance in meshes:
+		if instance.mesh == null or not ACCESSORY_ATTACHMENT._is_body_surface_mesh(instance, largest_triangle_count):
+			continue
+		var posed_mesh := ACCESSORY_ATTACHMENT._mesh_for_current_body_pose(instance)
+		if posed_mesh == null:
+			continue
+		var overlay := MeshInstance3D.new()
+		overlay.name = "DiagnosticCyanBodySurface_" + instance.name
+		overlay.mesh = posed_mesh
+		root.add_child(overlay)
+		overlay.global_transform = instance.global_transform
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.0, 0.9, 1.0, 0.48)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		material.render_priority = 1
+		overlay.material_override = material
+		overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		overlay_count += 1
+	print("WREN_PIERCING_BODY_OVERLAY: cyan_overlay_meshes=%d candidate_meshes=%d largest_triangle_count=%d" % [overlay_count, meshes.size(), largest_triangle_count])
+	if overlay_count == 0:
+		push_error("No body mesh qualified for the cyan diagnostic surface overlay")
+
 func _add_failed_fit_marker(position: Vector3, colour: Color, radius: float, marker_name: String) -> void:
 	var marker := MeshInstance3D.new()
 	marker.name = marker_name
@@ -214,8 +248,10 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var world_axis := (model.global_basis * local_axis).normalized()
 	print("WREN_PIERCING_FAILED_FIT_DIAGNOSTIC: socket_world=%s socket_local=%s authored_axis=%s horizontal_axis=%s" % [anchor, model.to_local(anchor), authored_axis, local_axis])
 
-	# Cyan marks the nearest triangle that the fitter considers body surface.
-	# Green marks any actual line/triangle intersections it finds.
+	# Tint the complete body mesh used by the fitter cyan. This is the actual
+	# triangle surface being tested, not a marker at the nearest single point.
+	_add_body_surface_overlay(model)
+	# Green markers identify any line/triangle crossings found by the fitter.
 	var socket_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket)
 	var line_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, model.to_local(anchor), local_axis)
 	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s crossings=%s" % [
@@ -224,8 +260,6 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 		model.to_local(anchor).distance_to(socket_frame.get("position", model.to_local(anchor))),
 		line_crossings
 	])
-	if not socket_frame.is_empty():
-		_add_failed_fit_marker(model.to_global(socket_frame.position), Color(0.0, 0.85, 1.0, 1.0), 0.0028, "NearestBodySurface")
 	for crossing: float in line_crossings:
 		_add_failed_fit_marker(model.to_global(model.to_local(anchor) + local_axis * crossing), Color(0.1, 1.0, 0.2, 1.0), 0.0022, "DetectedSkinCrossing")
 
