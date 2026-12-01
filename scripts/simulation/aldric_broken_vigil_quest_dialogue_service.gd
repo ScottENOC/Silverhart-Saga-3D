@@ -8,7 +8,7 @@ const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runt
 const QUEST_ID := "aldric_broken_vigil"
 const COMPANION_ID := "ser_aldric_thorne"
 const COMPANION_NAME := "Ser Aldric Thorne"
-const PETRA_IDS: Array[String] = ["guildmaster_petra_voss", "guildmaster_petra_voss_human_female"]
+const PETRA_IDS: Array[String] = ["petra_voss", "guildmaster_petra_voss", "guildmaster_petra_voss_human_female"]
 const BARON_IDS: Array[String] = ["baron_corwin_aldervale", "baron_corwin_aldervale_human_male"]
 const REQUIRED_EVIDENCE := 2
 const XP_INFERENCE := 240
@@ -295,7 +295,7 @@ static func resolve_quest(simulation: WorldSimulation, resolution_id: String) ->
 		return completed
 	if resolution_id == "public_accountability":
 		journal.adjust_faction_reputation("ironbond_company", -5.0, 10.0, "Aldric's Broken Vigil: public accountability")
-		journal.adjust_npc_reputation("guildmaster_petra_voss", -5.0, 10.0, "Aldric's Broken Vigil: public record")
+		journal.adjust_npc_reputation("petra_voss", -5.0, 10.0, "Aldric's Broken Vigil: public record")
 		journal.world_flags["aldric_broken_vigil_public_record"] = true
 	elif resolution_id == "spare_patrol":
 		journal.adjust_faction_reputation("ironbond_company", -3.0, 8.0, "Aldric's Broken Vigil: command held responsible")
@@ -305,7 +305,7 @@ static func resolve_quest(simulation: WorldSimulation, resolution_id: String) ->
 		if player != null:
 			player.gold += REWARD_GOLD
 		journal.adjust_faction_reputation("ironbond_company", 6.0, 10.0, "Aldric's Broken Vigil: evidence buried")
-		journal.adjust_npc_reputation("guildmaster_petra_voss", 6.0, 10.0, "Aldric's Broken Vigil: quiet settlement")
+		journal.adjust_npc_reputation("petra_voss", 6.0, 10.0, "Aldric's Broken Vigil: quiet settlement")
 		journal.world_flags["aldric_broken_vigil_evidence_buried"] = true
 	elif resolution_id == "private_closure":
 		journal.world_flags["aldric_broken_vigil_private_closure"] = true
