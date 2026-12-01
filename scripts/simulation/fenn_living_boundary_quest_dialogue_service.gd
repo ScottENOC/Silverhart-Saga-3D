@@ -24,12 +24,12 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 		var resolution_id := String(quest_state.get("resolution", ""))
 		var resolution: Dictionary = definition.get("resolutions", {}).get(resolution_id, {})
 		return {
-			"body": "\n\n" + String(resolution.get("line", "The boundary has been settled, for now.")),
+			"body": String(resolution.get("line", "The boundary has been settled, for now.")),
 			"choices": []
 		}
 	if status.is_empty():
 		return {
-			"body": "\n\n" + String(definition.get("opening", "")),
+			"body": String(definition.get("opening", "")),
 			"choices": [{
 				"id": "fenn_living_boundary_start",
 				"label": "Let's hear what both the farm and the grove stand to lose."
@@ -42,7 +42,7 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 		var clue_id := String(clue_id_value)
 		var clue: Dictionary = clue_definitions.get(clue_id, {})
 		found_labels.append(String(clue.get("label", clue_id)))
-	var body := "\n\nThe changed watercourse is no longer just Fenn's observation. "
+	var body := "The changed watercourse is no longer just Fenn's observation. "
 	if found_labels.is_empty():
 		body += "You still need to hear from Old Mac and Elder Nessa."
 	else:
