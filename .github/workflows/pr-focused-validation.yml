@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: pr-focused-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   static-checks:
@@ -83,7 +83,7 @@ jobs:
           use-dotnet: false
 
       - name: Run focused Wren GLB piercing test
-        run: timeout --signal=TERM 180s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+        run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
 
   broader-regression:
     name: Manual broader regression suite
