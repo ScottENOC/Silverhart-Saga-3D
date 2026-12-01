@@ -28,6 +28,7 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const MIRABEL_UNQUIET_CONCORDANCE_TESTS = preload("res://tests/test_mirabel_unquiet_concordance_quest_dialogue_service.gd")
 
 
 func _initialize() -> void:
@@ -58,6 +59,11 @@ func _initialize() -> void:
 	_test_elven_gift_source_flow()
 	_test_sylvan_bowmaster_source_flow()
 	_test_silver_accord_source_flow()
+	var mirabel_quest_tests = MIRABEL_UNQUIET_CONCORDANCE_TESTS.new()
+	if not mirabel_quest_tests.run():
+		push_error("Mirabel Unquiet Concordance quest tests failed.")
+		quit(1)
+		return
 	print("Campaign quest service tests passed.")
 	quit(0)
 
