@@ -9,7 +9,7 @@
 
 | Area | Source inventory | Target evidence on `dev` | Assessment |
 |---|---:|---|---|
-| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 32 unique profile names, 57 unique non-empty settlement-placement names (58 placement entries), 2 names present in both | **82/120 source names (68%)** match a target profile or settlement placement record. 38 have no match in those two runtime-facing datasets. |
+| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 32 unique profile names, 57 unique non-empty settlement-placement names (58 placement entries), 2 names present in both | **82/120 source roster records (68%)** have a matching target profile or settlement placement by normalized display-name frequency. 38 have no match in those two runtime-facing datasets. |
 | Hollowmere starting cast | 22 authored entries | 22 Hollowmere NPC entries | Starting cast has a full authored roster record; this does not by itself prove every actor or interaction is validated in-game. |
 | Companion relationship moments | 244 authored moments in source | Target relationship moment content/state integration | Substantially ported; needs branch-by-branch behavioural parity validation. |
 | Companion quest chapters | 9 authored chapters in source chain data | Target chapter definitions/state service | Chapter data exists; earlier prerequisites, individual dialogue and world triggers are not all complete. |
@@ -33,7 +33,7 @@ On the audited `dev` snapshot:
 - `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **32 unique non-empty display names**.
 - `campaign2_settlement_layouts.json` contains **58 NPC placement entries**, representing **57 unique non-empty names**, across its settlement layouts.
 - **2** names appear in both profile and placement datasets.
-- The union contains **87** unique names; **82** match the 120-name source roster. The other five target names are target-specific or otherwise outside this source roster.
+- The union contains **87** unique names. By matching duplicate display names by frequency, **82 of the 120 source roster records** are represented; those are **80 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
 
 ### Core source names with no target profile or settlement placement match
 
@@ -153,4 +153,4 @@ The static audit above is pinned to the `dev` base before the Bowmaster profile 
 
 The follow-up adds profile ID `sylvan_bowmaster` (the ID expected by the existing dialogue service), explicitly maps it to source roster key `bowmaster_ellandrie_elf_female`, and validates the identity/appearance in `test_campaign2_character_definition_registry.gd`. It intentionally adds **no coordinates or physical placement**: the source NPC belongs to Sil'thandriel's upper-canopy city, and the world stream must own placement after that multi-story location is validated.
 
-Once this follow-up merges, the source-name/profile-or-placement match rises from **82/120 to 83/120**; **37** remain unmatched in those two datasets. Bowmaster still does not count as end-to-end validated until the actor is placed, spawned, and interacted with in the running world.
+Once this follow-up merges, the source-roster-record/profile-or-placement match rises from **82/120 to 83/120**; **37 records** remain unmatched in those two datasets. Bowmaster still does not count as end-to-end validated until the actor is placed, spawned, and interacted with in the running world.
