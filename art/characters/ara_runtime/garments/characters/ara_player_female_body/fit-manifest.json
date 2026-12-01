@@ -1,0 +1,23 @@
+{
+  "character": "ara-player-female-body",
+  "garments": {
+    "bikini_top": {
+      "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
+      "cache_key": "7c164a976f40be0abdab51605af8b8fd0d9457adc60918eb6ffd4c1f272666b7",
+      "generator_sha256": "bfd044bafa5d2ab6fa3e8592867961bae0232a4396df4d0058fdb708ea83fe70",
+      "output_sha256": "c4747590f61ecab61dc32a123cc73541bd5b2222853b91df041c560e7009efb4",
+      "review_dir": "build/all-npc-garments/ara-player-female-body/bikini_top/review",
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
+      "cache_key": "337eb7e890b3da71ebc3a417b37ada63e7e8b389011e420612f03b03948dd083",
+      "generator_sha256": "bfd044bafa5d2ab6fa3e8592867961bae0232a4396df4d0058fdb708ea83fe70",
+      "output_sha256": "c866fd75bcbbe62d6901fd9960191bf5b13ad6796b36e18d5419b955dfae3aa4",
+      "review_dir": "build/all-npc-garments/ara-player-female-body/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}
