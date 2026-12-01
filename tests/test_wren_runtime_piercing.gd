@@ -135,6 +135,11 @@ func _run() -> void:
 		if bead != null:
 			_expect(bead.has_meta("body_surface_point") and bead.has_meta("body_surface_normal"), "Each bead must be fitted against its own measured skin contact")
 			_expect(absf(float(bead.get_meta("bead_embed_depth", 0.0)) - float((bead.mesh as SphereMesh).radius) * embed_ratio) < 0.00001, "Each bead must be embedded by the authored proportion of its own radius")
+			var bead_surface_point: Vector3 = bead.get_meta("body_surface_point")
+			var bead_surface_normal: Vector3 = bead.get_meta("body_surface_normal")
+			var bead_centre := model.to_local(bead.global_position)
+			var actual_bead_embed := (bead_surface_point - bead_centre).dot(bead_surface_normal)
+			_expect(absf(actual_bead_embed - float((bead.mesh as SphereMesh).radius) * embed_ratio) < 0.00001, "Each bead centre must actually sit at its measured proportional embed depth")
 
 	# Refresh the appearance details to prove the normal runtime update path
 	# replaces the old accessory rather than stacking a duplicate.
