@@ -8,6 +8,7 @@ var failures := 0
 
 func _initialize() -> void:
 	var registry = CONTRACTS.new()
+	print("Entry/return registry validation errors: ", registry.validation_errors)
 	_check(registry.validation_errors.is_empty(), "All authored entry/return contracts must resolve against the source location and link registries")
 	var locations = LOCATIONS.new()
 	var links = LINKS.new()
