@@ -1,6 +1,7 @@
 extends SceneTree
 
 const DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
+const ACCESSORY_ATTACHMENT = preload("res://scripts/characters/accessory_attachment.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
 const WREN_PROFILE := "res://art/characters/companions/wren_runtime_piercing.json"
 
@@ -185,6 +186,21 @@ func _run() -> void:
 	_finish()
 
 
+
+func _add_failed_fit_marker(position: Vector3, colour: Color, radius: float, marker_name: String) -> void:
+	var marker := MeshInstance3D.new()
+	marker.name = marker_name
+	var marker_mesh := SphereMesh.new()
+	marker_mesh.radius = radius
+	marker_mesh.height = radius * 2.0
+	marker.mesh = marker_mesh
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = colour
+	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.material_override = marker_material
+	root.add_child(marker)
+	marker.global_position = position
+
 func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var anchor := socket.global_position
 	var ground_up := Vector3.UP
@@ -197,6 +213,21 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	local_axis = local_axis.normalized()
 	var world_axis := (model.global_basis * local_axis).normalized()
 	print("WREN_PIERCING_FAILED_FIT_DIAGNOSTIC: socket_world=%s socket_local=%s authored_axis=%s horizontal_axis=%s" % [anchor, model.to_local(anchor), authored_axis, local_axis])
+
+	# Cyan marks the nearest triangle that the fitter considers body surface.
+	# Green marks any actual line/triangle intersections it finds.
+	var socket_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket)
+	var line_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, model.to_local(anchor), local_axis)
+	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s crossings=%s" % [
+		socket_frame.get("position", Vector3.ZERO),
+		socket_frame.get("normal", Vector3.ZERO),
+		model.to_local(anchor).distance_to(socket_frame.get("position", model.to_local(anchor))),
+		line_crossings
+	])
+	if not socket_frame.is_empty():
+		_add_failed_fit_marker(model.to_global(socket_frame.position), Color(0.0, 0.85, 1.0, 1.0), 0.0028, "NearestBodySurface")
+	for crossing: float in line_crossings:
+		_add_failed_fit_marker(model.to_global(model.to_local(anchor) + local_axis * crossing), Color(0.1, 1.0, 0.2, 1.0), 0.0022, "DetectedSkinCrossing")
 
 	# Red cylinder: the exact horizontal line the fitter attempted to
 	# intersect. Yellow sphere: authored socket position.
