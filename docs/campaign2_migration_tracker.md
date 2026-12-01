@@ -1,6 +1,6 @@
 # Campaign 2 migration tracker — stable identities and separate content/world status
 
-**Target snapshot:** `ScottENOC/Silverhart-Saga-3D` `dev` at `a9dcb082de9028314d086611ef4a09277cbb826c` (2026-12-01).  
+**Target snapshot:** `ScottENOC/Silverhart-Saga-3D` `dev` at `0f7ccaa4bfe90f1557dd9c111dd6abeb83432d0d` (2026-12-01).  
 **Source baseline:** `ScottENOC/Hex-crpg` source inventory pinned in [the content gap audit](campaign2_content_gap_audit.md).  
 **Purpose:** one row per source NPC identity and source quest ID, with campaign-content completion kept separate from physical-world integration.
 
