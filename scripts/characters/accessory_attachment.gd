@@ -55,25 +55,47 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	if surface_frame.is_empty():
 		push_warning("Cannot fit piercing '%s': body surface could not be measured near %s" % [accessory_id, socket_name])
 		return null
-	# The authored socket is an anatomical hint, not a guaranteed skin
-	# contact point. Snap the assembly origin to the nearest measured skin
-	# point so a small socket offset cannot leave the jewellery perched off
-	# the nipple or on the breast silhouette.
-	var surface_point: Vector3 = surface_frame.position
 	var surface_normal: Vector3 = surface_frame.normal
-	# Follow Ara's established anatomical orientation: project the authored
-	# socket X axis onto the measured skin tangent plane. Keep the direction
-	# selected by the socket, but do not add an arbitrary yaw or roll.
+	# The socket is the anatomical anchor. Project its authored X direction
+	# onto the ground plane so the straight bar is genuinely horizontal.
 	var socket_axis := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	var ground_up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
-	var piercing_axis: Vector3 = surface_frame.tangent
+	var piercing_axis := socket_axis - ground_up * socket_axis.dot(ground_up)
 	if piercing_axis.length_squared() < 0.000001:
-		piercing_axis = socket_axis - surface_normal * socket_axis.dot(surface_normal)
+		var fallback := (character_root.global_basis.inverse() * socket.global_basis.y).normalized()
+		piercing_axis = fallback - ground_up * fallback.dot(ground_up)
 	piercing_axis = piercing_axis.normalized()
 	if piercing_axis.dot(socket_axis) < 0.0:
 		piercing_axis = -piercing_axis
+	# Intersect the actual posed body triangles with a line through the socket.
+	# This finds the two skin crossings around the nipple instead of sampling
+	# unrelated nearest points on the breast silhouette.
+	var crossings := _find_body_line_crossings(character_root, socket_point, piercing_axis)
+	if crossings.size() < 2:
+		push_warning("Cannot fit piercing '%s': horizontal socket line did not cross the body twice" % accessory_id)
+		return null
+	var left_offset := NAN
+	var right_offset := NAN
+	for crossing: float in crossings:
+		if crossing < -0.0001:
+			left_offset = crossing
+		elif crossing > 0.0001 and is_nan(right_offset):
+			right_offset = crossing
+	if is_nan(left_offset) or is_nan(right_offset):
+		push_warning("Cannot fit piercing '%s': socket is not between two skin crossings" % accessory_id)
+		return null
+	var buried_span := right_offset - left_offset
+	if buried_span <= 0.001:
+		push_warning("Cannot fit piercing '%s': measured buried shaft span is too short" % accessory_id)
+		return null
+	var total_shaft_length := buried_span / resolved_buried_length_percent
+	var inward_offset := 0.0
+	var vertical_correction := 0.0
+	var assembly_centre := socket_point + piercing_axis * ((left_offset + right_offset) * 0.5)
 	var transverse_axis := surface_normal.cross(piercing_axis).normalized()
-	var local_basis := Basis(piercing_axis, transverse_axis, surface_normal).orthonormalized()
+	if transverse_axis.length_squared() < 0.000001:
+		transverse_axis = ground_up.cross(piercing_axis).normalized()
+	var local_basis := Basis(piercing_axis, transverse_axis, piercing_axis.cross(transverse_axis)).orthonormalized()
 	var material := StandardMaterial3D.new()
 	material.albedo_color = colour
 	material.metallic = 0.82
@@ -111,7 +133,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	var vertical_correction := 0.0
 	var assembly_centre := surface_point + piercing_axis * ((left_offset + right_offset) * 0.5)
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
-	assembly.set_meta("piercing_fit_mode", "ground_horizontal_bar_80_percent_length_buried")
+	assembly.set_meta("piercing_fit_mode", "socket_anchored_ground_horizontal_line_intersection")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", total_shaft_length)
 	assembly.set_meta("shaft_inward_offset", inward_offset)
@@ -124,10 +146,14 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
 	assembly.set_meta("socket_position", socket_point)
-	assembly.set_meta("body_surface_point", surface_point)
+	assembly.set_meta("body_surface_point", socket_point)
 	assembly.set_meta("assembly_centre", assembly_centre)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
+	assembly.set_meta("socket_anchor_point", socket_point)
+	assembly.set_meta("surface_nearest_point", surface_frame.position)
+	assembly.set_meta("skin_crossing_left", socket_point + piercing_axis * left_offset)
+	assembly.set_meta("skin_crossing_right", socket_point + piercing_axis * right_offset)
 	var shaft := MeshInstance3D.new()
 	shaft.name = "BarbellShaft"
 	var shaft_mesh := CylinderMesh.new()
@@ -235,6 +261,74 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, pro
 		tangent = fallback_axis - best_normal * fallback_axis.dot(best_normal)
 	tangent = tangent.normalized()
 	return {"position": best_point, "normal": best_normal.normalized(), "reference_normal": best_reference_normal.normalized(), "tangent": tangent}
+
+
+
+static func _find_body_line_crossings(character_root: Node3D, line_origin: Vector3, line_direction: Vector3) -> Array[float]:
+	var meshes: Array[MeshInstance3D] = []
+	_collect_mesh_instances(character_root, meshes)
+	var largest_triangle_count := 0
+	for instance in meshes:
+		if instance.mesh != null:
+			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
+	var direction := line_direction.normalized()
+	var crossings: Array[float] = []
+	for instance in meshes:
+		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
+			continue
+		var fit_mesh := _mesh_for_current_body_pose(instance)
+		if fit_mesh == null:
+			continue
+		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
+		for surface in range(fit_mesh.get_surface_count()):
+			var arrays := fit_mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_VERTEX:
+				continue
+			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
+			for triangle_index in range(triangle_total):
+				var ia := indices[triangle_index * 3] if not indices.is_empty() else triangle_index * 3
+				var ib := indices[triangle_index * 3 + 1] if not indices.is_empty() else triangle_index * 3 + 1
+				var ic := indices[triangle_index * 3 + 2] if not indices.is_empty() else triangle_index * 3 + 2
+				if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
+					continue
+				var a: Vector3 = mesh_to_root * vertices[ia]
+				var b: Vector3 = mesh_to_root * vertices[ib]
+				var c: Vector3 = mesh_to_root * vertices[ic]
+				var normal := (b - a).cross(c - a).normalized()
+				var denominator := normal.dot(direction)
+				if absf(denominator) < 0.000001:
+					continue
+				var distance := normal.dot(a - line_origin) / denominator
+				var point := line_origin + direction * distance
+				if _point_inside_triangle(point, a, b, c):
+					var duplicate := false
+					for existing: float in crossings:
+						if absf(existing - distance) < 0.0001:
+							duplicate = true
+							break
+					if not duplicate:
+						crossings.append(distance)
+	crossings.sort()
+	return crossings
+
+
+static func _point_inside_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> bool:
+	var v0 := c - a
+	var v1 := b - a
+	var v2 := point - a
+	var dot00 := v0.dot(v0)
+	var dot01 := v0.dot(v1)
+	var dot02 := v0.dot(v2)
+	var dot11 := v1.dot(v1)
+	var dot12 := v1.dot(v2)
+	var denominator := dot00 * dot11 - dot01 * dot01
+	if absf(denominator) < 0.0000001:
+		return false
+	var u := (dot11 * dot02 - dot01 * dot12) / denominator
+	var v := (dot00 * dot12 - dot01 * dot02) / denominator
+	return u >= -0.00001 and v >= -0.00001 and u + v <= 1.00001
 
 
 ## Bake the current body shape before measuring it. Godot exposes separate
