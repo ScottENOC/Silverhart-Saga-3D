@@ -397,6 +397,25 @@ func play_party_activity(activity: String) -> void:
 		_play_actor_activity(String(character_id_value), activity)
 
 
+## Wait for the actual lie-down clip to finish before the world clock skips ahead.
+## A bounded timeout prevents a malformed or looping source clip from blocking rest.
+func wait_for_sleep_transitions(timeout_seconds: float = 5.0) -> void:
+	var waited := 0.0
+	while waited < maxf(0.0, timeout_seconds):
+		var transition_pending := false
+		if _actor_lookup.is_valid():
+			for character_id_value in simulation.camp_simulation.party_ids:
+				var actor: Variant = _actor_lookup.call(String(character_id_value))
+				if actor != null and is_instance_valid(actor) and actor.has_method("is_camp_sleep_transition_pending"):
+					if bool(actor.call("is_camp_sleep_transition_pending")):
+						transition_pending = true
+						break
+		if not transition_pending:
+			return
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+
+
 func _play_actor_activity(character_id: String, activity: String) -> void:
 	if not _actor_lookup.is_valid():
 		return
