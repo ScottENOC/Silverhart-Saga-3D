@@ -69,6 +69,7 @@ jobs:
           npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node generate-ara-garment.ts vendor/src/core/garments/skirt.ts
 
       - name: Build a small cache-aware NPC garment batch
+        id: build_batch
         run: |
           set -euo pipefail
           python3 tools/ara_native/build_all_npc_garments.py \
@@ -101,6 +102,21 @@ jobs:
           git fetch origin "${{ github.head_ref || github.ref_name }}"
           git rebase "origin/${{ github.head_ref || github.ref_name }}"
           git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
+      - name: Fail after saving successful fits if any garment failed
+        if: ${{ always() && steps.build_batch.outcome != 'skipped' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          summary_path = Path("build/all-npc-garments/batch-summary.json")
+          if not summary_path.is_file():
+              raise SystemExit("Garment batch did not produce a summary")
+          summary = json.loads(summary_path.read_text())
+          failed = summary.get("failed", [])
+          print(json.dumps(summary, indent=2))
+          if failed:
+              raise SystemExit(f"{len(failed)} fitted garment(s) failed; successful assets and manifests were committed for inspection")
+          PY
 
   runtime-clothing-regression:
     if: github.event_name == 'pull_request'
