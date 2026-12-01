@@ -98,9 +98,11 @@ func present(
 	portrait_texture_rect.texture = portrait_texture
 	portrait_frame.visible = portrait_texture != null
 	for child in choices_box.get_children():
-		# Prompt transitions can happen in one frame (e.g. NPC cancel then fallback).
-		# Remove old buttons synchronously so they cannot overlap the new choice set.
-		child.free()
+		# Detach old buttons synchronously so a same-frame prompt transition cannot
+		# retain stale choices. Defer destruction because present() may run inside
+		# a signal callback, where freeing a locked control is not permitted.
+		choices_box.remove_child(child)
+		child.queue_free()
 	for choice_value in choices:
 		var choice: Dictionary = choice_value
 		var button := Button.new()
