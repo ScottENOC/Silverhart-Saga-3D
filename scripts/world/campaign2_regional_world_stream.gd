@@ -33,6 +33,10 @@ var ecology_simulation: WorldSimulation
 var chunk_nodes: Dictionary = {}
 var target := Vector3.ZERO
 var last_stream_centre := Vector2i(999999, 999999)
+var _pending_chunk_queue: Array[Vector2i] = []
+var _wanted_chunk_keys: Dictionary = {}
+var _chunk_build_in_progress := false
+var _chunk_building_key := ""
 var materials: Dictionary = {}
 var active_location_runtime: Campaign2MultiStoryLocationRuntime
 var _perf_sample_elapsed := 0.0
@@ -41,6 +45,10 @@ var _perf_sample_frame_usec := 0
 var _perf_sample_max_frame_usec := 0
 var _perf_sample_slowest_stage := ""
 var _perf_sample_slowest_usec := 0
+
+func _process(_delta: float) -> void:
+	_update_streamed_chunks(false)
+	_process_chunk_stream_queue()
 
 ## Chunk membership follows the active presentation focus, not gameplay regions.
 ## Crossing a chunk boundary loads the new 3x3 neighbourhood and retires stale chunks.
@@ -93,24 +101,30 @@ func _update_streamed_chunks(force: bool) -> void:
 	if not force and centre_chunk == last_stream_centre:
 		return
 	last_stream_centre = centre_chunk
-	var wanted: Dictionary = {}
+	_wanted_chunk_keys.clear()
+	var candidates: Array[Vector2i] = []
 	for dq in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
 		for dr in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
 			var chunk := centre_chunk + Vector2i(dq, dr)
 			var key := _chunk_key(chunk)
-			wanted[key] = true
-			if not chunk_nodes.has(key):
-				chunk_nodes[key] = _build_chunk(chunk)
-	var stale: Array[String] = []
-	for key in chunk_nodes:
-		if not wanted.has(key):
-			stale.append(String(key))
-	for key in stale:
-		var node: Node = chunk_nodes[key]
-		if is_instance_valid(node):
-			node.queue_free()
-		chunk_nodes.erase(key)
-	_record_chunk_stage("stream_update", stream_started)
+			_wanted_chunk_keys[key] = true
+			if not chunk_nodes.has(key) and key != _chunk_building_key:
+				candidates.append(chunk)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var distance_a := absi(a.x - centre_chunk.x) + absi(a.y - centre_chunk.y)
+		var distance_b := absi(b.x - centre_chunk.x) + absi(b.y - centre_chunk.y)
+		if distance_a == distance_b:
+			if a.x == b.x:
+				return a.y < b.y
+			return a.x < b.x
+		return distance_a < distance_b
+	)
+	_pending_chunk_queue.clear()
+	for chunk in candidates:
+		var key := _chunk_key(chunk)
+		_pending_chunk_queue.append(chunk)
+	_record_chunk_stage("stream_enqueue", stream_started)
+
 
 func _build_chunk(chunk: Vector2i) -> Node3D:
 	var chunk_started := Time.get_ticks_usec()
@@ -303,3 +317,43 @@ func _location_colour(kind: String) -> Color:
 
 static func _chunk_key(chunk: Vector2i) -> String:
 	return "%d,%d" % [chunk.x, chunk.y]
+
+func _process_chunk_stream_queue() -> void:
+	if _chunk_build_in_progress:
+		return
+	if _pending_chunk_queue.is_empty():
+		_prune_stale_chunks()
+		return
+	var chunk := _pending_chunk_queue.pop_front()
+	var key := _chunk_key(chunk)
+	if not _wanted_chunk_keys.has(key) or chunk_nodes.has(key):
+		return
+	_chunk_build_in_progress = true
+	_chunk_building_key = key
+	var built_chunk: Node3D = await _build_chunk(chunk)
+	_chunk_build_in_progress = false
+	_chunk_building_key = ""
+	if is_instance_valid(built_chunk):
+		if _wanted_chunk_keys.has(key):
+			chunk_nodes[key] = built_chunk
+			built_chunk.visible = true
+		else:
+			built_chunk.queue_free()
+	if _pending_chunk_queue.is_empty():
+		_prune_stale_chunks()
+
+
+
+func _prune_stale_chunks() -> void:
+	if _chunk_build_in_progress or not _pending_chunk_queue.is_empty():
+		return
+	var stale: Array[String] = []
+	for key in chunk_nodes:
+		if not _wanted_chunk_keys.has(key):
+			stale.append(String(key))
+	for key in stale:
+		var node: Node = chunk_nodes[key]
+		if is_instance_valid(node):
+			node.queue_free()
+		chunk_nodes.erase(key)
+
