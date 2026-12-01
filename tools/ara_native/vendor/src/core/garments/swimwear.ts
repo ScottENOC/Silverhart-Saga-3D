@@ -389,7 +389,7 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null }): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
   const grid: Vec3[][] = [];
   for (let i = 0; i < rows; i++) {
@@ -410,8 +410,15 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       // shallow accepted chest has a small radial-ray gap, fall back to the
       // front-facing body surface at the same design coordinate rather than
       // dropping the entire cup (which leaves only the halter strings).
-      const h = cast.hit(o, direction) ?? frontProjection?.hit(x, y) ?? null;
-      if (!h) return null;
+      const radialHit = cast.hit(o, direction);
+      const frontHit = radialHit ? null : frontProjection?.hit(x, y) ?? null;
+      if (!radialHit) { if (trace) trace.radialMisses++; }
+      if (frontHit && trace) trace.frontFallbacks++;
+      const h = radialHit ?? frontHit;
+      if (!h) {
+        if (trace) { trace.frontMisses++; trace.firstMiss ??= { side: c.side, row: i, col: j, x, y }; }
+        return null;
+      }
       // Explicitly resolve the piercing mesh separately. The main body caster can sample between
       // thin bar/bead triangles; this second pass guarantees a fabric point clears the full bar
       // wherever a cup ray intersects it.
@@ -467,8 +474,18 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const piercingDiagnostics = { piercingSamples: 0, maxClearanceCm: 0 };
   const under = new Set<number>();
   const centreZ = b.L.torsoZ - cm(2);
-  const anchorZ = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1])?.p[2]);
-  const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast) : null));
+  const anchorHits = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1]));
+  const anchorZ = anchorHits.map((hit) => hit?.p[2]);
+  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null };
+  const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast, 24, 22, projectionTrace) : null));
+  if (g.diagnostics) g.diagnostics.cupProjectionTrace = {
+    anchors: cs.map((c, k) => ({ side: c.side, x: c.side * c.anchor[0], y: c.anchor[1], hit: !!anchorHits[k] })),
+    grids: grids.map((grid, k) => ({ side: cs[k].side, built: !!grid })),
+    ...projectionTrace,
+  };
+  if (grids.some((grid) => !grid)) {
+    throw new Error(`Bikini cup projection failed: ${JSON.stringify(g.diagnostics?.cupProjectionTrace ?? projectionTrace)}`);
+  }
   if (g.diagnostics) g.diagnostics.piercingClearance = {
     adjustedCupVertices: piercingDiagnostics.piercingSamples,
     maxOutwardAdjustmentCm: piercingDiagnostics.maxClearanceCm,
