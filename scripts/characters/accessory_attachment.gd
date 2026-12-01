@@ -194,10 +194,16 @@ static func _mesh_for_current_body_pose(instance: MeshInstance3D) -> Mesh:
 	# A GLTFDocument-generated scene can carry a Skin resource and path before
 	# Godot has resolved/registered the Skeleton3D. Only bake when the live
 	# MeshInstance3D reports a valid skeleton; otherwise use its current mesh.
+	var skin_reference := instance.get_skin_reference()
+	var has_registered_skin := (
+		skin_reference != null
+		and skin_reference.get_skeleton().is_valid()
+	)
 	var has_skin := (
 		instance.get_skin() != null
 		and not skeleton_path.is_empty()
 		and instance.get_node_or_null(skeleton_path) is Skeleton3D
+		and has_registered_skin
 	)
 	if not has_blend_shapes:
 		if has_skin:
@@ -220,7 +226,12 @@ static func _mesh_for_current_body_pose(instance: MeshInstance3D) -> Mesh:
 		return morphed_mesh
 	parent.add_child(temporary_instance)
 	temporary_instance.global_transform = instance.global_transform
-	if not temporary_instance.get_node_or_null(skeleton_path) is Skeleton3D:
+	var temporary_skin_reference := temporary_instance.get_skin_reference()
+	if (
+		not temporary_instance.get_node_or_null(skeleton_path) is Skeleton3D
+		or temporary_skin_reference == null
+		or not temporary_skin_reference.get_skeleton().is_valid()
+	):
 		temporary_instance.free()
 		return morphed_mesh
 	var posed_result := temporary_instance.bake_mesh_from_current_skeleton_pose()
