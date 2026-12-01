@@ -94,7 +94,6 @@ static func dialogue_for_actor(simulation: WorldSimulation, actor_id: String) ->
 				"choices":[{"id":"mirabel_unquiet_concordance_ask_thessaly","label":"Ask about the missing appendix."}]
 			}
 		var options: Array[Dictionary] = []
-		var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 		if _ordinary_archive_ready(quest_state):
 			options.append({"id":"mirabel_unquiet_concordance_appendix_supervised","label":"Ask to make a supervised transcription with Mirabel."})
 		if _has_wizard_training(simulation):
