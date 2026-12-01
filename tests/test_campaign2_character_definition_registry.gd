@@ -86,6 +86,24 @@ func _initialize() -> void:
 		push_error("Cassia's source-authored Ara body proportions must be retained.")
 		quit(1)
 		return
+	var northwatch_commander := registry.get_character("northwatch_commander")
+	if northwatch_commander.is_empty():
+		push_error("Commander Ysolde Hart must resolve from the authored Northwatch character catalogue.")
+		quit(1)
+		return
+	var commander_appearance: Dictionary = northwatch_commander.get("appearance", {})
+	if String(northwatch_commander.get("name", "")) != "Commander Ysolde Hart" or String(northwatch_commander.get("title", "")) != "Garrison Commander of Northwatch" or String(northwatch_commander.get("dialogue_id", "")) != "northwatch_commander":
+		push_error("Commander Ysolde Hart must preserve her source-authored name, title and stable dialogue ID.")
+		quit(1)
+		return
+	if String(northwatch_commander.get("race", "")) != "human" or String(northwatch_commander.get("gender", "")) != "female" or northwatch_commander.get("class_levels", []).size() != 2:
+		push_error("Commander Ysolde Hart must retain her source-authored human female fighter progression.")
+		quit(1)
+		return
+	if not northwatch_commander.get("equipment", []).has("bow") or not northwatch_commander.get("equipment", []).has("heavy_armor") or String(commander_appearance.get("body_variant", "")) != "female":
+		push_error("Commander Ysolde Hart must retain her source-authored combat equipment and female Ara body variant.")
+		quit(1)
+		return
 	var elarion := registry.get_character("ambassador_elarion")
 	if elarion.is_empty():
 		push_error("Elarion must resolve from the Silverhart envoy catalogue.")
