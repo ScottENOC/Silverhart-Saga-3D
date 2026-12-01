@@ -8,7 +8,6 @@ var failures := 0
 
 func _initialize() -> void:
 	var registry = CONTRACTS.new()
-	print("Entry/return registry validation errors: ", registry.validation_errors)
 	_check(registry.validation_errors.is_empty(), "All authored entry/return contracts must resolve against the source location and link registries")
 	var locations = LOCATIONS.new()
 	var links = LINKS.new()
@@ -34,7 +33,7 @@ func _initialize() -> void:
 	_check(general_store.get("exterior_approach", {}) == {"q": 0, "r": 14}, "General Store return/approach anchor must remain outside its north threshold")
 	var barracks := registry.get_contract("silverhart_palace_barracks")
 	_check(barracks.get("link_status", "") == "linked" and barracks.get("entry_status", "") == "deferred_beyond_world_map_1_0", "Barracks entry work must be deferred with the remaining Silverhart backlog")
-	_check(barracks.get("primary_entry", {}).get("object_id", "") == "silverhart_barracks_front_door" and barracks.get("primary_entry", {}).get("object_type", "") == "door_open", "Barracks must retain its existing physical door while its wider Silverhart work stays deferred")
+	_check(barracks.get("primary_entry", {}).get("object_id", "") == "barracks_front_door" and barracks.get("primary_entry", {}).get("object_type", "") == "door_open", "Barracks must retain its existing physical door while its wider Silverhart work stays deferred")
 	_check(int(barracks.get("transition_count", 0)) == 2 and barracks.get("stair_objects", []).size() >= 2, "Barracks loft must retain its reciprocal stair data for later work")
 	var builder_house := registry.get_contract("silverhart_builder_house")
 	_check(builder_house.get("link_status", "") == "linked" and builder_house.get("entry_status", "") == "deferred_beyond_world_map_1_0", "Builder's House must remain outside the active 1.0 audit")
