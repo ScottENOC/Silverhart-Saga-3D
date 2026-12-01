@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Incrementally build cached wearer-specific runtime garments for NPC bodies.
+# Keep batches bounded so fitted assets can be reviewed before continuing.
 
 Each character/garment is an independent build unit. Successful assets and
 manifest entries are saved immediately; failures do not discard other results.
