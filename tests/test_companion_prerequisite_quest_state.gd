@@ -492,6 +492,23 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	_check(bool(final_state.get("outcome_flags", {}).get("managed_flow", false)))
 	_check(bool(final_state.get("outcome_flags", {}).get("hydrology_understood", false)))
 	_check(String(resolved.get("dialogue", {}).get("text", "")).contains("Quest complete: The Living Boundary."), "Fenn receives the authored resolution and completion response")
+	var next_chapter_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var chapter_start_choice: Dictionary = {}
+	for choice_value in next_chapter_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "companion_chapter_start" and String(choice_value.get("chapter_id", "")) == "fenn_fire_in_understory":
+			chapter_start_choice = choice_value
+			break
+	_check(not chapter_start_choice.is_empty(), "Completing The Living Boundary unlocks Fenn's next authored chapter")
+	var chapter_started := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, chapter_start_choice)
+	_check(bool(chapter_started.get("handled", false)) and bool(chapter_started.get("ok", false)), "Fenn's Fire in the Understory chapter starts through the shared router")
+	var nessa_chapter_consultation := COMPANION_DIALOGUE.consult_for_actor(simulation, "elder_nessa_wren", "Elder Nessa Wren")
+	_check(bool(nessa_chapter_consultation.get("ok", false)) and String(nessa_chapter_consultation.get("chapter_id", "")) == "fenn_fire_in_understory", "The placed Elder Nessa actor advances Fenn's next chapter")
+	var reckoning_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var next_resolution_found := false
+	for choice_value in reckoning_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "companion_chapter_resolve" and String(choice_value.get("chapter_id", "")) == "fenn_fire_in_understory":
+			next_resolution_found = true
+	_check(next_resolution_found, "Fenn's next chapter reaches its authored resolution stage")
 	var saved_journal := simulation.campaign_journal.to_dict()
 	var saved_runtime := RUNTIME_STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
@@ -499,6 +516,8 @@ func _test_fenn_living_boundary_dialogue_integration() -> void:
 	restored.campaign_journal.load_dict(saved_journal)
 	_check(RUNTIME_STORE.restore(restored, saved_runtime), "Fenn's companion runtime state restores")
 	_check(String(restored.campaign_journal.quest_state("fenn_living_boundary").get("status", "")) == "completed", "Fenn's quest completion survives journal save/restore")
+	_check(String(restored.campaign_journal.quest_state("fenn_fire_in_understory").get("status", "")) == "active", "Fenn's next chapter survives journal save/restore")
+	_check(bool(restored.campaign_journal.quest_state("fenn_fire_in_understory").get("consulted", false)), "Elder Nessa's chapter consultation survives journal save/restore")
 	_check(float(RUNTIME_STORE.quest_chain_state_for(restored).arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == 12.0, "Fenn's arc changes survive companion runtime save/restore")
 	restored.free()
 	simulation.free()
