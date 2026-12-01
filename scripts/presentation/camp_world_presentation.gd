@@ -267,9 +267,9 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 		# gap between them. The ridge pole runs the tent's length and is carried
 		# by one central upright, positioned between the two bedrolls.
 		var roof_angle := deg_to_rad(43.0)
-		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.82, 0.0), Vector3(2.20, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, roof_angle))
-		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.82, 0.0), Vector3(2.20, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, -roof_angle))
-		var ridge_height := 0.82 + sin(roof_angle) * 1.10
+		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, roof_angle))
+		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, -roof_angle))
+		var ridge_height := 0.86 + sin(roof_angle) * 1.275
 		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, ridge_height, 0.0), 0.065, 2.95, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
 		_mesh_cylinder(tent, "CentreSupportPole", Vector3(0.0, ridge_height * 0.5, 0.0), 0.045, ridge_height, seam_material)
 		_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(2.35, 0.06, 2.45), floor_material)
