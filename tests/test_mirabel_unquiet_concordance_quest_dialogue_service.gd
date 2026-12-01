@@ -85,7 +85,7 @@ func _test_party_gate_and_authored_start() -> void:
 	_check(String(state.get("status", "")) == "active", "The Concordance quest is active in CampaignJournal")
 	_check(state.get("clues", {}).has("ruin_folio"), "The recovered spider-ruin folio is recorded as the automatic opening clue")
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	_check(float(relationships.snapshot("mirabel_quill").get("familiarity", 0.0)) == 17.0, "The source-authored starting familiarity and opening conversation are applied once")
+	_check(float(relationships.snapshot("mirabel_quill").get("familiarity", 0.0)) == 19.0, "The source-authored starting familiarity and first unique personal conversation are applied once")
 	_check(float(relationships.snapshot("mirabel_quill").get("trust", 0.0)) == 16.0, "The source-authored starting trust is preserved")
 	var arc := RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"]
 	_check(float(arc.get("restraint", 0.0)) == -20.0 and float(arc.get("rootedness", 0.0)) == -25.0, "Mirabel's source-authored arc axes initialise")
