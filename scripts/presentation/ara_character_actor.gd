@@ -1025,6 +1025,7 @@ func _apply_appearance_details(profile: Dictionary) -> void:
 	appearance_details.configure(model_root, {
 		"piercings": piercings,
 		"tattoos": tattoos,
+		"shaft_embed_percent": float(detail_profile.get("shaft_embed_percent", 80.0)),
 		"tattoo_ink": str(detail_profile.get("tattoo_ink", "#28252d"))
 	})
 
