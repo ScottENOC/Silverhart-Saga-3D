@@ -43,13 +43,13 @@ concurrency:
 
 jobs:
   incremental-npc-fit-batch:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
@@ -105,9 +105,9 @@ jobs:
             exit 0
           fi
           git commit -m "Add incremental NPC garment fitting batch"
-          git fetch origin "${{ github.ref_name }}"
-          git rebase "origin/${{ github.ref_name }}"
-          git push origin "HEAD:${{ github.ref_name }}"
+          git fetch origin "${{ github.head_ref || github.ref_name }}"
+          git rebase "origin/${{ github.head_ref || github.ref_name }}"
+          git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
 
   runtime-clothing-regression:
     if: github.event_name == 'pull_request'
