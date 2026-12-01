@@ -32,6 +32,8 @@ static func find_path(map_data: HexMapData, occupied_hexes: Dictionary, start: V
 				path.push_front(current)
 			return path
 		for neighbour in HexGrid.neighbors(current):
+			if map_data.is_edge_blocked(current, neighbour):
+				continue
 			if not _is_traversable(map_data, neighbour, doors):
 				continue
 			if occupied_hexes.has(neighbour) and neighbour != start:

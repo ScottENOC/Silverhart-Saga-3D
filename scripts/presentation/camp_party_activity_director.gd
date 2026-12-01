@@ -70,6 +70,7 @@ var _social_accumulator: float = 0.0
 var _exchange_index: int = 0
 var _rowan_exchange_index: int = 0
 var _morning_exchange_stages: Dictionary = {}
+var _tent_blocked_edges: Array[Dictionary] = []
 var _running: bool = false
 
 
@@ -104,6 +105,12 @@ func begin_camp(site: Dictionary) -> void:
 
 func stop() -> void:
 	_running = false
+	if simulation != null:
+		for edge in _tent_blocked_edges:
+			simulation.map_data.set_edge_blocked(
+				edge["first"], edge["second"], false, int(edge.get("floor", 0))
+			)
+	_tent_blocked_edges.clear()
 	_active_character_ids.clear()
 	_destination_by_character.clear()
 	_activity_by_character.clear()
@@ -275,6 +282,21 @@ func _plan_tent_layout() -> void:
 			"rotation_y": rotation_y
 		})
 		tent_sleep_hexes.append(pair)
+		# The tent has two open ends along its length. Characters may cross
+		# into either end, but the canvas sides are solid movement boundaries.
+		var shared_entrances: Array[Vector2i] = []
+		for neighbour in HexGrid.neighbors(pair[0]):
+			if HexGrid.neighbors(pair[1]).has(neighbour):
+				shared_entrances.append(neighbour)
+		for sleeping_hex in pair:
+			for neighbour in HexGrid.neighbors(sleeping_hex):
+				if pair.has(neighbour) or shared_entrances.has(neighbour):
+					continue
+				if simulation.map_data.set_edge_blocked(sleeping_hex, neighbour, true):
+					_tent_blocked_edges.append({
+						"first": sleeping_hex, "second": neighbour,
+						"floor": simulation.map_data.active_floor
+					})
 		if setup_hexes.is_empty():
 			setup_hexes = pair.duplicate()
 		reserved[pair[0]] = true
@@ -301,18 +323,21 @@ func _plan_tent_layout() -> void:
 
 
 func _find_tent_sleep_hex_pair(reserved: Dictionary) -> Array[Vector2i]:
-	var neighbours := HexGrid.neighbors(_camp_hex)
-	for first_index in range(neighbours.size()):
-		var first_hex := neighbours[first_index]
-		if not _is_available_tent_hex(first_hex, reserved):
+	# Keep the tent two hexes from the fire: the intervening ring stays clear
+	# as a walking lane around the campsite.
+	var candidates: Array[Vector2i] = []
+	for cell_value in simulation.map_data.cells.keys():
+		if not cell_value is Vector2i:
 			continue
-		for second_index in range(first_index + 1, neighbours.size()):
-			var second_hex := neighbours[second_index]
-			if HexGrid.distance(first_hex, second_hex) != 1:
-				continue
-			if not _is_available_tent_hex(second_hex, reserved):
-				continue
-			return [first_hex, second_hex]
+		var candidate: Vector2i = cell_value
+		if HexGrid.distance(_camp_hex, candidate) == 2 and _is_available_tent_hex(candidate, reserved):
+			candidates.append(candidate)
+	for first_index in range(candidates.size()):
+		var first_hex := candidates[first_index]
+		for second_index in range(first_index + 1, candidates.size()):
+			var second_hex := candidates[second_index]
+			if HexGrid.distance(first_hex, second_hex) == 1:
+				return [first_hex, second_hex]
 	return []
 
 

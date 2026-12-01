@@ -75,7 +75,7 @@ func _test_starting_camp_inventory() -> void:
 		"name": "Player", "race": "human", "character_class": "fighter",
 		"campaign_id": "2", "gender_presentation": "Masculine"
 	}
-	var player := CampaignCharacterFactory.create_player_state(player_profile, "player", Vector2i.ZERO)
+	var player := CampaignCharacterFactory.create_player_state(player_profile, "player", Vector2i(-1, 0))
 	var wren_profile := {
 		"extra_inventory": ["rucksack"],
 		"party": {"starts_in_party": true, "never_voluntarily_leaves": true}
@@ -98,6 +98,8 @@ func _test_starting_camp_inventory() -> void:
 	world.restore_party_members([player.id, wren.id])
 	var started := world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, {})
 	_check(bool(started.get("ok", false)), "A party carrying a tent and rucksacks should be able to establish camp.")
+	_check(not world.map_data.is_walkable(Vector2i.ZERO), "The campfire hex must become impassable while the camp is active.")
+	_check(not world.try_move_character(player.id, Vector2i.ZERO), "Characters must not be able to walk through the campfire.")
 	_check(int(world.camp_simulation.resources.get("tents", 0)) == 1, "The carried canvas tent should be recognised as a reusable camp resource.")
 	var camp_items: Array = world.camp_simulation.environment.get("camp_inventory", [])
 	_check(camp_items.size() == 3, "Both rucksacks and the tent should be represented in the camp inventory.")
@@ -110,9 +112,37 @@ func _test_starting_camp_inventory() -> void:
 	var planned_sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])
 	_check(planned_tent_offsets.size() == 1, "The carried tent should receive a world position aligned to walkable map hexes.")
 	_check(planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2, "The two-person party should receive two adjacent sleeping positions inside the tent.")
+	if planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2:
+		var tent_pair: Array = planned_sleep_hexes[0]
+		var first_sleep_hex: Vector2i = tent_pair[0]
+		var second_sleep_hex: Vector2i = tent_pair[1]
+		_check(HexGrid.distance(Vector2i.ZERO, first_sleep_hex) == 2 and HexGrid.distance(Vector2i.ZERO, second_sleep_hex) == 2, "The tent must sit two hexes from the fire, leaving one clear hex between them.")
+		var shared_entrances: Array[Vector2i] = []
+		for neighbour in HexGrid.neighbors(first_sleep_hex):
+			if HexGrid.neighbors(second_sleep_hex).has(neighbour):
+				shared_entrances.append(neighbour)
+		_check(shared_entrances.size() == 2, "The tent footprint should expose exactly two shared front/back approach hexes.")
+		for sleeping_hex in [first_sleep_hex, second_sleep_hex]:
+			for neighbour in HexGrid.neighbors(sleeping_hex):
+				if neighbour == first_sleep_hex or neighbour == second_sleep_hex or shared_entrances.has(neighbour):
+					continue
+				_check(world.map_data.is_edge_blocked(sleeping_hex, neighbour), "Tent side walls must block lateral entry and exit.")
+		var open_entrance_edges := 0
+		for entrance_hex in shared_entrances:
+			if not world.map_data.is_edge_blocked(first_sleep_hex, entrance_hex):
+				open_entrance_edges += 1
+			if not world.map_data.is_edge_blocked(second_sleep_hex, entrance_hex):
+				open_entrance_edges += 1
+		_check(open_entrance_edges == 4, "Both tent ends must remain open for entry and exit.")
+		var approach_path := world.find_path(wren.id, first_sleep_hex)
+		_check(approach_path.size() > 1, "A character should still be able to reach the tent through an open end.")
+		for path_index in range(1, approach_path.size()):
+			_check(not world.map_data.is_edge_blocked(approach_path[path_index - 1], approach_path[path_index]), "Pathfinding must not route through a tent's canvas side wall.")
 	var wren_setup_hex: Vector2i = director._destination_by_character.get(wren.id, Vector2i(-99, -99))
 	_check((planned_sleep_hexes[0] as Array).has(wren_setup_hex), "The companion should walk to the tent footprint to perform the setup animation.")
 	director.stop()
+	world.set_campfire_hex_blocked(false)
+	_check(world.map_data.is_walkable(Vector2i.ZERO), "Packing up the camp must restore the original campfire hex walkability.")
 	director.free()
 
 
