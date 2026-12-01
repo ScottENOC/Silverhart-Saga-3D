@@ -53,6 +53,11 @@ func _run() -> void:
 			assert(bead != null and bead.mesh is SphereMesh, "Barbell ends must be separate spherical beads")
 			assert(bead.has_meta("body_surface_point") and bead.has_meta("body_surface_normal"), "Each end bead must have its own measured skin contact")
 			assert(absf(float(bead.get_meta("bead_embed_depth", 0.0)) - float((bead.mesh as SphereMesh).radius) * expected_embed_percent) < 0.00001, "Each bead must use its own proportional embed depth")
+			var bead_surface_point: Vector3 = bead.get_meta("body_surface_point")
+			var bead_surface_normal: Vector3 = bead.get_meta("body_surface_normal")
+			var bead_centre := root_node.to_local(bead.global_position)
+			var actual_bead_embed := (bead_surface_point - bead_centre).dot(bead_surface_normal)
+			assert(absf(actual_bead_embed - float((bead.mesh as SphereMesh).radius) * expected_embed_percent) < 0.00001, "Each bead centre must actually sit at its measured proportional embed depth")
 		assert(piercing.get_parent().name == "SOCKET_Nipple_" + side, "Barbell must be fitted to the actual nipple socket")
 
 	var details := DETAILS.new() as AraCharacterDetails
