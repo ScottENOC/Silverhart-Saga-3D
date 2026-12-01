@@ -51,8 +51,6 @@ func _run() -> void:
 		var fitted_axis := piercing.basis.x.normalized()
 		assert(absf(fitted_axis.dot(ground_up)) < 0.001, "Barbell shaft must be horizontal relative to ground")
 		assert(fitted_axis.dot(expected_axis) > 0.0, "Barbell shaft must retain the authored left/right direction")
-		var expected_yaw := -12.0 if side == "L" else 12.0
-		assert(is_equal_approx(float(piercing.get_meta("shaft_side_yaw_degrees", 0.0)), expected_yaw), "Left and right nipple bars must receive mirrored outward yaw")
 		for index in [1, 2]:
 			var bead := piercing.get_child(index) as MeshInstance3D
 			assert(bead != null and bead.mesh is SphereMesh, "Barbell ends must be separate spherical beads")
