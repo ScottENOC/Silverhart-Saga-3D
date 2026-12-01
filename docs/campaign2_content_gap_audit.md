@@ -1,8 +1,8 @@
 # Campaign 2 content gap audit — NPCs, dialogue and quests
 
 **Source:** [Hex-crpg](https://github.com/ScottENOC/Hex-crpg), `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
-**Target:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` after PR #552 merged  
-**Audit date:** 2026-11-29  
+**Target snapshot:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `6076e3d76bca48444169b5fa762ecf8522621f47` (after PR #534 merged)  
+**Audit date:** 2026-12-01 (row-level tracking introduced; static inventory counts below retain their source snapshot caveats)  
 **Scope:** Named NPC roster, authored dialogue volume/coverage, explicit quest IDs and campaign-content migration status.
 
 This is the campaign-content companion to [the map-only gap audit](campaign2_gap_audit.md). The map audit owns *where* locations, actors and physical objects are placed and how the world is traversed. This document owns *who* the characters are, what they say and do, quest branches, relationship consequences, schedules, encounter behaviour and campaign-state changes. Do not copy these content gaps into the map audit.
@@ -16,6 +16,16 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 | Quests | 72 explicit source quest IDs | 37 explicit target quest IDs; 28 exact ID matches | **44 enumerated source IDs have no exact target ID** |
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
+
+## Current tracking policy — authoritative row-level ledger
+
+The [Campaign 2 migration tracker](campaign2_migration_tracker.md) is now the working source of truth for individual NPC and quest rows. It preserves 120 stable NPC tracking keys (98 extracted legacy record IDs plus 22 namespaced Millbrook/Emberlode audit keys) and all 72 source quest IDs. It separates campaign-content status from world/placement status; static file presence is not treated as runtime validation.
+
+**Temporary multi-story placement rule:** continue campaign implementation for NPCs on any eventual floor, including identity, dialogue, quest logic, relationships, inventory and persistent state. For new physical placements, use validated ground floors only. Do not add new upper-floor/underground placements until multi-story actor state, presentation and transitions are validated. Preserve existing upper-floor/underground authored placements and mark them `placement_pending_multistory_validation`; do not delete, flatten or silently relocate them.
+
+Campaign content completion is not blocked by unresolved physical placement. The map stream owns coordinates, floor assignment, actor placement/registration, entrances, stairs and spatial quest objects. The campaign stream owns identity, dialogue, quest branches, relationships, rewards and persistent state. Track each separately and only mark end-to-end complete when both work together in a running world with persistence.
+
+The counts above are inventory baselines, not a fresh exhaustive census of the new tracker rows. See the tracker for row-level statuses and evidence requirements.
 
 ## 1. NPC roster gap
 
@@ -143,9 +153,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **36 explicit quest IDs** on `dev` after PR #550 merged.
-- Exact ID overlap: **27**.
-- Source IDs without an exact target ID: **45 enumerated IDs**.
+- Target: **37 explicit quest IDs** on `dev` after PR #550 merged.
+- Exact ID overlap: **28**.
+- Source IDs without an exact target ID: **44 enumerated IDs**.
 - Target-only IDs: **9**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -348,8 +358,8 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 
 ## 4. Work order — smallest verifiable steps first
 
-1. [ ] **NPC reconciliation:** resolve the 48 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
-2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is now 46 of the 72 source IDs.
+1. [ ] **NPC reconciliation:** resolve the 46 missing active profile/placement records, starting with named NPCs already referenced by implemented quests or dialogue. Do not generate a model before confirming the character is meant to be a persistent/spawned actor.
+2. [x] **Quest semantic mapping:** reviewed the target-only IDs against source quest and event scripts. No one-to-one source quest equivalence is safe to accept yet; one partial overlap candidate remains documented above; the exact-ID gap is 44 of the 72 source IDs.
 3. [ ] **Quest branch parity:** for each source quest, compare start gates, objectives, decision branches, completion, failure/alternate outcomes, rewards and world-state consequences.
 4. [ ] **Dialogue tree mapping:** reconcile the 69 dialogue IDs and then map each source call-site/branch to target nodes and typed effects.
 5. [ ] **Runtime integration:** verify persistence, actor spawning, interaction routing, schedules, companion reactivity and save/load. Static data alone does not close a row.
