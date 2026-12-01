@@ -81,6 +81,8 @@ func _test_party_gate_and_authored_start() -> void:
 	_check(_has_choice(conversation, "mirabel_unquiet_concordance_start"), "Mirabel offers the spider-ruin book conversation after recruitment")
 	var started := _start(simulation)
 	_check(bool(started.get("handled", false)) and bool(started.get("quest_started", false)), "The authored first personal quest starts through companion dialogue")
+	var objective: Dictionary = simulation.campaign_journal.quest_definitions[QUEST_ID].objectives[0]
+	_check(String(objective.get("description", "")).contains("restricted appendix"), "The quest journal exposes Mirabel's source-specific appendix objective")
 	var state := simulation.campaign_journal.quest_state(QUEST_ID)
 	_check(String(state.get("status", "")) == "active", "The Concordance quest is active in CampaignJournal")
 	_check(state.get("clues", {}).has("ruin_folio"), "The recovered spider-ruin folio is recorded as the automatic opening clue")
