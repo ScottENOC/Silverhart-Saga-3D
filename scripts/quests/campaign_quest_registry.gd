@@ -18,6 +18,7 @@ const REDDALE_INNKEEPER = preload("res://scripts/simulation/reddale_innkeeper_co
 const IRONBOND_MISSING_COURIER = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const BARON_TRIBUTE = preload("res://scripts/simulation/baron_tribute_content.gd")
 const DWARVEN_AMBASSADOR = preload("res://scripts/simulation/dwarven_ambassador_content.gd")
+const DEEPHOLDS_LETTER = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_content.gd")
 const ORE_ROAD_REOPENED = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -26,6 +27,9 @@ const OSKARS_WAGER = preload("res://scripts/simulation/oskars_wager_quest_conten
 const TAVERN_BRAWL = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const HIDDEN_BODIES = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 const REDDALE_CUT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
+const SILVERLEAF_TONIC = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
+const DISCIPLE_EXPOSED = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
+const NECROMANCER_HUNT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -41,6 +45,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "ironbond_missing_courier", "register": Callable(IRONBOND_MISSING_COURIER, "register_definition")},
 	{"id": "baron_tribute", "register": Callable(BARON_TRIBUTE, "register_definition")},
 	{"id": "dwarven_toll", "register": Callable(DWARVEN_AMBASSADOR, "register_definition")},
+	{"id": "deepholds_letter", "register": Callable(DEEPHOLDS_LETTER, "register_definition")},
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
 	{"id": "stolen_delivery", "register": Callable(STOLEN_DELIVERY, "register_definition")},
@@ -49,6 +54,10 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "tavern_brawl", "register": Callable(TAVERN_BRAWL, "register_definition")},
 	{"id": "hidden_bodies", "register": Callable(HIDDEN_BODIES, "register_definition")},
 	{"id": "reddale_cut", "register": Callable(REDDALE_CUT, "register_definition")},
+	{"id": "silverleaf_tonic", "register": Callable(SILVERLEAF_TONIC, "register_definition")},
+	{"id": "disciple_exposed", "register": Callable(DISCIPLE_EXPOSED, "register_definition")},
+	{"id": "necromancer_hunt", "register": Callable(NECROMANCER_HUNT, "register_definition")},
+	{"id": "necromancer_lichdom", "register": Callable(NECROMANCER_HUNT, "register_lichdom_definition")},
 ]
 
 

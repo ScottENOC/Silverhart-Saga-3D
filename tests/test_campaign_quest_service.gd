@@ -1,6 +1,8 @@
 extends SceneTree
 
 const QUEST_SERVICE = preload("res://scripts/quests/campaign_quest_service.gd")
+const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 const ABANDONED_HOUSE = preload("res://scripts/simulation/abandoned_house_clearing_quest.gd")
 const TOLL_TAKER = preload("res://scripts/simulation/toll_taker_quest_content.gd")
@@ -15,6 +17,13 @@ const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_ques
 const TAVERN_BRAWL_CONTENT = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
 const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_quest_content.gd")
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
+const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
+const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
+const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
+const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 
@@ -30,8 +39,28 @@ func _initialize() -> void:
 	_test_oskar_wager_and_tavern_brawl_source_flow()
 	_test_hidden_bodies_and_guild_investigator_source_flow()
 	_test_reddale_cut_source_flow()
+	_test_disciple_exposed_source_flow()
+	_test_necromancer_hunt_source_flow()
+	_test_malachar_revenant_before_quest_acceptance()
+	_test_corvin_lichdom_escalation_and_destroyed_resolution()
+	_test_corvin_lichdom_bound_resolution()
+	_test_corvin_lichdom_parley_alliance()
+	_test_lich_companion_fallout()
+	_test_companion_major_quest_counsel()
+	_test_vessel_seeker_companion_completion_reactivity()
+	_test_silver_flame_lich_hunt_pressure()
+	_test_silver_flame_hunt_combat_resolution()
+	_test_silverleaf_tonic_source_flow()
+	_test_deepholds_letter_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
+
+
+func _has_choice_prefix(choices: Array, prefix: String) -> bool:
+	for choice_value in choices:
+		if choice_value is Dictionary and String(choice_value.get("id", "")).begins_with(prefix):
+			return true
+	return false
 
 
 func _test_registry_registration() -> void:
@@ -41,8 +70,9 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(ABANDONED_HOUSE.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(TOLL_TAKER.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
+	assert(simulation.campaign_journal.quest_definitions.has("deepholds_letter"), "The source A Word to the King quest must be registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 19, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 24, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -77,7 +107,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 19, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 24, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -233,6 +263,531 @@ func _test_ore_road_reopened_source_flow() -> void:
 	var repeated_completion := ORE_ROAD.resolve_ambush(ambush_simulation)
 	assert(not bool(repeated_completion.get("ok", false)), "The ambush cannot award the quest twice.")
 	ambush_simulation.free()
+
+
+
+func _test_necromancer_hunt_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(NECROMANCER_HUNT_CONTENT.QUEST_ID))
+	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(),
+		"Captain Ilsa must not offer the crypt before the disciple is exposed.")
+
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_hunt_accept",
+		"Captain Ilsa offers the crypt only after The Herbalist's Secret is completed.")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "necromancer_hunt_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "active")
+
+	var committed_events: Array[SimulationEvent] = []
+	simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		committed_events.append(event)
+	)
+	var crypt_minion := CharacterState.new("crypt_skeleton_test", "Crypt Skeleton", Vector2i(1, 0))
+	crypt_minion.side = "enemy"
+	crypt_minion.max_health = 10
+	crypt_minion.health = 10
+	crypt_minion.tags.append("crypt_minion")
+	simulation.register_character(crypt_minion)
+	simulation._active_damage_source_id = player.id
+	assert(crypt_minion.apply_damage(100) == "died")
+	simulation._active_damage_source_id = ""
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), -5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
+		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), 5.0),
+		"Player kills of crypt_minions carry the source -5 standing/+5 knowledge consequence.")
+
+	var boss := CharacterState.new("malachar_vessel_seeker", "Malachar, the Vessel-Seeker", Vector2i(2, 0))
+	boss.side = "enemy"
+	boss.max_health = 90
+	boss.health = 90
+	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+	simulation.register_character(boss)
+	assert(boss.apply_damage(200) == "died")
+	assert(boss.alive and boss.health == 45,
+		"Malachar's first lethal hit triggers the source revenant revival at half health.")
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), -5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
+		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), 5.0),
+		"The revenant's first apparent death does not count as a crypt-minion kill.")
+	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "active",
+		"The first death must not complete the quest.")
+
+	simulation.clock.set_world_seconds(12345.0)
+	assert(boss.apply_damage(200) == "died")
+	var completed_state := simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID)
+	assert(String(completed_state.get("status", "")) == "completed",
+		"Malachar's final death completes the quest.")
+	assert(is_equal_approx(float(String(completed_state.get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "-1"))), 12345.0),
+		"The final defeat timestamp is recorded in the save-persistent journal.")
+	assert(player.gold == NECROMANCER_HUNT_CONTENT.REWARD_GOLD)
+	assert(player.experience == NECROMANCER_HUNT_CONTENT.REWARD_EXPERIENCE)
+	var completion_event_found := false
+	for event in committed_events:
+		if event.event_type != "necromancer_hunt_completed":
+			continue
+		completion_event_found = true
+		var region_deltas: Array = event.payload.get("world_effects", {}).get("region_stat_deltas", [])
+		assert(region_deltas.size() == 1)
+		assert(String(region_deltas[0].get("region_id", "")) == "hollowmere")
+		assert(String(region_deltas[0].get("stat", "")) == "security")
+		assert(int(region_deltas[0].get("delta", 0)) == NECROMANCER_HUNT_CONTENT.HOLLOWMERE_SECURITY_DELTA)
+	assert(completion_event_found, "Final defeat emits the Hollowmere security consequence for the world adapter.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 10.0),
+		"The final Malachar defeat applies the persistent Hollowmere security +10 effect.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 60.0),
+		"Hollowmere security starts at the source value of 50 and rises to 60.")
+	var knowledge_before_boss := 5.0
+	var standing_after_boss_minion_kill := -5.0 + -5.0 * (1.0 - knowledge_before_boss / 100.0 * 0.7)
+	var expected_final_standing := standing_after_boss_minion_kill + NECROMANCER_HUNT_CONTENT.CULT_STANDING_DELTA * (1.0 - 10.0 / 100.0 * 0.7)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), expected_final_standing))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
+		NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID, 0.0)), 35.0))
+	var saved_journal := simulation.campaign_journal.to_dict()
+	var restored := WorldSimulation.new()
+	assert(bool(QUEST_REGISTRY.register_definitions(restored).get("ok", false)))
+	restored.campaign_journal.load_dict(saved_journal)
+	assert(is_equal_approx(float(String(restored.campaign_journal.quest_state(
+		NECROMANCER_HUNT_CONTENT.QUEST_ID).get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "-1"))), 12345.0),
+		"The Malachar defeat timestamp survives campaign journal save/load.")
+	assert(is_equal_approx(restored.campaign_journal.region_stat_delta("hollowmere", "security"), 10.0),
+		"The Hollowmere security consequence survives campaign journal save/load.")
+	assert(is_equal_approx(restored.campaign_journal.region_stat_value("hollowmere", "security"), 60.0))
+	simulation.free()
+	restored.free()
+
+
+
+
+
+func _test_malachar_revenant_before_quest_acceptance() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	wren.side = "player"
+	wren.companion_never_voluntarily_leaves = true
+	simulation.register_character(wren)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
+	reyna.side = "player"
+	simulation.register_character(reyna)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	var boss := CharacterState.new("malachar_unaccepted_test", "Malachar, the Vessel-Seeker", Vector2i(3, 0))
+	boss.side = "enemy"
+	boss.max_health = 90
+	boss.health = 90
+	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+	boss.tags.append("crypt_minion")
+	simulation.register_character(boss)
+	simulation._active_damage_source_id = player.id
+	assert(boss.apply_damage(200) == "died")
+	simulation._active_damage_source_id = ""
+	assert(boss.alive and boss.health == 45,
+		"Malachar's source revenant trait works even before the quest is accepted.")
+	assert(player.gold == 0 and player.experience == 0)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing("necromancer_cult"), 0.0),
+		"The first apparent death is not treated as a minion kill.")
+	simulation._active_damage_source_id = player.id
+	assert(boss.apply_damage(200) == "died")
+	simulation._active_damage_source_id = ""
+	assert(not boss.alive)
+	assert(simulation.campaign_journal.quest_state("necromancer_hunt").is_empty(),
+		"Defeating Malachar before accepting the quest must not create or complete it.")
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing("necromancer_cult"), -5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("necromancer_cult", 0.0)), 5.0))
+	simulation.free()
+
+
+
+func _prepare_lichdom_simulation() -> WorldSimulation:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	wren.side = "player"
+	wren.companion_never_voluntarily_leaves = true
+	simulation.register_character(wren)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
+	reyna.side = "player"
+	simulation.register_character(reyna)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("necromancer_hunt").get("ok", false)))
+	assert(bool(simulation.campaign_journal.record_decision(
+		"necromancer_hunt", NECROMANCER_HUNT_CONTENT.FINAL_DEFEAT_TIME_DECISION, "100"
+	).get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("necromancer_hunt").get("ok", false)))
+	return simulation
+
+
+func _start_lichdom_quest(simulation: WorldSimulation) -> void:
+	assert(bool(simulation.campaign_journal.set_world_flag(
+		NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, true
+	).get("ok", false)))
+	var declined := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "necromancer_lichdom_decline"})
+	assert(bool(declined.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state("necromancer_lichdom").is_empty(),
+		"Declining Ilsa's follow-up offer does not create a quest record.")
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_lichdom_accept")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "necromancer_lichdom_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "active")
+
+
+func _make_corvin(simulation: WorldSimulation) -> CharacterState:
+	var boss := CharacterState.new("corvin_ashgrave_lich", "Corvin Ashgrave, the Lich", Vector2i(4, 0))
+	boss.side = "enemy"
+	boss.max_health = 130
+	boss.health = 130
+	boss.tags.append("corvin_ashgrave_lich")
+	simulation.register_character(boss)
+	return boss
+
+
+func _test_corvin_lichdom_escalation_and_destroyed_resolution() -> void:
+	var simulation := _prepare_lichdom_simulation()
+	var events: Array[SimulationEvent] = []
+	simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		events.append(event)
+	)
+	var too_soon := NECROMANCER_HUNT_CONTENT.process_delayed_escalation(
+		simulation, 100.0 + NECROMANCER_HUNT_CONTENT.LICH_NEWS_DELAY_SECONDS - 0.4
+	)
+	assert(not bool(too_soon.get("ready", false)),
+		"Corvin's news must not break before three full in-game days.")
+	var early_ilsa_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "reddale_captain")
+	assert(not String(early_ilsa_dialogue.get("text", "")).contains("Corvin Ashgrave"),
+		"Captain Ilsa must not reveal Corvin before the delayed news arrives.")
+	assert(not bool(simulation.campaign_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)))
+	simulation.clock.set_world_seconds(100.0 + NECROMANCER_HUNT_CONTENT.LICH_NEWS_DELAY_SECONDS - 0.4)
+	simulation.clock.advance_world_seconds(0.4)
+	assert(bool(simulation.campaign_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)),
+		"WorldSimulation's clock tick flips the persistent news-ready flag at three days.")
+	var news_events := 0
+	for event in events:
+		if event.event_type == "corvin_lichdom_news_arrived":
+			news_events += 1
+	assert(news_events == 1, "The delayed escalation should announce itself exactly once.")
+	var already_ready := NECROMANCER_HUNT_CONTENT.process_delayed_escalation(simulation, simulation.clock.world_seconds)
+	assert(bool(already_ready.get("ready", false)) and not bool(already_ready.get("newly_ready", true)),
+		"Repeated clock ticks must not replay the news announcement.")
+	var journal_save := simulation.campaign_journal.to_dict()
+	var restored_simulation := WorldSimulation.new()
+	assert(bool(QUEST_REGISTRY.register_definitions(restored_simulation).get("ok", false)))
+	restored_simulation.campaign_journal.load_dict(journal_save)
+	assert(bool(restored_simulation.campaign_journal.world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, false)),
+		"The Corvin news-ready flag must survive journal save/load.")
+	assert(String(restored_simulation.campaign_journal.quest_state("necromancer_hunt").get("status", "")) == "completed")
+	restored_simulation.free()
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "necromancer_lichdom_accept")
+	_start_lichdom_quest(simulation)
+	var core_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_world_object(simulation, "lich_phylactery_core")
+	assert(String(core_dialogue.get("choices", [])[0].get("id", "")) == "lich_phylactery_destroy")
+	var boss := _make_corvin(simulation)
+	assert(boss.apply_damage(1000) == "died")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "active",
+		"Killing Corvin while his phylactery is intact must leave the quest active.")
+	assert(simulation.get_character("player").gold == 0)
+	boss.alive = true
+	boss.health = boss.max_health
+	var core_result := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_destroy"})
+	assert(bool(core_result.get("ok", false)))
+	assert(String(simulation.campaign_journal.world_flag("lich_phylactery_state", "")) == "destroyed")
+	assert(int(core_result.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == 5)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 5.0))
+	var cult_before := simulation.campaign_journal.faction_standing("necromancer_cult")
+	assert(boss.apply_damage(1000) == "died")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "completed")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "destroyed")
+	assert(simulation.get_character("player").gold == NECROMANCER_HUNT_CONTENT.LICH_KILL_GOLD)
+	assert(simulation.get_character("player").experience == NECROMANCER_HUNT_CONTENT.LICH_KILL_EXPERIENCE)
+	assert(simulation.campaign_journal.faction_standing("necromancer_cult") < cult_before)
+	var completion_found := false
+	for event in events:
+		if event.event_type == "necromancer_lichdom_completed":
+			completion_found = true
+			assert(int(event.payload.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == 15)
+	assert(completion_found, "Defeating Corvin after destroying the core emits the +15 security outcome.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 20.0),
+		"The destroyed-core +5 and final-defeat +15 security consequences both persist.")
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 70.0))
+	simulation.free()
+
+
+func _test_corvin_lichdom_bound_resolution() -> void:
+	var simulation := _prepare_lichdom_simulation()
+	_start_lichdom_quest(simulation)
+	var leave_core := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_leave"})
+	assert(bool(leave_core.get("ok", false)))
+	assert(String(simulation.campaign_journal.world_flag("lich_phylactery_state", "intact")) == "intact")
+	assert(not simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).has(
+		NECROMANCER_HUNT_CONTENT.LICH_CORE_DECISION))
+	var result := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_phylactery_bind"})
+	assert(bool(result.get("ok", false)))
+	var player := simulation.get_character("player")
+	assert(int(player.skills.get("lich_grave_chill", 0)) == 1)
+	assert(int(player.skills.get("lich_withering_touch", 0)) == 1)
+	assert(not bool(SkillCatalog.get_skill("lich_deathless_flesh").get("requires_runtime_port", true)))
+	assert(not bool(SkillCatalog.get_skill("lich_grave_chill").get("requires_runtime_port", true)))
+	assert(not bool(SkillCatalog.get_skill("lich_withering_touch").get("requires_runtime_port", true)))
+	player.health = 80
+	var target := CharacterState.new("lich_skill_target", "Target", Vector2i(3, 0))
+	target.max_health = 100
+	target.health = 100
+	var rng := RandomNumberGenerator.new()
+	StatusEffectRules.apply_on_hit(player, target, {"is_ranged": false, "has_weapon": true}, 5, rng)
+	assert(player.health == 82, "Grave Chill heals two HP per rank on a successful melee hit.")
+	assert(is_equal_approx(target.wither_remaining_tp, 5.0) and is_equal_approx(target.wither_damage_per_tp, 1.0))
+	StatusEffectRules.advance(target, 1.0)
+	assert(target.health == 99, "Withering Touch applies its damage-over-time on hit.")
+	assert(bool(simulation.campaign_journal.world_flag("player_is_lich", false)))
+	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_triggered", false)))
+	assert(bool(result.get("companion_fallout", false)))
+	assert(bool(result.get("wren_transformed", false)) and String(result.get("wren_id", "")) == "wren_talbot")
+	assert(simulation.is_party_member("wren_talbot") and not simulation.is_party_member("reyna_fletcher"))
+	assert(simulation.get_character("wren_talbot").tags.has("vampire"))
+	var kingdom_standing := simulation.campaign_journal.faction_standing("silverhart_kingdom")
+	var company_standing := simulation.campaign_journal.faction_standing("ironbond_company")
+	assert(kingdom_standing < 0.0 and company_standing < 0.0)
+	var boss := _make_corvin(simulation)
+	assert(boss.apply_damage(1000) == "died")
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "claimed")
+	assert(player.gold == NECROMANCER_HUNT_CONTENT.LICH_KILL_GOLD)
+	assert(player.experience == NECROMANCER_HUNT_CONTENT.LICH_KILL_EXPERIENCE)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), 15.0))
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 65.0))
+	simulation.free()
+
+
+
+
+func _test_companion_major_quest_counsel() -> void:
+	var simulation := WorldSimulation.new()
+	var party_ids: Array[String] = ["player", "ser_aldric_thorne", "mirabel_quill", "fenn_oakheart", "wren_talbot", "reyna_fletcher", "brother_alden"]
+	for index in range(party_ids.size()):
+		var character_id: String = party_ids[index]
+		var display_name := character_id.replace("_", " ").capitalize()
+		if character_id == "ser_aldric_thorne":
+			display_name = "Ser Aldric Thorne"
+		elif character_id == "wren_talbot":
+			display_name = "Wren Talbot"
+		elif character_id == "mirabel_quill":
+			display_name = "Mirabel Quill"
+		elif character_id == "fenn_oakheart":
+			display_name = "Fenn Oakheart"
+		elif character_id == "reyna_fletcher":
+			display_name = "Reyna Fletcher"
+		elif character_id == "brother_alden":
+			display_name = "Brother Alden"
+		var actor := CharacterState.new(character_id, display_name, Vector2i(index, 0))
+		actor.side = "player"
+		simulation.register_character(actor)
+	simulation.restore_party_members(party_ids)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+
+	var chain := COMPANION_RUNTIME_STORE.quest_chain_state_for(simulation)
+	chain.arc_states["mirabel_quill"] = {"restraint": 20.0}
+	chain.arc_states["fenn_oakheart"] = {"stewardship": 12.0}
+	chain.arc_states["brother_alden"] = {"particularity": 12.0, "engagement": 12.0}
+	var wren_arc := COMPANION_RUNTIME_STORE.wren_arc_state_for(simulation)
+	wren_arc.wren["personalLoyalty"] = 26.0
+	wren_arc.wren["mercy"] = -1.0
+	wren_arc.wren["security"] = 40.0
+	simulation.campaign_journal.quests["aldric_broken_vigil"] = {"status":"completed","resolution":"spare_patrol"}
+	simulation.campaign_journal.quests["mirabel_unquiet_concordance"] = {"status":"completed","resolution":"destroy_appendix"}
+	simulation.campaign_journal.quests["reyna_empty_blind"] = {"status":"completed","resolution":"witness_deal"}
+	simulation.campaign_journal.quests["alden_uncounted"] = {"status":"completed","clues":{"necromancy_parallel":true}}
+
+	var hunt_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	var hunt_counsel_choice := ""
+	for choice_value in hunt_offer.get("choices", []):
+		if String(choice_value.get("id", "")).begins_with("necromancer_hunt_counsel_open:"):
+			hunt_counsel_choice = String(choice_value.get("id", ""))
+	assert(hunt_counsel_choice == "necromancer_hunt_counsel_open:hunt", "Captain Ilsa's crypt offer exposes counsel when companions are present.")
+	var counsel_menu := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":hunt_counsel_choice})
+	assert(bool(counsel_menu.get("handled", false)) and counsel_menu.get("dialogue", {}).get("choices", []).size() == 7,
+		"The counsel menu lists every present core companion and a return option.")
+	var aldric_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:ser_aldric_thorne"})
+	assert(String(aldric_choice.get("dialogue", {}).get("text", "")).contains("frightened servants"),
+		"Aldric's Broken Vigil resolution changes his counsel about coerced followers.")
+	var mirabel_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:mirabel_quill"})
+	assert(String(mirabel_choice.get("dialogue", {}).get("text", "")).contains("dangerous part will look clever"),
+		"Mirabel's restraint arc changes how she reads the necromantic ritual.")
+	var fenn_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:fenn_oakheart"})
+	assert(String(fenn_choice.get("dialogue", {}).get("text", "")).contains("cannot choose"),
+		"Fenn's stewardship arc changes his counsel about the dead.")
+	var wren_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:wren_talbot"})
+	assert(String(wren_choice.get("dialogue", {}).get("text", "")).contains("one chance"),
+		"Wren's loyalty and mercy axes change her counsel.")
+	var reyna_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:reyna_fletcher"})
+	assert(String(reyna_choice.get("dialogue", {}).get("text", "")).contains("way to talk"),
+		"Reyna's Empty Blind resolution changes her counsel.")
+	var alden_choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:hunt:brother_alden"})
+	assert(String(alden_choice.get("dialogue", {}).get("text", "")).contains("vanished between the fort and the cathedral"),
+		"Alden's missing-dead clue links his personal story to the necromancer hunt.")
+	var return_menu := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_open:hunt"})
+	assert(bool(return_menu.get("ok", false)), "A companion's line returns to the counsel menu.")
+	var return_discussion := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_done:hunt"})
+	assert(String(return_discussion.get("dialogue", {}).get("speaker", "")) == "Captain Ilsa Rennick",
+		"The counsel menu can return to the original Captain Ilsa discussion.")
+
+	simulation.campaign_journal.quests["necromancer_hunt"] = {"status":"completed"}
+	simulation.campaign_journal.set_world_flag(NECROMANCER_HUNT_CONTENT.LICH_NEWS_FLAG, true)
+	var lich_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(_has_choice_prefix(lich_offer.get("choices", []), "necromancer_hunt_counsel_open:lich"),
+		"Captain Ilsa's Corvin warning exposes the lich-stage counsel.")
+	var lich_line := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:lich:reyna_fletcher"})
+	assert(String(lich_line.get("dialogue", {}).get("text", "")).contains("body gets back up"),
+		"Reyna's lich-stage counsel responds to the revenant threat.")
+	simulation.campaign_journal.quests["necromancer_lichdom"] = {"status":"active"}
+	var parley := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "corvin_ashgrave_lich")
+	assert(_has_choice_prefix(parley.get("choices", []), "necromancer_hunt_counsel_open:parley"),
+		"Corvin's parley exposes companion counsel before the player decides.")
+	var wren_parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:parley:wren_talbot"})
+	assert(String(wren_parley.get("dialogue", {}).get("text", "")).contains("staying my permission"),
+		"Wren's secure attachment state changes her response to the lich alliance.")
+	var aldric_parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"necromancer_hunt_counsel_line:parley:ser_aldric_thorne"})
+	assert(String(aldric_parley.get("dialogue", {}).get("text", "")).contains("will not follow you down it"),
+		"Aldric explicitly states his boundary before the lich alliance decision.")
+	simulation.free()
+
+
+func _test_lich_companion_fallout() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i(0, 0))
+	player.side = "player"
+	simulation.register_character(player)
+	var wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	wren.side = "player"
+	wren.companion_never_voluntarily_leaves = true
+	simulation.register_character(wren)
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher", Vector2i(2, 0))
+	reyna.side = "player"
+	simulation.register_character(reyna)
+	var aldric := CharacterState.new("ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(3, 0))
+	aldric.side = "player"
+	simulation.register_character(aldric)
+
+	var fallout_events: Array[SimulationEvent] = []
+	simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		fallout_events.append(event)
+	)
+	var result := NECROMANCER_HUNT_CONTENT.apply_lich_companion_fallout(simulation)
+	assert(bool(result.get("ok", false)))
+	assert(simulation.is_party_member("player"))
+	assert(simulation.is_party_member("wren_talbot"),
+		"Wren is the source's sole companion exception and must stay with a lich player.")
+	assert(not simulation.is_party_member("reyna_fletcher"))
+	assert(not simulation.is_party_member("ser_aldric_thorne"))
+	assert(simulation.get_character("reyna_fletcher") != null and simulation.get_character("ser_aldric_thorne") != null,
+		"Departing companions retain their character records and progression.")
+	assert(wren.tags.has("vampire"))
+	assert(int(wren.skills.get("life_drain", 0)) == 2)
+	assert(int(wren.skills.get("vampire_life_drain_bonus", 0)) == 4)
+	assert(wren.companion_never_voluntarily_leaves)
+	var departure_events := 0
+	var wren_vampire_event_found := false
+	for event in fallout_events:
+		if event.event_type == "companion_departed_lich_fallout":
+			departure_events += 1
+		if event.event_type == "wren_became_vampire":
+			wren_vampire_event_found = true
+	assert(departure_events == 2 and wren_vampire_event_found,
+		"The source departure lines and Wren's vampire transformation are emitted as campaign events.")
+
+	wren.health = 50
+	var target := CharacterState.new("vampire_drain_target", "Target", Vector2i(4, 0))
+	var events := StatusEffectRules.apply_on_hit(
+		wren, target, {"is_ranged": false, "has_weapon": true}, 5, RandomNumberGenerator.new()
+	)
+	assert(wren.health == 56, "Wren's vampiric melee hits heal up to six HP.")
+	var life_drain_event_found := false
+	for event in events:
+		if String(event.get("effect", "")) == "life_drain" and int(event.get("healing", 0)) == 6:
+			life_drain_event_found = true
+	assert(life_drain_event_found, "The combat log receives the vampiric life-drain healing event.")
+	var repeated := NECROMANCER_HUNT_CONTENT.apply_lich_companion_fallout(simulation)
+	assert(bool(repeated.get("already_triggered", false)))
+	assert(simulation.is_party_member("wren_talbot"))
+	assert(simulation.get_party_member_ids().size() == 2)
+	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_triggered", false)))
+	var saved_party_ids := simulation.get_party_member_ids()
+	var restored_simulation := WorldSimulation.new()
+	var restored_player := CharacterState.from_dict(player.to_dict())
+	var restored_wren := CharacterState.from_dict(wren.to_dict())
+	restored_simulation.register_character(restored_player)
+	restored_simulation.register_character(restored_wren)
+	restored_simulation.restore_party_members(saved_party_ids)
+	assert(restored_simulation.is_party_member("wren_talbot"))
+	assert(restored_wren.tags.has("vampire"))
+	assert(int(restored_wren.skills.get("life_drain", 0)) == 2)
+	assert(int(restored_wren.skills.get("vampire_life_drain_bonus", 0)) == 4)
+	assert(restored_wren.companion_never_voluntarily_leaves)
+	var restored_journal := simulation.campaign_journal.to_dict()
+	restored_simulation.campaign_journal.load_dict(restored_journal)
+	assert(bool(restored_simulation.campaign_journal.world_flag("lich_companion_fallout_triggered", false)))
+	restored_simulation.free()
+	simulation.free()
+
+
+
+func _test_corvin_lichdom_parley_alliance() -> void:
+	var simulation := _prepare_lichdom_simulation()
+	_start_lichdom_quest(simulation)
+	var boss := _make_corvin(simulation)
+	var cult_before := simulation.campaign_journal.faction_standing("necromancer_cult")
+	var kingdom_before := simulation.campaign_journal.faction_standing("silverhart_kingdom")
+	var refused := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_parley_refuse"})
+	assert(bool(refused.get("ok", false)))
+	assert(boss.alive and String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("status", "")) == "active")
+	assert(not bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
+	var parley := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "lich_parley_join"})
+	assert(bool(parley.get("ok", false)) and bool(parley.get("quest_completed", false)))
+	assert(not boss.alive and boss.health == 0)
+	assert(String(simulation.campaign_journal.quest_state("necromancer_lichdom").get("decisions", {}).get(
+		NECROMANCER_HUNT_CONTENT.LICH_RESOLUTION_DECISION, "")) == "allied")
+	assert(int(simulation.get_character("player").skills.get("lich_deathless_flesh", 0)) == 1)
+	var player := simulation.get_character("player")
+	player.caught_off_guard = false
+	assert(CombatRules.damage_reduction(player) >= 1,
+		"Deathless Flesh adds one point of melee damage reduction per rank.")
+	var expected_spell_reduction := maxi(0, player.base_reduction + player.armour_reduction
+		+ player.shield_reduction + player.helmet_reduction + player.temp_reduction
+		+ int(player.skills.get("lich_deathless_flesh", 0)))
+	var spell_rules := SpellEffectRules.new()
+	var spell_damage := spell_rules._apply_spell_damage(player, 10)
+	assert(spell_damage == maxi(1, 10 - expected_spell_reduction),
+		"Deathless Flesh also reduces incoming spell damage.")
+	assert(bool(simulation.campaign_journal.world_flag("necromancer_allied", false)))
+	assert(bool(simulation.campaign_journal.world_flag("lich_companion_fallout_triggered", false)))
+	assert(bool(parley.get("wren_transformed", false)) and String(parley.get("wren_id", "")) == "wren_talbot")
+	assert(simulation.is_party_member("wren_talbot") and not simulation.is_party_member("reyna_fletcher"))
+	assert(simulation.get_character("wren_talbot").tags.has("vampire"))
+	assert(simulation.campaign_journal.faction_standing("necromancer_cult") > cult_before)
+	assert(simulation.campaign_journal.faction_standing("silverhart_kingdom") < kingdom_before)
+	assert(int(parley.get("world_effects", {}).get("region_stat_deltas", [])[0].get("delta", 0)) == -10)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_delta("hollowmere", "security"), -10.0))
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 40.0))
+	simulation.free()
+
 
 
 func _seed_goblin_resolution(journal: CampaignJournal, resolution: String) -> void:
@@ -532,6 +1087,116 @@ func _test_hidden_bodies_and_guild_investigator_source_flow() -> void:
 	exposed_simulation.free()
 
 
+
+func _test_disciple_exposed_source_flow() -> void:
+	var suspicion_simulation := WorldSimulation.new()
+	var suspicion_player := CharacterState.new("player", "Player")
+	suspicion_simulation.register_character(suspicion_player)
+	var suspicion_mirella := CharacterState.new("mirella_thorn", "Mirella Thorn")
+	suspicion_mirella.axial = Vector2i(1, 0)
+	suspicion_simulation.register_character(suspicion_mirella)
+	QUEST_REGISTRY.register_definitions(suspicion_simulation)
+	var ordinary_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	assert(ordinary_greeting.get("choices", []).size() == 1)
+	assert(String(ordinary_greeting.get("choices", [])[0].get("label", "")) == "Nothing, thanks.")
+
+	suspicion_player.skills["knowledge_religion"] = 1
+	var knowledge_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	assert(String(knowledge_greeting.get("choices", [])[0].get("label", "")) == "Look closer at her wares.")
+	var looked_closer := LOCAL_QUEST_DIALOGUE.resolve_choice(suspicion_simulation, {"id": "disciple_look_closer"})
+	assert(bool(looked_closer.get("ok", false)))
+	assert(String(looked_closer.get("dialogue", {}).get("text", "")).contains("sigil"))
+	var suspected_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	assert(String(suspected_greeting.get("choices", [])[0].get("id", "")) == "disciple_conspire")
+	var confronted := LOCAL_QUEST_DIALOGUE.resolve_choice(suspicion_simulation, {"id": "disciple_confront"})
+	assert(String(confronted.get("dialogue", {}).get("text", "")).contains("I sell herbs"))
+	var conspired := LOCAL_QUEST_DIALOGUE.resolve_choice(suspicion_simulation, {"id": "disciple_conspire"})
+	assert(bool(conspired.get("ok", false)))
+	assert(suspicion_mirella.tags.has("disciple_conspired"))
+	assert(is_equal_approx(suspicion_simulation.campaign_journal.faction_standing("necromancer_cult"), 15.0))
+	assert(is_equal_approx(suspicion_simulation.campaign_journal.faction_standing("silverhart_kingdom"), -10.0))
+	var after_conspiracy := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(suspicion_simulation, "mirella_thorn")
+	var conspire_option_remains := false
+	for choice in after_conspiracy.get("choices", []):
+		if String(choice.get("id", "")) == "disciple_conspire":
+			conspire_option_remains = true
+	assert(not conspire_option_remains)
+	suspicion_simulation.free()
+
+	var spell_simulation := WorldSimulation.new()
+	var spell_player := CharacterState.new("player", "Player")
+	spell_player.unlocked_base_spells.append("smite_evil")
+	spell_simulation.register_character(spell_player)
+	var spell_mirella := CharacterState.new("mirella_thorn", "Mirella Thorn")
+	spell_mirella.axial = Vector2i(1, 0)
+	spell_simulation.register_character(spell_mirella)
+	QUEST_REGISTRY.register_definitions(spell_simulation)
+	var sensed := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(spell_simulation, "mirella_thorn")
+	assert(String(sensed.get("choices", [])[0].get("label", "")) == "Something about her unsettles you.")
+	var sensed_reveal := LOCAL_QUEST_DIALOGUE.resolve_choice(spell_simulation, {"id": "disciple_look_closer"})
+	assert(String(sensed_reveal.get("dialogue", {}).get("text", "")).contains("cold prickle"))
+	spell_simulation.free()
+
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var captain := CharacterState.new("captain_ilsa_rennick", "Captain Ilsa Rennick")
+	captain.axial = Vector2i(1, 0)
+	simulation.register_character(captain)
+	var mirella := CharacterState.new("mirella_thorn", "Mirella Thorn")
+	mirella.axial = Vector2i(2, 0)
+	simulation.register_character(mirella)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has("disciple_exposed"))
+	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(), "The Watch must not offer an accusation without the physical evidence.")
+
+	var evidence := LOCAL_QUEST_DIALOGUE.grant_disciple_evidence(simulation)
+	assert(bool(evidence.get("ok", false)) and bool(evidence.get("added", false)))
+	assert(player.inventory.size() == 1)
+	var duplicate_evidence := LOCAL_QUEST_DIALOGUE.grant_disciple_evidence(simulation)
+	assert(bool(duplicate_evidence.get("ok", false)) and not bool(duplicate_evidence.get("added", true)))
+	var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(offer.get("text", "")) == "Something on your mind?")
+	assert(offer.get("choices", []).size() == 2)
+	assert(String(offer.get("choices", [])[0].get("id", "")) == "disciple_exposed_report")
+
+	var declined := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_decline"})
+	assert(bool(declined.get("ok", false)))
+	assert(player.inventory.size() == 1, "Declining must preserve the evidence note.")
+	assert(simulation.campaign_journal.quest_state("disciple_exposed").is_empty())
+
+	var reported := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_report"})
+	assert(bool(reported.get("ok", false)) and bool(reported.get("quest_completed", false)))
+	assert(player.inventory.is_empty(), "Reporting consumes the evidence note.")
+	assert(not mirella.alive, "The Watch removes Mirella from the living NPC roster.")
+	assert(player.gold == 30)
+	assert(player.experience == 150)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standings.get("necromancer_cult", 0.0), -25.0))
+	assert(is_equal_approx(simulation.campaign_journal.faction_knowledge.get("necromancer_cult", 0.0), 20.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_standings.get("captain_ilsa_rennick", 0.0), 15.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_knowledge.get("captain_ilsa_rennick", 0.0), 15.0))
+	var effects: Dictionary = reported.get("world_effects", {})
+	assert(effects.get("region_stat_deltas", []).size() == 1)
+	assert(String(effects.get("region_stat_deltas", [])[0].get("region_id", "")) == "hollowmere")
+	assert(int(effects.get("region_stat_deltas", [])[0].get("delta", 0)) == 5)
+	assert(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), 55.0),
+		"The shared dialogue resolver applies Mirella's Hollowmere security +5 consequence.")
+	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "disciple_exposed_report"}).get("ok", true)), "The report and rewards are one-shot.")
+	var follow_up_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(String(follow_up_offer.get("choices", [])[0].get("id", "")) == "necromancer_hunt_accept",
+		"After the disciple report, Captain Ilsa immediately offers the next crypt quest.")
+
+	var saved := simulation.campaign_journal.to_dict()
+	var restored := CampaignJournal.new()
+	DISCIPLE_EXPOSED_CONTENT.register_definition(restored)
+	restored.load_dict(saved)
+	var restored_state := restored.quest_state("disciple_exposed")
+	assert(String(restored_state.get("status", "")) == "completed")
+	assert(String(restored_state.get("decisions", {}).get("report", "")) == "reported_to_watch")
+	simulation.free()
+
+
 func _test_reddale_cut_source_flow() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
@@ -601,3 +1266,390 @@ func _test_reddale_cut_source_flow() -> void:
 	assert(String(restored.quest_state("reddale_cut").get("status", "")) == "completed")
 	assert(String(restored.quest_state("reddale_cut").get("decisions", {}).get("reddale_response", "")) == "broker")
 	broker_simulation.free()
+
+func _test_vessel_seeker_companion_completion_reactivity() -> void:
+	var simulation := WorldSimulation.new()
+	var party_ids: Array[String] = [
+		"player",
+		"ser_aldric_thorne",
+		"mirabel_quill",
+		"fenn_oakheart",
+		"wren_talbot",
+		"reyna_fletcher",
+		"brother_alden"
+	]
+	for index in range(party_ids.size()):
+		var character_id: String = party_ids[index]
+		var display_name := character_id.replace("_", " ").capitalize()
+		match character_id:
+			"ser_aldric_thorne":
+				display_name = "Ser Aldric Thorne"
+			"mirabel_quill":
+				display_name = "Mirabel Quill"
+			"fenn_oakheart":
+				display_name = "Fenn Oakheart"
+			"wren_talbot":
+				display_name = "Wren Talbot"
+			"reyna_fletcher":
+				display_name = "Reyna Fletcher"
+			"brother_alden":
+				display_name = "Brother Alden"
+		var actor := CharacterState.new(character_id, display_name, Vector2i(index, 0))
+		actor.side = "player"
+		simulation.register_character(actor)
+	simulation.restore_party_members(party_ids)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.complete_quest("disciple_exposed").get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("ok", false)))
+
+	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+	var before: Dictionary = {}
+	for companion_id in party_ids.slice(1):
+		relationships.ensure(companion_id)
+		before[companion_id] = relationships.snapshot(companion_id)
+
+	var boss := CharacterState.new("malachar_completion_reactivity_test", "Malachar, the Vessel-Seeker", Vector2i(20, 0))
+	boss.side = "enemy"
+	boss.max_health = 90
+	boss.health = 90
+	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
+	simulation.register_character(boss)
+	assert(boss.apply_damage(200) == "died", "Malachar's first defeat is only the revenant phase.")
+	assert(boss.alive and boss.health == 45)
+	assert(boss.apply_damage(200) == "died", "The second defeat completes the Vessel-Seeker quest.")
+	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "completed")
+
+	var expected := {
+		"ser_aldric_thorne": {"approval": 6, "trust": 7, "familiarity": 2, "friendship": 4, "romantic_bond": 1},
+		"mirabel_quill": {"approval": 4, "trust": 5, "familiarity": 2, "friendship": 3},
+		"fenn_oakheart": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
+		"reyna_fletcher": {"approval": 4, "trust": 4, "familiarity": 2, "friendship": 2},
+		"brother_alden": {"approval": 6, "trust": 6, "familiarity": 2, "friendship": 3, "romantic_bond": 1}
+	}
+	for companion_id in expected.keys():
+		var after: Dictionary = relationships.snapshot(companion_id)
+		var changes: Dictionary = expected[companion_id]
+		for axis in changes.keys():
+			assert(is_equal_approx(float(after.get(axis, 0.0)) - float(before[companion_id].get(axis, 0.0)), float(changes[axis])),
+				"%s receives the source %s hunt-completion reward." % [companion_id, axis])
+	var wren_after: Dictionary = relationships.snapshot("wren_talbot")
+	assert(wren_after == before["wren_talbot"], "Wren witnesses the hunt but is not included in the source completion reward table.")
+
+	var completed_state := simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID)
+	var decisions: Dictionary = completed_state.get("decisions", {})
+	assert(String(decisions.get("companion_reactivity_applied", "")) == "true")
+	var witnesses: Variant = JSON.parse_string(String(decisions.get("companion_witnesses", "[]")))
+	assert(witnesses == [
+		"Ser Aldric Thorne",
+		"Mirabel Quill",
+		"Fenn Oakheart",
+		"Wren Talbot",
+		"Reyna Fletcher",
+		"Brother Alden"
+	], "The journal records the actual party witnesses in source party order.")
+
+	var after_rewards: Dictionary = {}
+	for companion_id in party_ids.slice(1):
+		after_rewards[companion_id] = relationships.snapshot(companion_id)
+	var repeated: Dictionary = COMPANION_MAJOR_REACTIVITY.apply_hunt_completion_reactivity(simulation)
+	assert(bool(repeated.get("ok", false)) and bool(repeated.get("already_applied", false)),
+		"Repeated completion reactivity is safely ignored.")
+	for companion_id in party_ids.slice(1):
+		assert(relationships.snapshot(companion_id) == after_rewards[companion_id],
+			"Repeated quest completion must not change %s's relationship state." % companion_id)
+	simulation.free()
+
+
+func _test_silver_flame_lich_hunt_pressure() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var journal := simulation.campaign_journal
+	journal.set_world_flag("player_is_lich", true)
+	journal.set_world_flag("lich_became_known_at", 0.0)
+	var premature_chapterhouse_resolution := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(simulation)
+	assert(not bool(premature_chapterhouse_resolution.get("ok", false)) and player.gold == 0,
+		"The chapterhouse cannot be resolved before the hunt reveals it.")
+
+	assert(LICH_HUNT_CONTENT.tick(simulation, 0.0).is_empty(), "The lich hunt starts without an immediate awareness jump.")
+	var first_wave_events := LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0)
+	assert(first_wave_events.size() == 2, "Crossing 60 awareness requests a hunter wave and reveals the chapterhouse once.")
+	assert(String(first_wave_events[0].get("event_type", "")) == "lich_hunt_wave_requested")
+	assert(int(first_wave_events[0].get("wave_size", 0)) == 2)
+	assert(String(first_wave_events[0].get("hunter_specs", [])[0].get("character_id", "")) == "silver_flame_hunt_wave_01_hunter_01")
+	assert(String(first_wave_events[1].get("event_type", "")) == "lich_hunt_chapterhouse_revealed")
+	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, false)))
+	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, false)))
+	assert(LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0).is_empty(), "An active wave cannot retrigger on every clock tick.")
+
+	var active_wave_save := journal.to_dict()
+	var restored_wave_simulation := WorldSimulation.new()
+	var restored_wave_player := CharacterState.new("player", "Player")
+	restored_wave_player.side = "player"
+	restored_wave_simulation.register_character(restored_wave_player)
+	restored_wave_simulation.campaign_journal.load_dict(active_wave_save)
+	var retried_wave_events := LICH_HUNT_CONTENT.tick(restored_wave_simulation, 120.0 * 3600.0 + 30.0)
+	assert(retried_wave_events.size() == 1 and bool(retried_wave_events[0].get("retry", false)),
+		"An unacknowledged hunter wave request is reissued after load.")
+	var first_hunter := CharacterState.new("lich_hunter_1", "Witch Hunter 1", Vector2i(1, 0))
+	first_hunter.side = "enemy"
+	first_hunter.tags.append("lich_hunt_combatant")
+	restored_wave_simulation.register_character(first_hunter)
+	var second_hunter := CharacterState.new("lich_hunter_2", "Witch Hunter 2", Vector2i(2, 0))
+	second_hunter.side = "enemy"
+	second_hunter.tags.append("lich_hunt_combatant")
+	restored_wave_simulation.register_character(second_hunter)
+	var acknowledged := restored_wave_simulation.acknowledge_lich_hunt_wave_spawned([first_hunter.id, second_hunter.id])
+	assert(bool(acknowledged.get("ok", false)))
+	assert(LICH_HUNT_CONTENT.tick(restored_wave_simulation, 120.0 * 3600.0 + 60.0).is_empty(),
+		"Acknowledging spawned hunters stops request retries.")
+	restored_wave_simulation.free()
+
+	var first_resolution := LICH_HUNT_CONTENT.resolve_wave(simulation)
+	assert(bool(first_resolution.get("ok", false)))
+	assert(int(first_resolution.get("waves_survived", 0)) == 1)
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 20.0))
+	assert(not bool(journal.world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, true)))
+
+	journal.set_world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, 56.0)
+	var human_victim := CharacterState.new("human_victim", "Human Victim")
+	human_victim.race = "human"
+	assert(LICH_HUNT_CONTENT.record_human_kill(simulation, "player", human_victim))
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 60.0))
+	var second_wave_events := LICH_HUNT_CONTENT.tick(simulation, 120.0 * 3600.0)
+	assert(not second_wave_events.is_empty())
+	assert(int(second_wave_events[0].get("wave_size", 0)) == 3, "Hunter waves escalate after each surviving wave.")
+	assert(LICH_HUNT_CONTENT.resolve_wave(simulation).get("ok", false))
+
+	var resolved_defender_ids: Array[String] = ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]
+	var resolved_defender_hexes: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1)]
+	for index in range(resolved_defender_ids.size()):
+		var defender := CharacterState.new(resolved_defender_ids[index], resolved_defender_ids[index], resolved_defender_hexes[index])
+		defender.tags.append(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG)
+		defender.alive = false
+		simulation.register_character(defender)
+	var destroyed := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(simulation)
+	assert(bool(destroyed.get("ok", false)) and int(destroyed.get("gold_awarded", 0)) == 200)
+	assert(player.gold == 200)
+	assert(bool(journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_DESTROYED_FLAG, false)))
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 0.0))
+	var repeated := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(simulation)
+	assert(bool(repeated.get("already_destroyed", false)) and player.gold == 200, "Chapterhouse rewards are one-shot.")
+
+	var saved := journal.to_dict()
+	var restored := CampaignJournal.new()
+	restored.load_dict(saved)
+	assert(bool(restored.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_DESTROYED_FLAG, false)))
+	assert(is_equal_approx(float(restored.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 0.0))
+	simulation.free()
+
+	var easy_simulation := WorldSimulation.new()
+	var easy_player := CharacterState.new("player", "Player")
+	easy_player.side = "player"
+	easy_player.difficulty_mode = "easy"
+	easy_simulation.register_character(easy_player)
+	easy_simulation.campaign_journal.set_world_flag("player_is_lich", true)
+	LICH_HUNT_CONTENT.tick(easy_simulation, 0.0)
+	LICH_HUNT_CONTENT.tick(easy_simulation, 120.0 * 3600.0)
+	assert(is_equal_approx(float(easy_simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), 30.0),
+		"Easy difficulty halves the source awareness drift.")
+	easy_simulation.free()
+
+	var wilderness_simulation := WorldSimulation.new()
+	var wilderness_player := CharacterState.new("player", "Player")
+	wilderness_player.side = "player"
+	wilderness_simulation.register_character(wilderness_player)
+	wilderness_simulation.clock.set_world_seconds(10.0 * 86400.0)
+	wilderness_simulation.campaign_journal.set_world_flag("player_is_lich", true)
+	wilderness_simulation.campaign_journal.set_world_flag("lich_became_known_at", 0.0)
+	var wilderness := LICH_HUNT_CONTENT.wilderness_encounter_check(
+		wilderness_simulation, Vector2i(35, 0), Vector2i.ZERO, 200.0, 42
+	)
+	assert(bool(wilderness.get("ok", false)))
+	assert(not String(wilderness.get("encounter_id", "")).is_empty(), "Wilderness encounter IDs must be stable for save/restore.")
+	assert(String(wilderness.get("tier", {}).get("label", "")) == "a paladin order's strike team",
+		"After ten days the wilderness encounters escalate to paladin strike teams.")
+	assert(wilderness.get("tier", {}).get("class_levels", []).size() == 3)
+	assert(wilderness.get("tier", {}).get("equipment", []).has("nasal_helm"),
+		"The ten-day paladin tier should carry stronger progression and equipment.")
+	var safe_wilderness := LICH_HUNT_CONTENT.wilderness_encounter_check(
+		wilderness_simulation, Vector2i(34, 0), Vector2i.ZERO, 200.0, 42
+	)
+	assert(not bool(safe_wilderness.get("triggered", false)), "The wilderness hunter check is suppressed within 35 hexes of the crossroads.")
+	wilderness_simulation.free()
+
+	var chapterhouse_simulation := WorldSimulation.new()
+	var chapterhouse_player := CharacterState.new("player", "Player")
+	chapterhouse_player.side = "player"
+	chapterhouse_simulation.register_character(chapterhouse_player)
+	chapterhouse_simulation.campaign_journal.set_world_flag("player_is_lich", true)
+	chapterhouse_simulation.campaign_journal.set_world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, true)
+	var defender_ids: Array[String] = ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]
+	var defender_hexes: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1)]
+	for index in range(defender_ids.size()):
+		var defender := CharacterState.new(defender_ids[index], defender_ids[index], defender_hexes[index])
+		defender.tags.append(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG)
+		chapterhouse_simulation.register_character(defender)
+	var chapterhouse_events: Array[String] = []
+	chapterhouse_simulation.action_committed.connect(func(event: SimulationEvent) -> void:
+		chapterhouse_events.append(event.event_type)
+	)
+	var premature_destruction := chapterhouse_simulation.resolve_lich_hunt_chapterhouse_destroyed()
+	assert(not bool(premature_destruction.get("ok", false)) and chapterhouse_player.gold == 0,
+		"The chapterhouse reward is blocked while any tagged defender remains alive.")
+	for defender_id in defender_ids:
+		chapterhouse_simulation.get_character(defender_id).apply_damage(200)
+	var chapterhouse_result := chapterhouse_simulation.resolve_lich_hunt_chapterhouse_destroyed()
+	assert(bool(chapterhouse_result.get("ok", false)) and chapterhouse_player.gold == 200)
+	assert(chapterhouse_events.has("lich_hunt_chapterhouse_destroyed"),
+		"The world adapter API must publish the permanent chapterhouse consequence.")
+	chapterhouse_simulation.free()
+
+
+func _test_silver_flame_hunt_combat_resolution() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	simulation.register_character(player)
+	var hunter := CharacterState.new("silver_flame_hunt_wave_01_hunter_01", "Witch Hunter", Vector2i(1, 0))
+	hunter.side = "enemy"
+	hunter.tags.append("lich_hunt_combatant")
+	simulation.register_character(hunter)
+	var journal := simulation.campaign_journal
+	journal.set_world_flag("player_is_lich", true)
+	journal.set_world_flag(LICH_HUNT_CONTENT.TRIGGERED_FLAG, true)
+	journal.set_world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_SPECS_FLAG, [{"character_id": hunter.id}])
+	journal.set_world_flag(LICH_HUNT_CONTENT.ACTIVE_WAVE_IDS_FLAG, [hunter.id])
+	var party_ids: Array[String] = ["player"]
+	var enemy_ids: Array[String] = [hunter.id]
+	var begun := COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	assert(bool(begun.get("ok", false)), "The Silver Flame party should enter the shared combat runtime.")
+	hunter.apply_damage(200)
+	var encounter_session: Dictionary = begun.get("session", {})
+	encounter_session["enemy_rewards"] = {hunter.id: {"experience": 250, "gold": 20}}
+	var result := LICH_HUNT_ENCOUNTER_RESOLVER.resolve_combat(
+		simulation, journal, party_ids, encounter_session
+	)
+	assert(bool(result.get("resolved", false)) and String(result.get("outcome", "")) == "victory")
+	assert(player.experience == 250 and player.gold == 20,
+		"Defeating a source-authored Silver Flame hunter awards its 250 XP and 20 gold.")
+	assert(not simulation.is_in_combat, "The shared combat session should finish when all hunters are defeated.")
+	assert(int(journal.world_flag(LICH_HUNT_CONTENT.WAVES_FLAG, 0)) == 1)
+	assert(is_equal_approx(float(journal.world_flag(LICH_HUNT_CONTENT.AWARENESS_FLAG, -1.0)), LICH_HUNT_CONTENT.AWARENESS_AFTER_WAVE))
+	simulation.free()
+
+
+
+
+func _test_silverleaf_tonic_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(SILVERLEAF_TONIC_CONTENT.QUEST_ID))
+	assert(simulation.campaign_journal.quest_definitions.has("fenn_herb_gathering"),
+		"Fenn's three-bundle gathering remains a separate companion quest.")
+	var character_registry = CHARACTER_REGISTRY.new()
+	var sylwen_profile := character_registry.get_character("healer_sylwen")
+	assert(String(sylwen_profile.get("name", "")) == "Healer Sylwen")
+	assert(String(sylwen_profile.get("dialogue_id", "")) == "elf_healer")
+	assert(String(sylwen_profile.get("faction_id", "")) == "elven_realm")
+	assert(String(sylwen_profile.get("title", "")) == "Warden of the Sickbed")
+	assert(SILVERLEAF_TONIC_CONTENT.QUEST_ID != "fenn_herb_gathering")
+
+	var greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
+	assert(bool(greeting.get("handled", false)))
+	assert(String(greeting.get("text", "")).contains("sickbed's fuller for it"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_accept"})
+	assert(bool(accepted.get("handled", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(SILVERLEAF_TONIC_CONTENT.QUEST_ID).get("status", "")) == "active")
+
+	assert(player.add_inventory_item({"instance_id":"sylwen_herbs_a","id":"herbs","quantity":2}))
+	var short_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
+	assert(String(short_greeting.get("text", "")).contains("1 herb short"))
+	var premature_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
+	assert(not bool(premature_turn_in.get("ok", false)), "Sylwen must not accept fewer than three herbs.")
+	assert(player.inventory.size() == 1 and int(player.inventory[0].get("quantity", 0)) == 2)
+	assert(player.gold == 0 and player.experience == 0)
+
+	assert(player.add_inventory_item({"instance_id":"sylwen_herbs_b","id":"herbs","quantity":1}))
+	var ready_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "healer_sylwen")
+	assert(String(ready_greeting.get("text", "")).contains("These will do nicely"))
+	var completed := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
+	assert(bool(completed.get("handled", false)) and bool(completed.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state(SILVERLEAF_TONIC_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(player.inventory.is_empty(), "The three source herbs are consumed from stacked inventory.")
+	assert(player.gold == 20 and player.experience == 50)
+	assert(is_equal_approx(float(simulation.campaign_journal.npc_standings.get("healer_sylwen", 0.0)), 10.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.npc_knowledge.get("healer_sylwen", 0.0)), 15.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("elven_realm", 0.0)), 5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("elven_realm", 0.0)), 5.0))
+
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"silverleaf_tonic_turn_in"})
+	assert(not bool(repeated.get("ok", false)))
+	assert(player.gold == 20 and player.experience == 50, "Repeat turn-in cannot duplicate rewards.")
+	simulation.free()
+
+
+
+func _test_deepholds_letter_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	player.gold = 15
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_LETTER_CONTENT.QUEST_ID))
+	assert(simulation.campaign_journal.quest_definitions.has("dwarven_toll"))
+
+	var brokk_before_toll := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarven_ambassador")
+	assert(bool(brokk_before_toll.get("handled", false)))
+	assert(String(brokk_before_toll.get("text", "")).contains("trade in iron and good sense"))
+	assert(not _has_choice_prefix(brokk_before_toll.get("choices", []), "deepholds_letter_"),
+		"Brokk must not offer the sealed letter before the source toll quest is complete.")
+	var accept_toll := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"brokk_accept_toll"})
+	assert(bool(accept_toll.get("handled", false)) and bool(accept_toll.get("ok", false)))
+	assert(String(simulation.campaign_journal.quest_state("dwarven_toll").get("status", "")) == "active")
+	var pay_toll := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"brokk_pay_toll"})
+	assert(bool(pay_toll.get("handled", false)) and bool(pay_toll.get("quest_completed", false)))
+	assert(player.gold == 0 and player.experience == 60)
+	assert(String(simulation.campaign_journal.quest_state("dwarven_toll").get("status", "")) == "completed")
+
+	var brokk_letter_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_brokk_stonehammer_dwarf_male")
+	assert(String(brokk_letter_offer.get("text", "")).contains("A letter for the King, sealed"))
+	var accept_letter := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"deepholds_letter_accept"})
+	assert(bool(accept_letter.get("handled", false)) and bool(accept_letter.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_LETTER_CONTENT.QUEST_ID).get("status", "")) == "active")
+	assert(player.inventory.size() == 1)
+	assert(String(player.inventory[0].get("id", "")) == DEEPHOLDS_LETTER_CONTENT.LETTER_ITEM_ID)
+
+	var king_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	assert(bool(king_greeting.get("handled", false)))
+	assert(String(king_greeting.get("text", "")).contains("carrying Brokk's own seal"))
+	var dwarven_standing_before := float(simulation.campaign_journal.faction_standings.get("dwarven_kingdom", 0.0))
+	var dwarven_knowledge_before := float(simulation.campaign_journal.faction_knowledge.get("dwarven_kingdom", 0.0))
+	var silverhart_standing_before := float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0))
+	var silverhart_knowledge_before := float(simulation.campaign_journal.faction_knowledge.get("silverhart_kingdom", 0.0))
+	var delivered := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"deepholds_letter_deliver"})
+	assert(bool(delivered.get("handled", false)) and bool(delivered.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_LETTER_CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(player.inventory.is_empty(), "The sealed letter is consumed by the King's personal receipt.")
+	assert(player.gold == 0 and player.experience == 210, "The letter grants the source 150 XP and no gold.")
+	var expected_dwarven_standing_delta := 20.0 * (1.0 - (dwarven_knowledge_before / 100.0) * 0.7)
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("dwarven_kingdom", 0.0)) - dwarven_standing_before, expected_dwarven_standing_delta))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("dwarven_kingdom", 0.0)) - dwarven_knowledge_before, 20.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0)) - silverhart_standing_before, 5.0))
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("silverhart_kingdom", 0.0)) - silverhart_knowledge_before, 10.0))
+
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"deepholds_letter_deliver"})
+	assert(not bool(repeated.get("ok", false)), "The completed letter cannot be delivered or rewarded twice.")
+	assert(player.experience == 210)
+	var brokk_after_delivery := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_brokk_stonehammer_dwarf_male")
+	assert(String(brokk_after_delivery.get("text", "")).contains("Word came back from Kragmoor already"))
+	assert(not _has_choice_prefix(brokk_after_delivery.get("choices", []), "deepholds_letter_accept"), "Brokk must not offer the completed letter quest again.")
+	simulation.free()

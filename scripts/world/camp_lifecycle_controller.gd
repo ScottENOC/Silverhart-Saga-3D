@@ -1,6 +1,8 @@
 class_name CampLifecycleController
 extends Node
 
+const COMPANION_RELATIONSHIP_MOMENTS = preload("res://scripts/simulation/companion_relationship_moment_service.gd")
+
 var simulation: WorldSimulation
 var camp_presentation: CampWorldPresentation
 var camp_activity_director: CampPartyActivityDirector
@@ -25,6 +27,8 @@ func configure(
 	status_label = label
 	return_rowan = rowan_return_callback
 	encounter_active = encounter_active_callback
+	if simulation != null and not simulation.camp_simulation.camp_started.is_connected(_on_camp_started):
+		simulation.camp_simulation.camp_started.connect(_on_camp_started)
 
 func restore_saved_camp() -> void:
 	if simulation == null or simulation.camp_simulation.phase not in ["evening", "night", "interrupted", "morning", "resolved"]:
@@ -117,3 +121,11 @@ func pack_after_ambush() -> void:
 	await return_rowan.call()
 	status_label.text = "The party stays awake through the remaining night hours. Dawn has arrived; pack camp when ready."
 	sync_sleep_button_state()
+
+
+func _on_camp_started(site: Dictionary) -> void:
+	if simulation == null:
+		return
+	var moment := COMPANION_RELATIONSHIP_MOMENTS.camp_start_vignette(simulation, site)
+	if bool(moment.get("ok", false)) and status_label != null:
+		status_label.text = "%s: %s" % [String(moment.get("companion", "Companion")), String(moment.get("text", ""))]

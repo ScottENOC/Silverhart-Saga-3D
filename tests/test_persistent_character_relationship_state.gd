@@ -29,7 +29,7 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 
 func _test_authored_roster_and_initial_state() -> void:
 	var relationships := PersistentCharacterRelationshipState.new()
-	_check(relationships.roster().size() == 11, "All ten source-authored persistent NPCs are registered")
+	_check(relationships.roster().size() == 12, "All source-authored persistent NPCs and the newly ported Healer Sylwen are registered")
 	var seraphine := relationships.snapshot("seraphine_corrin")
 	_check(String(seraphine.get("name", "")) == "Queen Seraphine Corrin")
 	_check(String(seraphine.get("affinity_mode", "")) == "full")
@@ -46,6 +46,9 @@ func _test_authored_roster_and_initial_state() -> void:
 	_check(int(nessa.get("familiarity", -1)) == 4)
 	_check(int(nessa.get("trust", -1)) == 7)
 	_check(int(nessa.get("friendship", -1)) == 2)
+	var sylwen := relationships.snapshot("healer_sylwen")
+	_check(String(sylwen.get("name", "")) == "Healer Sylwen")
+	_check(String(sylwen.get("affinity_mode", "")) == "friendship", "Sylwen has no authored romance or attraction profile.")
 
 
 func _test_approval_bridge_and_independent_axes() -> void:

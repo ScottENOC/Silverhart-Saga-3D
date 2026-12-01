@@ -8,7 +8,7 @@ var failures: int = 0
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
 	var entries: Array = terrain.settlement_layouts
-	_check(entries.size() == 8, "Canonical registry should expose Hollowmere, Silverhart, Millbrook, Emberlode, Reddale, Old Mac's Farmstead and both greenskin sites")
+	_check(entries.size() == 12, "Canonical registry should expose the eight original settlements plus Abandoned House, Silver Flame Chapterhouse, Northwatch Keep and Ridgehold Keep")
 	var millbrook_entry := _entry_by_id(entries, "millbrook")
 	_check(not millbrook_entry.is_empty(), "Canonical Millbrook definition must be available")
 	if millbrook_entry.is_empty():
@@ -182,14 +182,21 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 			_check(BUILDING_FACTORY.supports_definition(district_building), "Silverhart district building archetype must be supported: " + building_id)
 
 	var outlying_house_specs := {
-		"silverhart_outlying_house_1": {"centre": Vector2i(63, -546), "door": Vector2i(63, -544)},
-		"silverhart_outlying_house_2": {"centre": Vector2i(88, -546), "door": Vector2i(88, -544)},
-		"silverhart_outlying_house_3": {"centre": Vector2i(20, -476), "door": Vector2i(22, -476)}
+		"silverhart_outlying_house_1": {"centre": Vector2i(23, -546), "door": Vector2i(23, -544)},
+		"silverhart_outlying_house_2": {"centre": Vector2i(48, -546), "door": Vector2i(48, -544)},
+		"silverhart_outlying_house_3": {"centre": Vector2i(-32, -476), "door": Vector2i(-30, -476)}
 	}
 	for building_id in outlying_house_specs:
 		var outlying: Dictionary = _find_record(layout.get("buildings", []), building_id)
 		_assert_axial(outlying.get("center", {}), outlying_house_specs[building_id]["centre"], building_id + " source centre")
 		_assert_axial(outlying.get("door", {}), outlying_house_specs[building_id]["door"], building_id + " source door")
+	var hallis_house: Dictionary = _find_record(layout.get("buildings", []), "silverhart_builder_house")
+	var hallis_geometry: Dictionary = hallis_house.get("footprint_geometry", {})
+	_check(String(hallis_geometry.get("mode", "")) == "explicit_axial_mask", "Hallis's source polygon must replace the rectangular manor approximation")
+	_check(hallis_geometry.get("floor_hexes", []).size() == 40 and hallis_geometry.get("wall_hexes", []).size() == 28, "Hallis's polygon must retain all 40 source floor cells and 28 wall cells")
+	_check(hallis_geometry.get("doors", []).size() == 2, "Hallis's polygon must retain both source entrances")
+	_assert_axial(hallis_geometry.get("doors", [])[0].get("position", {}), Vector2i(34, -493), "Hallis west door")
+	_assert_axial(hallis_geometry.get("doors", [])[1].get("position", {}), Vector2i(38, -486), "Hallis south door")
 	for road_id in [
 		"silverhart_merchant_near_street", "silverhart_merchant_far_street", "silverhart_merchant_cross_alley",
 		"silverhart_noble_near_street", "silverhart_noble_far_street", "silverhart_noble_cross_alley",

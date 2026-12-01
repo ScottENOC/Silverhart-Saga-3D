@@ -1,0 +1,182 @@
+name: PR focused validation
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "**/*.gd"
+      - "**/*.tscn"
+      - "**/*.tres"
+      - "**/*.json"
+      - ".editorconfig"
+      - "project.godot"
+      - "export_presets.cfg"
+      - "art/characters/**"
+      - "art/ui/**"
+      - "art/environment/**"
+      - "art/creatures/**"
+      - "scenes/**"
+      - "scripts/**"
+      - "data/**"
+      - "tests/**"
+      - "tools/ci/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+  push:
+    branches: ["world/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-focused-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Fast static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check changed GDScript indentation
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          CHECK_SHA: ${{ github.event.pull_request.head.sha || 'HEAD' }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA="$(git merge-base origin/dev HEAD)"
+          fi
+          mapfile -t changed < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.gd')
+          if [ "${#changed[@]}" -gt 0 ]; then
+            python tools/ci/check_gdscript_indentation.py "${changed[@]}"
+          else
+            echo "No changed GDScript files to check."
+          fi
+
+      - name: Validate changed JSON files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          CHECK_SHA: ${{ github.event.pull_request.head.sha || 'HEAD' }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA="$(git merge-base origin/dev HEAD)"
+          fi
+          while IFS= read -r file; do
+            [ -f "$file" ] && python -m json.tool "$file" > /dev/null
+          done < <(git diff --name-only "$BASE_SHA" "$CHECK_SHA" -- '*.json')
+
+  affected-system-tests:
+    if: github.event_name == 'push'
+    name: Focused affected-system tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch verified Kenney Nature Kit models
+        run: python tools/ci/fetch_kenney_nature_assets.py
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project and smoke-test opening scene
+        run: |
+          godot --headless --editor --path . --quit
+          godot --headless --path . --scene res://scenes/main.tscn --quit-after 10
+
+      - name: Run focused tests for changed systems
+        env:
+          CHECK_SHA: ${{ github.sha }}
+        run: |
+          BASE_SHA="$(git merge-base "$CHECK_SHA" origin/dev)"
+          export BASE_SHA
+          python tools/ci/run_targeted_godot_tests.py
+
+  piercing-regression:
+    if: github.event_name == 'pull_request'
+    name: Wren runtime piercing fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Run focused Wren GLB piercing test
+        run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+
+  campaign-regression:
+    name: Focused campaign content and quest tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Run campaign content and quest service regressions
+        run: |
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_content.gd
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_quest_service.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_relationship_state.gd
+
+  broader-regression:
+    name: Manual broader regression suite
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch verified Kenney Nature Kit models
+        run: python tools/ci/fetch_kenney_nature_assets.py
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project and smoke-test opening scene
+        run: |
+          godot --headless --editor --path . --quit
+          godot --headless --path . --scene res://scenes/main.tscn --quit-after 10
+
+      - name: Run broader tests for changed systems
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          CHECK_SHA: ${{ github.event.pull_request.head.sha || 'HEAD' }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            BASE_SHA="$(git merge-base origin/dev HEAD)"
+            export BASE_SHA
+          fi
+          python tools/ci/run_targeted_godot_tests.py --exclude \
+            test_accessory_piercing_barbell.gd \
+            test_wren_runtime_piercing.gd

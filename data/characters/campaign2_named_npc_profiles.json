@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "Hex-crpg/campaign2Content.js",
-  "description": "Supplemental named NPC identities that are spawned by campaign quest events rather than authored as settlement placements. These definitions do not own coordinates or placement.",
+  "description": "Supplemental named NPC identities without active settlement placement entries. Some are spawned by campaign quest events; others await their authored map-stream placement. These definitions do not own coordinates or placement.",
   "characters": [
     {
       "id": "hendra_wells",
@@ -32,6 +32,29 @@
         "pronouns": "he/him"
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2Tam"
+    },
+    {
+      "id": "healer_sylwen",
+      "name": "Healer Sylwen",
+      "title": "Warden of the Sickbed",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "class_levels": [
+        "druid"
+      ],
+      "skill_picks": [],
+      "equipment": [],
+      "dialogue_id": "elf_healer",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfHealer",
+      "color": "#3a7a4a"
     },
     {
       "id": "renn_ashby",
@@ -67,6 +90,160 @@
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2GuildInvestigator",
       "color": "#7d8fa8"
+    },
+    {
+      "id": "dwarf_king",
+      "name": "King Balrik Deepholm",
+      "dialogue_id": "dwarf_king",
+      "title": "King Under the Mountain",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "axe_hit",
+        "axe_dmg",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "axe",
+        "heavy_armor",
+        "wooden_shield"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#8a6d4a",
+      "gold_gear": true,
+      "quest_hooks": [
+        "deepholds_infestation",
+        "deepholds_letter"
+      ],
+      "source": "campaign2Content.js:campaign2DwarfKing",
+      "body_variant": "male"
+    },
+    {
+      "id": "hall_guard_01",
+      "name": "Hall Guard",
+      "title": "Hall Guard",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "axe_hit"
+      ],
+      "equipment": [
+        "axe",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#6a5a4a",
+      "source": "campaign2Content.js:campaign2DwarfGuards[0]",
+      "body_variant": "male"
+    },
+    {
+      "id": "hall_guard_02",
+      "name": "Hall Guard",
+      "title": "Hall Guard",
+      "race": "dwarf",
+      "gender": "female",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "axe_dmg"
+      ],
+      "equipment": [
+        "axe",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#6a5a4a",
+      "source": "campaign2Content.js:campaign2DwarfGuards[1]",
+      "body_variant": "female"
+    },
+    {
+      "id": "deepholds_trader",
+      "name": "Ingra Silvertongue",
+      "dialogue_id": "deepholds_trader",
+      "title": "Keeper of the Vault",
+      "race": "dwarf",
+      "gender": "female",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "dagger"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#5a4a3a",
+      "shop_inventory": [
+        "sword",
+        "axe",
+        "medium_armor",
+        "heavy_armor",
+        "wooden_shield",
+        "nasal_helm"
+      ],
+      "source": "campaign2Content.js:campaign2DwarfTrader",
+      "body_variant": "female"
+    },
+    {
+      "id": "deepholds_runesmith",
+      "name": "Thrain Emberhand",
+      "dialogue_id": "deepholds_runesmith",
+      "title": "Master Runesmith",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "axe",
+        "medium_armor"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#7a4a2a",
+      "source": "campaign2Content.js:campaign2DwarfRunesmith",
+      "body_variant": "male"
+    },
+    {
+      "id": "deepholds_foreman",
+      "name": "Foreman Dornik Coalbeard",
+      "dialogue_id": "deepholds_foreman",
+      "title": "Foreman of the Deep Mine",
+      "race": "dwarf",
+      "gender": "male",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "health"
+      ],
+      "equipment": [
+        "club"
+      ],
+      "side": "neutral",
+      "faction_id": "dwarven_kingdom",
+      "color": "#5a5a5a",
+      "source": "campaign2Content.js:campaign2DwarfForeman",
+      "body_variant": "male"
     }
   ]
 }

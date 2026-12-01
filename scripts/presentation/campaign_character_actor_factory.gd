@@ -4,9 +4,11 @@ extends RefCounted
 ## Simulation state and world placement remain owned by the caller.
 
 const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
+const WREN_PIERCING_CONFIG_PATH := "res://art/characters/companions/wren_runtime_piercing.json"
 const COMPANION_ASSETS := {
 	"wren_talbot": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
 	"wren": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
@@ -37,8 +39,11 @@ static func create_actor(
 	if state == null:
 		push_error("Cannot create character presentation without simulation state.")
 		return null
+	if not is_player:
+		NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc_profile)
 
-	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", 0)) == 1 else "female")
+	var default_gender := 1 if state.gender_presentation.to_lower() in ["male", "masculine", "man", "he/him"] else 0
+	var body_variant := String(player_profile.get("body_variant", "female")) if is_player else ("male" if int(npc_profile.get("params", {}).get("gender", default_gender)) == 1 else "female")
 	var model_path := PLAYER_MALE_ASSET if body_variant == "male" else PLAYER_FEMALE_ASSET
 	if not is_player:
 		var companion_asset := _companion_asset_definition(state.id)
@@ -76,11 +81,16 @@ static func create_actor(
 static func create_settlement_actor(npc: Dictionary, world_position: Vector3, state: CharacterState = null) -> Node3D:
 	var character_id := String(npc.get("id", "campaign2_npc"))
 	var display_name := String(npc.get("name", character_id))
+	if state == null:
+		push_error("Settlement character '%s' requires authoritative CharacterState inventory/equipment." % character_id)
+		return null
 	var appearance: Dictionary = npc.get("appearance", {})
 	var body_variant := String(npc.get("body_base", npc.get("body_variant", appearance.get("body_variant", ""))))
 	if body_variant.is_empty():
 		var presentation := String(appearance.get("gender_presentation", "")).to_lower()
 		body_variant = "male" if presentation in ["male", "masculine", "man"] else "female"
+	state.gender_presentation = "Masculine" if body_variant == "male" else "Feminine"
+	NPC_GARMENT_ALLOCATOR.apply_to_state(state, npc)
 	var height_scale := float(appearance.get("height_scale", 1.0))
 	var build_scale := float(appearance.get("build_scale", 1.0))
 	var profile := {
@@ -103,7 +113,7 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	else:
 		body_variant = _hollowmere_body_variant_for(character_id, body_variant)
 	var model_path := _resolve_character_model_path(character_id, npc, body_variant)
-	var equipment: Dictionary = state.equipped_item_data if state != null else npc.get("visual_equipment", {})
+	var equipment: Dictionary = state.equipped_item_data
 	var actor := _create_actor_presentation(
 		character_id,
 		display_name,
@@ -315,6 +325,24 @@ static func _create_actor_presentation(
 			ara_model.apply_npc_parameters(appearance_profile.get("params", {}))
 		else:
 			ara_model.apply_player_profile(appearance_profile)
+
+		# Apply authored runtime cosmetic details independently of body and clothing.
+		var detail_profile: Dictionary = appearance_profile.get("params", appearance_profile).duplicate(true)
+		if appearance_profile.has("character_details"):
+			detail_profile.merge(appearance_profile.get("character_details", {}), true)
+		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
+			if piercing_file != null:
+				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
+				if piercing_config is Dictionary:
+					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
+					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
+					var piercings: Array = detail_profile.get("piercings", []).duplicate()
+					if not piercings.has(entry):
+						piercings.append(entry)
+					detail_profile["piercings"] = piercings
+		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
+			ara_model.apply_character_details(detail_profile)
 
 		# Individually generated Hollowmere NPCs already have their seeded size
 		# baked into the GLB. Shared generic male bases need a stable runtime draw;

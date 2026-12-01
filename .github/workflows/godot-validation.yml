@@ -1,39 +1,9 @@
-name: Godot validation
-# Full validation is intentionally triggered on the reconciled terrain-chain head.
+name: Godot full regression
 
+# Broad regression is intentionally separate from per-PR validation.
 on:
-  pull_request:
-    branches: [dev, dev_2, "feature/**"]
-    paths:
-      - "**/*.gd"
-      - "**/*.tscn"
-      - "**/*.tres"
-      - "**/*.json"
-      - ".editorconfig"
-      - "project.godot"
-      - "export_presets.cfg"
-      - "art/characters/**"
-      - "art/ui/**"
-      - "art/environment/**"
-      - "art/creatures/**"
-      - "scenes/**"
-      - "scripts/**"
-      - "data/**"
-      - "tests/**"
-      - "tools/ci/**"
-      - ".github/workflows/godot-validation.yml"
-  push:
-    branches: [dev, dev_2, "feature/**"]
-    paths:
-      - "project.godot"
-      - "export_presets.cfg"
-      - "art/characters/**"
-      - "art/ui/**"
-      - "scenes/**"
-      - "scripts/**"
-      - "data/**"
-      - "tests/**"
-      - ".github/workflows/godot-validation.yml"
+  schedule:
+    - cron: "0 16 * * *"
   workflow_dispatch:
     inputs:
       target_ref:
@@ -46,14 +16,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: godot-validation-${{ github.ref }}
+  group: godot-full-regression-${{ inputs.target_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
   headless-tests:
-    name: Godot 4.7.2 headless tests
+    name: Godot 4.7.2 full regression
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:

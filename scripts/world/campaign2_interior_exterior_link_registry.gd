@@ -20,6 +20,15 @@ const VALID_KINDS := [
 	"dungeon_site",
 	"fort_site"
 ]
+## Ordinary buildings and fort keeps are continuous-world only. Streamed transitions
+## are explicit cave/dungeon exceptions; the secret tunnel is a named network exception.
+const VALID_TRANSITION_POLICIES := [
+	"physical_continuous_world",
+	"physical_entrance_continuous_single_floor",
+	"physical_surface_entrance_streamed_deep_floors",
+	"physical_entrance_streamed_dungeon_scene",
+	"named_secret_tunnel_network_exception"
+]
 
 var _links: Dictionary = {}
 var validation_errors: Array[String] = []
@@ -61,6 +70,15 @@ func configure(manifest: Dictionary) -> Dictionary:
 		var kind := String(record.get("integration_kind", ""))
 		if kind not in VALID_KINDS:
 			validation_errors.append("%s: invalid integration kind %s." % [location_id, kind])
+		var transition_policy := String(record.get("transition_policy", ""))
+		if transition_policy not in VALID_TRANSITION_POLICIES:
+			validation_errors.append("%s: invalid transition policy %s." % [location_id, transition_policy])
+		if kind in ["building", "fort_site"] and transition_policy != "physical_continuous_world":
+			validation_errors.append("%s: ordinary buildings and fort keeps must use physical continuous-world entry." % location_id)
+		if transition_policy in ["physical_entrance_continuous_single_floor", "physical_surface_entrance_streamed_deep_floors", "physical_entrance_streamed_dungeon_scene"] and kind not in ["cave_site", "dungeon_site"]:
+			validation_errors.append("%s: streamed/crypt entrance policies are reserved for cave or dungeon sites." % location_id)
+		if transition_policy == "named_secret_tunnel_network_exception" and kind != "special_network":
+			validation_errors.append("%s: named tunnel-network exception requires special_network integration kind." % location_id)
 		var building_ids: Variant = record.get("building_ids", [])
 		if not building_ids is Array:
 			validation_errors.append("%s: building_ids must be an array." % location_id)
@@ -90,6 +108,9 @@ func configure(manifest: Dictionary) -> Dictionary:
 				seen_buildings[building_id] = location_id
 		if record.has("anchor_offset") and not _is_axial_offset(record.get("anchor_offset")):
 			validation_errors.append("%s: anchor_offset must contain numeric q and r values." % location_id)
+		if kind == "dungeon_site" and status == "linked" and transition_policy == "physical_entrance_continuous_single_floor":
+			if String(record.get("entrance_door_id", "")).strip_edges().is_empty():
+				validation_errors.append("%s: linked continuous dungeon sites require an explicit physical entrance door ID." % location_id)
 		var room_links: Variant = record.get("room_links", [])
 		if not room_links is Array:
 			validation_errors.append("%s: room_links must be an array." % location_id)
@@ -113,6 +134,22 @@ func configure(manifest: Dictionary) -> Dictionary:
 				validation_errors.append("%s: room %s requires source catalogue and link basis." % [location_id, room_id])
 			if room_link.has("origin_offset") and not _is_axial_offset(room_link.get("origin_offset")):
 				validation_errors.append("%s: room %s origin_offset must contain numeric q and r values." % [location_id, room_id])
+		var footprint_link: Variant = record.get("footprint_link", {})
+		if not footprint_link is Dictionary:
+			validation_errors.append("%s: footprint_link must be an object." % location_id)
+		elif not footprint_link.is_empty():
+			var footprint: Dictionary = footprint_link
+			var footprint_building_id := String(footprint.get("building_id", "")).strip_edges()
+			if not local_ids.has(footprint_building_id):
+				validation_errors.append("%s: explicit footprint references unbound building ID %s." % [location_id, footprint_building_id])
+			if int(footprint.get("floor", 999999)) != 0:
+				validation_errors.append("%s: explicit footprint link must target ground floor 0." % location_id)
+			if String(footprint.get("geometry_kind", "")) != "explicit_axial_mask":
+				validation_errors.append("%s: explicit footprint link requires explicit_axial_mask geometry." % location_id)
+			if String(footprint.get("source_catalogue", "")).is_empty() or String(footprint.get("basis", "")).is_empty():
+				validation_errors.append("%s: explicit footprint link requires source catalogue and link basis." % location_id)
+			if not room_links.is_empty():
+				validation_errors.append("%s: explicit footprint link cannot also declare room links." % location_id)
 		if not String(record.get("transition_policy", "")).is_empty() and not VALID_STATUSES.has(status):
 			validation_errors.append("%s: transition policy cannot compensate for an invalid status." % location_id)
 		_links[location_id] = record.duplicate(true)

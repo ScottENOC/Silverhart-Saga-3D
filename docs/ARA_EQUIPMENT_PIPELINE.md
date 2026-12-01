@@ -67,3 +67,26 @@ lace briefs by default. Explicit visuals `halter_bra_fishnet`, `fishnet_briefs`,
 `lace_pants`, `fishnet_pants`, `lace_shirt`, and `fishnet_shirt` select their
 matching independent assets. The leather armour item resolves to
 `female_leather_armor.glb`.
+
+## Campaign inventory-backed clothing
+
+Campaign character clothing is owned by `CharacterState.inventory` and
+`CharacterState.equipped_item_data`. The Ara actor renderer receives only the
+equipped slot map; carried-but-unequipped garments do not appear on the model.
+Garment meshes remain separate skinned GLBs and their material/colour choices
+are stored on the equipped item instance.
+
+`NpcGarmentAllocator` fills supported clothing slots deterministically from
+the character's stable ID and the weighted `data/garments/garment_catalog.json`
+catalogue. It runs when NPC states are registered/restored, and only selects
+garments whose fitted runtime GLB is installed. Authored per-character
+appearance parameters (underTop, underBottom, top, bottom and shoes) remain
+the individual style override path; `garmentStyles` can additionally specify
+each garment's material pattern and colour. Add the `clothing_loadout_locked`
+character tag when an intentionally sparse outfit must not be refilled by the
+bulk allocator.
+
+Player and companion swimwear are ordinary inventory items. Their solid-fabric
+finish and colour are stored per item; the body GLB is not modified. Nipple
+piercings are likewise separate runtime barbell accessories and use a shared
+80% shaft-radius embed setting.

@@ -136,10 +136,24 @@ def add(target,buf,source_path,selector):
         target_slots=list(range(source_count))
     target_name=None
     if '=' in selector: selector,target_name=selector.split('=',1)
+    if selector.startswith('*') and selector.endswith('*'):
+        token=selector.strip('*').lower()
+        names=sorted({
+            src['materials'][p['material']].get('name','')
+            for p in src['meshes'][sn['mesh']]['primitives']
+            if p.get('material') is not None and token in src['materials'][p['material']].get('name','').lower()
+        })
+        if not names: raise ValueError(f'{selector}: no matching primitives in {source_path}; materials={[m.get("name") for m in src["materials"]]}')
+        for name in names:
+            count=sum(1 for p in src['meshes'][sn['mesh']]['primitives'] if p.get('material') is not None and src['materials'][p['material']].get('name')==name)
+            for occurrence in range(count):
+                sub=f'{name}#{occurrence+1}'+(f'={target_name}' if target_name else '')
+                target,buf=add(target,buf,source_path,sub)
+        return target,buf
     if selector.endswith('*'):
         name=selector[:-1]
         matches=[p for p in src['meshes'][sn['mesh']]['primitives'] if p.get('material') is not None and src['materials'][p['material']].get('name')==name]
-        if not matches: raise ValueError(f'{selector}: no matching primitives in {source_path}')
+        if not matches: raise ValueError(f'{selector}: no matching primitives in {source_path}; materials={[m.get("name") for m in src["materials"]]}')
         for occurrence in range(len(matches)):
             sub=f'{name}#{occurrence+1}'+(f'={target_name}' if target_name else '')
             target,buf=add(target,buf,source_path,sub)

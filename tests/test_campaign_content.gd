@@ -275,7 +275,6 @@ func _test_hollowmere_campaign_content() -> void:
 	_check(bool(HollowmereCampaignContent.apply_shakedown_choice(journal_derived, "fight").get("ok", false)))
 	var journal_greeting := HollowmereCampaignContent.npc_greeting_from_journal(journal_derived, "garrick_holt", true)
 	_check(String(journal_greeting.get("text", "")).contains("stood up"), "The content owner should derive the recorded shakedown response and NPC standing from the journal")
-	journal_derived.free()
 
 	var exchanges := HollowmereCampaignContent.ambient_exchanges()
 	_check(exchanges.size() >= 40, "Hollowmere should have a broad set of ambient exchanges")
@@ -702,6 +701,7 @@ func _test_companion_dialogue_choice_routing() -> void:
 
 func _test_dwelling_dialogue_choice_routing() -> void:
 	var simulation := WorldSimulation.new()
+	simulation.register_character(CharacterState.new("player", "Player"))
 	var invalid_purchase := DWELLING_DIALOGUE_SERVICE.resolve_dialogue_choice(
 		simulation,
 		{"id": "furniture_buy:not_a_catalogue_item"},
@@ -729,7 +729,7 @@ func _test_dwelling_dialogue_choice_routing() -> void:
 	)
 	_check(bool(successful_claim.get("handled", false)) and bool(successful_claim.get("ok", false)), "Eligible dwelling claims complete through the service")
 	_check(bool(successful_claim.get("refresh_dwelling_world", false)), "Successful dwelling claims request a world presentation refresh")
-	_check(String(successful_claim.get("dialogue", {}).get("text", "")).contains("crossroads cottage"), "Successful dwelling claims retain the authored property completion response")
+	_check(String(successful_claim.get("dialogue", {}).get("text", "")).to_lower().contains("crossroads cottage"), "Successful dwelling claims retain the authored property completion response")
 
 	var malformed_claim := DWELLING_DIALOGUE_SERVICE.resolve_dialogue_choice(
 		simulation,

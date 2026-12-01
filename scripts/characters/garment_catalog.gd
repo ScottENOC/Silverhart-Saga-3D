@@ -48,6 +48,13 @@ static func get_garment_for_item(item_id: String) -> Dictionary:
 	return {}
 
 
+static func get_garment_for_visual(visual_id: String) -> Dictionary:
+	for entry in _data().get("garments", []):
+		if entry is Dictionary and String(entry.get("garment_visual", "")) == visual_id:
+			return entry.duplicate(true)
+	return {}
+
+
 static func get_recipe(recipe_id: String) -> Dictionary:
 	var recipes: Dictionary = _data().get("recipes", {})
 	var recipe: Variant = recipes.get(recipe_id, {})

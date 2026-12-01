@@ -8,6 +8,7 @@ const LOCAL_TERRAIN_RULES = preload("res://data/world/terrain/campaign2_local_te
 const WORLD_VEGETATION_SCRIPT = preload("res://scripts/world/world_vegetation_generator.gd")
 const HEARTLAND_BIOMES = preload("res://data/world/regions/silverhart_heartland/biomes.gd")
 const REGIONAL_HYDROLOGY = preload("res://data/world/regions/silverhart_heartland/hydrology.gd")
+const DUNGEON_SITE_INTEGRATOR = preload("res://scripts/world/campaign2_dungeon_site_integrator.gd")
 const SETTLEMENT_BUILDER_SCRIPT = preload("res://scripts/world/campaign2_settlement_builder.gd")
 const WALL_FEATURE_FACTORY = preload("res://scripts/world/world_wall_feature_factory.gd")
 const BORDER_FORT_PRESENTATION = preload("res://scripts/world/world_border_fort_presentation.gd")
@@ -125,6 +126,9 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 	var chunk_min := chunk * CHUNK_SIZE
 	var gameplay_started := Time.get_ticks_usec()
 	_populate_chunk_gameplay_cells(chunk)
+	var dungeon_site_result: Dictionary = DUNGEON_SITE_INTEGRATOR.integrate_loaded_cells(ecology_simulation)
+	if not bool(dungeon_site_result.get("ok", false)):
+		push_warning("Continuous dungeon site registration failed: %s" % dungeon_site_result)
 	_record_chunk_stage("gameplay_cells", gameplay_started)
 	var mesh_started := Time.get_ticks_usec()
 	for q in range(chunk_min.x, chunk_min.x + CHUNK_SIZE):
@@ -238,7 +242,7 @@ func _populate_chunk_gameplay_cells(chunk: Vector2i) -> void:
 
 func _world_position_for_hex(hex: Vector2i) -> Vector3:
 	var base_position := HexGrid.axial_to_world(hex, HEX_RADIUS, terrain_data.elevation_for_hex(hex))
-	if active_location_runtime != null and active_location_runtime.get_current_floor() > 0:
+	if active_location_runtime != null and active_location_runtime.get_current_floor() != 0:
 		base_position.y = active_location_runtime.global_position.y + float(active_location_runtime.get_current_floor()) * 3.2 + 0.1
 	return base_position
 
