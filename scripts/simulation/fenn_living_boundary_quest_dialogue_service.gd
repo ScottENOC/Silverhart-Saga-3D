@@ -173,7 +173,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			"dialogue": {
 				"speaker": COMPANION_NAME,
 				"text": response,
-				"choices": [{"id": "continue", "label": "I understand.", "text": ""}]
+				"choices": [{"id": "continue", "label": "Fair.", "text": ""}]
 			}
 		}
 	if choice_id == "fenn_living_boundary_old_channel":
