@@ -99,9 +99,9 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	shaft.rotation.z = PI * 0.5
 	shaft.material_override = material
 	assembly.add_child(shaft)
-	for side in [-1.0, 1.0]:
-		var expected_bead_point := socket_point + piercing_axis * side * bead_offset
-		var bead_surface := _find_body_surface_frame(character_root, socket, piercing_axis * side * bead_offset)
+	for side: float in [-1.0, 1.0]:
+		var expected_bead_point: Vector3 = socket_point + piercing_axis * side * bead_offset
+		var bead_surface: Dictionary = _find_body_surface_frame(character_root, socket, piercing_axis * side * bead_offset)
 		var bead := MeshInstance3D.new()
 		bead.name = "BarbellEnd_L" if side < 0.0 else "BarbellEnd_R"
 		var bead_mesh := SphereMesh.new()
@@ -111,7 +111,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		bead_mesh.rings = 12
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		var bead_centre := expected_bead_point
+		var bead_centre: Vector3 = expected_bead_point
 		if not bead_surface.is_empty():
 			var bead_normal: Vector3 = bead_surface.normal
 			bead_centre = bead_surface.position - bead_normal * bead_radius * resolved_embed_percent
