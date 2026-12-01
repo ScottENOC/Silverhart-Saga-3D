@@ -119,11 +119,15 @@ func _initialize() -> void:
 		push_error("Bowmaster Ellandrie must preserve the source identity and existing live dialogue-service ID.")
 		quit(1)
 		return
+	if not bowmaster.get("class_levels", []).has("fighter") or not bowmaster.get("skill_picks", []).has("bow_hit"):
+		push_error("Bowmaster Ellandrie must retain her source fighter and bow-skill setup.")
+		quit(1)
+		return
 	if String(bowmaster.get("faction_id", "")) != "elven_realm" or String(bowmaster.get("race", "")) != "elf" or String(bowmaster.get("color", "")) != "#5a7a3a" or not bowmaster.get("equipment", []).has("bow"):
 		push_error("Bowmaster Ellandrie must retain her source-authored Sylvan Court and bow-user identity.")
 		quit(1)
 		return
-	if String(bowmaster_appearance.get("hair_style", "")) != "short02" or String(bowmaster_appearance.get("eye_colour", "")) != "bluegreen":
+	if String(bowmaster_appearance.get("hair_style", "")) != "short02" or String(bowmaster_appearance.get("eye_colour", "")) != "bluegreen" or not is_equal_approx(float(bowmaster_appearance.get("height", 0.0)), 0.48) or not is_equal_approx(float(bowmaster_appearance.get("muscle", 0.0)), 0.37):
 		push_error("Bowmaster Ellandrie's source-authored appearance must be preserved.")
 		quit(1)
 		return
