@@ -93,9 +93,8 @@ static func get_garments_for_slot(slot: String, wearer_category: String, body_va
 		var category := String(entry.get("wear_category", "unisex"))
 		if category != "unisex" and category != wearer_category:
 			continue
-		var asset_path := get_asset_path(String(entry.get("id", "")), body_variant)
-		if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
-			continue
+		# Do not gate equipment allocation on generated GLBs. Fitting is a
+		# separate build stage; catalogue-valid items must still be equipped.
 		var item_id := String(entry.get("item_id", ""))
 		if ItemCatalog.get_definition(item_id).is_empty():
 			continue
