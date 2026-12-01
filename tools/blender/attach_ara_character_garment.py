@@ -386,10 +386,28 @@ def main():
             obj.select_set(True)
     garment.select_set(True)
     bpy.context.view_layer.objects.active = garment
+    # Review previews are static inspection assets, not runtime characters.
+    # Remove the accepted body's large facial/body shape-key set before export:
+    # serialising every body morph target made a single preview take 30+ minutes.
+    # The deployable garment-only GLB is exported separately below and retains
+    # its transferred shape keys and full rig compatibility.
+    for body_obj in body_objects:
+        if body_obj.type != "MESH" or body_obj.data.shape_keys is None:
+            continue
+        bpy.ops.object.select_all(action="DESELECT")
+        body_obj.select_set(True)
+        bpy.context.view_layer.objects.active = body_obj
+        bpy.ops.object.shape_key_remove(all=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in body_objects:
+        if obj.name in view_layer_names and (obj.type == "ARMATURE" or (obj.type in {"MESH", "EMPTY"} and obj.visible_get())):
+            obj.select_set(True)
+    garment.select_set(True)
+    bpy.context.view_layer.objects.active = garment
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=out_path, export_format="GLB", use_selection=True,
-        export_apply=False, export_animations=True,
+        export_apply=False, export_animations=False,
     )
     if not os.path.isfile(out_path) or os.path.getsize(out_path) < 1000:
         raise RuntimeError("GLB export failed or was unexpectedly small")
