@@ -399,7 +399,7 @@ def main():
         # Blender when imported GLB objects are not active in the current
         # operator context, even after select_set().
         shape_keys = body_obj.data.shape_keys
-        bpy.data.batch_remove(ids={shape_keys})
+        body_obj.shape_key_clear()
         if body_obj.data.shape_keys is not None:
             raise RuntimeError("Could not strip preview-only shape keys from " + body_obj.name)
     bpy.ops.object.select_all(action="DESELECT")
