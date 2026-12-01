@@ -226,6 +226,28 @@ func _test_all_female_profiles() -> void:
 		_check(String(dagna.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Dagna should receive the bikini top")
 		_check(String(dagna.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Dagna should receive the skirt")
 
+	var named_file := FileAccess.open("res://data/characters/campaign2_named_npc_profiles.json", FileAccess.READ)
+	_check(named_file != null, "Supplemental named NPC profiles should be readable")
+	if named_file != null:
+		var named_data: Variant = JSON.parse_string(named_file.get_as_text())
+		var named_checked := 0
+		for profile_value in named_data.get("characters", []):
+			if not profile_value is Dictionary:
+				continue
+			var profile: Dictionary = profile_value
+			if String(profile.get("gender", "")).to_lower() != "female" and String(profile.get("body_variant", "")).to_lower() != "female":
+				continue
+			var character_id := String(profile.get("id", ""))
+			var state := CampaignCharacterFactory.create_npc_state(
+				character_id, String(profile.get("name", character_id)), Vector2i(30 + named_checked, 8), profile, {}
+			)
+			simulation.register_character(state)
+			_check(state.gender_presentation == "Feminine", "%s should be recognised as female from its named NPC profile" % character_id)
+			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "%s should receive the bikini top" % character_id)
+			_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
+			named_checked += 1
+		_check(named_checked >= 5, "All five supplemental female named NPCs should be covered by the allocator test")
+
 
 func _test_fabric_patterns() -> void:
 	for material_id in GarmentCatalog.get_material_ids():
