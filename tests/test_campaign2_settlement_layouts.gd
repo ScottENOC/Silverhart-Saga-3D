@@ -65,7 +65,7 @@ func _initialize() -> void:
 	_test_skarn_tooth_camp(terrain, entries)
 	_test_skarnaks_hold(terrain, entries)
 	_test_northwatch(terrain, entries)
-	_test_emberwood_grove(terrain, entries)
+	_test_emberwood_grove(entries)
 
 	var hollowmere_entry := _entry_by_id(entries, "hollowmere")
 	_check(not hollowmere_entry.is_empty(), "Canonical Hollowmere definition must remain available")
@@ -532,7 +532,7 @@ func _test_northwatch(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 		_assert_axial(commander.get("position", {}), Vector2i(268, -22), "Commander Ysolde Hart source position")
 	_check(String(definition.get("source", "")).contains("buildNorthwatchFort"), "Northwatch Keep placement must retain source traceability")
 
-func _test_emberwood_grove(terrain: Campaign2WorldTerrainData, entries: Array) -> void:
+func _test_emberwood_grove(entries: Array) -> void:
 \tvar entry := _entry_by_id(entries, "emberwood_grove_site")
 \t_check(not entry.is_empty(), "Emberwood Grove must remain a streamed campaign-character site")
 \tif entry.is_empty():
