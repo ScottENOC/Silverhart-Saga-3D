@@ -460,10 +460,6 @@ func _tunnel_node_for_character(character_id: String) -> String:
 				continue
 			var object_data: Dictionary = object_variant
 			var object_type := String(object_data.get("type", ""))
-		if object_type in PHYSICAL_OBJECT_PRESENTER.SUPPORTED_TYPES:
-			var detailed_object := PHYSICAL_OBJECT_PRESENTER.present(group, object_data, anchor, HEX_RADIUS)
-			if detailed_object != null:
-				continue
 			if object_type != "tunnel_junction":
 				continue
 			var position: Dictionary = object_data.get("position", {})
@@ -677,6 +673,10 @@ func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i
 		var position_data: Dictionary = object_data.get("position", {})
 		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
 		var object_type := String(object_data.get("type", ""))
+		if object_type in PHYSICAL_OBJECT_PRESENTER.SUPPORTED_TYPES:
+			var detailed_object := PHYSICAL_OBJECT_PRESENTER.present(group, object_data, anchor, HEX_RADIUS)
+			if detailed_object != null:
+				continue
 		var marker := MeshInstance3D.new()
 		marker.name = String(object_data.get("id", object_type))
 		var material := StandardMaterial3D.new()
