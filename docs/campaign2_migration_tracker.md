@@ -1,0 +1,274 @@
+# Campaign 2 migration tracker — stable identities and separate content/world status
+
+**Target snapshot:** `ScottENOC/Silverhart-Saga-3D` `dev` at `6076e3d76bca48444169b5fa762ecf8522621f47` (2026-12-01).  
+**Source baseline:** `ScottENOC/Hex-crpg` source inventory pinned in [the content gap audit](campaign2_content_gap_audit.md).  
+**Purpose:** one row per source NPC identity and source quest ID, with campaign-content completion kept separate from physical-world integration.
+
+This is a tracking ledger, not a claim that a static profile or quest resource is playable. Rows are intentionally conservative: unverified fields remain `not_assessed` rather than being inferred from file presence.
+
+## Status vocabulary and ownership
+
+| Field | Allowed values | Meaning |
+|---|---|---|
+| `content_status` (NPC) | `not_assessed`, `identity_authored`, `dialogue_partial`, `dialogue_complete`, `quest_logic_partial`, `content_complete` | Campaign-owned identity, dialogue, quest and relationship content. `content_complete` requires source branch/effect parity, not just a profile or string. |
+| `world_status` (NPC) | `no_profile_record`, `profile_recorded`, `placement_recorded`, `placement_pending_multistory_validation`, `ground_floor_validated`, `upper_floor_validated`, `underground_validated`, `end_to_end_validated` | Map/world-owned actor registration, physical placement and in-world interaction validation. |
+| `placement_level` | `unknown`, `ground_floor`, `upper_floor`, `underground`, `not_applicable` | Actual authored floor; never infer from a building name or profile. |
+| `floor_validation` | `not_assessed`, `pending`, `passed`, `failed` | Whether that placement has been verified in the running world. |
+| `content_status` (quest) | `missing_exact_id`, `content_recorded_unverified`, `logic_tested`, `content_complete` | Quest source parity and campaign-state behaviour. |
+| `world_status` (quest) | `not_assessed`, `adapter_pending`, `spatial_dependency_pending`, `world_integrated`, `end_to_end_validated` | Map-owned anchors/spawns/transitions and live campaign/world integration. |
+
+**Ownership rule:** campaign stream owns NPC identity/content, dialogue, quest logic, relationships, rewards and persistent campaign state. Map/world stream owns coordinates, floor assignment, actor placement/registration, entrances, stairs, physical quest objects and spatial transitions. Shared runtime integration is recorded separately; neither stream marks the other's work complete.
+
+## Temporary placement policy while multi-story runtime is being fixed
+
+1. New NPC physical placements may be authored only on a **validated ground floor**.
+2. Continue creating/updating NPC identities, dialogue, quests, relationships, inventory and persistent state regardless of their eventual floor.
+3. Do not add new upper-floor or underground physical placements until the relevant multi-story location and actor-state path is validated.
+4. Do **not** delete, flatten, relocate or rewrite existing upper-floor/underground authored placements to satisfy this temporary rule. Keep them in the ledger as `placement_pending_multistory_validation`.
+5. A ground-floor placement is not automatically validated: it still needs actor registration, authoritative `CharacterState`, interaction routing and save/load checks appropriate to the actor.
+6. A quest whose content is complete but whose map adapter or location is not ready remains content-complete/world-pending; do not block the content audit on the floor fix.
+
+This is a sequencing policy, not a permanent design restriction. Lift it by explicit validation of multi-story actor presentation/state, transitions and save/restore—not merely by a successful import or scene-open smoke test.
+
+## NPC roster — 120 stable tracking keys
+
+The 98 core keys below are the extracted `legacy_named_npcs.json` record IDs, preserved exactly. The 22 Millbrook/Emberlode additions do not have a single equivalent ID in that legacy file, so their stable audit keys are explicitly namespaced as `npc:millbrook:<slug>` and `npc:emberlode:<slug>`. Do not silently replace or regenerate these keys. Duplicate display names remain separate when their source records differ.
+
+| Stable source/audit key | Display name | Roster | Target identity record | Target placement record | Content status | Placement level | Floor validation | World status |
+|---|---|---|---|---|---|---|---|---|
+| `garrick_holt_human_male` | Garrick Holt | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `mira_ashbrook_human_female` | Mira Ashbrook | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `oskar_vinn_human_male` | Oskar Vinn | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `wick_hallow_human_male` | Wick Hallow | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `dray_coltayne_human_male` | Dray Coltayne | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `tomlin_brask_human_male` | Tomlin Brask | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `hask_greel_human_male` | Hask Greel | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `yvette_marlow_human_female` | Yvette Marlow | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `hendra_wells_human_female` | Hendra Wells | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `tavern_patron_human_male` | Tavern Patron | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `tam_wells_human_male` | Tam Wells | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `renn_ashby_human_female` | Renn Ashby | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `rowan_fletcher_human_male` | Rowan Fletcher | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `old_mac_human_male` | Old Mac | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `captain_ilsa_rennick_human_female` | Captain Ilsa Rennick | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `watchman_bram_oswick_human_male` | Watchman Bram Oswick | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `reeve_aldous_finch_human_male` | Reeve Aldous Finch | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `nella_brook_human_female` | Nella Brook | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `torvald_anvik_human_male` | Torvald Anvik | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `mirella_thorn_human_female` | Mirella Thorn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `ser_aldric_thorne_human_male` | Ser Aldric Thorne | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `reyna_fletcher_human_female` | Reyna Fletcher | core_campaign2 | recorded | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `mirabel_quill_elf_female` | Mirabel Quill | core_campaign2 | recorded | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `fenn_oakheart_human_male` | Fenn Oakheart | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `petra_hollis_human_female` | Petra Hollis | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `elder_marta_wynfield_human_female` | Elder Marta Wynfield | core_campaign2 | recorded | no_placement_record | not_assessed | unknown | not_assessed | profile_recorded |
+| `corran_vale_human_male` | Corran Vale | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `bettina_marrow_dwarf_female` | Bettina Marrow | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `baron_corwin_aldervale_human_male` | Baron Corwin Aldervale | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `guildmaster_petra_voss_human_female` | Guildmaster Petra Voss | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `guild_watchman_corley_human_male` | Guild Watchman Corley | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `guild_assassin_human_female` | Guild Assassin | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `steward_halvard_greer_human_male` | Steward Halvard Greer | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `queen_seraphine_corrin_human_female` | Queen Seraphine Corrin | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `royal_guard_denna_human_female` | Royal Guard Denna | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `royal_guard_corwin_human_male` | Royal Guard Corwin | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `royal_guard_ashe_human_male` | Royal Guard Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `royal_guard_petra_human_female` | Royal Guard Petra | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `royal_guard_osric_human_male` | Royal Guard Osric | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `royal_guard_isolde_human_female` | Royal Guard Isolde | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `wall_guard_brennan_human_male` | Wall Guard Brennan | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `wall_guard_yara_human_female` | Wall Guard Yara | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `wall_guard_tomas_human_male` | Wall Guard Tomas | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `wall_guard_sela_human_female` | Wall Guard Sela | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `wall_guard_draven_human_male` | Wall Guard Draven | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `wall_guard_ottilie_human_female` | Wall Guard Ottilie | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `tomas_wren_human_male` | Tomas Wren | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `master_builder_hallis_dwarf_female` | Master Builder Hallis | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `petra_ashfield_human_female` | Petra Ashfield | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `ossian_fell_human_male` | Ossian Fell | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `mirelle_sondhe_human_female` | Mirelle Sondhe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `corvin_ashe_elf_male` | Corvin Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `perrin_vance_human_male` | Perrin Vance | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `quartermaster_osric_vane_human_male` | Quartermaster Osric Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `tessa_nightshade_human_female` | Tessa Nightshade | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `corvin_ashe_human_male` | Corvin Ashe | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `marsh_dobbins_human_male` | Marsh Dobbins | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `del_ashworth_human_male` | Del Ashworth | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `rennik_coalmarrow_human_male` | Rennik Coalmarrow | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `mira_selk_human_female` | Mira Selk | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `silas_crane_human_male` | Silas Crane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `the_bone_trader_human_male` | The Bone Trader | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `lady_miriel_corstane_human_female` | Lady Miriel Corstane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `chancellor_merric_vane_human_male` | Chancellor Merric Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `court_wizard_thessaly_elf_female` | Court Wizard Thessaly | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `ambassador_elarion_elf_male` | Ambassador Elarion | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `ambassador_brokk_stonehammer_dwarf_male` | Ambassador Brokk Stonehammer | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `ambassador_cassia_wren_human_female` | Ambassador Cassia Wren | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `ambassador_toren_aldwyn_human_male` | Ambassador Toren Aldwyn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `factor_willem_drass_human_male` | Factor Willem Drass | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `high_cleric_adelram_human_male` | High Cleric Adelram | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `old_hessa_dwarf_female` | Old Hessa | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `fort_soldier_halric_human_male` | Fort Soldier Halric | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `fort_soldier_wenna_human_female` | Fort Soldier Wenna | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `fort_soldier_dunstan_human_male` | Fort Soldier Dunstan | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `fort_soldier_ysolt_human_female` | Fort Soldier Ysolt | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `fort_soldier_bram_human_male` | Fort Soldier Bram | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `fort_soldier_cadha_human_female` | Fort Soldier Cadha | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `commander_ysolde_hart_human_female` | Commander Ysolde Hart | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `quartermaster_rurik_voss_human_male` | Quartermaster Rurik Voss | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `elder_nessa_wren_elf_female` | Elder Nessa Wren | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `king_balrik_deepholm_dwarf_male` | King Balrik Deepholm | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `hall_guard_dwarf_male` | Hall Guard | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `hall_guard_dwarf_female` | Hall Guard | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `foreman_dornik_coalbeard_dwarf_male` | Foreman Dornik Coalbeard | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `ingra_silvertongue_dwarf_female` | Ingra Silvertongue | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `thrain_emberhand_dwarf_male` | Thrain Emberhand | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `sentinel_ilyndra_elf_female` | Sentinel Ilyndra | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `sentinel_thaeril_elf_male` | Sentinel Thaeril | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `loremaster_faelan_elf_male` | Loremaster Faelan | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `healer_sylwen_elf_female` | Healer Sylwen | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `bowmaster_ellandrie_elf_female` | Bowmaster Ellandrie | core_campaign2 | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `hollis_vane_human_male` | Hollis Vane | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `sergeant_bell_human_female` | Sergeant Bell | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `nix_the_cutpurse_human_male` | Nix the Cutpurse | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `osric_fenn_human_male` | Osric Fenn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `greta_aldwyn_human_female` | Greta Aldwyn | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `tomlin_reed_human_male` | Tomlin Reed | core_campaign2 | no_profile_record | recorded | not_assessed | unknown | not_assessed | placement_recorded |
+| `npc:millbrook:edda_crowl` | Edda Crowl | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:bran_tallow` | Bran Tallow | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:brother_cale` | Brother Cale | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:marda_pell` | Marda Pell | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:iven_noll` | Iven Noll | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:rilla_noll` | Rilla Noll | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:tom_ewer` | Tom Ewer | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:mae_ewer` | Mae Ewer | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:elsin_ward` | Elsin Ward | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:pate_durn` | Pate Durn | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:sella_durn` | Sella Durn | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:millbrook:nim_orrel` | Nim Orrel | millbrook | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:mara_quill` | Mara Quill | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:hobb_fen` | Hobb Fen | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:dorrin_slate` | Dorrin Slate | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:tansy_pike` | Tansy Pike | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:sister_anwen` | Sister Anwen | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:jory_kest` | Jory Kest | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:elka_marrow` | Elka Marrow | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:perrin_doss` | Perrin Doss | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:nessa_vane` | Nessa Vane | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+| `npc:emberlode:cal_wren` | Cal Wren | emberlode | no_profile_record | no_placement_record | not_assessed | unknown | not_assessed | no_profile_record |
+
+**Important interpretation:** target identity/placement columns above are static-record presence checks against the current target files, not proof of actor spawn, authoritative state, correct floor, visual correctness or interaction. A profile-only NPC is not considered world-placed. A placement record remains pending floor/runtime validation until tested.
+
+## Quest roster — 72 source quest IDs
+
+Source quest IDs are already stable source keys and must be preserved exactly. Exact target ID presence is a content inventory signal only; it does not establish branch parity or end-to-end functionality.
+
+| Stable source quest ID | Content status | World status | Notes |
+|---|---|---|---|
+| `a_stone_for_nella` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `aelwen_living_accord` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `alden_missing_sixth` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `alden_rule_for_living` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `alden_uncounted` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `aldenreach_message` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `aldric_broken_vigil` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `aldric_measure_of_oath` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `aldric_weight_of_command` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `balrik_last_hold` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `baron_tribute` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `border_war` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `buried_road` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `corvane_watch` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `crimson_court` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `deepholds_infestation` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `deepholds_letter` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `disciple_exposed` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `druid_grove` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `dwarven_toll` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `elder_locket` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `elven_gift` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `eyes_on_border` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `farm_wolves` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `fenn_fire_in_understory` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `fenn_groves_answer` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `fenn_living_boundary` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `goblin_mine_raid` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `goblin_spy_for_humans` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `goblin_threat` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `greenskin_spy` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `guild_big_score` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `guild_blood_price` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `guild_favor` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `guild_initiation` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `guild_sunken_cache` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `hidden_bodies` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `ironbond_missing_courier` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `ironbond_pitch` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `kragmoor_runesmith_teach` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `kragmoor_runesmith_trust` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `millbrook_dragon` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `mirabel_borrowed_voice` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `mirabel_place_for_dangerous_books` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `mirabel_unquiet_concordance` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `missing_child` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `necromancer_hunt` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `necromancer_lichdom` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `orc_stronghold_trust` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `ore_road_reopened` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `oskars_wager` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `reddale_cut` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `reddale_missing_watch` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `reyna_empty_blind` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `reyna_rangers_writ` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `reyna_shared_watch` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `seraphine_border_decree` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `seraphine_crown_and_company` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `seraphine_what_crown_may_hide` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `silver_accord` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `silverleaf_tonic` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `spy_on_baron` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `spy_on_guild` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `stolen_delivery` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `sylvan_bowmaster_teach` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `tavern_brawl` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `toll_ogre` | content_recorded_unverified | not_assessed | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `unicorn_tracking` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `wizard_vendetta` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `wren_crown_quiet_hand` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `wren_parents` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `wren_price_of_silence` | missing_exact_id | not_assessed | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+
+### Target-only quest IDs — do not count as source replacements without an explicit mapping
+
+- `abandoned_house_cleared`
+- `hollowmere_ironbond_shakedown`
+- `star_fort_companion`
+- `aldric_rescue`
+- `reyna_dire_wolf_hunt`
+- `mirabel_spider_ruin`
+- `fenn_herb_gathering`
+- `northwatch_siege`
+- `fenn_living_boundary`
+
+`northwatch_siege` remains only a candidate partial mapping to `border_war`; it does not replace the wider source war progression. Other target-only quests remain distinct unless a source-level equivalence is demonstrated.
+
+## Dialogue inventory
+
+The source dialogue index contains 69 explicit `dialogueId` values. Retain each exact source dialogue ID as the migration key when a target dialogue resource is created. The line/branch mapping is still a separate incomplete task; do not infer dialogue completion from an NPC profile or a quest ID. See [the NPC and dialogue extraction index](campaign2_npc_dialogue_index.md) for the canonical ID list and [the content gap audit](campaign2_content_gap_audit.md) for the source call-site census.
+
+## Update procedure
+
+For every PR that changes campaign content or world placement:
+
+1. Update the relevant stable NPC/quest row; do not create a second row for the same source identity.
+2. Record evidence: target file/resource, test name, and PR/commit.
+3. Update `content_status` only from campaign evidence; update `world_status`, `placement_level` and `floor_validation` only from map/runtime evidence.
+4. Mark `end_to_end_validated` only after the authored actor/quest path works in a running world and persists correctly.
+5. Keep the map audit spatial-only. Link to this ledger rather than duplicating campaign gaps there.
+
+## Baseline caveats
+
+- The roster row count is an inventory key count, not a count of simultaneously spawned NPCs.
+- Static target-record checks use `hollowmere_npcs.json`, `campaign2_named_npc_profiles.json` and `campaign2_settlement_layouts.json` at the target snapshot above. They do not cover every runtime spawn builder.
+- The previous content audit's 120-name / 74-match / 46-gap figures and quest/dialogue counts are historical inventory results. Do not combine them with the row-level static-record flags above as if they were produced by the same matching method.
+- The 28 exact quest IDs and 44 unmatched source IDs are a historical source-to-target comparison. The exact-ID roster here preserves that audit's 72-ID census; any new source census must update the list and source pin together.
