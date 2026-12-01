@@ -44,9 +44,9 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {}
-	if npc_id in [BROKK_ID, "ambassador_brokk_stonehammer"]:
+	if npc_id in [BROKK_ID, "ambassador_brokk_stonehammer", "dwarven_ambassador"]:
 		return _brokk_dialogue(journal, player)
-	if npc_id in [BALRIK_ID, "king_balrik_deepholm", "balrik_deepholm"]:
+	if npc_id in [BALRIK_ID, "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
 		return _balrik_dialogue(journal, player)
 	return {}
 
