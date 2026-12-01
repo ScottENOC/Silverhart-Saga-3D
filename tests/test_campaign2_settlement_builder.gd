@@ -119,6 +119,24 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var grove_chunk := Node3D.new()
+	root.add_child(grove_chunk)
+	builder.add_settlements_in_chunk(grove_chunk, Vector2i(-288, 0), 24)
+	var nessa_actor := grove_chunk.get_node_or_null("NPC_elder_nessa_wren_elf_female") as Node3D
+	if nessa_actor == null:
+		push_error("Elder Nessa Wren was not spawned into the Emberwood Grove chunk.")
+		quit(1)
+		return
+	if String(nessa_actor.get_meta("dialogue_id", "")) != "elder_nessa_wren":
+		push_error("Elder Nessa Wren must retain the dialogue ID used by Fenn's investigation.")
+		quit(1)
+		return
+	var nessa_state := test_simulation.get_character("elder_nessa_wren_elf_female") as CharacterState
+	if nessa_state == null or nessa_state.axial != Vector2i(-266, 11):
+		push_error("Elder Nessa Wren must register at her source-authored grove hex.")
+		quit(1)
+		return
+
 	var pasture_chunk := Node3D.new()
 	root.add_child(pasture_chunk)
 	builder.add_settlements_in_chunk(pasture_chunk, Vector2i(-24, 192), 24)
