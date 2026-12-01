@@ -346,7 +346,8 @@
         "breasts": 0.22,
         "legs": 0.38
       },
-      "source": "Hex-crpg/campaign2Content.js:campaign2ElfBowmaster (legacy key bowmaster_ellandrie_elf_female)"
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfBowmaster (legacy key bowmaster_ellandrie_elf_female)",
+      "color": "#5a7a3a"
     }
   ]
 }
