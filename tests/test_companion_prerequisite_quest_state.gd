@@ -364,8 +364,12 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 	var alden := CharacterState.new("brother_alden", "Brother Alden")
 	alden.side = "player"
 	simulation.register_character(alden)
-	if not simulation.party_member_ids.has("brother_alden"):
-		simulation.party_member_ids.append("brother_alden")
+	var reyna := CharacterState.new("reyna_fletcher", "Reyna Fletcher")
+	reyna.side = "player"
+	simulation.register_character(reyna)
+	for companion_id in ["brother_alden", "reyna_fletcher"]:
+		if not simulation.party_member_ids.has(companion_id):
+			simulation.party_member_ids.append(companion_id)
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	_check(bool(registration.get("ok", false)), "The campaign registry loads Alden's prerequisite quest data")
 	var pre_start := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
@@ -375,17 +379,17 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 		if String(option.get("id", "")) == "alden_uncounted_start":
 			start_found = true
 	_check(start_found, "Alden offers The Uncounted when he is in the party")
+	var reyna_opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"reyna_empty_blind_start"})
+	_check(bool(reyna_opened.get("handled", false)) and bool(reyna_opened.get("ok", false)), "The overlapping Reyna quest can be active alongside Alden’s")
 	var opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"alden_uncounted_start"})
 	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The companion dialogue resolver starts The Uncounted")
 	_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Brother Alden")
-	for actor in [
-		{"id":"northwatch_commander","name":"Commander Hart","clue":"garrison_roll"},
-		{"id":"border_war_quartermaster","name":"Rurik Voss","clue":"quartermaster_names"},
-		{"id":"high_cleric","name":"High Cleric Adelram","clue":"cathedral_receipt"}
-	]:
-		var consultation: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, String(actor.id), String(actor.name))
-		_check(bool(consultation.get("ok", false)), "%s consultation records its source clue" % String(actor.name))
-		_check(String(consultation.get("clue_id", "")) == String(actor.clue))
+	var hart: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "northwatch_commander", "Commander Hart")
+	_check(bool(hart.get("ok", false)) and hart.get("clue_ids", []).has("garrison_roll") and hart.get("clue_ids", []).has("leaked_routes"), "Hart’s shared conversation records both Alden’s memorial clue and Reyna’s route clue")
+	var voss: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "border_war_quartermaster", "Rurik Voss")
+	_check(bool(voss.get("ok", false)) and voss.get("clue_ids", []).has("quartermaster_names") and voss.get("clue_ids", []).has("missing_trackers"), "Voss’s shared conversation records both Alden’s names and Reyna’s missing trackers")
+	var adelram: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "high_cleric_adelram", "High Cleric Adelram")
+	_check(bool(adelram.get("ok", false)) and String(adelram.get("clue_id", "")) == "cathedral_receipt", "Adelram’s consultation records the missing burial receipt")
 	var ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
 	var resolution_found := false
 	for choice_value in ready_conversation.get("choices", []):
