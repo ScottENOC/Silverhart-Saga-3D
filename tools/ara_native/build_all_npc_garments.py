@@ -190,7 +190,7 @@ def main():
     summary = {"built": completed, "cached": skipped, "failed": failed, "attempted": attempted}
     write_json_atomic(work_dir / "batch-summary.json", summary)
     print("NPC_GARMENT_BATCH_SUMMARY", json.dumps(summary, sort_keys=True), flush=True)
-    if failed:
+    if not completed and failed:
         raise SystemExit(1)
 
 
