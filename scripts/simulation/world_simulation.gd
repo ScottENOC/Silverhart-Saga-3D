@@ -2014,7 +2014,34 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
         if steward_meal_available:
             campaign_dwellings.consume_steward_meal()
         camp_simulation.plan_sleeping_arrangements(int(camp_simulation.resources.get("tents", 0)), companion_bonds)
+        set_campfire_hex_blocked(true)
     return result
+
+
+## The campfire occupies the camp's centre hex. Keep it out of the navigation
+## graph while camp is active, and restore the cell's original walkability when
+## the camp is packed. The original value lives with the saved camp site.
+func set_campfire_hex_blocked(blocked: bool) -> bool:
+    if camp_simulation.site.is_empty():
+        return false
+    var profile: Dictionary = camp_simulation.site.get("dwelling_profile", {})
+    if bool(profile.get("is_sheltered", false)):
+        return false
+    var hex_value: Variant = camp_simulation.site.get("hex", null)
+    if not hex_value is Vector2i or not map_data.has_cell(hex_value):
+        return false
+    var camp_hex: Vector2i = hex_value
+    var site: Dictionary = camp_simulation.site
+    if blocked:
+        if not site.has("campfire_base_walkable"):
+            site["campfire_base_walkable"] = map_data.is_walkable(camp_hex)
+        map_data.set_walkable(camp_hex, false)
+    else:
+        if site.has("campfire_base_walkable"):
+            map_data.set_walkable(camp_hex, bool(site.get("campfire_base_walkable", true)))
+            site.erase("campfire_base_walkable")
+    camp_simulation.site = site
+    return true
 
 
 ## Public world-simulation entry point for camp animal care. Successful
