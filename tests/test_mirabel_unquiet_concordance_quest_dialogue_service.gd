@@ -164,6 +164,15 @@ func _test_optional_necromancy_clue() -> void:
 	_check(bool(result.get("ok", false)) and simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("cult_parallel"), "Mirella's reaction records the optional Vessel-Seeker parallel")
 	simulation.free()
 
+	var suspected_simulation := _new_simulation()
+	var mirella_actor := CharacterState.new("mirella_thorn", "Mirella Thorn")
+	mirella_actor.tags.append("disciple_suspected")
+	suspected_simulation.register_character(mirella_actor)
+	_start(suspected_simulation)
+	var suspected_menu := LOCAL_DIALOGUE.dialogue_for_npc(suspected_simulation, "mirella_thorn")
+	_check(_has_choice(suspected_menu, "mirabel_unquiet_concordance_ask_mirella"), "An already-suspected Mirella exposes the optional Concordance clue even without Religion training")
+	suspected_simulation.free()
+
 	var phylactery_simulation := _new_simulation()
 	_start(phylactery_simulation)
 	phylactery_simulation.get_character("player").inventory.append({"id":"phylactery_shard"})
