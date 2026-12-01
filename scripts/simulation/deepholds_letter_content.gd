@@ -14,6 +14,7 @@ const BALRIK_ID := "king_balrik_deepholm_dwarf_male"
 const DWARVEN_FACTION_ID := "dwarven_kingdom"
 const SILVERHART_FACTION_ID := "silverhart_kingdom"
 const REWARD_EXPERIENCE := 150
+const DWARVEN_AMBASSADOR_CONTENT = preload("res://scripts/simulation/dwarven_ambassador_content.gd")
 
 
 static func definition() -> Dictionary:
@@ -213,6 +214,3 @@ static func _failure(message: String) -> Dictionary:
 			"choices":[{"id":"continue","label":"Understood."}]
 		}
 	}
-
-
-const DWARVEN_AMBASSADOR_CONTENT = preload("res://scripts/simulation/dwarven_ambassador_content.gd")
