@@ -9,6 +9,7 @@ const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
+const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 
@@ -85,6 +86,13 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			body += "\n\n" + alden_body
 		for alden_choice_value in alden_quest_dialogue.get("choices", []):
 			choices.append(alden_choice_value.duplicate(true))
+	var fenn_quest_dialogue := FENN_LIVING_BOUNDARY_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+	if not fenn_quest_dialogue.is_empty():
+		var fenn_body := String(fenn_quest_dialogue.get("body", ""))
+		if not fenn_body.is_empty():
+			body += "\n\n" + fenn_body
+		for fenn_choice_value in fenn_quest_dialogue.get("choices", []):
+			choices.append(fenn_choice_value.duplicate(true))
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -172,6 +180,9 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 	var alden_consultation := ALDEN_UNCOUNTED_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
 	if not alden_consultation.is_empty():
 		consultations.append(alden_consultation)
+	var fenn_consultation := FENN_LIVING_BOUNDARY_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
+	if not fenn_consultation.is_empty():
+		consultations.append(fenn_consultation)
 	for chapter_value in chain.all_chapters():
 		var chapter: Dictionary = chapter_value
 		var expected_id := String(chapter.get("actor_id", "")).to_lower()
@@ -330,6 +341,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("reyna_empty_blind_"):
 		return REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+	if choice_id.begins_with("fenn_living_boundary_"):
+		return FENN_LIVING_BOUNDARY_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("alden_uncounted_"):
 		return ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	return {"handled": false}

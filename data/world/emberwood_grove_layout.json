@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "source": "Hex-crpg/campaign2Content.js:campaign2DruidElder; campaign2World.js:buildDruidGrove",
+  "settlements": [
+    {
+      "id": "emberwood_grove_site",
+      "name": "Emberwood Grove",
+      "location_id": "emberwood_grove",
+      "center": {
+        "q": -266,
+        "r": 10
+      },
+      "source_builder": "Hex-crpg/campaign2World.js:buildDruidGrove",
+      "buildings": [],
+      "paths": [],
+      "npcs": [
+        {
+          "id": "elder_nessa_wren",
+          "position": {
+            "q": -266,
+            "r": 11
+          },
+          "source": "Hex-crpg/campaign2Content.js:campaign2DruidElder"
+        }
+      ],
+      "creatures": [],
+      "source_note": "Character-only streamed placement at the source-authored grove site. The existing grove presentation owns the environment; this record adds no duplicate grove geometry."
+    }
+  ]
+}
