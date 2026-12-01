@@ -129,6 +129,7 @@ func _test_starting_camp_inventory() -> void:
 	var wren_setup_hex: Vector2i = director._destination_by_character.get(wren.id, Vector2i(-99, -99))
 	_check((planned_sleep_hexes[0] as Array).has(wren_setup_hex), "The companion should walk to the tent footprint to perform the setup animation.")
 	director.stop()
+	_check(world.map_data.is_walkable(Vector2i.ZERO), "Packing up the camp must restore the original campfire hex walkability.")
 	director.free()
 
 
