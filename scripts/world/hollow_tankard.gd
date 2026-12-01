@@ -68,6 +68,7 @@ const CAMP_PARTY_ACTIVITY_DIRECTOR_SCRIPT = preload("res://scripts/presentation/
 const HOUSEHOLD_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/campaign_household_world_service.gd")
 const ROWAN_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/rowan_fletcher_world_service.gd")
 const CAMP_LIFECYCLE_CONTROLLER_SCRIPT = preload("res://scripts/world/camp_lifecycle_controller.gd")
+const GARRICK_BAR_WIPE_CONTROLLER_SCRIPT = preload("res://scripts/presentation/garrick_bar_wipe_controller.gd")
 const WILDERNESS_CREATURE_SPAWN_SERVICE = preload("res://scripts/world/wilderness_creature_spawn_service.gd")
 const TAVERN_BUILDING_ID: String = HOLLOW_TANKARD_LAYOUT.BUILDING_ID
 const TAVERN_FRONT_DOOR_ID: String = HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID
@@ -174,6 +175,7 @@ var camp_sleep_button: Button
 var camp_status_label: Label
 var rowan_world_service: RowanFletcherWorldService
 var camp_lifecycle_controller: CampLifecycleController
+var garrick_bar_wipe_controller: GarrickBarWipeController
 
 func _save_manager_service() -> Node:
 	return get_node_or_null("/root/SaveManager")
@@ -197,6 +199,7 @@ func _ready() -> void:
 	movement_controller.configure(simulation, self, tile_mesh, path_material, Callable(self, "_hex_world_position"), active_character_id)
 	_create_wilderness_gatherable_grove()
 	_create_characters()
+	_create_garrick_bar_wipe_activity()
 	_create_household_world_service()
 	_create_reyna_shelter()
 	_capture_initial_character_baselines()
@@ -920,6 +923,35 @@ func _create_characters() -> void:
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
 	_refresh_tavern_floor_presentation()
+
+
+func _create_garrick_bar_wipe_activity() -> void:
+	var garrick := actor_by_id.get("garrick_holt") as Node3D
+	if garrick == null:
+		push_warning("Garrick bar wipe was not started because his actor is unavailable.")
+		return
+	var station_world := garrick.global_position
+	garrick_bar_wipe_controller = GARRICK_BAR_WIPE_CONTROLLER_SCRIPT.new() as GarrickBarWipeController
+	garrick_bar_wipe_controller.name = "GarrickBarWipeController"
+	add_child(garrick_bar_wipe_controller)
+	garrick_bar_wipe_controller.configure(
+		garrick,
+		Callable(self, "_is_garrick_bar_wipe_interrupted"),
+		station_world,
+		Vector3.ZERO,
+		Vector3.ZERO
+	)
+
+
+func _is_garrick_bar_wipe_interrupted() -> bool:
+	if simulation == null or dialogue_open or ambient_exchange_running or encounter_active:
+		return true
+	if simulation.is_in_combat or simulation.has_pending_reaction():
+		return true
+	if shakedown_started and not shakedown_resolved:
+		return true
+	var garrick_state := simulation.get_character("garrick_holt")
+	return garrick_state == null or not garrick_state.can_act()
 
 
 func _create_reyna_shelter() -> void:
