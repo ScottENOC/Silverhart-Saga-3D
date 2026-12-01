@@ -4,9 +4,13 @@ extends RefCounted
 ## Evidence is explicit and keyed; this service does not infer beliefs from dialogue prose.
 
 const META_KEY := "protagonist_development_state"
-const CAMP_DIALOGUE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
+const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const IDLE_TOPIC_COOLDOWN_SECONDS := 8.0 * 60.0 * 60.0
+
+
+static func _canonical_companion_id(character_id: String) -> String:
+	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
 
 
 static func state_for(simulation: WorldSimulation) -> ProtagonistDevelopmentState:
@@ -37,7 +41,7 @@ static func record_dialogue_choice(
 	var state := state_for(simulation)
 	if state == null:
 		return {"ok": false, "reason": "missing_development_state"}
-	var canonical := CAMP_DIALOGUE._canonical_companion_id(companion_id)
+	var canonical := _canonical_companion_id(companion_id)
 	var stable_key := event_key if not event_key.is_empty() else "dialogue_choice:%s:%s:%s" % [canonical, topic, choice_id]
 	if state.applied_evidence_keys.has(stable_key):
 		return {"ok": true, "changed": false}
@@ -96,7 +100,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if development == null or relationships == null:
 		return {}
-	var canonical := CAMP_DIALOGUE._canonical_companion_id(companion_id)
+	var canonical := _canonical_companion_id(companion_id)
 	var party_ids := simulation.get_party_member_ids()
 	if not party_ids.has(companion_id) and not party_ids.has(canonical) and not party_ids.has("companion_" + canonical):
 		return {}
@@ -153,7 +157,7 @@ static func build_idle_exchange(simulation: WorldSimulation, companion_id: Strin
 static func record_idle_exchange(simulation: WorldSimulation, exchange: Dictionary) -> Dictionary:
 	if simulation == null or exchange.is_empty():
 		return {"ok": false, "reason": "invalid_exchange"}
-	var companion_id := CAMP_DIALOGUE._canonical_companion_id(String(exchange.get("second_id", "")))
+	var companion_id := _canonical_companion_id(String(exchange.get("second_id", "")))
 	var state := state_for(simulation)
 	if state == null:
 		return {"ok": false, "reason": "missing_development_state"}
