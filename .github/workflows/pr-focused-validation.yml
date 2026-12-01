@@ -144,6 +144,8 @@ jobs:
           timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_interaction_animation_helpers.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_content.gd
           timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_quest_service.gd
+          timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_hollowmere_opening_sequence.gd
+          timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_interaction_animation_helpers.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_companion_relationship_state.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_aldric_broken_vigil_quest_dialogue_service.gd
 
