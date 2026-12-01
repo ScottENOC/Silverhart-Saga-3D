@@ -147,6 +147,27 @@ func _initialize() -> void:
 		push_error("Settlement definitions failed while checking ambassador placements: %s" % settlement_registry.validation_errors)
 		quit(1)
 		return
+	var northwatch_keep := settlement_registry.get_definition("northwatch_keep_site")
+	if northwatch_keep.is_empty():
+		push_error("Northwatch Keep must resolve as a streamed settlement site.")
+		quit(1)
+		return
+	var northwatch_placements: Array = northwatch_keep.get("placements", {}).get("characters", [])
+	var commander_placement: Dictionary = {}
+	for placement_value in northwatch_placements:
+		if placement_value is Dictionary and String(placement_value.get("character_id", placement_value.get("id", ""))) == "northwatch_commander":
+			commander_placement = placement_value
+			break
+	var commander_position: Variant = commander_placement.get("position", {})
+	var commander_at_authored_hex := false
+	if commander_position is Vector2i:
+		commander_at_authored_hex = commander_position == Vector2i(268, -22)
+	elif commander_position is Dictionary:
+		commander_at_authored_hex = int(commander_position.get("q", 999999)) == 268 and int(commander_position.get("r", 999999)) == -22
+	if commander_placement.is_empty() or not commander_at_authored_hex:
+		push_error("Commander Ysolde Hart must be placed inside the Northwatch Keep at her authored hex.")
+		quit(1)
+		return
 	var silverhart := settlement_registry.get_definition("silverhart")
 	if silverhart.is_empty():
 		push_error("The canonical Silverhart settlement definition must resolve.")
@@ -161,6 +182,11 @@ func _initialize() -> void:
 		placed_ids.append(String(placement.get("character_id", placement.get("id", ""))))
 	if not placed_ids.has("ambassador_brokk_stonehammer") or not placed_ids.has("ambassador_toren_aldwyn"):
 		push_error("Brokk and Toren must remain authored NPC placements in Silverhart.")
+		quit(1)
+		return
+	var commander_dialogue_source := FileAccess.get_file_as_string("res://scripts/world/hollow_tankard.gd")
+	if not commander_dialogue_source.contains('if dialogue_id == "northwatch_commander":'):
+		push_error("Commander Hart must have a live streamed-NPC dialogue route.")
 		quit(1)
 		return
 	var tavern_source := FileAccess.get_file_as_string("res://scripts/world/hollow_tankard.gd")
