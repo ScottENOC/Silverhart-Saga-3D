@@ -460,31 +460,33 @@ static func _apply_reflection(simulation: WorldSimulation, reflection_id: String
 
 
 static func _apply_relationship_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
-	var choices := {
-		"romance_reciprocated": {"affinity": {"friendship": 2.0, "romantic_bond": 4.0}, "romance_state": "mutual_interest", "line": "Fenn smiles, relief and affection crossing his face. “Then let's keep choosing it. No fences. No assumptions. Just honesty.”"},
-		"friendship_boundary": {"affinity": {"friendship": 3.0}, "romance_state": "friends_by_choice", "line": "Fenn nods. “Thank you for saying it clearly. I'd rather have an honest friendship than a promise either of us can't keep.”"},
-		"fwb": {"affinity": {"friendship": 2.0, "attraction": 2.0}, "romance_state": "friends_with_benefits", "line": "Fenn laughs softly. “Good. Then we keep talking, and we don't pretend wanting each other means owning each other.”"},
-		"friendship_only": {"affinity": {"friendship": 3.0}, "romance_state": "friends_by_choice", "line": "“Friends,” Fenn says, smiling. “I can be very happy with that.”"},
-		"casual_interest": {"affinity": {"attraction": 3.0}, "romance_state": "casual_interest", "line": "Fenn's smile turns warm. “Then let's see where it goes, without promising more than we mean.”"},
-		"close_friend": {"affinity": {"friendship": 3.0}, "romance_state": "close_friend", "line": "Fenn bumps your shoulder. “Good. I'd like to keep you around.”"}
-	}
-	if not choices.has(choice_id):
-		return {"handled": true, "ok": false, "reason": "unknown_relationship_choice"}
-	var data: Dictionary = choices[choice_id]
-	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	if relationships != null:
-		relationships.record_event(COMPANION_ID, "fenn_aftermath:" + choice_id, data.get("affinity", {}), "Fenn's post-quest relationship conversation")
-		relationships.set_romance_state(COMPANION_ID, String(data.get("romance_state", "unspoken")), "Fenn's post-quest relationship conversation")
-	return {
-		"handled": true,
-		"ok": true,
-		"dialogue": {
-			"speaker": COMPANION_NAME,
-			"text": String(data.get("line", "")),
-			"choices": [{"id": "continue", "label": "Continue.", "text": ""}]
-		}
-	}
-
+\tvar choices := {
+\t\t"romance_reciprocated": {"affinity": {"romantic_bond": 4.0, "friendship": 2.0}, "romance_state": "mutual_interest", "line": "Fenn smiles, relief and affection crossing his face. “Then let's keep choosing it. No fences. No assumptions. Just honesty.”"},
+\t\t"friendship_boundary": {"affinity": {"friendship": 3.0}, "romance_state": "friends_by_choice", "line": "Fenn nods. “Thank you for saying it clearly. I'd rather have an honest friendship than a promise either of us can't keep.”"},
+\t\t"fwb": {"affinity": {"friendship": 2.0, "attraction": 2.0}, "romance_state": "friends_with_benefits_open", "line": "Fenn laughs softly. “Good. Then we keep talking, and we don't pretend wanting each other means owning each other.”"},
+\t\t"friendship_only": {"affinity": {}, "romance_state": "friends_by_choice", "line": "Fenn smiles. “Friends. I can be very happy with that.”"},
+\t\t"casual_interest": {"affinity": {}, "romance_state": "casual_interest", "line": "Fenn nods, accepting the understanding between you."},
+\t\t"close_friend": {"affinity": {"friendship": 3.0}, "line": "Fenn bumps his shoulder lightly against yours, smiling."}
+\t}
+\tif not choices.has(choice_id):
+\t\treturn {"handled": true, "ok": false, "reason": "unknown_relationship_choice"}
+\tvar data: Dictionary = choices[choice_id]
+\tvar relationships := RUNTIME_STORE.relationship_state_for(simulation)
+\tif relationships != null:
+\t\tvar affinity: Dictionary = data.get("affinity", {})
+\t\tif not affinity.is_empty():
+\t\t\trelationships.record_event(COMPANION_ID, "fenn_aftermath:" + choice_id, affinity, "Fenn's post-quest relationship conversation")
+\t\tif data.has("romance_state"):
+\t\t\trelationships.set_romance_state(COMPANION_ID, String(data.get("romance_state", "unspoken")), "Fenn's post-quest relationship conversation")
+\treturn {
+\t\t"handled": true,
+\t\t"ok": true,
+\t\t"dialogue": {
+\t\t\t"speaker": COMPANION_NAME,
+\t\t\t"text": String(data.get("line", "")),
+\t\t\t"choices": [{"id": "continue", "label": "Continue.", "text": ""}]
+\t\t}
+\t}
 
 static func _refresh_quest_description(simulation: WorldSimulation, chain: Variant) -> void:
 	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
