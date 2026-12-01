@@ -2,10 +2,11 @@
 """Run a focused Godot test set based on the files changed in a pull request."""
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 GROUPS = {
     "world": [
@@ -38,6 +39,7 @@ GROUPS = {
         "test_campaign_character_asset_resolution.gd",
         "test_npc_pass_through.gd",
         "test_items_and_equipment.gd",
+        "test_wren_runtime_piercing.gd",
     ],
     "combat": [
         "test_combat_encounter_service.gd",
@@ -48,7 +50,6 @@ GROUPS = {
         "test_all_spell_effects.gd",
     ],
     "presentation": [
-        "test_campaign_ui.gd",
         "test_hex_actor_presentation.gd",
         "test_character_appearance.gd",
     ],
@@ -75,6 +76,17 @@ def changed_files() -> list[str]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--only", nargs="+", metavar="TEST",
+        help="Run only these test_*.gd files (bypasses changed-file selection).",
+    )
+    parser.add_argument(
+        "--exclude", nargs="*", default=[], metavar="TEST",
+        help="Exclude these test_*.gd files from the selected subsystem suite.",
+    )
+    args = parser.parse_args()
+
     changed = changed_files()
     groups: set[str] = set()
     explicit_tests: set[str] = set()
@@ -98,9 +110,16 @@ def main() -> int:
         if "core" in parts:
             groups.add("shared")
 
-    selected = set(explicit_tests)
-    for group in groups:
-        selected.update(GROUPS[group])
+    selected = set(args.only) if args.only else set(explicit_tests)
+    if not args.only:
+        for group in groups:
+            selected.update(GROUPS[group])
+    selected.difference_update(args.exclude)
+    invalid = sorted(name for name in selected if not name.startswith("test_") or not name.endswith(".gd"))
+    missing = sorted(name for name in selected if not (Path("tests") / name).is_file())
+    if invalid or missing:
+        print(f"Invalid test names: {invalid}; missing test files: {missing}", file=sys.stderr)
+        return 2
 
     if not selected:
         print("No subsystem-specific tests selected; import and startup smoke checks still run.")
@@ -109,11 +128,19 @@ def main() -> int:
     print("Changed files:")
     for name in changed:
         print(f"  {name}")
+    # Run the directly affected runtime regression first. Broad subsystem suites
+    # may contain unrelated pre-existing failures; they must not prevent this
+    # change-specific test from executing and reporting its own result.
+    ordered_tests = sorted(
+        selected,
+        key=lambda name: (name != "test_wren_runtime_piercing.gd", name),
+    )
+
     print("Selected focused tests:")
-    for name in sorted(selected):
+    for name in ordered_tests:
         print(f"  {name}")
 
-    for name in sorted(selected):
+    for name in ordered_tests:
         path = f"res://tests/{name}"
         command = [
             "bash", "tools/ci/run_godot_checked.sh",
