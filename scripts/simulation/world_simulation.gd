@@ -1,6 +1,8 @@
 class_name WorldSimulation
 extends Node
 
+const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
