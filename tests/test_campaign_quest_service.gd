@@ -1606,7 +1606,7 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_LETTER_CONTENT.QUEST_ID))
 	assert(simulation.campaign_journal.quest_definitions.has("dwarven_toll"))
 
-	var brokk_before_toll := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "ambassador_brokk_stonehammer_dwarf_male")
+	var brokk_before_toll := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarven_ambassador")
 	assert(bool(brokk_before_toll.get("handled", false)))
 	assert(String(brokk_before_toll.get("text", "")).contains("trade in iron and good sense"))
 	assert(not _has_choice_prefix(brokk_before_toll.get("choices", []), "deepholds_letter_"),
@@ -1627,7 +1627,7 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(player.inventory.size() == 1)
 	assert(String(player.inventory[0].get("id", "")) == DEEPHOLDS_LETTER_CONTENT.LETTER_ITEM_ID)
 
-	var king_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "king_balrik_deepholm_dwarf_male")
+	var king_greeting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
 	assert(bool(king_greeting.get("handled", false)))
 	assert(String(king_greeting.get("text", "")).contains("carrying Brokk's own seal"))
 	var dwarven_standing_before := float(simulation.campaign_journal.faction_standings.get("dwarven_kingdom", 0.0))
