@@ -64,11 +64,12 @@ func _run() -> void:
 	await process_frame
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
-		print("WREN_MESH_DIAGNOSTIC: %s skin=%s skeleton_path=%s skeleton_valid=%s blend_shapes=%d" % [
+		print("WREN_MESH_DIAGNOSTIC: %s skin=%s skeleton_path=%s skeleton_valid=%s skin_reference=%s blend_shapes=%d" % [
 			mesh_instance.name,
 			mesh_instance.get_skin() != null,
 			mesh_instance.get_skeleton_path(),
 			mesh_instance.get_skeleton() != null,
+			mesh_instance.get_skin_reference() != null,
 			(mesh_instance.mesh as ArrayMesh).get_blend_shape_count() if mesh_instance.mesh is ArrayMesh else 0
 		])
 
