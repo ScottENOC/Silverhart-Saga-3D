@@ -1,0 +1,20 @@
+{
+  "character": "dagna",
+  "garments": {
+    "bikini_top": {
+      "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
+      "cache_key": "fd51b103d9d1cc5bf51369b997277136ddbf329e92badc58dc4cfde5508d11ca",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/dagna.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/dagna.json', '--character-key', 'dagna', '--display-name', 'Dagna Stoneward', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/dagna/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
+      "generator_sha256": "b67d7cd4b34de8669a172b3353a074096f6cb48c0e05c8b46a71017563e3aa7e",
+      "status": "failed"
+    },
+    "skirt": {
+      "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
+      "cache_key": "615a962aff7a7da467eec2ebe73234701c74a3c8f3b9cffef90f730be0d05a0e",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/dagna.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/dagna.json', '--character-key', 'dagna', '--display-name', 'Dagna Stoneward', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/dagna/skirt', '--skirt-length-cm', '55']' returned non-zero exit status 1.",
+      "generator_sha256": "b67d7cd4b34de8669a172b3353a074096f6cb48c0e05c8b46a71017563e3aa7e",
+      "status": "failed"
+    }
+  },
+  "schema": 1
+}
