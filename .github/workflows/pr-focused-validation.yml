@@ -180,3 +180,34 @@ jobs:
           python tools/ci/run_targeted_godot_tests.py --exclude \
             test_accessory_piercing_barbell.gd \
             test_wren_runtime_piercing.gd
+
+  world-map-regression:
+    if: github.event_name == 'pull_request'
+    name: Campaign world-map and party-travel regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Test shared regional terrain stream inheritance
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_campaign_terrain_stream.gd
+
+      - name: Test campaign map panel and debug-only travel controls
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_ui.gd
+
+      - name: Test safe atomic party relocation
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_simulation_spatial_queries.gd
+
+      - name: Test party relocation clears stale movement paths
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_player_movement_controller.gd
