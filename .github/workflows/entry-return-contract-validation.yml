@@ -7,6 +7,10 @@ on:
       - "data/world/campaign2_entry_return_contracts.json"
       - "scripts/world/campaign2_entry_return_contract_registry.gd"
       - "tests/test_campaign2_entry_return_contracts.gd"
+      - "data/world/campaign2_physical_object_crosswalk.json"
+      - "scripts/world/campaign2_physical_object_presenter.gd"
+      - "scripts/world/campaign2_multistory_location_runtime.gd"
+      - "tests/test_campaign2_physical_object_*.gd"
       - ".github/workflows/entry-return-contract-validation.yml"
 
 permissions:
@@ -38,3 +42,9 @@ jobs:
         run: python -m json.tool data/world/campaign2_entry_return_contracts.json > /dev/null
       - name: Run entry and return contract tests
         run: timeout 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_entry_return_contracts.gd
+      - name: Validate physical-object crosswalk JSON
+        run: python -m json.tool data/world/campaign2_physical_object_crosswalk.json > /dev/null
+      - name: Run physical-object crosswalk tests
+        run: timeout 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_physical_object_crosswalk.gd
+      - name: Run physical-object presentation tests
+        run: timeout 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_physical_object_presenter.gd
