@@ -98,6 +98,8 @@ func _test_starting_camp_inventory() -> void:
 	world.restore_party_members([player.id, wren.id])
 	var started := world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, {})
 	_check(bool(started.get("ok", false)), "A party carrying a tent and rucksacks should be able to establish camp.")
+	_check(not world.map_data.is_walkable(Vector2i.ZERO), "The campfire hex must become impassable while the camp is active.")
+	_check(not world.try_move_character(player.id, Vector2i.ZERO), "Characters must not be able to walk through the campfire.")
 	_check(int(world.camp_simulation.resources.get("tents", 0)) == 1, "The carried canvas tent should be recognised as a reusable camp resource.")
 	var camp_items: Array = world.camp_simulation.environment.get("camp_inventory", [])
 	_check(camp_items.size() == 3, "Both rucksacks and the tent should be represented in the camp inventory.")
