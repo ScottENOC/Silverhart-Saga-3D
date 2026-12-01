@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source": "Hex-crpg/campaign2Content.js:campaign2DruidElder; campaign2World.js:buildEmberwoodGrove",
+  "source": "Hex-crpg/campaign2Content.js:campaign2DruidElder; campaign2World.js:buildDruidGrove",
   "settlements": [
     {
       "id": "emberwood_grove_site",
@@ -10,7 +10,7 @@
         "q": -266,
         "r": 10
       },
-      "source_builder": "Hex-crpg/campaign2World.js:buildEmberwoodGrove",
+      "source_builder": "Hex-crpg/campaign2World.js:buildDruidGrove",
       "buildings": [],
       "paths": [],
       "npcs": [
@@ -18,7 +18,7 @@
           "id": "elder_nessa_wren",
           "position": {
             "q": -266,
-            "r": 10
+            "r": 11
           },
           "source": "Hex-crpg/campaign2Content.js:campaign2DruidElder"
         }
