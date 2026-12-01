@@ -4,12 +4,15 @@ var _failures: int = 0
 
 const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const SETTLEMENT_REGISTRY = preload("res://scripts/world/campaign2_settlement_definition_registry.gd")
 
 
 func _initialize() -> void:
 	_test_authored_fenn_quest_data()
 	_test_clue_gates_and_managed_spillway()
 	_test_compensation_cost_is_atomic()
+	_test_fenn_living_boundary_dialogue_integration()
 	_test_reyna_empty_blind_source_data_and_resolution()
 	_test_reyna_empty_blind_dialogue_integration()
 	_test_alden_uncounted_source_data_and_resolution()
@@ -413,3 +416,75 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 	_check(String(restored.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed", "Alden's quest resolution survives journal save/restore")
 	simulation.free()
 	restored.free()
+
+func _test_fenn_living_boundary_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.skills["knowledge_nature"] = 1
+	simulation.register_character(player)
+	var fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+	fenn.side = "player"
+	simulation.register_character(fenn)
+	if not simulation.party_member_ids.has("fenn_oakheart"):
+		simulation.party_member_ids.append("fenn_oakheart")
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads Fenn's prerequisite quest")
+
+	var characters := CHARACTER_REGISTRY.new()
+	var nessa_profile := characters.get_character("elder_nessa_wren")
+	_check(not nessa_profile.is_empty(), "Elder Nessa Wren resolves from the named NPC character catalogue")
+	_check(String(nessa_profile.get("dialogue_id", "")) == "elder_nessa_wren", "Elder Nessa keeps her stable dialogue ID")
+	var settlements := SETTLEMENT_REGISTRY.new()
+	_check(settlements.validation_errors.is_empty(), "The authored Emberwood Grove placement validates with the settlement catalogue")
+	var grove := settlements.get_definition("emberwood_grove_site")
+	var nessa_placement_found := false
+	for placement_value in grove.get("placements", {}).get("characters", []):
+		if placement_value is Dictionary and String(placement_value.get("character_id", "")) == "elder_nessa_wren":
+			var position: Dictionary = placement_value.get("position", {})
+			 nessa_placement_found = int(position.get("q", 999999)) == -266 and int(position.get("r", 999999)) == 10
+	_check(nessa_placement_found, "Elder Nessa is placed at the authored Emberwood Grove site")
+
+	var before := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var start_found := false
+	for choice_value in before.get("choices", []):
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_start":
+			start_found = true
+	_check(start_found, "Fenn offers The Living Boundary after joining the party")
+	var opened := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"fenn_living_boundary_start"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "The shared companion resolver starts The Living Boundary")
+	_check(simulation.campaign_journal.quest_state("fenn_living_boundary").get("clues", {}).has("changed_flow"), "The opening records the automatic changed-flow clue")
+
+	var opening_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var channel_choice_found := false
+	for choice_value in opening_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_find_channel":
+			channel_choice_found = true
+	_check(channel_choice_found, "Nature training unlocks the optional old-channel investigation")
+	var channel_result := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"fenn_living_boundary_find_channel"})
+	_check(bool(channel_result.get("handled", false)) and bool(channel_result.get("ok", false)), "The optional hydrology clue can be recorded through dialogue")
+	_check(simulation.campaign_journal.quest_state("fenn_living_boundary").get("clues", {}).has("old_channel"))
+
+	var mac := COMPANION_DIALOGUE.consult_for_actor(simulation, "old_mac", "Old Mac")
+	_check(bool(mac.get("ok", false)) and String(mac.get("clue_id", "")) == "flooded_pasture", "Old Mac records the farm-impact clue")
+	var nessa := COMPANION_DIALOGUE.consult_for_actor(simulation, "elder_nessa_wren", "Elder Nessa Wren")
+	_check(bool(nessa.get("ok", false)) and String(nessa.get("clue_id", "")) == "young_marsh", "Elder Nessa records the wetland-impact clue")
+
+	var ready := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var resolution_found := false
+	for choice_value in ready.get("choices", []):
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_resolve" and String(choice_value.get("resolution_id", "")) == "managed_spillway":
+			resolution_found = true
+	_check(resolution_found, "Fenn offers the authored resolutions after both affected parties are heard")
+	var resolved := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {
+		"id":"fenn_living_boundary_resolve",
+		"resolution_id":"managed_spillway"
+	})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "The shared companion resolver applies the selected boundary")
+	_check(bool(resolved.get("quest_completed", false)))
+	var final_state := simulation.campaign_journal.quest_state("fenn_living_boundary")
+	_check(String(final_state.get("status", "")) == "completed")
+	_check(bool(final_state.get("outcome_flags", {}).get("managed_flow", false)))
+	_check(bool(final_state.get("outcome_flags", {}).get("hydrology_understood", false)))
+	_check(player.experience > 0, "Fenn's completed chapter awards its authored XP")
+	simulation.free()
+
