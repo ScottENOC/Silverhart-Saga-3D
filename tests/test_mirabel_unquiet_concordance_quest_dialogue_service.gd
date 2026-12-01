@@ -128,6 +128,16 @@ func _test_arcane_and_stealth_shortcuts() -> void:
 	_check(bool(arcane_result.get("ok", false)) and arcane_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The Arcane shortcut obtains the appendix")
 	arcane_simulation.free()
 
+	var persuasion_simulation := _new_simulation()
+	persuasion_simulation.get_character("player").skills["persuasion"] = 1
+	_start(persuasion_simulation)
+	LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
+	var persuasion_menu := LOCAL_DIALOGUE.dialogue_for_npc(persuasion_simulation, "court_wizard_thessaly")
+	_check(_has_choice(persuasion_menu, "mirabel_unquiet_concordance_appendix_persuasion"), "Persuasion training exposes the source archive shortcut")
+	var persuasion_result := LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_appendix_persuasion"})
+	_check(bool(persuasion_result.get("ok", false)) and persuasion_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The Persuasion shortcut obtains the appendix")
+	persuasion_simulation.free()
+
 	var stealth_simulation := _new_simulation()
 	var stealth_player := stealth_simulation.get_character("player")
 	stealth_player.skills["stealth_agility"] = 1
@@ -188,6 +198,8 @@ func _test_all_resolutions_and_chapter_unlock() -> void:
 		_check(float(after.get("trust", 0.0)) - float(before.get("trust", 0.0)) == float(scenario.trust), "Trust consequence matches the source for " + String(scenario.id))
 		var arc := RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"]
 		_check(float(arc.get("restraint", 0.0)) == -20.0 + float(scenario.restraint), "Mirabel's restraint arc consequence matches the source")
+		var repeated := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_unquiet_concordance_resolution","resolution_id":String(scenario.id)})
+		_check(not bool(repeated.get("quest_completed", false)) and simulation.get_character("player").experience == 250, "A completed resolution cannot award XP twice")
 		if bool(scenario.experimented):
 			_check(bool(simulation.campaign_journal.world_flag("mirabel_echo_technique_learned", false)), "The constrained echo technique flag is saved")
 		var next_chapter := DIALOGUE.chapter_dialogue_for_companion(simulation, COMPANION_ID)
