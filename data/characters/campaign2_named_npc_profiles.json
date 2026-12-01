@@ -244,6 +244,44 @@
       "color": "#5a5a5a",
       "source": "campaign2Content.js:campaign2DwarfForeman",
       "body_variant": "male"
+    },
+    {
+      "id": "northwatch_commander",
+      "name": "Commander Ysolde Hart",
+      "title": "Garrison Commander of Northwatch",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "health",
+        "bow_hit",
+        "bow_dmg",
+        "sword_hit",
+        "shield_proficiency",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "wooden_shield",
+        "bow",
+        "heavy_armor",
+        "potion_health"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#2a3a6a",
+      "dialogue_id": "northwatch_commander",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2NorthwatchCommander"
     }
   ]
 }
