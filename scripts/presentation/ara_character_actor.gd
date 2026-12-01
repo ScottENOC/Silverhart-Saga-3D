@@ -1087,3 +1087,20 @@ func apply_npc_parameters(params: Dictionary) -> void:
 	])
 	_apply_appearance_details(params)
 	refresh_portrait()
+
+
+
+func _on_camp_animation_finished(animation_name: StringName) -> void:
+	if not _camp_sleep_transition_pending or animation_player == null:
+		return
+	var lie_down := _find_animation_clip(["lie_down"])
+	if String(animation_name).to_lower() != lie_down.to_lower():
+		return
+	_camp_sleep_transition_pending = false
+	var sleep_clip := _find_animation_clip(["sleep"])
+	if sleep_clip.is_empty():
+		return
+	var sleep_animation := animation_player.get_animation(StringName(sleep_clip))
+	if sleep_animation != null:
+		sleep_animation.loop_mode = Animation.LOOP_LINEAR
+	animation_player.play(sleep_clip, 0.2)
