@@ -129,7 +129,9 @@ func _run() -> void:
 			_expect(bead_surface_point.distance_to(expected_bead_point) < 0.012, "Each end bead contact must remain near its intended side of the nipple")
 			var bead_centre := model.to_local(bead.global_position)
 			var actual_bead_embed := (bead_surface_point - bead_centre).dot(bead_surface_normal)
-			_expect(absf(actual_bead_embed - float((bead.mesh as SphereMesh).radius) * embed_ratio) < 0.00001, "Each bead centre must actually sit at its measured proportional embed depth")
+			var bead_embed_ratio := float(bead.get_meta("bead_embed_percent", -1.0))
+			_expect(is_equal_approx(bead_embed_ratio, 0.5), "Both end beads should be half embedded independently of the deeper shaft")
+			_expect(absf(actual_bead_embed - float((bead.mesh as SphereMesh).radius) * bead_embed_ratio) < 0.00001, "Each bead centre must actually sit at its measured proportional embed depth")
 
 	# Refresh the appearance details to prove the normal runtime update path
 	# replaces the old accessory rather than stacking a duplicate.
