@@ -74,6 +74,12 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	piercing_axis = piercing_axis.normalized()
 	if piercing_axis.dot(socket_axis) < 0.0:
 		piercing_axis = -piercing_axis
+	# Add a small mirrored yaw so the outer end of each bar points laterally:
+	# left nipple angles toward character-left, right nipple toward character-right.
+	# Keep the shaft horizontal; the slight yaw trades a little exact tangency
+	# for the more natural side-specific orientation requested.
+	var side_yaw_degrees := -12.0 if socket_name.ends_with("_L") else 12.0
+	piercing_axis = (Basis(ground_up, deg_to_rad(side_yaw_degrees)) * piercing_axis).normalized()
 	var transverse_axis := surface_normal.cross(piercing_axis).normalized()
 	var local_basis := Basis(piercing_axis, transverse_axis, surface_normal).orthonormalized()
 	var material := StandardMaterial3D.new()
@@ -129,6 +135,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("shaft_skin_entry", left_offset)
 	assembly.set_meta("shaft_skin_exit", right_offset)
 	assembly.set_meta("piercing_axis", piercing_axis)
+	assembly.set_meta("shaft_side_yaw_degrees", side_yaw_degrees)
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
 	assembly.set_meta("socket_position", socket_point)
