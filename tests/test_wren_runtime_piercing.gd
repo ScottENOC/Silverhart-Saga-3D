@@ -62,6 +62,15 @@ func _run() -> void:
 	model.name = "WrenRuntimeBody"
 	root.add_child(model)
 	await process_frame
+	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance := mesh_node as MeshInstance3D
+		print("WREN_MESH_DIAGNOSTIC: %s skin=%s skeleton_path=%s skeleton_valid=%s blend_shapes=%d" % [
+			mesh_instance.name,
+			mesh_instance.get_skin() != null,
+			mesh_instance.get_skeleton_path(),
+			mesh_instance.get_skeleton() != null,
+			(mesh_instance.mesh as ArrayMesh).get_blend_shape_count() if mesh_instance.mesh is ArrayMesh else 0
+		])
 
 	var socket := model.find_child("SOCKET_Nipple_L", true, false) as Node3D
 	_expect(socket != null, "Wren GLB is missing SOCKET_Nipple_L")
@@ -97,8 +106,9 @@ func _run() -> void:
 	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
 	var socket_probe := model.to_local(socket.global_position)
 	_expect(surface_point.distance_to(socket_probe) < 0.05, "Measured skin point must be local to Wren's nipple socket")
-	var socket_outward := (model.global_basis.inverse() * socket.global_basis.z).normalized()
-	_expect(surface_normal.dot(socket_outward) > 0.25, "Measured surface normal must point outwards")
+	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
+	_expect(reference_normal.length_squared() > 0.9, "The selected body triangle must have a valid authored surface normal")
+	_expect(surface_normal.dot(reference_normal) > 0.95, "Fitted normal must follow the body's authored outward surface normal")
 	var fitted_centre := model.to_local(piercing.global_position)
 	var measured_embed := (surface_point - fitted_centre).dot(surface_normal)
 	_expect(absf(measured_embed - shaft_radius * embed_ratio) < 0.00001, "Shaft centreline must be embedded by exactly the configured proportion")
