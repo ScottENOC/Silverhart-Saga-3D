@@ -98,11 +98,16 @@ func _run() -> void:
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "anatomical_socket_axis_surface_fitted_beads", "Piercing must use measured body-surface fitting")
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "ground_horizontal_skin_tangent_surface_fitted_beads", "Piercing must use measured body-surface fitting")
 	var embed_ratio := float(piercing.get_meta("shaft_embed_percent", -1.0))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
+	var fitted_axis := piercing.global_basis.x.normalized()
+	var ground_up: Vector3 = model.global_basis * piercing.get_meta("ground_up")
+	_expect(absf(fitted_axis.dot(ground_up.normalized())) < 0.001, "Barbell shaft must be horizontal relative to ground")
+	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
+	_expect(absf(fitted_axis.dot(surface_normal.normalized())) < 0.02, "Barbell shaft must lie tangent to the measured breast surface")
 	var expected_axis := model.global_basis.inverse() * socket.global_basis.x
-	_expect(piercing.global_basis.x.normalized().dot(expected_axis.normalized()) > 0.95, "Barbell must pass through the authored nipple socket along its local piercing axis")
+	_expect(fitted_axis.dot((model.global_basis * expected_axis).normalized()) > 0.0, "Barbell must retain the authored left/right direction through the nipple")
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
 	_expect(reference_normal.length_squared() > 0.9, "The selected body triangle must have a valid authored surface normal")
 	for index in [1, 2]:
