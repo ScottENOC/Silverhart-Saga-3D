@@ -21,12 +21,7 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
 	var status := String(quest_state.get("status", ""))
 	if status == "completed":
-		var resolution_id := String(quest_state.get("resolution", ""))
-		var resolution: Dictionary = definition.get("resolutions", {}).get(resolution_id, {})
-		return {
-			"body": String(resolution.get("line", "The boundary has been settled, for now.")),
-			"choices": []
-		}
+		return {}
 	if status.is_empty():
 		return {
 			"body": String(definition.get("opening", "")),
