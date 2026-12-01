@@ -12,7 +12,7 @@ const COMPANION_NAME := "Fenn Oakheart"
 static func dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null or _canonical_companion_id(companion_id) != COMPANION_ID:
 		return {}
-	if not simulation.is_party_member(companion_id) and not simulation.is_party_member(COMPANION_ID):
+	if not simulation.is_party_member(companion_id) and not simulation.is_party_member("companion_" + COMPANION_ID):
 		return {}
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var definition := chain.prerequisite_for(QUEST_ID)
