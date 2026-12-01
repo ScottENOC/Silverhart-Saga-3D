@@ -394,10 +394,14 @@ def main():
     for body_obj in body_objects:
         if body_obj.type != "MESH" or body_obj.data.shape_keys is None:
             continue
-        bpy.ops.object.select_all(action="DESELECT")
-        body_obj.select_set(True)
-        bpy.context.view_layer.objects.active = body_obj
-        bpy.ops.object.shape_key_remove(all=True)
+        # Remove the imported preview body's morph datablock directly. The
+        # context-sensitive shape_key_remove operator fails in background
+        # Blender when imported GLB objects are not active in the current
+        # operator context, even after select_set().
+        shape_keys = body_obj.data.shape_keys
+        bpy.data.shape_keys.remove(shape_keys, do_unlink=True)
+        if body_obj.data.shape_keys is not None:
+            raise RuntimeError("Could not strip preview-only shape keys from " + body_obj.name)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in body_objects:
         if obj.name in view_layer_names and (obj.type == "ARMATURE" or (obj.type in {"MESH", "EMPTY"} and obj.visible_get())):
