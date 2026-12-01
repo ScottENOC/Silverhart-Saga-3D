@@ -269,9 +269,12 @@ const chestFaces = (g: GCtx) => {
   let accepted = 0;
   for (let k = 0; k < size; k++) {
     const v = b.info[g.faceVerts[start + k]];
-    if (isTrunk(v) || v.region === REGION.neck || (v.region === REGION.upperarm && v.t < 0.12)) accepted++;
+    if (isTrunk(v) || v.region === REGION.neck || (v.region === REGION.upperarm && v.t < 0.25)) accepted++;
   }
-  return accepted >= Math.ceil(size / 2);
+  // Accepted Ara bodies can classify the outer upper chest as shoulder/upper-arm
+  // vertices. Include those boundary faces so shallow/small chests still have a
+  // continuous projection surface for the fitted cup panels.
+  return accepted >= Math.ceil(size / 3);
   };
 };
 
@@ -403,7 +406,11 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       // Bust-shaped chest surfaces use radial projection to wrap their curved sides. On male pectorals,
       // the female-style radial cup ray can graze across the shallow pectoral surface and place
       // the panel behind it. Project each male cup sample directly from the front instead.
-      const h = frontProjection ? frontProjection.hit(x, y) : cast.hit(o, direction);
+      // Prefer radial projection for curved breast surfaces. If a sparse or
+      // shallow accepted chest has a small radial-ray gap, fall back to the
+      // front-facing body surface at the same design coordinate rather than
+      // dropping the entire cup (which leaves only the halter strings).
+      const h = cast.hit(o, direction) ?? frontProjection?.hit(x, y) ?? null;
       if (!h) return null;
       // Explicitly resolve the piercing mesh separately. The main body caster can sample between
       // thin bar/bead triangles; this second pass guarantees a fabric point clears the full bar
@@ -461,7 +468,7 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const under = new Set<number>();
   const centreZ = b.L.torsoZ - cm(2);
   const anchorZ = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1])?.p[2]);
-  const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, g.bodyVariant === 'male' ? cast : null) : null));
+  const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast) : null));
   if (g.diagnostics) g.diagnostics.piercingClearance = {
     adjustedCupVertices: piercingDiagnostics.piercingSamples,
     maxOutwardAdjustmentCm: piercingDiagnostics.maxClearanceCm,
