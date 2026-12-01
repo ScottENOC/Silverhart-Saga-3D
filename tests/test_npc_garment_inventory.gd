@@ -8,10 +8,13 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	_test_skirt_length_variation()
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
 	var material_ids := GarmentCatalog.get_material_ids()
 	_check(material_ids.size() == 33, "Catalogue should expose exactly 33 materials")
 	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
+	for material_id in material_ids:
+		_check(float(GarmentCatalog.get_material(material_id).get("npc_weight", 0.0)) > 0.0, "Every catalogue material should be eligible for NPC skirts: " + material_id)
 	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
 	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
 	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
@@ -179,3 +182,17 @@ func _has_inventory_instance(state: CharacterState, instance_id: String) -> bool
 		if String(item.get("instance_id", "")) == instance_id:
 			return true
 	return false
+
+
+func _test_skirt_length_variation() -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	mesh.mesh = box
+	mesh.set_surface_override_material(0, StandardMaterial3D.new())
+	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 65, "material_id": "solid", "colour": "#FFFFFF"})
+	var long_scale := mesh.scale.y
+	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 35, "material_id": "solid", "colour": "#FFFFFF"})
+	_check(mesh.scale.y < long_scale, "Shorter skirt setting should shorten the fitted skirt mesh")
+	_check(mesh.scale.y > 0.0, "Skirt length scaling should remain positive")
+	mesh.free()
