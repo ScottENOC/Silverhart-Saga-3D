@@ -2200,6 +2200,8 @@ func _prepare_opening_tavern_scene() -> void:
 	}
 	opening_tavern_scene_active = true
 	dialogue_open = true
+	if movement_controller != null:
+		movement_controller.clear_path()
 	_position_opening_tavern_actor(player_actor, Vector3(-2.65, 0.0, 1.45), 0.0)
 	_position_opening_tavern_actor(wren_actor, Vector3(-2.65, 0.0, -1.45), PI)
 	var player_model := player_actor.get_node_or_null("CharacterModel") as AraCharacterActor
@@ -3054,7 +3056,7 @@ func _refresh_resource_visuals() -> void:
 			visual.refresh(simulation.ensure_resource_at(hex), month_index)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stair_traversal_running:
+	if stair_traversal_running or dialogue_open:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
