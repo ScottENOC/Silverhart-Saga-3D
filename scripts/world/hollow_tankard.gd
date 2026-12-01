@@ -3059,7 +3059,7 @@ func _refresh_resource_visuals() -> void:
 			visual.refresh(simulation.ensure_resource_at(hex), month_index)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stair_traversal_running or dialogue_open:
+	if stair_traversal_running or opening_tavern_scene_active:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
