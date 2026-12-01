@@ -56,7 +56,7 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 		"label": "Talk through the competing costs with Fenn."
 	}]
 	var player_state := simulation.get_character(simulation.player_character_id)
-	var capabilities := _player_capabilities(player_state)
+	var capabilities := _party_capabilities(simulation)
 	if not clues.has("old_channel") and not capabilities.is_empty():
 		choices.append({
 			"id": "fenn_living_boundary_find_channel",
@@ -154,7 +154,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		}
 	if choice_id == "fenn_living_boundary_find_channel":
 		var player_state := simulation.get_character(simulation.player_character_id)
-		var capabilities := _player_capabilities(player_state)
+		var capabilities := _party_capabilities(simulation)
 		if capabilities.is_empty():
 			return _choice_failure(COMPANION_NAME, "We cannot read the old channel without Nature or Perception training.")
 		var clue_result := chain.add_prerequisite_clue(
@@ -209,16 +209,26 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	return {"handled": true, "ok": false, "reason": "unknown_fenn_living_boundary_choice"}
 
 
-static func _player_capabilities(player_state: CharacterState) -> Array[String]:
+static func _party_capabilities(simulation: WorldSimulation) -> Array[String]:
 	var capabilities: Array[String] = []
-	if player_state == null:
+	if simulation == null:
 		return capabilities
-	var skills: Dictionary = player_state.skills
-	for skill_id in ["knowledge_nature", "druid_knowledge_nature", "elf_knowledge_nature"]:
-		if int(skills.get(skill_id, 0)) > 0:
-			capabilities.append("nature")
-			break
-	if int(skills.get("keen_perception", 0)) > 0:
+	var has_nature := false
+	var has_perception := false
+	for member_id in simulation.get_party_member_ids():
+		var member_state := simulation.get_character(String(member_id))
+		if member_state == null:
+			continue
+		var skills: Dictionary = member_state.skills
+		for skill_id in ["knowledge_nature", "druid_knowledge_nature", "elf_knowledge_nature"]:
+			if int(skills.get(skill_id, 0)) > 0:
+				has_nature = true
+				break
+		if int(skills.get("keen_perception", 0)) > 0:
+			has_perception = true
+	if has_nature:
+		capabilities.append("nature")
+	if has_perception:
 		capabilities.append("perception")
 	return capabilities
 
