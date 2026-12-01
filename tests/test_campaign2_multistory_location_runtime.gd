@@ -72,6 +72,13 @@ func _run() -> void:
 	_check(runtime.get_floor_tile_count(0) > 0 and runtime.get_floor_tile_count(-5) > 0, "All six source floors must build presentation tiles")
 	_check(runtime.is_floor_visible(0) and not runtime.is_floor_visible(-1), "Only the active floor may be visible")
 	_check(runtime.character_actor_nodes.size() == 3, "Campaign host must register every active party actor, not only the selected character")
+	for dwarf_id in ["dwarf_king", "hall_guard_01", "hall_guard_02", "deepholds_trader", "deepholds_runesmith", "deepholds_foreman"]:
+		var dwarf_state := simulation.get_character(dwarf_id)
+		_check(dwarf_state != null, "Kragmoor floor actor %s must have an authoritative CharacterState" % dwarf_id)
+	_check(runtime.has_floor_actor(-1, "dwarf_king"), "King Balrik must be presented in the Gate Hall")
+	_check(runtime.has_floor_actor(-1, "hall_guard_01") and runtime.has_floor_actor(-1, "hall_guard_02"), "Both source-authored hall guards must be presented")
+	_check(runtime.has_floor_actor(-2, "deepholds_trader") and runtime.has_floor_actor(-2, "deepholds_runesmith"), "Ingra and Thrain must be presented in the Vault and Runeforge")
+	_check(runtime.has_floor_actor(-3, "deepholds_foreman"), "Foreman Dornik must be presented in the Deep Mine")
 
 	# The live Hollowmere interaction controller delegates location entry to the
 	# WorldRoot-owned host and supplies the whole active party actor set.
