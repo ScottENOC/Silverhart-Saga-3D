@@ -134,6 +134,10 @@ func _test_starting_camp_inventory() -> void:
 			if not world.map_data.is_edge_blocked(second_sleep_hex, entrance_hex):
 				open_entrance_edges += 1
 		_check(open_entrance_edges == 4, "Both tent ends must remain open for entry and exit.")
+		var approach_path := world.find_path(wren.id, first_sleep_hex)
+		_check(approach_path.size() > 1, "A character should still be able to reach the tent through an open end.")
+		for path_index in range(1, approach_path.size()):
+			_check(not world.map_data.is_edge_blocked(approach_path[path_index - 1], approach_path[path_index]), "Pathfinding must not route through a tent's canvas side wall.")
 	var wren_setup_hex: Vector2i = director._destination_by_character.get(wren.id, Vector2i(-99, -99))
 	_check((planned_sleep_hexes[0] as Array).has(wren_setup_hex), "The companion should walk to the tent footprint to perform the setup animation.")
 	director.stop()
