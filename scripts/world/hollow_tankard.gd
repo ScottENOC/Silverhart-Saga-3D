@@ -14,6 +14,7 @@ const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_que
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const PROTAGONIST_DEVELOPMENT_SERVICE = preload("res://scripts/simulation/protagonist_development_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const TOLL_TAKER_CONTENT_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const TOLL_TAKER_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_encounter.gd")
@@ -1140,7 +1141,11 @@ func _create_camp_presentation() -> void:
 	add_child(camp_presentation)
 	camp_activity_director = CAMP_PARTY_ACTIVITY_DIRECTOR_SCRIPT.new() as CampPartyActivityDirector
 	camp_activity_director.name = "CampPartyActivityDirector"
-	camp_activity_director.configure(simulation, Callable(self, "_camp_actor_for_id"))
+	camp_activity_director.configure(
+		simulation,
+		Callable(self, "_camp_actor_for_id"),
+		Callable(self, "_camp_controlled_character_id")
+	)
 	camp_activity_director.companion_exchange.connect(_on_camp_companion_exchange)
 	add_child(camp_activity_director)
 	rowan_world_service = ROWAN_WORLD_SERVICE_SCRIPT.new() as RowanFletcherWorldService
@@ -1193,6 +1198,10 @@ func _on_camp_companion_exchange(exchange: Dictionary) -> void:
 		_show_speech_bubble(speaker_id, text)
 		await get_tree().create_timer(CampaignAmbientDialoguePresenter.duration_for_text(text)).timeout
 
+
+
+func _camp_controlled_character_id() -> String:
+	return active_character_id
 
 
 func _camp_actor_for_id(character_id: String) -> AraCharacterActor:
@@ -1641,6 +1650,15 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		return
 	var companion_choice_result := COMPANION_DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, choice)
 	if bool(companion_choice_result.get("handled", false)):
+		if bool(companion_choice_result.get("ok", false)) and choice_id.begins_with("protagonist_interest:"):
+			PROTAGONIST_DEVELOPMENT_SERVICE.record_dialogue_choice(
+				simulation,
+				String(choice.get("companion_id", "")),
+				String(choice.get("protagonist_topic", choice_id.trim_prefix("protagonist_interest:"))),
+				choice_id,
+				choice.get("protagonist_evidence", {}),
+				"dialogue_choice:%s:%s:%d" % [String(choice.get("companion_id", "")), choice_id, int(simulation.clock.world_seconds)]
+			)
 		var companion_action := String(companion_choice_result.get("action", ""))
 		if companion_action == "show_companion_dialogue":
 			_show_companion_dialogue(String(companion_choice_result.get("companion_id", "")))
