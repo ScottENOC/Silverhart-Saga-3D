@@ -10,6 +10,8 @@ func _initialize() -> void:
 	_test_authored_fenn_quest_data()
 	_test_clue_gates_and_managed_spillway()
 	_test_compensation_cost_is_atomic()
+	_test_fenn_resolution_branches()
+	_test_fenn_dialogue_integration()
 	_test_reyna_empty_blind_source_data_and_resolution()
 	_test_reyna_empty_blind_dialogue_integration()
 	_test_alden_uncounted_source_data_and_resolution()
@@ -63,6 +65,10 @@ func _test_authored_fenn_quest_data() -> void:
 	_check(String(quest.get("clues", {}).get("young_marsh", {}).get("text", "")).contains("medicinal plants"), "The authored habitat evidence is preserved")
 	_check(quest.get("resolutions", {}).size() == 4, "All four authored resolution paths are present")
 	_check(quest.get("clues", {}).has("old_channel"), "The optional hydrology clue is retained")
+	_check(float(quest.get("initial_relationship", {}).get("familiarity", 0.0)) == 15.0 and float(quest.get("initial_relationship", {}).get("trust", 0.0)) == 18.0 and float(quest.get("initial_relationship", {}).get("approval", 0.0)) == 55.0, "Fenn authored starting relationship is retained")
+	_check(float(quest.get("initial_arc", {}).get("stewardship", 0.0)) == -15.0 and float(quest.get("initial_arc", {}).get("independence", 0.0)) == -20.0, "Fenn authored starting character arc is retained")
+	_check(int(quest.get("xp", 0)) == 300, "The source-authored 300 XP reward is retained")
+	_check(String(quest.get("automatic_clue_source", "")).contains("grove spring"), "The automatic changed-flow clue retains its authored source")
 
 
 func _test_clue_gates_and_managed_spillway() -> void:
@@ -78,6 +84,10 @@ func _test_clue_gates_and_managed_spillway() -> void:
 	_check(bool(started.get("ok", false)))
 	var quest_state := journal.quest_state("fenn_living_boundary")
 	_check(quest_state.get("clues", {}).has("changed_flow"), "Opening automatically records the changed drainage clue")
+	var opening_relationship := relationships.snapshot("fenn_oakheart")
+	_check(float(opening_relationship.get("familiarity", 0.0)) == 18.0 and float(opening_relationship.get("trust", 0.0)) == 18.0 and float(opening_relationship.get("approval", 0.0)) == 55.0, "Fenn receives his authored starting relationship plus the opening conversation")
+	var opening_arc: Dictionary = chains.arc_states.get("fenn_oakheart", {})
+	_check(float(opening_arc.get("stewardship", 0.0)) == -15.0 and float(opening_arc.get("independence", 0.0)) == -20.0, "Fenn authored arc starts at source values")
 	_check(not chains.can_resolve_prerequisite("fenn_living_boundary", journal))
 	chains.add_prerequisite_clue("fenn_living_boundary", "flooded_pasture", "Old Mac", journal, 1100.0)
 	_check(not chains.can_resolve_prerequisite("fenn_living_boundary", journal), "Both affected parties must be heard")
@@ -92,8 +102,9 @@ func _test_clue_gates_and_managed_spillway() -> void:
 	var result: Dictionary = chains.resolve_prerequisite("fenn_living_boundary", "managed_spillway", journal, relationships, 1400.0, player)
 	_check(bool(result.get("ok", false)))
 	_check(String(result.get("line", "")).contains("Not restored. Not untouched. Managed."), "Hydrology knowledge changes the authored resolution line")
-	_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == 12.0)
-	_check(float(result.get("arc_state", {}).get("independence", 0.0)) == 13.0)
+	_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == -3.0)
+	_check(float(result.get("arc_state", {}).get("independence", 0.0)) == -7.0)
+	_check(int(result.get("xp_reward", 0)) == 300, "The Living Boundary awards its source-authored 300 XP")
 	_check(float(journal.npc_standings.get("old_mac_human_male", 0.0)) == 6.0)
 	_check(float(journal.npc_standings.get("elder_nessa_wren_elf_female", 0.0)) == 6.0)
 	_check(bool(result.get("outcome_flags", {}).get("managed_flow", false)))
@@ -413,3 +424,129 @@ func _test_alden_uncounted_dialogue_integration() -> void:
 	_check(String(restored.campaign_journal.quest_state("alden_uncounted").get("status", "")) == "completed", "Alden's quest resolution survives journal save/restore")
 	simulation.free()
 	restored.free()
+
+
+func _test_fenn_resolution_branches() -> void:
+	for resolution_id in ["preserve_marsh", "drain_marsh"]:
+		var chains: Variant = _new_chain_state()
+		if chains == null:
+			return
+		var journal := _new_fenn_journal(chains)
+		var relationships := CompanionRelationshipState.new()
+		_start_fenn(chains, journal, relationships)
+		_add_fenn_required_clues(chains, journal)
+		var result: Dictionary = chains.resolve_prerequisite("fenn_living_boundary", resolution_id, journal, relationships, 1700.0)
+		_check(bool(result.get("ok", false)), "Fenn's %s resolution should complete." % resolution_id)
+		_check(String(journal.quest_state("fenn_living_boundary").get("status", "")) == "completed")
+		if resolution_id == "preserve_marsh":
+			_check(bool(result.get("outcome_flags", {}).get("marsh_preserved", false)) and not bool(result.get("outcome_flags", {}).get("pasture_protected", true)))
+			_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == -30.0)
+		else:
+			_check(bool(result.get("outcome_flags", {}).get("pasture_protected", false)) and not bool(result.get("outcome_flags", {}).get("marsh_preserved", true)))
+			_check(float(result.get("arc_state", {}).get("stewardship", 0.0)) == 3.0)
+
+
+func _test_fenn_dialogue_integration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.skills["knowledge_nature"] = 1
+	simulation.register_character(player)
+	var fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+	fenn.side = "player"
+	simulation.register_character(fenn)
+	simulation.party_member_ids.append("fenn_oakheart")
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The campaign registry loads Fenn's prerequisite quest data")
+
+	var conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var offer_found := false
+	for offer_choice_value in conversation.get("choices", []):
+		var conversation_choice: Dictionary = offer_choice_value
+		if String(conversation_choice.get("id", "")) == "fenn_living_boundary_offer":
+			offer_found = true
+	_check(offer_found, "Fenn offers The Living Boundary when he is in the party")
+	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var authored_start := relationships.snapshot("fenn_oakheart")
+	_check(float(authored_start.get("familiarity", 0.0)) >= 15.0 and float(authored_start.get("trust", 0.0)) == 18.0 and float(authored_start.get("approval", 0.0)) == 55.0, "Fenn's authored relationship baseline is established before the quest opens")
+	var chain := CompanionCampaignRuntimeStore.quest_chain_state_for(simulation)
+	_check(float(chain.arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == -15.0 and float(chain.arc_states.get("fenn_oakheart", {}).get("independence", 0.0)) == -20.0, "Fenn's character arc is initialized when he joins the party")
+
+	var opened: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_offer"})
+	_check(bool(opened.get("handled", false)) and bool(opened.get("ok", false)), "Fenn's opening choice starts the quest")
+	_check(String(opened.get("dialogue", {}).get("speaker", "")) == "Fenn Oakheart")
+	var opening_choices: Array = opened.get("dialogue", {}).get("choices", [])
+	var old_channel_offer_found := false
+	for choice_value in opening_choices:
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_old_channel":
+			old_channel_offer_found = true
+	_check(old_channel_offer_found, "Nature-trained party members receive the optional old-channel opening choice")
+	var optional_channel: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_old_channel"})
+	_check(bool(optional_channel.get("handled", false)) and bool(optional_channel.get("ok", false)), "The optional hydrology choice records the old-channel clue")
+
+	var mac: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "old_mac", "Old Mac")
+	_check(bool(mac.get("ok", false)) and String(mac.get("clue_id", "")) == "flooded_pasture", "Old Mac's streamed actor interaction records the pasture clue")
+	var nessa: Dictionary = COMPANION_DIALOGUE.consult_for_actor(simulation, "elder_nessa_wren_elf_female", "Elder Nessa Wren")
+	_check(bool(nessa.get("ok", false)) and String(nessa.get("clue_id", "")) == "young_marsh", "Elder Nessa's streamed actor interaction records the marsh clue")
+
+	var ready_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var resolution_open_found := false
+	for choice_value in ready_conversation.get("choices", []):
+		if String(choice_value.get("id", "")) == "fenn_living_boundary_open_resolution":
+			resolution_open_found = true
+	_check(resolution_open_found, "Fenn offers the resolution conversation after both required witnesses are heard")
+	var resolution_dialogue: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_open_resolution"})
+	var resolution_choice_found := false
+	for resolution_choice_value in resolution_dialogue.get("dialogue", {}).get("choices", []):
+		var resolution_choice: Dictionary = resolution_choice_value
+		if String(resolution_choice.get("id", "")) == "fenn_living_boundary_resolve" and String(resolution_choice.get("resolution_id", "")) == "managed_spillway":
+			resolution_choice_found = true
+	_check(resolution_choice_found, "The controlled spillway resolution is offered after the investigation")
+
+	var resolved: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_resolve", "resolution_id": "managed_spillway"})
+	_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "The managed spillway resolution is routed through the companion dialogue service")
+	_check(player.experience == 300, "The completed Fenn quest grants 300 XP to the player")
+	var completed_state := simulation.campaign_journal.quest_state("fenn_living_boundary")
+	_check(String(completed_state.get("status", "")) == "completed")
+	_check(bool(completed_state.get("outcome_flags", {}).get("managed_flow", false)) and bool(completed_state.get("outcome_flags", {}).get("pasture_protected", false)) and bool(completed_state.get("outcome_flags", {}).get("marsh_preserved", false)), "The world outcome flags are persisted")
+	var final_relationship := relationships.snapshot("fenn_oakheart")
+	_check(float(final_relationship.get("trust", 0.0)) == 32.0 and float(final_relationship.get("approval", 0.0)) == 66.0, "The managed spillway applies Fenn's source-authored relationship changes")
+	_check(float(chain.arc_states.get("fenn_oakheart", {}).get("stewardship", 0.0)) == -3.0 and float(chain.arc_states.get("fenn_oakheart", {}).get("independence", 0.0)) == -7.0, "The managed spillway applies Fenn's source-authored character arc changes")
+
+	var post_quest_conversation := COMPANION_DIALOGUE.conversation_for_companion(simulation, "fenn_oakheart")
+	var next_chapter_found := false
+	for chapter_choice_value in post_quest_conversation.get("choices", []):
+		var chapter_choice: Dictionary = chapter_choice_value
+		if String(chapter_choice.get("id", "")) == "companion_chapter_start" and String(chapter_choice.get("chapter_id", "")) == "fenn_fire_in_understory":
+			next_chapter_found = true
+	_check(next_chapter_found, "Completing The Living Boundary unlocks Fenn's next authored companion chapter")
+	var aftermath_dialogue: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_open_aftermath"})
+	var reflection_found := false
+	for aftermath_choice_value in aftermath_dialogue.get("dialogue", {}).get("choices", []):
+		if String(aftermath_choice_value.get("id", "")) == "fenn_living_boundary_reflection_people_are_nature":
+			reflection_found = true
+	_check(reflection_found, "Fenn's aftermath offers his source-authored reflection choices")
+	var reflection_result: Dictionary = COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id": "fenn_living_boundary_reflection_people_are_nature"})
+	_check(bool(reflection_result.get("handled", false)) and bool(reflection_result.get("ok", false)), "Fenn's post-quest reflection is routed through companion dialogue")
+	var reflected_arc: Dictionary = chain.arc_states.get("fenn_oakheart", {})
+	_check(float(reflected_arc.get("stewardship", 0.0)) == 5.0 and float(reflected_arc.get("independence", 0.0)) == -3.0, "Fenn's reflection persists its character-arc changes")
+	_check(reflected_arc.get("dialogue_choice_keys", []).has("people_are_nature"), "Fenn's reflection choice is recorded to prevent replaying it")
+
+	var actor_first_simulation := WorldSimulation.new()
+	var actor_first_player := CharacterState.new("player", "Player")
+	actor_first_simulation.register_character(actor_first_player)
+	var actor_first_fenn := CharacterState.new("fenn_oakheart", "Fenn Oakheart")
+	actor_first_fenn.side = "player"
+	actor_first_simulation.register_character(actor_first_fenn)
+	actor_first_simulation.party_member_ids.append("fenn_oakheart")
+	QUEST_REGISTRY.register_definitions(actor_first_simulation)
+	var actor_first := COMPANION_DIALOGUE.consult_for_actor(actor_first_simulation, "old_mac", "Old Mac")
+	_check(bool(actor_first.get("ok", false)), "Talking to Old Mac can start the quest before opening Fenn's companion topic")
+	var actor_first_state := actor_first_simulation.campaign_journal.quest_state("fenn_living_boundary")
+	_check(actor_first_state.get("clues", {}).has("changed_flow") and actor_first_state.get("clues", {}).has("flooded_pasture"), "Actor-first discovery records the automatic and pasture clues")
+
+	var no_companion_simulation := WorldSimulation.new()
+	no_companion_simulation.register_character(CharacterState.new("player", "Player"))
+	QUEST_REGISTRY.register_definitions(no_companion_simulation)
+	var no_companion_consultation := COMPANION_DIALOGUE.consult_for_actor(no_companion_simulation, "old_mac", "Old Mac")
+	_check(no_companion_consultation.is_empty(), "Old Mac cannot start Fenn's personal quest before Fenn joins the party")
+	_check(no_companion_simulation.campaign_journal.quest_state("fenn_living_boundary").is_empty(), "No quest state is created without Fenn in the party")

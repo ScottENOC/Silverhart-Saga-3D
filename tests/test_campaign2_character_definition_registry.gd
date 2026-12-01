@@ -104,6 +104,24 @@ func _initialize() -> void:
 		push_error("Commander Ysolde Hart must retain her source-authored combat equipment and female Ara body variant.")
 		quit(1)
 		return
+	var nessa := registry.get_character("elder_nessa_wren_elf_female")
+	if nessa.is_empty():
+		push_error("Elder Nessa Wren must resolve from the authored Emberwood Grove character catalogue.")
+		quit(1)
+		return
+	var nessa_appearance: Dictionary = nessa.get("appearance", {})
+	if String(nessa.get("name", "")) != "Elder Nessa Wren" or String(nessa.get("title", "")) != "Warden of the Emberwood Grove" or String(nessa.get("dialogue_id", "")) != "elder_nessa_wren":
+		push_error("Elder Nessa Wren must preserve her source-authored name, title and stable dialogue ID.")
+		quit(1)
+		return
+	if String(nessa.get("race", "")) != "elf" or String(nessa.get("gender", "")) != "female" or nessa.get("class_levels", []).size() != 1 or String(nessa.get("class_levels", [])[0]) != "druid":
+		push_error("Elder Nessa Wren must retain her source-authored elf druid identity.")
+		quit(1)
+		return
+	if String(nessa_appearance.get("hair_style", "")) != "short03" or String(nessa_appearance.get("skin_colour", "")) != "#70452F" or String(nessa_appearance.get("hair_colour", "")) != "#17120F":
+		push_error("Elder Nessa Wren must retain her source-authored Ara appearance.")
+		quit(1)
+		return
 	var elarion := registry.get_character("ambassador_elarion")
 	if elarion.is_empty():
 		push_error("Elarion must resolve from the Silverhart envoy catalogue.")

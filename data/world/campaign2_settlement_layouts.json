@@ -17700,6 +17700,31 @@
       "npcs": [],
       "creatures": [],
       "source_note": "Integration-only building identity. Existing regional fort terrain features supply the keep floor and wall presentation; this record adds no duplicate building shell."
+    },
+    {
+      "id": "emberwood_grove_site",
+      "name": "Emberwood Grove",
+      "center": {
+        "q": -266,
+        "r": 10
+      },
+      "source_builder": "buildDruidGrove",
+      "source": "Hex-crpg/campaign2World.js:buildDruidGrove",
+      "buildings": [],
+      "paths": [],
+      "npcs": [
+        {
+          "id": "elder_nessa_wren_elf_female",
+          "position": {
+            "q": -266,
+            "r": 11
+          },
+          "source": "Hex-crpg/campaign2World.js:buildDruidGrove campaign2DruidElder"
+        }
+      ],
+      "creatures": [],
+      "fields": [],
+      "props": []
     }
   ]
 }
