@@ -3,18 +3,21 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "32c1ac6279f55fc01e829cf06bda47114d2cb2073dadbd7a6f3a717c70244100",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/dagna.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/dagna.json', '--character-key', 'dagna', '--display-name', 'Dagna Stoneward', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/dagna/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
-      "status": "failed"
+      "cache_key": "a1fcfa7abe516ee0a2afaca0de168ec4c4120bb3409d2c1f782c37ce8f4384d5",
+      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "output_sha256": "57e5f9a1cdc5b7b6ab90294ccc77d252f0ccea2213940f2159bd6ed270bcc4bd",
+      "review_dir": "build/all-npc-garments/dagna/bikini_top/review",
+      "status": "built"
     },
     "skirt": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "6d299b65cd24ad182369451264e3385d595c19451fa56454d1346be998464d98",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/dagna.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/dagna.json', '--character-key', 'dagna', '--display-name', 'Dagna Stoneward', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/dagna/skirt', '--skirt-length-cm', '55']' returned non-zero exit status 1.",
-      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
-      "status": "failed"
+      "cache_key": "1502358891f80230930d22052ba3fe967dd75ff3ead6c93ad0004cf1d33d0333",
+      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "output_sha256": "c59aaad705a53289a867ef52a6e6df99ed19aac7edcfd2c145a10abc6d9f4092",
+      "review_dir": "build/all-npc-garments/dagna/skirt/review",
+      "status": "built"
     }
   },
-  "schema": 1
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
 }

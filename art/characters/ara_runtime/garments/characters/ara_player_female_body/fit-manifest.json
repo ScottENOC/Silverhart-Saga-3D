@@ -3,17 +3,19 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "974f56f0ef2116a9315b9b576ad09f9a5d3b2faeb33bed580466b6d49e1aa4c5",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/ara_runtime/ara_player_female_body.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/ara-player-female-body.json', '--character-key', 'ara-player-female-body', '--display-name', 'Generic female player base', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/ara-player-female-body/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
-      "status": "failed"
+      "cache_key": "a9e1526391940242e92d18e36b8c94e2aca99e59bf2f6d7e8fb66b0301724f9c",
+      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "output_sha256": "c4747590f61ecab61dc32a123cc73541bd5b2222853b91df041c560e7009efb4",
+      "review_dir": "build/all-npc-garments/ara-player-female-body/bikini_top/review",
+      "status": "built"
     },
     "skirt": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "4a118738edf47af223dae480a15f0c92650a3d77fb9f0157095f2062cc0c56c3",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/ara_runtime/ara_player_female_body.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/ara-player-female-body.json', '--character-key', 'ara-player-female-body', '--display-name', 'Generic female player base', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/ara-player-female-body/skirt', '--skirt-length-cm', '45']' returned non-zero exit status 1.",
-      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
-      "status": "failed"
+      "cache_key": "478c58bbff808086b9f127f40af2ae6ed8334227f2a971365c69876f84a95844",
+      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "output_sha256": "c866fd75bcbbe62d6901fd9960191bf5b13ad6796b36e18d5419b955dfae3aa4",
+      "review_dir": "build/all-npc-garments/ara-player-female-body/skirt/review",
+      "status": "built"
     }
   },
   "schema": 1,

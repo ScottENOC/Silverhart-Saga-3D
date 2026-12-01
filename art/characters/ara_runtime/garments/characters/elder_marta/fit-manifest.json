@@ -3,18 +3,20 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "5f9113a7351c5c169bbf589fb9cb26c14659ff322affc347fa47100df0748180",
+      "cache_key": "c6720981c59571cb486675e052dcf2992c6c47e864cd1a657553d9dd695eaa20",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
+      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
       "status": "failed"
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "42665bf933e70e2250e1664e021b955f13dd5a830a47a3e32b0403cd9cc7c908",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/skirt', '--skirt-length-cm', '45']' returned non-zero exit status 1.",
-      "generator_sha256": "3f94008e7c572773a2fc5bffcee4bc6858cfe0c79a65047c4bcf2d685151f014",
-      "status": "failed"
+      "cache_key": "015eb26bc1976ef2d1874259f36b08dfa368d02e5c547191abddc4915d6a8162",
+      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "output_sha256": "b35883cc37b0a59feacb2de5c1771de3e92a5ec75ab77e0d2274117b6266a4fc",
+      "review_dir": "build/all-npc-garments/elder-marta/skirt/review",
+      "status": "built"
     }
   },
-  "schema": 1
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
 }
