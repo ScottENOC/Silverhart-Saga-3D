@@ -209,7 +209,7 @@ func _test_all_female_profiles() -> void:
 			character_id, String(profile.get("name", character_id)), Vector2i(checked, 8), profile, {}
 		)
 		simulation.register_character(state)
-		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile" % character_id)
+		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile (got %s)" % [character_id, state.gender_presentation])
 		_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "%s should receive the bikini top" % character_id)
 		_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
 		checked += 1
@@ -231,6 +231,7 @@ func _test_all_female_profiles() -> void:
 	if named_file != null:
 		var named_data: Variant = JSON.parse_string(named_file.get_as_text())
 		var named_checked := 0
+		var named_simulation := WorldSimulation.new()
 		for profile_value in named_data.get("characters", []):
 			if not profile_value is Dictionary:
 				continue
@@ -241,8 +242,8 @@ func _test_all_female_profiles() -> void:
 			var state := CampaignCharacterFactory.create_npc_state(
 				character_id, String(profile.get("name", character_id)), Vector2i(30 + named_checked, 8), profile, {}
 			)
-			simulation.register_character(state)
-			_check(state.gender_presentation == "Feminine", "%s should be recognised as female from its named NPC profile" % character_id)
+			named_simulation.register_character(state)
+			_check(state.gender_presentation == "Feminine", "%s should be recognised as female from its named NPC profile (got %s)" % [character_id, state.gender_presentation])
 			_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "%s should receive the bikini top" % character_id)
 			_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
 			named_checked += 1
@@ -286,9 +287,9 @@ func _test_skirt_length_variation() -> void:
 	box.size = Vector3.ONE
 	mesh.mesh = box
 	mesh.set_surface_override_material(0, StandardMaterial3D.new())
-	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 65, "material_id": "solid", "colour": "#FFFFFF"})
+	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 65})
 	var long_scale := mesh.scale.y
-	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 35, "material_id": "solid", "colour": "#FFFFFF"})
+	GarmentAppearance.apply_to([mesh], {"skirt_length_cm": 35})
 	_check(mesh.scale.y < long_scale, "Shorter skirt setting should shorten the fitted skirt mesh")
 	_check(mesh.scale.y > 0.0, "Skirt length scaling should remain positive")
 	mesh.free()
