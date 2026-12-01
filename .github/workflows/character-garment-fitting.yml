@@ -16,6 +16,7 @@ on:
       - "art/characters/companions/wren.glb"
       - "art/characters/companions/dagna.glb"
       - "art/characters/companions/aldric.glb"
+      - "art/characters/ara_runtime/garments/characters/**"
       - "character-preview/wren-ara.json"
       - "character-preview/dagna-ara.json"
       - "character-preview/aldric-ara.json"
