@@ -119,7 +119,7 @@ func _initialize() -> void:
 		push_error("Bowmaster Ellandrie must preserve the source identity and existing live dialogue-service ID.")
 		quit(1)
 		return
-	if String(bowmaster.get("faction_id", "")) != "elven_realm" or String(bowmaster.get("race", "")) != "elf" or not bowmaster.get("equipment", []).has("bow"):
+	if String(bowmaster.get("faction_id", "")) != "elven_realm" or String(bowmaster.get("race", "")) != "elf" or String(bowmaster.get("color", "")) != "#5a7a3a" or not bowmaster.get("equipment", []).has("bow"):
 		push_error("Bowmaster Ellandrie must retain her source-authored Sylvan Court and bow-user identity.")
 		quit(1)
 		return
