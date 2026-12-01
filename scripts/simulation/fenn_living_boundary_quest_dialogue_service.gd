@@ -203,9 +203,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			}
 		}
 	if choice_id == "fenn_living_boundary_nature_not_interference":
-		var definition := RUNTIME_STORE.quest_chain_state_for(simulation).prerequisite_for(QUEST_ID)
-		var opening_choices: Array = definition.get("opening_choices", [])
-		var response := String(opening_choices[1].get("response", "A new marsh has costs as well as benefits.")) if opening_choices.size() > 1 else "A new marsh has costs as well as benefits."
+		var nature_definition := RUNTIME_STORE.quest_chain_state_for(simulation).prerequisite_for(QUEST_ID)
+		var nature_opening_choices: Array = nature_definition.get("opening_choices", [])
+		var response := String(nature_opening_choices[1].get("response", "A new marsh has costs as well as benefits.")) if nature_opening_choices.size() > 1 else "A new marsh has costs as well as benefits."
 		return {
 			"handled": true,
 			"ok": true,
