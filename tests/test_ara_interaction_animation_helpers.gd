@@ -31,7 +31,7 @@ func _run() -> void:
 	_check(String(sit_result.get("clip", "")) == "Sit", "Sit clip matching ignores case")
 	_check(is_equal_approx(float(sit_result.get("duration", 0.0)), 0.20), "Sit clip duration is returned for coordinated staging")
 	await create_timer(0.22).timeout
-	_check(actor.hold_current_animation_at_end(), "Seated animation can hold its final frame")
+	_check(actor.hold_current_animation_at_end("Sit"), "Seated animation can hold its final frame")
 	_check(not player.is_playing(), "Held seated pose does not continue playing")
 
 	var stand_result: Dictionary = actor.start_interaction_animation(["stand_from_sit", "stand_up", "get_up", "sit_to_stand", "rise_from_sit"])
