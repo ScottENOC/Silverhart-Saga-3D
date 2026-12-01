@@ -761,7 +761,8 @@
           },
           "description": "You preserved the Concordance and successfully tested a constrained form of its echo-anchoring method."
         }
-      }
+      },
+      "objective_description": "Find the restricted appendix and decide how to preserve, restrict, destroy or test its echo-anchoring method."
     }
   ]
 }
