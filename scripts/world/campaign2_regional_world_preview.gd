@@ -41,6 +41,10 @@ var camera_distance := 125.0
 var rotating := false
 var panning := false
 var last_stream_centre := Vector2i(999999, 999999)
+var _pending_chunk_queue: Array[Vector2i] = []
+var _wanted_chunk_keys: Dictionary = {}
+var _chunk_build_in_progress := false
+var _chunk_building_key := ""
 var materials: Dictionary = {}
 var terrain_meshes: Dictionary = {}
 var marker_locations: Dictionary = {}
@@ -240,6 +244,7 @@ func _process(delta: float) -> void:
 	if movement_controller != null:
 		movement_controller.process_movement(delta)
 	_update_streamed_chunks(false)
+	_process_chunk_stream_queue()
 	_record_perf_frame(Time.get_ticks_usec() - frame_start, delta)
 
 func _record_perf_frame(frame_usec: int, delta: float) -> void:
@@ -287,8 +292,8 @@ func _record_chunk_stage(stage: String, started_usec: int) -> void:
 	if elapsed_usec >= 50000:
 		print("[WorldPerf] chunk_stage=%s elapsed=%.2fms" % [stage, float(elapsed_usec) / 1000.0])
 
-## Chunk membership is keyed to the camera focus, not the map's gameplay regions.
-## Crossing a chunk boundary loads the new 3x3 neighbourhood and retires stale chunks.
+## Chunk requests are prioritised around the player and built over multiple frames.
+## Old chunks remain visible until the replacement neighbourhood is ready.
 func _update_streamed_chunks(force: bool) -> void:
 	var stream_started := Time.get_ticks_usec()
 	var centre_hex := HexGrid.world_to_axial(Vector3(target.x, 0.0, target.z), HEX_RADIUS)
@@ -296,29 +301,74 @@ func _update_streamed_chunks(force: bool) -> void:
 	if not force and centre_chunk == last_stream_centre:
 		return
 	last_stream_centre = centre_chunk
-	var wanted: Dictionary = {}
+	_wanted_chunk_keys.clear()
+	var candidates: Array[Vector2i] = []
 	for dq in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
 		for dr in range(-LOAD_RADIUS_CHUNKS, LOAD_RADIUS_CHUNKS + 1):
 			var chunk := centre_chunk + Vector2i(dq, dr)
 			var key := _chunk_key(chunk)
-			wanted[key] = true
-			if not chunk_nodes.has(key):
-				chunk_nodes[key] = _build_chunk(chunk)
+			_wanted_chunk_keys[key] = true
+			if not chunk_nodes.has(key) and key != _chunk_building_key:
+				candidates.append(chunk)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var distance_a := absi(a.x - centre_chunk.x) + absi(a.y - centre_chunk.y)
+		var distance_b := absi(b.x - centre_chunk.x) + absi(b.y - centre_chunk.y)
+		if distance_a == distance_b:
+			if a.x == b.x:
+				return a.y < b.y
+			return a.x < b.x
+		return distance_a < distance_b
+	)
+	_pending_chunk_queue.clear()
+	for chunk in candidates:
+		var key := _chunk_key(chunk)
+		_pending_chunk_queue.append(chunk)
+	_record_chunk_stage("stream_enqueue", stream_started)
+
+
+func _process_chunk_stream_queue() -> void:
+	if _chunk_build_in_progress:
+		return
+	if _pending_chunk_queue.is_empty():
+		_prune_stale_chunks()
+		return
+	var chunk := _pending_chunk_queue.pop_front()
+	var key := _chunk_key(chunk)
+	if not _wanted_chunk_keys.has(key) or chunk_nodes.has(key):
+		return
+	_chunk_build_in_progress = true
+	_chunk_building_key = key
+	var built_chunk: Node3D = await _build_chunk(chunk)
+	_chunk_build_in_progress = false
+	_chunk_building_key = ""
+	if is_instance_valid(built_chunk):
+		if _wanted_chunk_keys.has(key):
+			chunk_nodes[key] = built_chunk
+			built_chunk.visible = true
+		else:
+			built_chunk.queue_free()
+	if _pending_chunk_queue.is_empty():
+		_prune_stale_chunks()
+
+
+func _prune_stale_chunks() -> void:
+	if _chunk_build_in_progress or not _pending_chunk_queue.is_empty():
+		return
 	var stale: Array[String] = []
 	for key in chunk_nodes:
-		if not wanted.has(key):
+		if not _wanted_chunk_keys.has(key):
 			stale.append(String(key))
 	for key in stale:
 		var node: Node = chunk_nodes[key]
 		if is_instance_valid(node):
 			node.queue_free()
 		chunk_nodes.erase(key)
-	_record_chunk_stage("stream_update", stream_started)
 
 func _build_chunk(chunk: Vector2i) -> Node3D:
 	var chunk_started := Time.get_ticks_usec()
 	var root := Node3D.new()
 	root.name = "TerrainChunk_%d_%d" % [chunk.x, chunk.y]
+	root.visible = false
 	add_child(root)
 	var tools: Dictionary = {}
 	for terrain in materials:
@@ -333,6 +383,7 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 	if not bool(dungeon_site_result.get("ok", false)):
 		push_warning("Continuous dungeon site registration failed: %s" % dungeon_site_result)
 	_record_chunk_stage("gameplay_cells", gameplay_started)
+	await get_tree().process_frame
 	var mesh_started := Time.get_ticks_usec()
 	for q in range(chunk_min.x, chunk_min.x + CHUNK_SIZE):
 		for r in range(chunk_min.y, chunk_min.y + CHUNK_SIZE):
@@ -343,6 +394,8 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 			var elevation := terrain_data.elevation_for_hex(hex)
 			var wall_height := WALL_FEATURE_FACTORY.height_for_terrain(terrain)
 			_add_hex_to_surface(tools[terrain] as SurfaceTool, hex, elevation + wall_height)
+		if (q - chunk_min.x + 1) % 4 == 0:
+			await get_tree().process_frame
 
 	for terrain in tools:
 		var mesh := (tools[terrain] as SurfaceTool).commit()
@@ -353,16 +406,19 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 		instance.mesh = mesh
 		instance.material_override = materials[terrain]
 		root.add_child(instance)
+		await get_tree().process_frame
 	_record_chunk_stage("terrain_mesh", mesh_started)
 	var vegetation_started := Time.get_ticks_usec()
 	var vegetation_placements := _wilderness_vegetation_placements_for_chunk(chunk_min, CHUNK_SIZE)
 	var vegetation_spawned := WORLD_VEGETATION_SCRIPT.generate_authored_placements(root, vegetation_placements)
 	_record_chunk_stage("vegetation", vegetation_started)
+	await get_tree().process_frame
 	if vegetation_spawned != vegetation_placements.size():
 		push_warning("Regional wilderness vegetation spawned %d of %d GLB models." % [vegetation_spawned, vegetation_placements.size()])
 	var walls_started := Time.get_ticks_usec()
 	var wall_result: Dictionary = WALL_FEATURE_FACTORY.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS, materials)
 	_record_chunk_stage("walls", walls_started)
+	await get_tree().process_frame
 	if not bool(wall_result.get("ok", false)):
 		push_warning("Regional wall presentation failed: %s" % wall_result)
 	var fort_presentation: Dictionary = BORDER_FORT_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS)
@@ -396,6 +452,7 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 	var canopy_presentation: Dictionary = CANOPY_PRESENTATION.present_chunk(root, elven_capital, chunk_min, CHUNK_SIZE, HEX_RADIUS)
 	if not bool(canopy_presentation.get("ok", false)):
 		push_warning("Regional canopy settlement presentation failed: %s" % canopy_presentation)
+	await get_tree().process_frame
 	_add_chunk_locations(root, chunk)
 	var settlement_started := Time.get_ticks_usec()
 	settlement_builder.add_settlements_in_chunk(root, chunk_min, CHUNK_SIZE, "chunked")
