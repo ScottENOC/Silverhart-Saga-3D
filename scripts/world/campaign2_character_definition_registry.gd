@@ -8,6 +8,7 @@ const CHARACTER_CATALOGUE_PATH := "res://data/characters/campaign2_characters.js
 const LEGACY_LAYOUT_PATH := "res://data/world/campaign2_settlement_layouts.json"
 
 var _characters: Dictionary = {}
+var _supplemental_profile_ids: Dictionary = {}
 var validation_errors: Array[String] = []
 
 func _init() -> void:
@@ -66,7 +67,14 @@ func _merge_supplemental_character_profile(value: Variant) -> void:
 		_register_character(value)
 		return
 	var character_id := String(value.get("id", value.get("character_id", ""))).strip_edges()
-	if character_id.is_empty() or not _characters.has(character_id):
+	if character_id.is_empty():
+		_register_character(value)
+		return
+	if _supplemental_profile_ids.has(character_id):
+		validation_errors.append("Duplicate supplemental character profile: %s" % character_id)
+		return
+	_supplemental_profile_ids[character_id] = true
+	if not _characters.has(character_id):
 		_register_character(value)
 		return
 	# The legacy settlement layout owns placement; the supplemental character
