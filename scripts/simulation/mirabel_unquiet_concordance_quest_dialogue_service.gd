@@ -108,6 +108,9 @@ static func dialogue_for_actor(simulation: WorldSimulation, actor_id: String) ->
 			"choices":options
 		}
 	if actor_key in DISCIPLE_IDS:
+		var disciple := simulation.get_character("mirella_thorn")
+		if disciple == null or not disciple.alive:
+			return {}
 		if clues.has("cult_parallel") or not (_has_religion_training(simulation) or _disciple_suspected(simulation)):
 			return {}
 		return {
