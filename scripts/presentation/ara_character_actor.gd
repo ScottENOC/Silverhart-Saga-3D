@@ -830,11 +830,16 @@ func play_camp_activity(activity: String) -> bool:
 	elif activity == "sleep":
 		var lie_down := _find_animation_clip(["lie_down"])
 		var sleep := _find_animation_clip(["sleep"])
-		if current == lie_down.to_lower() and current_playing:
-			return true
 		if current == sleep.to_lower() and current_playing:
 			return true
-		clip = sleep if lie_down.is_empty() or (current == lie_down.to_lower() and not current_playing) else lie_down
+		if not lie_down.is_empty() and current != lie_down.to_lower():
+			_camp_sleep_transition_pending = true
+			clip = lie_down
+		elif not lie_down.is_empty() and current == lie_down.to_lower() and current_playing:
+			return true
+		else:
+			_camp_sleep_transition_pending = false
+			clip = sleep
 	else:
 		clip = _find_animation_clip(preferred)
 	if clip.is_empty():
