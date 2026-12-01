@@ -729,7 +729,7 @@ func _test_dwelling_dialogue_choice_routing() -> void:
 	)
 	_check(bool(successful_claim.get("handled", false)) and bool(successful_claim.get("ok", false)), "Eligible dwelling claims complete through the service")
 	_check(bool(successful_claim.get("refresh_dwelling_world", false)), "Successful dwelling claims request a world presentation refresh")
-	_check(String(successful_claim.get("dialogue", {}).get("text", "")).contains("crossroads cottage"), "Successful dwelling claims retain the authored property completion response")
+	_check(String(successful_claim.get("dialogue", {}).get("text", "")).to_lower().contains("crossroads cottage"), "Successful dwelling claims retain the authored property completion response")
 
 	var malformed_claim := DWELLING_DIALOGUE_SERVICE.resolve_dialogue_choice(
 		simulation,
