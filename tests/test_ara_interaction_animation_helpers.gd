@@ -18,8 +18,11 @@ func _run() -> void:
 	sit.length = 0.20
 	var stand := Animation.new()
 	stand.length = 0.30
+	var standing_idle := Animation.new()
+	standing_idle.length = 0.5
 	library.add_animation("Sit", sit)
 	library.add_animation("Stand Up", stand)
+	library.add_animation("Standing Idle", standing_idle)
 	player.add_animation_library("", library)
 	actor.animation_player = player
 	actor.add_child(player)
@@ -38,6 +41,8 @@ func _run() -> void:
 	_check(bool(stand_result.get("ok", false)), "Ara interaction helper resolves a stand-from-sitting clip")
 	_check(String(stand_result.get("clip", "")) == "Stand Up", "Stand-up token selects the authored transition clip")
 	_check(is_equal_approx(float(stand_result.get("duration", 0.0)), 0.30), "Stand-up duration is returned for combat staging")
+	var ambiguous_stand := actor.start_interaction_animation(["stand"])
+	_check(not bool(ambiguous_stand.get("ok", false)), "Stand token does not accidentally select a standing-idle loop")
 
 	actor.queue_free()
 	await process_frame
