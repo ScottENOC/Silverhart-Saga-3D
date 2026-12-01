@@ -8,7 +8,7 @@ var failures: int = 0
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
 	var entries: Array = terrain.settlement_layouts
-	_check(entries.size() == 12, "Canonical registry should expose the eight original settlements plus Abandoned House, Silver Flame Chapterhouse, Northwatch Keep and Ridgehold Keep")
+	_check(entries.size() == 13, "Canonical registry should expose the eight original settlements plus Abandoned House, Silver Flame Chapterhouse, Emberwood Grove, Northwatch Keep and Ridgehold Keep")
 	var millbrook_entry := _entry_by_id(entries, "millbrook")
 	_check(not millbrook_entry.is_empty(), "Canonical Millbrook definition must be available")
 	if millbrook_entry.is_empty():
@@ -65,6 +65,7 @@ func _initialize() -> void:
 	_test_skarn_tooth_camp(terrain, entries)
 	_test_skarnaks_hold(terrain, entries)
 	_test_northwatch(terrain, entries)
+	_test_emberwood_grove(terrain, entries)
 
 	var hollowmere_entry := _entry_by_id(entries, "hollowmere")
 	_check(not hollowmere_entry.is_empty(), "Canonical Hollowmere definition must remain available")
@@ -530,6 +531,23 @@ func _test_northwatch(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 	if not commander.is_empty():
 		_assert_axial(commander.get("position", {}), Vector2i(268, -22), "Commander Ysolde Hart source position")
 	_check(String(definition.get("source", "")).contains("buildNorthwatchFort"), "Northwatch Keep placement must retain source traceability")
+
+func _test_emberwood_grove(terrain: Campaign2WorldTerrainData, entries: Array) -> void:
+\tvar entry := _entry_by_id(entries, "emberwood_grove_site")
+\t_check(not entry.is_empty(), "Emberwood Grove must remain a streamed campaign-character site")
+\tif entry.is_empty():
+\t\treturn
+\tvar definition: Dictionary = entry.get("definition", {})
+\tvar layout: Dictionary = definition.get("layout", {})
+\t_check(layout.get("buildings", []).is_empty() and layout.get("paths", []).is_empty(), "Grove presentation must not duplicate its terrain dressing or invent buildings")
+\tvar placements: Array = definition.get("placements", {}).get("characters", [])
+\t_check(placements.size() == 1, "Emberwood Grove must place only Elder Nessa")
+\tvar nessa := _find_record(placements, "elder_nessa_wren_elf_female")
+\t_check(not nessa.is_empty(), "Elder Nessa Wren must be a stable campaign character placement")
+\tif not nessa.is_empty():
+\t\t_assert_axial(nessa.get("position", {}), Vector2i(-266, 11), "Elder Nessa Wren source position")
+\t_check(String(definition.get("source", "")).contains("buildDruidGrove"), "Elder Nessa placement must retain its source builder traceability")
+
 
 func _entry_by_id(entries: Array, settlement_id: String) -> Dictionary:
 	for entry in entries:
