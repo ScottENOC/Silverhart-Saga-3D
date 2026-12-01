@@ -181,7 +181,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `corvane_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `crimson_court` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `deepholds_infestation` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `deepholds_letter` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `deepholds_letter` | content_recorded_unverified | spatial_dependency_pending | PR #593 / `tests/test_campaign_quest_service.gd` | Source letter quest logic is present on the stacked branch; Brokk and King Balrik physical placement/live interaction remain map-stream dependencies |
 | `disciple_exposed` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `druid_grove` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `dwarven_toll` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
