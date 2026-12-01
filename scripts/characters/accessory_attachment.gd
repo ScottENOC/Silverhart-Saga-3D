@@ -24,7 +24,6 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		return null
 	var socket_name := ""
 	var shaft_radius := 0.0018
-	var shaft_length_scale := 6.0
 	var bead_radius := 0.0035
 	var buried_half_span := 0.0105
 	var default_embed_percent := 0.8
@@ -37,9 +36,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		"clitoral_hood_piercing":
 			socket_name = "SOCKET_ClitoralHood"
 			shaft_radius = 0.0014
-			shaft_length_scale = 4.5
 			bead_radius = 0.0025
-			bead_offset = 0.0065
+			buried_half_span = 0.0065
 			default_embed_percent = 0.8
 			colour = Color(0.78, 0.64, 0.38, 1.0)
 		_:
@@ -128,7 +126,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		bead_mesh.rings = 12
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		bead.position = piercing_axis * side * total_shaft_length * 0.5
+		bead.position = Vector3(side * total_shaft_length * 0.5, 0.0, 0.0)
 		bead.set_meta("shaft_endpoint", endpoint)
 		bead.set_meta("bead_side", side)
 		assembly.add_child(bead)
