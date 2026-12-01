@@ -102,6 +102,7 @@ jobs:
           python tools/ci/run_targeted_godot_tests.py
 
   piercing-regression:
+    if: github.event_name == 'pull_request'
     name: Wren runtime piercing fit
     runs-on: ubuntu-latest
     timeout-minutes: 5
