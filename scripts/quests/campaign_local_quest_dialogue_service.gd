@@ -164,6 +164,16 @@ static func resolve_choice(
 		if not bool(result.get("ok", false)):
 			return _failure("Ambassador Elarion", "I cannot complete the accord just yet: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
 		status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("sylvan_bowmaster_"):
+		result = SYLVAN_BOWMASTER_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		if bool(result.get("quest_started", false)):
+			status_message = "Quest added: The Bow Remembers the Hand."
+		elif bool(result.get("quest_completed", false)):
+			status_message = "Quest complete: The Bow Remembers the Hand."
 	elif choice_id.begins_with("elven_gift_"):
 		result = ELVEN_GIFT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
