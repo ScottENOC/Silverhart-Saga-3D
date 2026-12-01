@@ -533,20 +533,20 @@ func _test_northwatch(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 	_check(String(definition.get("source", "")).contains("buildNorthwatchFort"), "Northwatch Keep placement must retain source traceability")
 
 func _test_emberwood_grove(entries: Array) -> void:
-\tvar entry := _entry_by_id(entries, "emberwood_grove_site")
-\t_check(not entry.is_empty(), "Emberwood Grove must remain a streamed campaign-character site")
-\tif entry.is_empty():
-\t\treturn
-\tvar definition: Dictionary = entry.get("definition", {})
-\tvar layout: Dictionary = definition.get("layout", {})
-\t_check(layout.get("buildings", []).is_empty() and layout.get("paths", []).is_empty(), "Grove presentation must not duplicate its terrain dressing or invent buildings")
-\tvar placements: Array = definition.get("placements", {}).get("characters", [])
-\t_check(placements.size() == 1, "Emberwood Grove must place only Elder Nessa")
-\tvar nessa := _find_record(placements, "elder_nessa_wren_elf_female")
-\t_check(not nessa.is_empty(), "Elder Nessa Wren must be a stable campaign character placement")
-\tif not nessa.is_empty():
-\t\t_assert_axial(nessa.get("position", {}), Vector2i(-266, 11), "Elder Nessa Wren source position")
-\t_check(String(definition.get("source", "")).contains("buildDruidGrove"), "Elder Nessa placement must retain its source builder traceability")
+	var entry := _entry_by_id(entries, "emberwood_grove_site")
+	_check(not entry.is_empty(), "Emberwood Grove must remain a streamed campaign-character site")
+	if entry.is_empty():
+		return
+	var definition: Dictionary = entry.get("definition", {})
+	var layout: Dictionary = definition.get("layout", {})
+	_check(layout.get("buildings", []).is_empty() and layout.get("paths", []).is_empty(), "Grove presentation must not duplicate its terrain dressing or invent buildings")
+	var placements: Array = definition.get("placements", {}).get("characters", [])
+	_check(placements.size() == 1, "Emberwood Grove must place only Elder Nessa")
+	var nessa := _find_record(placements, "elder_nessa_wren_elf_female")
+	_check(not nessa.is_empty(), "Elder Nessa Wren must be a stable campaign character placement")
+	if not nessa.is_empty():
+		_assert_axial(nessa.get("position", {}), Vector2i(-266, 11), "Elder Nessa Wren source position")
+	_check(String(definition.get("source", "")).contains("buildDruidGrove"), "Elder Nessa placement must retain its source builder traceability")
 
 
 func _entry_by_id(entries: Array, settlement_id: String) -> Dictionary:
