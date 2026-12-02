@@ -85,6 +85,9 @@ def main():
                 raise RuntimeError("Garment output bundled or modified the accepted body")
             projection = generation.get("diagnostics", {}).get("bikiniBottomProjection", {})
             gusset = generation.get("diagnostics", {}).get("gussetProjection", {})
+            side_ties = generation.get("diagnostics", {}).get("stringSideTies", {})
+            if side_ties.get("count") != 2 or side_ties.get("panelCut") != "separate front/rear panels with tied hip gaps":
+                raise RuntimeError("String-cut bottom did not generate both independent hip ties")
             if projection.get("bottomCut") != "string" or not projection.get("frontPanelBuilt") or not projection.get("backPanelBuilt"):
                 raise RuntimeError("String bottom is missing a panel or has the wrong cut")
             if gusset.get("rayMisses", 0) != 0 or gusset.get("maxVerticalDeviationCm", 99) > 4 or gusset.get("maxRecoveryCm", 99) > 2.4:
