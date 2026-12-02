@@ -98,12 +98,11 @@ def sha(path):
             h.update(block)
     return h.hexdigest()
 garments = {}
-for name, folder in (("bikini_top", out / "bikini-top" / "bikini_top"),
-                     ("bikini_briefs", out / "bikini-briefs" / "bikini_bottom"),
-                     ("skirt", out / "skirt" / "skirt")):
+for name, file_kind, folder in (("bikini_top", "bikini_top", out / "bikini-top" / "bikini_top"),
+                                ("bikini_briefs", "bikini_bottom", out / "bikini-briefs" / "bikini_bottom"),
+                                ("skirt", "skirt", out / "skirt" / "skirt")):
     report = folder / "attachment-report.json"
-    runtime = folder / f"{key}-" + name + "-runtime.glb"
-    runtime_path = folder / f"{key}-" + name + "-runtime.glb"
+    runtime_path = folder / f"{key}-{file_kind}-runtime.glb"
     if not report.is_file() or not runtime_path.is_file():
         raise SystemExit(f"Missing generated garment output for {name}: {folder}")
     garments[name] = {
