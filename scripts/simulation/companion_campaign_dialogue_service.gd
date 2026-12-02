@@ -12,6 +12,7 @@ const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncoun
 const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
 const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_broken_vigil_quest_dialogue_service.gd")
 const MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_quest_dialogue_service.gd")
+const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 
@@ -30,6 +31,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			arc.sync_story_events(relationships)
 			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
 		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		var parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+		for parents_choice_value in parents_dialogue.get("choices", []):
+			if parents_choice_value is Dictionary:
+				wren_choices.append(parents_choice_value)
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -316,6 +321,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
 			}
 		}
+	if choice_id.begins_with("wren_parents_"):
+		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("wren_arc_topic:"):
 		var topic_id := choice_id.trim_prefix("wren_arc_topic:")
 		if not ["why_stay", "parents_reflection"].has(topic_id):
