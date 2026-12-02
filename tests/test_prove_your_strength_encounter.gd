@@ -68,6 +68,7 @@ func _test_location_actor_state_and_save_records() -> void:
 	_check(equipped_ids.has("axe") and equipped_ids.has("heavy_armor") and equipped_ids.has("wooden_shield"))
 	_check(trader != null and trader.axial == ENCOUNTER.TRADER_HEX and trader.display_name == "Kesh")
 	_check(troll != null and troll.axial == ENCOUNTER.TROLL_HEX and troll.race == "troll")
+	_check(troll.skills.get("regeneration", 0) == 1, "The denning troll should retain the troll race's innate regeneration.")
 	_check(troll.alive and troll.side == "neutral" and troll.tags.has("orc_stronghold_troll"))
 	var repeated := ENCOUNTER.ensure_location_characters(simulation)
 	_check(bool(repeated.get("ok", false)))
