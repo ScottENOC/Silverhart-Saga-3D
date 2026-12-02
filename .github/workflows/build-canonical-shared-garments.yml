@@ -116,6 +116,7 @@ jobs:
           fi
           test -x "$install_root/blender"
           echo "$install_root" >> "$GITHUB_PATH"
+          export PATH="$install_root:$PATH"
           blender --background --python-expr \
             "import bpy, numpy; print('BLENDER_PORTABLE_OK', bpy.app.version_string, 'NUMPY', numpy.__version__)"
 
