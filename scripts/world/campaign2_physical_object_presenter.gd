@@ -41,7 +41,11 @@ static func present_door(
 				break
 	if side not in ["north", "south", "east", "west"]:
 		var centre_data: Variant = building_definition.get("center", hex)
-		var centre := centre_data as Vector2i if centre_data is Vector2i else Vector2i(int(centre_data.get("q", hex.x)), int(centre_data.get("r", hex.y))) if centre_data is Dictionary else hex
+		var centre := hex
+		if centre_data is Vector2i:
+			centre = centre_data
+		elif centre_data is Dictionary:
+			centre = Vector2i(int(centre_data.get("q", hex.x)), int(centre_data.get("r", hex.y)))
 		var delta := hex - centre
 		if absi(delta.x) >= absi(delta.y) and delta.x != 0:
 			side = "east" if delta.x > 0 else "west"
