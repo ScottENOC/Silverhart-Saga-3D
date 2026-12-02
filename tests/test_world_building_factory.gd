@@ -150,7 +150,7 @@ func _test_explicit_axial_footprint_presentation() -> void:
 	var wall_nodes := building.find_children("FootprintWall_*", "MeshInstance3D", true, false)
 	var wall_faces := wall_nodes.filter(func(node: Node): return not String(node.name).ends_with("_Top") and not String(node.name).ends_with("_Base"))
 	assert(wall_faces.size() == 9, "Two adjacent hex floors have nine exposed boundary faces after the doorway opening")
-	assert(building.find_child("FootprintDoorFrame", true, false) != null, "Explicit footprints must place their door from the authored threshold hex")
+	assert(building.find_child("FootprintDoorPresentation", true, false) != null, "Explicit footprints must place their state-driven door from the authored threshold hex")
 	assert(building.find_child("NorthWall_Plaster", true, false) == null, "Explicit masks must not also receive the rectangular shell")
 	assert(building.find_child("RoofLeftSlope", true, false) != null, "Existing archetype roof presentation remains available")
 	parent.free()
