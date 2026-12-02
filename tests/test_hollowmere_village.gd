@@ -164,7 +164,9 @@ func _test_building_definitions_use_shared_factory() -> void:
 		assert(node.name == String(definition.get("node_name", building_id)), "The authored scene name should be preserved")
 		assert(node.get_meta("source_door_hex") == definition.get("door"), "The logical entrance must match the shared building definition")
 		if building_id == "old_mac_barn":
-			assert(node.find_child("DoorLeaf_Left", true, false) != null and node.find_child("DoorLeaf_Right", true, false) != null, "The barn should use the shared double-door feature")
+			var barn_door := node.find_child("DoorLeaf", true, false)
+			assert(barn_door is Campaign2DoorLeaf, "The barn should use one shared clickable wooden door leaf")
+			assert(node.find_child("DoorLeaf_Left", true, false) == null and node.find_child("DoorLeaf_Right", true, false) == null, "The barn should not create competing door leaves")
 		constructed += 1
 	assert(constructed == 8, "All village and farm buildings should use the shared factory")
 	assert(parent.get_child_count() == constructed, "Each authored definition should create exactly one building root")
@@ -185,6 +187,15 @@ func _test_tavern_door_contract() -> void:
 	assert(String(door_definition.get("id", "")) == HOLLOW_TANKARD_LAYOUT.FRONT_DOOR_ID, "The logical door ID must match the presentation layout")
 	assert(not bool(door_definition.get("starts_open", true)), "The Tankard door must start closed for the opening scene")
 	assert(bool(door_definition.get("starts_locked", false)), "The Tankard door must start locked until the soldiers enter")
+
+	# The shared interior presenter must create the Tankard door as the same
+	# clickable registry-backed wooden slab used by ordinary building doors.
+	var presenter_script := FileAccess.open("res://scripts/world/world_interior_layout_presenter.gd", FileAccess.READ)
+	assert(presenter_script != null, "The shared interior layout presenter must exist")
+	var presenter_source := presenter_script.get_as_text()
+	assert(presenter_source.contains("campaign2_door_leaf.gd"), "The shared presenter must use the shared door component")
+	assert(presenter_source.contains("door_leaf.configure("), "The shared presenter must bind the component to the authored door hex and side")
+	assert(not presenter_source.contains("var door_pivot := Node3D.new()"), "The shared presenter must not create the old competing static door pivot")
 
 	var door_state := BuildingDoorState.new()
 	door_state.configure(
