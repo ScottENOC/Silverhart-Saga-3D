@@ -9,8 +9,8 @@ const PARTITION_REGION_LABELS := ["Head and neck", "Torso", "Pelvis", "Upper arm
 const PARTITION_DIRECTORY := "res://data/characters/anatomy_partitions"
 const INPUT_ROUTER_SCRIPT = preload("res://tools/anatomy_surface_painter_input.gd")
 const BODY_OPTIONS := {
-	"Wren (runtime companion asset)": "res://art/characters/companions/wren.glb",
-	"Aldric (runtime companion asset)": "res://art/characters/companions/aldric.glb"
+	"Wren (current native build)": "res://art/characters/companions/wren.glb",
+	"Aldric (current native build)": "res://art/characters/companions/aldric.glb"
 }
 const REGION_LABELS := {
 	"face_front": "Face — front",
@@ -404,7 +404,7 @@ func _on_partition_mode_toggled(enabled: bool) -> void:
 		_selected_region = String(PARTITION_REGION_IDS[_partition_region_option.selected])
 		if _selected_descriptor >= 0:
 			var descriptor: Dictionary = _descriptors[_selected_descriptor]
-			var body_prefix := "wren" if (_body_asset_path.ends_with("/Wren.glb") or _body_asset_path.ends_with("/wren.glb")) else "aldric"
+			var body_prefix := _body_prefix()
 			var mesh_name := String((descriptor["mesh"] as MeshInstance3D).name).to_snake_case()
 			_save_path_edit.text = "%s/%s_%s_surface_%d_primary.tres" % [PARTITION_DIRECTORY, body_prefix, mesh_name, int(descriptor["surface_index"])]
 		_set_status("Exclusive partition draft mode. Paint assigns one owner; erase leaves vertices unassigned. Save checks coverage and connectivity.")
@@ -448,7 +448,7 @@ func _load_body(body_name: String) -> void:
 	_selected_descriptor = 0
 	_surface_option.select(0)
 	if _partition_mode_check.button_pressed:
-		var body_prefix := "wren" if _body_asset_path.ends_with("/Wren.glb") else "aldric"
+		var body_prefix := _body_prefix()
 		var mesh_name := String((_descriptors[0]["mesh"] as MeshInstance3D).name).to_snake_case()
 		_save_path_edit.text = "%s/%s_%s_surface_%d_primary.tres" % [PARTITION_DIRECTORY, body_prefix, mesh_name, int(_descriptors[0]["surface_index"])]
 	else:
@@ -559,6 +559,9 @@ func _on_region_selected(index: int) -> void:
 	_selected_region = String(selected_id)
 	_rebuild_markers()
 
+
+func _body_prefix() -> String:
+	return "wren" if _body_asset_path.get_file().to_lower() == "wren.glb" else "aldric"
 
 func _default_save_path(descriptor: Dictionary) -> String:
 	var body_prefix := "wren" if _body_asset_path.ends_with("/Wren.glb") else "aldric"
