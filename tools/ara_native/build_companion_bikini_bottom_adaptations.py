@@ -57,6 +57,13 @@ def normalise_garment_profile(params: dict, display_name: str) -> dict:
         params["detail"] = "high"
     return params
 
+def accepted_adult_status(path, character_id):
+    source = read(path)
+    if character_id is None: return source.get("adult_status")
+    matches = [x for x in source.get("characters", []) if isinstance(x, dict) and x.get("id") == character_id]
+    if len(matches) != 1: raise RuntimeError(f"Expected one accepted profile {character_id}; found {len(matches)}")
+    return matches[0].get("adult_status")
+
 def accepted_params(path, character_id):
     source = read(path)
     if character_id is None: params = source.get("params")
@@ -86,7 +93,8 @@ def main():
             if int(params.get("gender", 1)) != 0: raise RuntimeError("Expected accepted female character profile")
             age = float(params.get("age", 0.5))
             age_years = 1 + (age / 0.1875) * 10 if age < 0.1875 else 11 + ((age - 0.1875) / 0.3125) * 14 if age < 0.5 else 25 + ((age - 0.5) / 0.5) * 65
-            if age_years < 18:
+            adult_status = accepted_adult_status(profile_source, profile_id)
+            if age_years < 18 and adult_status != "adult":
                 reason = f"accepted profile age maps to {age_years:.1f} years (<18); bikini preview not generated and age was not changed"
                 skipped[key] = {"display_name": name, "reason": reason}
                 print("COMPANION_STRING_BOTTOM_SKIPPED", key, reason, flush=True)
@@ -139,6 +147,7 @@ def main():
                 raise RuntimeError("Gusset underside projection exceeds canonical limits")
             results[key] = {
                 "display_name": name, "accepted_body": body_rel, "body_sha256": sha(body),
+                "accepted_adult_status": adult_status or "unspecified",
                 "profile": profile_rel, "profile_sha256": sha(profile_source),
                 "preview_glb": str(preview.relative_to(out)), "preview_sha256": sha(preview),
                 "garment_only_runtime_glb": str(runtime.relative_to(out)), "runtime_sha256": sha(runtime),
