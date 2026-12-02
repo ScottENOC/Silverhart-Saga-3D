@@ -8,10 +8,10 @@ import hashlib, json, subprocess
 from pathlib import Path
 
 CASES = [
-    ("wren", "Wren Talbot", "art/characters/companions/wren.glb", "character-preview/wren-ara.json", None),
-    ("reyna-fletcher", "Reyna Fletcher", "art/characters/hollowmere/reyna_fletcher.glb", "art/characters/hollowmere/profiles.json", "reyna_fletcher"),
-    ("dagna", "Dagna Stoneward", "art/characters/companions/dagna.glb", "character-preview/dagna-ara.json", None),
-    ("mirabel-quill", "Mirabel Quill", "art/characters/hollowmere/mirabel_quill.glb", "art/characters/hollowmere/profiles.json", "mirabel_quill"),
+    ("wren", "Wren Talbot", "build/companion-fitting-bodies/wren-with-approved-piercing.glb", "character-preview/wren-ara.json", None),
+    ("reyna-fletcher", "Reyna Fletcher", "build/companion-fitting-bodies/reyna-fletcher-unclothed.glb", "art/characters/hollowmere/profiles.json", "reyna_fletcher"),
+    ("dagna", "Dagna Stoneward", "build/companion-fitting-bodies/dagna-accepted.glb", "character-preview/dagna-ara.json", None),
+    ("mirabel-quill", "Mirabel Quill", "build/companion-fitting-bodies/mirabel-quill-unclothed.glb", "art/characters/hollowmere/profiles.json", "mirabel_quill"),
 ]
 
 def sha(path):
@@ -59,7 +59,7 @@ def main():
                 "--body-glb", str(body), "--profile", str(profile),
                 "--character-key", key, "--display-name", name,
                 "--output-dir", str(wearer_dir), "--bikini-bottom",
-                "--bottom-cut", "string", "--skip-review",
+                "--bottom-cut", "string",
             ]
             print("BUILD_COMPANION_STRING_BOTTOM", key, "body_sha256", sha(body), flush=True)
             subprocess.run(command, cwd=root, check=True)
