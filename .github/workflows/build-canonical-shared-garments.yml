@@ -60,16 +60,77 @@ jobs:
           if [[ ! -s "$archive" ]]; then
             curl --fail --location --retry 3 --retry-delay 2 \
               "$base_url/blender-4.0.2-linux-x64.tar.xz" --output "$archive"
+            if ! curl --fail --location --retry 3 --retry-delay 2 \
+              "$base_url/blender-4.0.2.sha256" --output "$cache_dir/blender-4.0.2.sha256"; then
+              curl --fail --location --retry 3 --retry-delay 2 \
+                "https://ftp.blender.org/release/Blender4.0/blender-4.0.2.sha256" \
+                --output "$cache_dir/blender-4.0.2.sha256"
+            fi
+            grep -E '^[0-9a-fA-F]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz
+          if [[ ! -x "$install_root/blender" ]]; then
+            tar -xf "$archive" -C "${RUNNER_TEMP}"
           fi
+          test -x "$install_root/blender"
+          echo "$install_root" >> "$GITHUB_PATH"
+          export PATH="$install_root:$PATH"
+          blender --background --python-expr \
+            "import bpy, numpy; print('BLENDER_PORTABLE_OK', bpy.app.version_string, 'NUMPY', numpy.__version__)"
 
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "$base_url/blender-4.0.2.sha256" --output "$cache_dir/blender-4.0.2.sha256"
-          grep -E '^[0-9a-fA-F]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz$' \
-            "$cache_dir/blender-4.0.2.sha256" > "$cache_dir/archive.sha256"
-          test -s "$cache_dir/archive.sha256"
-          if ! (cd "$cache_dir" && sha256sum --check archive.sha256); then
-            rm -f "$archive"
-            exit 1
+      - name: Install headless rendering runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1-mesa-dri
+
+      - name: Install pinned local Ara garment dependencies
+        working-directory: tools/ara_native
+        run: npm install --no-save tsx@4.23.0 typescript@5.9.3 @types/node@^22.15.30 fflate@0.8.3
+
+      - name: Build canonical female garments against the accepted anatomy body
+        env:
+          SKIRT_LENGTH_CM: ${{ inputs.skirt_length_cm }}
+        run: |
+          set -euo pipefail
+          bash tools/ara_native/build-canonical-female-garments.sh \
+            --output-dir "build/canonical-female-garments"
+          test -s build/canonical-female-garments/shared-garment-build-report.json
+
+      - name: Validate generated reports and independent runtime GLBs
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/canonical-female-garments")
+          report = json.loads((root / "shared-garment-build-report.json").read_text())
+          expected = {"bikini_top", "bikini_briefs", "skirt"}
+          if set(report.get("garments", {})) != expected:
+              raise SystemExit("Canonical garment report does not contain all expected garment families")
+          for name, item in report["garments"].items():
+              path = root / item["runtime_glb"]
+              if not path.is_file() or path.stat().st_size < 1000:
+                  raise SystemExit(f"Missing or undersized runtime GLB for {name}")
+              if item["attachment"].get("garment_vertex_count", 0) <= 0:
+                  raise SystemExit(f"Attachment report has no garment vertices for {name}")
+          print("All three canonical garment runtime GLBs and reports are present.")
+          PY
+
+      - name: Upload canonical garment previews and runtime candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-female-shared-garments-${{ github.run_number }}
+          path: |
+            build/canonical-female-garments/
+          if-no-files-found: error
+          retention-days: 30
+ \
+              "$cache_dir/blender-4.0.2.sha256" > "$cache_dir/archive.sha256"
+            test -s "$cache_dir/archive.sha256"
+            if ! (cd "$cache_dir" && sha256sum --check archive.sha256); then
+              rm -f "$archive"
+              exit 1
+            fi
+          else
+            echo "Using the previously SHA-256-verified Blender archive restored from GitHub Actions cache."
           fi
 
           if [[ ! -x "$install_root/blender" ]]; then
