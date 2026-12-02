@@ -64,12 +64,13 @@ func _test_purchase_validation_and_transaction() -> void:
 		quit(1)
 		return
 	buyer.gold = 25
+	buyer.equipped_item_data["weapon"] = {"instance_id": "player:axe:1"}
 	var automatic := MERCHANTS.purchase("bone_trader", buyer, "axe")
 	if not bool(automatic.get("ok", false)) or String(automatic.get("instance_id", "")).is_empty():
 		push_error("Shop-initiated purchases must receive a generated stable item-instance ID.")
 		quit(1)
 		return
-	if buyer.gold != 0 or buyer.inventory.size() != 2 or String(buyer.inventory[1].get("instance_id", "")) == String(buyer.inventory[0].get("instance_id", "")):
+	if buyer.gold != 0 or buyer.inventory.size() != 2 or String(buyer.inventory[1].get("instance_id", "")) in [String(buyer.inventory[0].get("instance_id", "")), "player:axe:1"]:
 		push_error("Generated merchant item IDs must remain unique and gold must be debited.")
 		quit(1)
 		return
