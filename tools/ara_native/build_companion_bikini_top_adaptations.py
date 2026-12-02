@@ -52,10 +52,10 @@ def load_accepted_params(path: Path, character_id: str | None) -> dict:
             if isinstance(item, dict) and item.get("id") == character_id
         ]
         if len(matches) != 1:
-            raise SystemExit(f"Expected exactly one accepted profile {character_id!r} in {path}; found {len(matches)}")
+            raise RuntimeError(f"Expected exactly one accepted profile {character_id!r} in {path}; found {len(matches)}")
         params = matches[0].get("params")
     if not isinstance(params, dict):
-        raise SystemExit(f"Accepted profile has no params object: {path}")
+        raise RuntimeError(f"Accepted profile has no params object: {path}")
     return dict(params)
 
 
@@ -72,7 +72,7 @@ def main():
     canonical_report = out / "canonical-body-surface-report.json"
     canonical_surface = out / "canonical-body-surface.json.gz"
     if not canonical_body.is_file():
-        raise SystemExit(f"Canonical female body missing: {canonical_body}")
+        raise RuntimeError(f"Canonical female body missing: {canonical_body}")
     subprocess.run([
         blender, "--background", "--python-exit-code", "1",
         "--python", "tools/blender/export_ara_character_body_surface.py", "--",
@@ -88,10 +88,10 @@ def main():
             body = root / body_rel
             profile_path = root / profile_rel
             if not body.is_file():
-                raise SystemExit(f"Accepted body missing for {display_name}: {body}")
+                raise RuntimeError(f"Accepted body missing for {display_name}: {body}")
             params = load_accepted_params(profile_path, profile_id)
             if int(params.get("gender", 1)) != 0:
-                raise SystemExit(f"Expected accepted female profile for {display_name}: {profile_path}")
+                raise RuntimeError(f"Expected accepted female profile for {display_name}: {profile_path}")
             params["name"] = display_name
             profile_for_build = out / "profiles" / f"{key}.json"
             write_json(profile_for_build, {"kind": "ara-character", "params": params})
@@ -118,7 +118,7 @@ def main():
             body_report_path = wearer_dir / "body-surface-report.json"
             for required in (preview, runtime, generation_path, attachment_path, body_report_path):
                 if not required.is_file() or required.stat().st_size < 100:
-                    raise SystemExit(f"Incomplete companion top output for {display_name}: {required}")
+                    raise RuntimeError(f"Incomplete companion top output for {display_name}: {required}")
     
             wearer_surface = read_json(body_report_path)
             wearer_joints = wearer_surface.get("jointPositions", {})
@@ -140,19 +140,19 @@ def main():
             generation = read_json(generation_path)
             attachment = read_json(attachment_path)
             if generation.get("outputKind") != "bikini_top_only":
-                raise SystemExit(f"{display_name}: unexpected generator output kind {generation.get('outputKind')}")
+                raise RuntimeError(f"{display_name}: unexpected generator output kind {generation.get('outputKind')}")
             if attachment.get("garment_vertex_count", 0) <= 0 or attachment.get("skinning", {}).get("unweighted_vertex_count", 0) != 0:
-                raise SystemExit(f"{display_name}: garment is empty or has unweighted vertices")
+                raise RuntimeError(f"{display_name}: garment is empty or has unweighted vertices")
             lookup_by_part = attachment.get("skinning", {}).get("lookup_distance_by_part", {})
             for cup_part in ("bikini_top_part_0", "bikini_top_part_1"):
                 cup_lookup = lookup_by_part.get(cup_part)
                 if not cup_lookup or cup_lookup.get("max_distance_m", 1.0) > 0.025:
-                    raise SystemExit(f"{display_name}: {cup_part} skin weights are more than 2.5 cm from the accepted body")
+                    raise RuntimeError(f"{display_name}: {cup_part} skin weights are more than 2.5 cm from the accepted body")
             string_lookup = lookup_by_part.get("bikini_top_part_2")
             if not string_lookup or string_lookup.get("max_distance_m", 1.0) > 0.15 or string_lookup.get("p95_distance_m", 1.0) > 0.10:
-                raise SystemExit(f"{display_name}: bikini strings have an excessive skin-weight lookup distance")
+                raise RuntimeError(f"{display_name}: bikini strings have an excessive skin-weight lookup distance")
             if generation.get("bodySurfaceSha256") != wearer_surface.get("source_sha256"):
-                raise SystemExit(f"{display_name}: generated top does not match the measured accepted body surface")
+                raise RuntimeError(f"{display_name}: generated top does not match the measured accepted body surface")
     
             # A successful GLB export is not proof of a fitted garment. Require the cup
             # grid to land on the actual chest surface; reject distant nearest-triangle
@@ -164,7 +164,7 @@ def main():
             trimmed_rows = int(cup_trace.get("trimmedRows", 0))
             min_retained_columns = int(cup_trace.get("minRetainedColumns", 0))
             if nearest_count > 700 or max_nearest_cm > 2.0 or trimmed_rows > 32 or min_retained_columns < 9:
-                raise SystemExit(
+                raise RuntimeError(
                     f"{display_name}: cup fit exceeds bounded surface limits "
                     f"(nearest recoveries={nearest_count}, max={max_nearest_cm:.2f} cm, "
                     f"trimmed rows={trimmed_rows}, narrowest retained row={min_retained_columns}); "
