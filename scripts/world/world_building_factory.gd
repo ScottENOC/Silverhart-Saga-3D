@@ -446,7 +446,7 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	var outward := Vector3.RIGHT if side == "east" else (Vector3.LEFT if side == "west" else (Vector3.FORWARD if side == "north" else Vector3.BACK))
 	var door_span := depth if side in ["east", "west"] else width
 	var frame_width := clampf(float(definition.get("door_width", 2.1)), 0.8, door_span * 0.45)
-	var door_hex := _read_hex(definition.get("door", {}))
+	var door_hex := _read_hex(definition["door"]) if definition.has("door") else Vector2i(2147483647, 2147483647)
 	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 	presenter.name = "DoorPresentation"
 	presenter.position = offset + outward * 0.13
@@ -533,7 +533,7 @@ static func _build_mine_portal(root: Node3D, config: Dictionary, definition: Dic
 	presenter.position = Vector3(0.0, 0.0, portal_z + 0.22)
 	root.add_child(presenter)
 	presenter.configure_visual(
-		_read_hex(definition.get("door", {})),
+		_read_hex(definition["door"]) if definition.has("door") else Vector2i(2147483647, 2147483647),
 		"north",
 		opening_width - 0.3,
 		3.2,
