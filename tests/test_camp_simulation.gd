@@ -12,6 +12,10 @@ class CampActivityProbe extends RefCounted:
 	var last_activity: String = ""
 	var activity_count: int = 0
 	var equipment_stowed: Dictionary = {}
+	var last_sleep_yaw: float = 0.0
+
+	func set_camp_sleep_orientation(yaw: float) -> void:
+		last_sleep_yaw = yaw
 
 	func play_camp_activity(activity: String) -> bool:
 		last_activity = activity
@@ -64,6 +68,7 @@ func _initialize() -> void:
 	_test_dwelling_station_presentation()
 	_test_tent_roof_ridge_geometry()
 	_test_bedroll_hex_alignment()
+	_test_two_person_bedrolls_use_distinct_aligned_positions()
 	_test_ara_camp_animation_mapping()
 	_test_equipment_stow_profiles()
 	if _failures > 0:
@@ -946,7 +951,7 @@ func _test_tent_roof_ridge_geometry() -> void:
 		_check(absf(left_ridge_height - ridge.position.y) < 0.03 and absf(right_ridge_height - ridge.position.y) < 0.03, "Both roof panels must meet the ridge pole at the same height.")
 		_check(ridge.position.y > maxf(left_outer_height, right_outer_height), "The ridge pole must sit above the outer tent walls.")
 		_check(is_equal_approx(centre_pole.position.y * 2.0, ridge.position.y), "The single centre support must extend from the tent floor to the ridge.")
-	presenter.queue_free()
+	presenter.free()
 
 
 func _test_bedroll_hex_alignment() -> void:
@@ -1002,6 +1007,10 @@ func _test_bedroll_hex_alignment() -> void:
 	var director := CampPartyActivityDirector.new()
 	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp({"hex": Vector2i.ZERO})
+	director._orient_sleeping_party(world.camp_simulation)
+	var expected_sleep_yaw := float(world.camp_simulation.site.get("tent_offsets", [])[0].get("rotation_y", 0.0))
+	_check(is_equal_approx((_camp_actor_probes["player"] as CampActivityProbe).last_sleep_yaw, expected_sleep_yaw), "The player must face along their assigned bedroll.")
+	_check(is_equal_approx((_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw, expected_sleep_yaw), "Wren must face along her assigned bedroll.")
 	director.play_party_activity("sleep")
 	_check(String((_camp_actor_probes["player"] as CampActivityProbe).last_activity) == "sleep", "The controlled player must receive the lie-down/sleep activity.")
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "Wren must receive the lie-down/sleep activity.")
@@ -1015,9 +1024,41 @@ func _test_bedroll_hex_alignment() -> void:
 			var second_position: Vector3 = planned_positions[1]
 			_check(absf(first_position.x + second_position.x) < 0.01, "The two bedrolls should be mirrored around the tent centreline.")
 			_check(absf(first_position.z - second_position.z) < 0.01, "The two bedrolls should share the same distance along the tent ridge.")
+			var sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])[0]
+			var first_world: Vector3 = HexGrid.axial_to_world(sleep_hexes[0], HexGrid.DEFAULT_RADIUS_M)
+			var second_world: Vector3 = HexGrid.axial_to_world(sleep_hexes[1], HexGrid.DEFAULT_RADIUS_M)
+			var pair_local := (second_world - first_world).rotated(Vector3.UP, -float(planned_offsets[0].get("rotation_y", 0.0)))
+			_check(absf(pair_local.z) < 0.01, "The line between the two assigned sleeping cells must run along the mats' short edges.")
 	director.stop()
 	director.free()
 	_camp_actor_probes.clear()
+
+
+func _test_two_person_bedrolls_use_distinct_aligned_positions() -> void:
+	var presenter := CampWorldPresentation.new()
+	get_root().add_child(presenter)
+	presenter.present_camp(
+		{"tent_offsets": [{
+			"position": Vector3.ZERO,
+			"rotation_y": 0.0,
+			"sleep_positions": [Vector3(-0.62, 0.12, 0.0), Vector3(0.62, 0.12, 0.0)]
+		}]},
+		[{"tent_index": 0, "character_ids": ["player", "wren"]}],
+		{}
+	)
+	var root: Node3D = presenter.get_node_or_null("InWorldCampsite")
+	_check(root != null, "The campsite presenter should create its root for the two-person layout.")
+	if root != null:
+		var first := root.get_node_or_null("Bedroll_00") as Node3D
+		var second := root.get_node_or_null("Bedroll_01") as Node3D
+		_check(first != null and second != null, "A two-person tent must create two bedrolls.")
+		if first != null and second != null:
+			_check(first.position.distance_to(second.position) > 0.5, "Each sleeper must receive a distinct mat position.")
+			_check(absf(wrapf(first.rotation.y - second.rotation.y, -PI, PI)) < 0.001, "Both mats must be parallel.")
+			var short_edge_axis := first.basis.x.normalized()
+			var centre_delta := second.position - first.position
+			_check(absf(short_edge_axis.dot(centre_delta.normalized())) > 0.95, "The mats' short-edge axes must align across a shared line.")
+	presenter.queue_free()
 
 
 func _test_ara_camp_animation_mapping() -> void:

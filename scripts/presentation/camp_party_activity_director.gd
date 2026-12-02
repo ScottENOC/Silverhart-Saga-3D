@@ -282,7 +282,9 @@ func _plan_tent_layout() -> void:
 		var pair_axis := second_world - first_world
 		# Align the two assigned world cells exactly across the tent width. The
 		# tent's long axis then follows the perpendicular, inward-facing direction.
-		var rotation_y := atan2(pair_axis.z, pair_axis.x)
+		# Godot's positive Y rotation maps local +X toward world -Z, so
+		# negate the world pair-axis angle to make both sleep cells share local Z.
+		var rotation_y := -atan2(pair_axis.z, pair_axis.x)
 		var local_inward := toward_camp.rotated(Vector3.UP, -rotation_y)
 		if local_inward.z < 0.0:
 			rotation_y += PI
@@ -443,7 +445,37 @@ func move_party_to_sleeping_positions() -> void:
 		await get_tree().create_timer(0.2).timeout
 		waited += 0.2
 	_running = false
-	play_party_activity("sleep")
+	_orient_sleeping_party(camp)
+	# Request the lie-down transition explicitly for each assigned sleeper.
+	for arrangement in camp.sleeping_arrangements:
+		for member_id_value in arrangement.get("character_ids", []):
+			var member_id := String(member_id_value)
+			_play_actor_activity(member_id, "sleep")
+
+
+func _orient_sleeping_party(camp: CampSimulation) -> void:
+	# Align every sleeper with the long axis of the mat assigned to their tent.
+	# The player is included here just like recruited companions.
+	for arrangement in camp.sleeping_arrangements:
+		var tent_index := int(arrangement.get("tent_index", -1))
+		if tent_index < 0:
+			continue
+		var tent_offsets: Array = camp.site.get("tent_offsets", [])
+		if tent_index >= tent_offsets.size() or not tent_offsets[tent_index] is Dictionary:
+			continue
+		var yaw := float(tent_offsets[tent_index].get("rotation_y", 0.0))
+		for member_id_value in arrangement.get("character_ids", []):
+			var member_id := String(member_id_value)
+			var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
+			if actor == null or not is_instance_valid(actor):
+				push_warning("Camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
+				continue
+			if actor.has_method("set_camp_sleep_orientation"):
+				actor.call("set_camp_sleep_orientation", yaw)
+			elif actor is Node3D:
+				(actor as Node3D).global_rotation.y = yaw
+			else:
+				push_warning("Camp sleep actor '%s' is not a Node3D and cannot be aligned to its bedroll." % member_id)
 
 
 func complete_camp_setup_activity(character_id: String) -> bool:
@@ -501,9 +533,15 @@ func _play_actor_activity(character_id: String, activity: String) -> void:
 	if not _actor_lookup.is_valid():
 		return
 	var actor: Variant = _actor_lookup.call(character_id)
-	if actor == null or not is_instance_valid(actor) or not actor.has_method("play_camp_activity"):
+	if actor == null or not is_instance_valid(actor):
+		push_warning("Camp activity '%s' could not start for '%s': actor lookup returned no live node." % [activity, character_id])
 		return
-	actor.call("play_camp_activity", activity)
+	if not actor.has_method("play_camp_activity"):
+		push_warning("Camp activity '%s' could not start for '%s': actor has no play_camp_activity method (%s)." % [activity, character_id, actor.get_class()])
+		return
+	var started := bool(actor.call("play_camp_activity", activity))
+	if not started:
+		push_warning("Camp activity '%s' was rejected by actor '%s'. Check its animation player and available clips." % [activity, character_id])
 
 
 func _on_activity_assigned(character_id: String, activity: String) -> void:

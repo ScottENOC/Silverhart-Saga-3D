@@ -882,23 +882,26 @@ func play_camp_activity(activity: String) -> bool:
 			return true
 		clip = crouch if not crouch.is_empty() else _find_animation_clip(preferred)
 	elif activity == "sleep":
-		var lie_down := _find_animation_clip(["lie_down"])
+		var lie_down := _find_animation_clip(["lie_down", "lying_down", "lay_down"])
 		var sleep := _find_animation_clip(["sleep"])
+		if lie_down.is_empty():
+			_camp_sleep_transition_pending = false
+			push_warning("Ara actor '%s' has no lie-down animation. Available clips: %s" % [loaded_asset_path, ", ".join(animation_player.get_animation_list())])
+			return false
+		if sleep.is_empty():
+			push_warning("Ara actor '%s' has no looping sleep animation. Available clips: %s" % [loaded_asset_path, ", ".join(animation_player.get_animation_list())])
+			return false
 		if current == sleep.to_lower() and current_playing:
 			return true
-		if not lie_down.is_empty() and current != lie_down.to_lower():
-			# Lie-down must be a one-shot so animation_finished reliably advances
-			# the actor into the looping sleep pose.
-			var lie_down_animation := animation_player.get_animation(StringName(lie_down))
-			if lie_down_animation != null:
-				lie_down_animation.loop_mode = Animation.LOOP_NONE
-			_camp_sleep_transition_pending = true
-			clip = lie_down
-		elif not lie_down.is_empty() and current == lie_down.to_lower() and current_playing:
+		if current == lie_down.to_lower() and current_playing:
 			return true
-		else:
-			_camp_sleep_transition_pending = false
-			clip = sleep
+		# Lie-down must be a one-shot so animation_finished reliably advances
+		# the actor into the looping sleep pose.
+		var lie_down_animation := animation_player.get_animation(StringName(lie_down))
+		if lie_down_animation != null:
+			lie_down_animation.loop_mode = Animation.LOOP_NONE
+		_camp_sleep_transition_pending = true
+		clip = lie_down
 	else:
 		clip = _find_animation_clip(preferred)
 	if clip.is_empty():
@@ -907,6 +910,13 @@ func play_camp_activity(activity: String) -> bool:
 		return true
 	animation_player.play(clip, 0.18)
 	return true
+
+
+## Align the actor's forward axis with the long axis of the assigned bedroll.
+## Ara's model-root forward correction is already applied in configure(), so this
+## rotates the world actor, not the imported mesh independently.
+func set_camp_sleep_orientation(bedroll_yaw: float) -> void:
+	global_rotation.y = bedroll_yaw
 
 
 func is_camp_sleep_transition_pending() -> bool:
@@ -1194,7 +1204,7 @@ func apply_npc_parameters(params: Dictionary) -> void:
 func _on_camp_animation_finished(animation_name: StringName) -> void:
 	if not _camp_sleep_transition_pending or animation_player == null:
 		return
-	var lie_down := _find_animation_clip(["lie_down"])
+	var lie_down := _find_animation_clip(["lie_down", "lying_down", "lay_down"])
 	if String(animation_name).to_lower() != lie_down.to_lower():
 		return
 	_camp_sleep_transition_pending = false
