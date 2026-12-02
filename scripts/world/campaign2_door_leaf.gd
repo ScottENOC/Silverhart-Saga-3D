@@ -86,7 +86,7 @@ func _on_input_event(_camera: Node, event: InputEvent, _event_position: Vector3,
 func _on_door_state_changed(changed_door_id: String) -> void:
 	if _simulation == null:
 		return
-	var door := _simulation.building_registry.get_door_at(door_hex)
+	var door := _get_door()
 	if door != null and door.id == changed_door_id:
 		_sync_from_simulation()
 
@@ -100,7 +100,7 @@ func _get_door() -> BuildingDoorState:
 func _sync_from_simulation() -> void:
 	if _simulation == null:
 		return
-	var door := _simulation.building_registry.get_door_at(door_hex)
+	var door := _get_door()
 	if door == null:
 		return
 	var target_angle := OPEN_ANGLE * _hinge_sign if door.is_open() else 0.0
