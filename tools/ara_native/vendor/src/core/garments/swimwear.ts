@@ -366,12 +366,18 @@ function fitCup(cast: Caster, c: Cup): void {
   // A small bust still needs a visible triangle; the measured inner point controls
   // the medial edge rather than forcing the whole cup to shrink to one side.
   const half = clamp(Math.max(outer - nx, nx - inner), cm(4), cm(11));
-  const innerRise = innerY - ny;
+  // The accepted companion chest landmarks can sit well below the medial
+  // upper-chest contour. Do not let that contour pull the entire cup toward
+  // the neck: cap the inner edge rise and size the apex from the wearer's
+  // measured half-width. This is especially important for small/shallow busts.
+  const measuredInnerRise = innerY - ny;
+  const innerRise = clamp(measuredInnerRise, 0, cm(4));
+  const fittedInnerY = ny + innerRise;
   const baseDrop = innerRise > cm(2) ? clamp(half * 0.65, cm(2.5), cm(3.5)) : half * 0.65;
   const apexRise = innerRise > cm(2)
-    ? Math.max(innerRise + cm(1.5), clamp(half * 0.9, cm(7), cm(10)))
-    : half * 1.25;
-  c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), innerY];
+    ? Math.max(innerRise + cm(1), clamp(half * 0.85, cm(4.5), cm(8)))
+    : clamp(half * 1.1, cm(4.5), cm(8));
+  c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), fittedInnerY];
   // The outer corner must still land on the front of the body at the base's height.
   const baseY = ny - baseDrop;
   let reach = nx;
