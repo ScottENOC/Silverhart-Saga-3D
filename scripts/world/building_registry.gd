@@ -94,7 +94,9 @@ func register_door_presenter(door_id: String, presenter: Node, priority: int = 1
 		if not candidate_variant is Dictionary:
 			continue
 		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
-		var existing := reference.get_ref() as Node if reference != null else null
+		var existing: Node = null
+		if reference != null:
+			existing = reference.get_ref() as Node
 		if existing == presenter:
 			candidate_variant["priority"] = maxi(int(candidate_variant.get("priority", 1)), priority)
 			found = true
@@ -115,7 +117,9 @@ func unregister_door_presenter(door_id: String, presenter: Node) -> void:
 		if not candidate_variant is Dictionary:
 			continue
 		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
-		var existing := reference.get_ref() as Node if reference != null else null
+		var existing: Node = null
+		if reference != null:
+			existing = reference.get_ref() as Node
 		if existing != null and existing != presenter:
 			remaining.append(candidate_variant)
 	if remaining.is_empty():
@@ -139,7 +143,9 @@ func _refresh_door_presenter_owner(door_id: String) -> void:
 		if not candidate_variant is Dictionary:
 			continue
 		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
-		var candidate := reference.get_ref() as Node if reference != null else null
+		var candidate: Node = null
+		if reference != null:
+			candidate = reference.get_ref() as Node
 		if candidate == null or not is_instance_valid(candidate):
 			continue
 		valid.append(candidate_variant)
@@ -155,7 +161,9 @@ func _refresh_door_presenter_owner(door_id: String) -> void:
 		_active_door_presenters[door_id] = weakref(best)
 	for candidate_variant in valid:
 		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
-		var candidate := reference.get_ref() as Node if reference != null else null
+		var candidate: Node = null
+		if reference != null:
+			candidate = reference.get_ref() as Node
 		if candidate != null and candidate.has_method("set_presentation_active"):
 			candidate.call("set_presentation_active", candidate == best)
 	door_presentation_owner_changed.emit(door_id, best)
