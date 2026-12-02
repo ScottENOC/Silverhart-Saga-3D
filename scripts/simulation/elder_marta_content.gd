@@ -280,6 +280,7 @@ static func resolve_choice(
 			return {
 				"ok": true,
 				"quest_completed": bool(spy_result.get("quest_completed", false)),
+				"already_vouched": bool(spy_result.get("already_vouched", false)),
 				"reward": spy_result,
 				"status_message": "Elder Marta nods slowly. “Begrudgingly... you've earned a little trust. Don't make me regret it.” Quest complete: Prove Your Worth.",
 				"dialogue": {"speaker": "Elder Marta Wynfield", "text": "I still don't sleep easy seeing you on this street, but you kept your word to us.", "choices": [{"id": "marta_spy_acknowledge", "label": "...", "available": true}]}
