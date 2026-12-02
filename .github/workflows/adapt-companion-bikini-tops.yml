@@ -48,7 +48,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: companion-bikini-top-adaptations
+  # Push and pull_request both fire for this feature branch; keep their runs separate.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
