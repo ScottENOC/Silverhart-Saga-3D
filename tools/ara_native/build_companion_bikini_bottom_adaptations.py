@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Fit the canonical string-cut Ara bikini bottom independently to each accepted companion.
+
+Each wearer is attempted even if a previous wearer fails. Successful previews,
+garment-only GLBs and reports are retained in the uploaded artifact.
+"""
+import hashlib, json, subprocess
+from pathlib import Path
+
+CASES = [
+    ("wren", "Wren Talbot", "art/characters/companions/wren.glb", "character-preview/wren-ara.json", None),
+    ("reyna-fletcher", "Reyna Fletcher", "art/characters/hollowmere/reyna_fletcher.glb", "art/characters/hollowmere/profiles.json", "reyna_fletcher"),
+    ("dagna", "Dagna Stoneward", "art/characters/companions/dagna.glb", "character-preview/dagna-ara.json", None),
+    ("mirabel-quill", "Mirabel Quill", "art/characters/hollowmere/mirabel_quill.glb", "art/characters/hollowmere/profiles.json", "mirabel_quill"),
+]
+
+def sha(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""): h.update(chunk)
+    return h.hexdigest()
+
+def read(path): return json.loads(path.read_text(encoding="utf-8"))
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+def accepted_params(path, character_id):
+    source = read(path)
+    if character_id is None: params = source.get("params")
+    else:
+        matches = [x for x in source.get("characters", []) if isinstance(x, dict) and x.get("id") == character_id]
+        if len(matches) != 1: raise RuntimeError(f"Expected one accepted profile {character_id}; found {len(matches)}")
+        params = matches[0].get("params")
+    if not isinstance(params, dict): raise RuntimeError(f"Accepted profile missing params: {path}")
+    return dict(params)
+
+def main():
+    import argparse
+    p = argparse.ArgumentParser()
+    p.add_argument("--output-dir", default="build/companion-bikini-bottom-adaptations")
+    opt = p.parse_args()
+    root = Path.cwd()
+    out = (root / opt.output_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    results, failures = {}, {}
+    for key, name, body_rel, profile_rel, profile_id in CASES:
+        try:
+            body, profile_source = root / body_rel, root / profile_rel
+            if not body.is_file(): raise RuntimeError(f"Accepted body missing: {body}")
+            params = accepted_params(profile_source, profile_id)
+            if int(params.get("gender", 1)) != 0: raise RuntimeError("Expected accepted female character profile")
+            params["name"] = name
+            profile = out / "profiles" / f"{key}.json"
+            write(profile, {"kind": "ara-character", "params": params})
+            wearer_dir = out / key
+            command = [
+                "bash", "tools/ara_native/build-character-garments.sh",
+                "--body-glb", str(body), "--profile", str(profile),
+                "--character-key", key, "--display-name", name,
+                "--output-dir", str(wearer_dir), "--bikini-bottom",
+                "--bottom-cut", "string", "--skip-review",
+            ]
+            print("BUILD_COMPANION_STRING_BOTTOM", key, "body_sha256", sha(body), flush=True)
+            subprocess.run(command, cwd=root, check=True)
+            garment_dir = wearer_dir / "bikini_bottom"
+            preview = garment_dir / f"{key}-bikini_bottom-preview.glb"
+            runtime = garment_dir / f"{key}-bikini_bottom-runtime.glb"
+            generation_path = garment_dir / "generation-report.json"
+            attachment_path = garment_dir / "attachment-report.json"
+            body_report_path = wearer_dir / "body-surface-report.json"
+            for required in (preview, runtime, generation_path, attachment_path, body_report_path):
+                if not required.is_file() or required.stat().st_size < 100:
+                    raise RuntimeError(f"Missing/undersized output: {required}")
+            generation, attachment = read(generation_path), read(attachment_path)
+            skin = attachment.get("skinning", {})
+            if generation.get("bottomCut") != "string":
+                raise RuntimeError(f"Generator did not produce string-cut bottom: {generation.get('bottomCut')}")
+            if attachment.get("garment_vertex_count", 0) <= 0 or skin.get("unweighted_vertex_count", -1) != 0:
+                raise RuntimeError("Garment has no geometry or has unweighted vertices")
+            if not attachment.get("garment_is_skinned"):
+                raise RuntimeError("Garment is not independently skinned")
+            if attachment.get("runtime_asset_contains_body_meshes") or attachment.get("body_meshes_modified"):
+                raise RuntimeError("Garment output bundled or modified the accepted body")
+            projection = generation.get("diagnostics", {}).get("bikiniBottomProjection", {})
+            gusset = generation.get("diagnostics", {}).get("gussetProjection", {})
+            if projection.get("bottomCut") != "string" or not projection.get("frontPanelBuilt") or not projection.get("backPanelBuilt"):
+                raise RuntimeError("String bottom is missing a panel or has the wrong cut")
+            if gusset.get("rayMisses", 0) != 0 or gusset.get("maxVerticalDeviationCm", 99) > 4 or gusset.get("maxRecoveryCm", 99) > 2.4:
+                raise RuntimeError("Gusset underside projection exceeds canonical limits")
+            results[key] = {
+                "display_name": name, "accepted_body": body_rel, "body_sha256": sha(body),
+                "profile": profile_rel, "profile_sha256": sha(profile_source),
+                "preview_glb": str(preview.relative_to(out)), "preview_sha256": sha(preview),
+                "garment_only_runtime_glb": str(runtime.relative_to(out)), "runtime_sha256": sha(runtime),
+                "generation_report": str(generation_path.relative_to(out)),
+                "attachment_report": str(attachment_path.relative_to(out)),
+                "body_surface_report": str(body_report_path.relative_to(out)),
+                "garment_vertex_count": attachment["garment_vertex_count"],
+                "garment_face_count": attachment["garment_face_count"],
+                "skinning": skin, "projection": projection, "gusset_projection": gusset,
+            }
+            print("COMPANION_STRING_BOTTOM_READY", key, str(preview), str(runtime), flush=True)
+        except Exception as exc:
+            failures[key] = {"display_name": name, "error": str(exc)}
+            print("COMPANION_STRING_BOTTOM_FAILED", key, str(exc), flush=True)
+    manifest = {
+        "schema": 1, "kind": "canonical_string_bikini_bottom_companion_adaptation_batch",
+        "bottom_cut": "string", "runtime_assets_published": False,
+        "characters": results, "failures": failures,
+    }
+    write(out / "companion-bikini-bottom-adaptation-report.json", manifest)
+    print("COMPANION_STRING_BOTTOM_BATCH_SUMMARY", json.dumps({"successes": list(results), "failures": failures}, sort_keys=True))
+    # A nonzero exit is deliberately deferred until after Actions uploads partial successes.
+    (out / "COMPANION_BOTTOM_BATCH_HAS_FAILURES").write_text("yes\n" if failures else "no\n")
+    return 0
+
+if __name__ == "__main__": raise SystemExit(main())
