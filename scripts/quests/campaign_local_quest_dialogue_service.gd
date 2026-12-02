@@ -179,13 +179,7 @@ static func resolve_choice(
 
 
 	if choice_id.begins_with("emberlode_"):
-		result = EMBERLODE_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
-		if not bool(result.get("handled", false)):
-			return {"handled": false}
-		if not bool(result.get("ok", false)):
-			return result
-		if bool(result.get("close", false)):
-			return result
+		return EMBERLODE_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("millbrook_"):
 		# Resident replies are complete dialogue transitions, not campaign
 		# transactions that need the shared quest-result adapter below.
