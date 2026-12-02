@@ -512,7 +512,7 @@ static func _build_windows(root: Node3D, config: Dictionary, definition: Diction
 	var depth := float(config.depth)
 	var height := float(config.wall_height)
 	for side in ["north", "south", "west", "east"]:
-		if side == _resolve_door_side(definition):
+		if definition.has("door") and bool(definition.get("door_enabled", true)) and side == _resolve_door_side(definition):
 			continue
 		var along_z: bool = side in ["west", "east"]
 		var span := depth if along_z else width
