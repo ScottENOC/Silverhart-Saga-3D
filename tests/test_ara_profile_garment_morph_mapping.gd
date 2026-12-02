@@ -8,6 +8,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	var profile := {
+		"ageYears": 45,
 		"muscle": 0.7,
 		"weight": 0.35,
 		"height": 0.55,
@@ -22,6 +23,8 @@ func _run() -> void:
 		}
 	}
 
+	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_age_high"), 0.3076923))
+	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_age_low"), 0.0))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_muscle_low"), 0.0))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_muscle_high"), 0.4))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_breast_size_high"), 0.72))
