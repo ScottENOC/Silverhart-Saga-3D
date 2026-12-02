@@ -4,6 +4,8 @@ extends Node3D
 const ARA_CHARACTER_DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
 const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person_benchmark.glb"
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
+const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
+const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -431,22 +433,21 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	var skeleton := _find_skeleton(model_root) if model_root != null else null
 	if skeleton == null:
 		return
-	var candidates: Array[String] = []
-	match socket_name:
-		"WeaponR":
-			candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
-		"WeaponL":
-			candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
-		_:
-			candidates = ["Head", "head", "mixamorig:Head"]
-	var bone_name := ""
-	for candidate in candidates:
-		if skeleton.find_bone(candidate) >= 0:
-			bone_name = candidate
-			break
-	if bone_name.is_empty():
-		push_warning("Cannot attach equipped %s: no compatible %s bone in Ara skeleton" % [prop_id, socket_name])
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id)
+	var candidates: Array = stow_profile.get("bone_aliases", [])
+	if candidates.is_empty():
+		match socket_name:
+			"WeaponR":
+				candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
+			"WeaponL":
+				candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
+			_:
+				candidates = ["Head", "head", "mixamorig:Head"]
+	var bone_index := ARM_RIG_BUILDER.find_bone(skeleton, candidates)
+	if bone_index < 0:
+		push_warning("Cannot attach equipped %s: no compatible bone for socket %s" % [prop_id, socket_name])
 		return
+	var bone_name := String(skeleton.get_bone_name(bone_index))
 	var packed := load(prop_path) as PackedScene
 	if packed == null:
 		return
@@ -454,6 +455,20 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	attachment.name = "Equipment_" + slot
 	attachment.bone_name = bone_name
 	skeleton.add_child(attachment)
+	# Stowed items use item-specific attachment transforms. Hand-held items
+	# retain their authored hand socket transform until the draw/stow animation
+	# system transfers them between sockets.
+	if not stow_profile.is_empty():
+		var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+		var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
+		attachment.transform = Transform3D(
+			Basis.from_euler(Vector3(
+				deg_to_rad(local_rotation_degrees.x),
+				deg_to_rad(local_rotation_degrees.y),
+				deg_to_rad(local_rotation_degrees.z)
+			)),
+			local_position
+		)
 	var prop := packed.instantiate()
 	prop.name = prop_id
 	attachment.add_child(prop)
