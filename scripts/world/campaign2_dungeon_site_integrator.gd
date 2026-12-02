@@ -8,6 +8,114 @@ extends RefCounted
 const LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
 const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 
+
+## Physical surface entrances for streamed cave sites are still ordinary doors on
+## the shared world grid. The deeper floors may be streamed, but the threshold
+## itself is registered once in BuildingRegistry and never teleports the player.
+static func _integrate_surface_entrance_sites(
+	simulation: WorldSimulation,
+	links: Campaign2InteriorExteriorLinkRegistry,
+	locations: Campaign2MultiStoryLocationRegistry
+) -> Dictionary:
+	var registered_sites: Array[String] = []
+	var registered_doors: Array[String] = []
+	var pending_sites: Array[String] = []
+	for location_id in links.location_ids():
+		var link := links.get_link(location_id)
+		if (
+			String(link.get("status", "")) != "site_transition"
+			or String(link.get("transition_policy", "")) != "physical_surface_entrance_streamed_deep_floors"
+		):
+			continue
+		var location := locations.get_definition(location_id)
+		if location.is_empty():
+			return {"ok": false, "reason": "surface_entrance_location_missing", "location_id": location_id}
+		var surface_floor: Dictionary = {}
+		for floor_variant in location.get("floors", []):
+			if floor_variant is Dictionary and int(floor_variant.get("floor", 999999)) == 0:
+				surface_floor = floor_variant
+				break
+		if surface_floor.is_empty():
+			return {"ok": false, "reason": "surface_entrance_floor_missing", "location_id": location_id}
+		var door_objects: Array[Dictionary] = []
+		for object_variant in surface_floor.get("tile_objects", []):
+			if object_variant is Dictionary and String(object_variant.get("type", "")) in ["door_open", "door_closed", "door_locked"]:
+				door_objects.append(object_variant)
+		if door_objects.size() != 1:
+			return {
+				"ok": false,
+				"reason": "surface_streamed_site_requires_one_authored_entrance_door",
+				"location_id": location_id,
+				"door_count": door_objects.size()
+			}
+		var door_object := door_objects[0]
+		var door_id := String(door_object.get("id", "")).strip_edges()
+		var position: Dictionary = door_object.get("position", {})
+		var door_hex := Vector2i(int(position.get("q", 2147483647)), int(position.get("r", 2147483647)))
+		if door_id.is_empty() or door_hex.x == 2147483647 or door_hex.y == 2147483647:
+			return {"ok": false, "reason": "surface_entrance_door_invalid", "location_id": location_id}
+		if not simulation.map_data.has_cell(door_hex):
+			pending_sites.append(location_id)
+			continue
+		var building_ids: Array = link.get("building_ids", [])
+		var building_id := String(building_ids[0]) if building_ids.size() == 1 else location_id + "_entrance_site"
+		if building_id.is_empty():
+			return {"ok": false, "reason": "surface_entrance_building_id_missing", "location_id": location_id}
+		if not simulation.building_registry.definitions.has(building_id):
+			var anchor_data: Dictionary = location.get("anchor", {})
+			var anchor := Vector2i(int(anchor_data.get("q", door_hex.x)), int(anchor_data.get("r", door_hex.y)))
+			var building_definition := {
+				"id": building_id,
+				"name": String(location.get("name", location_id)),
+				"center": anchor,
+				"entrance_hex": door_hex,
+				"site_kind": "cave_site",
+				"continuous_interior_location_id": location_id
+			}
+			if not simulation.building_registry.register_building(building_definition):
+				return {"ok": false, "reason": "surface_entrance_building_registration_failed", "location_id": location_id}
+			registered_sites.append(location_id)
+		else:
+			var existing_building := simulation.building_registry.get_building(building_id)
+			if existing_building.get("entrance_hex", door_hex) != door_hex:
+				return {"ok": false, "reason": "surface_entrance_building_hex_conflict", "location_id": location_id}
+		var existing_door := simulation.building_registry.get_door(door_id)
+		if existing_door != null:
+			if existing_door.building_id != building_id or existing_door.hex != door_hex:
+				return {"ok": false, "reason": "surface_entrance_door_identity_conflict", "location_id": location_id, "door_id": door_id}
+			continue
+		var owner_at_hex := simulation.building_registry.get_door_at(door_hex)
+		if owner_at_hex != null:
+			return {"ok": false, "reason": "surface_entrance_hex_already_owned", "location_id": location_id, "door_id": door_id}
+		var cell: Dictionary = simulation.map_data.cells[door_hex]
+		cell["door_base_walkable"] = bool(cell.get("door_base_walkable", cell.get("walkable", false)))
+		simulation.map_data.cells[door_hex] = cell
+		var object_type := String(door_object.get("type", ""))
+		var access_control := {
+			"faction": String(door_object.get("access_faction", "")),
+			"threshold": float(door_object.get("access_threshold", 0.0)),
+			"denied_message": String(door_object.get("access_denied_message", ""))
+		}
+		if not simulation.building_registry.register_door(
+			door_id,
+			building_id,
+			door_hex,
+			object_type == "door_open",
+			object_type == "door_locked" or bool(door_object.get("locked", false)),
+			int(door_object.get("durability", 20)),
+			access_control
+		):
+			return {"ok": false, "reason": "surface_entrance_door_registration_failed", "location_id": location_id, "door_id": door_id}
+		simulation.sync_door_map_state(door_id)
+		registered_doors.append(door_id)
+	return {
+		"ok": true,
+		"registered_sites": registered_sites,
+		"registered_doors": registered_doors,
+		"pending_sites": pending_sites
+	}
+
+
 static func integrate_loaded_cells(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.building_registry == null or simulation.map_data == null:
 		return {"ok": false, "reason": "invalid_dungeon_site_simulation"}
@@ -18,6 +126,12 @@ static func integrate_loaded_cells(simulation: WorldSimulation) -> Dictionary:
 	var registered_sites: Array[String] = []
 	var registered_doors: Array[String] = []
 	var pending_sites: Array[String] = []
+	var surface_result := _integrate_surface_entrance_sites(simulation, links, locations)
+	if not bool(surface_result.get("ok", false)):
+		return surface_result
+	registered_sites.append_array(surface_result.get("registered_sites", []))
+	registered_doors.append_array(surface_result.get("registered_doors", []))
+	pending_sites.append_array(surface_result.get("pending_sites", []))
 	for location_id in links.location_ids():
 		var link := links.get_link(location_id)
 		if (
