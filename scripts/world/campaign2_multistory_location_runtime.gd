@@ -673,6 +673,16 @@ func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i
 		var position_data: Dictionary = object_data.get("position", {})
 		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
 		var object_type := String(object_data.get("type", ""))
+		if object_type in ["door_open", "door_closed", "door_locked", "secret_door"]:
+			var door_id := String(object_data.get("id", "")).strip_edges()
+			if object_type == "secret_door" and not location_state.is_secret_discovered(door_id):
+				continue
+			if simulation != null:
+				var door_visual := PHYSICAL_OBJECT_PRESENTER.present_door(
+					group, object_data, anchor, HEX_RADIUS, simulation.building_registry
+				)
+				if door_visual != null:
+					continue
 		if object_type in PHYSICAL_OBJECT_PRESENTER.SUPPORTED_TYPES:
 			var detailed_object := PHYSICAL_OBJECT_PRESENTER.present(group, object_data, anchor, HEX_RADIUS)
 			if detailed_object != null:
