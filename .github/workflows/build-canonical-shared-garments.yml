@@ -10,6 +10,7 @@ on:
       - "tools/blender/attach_ara_character_garment.py"
       - "tools/blender/export_ara_character_body_surface.py"
       - "tools/ara_native/generate-ara-garment.ts"
+      - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
   workflow_dispatch:
     inputs:
       skirt_length_cm:
