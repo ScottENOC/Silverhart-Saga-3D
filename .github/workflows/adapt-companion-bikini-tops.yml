@@ -5,12 +5,12 @@ on:
     branches: ["world/clothing-morph-pipeline-20261202"]
     paths:
       - ".github/workflows/adapt-companion-bikini-tops.yml"
-      - "tools/ara_native/build_companion_bikini_top_adaptations.py"
+      - "tools/ara_native/build_companion_fitting_bodies.py"\n      - "tools/ara_native/build_companion_bikini_top_adaptations.py"
       - "tools/ara_native/build-character-garments.sh"
       - "tools/ara_native/generate-ara-garment.ts"
       - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
       - "tools/blender/export_ara_character_body_surface.py"
-      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/attach_ara_character_garment.py"\n      - "tools/blender/add_character_details.py"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
       - "art/characters/companions/wren.glb"
       - "art/characters/companions/dagna.glb"
@@ -130,6 +130,9 @@ jobs:
               if not item or item.get("params", {}).get("gender") != 0:
                   raise SystemExit(f"Missing accepted female profile: {key}")
           PY
+
+      - name: Prepare clean accepted-body fitting GLBs
+        run: python3 tools/ara_native/build_companion_fitting_bodies.py --output-dir build/companion-fitting-bodies
 
       - name: Fit canonical bikini-top design to each accepted companion body
         run: |
