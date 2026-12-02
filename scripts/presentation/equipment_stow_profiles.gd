@@ -17,8 +17,8 @@ const PROFILES := {
 		"surface_max_samples": 0,
 		"surface_offset": 0.018,
 		"blade_axis": Vector3(0.0, -0.88, -0.47).normalized(),
-		"position": Vector3(-0.16, -0.10, -0.09),
-		"rotation_degrees": Vector3(15.0, 0.0, 180.0)
+		"fallback_surface_normal": Vector3.LEFT,
+		"position": Vector3(-0.16, -0.10, -0.09)
 	}
 }
 
