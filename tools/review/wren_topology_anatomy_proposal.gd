@@ -804,8 +804,9 @@ func _build_region_triangle_patch(
     patch.mesh = patch_mesh
     patch.set_meta("triangle_count", patch_indices.size() / 3)
     var material := StandardMaterial3D.new()
-    material.albedo_color = REGIONS[region_id][2]
-    material.albedo_color.a = 0.72
+    var patch_colour: Color = REGIONS[region_id][2]
+    patch_colour.a = 0.72
+    material.albedo_color = patch_colour
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     material.cull_mode = BaseMaterial3D.CULL_DISABLED
