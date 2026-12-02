@@ -108,6 +108,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": true, "ok": false, "reason": "missing_campaign"}
+	if choice_id == "emberlode_anwen_pray":
+		return {"handled": true, "ok": true, "close": true, "status_message": "You stand quietly before the memorial beam."}
 	for npc_id in RESIDENTS:
 		var definition: Dictionary = dialogue_for_npc(simulation, npc_id)
 		for choice_value in definition.get("choices", []):
