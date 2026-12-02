@@ -10,6 +10,8 @@ on:
       - "data/world/campaign2_physical_object_crosswalk.json"
       - "scripts/world/campaign2_physical_object_presenter.gd"
       - "scripts/world/campaign2_multistory_location_runtime.gd"
+      - "scripts/world/world_border_fort_presentation.gd"
+      - "tests/test_world_border_fort_presentation.gd"
       - "scripts/world/campaign2_continuous_interior_integrator.gd"
       - "tests/test_campaign2_continuous_interior_integrator.gd"
       - "tests/test_campaign2_physical_object_*.gd"
@@ -52,3 +54,5 @@ jobs:
         run: timeout 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_physical_object_crosswalk.gd
       - name: Run physical-object presentation tests
         run: timeout 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_physical_object_presenter.gd
+      - name: Run border fort physical prop tests
+        run: timeout 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_border_fort_presentation.gd
