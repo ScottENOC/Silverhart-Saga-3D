@@ -330,43 +330,39 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 		push_error("Cannot render green-axis diagnostic: local skin surface was not found")
 		return
 	var volume_balance := ACCESSORY_ATTACHMENT._find_local_cyan_volume_balance(model, socket, surface_frame)
-	if volume_balance.is_empty():
-		push_error("Cannot render green-axis diagnostic: local cyan volume could not be balanced")
-		return
-	var green_axis: Vector3 = volume_balance["axis"]
-	print("WREN_PIERCING_VOLUME_BALANCE: anchor=%s axis=%s target=%s samples=%d weighted_volume=%0.8f lateral_median=%0.5f vertical_median=%0.5f depth_median=%0.5f" % [
+	var green_axis: Vector3 = volume_balance.get("axis", Vector3.ZERO)
+	print("WREN_PIERCING_VOLUME_BALANCE: anchor=%s region=%s triangles=%d samples=%d weighted_volume=%0.8f error=%s" % [
 		model.to_local(anchor),
-		green_axis,
-		volume_balance["target"],
-		volume_balance["sample_count"],
-		volume_balance["weighted_volume"],
-		volume_balance["lateral_median"],
-		volume_balance["vertical_median"],
-		volume_balance["depth_median"]
+		String(volume_balance.get("region_id", "unresolved")),
+		int(volume_balance.get("triangle_count", 0)),
+		int(volume_balance.get("sample_count", 0)),
+		float(volume_balance.get("weighted_volume", 0.0)),
+		String(volume_balance.get("error", ""))
 	])
 	_add_body_surface_overlay(model, socket, surface_frame)
 	_add_failed_fit_marker(anchor, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
-
-	# Render the green volume-balanced axis on its own. No red bar, no depth
-	# search and no angle sweep are involved in this first geometry review.
+	if green_axis.length_squared() < 0.5:
+		push_error("No green axis rendered: authored breast mask is unavailable; yellow anchor retained for diagnosis")
+	else:
+		# Render only a measured axis. Never substitute a guessed surface normal.
 	var green_marker := MeshInstance3D.new()
-	green_marker.name = "GreenVolumeBalancedInwardAxis"
-	var green_mesh := CylinderMesh.new()
-	green_mesh.top_radius = 0.0009
-	green_mesh.bottom_radius = 0.0009
-	green_mesh.height = 0.065
-	green_mesh.radial_segments = 12
-	green_marker.mesh = green_mesh
-	var green_material := StandardMaterial3D.new()
-	green_material.albedo_color = Color(0.05, 1.0, 0.12, 1.0)
-	green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	green_material.no_depth_test = true
-	green_material.render_priority = 127
-	green_marker.material_override = green_material
-	root.add_child(green_marker)
-	green_marker.global_position = anchor + (model.global_basis * green_axis).normalized() * 0.0325
-	green_marker.look_at(green_marker.global_position + (model.global_basis * green_axis).normalized(), Vector3.UP)
-	green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+green_marker.name = "GreenVolumeBalancedInwardAxis"
+var green_mesh := CylinderMesh.new()
+green_mesh.top_radius = 0.0009
+green_mesh.bottom_radius = 0.0009
+green_mesh.height = 0.065
+green_mesh.radial_segments = 12
+green_marker.mesh = green_mesh
+var green_material := StandardMaterial3D.new()
+green_material.albedo_color = Color(0.05, 1.0, 0.12, 1.0)
+green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+green_material.no_depth_test = true
+green_material.render_priority = 127
+green_marker.material_override = green_material
+root.add_child(green_marker)
+green_marker.global_position = anchor + (model.global_basis * green_axis).normalized() * 0.0325
+green_marker.look_at(green_marker.global_position + (model.global_basis * green_axis).normalized(), Vector3.UP)
+green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 
 	var camera := Camera3D.new()
 	camera.name = "GreenAxisOnlyDiagnosticCamera"
@@ -393,7 +389,7 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
 	var image_error := diagnostic_image.save_png(diagnostic_path)
 	if image_error == OK:
-		print("WREN_PIERCING_DIAGNOSTIC: %s (green = local cyan-volume median axis; yellow = accepted nipple centre; no red bar fitted)" % diagnostic_path)
+		print("WREN_PIERCING_DIAGNOSTIC: %s (cyan = authored breast mask only; green = measured axis when available; yellow = accepted nipple centre; no red bar fitted)" % diagnostic_path)
 	else:
 		push_error("Could not save green-axis diagnostic image (error %d)" % image_error)
 
