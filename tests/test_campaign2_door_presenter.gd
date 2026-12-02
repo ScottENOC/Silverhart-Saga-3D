@@ -82,6 +82,8 @@ func _run() -> void:
 	var exterior_presenter := exterior.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter
 	_check(exterior_presenter != null and exterior_presenter.is_targeting_open(), "Exterior visual must show the authoritative broken/open state")
 	_check(exterior_presenter != null and exterior_presenter.visible, "Exterior presenter must own the one visible door leaf")
+	var authored_threshold := HexGrid.axial_to_world(Vector2i(2, 3), HexGrid.DEFAULT_RADIUS_M)
+	_check(exterior_presenter != null and exterior_presenter.global_position.distance_to(authored_threshold) < 0.2, "Exterior leaf must be placed on its authoritative world-grid threshold")
 	_check(not (interior_visual as Campaign2DoorPresenter).visible, "The overlapping interior-floor copy must remain hidden")
 	exterior_parent.free()
 	_check((interior_visual as Campaign2DoorPresenter).visible, "Interior-floor presenter must take over when the exterior chunk unloads")
@@ -106,6 +108,8 @@ func _run() -> void:
 	if mine != null:
 		mine_presenter = mine.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter
 	_check(mine_presenter != null and mine_presenter.is_targeting_open(), "Mine portal must reflect its source-authored open state")
+	var mine_threshold := HexGrid.axial_to_world(Vector2i(-252, 18), HexGrid.DEFAULT_RADIUS_M)
+	_check(mine_presenter != null and mine_presenter.global_position.distance_to(mine_threshold) < 0.25, "Mine portal leaf must align with its source surface threshold")
 
 	if failures > 0:
 		push_error("%d shared door presentation test(s) failed." % failures)
