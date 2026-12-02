@@ -189,16 +189,20 @@ static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcom
 	if not bool(border_result.get("ok", false)):
 		return border_result
 	var spy_result: Dictionary = {}
+	var world_effects: Dictionary = border_result.get("world_effects", {}).duplicate(true)
 	var spy_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.GREENSKIN_SPY_QUEST_ID)
 	if outcome == "fort_fallen" and String(spy_state.get("status", "")) == "active":
 		spy_result = GOBLIN_THREAT_CONTENT.resolve_greenskin_spy_siege_outcome(simulation, outcome)
 		if not bool(spy_result.get("ok", false)):
 			return spy_result
+		for effect_key in spy_result.get("world_effects", {}).keys():
+			world_effects[effect_key] = spy_result.world_effects[effect_key]
 	return {
 		"ok": true,
 		"applied": bool(border_result.get("applied", false)) or bool(spy_result.get("applied", false)),
 		"border_war": border_result,
-		"greenskin_spy": spy_result
+		"greenskin_spy": spy_result,
+		"world_effects": world_effects
 	}
 
 
