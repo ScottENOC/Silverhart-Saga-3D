@@ -51,6 +51,22 @@ func _run() -> void:
 		"Painter must expose barycentric multi-region point inspection")
 	assert(painter_script.get_script_method_list().any(func(method: Dictionary): return method["name"] == "_barycentric_weights"),
 		"Painter must interpolate region memberships at triangle surface points")
+	# Geodesic propagation must follow indexed mesh connectivity rather than
+	# Euclidean proximity. The second triangle is physically close but disconnected.
+	var synthetic_vertices := PackedVector3Array([
+		Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(2, 0, 0),
+		Vector3(0, 0.01, 0), Vector3(1, 0.01, 0), Vector3(2, 0.01, 0)
+	])
+	var synthetic_triangles := PackedInt32Array([0, 1, 2, 3, 4, 5])
+	var synthetic_seeds := PackedFloat32Array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+	var grown: PackedFloat32Array = CharacterSurfaceRegionMask.expand_geodesic_weights(
+		synthetic_vertices, synthetic_triangles, synthetic_seeds, 1.5
+	)
+	assert(grown.size() == 6, "Geodesic growth should return one weight per source vertex")
+	assert(grown[1] > 0.0 and grown[2] == 0.0, "Growth should taper by surface-path distance")
+	assert(grown[3] == 0.0 and grown[4] == 0.0 and grown[5] == 0.0,
+		"Geodesic growth must not jump to a nearby disconnected surface island")
+	assert(grown[0] == 1.0, "A seed vertex should retain full weight")
 	var painter_scene := load("res://tools/anatomy_surface_painter.tscn") as PackedScene
 	assert(painter_scene != null, "Anatomy surface painter scene failed to load")
 	var painter_instance := painter_scene.instantiate() as Control
