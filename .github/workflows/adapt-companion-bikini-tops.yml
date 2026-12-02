@@ -147,7 +147,7 @@ jobs:
           expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
           skipped = report.get("skipped", {})
           if set(report.get("characters", {})) != expected or bool(skipped):
-              raise SystemExit(f"Expected the three adult companions with no skipped companions; successes={sorted(report.get('characters', {}))}, skipped={sorted(skipped)}")
+              raise SystemExit(f"Expected all four adult companions with no skipped companions; successes={sorted(report.get('characters', {}))}, skipped={sorted(skipped)}")
           for key, item in report["characters"].items():
               for field in ("preview_character_with_top_glb", "garment_only_runtime_glb"):
                   path = root / item[field]
@@ -158,7 +158,7 @@ jobs:
               generation = json.loads((root / item["generation_report"]).read_text())
               if generation.get("outputKind") != "bikini_top_only":
                   raise SystemExit(f"{key}: output is not bikini-top-only")
-          print("All eligible adult companion GLBs and garment-only assets validated; Reyna is included using her authoritative adult character metadata.")
+          print("All four adult companion GLBs and garment-only assets validated; Reyna is included using her authoritative adult character metadata.")
           PY
 
       - uses: actions/upload-artifact@v6
@@ -177,7 +177,7 @@ jobs:
           from pathlib import Path
           root = Path("build/companion-bikini-top-adaptations")
           report = json.loads((root / "companion-bikini-top-adaptation-report.json").read_text())
-          expected = {"wren", "dagna", "mirabel-quill"}
+          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
           successes = set(report.get("characters", {}))
           failures = report.get("failures", {})
           skipped = report.get("skipped", {})
