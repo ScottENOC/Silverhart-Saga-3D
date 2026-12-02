@@ -143,6 +143,17 @@ func _test_streamed_companion_actor_survives_chunk_unload() -> void:
 	_check(is_instance_valid(actor) and actor.get_parent() == persistent_root, "Recruiting a streamed NPC must detach it from its disposable terrain chunk.")
 	persistent_root.free()
 
+	var simulation := _new_simulation()
+	var stale_state := CharacterState.new("stale_streamed_npc", "Stale NPC", Vector2i(1, 0))
+	simulation.register_character(stale_state)
+	var stale_actor := Node3D.new()
+	var stale_actor_by_id: Dictionary = {"stale_streamed_npc": stale_actor}
+	stale_actor.free()
+	var nearby := NPC_INTERACTION_SERVICE.nearby_entries(simulation, "player", stale_actor_by_id, self, 2)
+	_check(nearby.is_empty(), "Unloaded streamed actors must not remain interactable through stale dictionary entries.")
+	_check(not stale_actor_by_id.has("stale_streamed_npc"))
+	simulation.free()
+
 
 func _test_troll_victory_rewards_are_persistent_and_idempotent() -> void:
 	var simulation := _new_simulation()
