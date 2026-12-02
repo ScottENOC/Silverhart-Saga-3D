@@ -14,7 +14,7 @@ static func quest_definition() -> Dictionary:
 	return {
 		"id": QUEST_ID,
 		"title": "The Northwatch Line",
-		"giver": "Quartermaster Rurik Voss",
+		"giver": "Northwatch Garrison",
 		"description": "Report to the garrison commander at Northwatch Fort, east of Reddale.",
 		"objectives": [{
 			"id": "resolve_northwatch_siege",
@@ -104,6 +104,9 @@ static func start_from_quartermaster(simulation: WorldSimulation) -> Dictionary:
 	var started := journal.start_quest(QUEST_ID)
 	if not bool(started.get("ok", false)):
 		return started
+	var giver_recorded := journal.record_decision(QUEST_ID, "quest_giver", "Quartermaster Rurik Voss")
+	if not bool(giver_recorded.get("ok", false)):
+		return giver_recorded
 	return {"ok": true, "quest_started": true, "quest_id": QUEST_ID}
 
 
@@ -121,6 +124,9 @@ static func start_sally(simulation: WorldSimulation) -> Dictionary:
 		var started := journal.start_quest(QUEST_ID)
 		if not bool(started.get("ok", false)):
 			return started
+		var giver_recorded := journal.record_decision(QUEST_ID, "quest_giver", "Commander Ysolde Hart")
+		if not bool(giver_recorded.get("ok", false)):
+			return giver_recorded
 	elif String(current.get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
 	if bool(journal.world_flags.get("northwatch_sally_active", false)):
