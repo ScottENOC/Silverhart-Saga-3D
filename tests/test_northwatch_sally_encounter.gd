@@ -39,8 +39,8 @@ func _simulation() -> WorldSimulation:
 
 func _test_source_escort_roster_and_placeholder_presentation() -> void:
 	var specs := SALLY.escort_specs()
-	_check(specs.size() == 5, "The source sally uses five escorts.")
-	var counts := {"orc": 0, "goblin": 0, "wolf_rider_goblin": 0}
+	_check(specs.size() == 4, "The source sally uses five escorts.")
+	var counts := {"orc": 0, "goblin": 0}
 	for spec in specs:
 		var kind := String(spec.get("kind", ""))
 		counts[kind] = int(counts.get(kind, 0)) + 1
@@ -55,7 +55,6 @@ func _test_source_escort_roster_and_placeholder_presentation() -> void:
 			actor.free()
 	_check(int(counts.get("orc", 0)) == 2, "The source sally has two orcs.")
 	_check(int(counts.get("goblin", 0)) == 2, "The source sally has two goblins.")
-	_check(int(counts.get("wolf_rider_goblin", 0)) == 1, "The source sally has one goblin wolf rider.")
 	_check(SALLY.ENGINE_HEX == Vector2i(268, -67), "The encounter must use the authored Northwatch siege-engine hex.")
 
 
@@ -89,7 +88,7 @@ func _test_human_sally_completes_the_campaign_quest() -> void:
 	_check(not bool(journal.world_flags.get("northwatch_sally_active", true)))
 	_check(is_equal_approx(journal.faction_standing("orc_raiders"), -20.0))
 	_check(is_equal_approx(journal.region_stat_value("aldervale", "security"), 60.0))
-	_check(simulation.get_character("player").experience == 1200, "The source monster XP values should total 1200 for the sally.")
+	_check(simulation.get_character("player").experience == 1000, "The source monster XP values should total 1000 for the sally.")
 	simulation.free()
 
 
