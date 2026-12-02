@@ -113,6 +113,20 @@ func request_end_player_turn(encounter_active: bool, selected_character_id: Stri
 	simulation.try_end_current_turn(true)
 
 
+## Hex-crpg's Wait action spends exactly 1 TP and immediately ends this turn.
+func request_wait(encounter_active: bool, selected_character_id: String) -> void:
+	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+		return
+	var current := simulation.get_current_turn_character()
+	if current == null or current.id != selected_character_id or current.side != "player":
+		return
+	if not current.spend_time_points(1.0):
+		if hud != null:
+			hud.set_status_text("Not enough TP to wait.")
+		return
+	simulation.try_end_current_turn(true)
+
+
 func update_hud(encounter_active: bool, selected_character_id: String) -> void:
 	if hud == null:
 		return
