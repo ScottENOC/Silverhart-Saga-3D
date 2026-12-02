@@ -389,7 +389,7 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number; rowStats?: { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] }): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; nearestFallbacks?: number; maxNearestFallbackCm?: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number; rowStats?: { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] }): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
   const projected: ({ p: Vec3; face: number } | null)[][] = [];
   let minRetainedColumns = cols;
@@ -409,7 +409,15 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       const frontHit = radialHit ? null : frontProjection?.hit(x, y) ?? null;
       if (!radialHit && trace) trace.radialMisses++;
       if (frontHit && trace) trace.frontFallbacks++;
-      const h = radialHit ?? frontHit;
+      // Diagnostic mode removes the projection distance gate: if neither ray reaches
+      // the accepted chest surface, use its nearest triangle at any distance. The caster
+      // still contains only anatomically eligible chest/neck/shoulder faces.
+      const nearestHit = !radialHit && !frontHit ? cast.nearest([x, y, anchorZ]) : null;
+      if (nearestHit && trace) {
+        trace.nearestFallbacks = (trace.nearestFallbacks ?? 0) + 1;
+        trace.maxNearestFallbackCm = Math.max(trace.maxNearestFallbackCm ?? 0, nearestHit.distance * 10);
+      }
+      const h = radialHit ?? frontHit ?? nearestHit;
       if (!h) {
         if (trace) {
           trace.frontMisses++;
@@ -534,7 +542,7 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const centreZ = b.L.torsoZ - cm(2);
   const anchorHits = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1]));
   const anchorZ = anchorHits.map((hit) => hit?.p[2]);
-  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
+  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, nearestFallbacks: 0, maxNearestFallbackCm: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
   const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast, 24, 22, projectionTrace) : null));
   if (g.diagnostics) g.diagnostics.cupProjectionTrace = {
     coordinateSystem: "Ara XYZ, decimetres",
