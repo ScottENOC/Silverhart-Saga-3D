@@ -359,6 +359,12 @@ func _build_interface() -> void:
 	_membership_label.text = "Point inspector: no surface point selected."
 	column.add_child(_membership_label)
 
+	var geodesic_button := Button.new()
+	geodesic_button.text = "Grow region along connected surface"
+	geodesic_button.tooltip_text = "Expand the current painted points along mesh edges by the brush radius. This cannot jump across nearby but disconnected skin surfaces."
+	geodesic_button.pressed.connect(_grow_selected_region_geodesic)
+	column.add_child(geodesic_button)
+
 	var clear_button := Button.new()
 	clear_button.text = "Clear selected region"
 	clear_button.pressed.connect(_clear_selected_region)
@@ -383,7 +389,7 @@ func _build_interface() -> void:
 
 	var help := Label.new()
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.text = "Mouse: left-drag paints, right-drag orbits, wheel zooms. Touch: one-finger drag paints, two-finger drag orbits and pinches to zoom. Inspect point memberships to tap a point and see all overlapping authored regions. Blue markers show the selected region only."
+	help.text = "Mouse: left-drag paints, right-drag orbits, wheel zooms. Touch: one-finger drag paints, two-finger drag orbits and pinches to zoom. Inspect point memberships to tap a point and see all overlapping authored regions. Blue markers show the selected region only. Paint reference points, then use 'Grow region along connected surface' to expand by mesh-surface distance."
 	column.add_child(help)
 
 
@@ -828,6 +834,45 @@ func _paint_at(screen_position: Vector2) -> void:
 	_rebuild_markers()
 	_set_status("Painted %s: %d vertices affected%s" % [
 		_selected_region, touched, " (mirrored)" if _mirror_check.button_pressed else ""
+	])
+
+
+## Uses existing painted vertices as anatomical reference seeds and expands their
+## weights only through connected source-mesh edges (geodesic distance).
+func _grow_selected_region_geodesic() -> void:
+	if _partition_mode_check.button_pressed:
+		_set_status("Geodesic feature growth applies to overlapping anatomical masks, not primary partitions.")
+		return
+	if _selected_descriptor < 0 or _selected_descriptor >= _descriptors.size():
+		_set_status("Select a skinned mesh surface first.")
+		return
+	var descriptor: Dictionary = _descriptors[_selected_descriptor]
+	var vertices: PackedVector3Array = descriptor["vertices"]
+	var triangle_ids: PackedInt32Array = descriptor["triangle_ids"]
+	var seeds: PackedFloat32Array = _get_or_create_weights(_selected_region, vertices.size())
+	var seed_count := 0
+	for weight in seeds:
+		if weight > 0.015:
+			seed_count += 1
+	if seed_count == 0:
+		_set_status("Paint a few anatomical reference points first; no seed weights exist for %s." % _selected_region)
+		return
+	var expanded: PackedFloat32Array = MASK_SCRIPT.expand_geodesic_weights(
+		vertices, triangle_ids, seeds, _brush_radius
+	)
+	if expanded.size() != vertices.size():
+		_set_status("Geodesic growth failed: source topology or seed array was invalid.")
+		return
+	var changed := 0
+	for vertex_index in vertices.size():
+		if expanded[vertex_index] > seeds[vertex_index] + 0.001:
+			changed += 1
+			seeds[vertex_index] = expanded[vertex_index]
+	_weights_by_region[_selected_region] = seeds
+	descriptor["weights"] = _weights_by_region
+	_rebuild_markers()
+	_set_status("Geodesic growth for %s: %d seed vertices expanded along connected mesh edges by up to %.1f mm. Inspect the boundary before saving." % [
+		_selected_region, seed_count, _brush_radius * 1000.0
 	])
 
 
