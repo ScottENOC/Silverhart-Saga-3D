@@ -82,6 +82,25 @@ func _run() -> void:
 	var exterior_presenter := exterior.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter
 	_check(exterior_presenter != null and exterior_presenter.is_targeting_open(), "Exterior visual must show the authoritative broken/open state")
 
+	_check(registry.register_building({
+		"id": "emberlode_mine_entrance",
+		"name": "Emberlode Mine",
+		"entrance_hex": Vector2i(-252, 18)
+	}), "Mine entrance building must register")
+	_check(registry.register_door("mine_front_door", "emberlode_mine_entrance", Vector2i(-252, 18), true, false), "Mine entrance door must register")
+	var mine_parent := Node3D.new()
+	root.add_child(mine_parent)
+	var mine := BUILDING_FACTORY.create_building(mine_parent, {"id": "emberlode"}, {
+		"id": "emberlode_mine_entrance",
+		"archetype": "mine_entrance",
+		"center": {"q": -252, "r": 16},
+		"door": {"q": -252, "r": 18}
+	})
+	_check(mine != null and mine.find_child("DoorPresentation", true, false) != null, "Mine portal must include the shared door presenter")
+	_check(BUILDING_FACTORY.bind_door_presentations(mine_parent, registry) == 1, "Mine portal leaf must bind to the source surface threshold")
+	var mine_presenter := mine.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter if mine != null else null
+	_check(mine_presenter != null and mine_presenter.is_targeting_open(), "Mine portal must reflect its source-authored open state")
+
 	if failures > 0:
 		push_error("%d shared door presentation test(s) failed." % failures)
 		quit(1)
