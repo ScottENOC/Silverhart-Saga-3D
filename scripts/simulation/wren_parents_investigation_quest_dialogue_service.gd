@@ -103,9 +103,7 @@ static func resolve_dialogue_choice(simulation, choice: Dictionary) -> Dictionar
 				return _failure(PETRA_NAME, "The search cannot begin until Wren has shared what she remembers.")
 			return _investigation_dialogue(simulation)
 		"wren_parents_leave_petra":
-			return _dialogue(PETRA_NAME, "Petra nods. “Of course. What did you need?”", [
-				{"id":"continue","label":"Nothing else."}
-			])
+			return {"handled":false,"ok":true,"reason":"delegate_to_base_dialogue"}
 		"wren_parents_postquest":
 			return _postquest_petra_dialogue(simulation)
 		"wren_parents_hub":
