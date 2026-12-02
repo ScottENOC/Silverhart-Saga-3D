@@ -94,7 +94,7 @@ func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "",
 				return false
 			_presentation_priority = presentation_priority
 		return true
-	if _registry != null:
+	if _registry != null and is_instance_valid(_registry):
 		_registry.unregister_door_presenter(door_id, self)
 		if _registry.door_state_changed.is_connected(_on_door_state_changed):
 			_registry.door_state_changed.disconnect(_on_door_state_changed)
@@ -124,7 +124,7 @@ func end_world_reparent() -> void:
 func _exit_tree() -> void:
 	if _preserve_binding_during_reparent:
 		return
-	if _registry != null:
+	if _registry != null and is_instance_valid(_registry):
 		_registry.unregister_door_presenter(door_id, self)
 		if _registry.door_state_changed.is_connected(_on_door_state_changed):
 			_registry.door_state_changed.disconnect(_on_door_state_changed)
