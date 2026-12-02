@@ -184,6 +184,7 @@ func _test_skill_shortcuts_and_guards() -> void:
 func _test_save_restore_and_duplicate_clues() -> void:
 	var simulation := _new_simulation()
 	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_parents_share"})
+	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_parents_promise"})
 	LOCAL_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
 	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_open_investigation"})
 	var first := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_petra_memory"})
@@ -197,7 +198,8 @@ func _test_save_restore_and_duplicate_clues() -> void:
 	_check(RUNTIME_STORE.restore(restored, saved_runtime), "Wren's quest and companion arc restore from save data")
 	_check(restored.campaign_journal.quest_state(QUEST_ID).get("clues", {}).size() == 1, "The active investigation clue survives save/restore")
 	var arc = RUNTIME_STORE.wren_arc_state_for(restored)
-	_check(arc.to_dict().get("known_event_keys", []).has("parents_search_promise") == false, "The no-promise save does not fabricate the promise event")
+	_check(arc.to_dict().get("known_event_keys", []).has("parents_search_promise"), "The promise event survives save/restore")
+	_check(arc.to_dict().get("known_event_keys", []).has("parents_search_reached_millbrook"), "The Millbrook arrival event survives save/restore")
 	simulation.free()
 	restored.free()
 
