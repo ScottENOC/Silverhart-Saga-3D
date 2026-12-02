@@ -48,7 +48,18 @@ This is a recognisable local-content pattern, but the source currently mixes loc
 - `campaign2_world_terrain_data.gd` contains separate `terrain_for_hex` and `gameplay_terrain_for_hex` paths, plus a separate walkability query with precedence rules.
 - `world_player_movement_controller.gd` delegates route and movement execution to `WorldSimulation`; movement is ultimately constrained by cells registered in `HexMapData`.
 
-This is a more immediate concern than the number of coordinate systems: presentation and gameplay have more than one terrain-query/materialisation path. Those paths must be compared for semantic parity. The visible river and inaccessible bank may be caused here, by a data/coordinate mismatch, or by a movement/collision issue. No cause has yet been proven.
+This is a more immediate concern than the number of coordinate systems: presentation and gameplay have more than one terrain-query/materialisation path. Those paths must be compared for semantic parity.
+
+A concrete difference is already visible in source:
+
+- The regional streamer's `_populate_chunk_gameplay_cells` uses `terrain_for_hex` and registers every non-`void` cell, including cells whose terrain is `authored`.
+- The standalone `Campaign2WorldCellLoader.load_around` uses `gameplay_terrain_for_hex` and skips both `authored` and `void` cells.
+- The two terrain methods are not aliases: `gameplay_terrain_for_hex` has its own precedence implementation, and `terrain_for_hex` maps `authored` to `building` in a separate branch.
+- `WorldSimulation.ensure_exploration_region` and `find_path` call the standalone world cell loader. The regional terrain stream is also a component of the Hollowmere starting location.
+
+Therefore the code has at least two routes by which cells can enter the same `HexMapData`, with different terrain semantics and skip rules. This is a proven architectural inconsistency worth investigating first. It is not yet proof that it causes the riverbank problem: the live call order, cell contents at the affected coordinates, and any pre-existing cells still need to be checked.
+
+The visible river and inaccessible bank may be caused here, by a data/coordinate mismatch, or by a movement/collision issue. No single cause has yet been proven.
 
 ## What is not decided
 
@@ -69,7 +80,7 @@ No coordinate standard should be selected, and no existing representation should
 2. **Trace Hollowmere end-to-end.** Record the player spawn, tavern, village perimeter, river centreline and width, bridge, nearby banks, strategic map reference, settlement origin and chunk indices in each representation.
 3. **Compare the water inputs.** Establish whether the strategic river, heartland stream and Hollowmere stream are intended to connect or overlap. Plot/compare their transformed geometry rather than assuming they are duplicates.
 4. **Trace both terrain queries.** Compare `terrain_for_hex` with `gameplay_terrain_for_hex` and `is_walkable_for_hex` for the same sample hexes, including river, bank, bridge, paths, settlement boundaries and chunk edges.
-5. **Trace cell registration.** Establish which loader is used in the live starting-world path, when it populates `HexMapData`, and whether the player's destination cells exist and are walkable.
+5. **Trace cell registration.** Establish the live call order between the Hollowmere regional stream and `WorldSimulation.ensure_exploration_region`. Check whether each loader attempts to register the same hexes, which one wins because existing cells are not replaced, and whether the player's destination cells exist and are walkable.
 6. **Trace movement and collision.** For a failing bank approach, check registered cells, path result, movement result, physics collision and visual surface independently.
 7. **Choose the smallest coherent correction.** Preserve coordinate representations that describe genuinely different scales or module-local content. Remove duplicated geographic ownership and duplicated interpretation. Put necessary conversions at explicit boundaries, not in a new all-purpose translator.
 
@@ -81,7 +92,7 @@ These are principles, not a premature choice of coordinate format:
 - Explicit, documented coordinate contracts at module boundaries.
 - A conversion exists only when crossing between genuinely different representations; it is defined once and tested.
 - Preview and gameplay derive terrain and feature semantics from the same authored data and shared query rules.
-- There is one authoritative gameplay-cell loading path for a given world mode.
+- There is one authoritative gameplay-cell registration contract. Multiple entry points may request loading, but they must share the same semantics and cannot silently register conflicting versions of a cell.
 - Movement, collision and navigation consume the same walkability/occupancy semantics.
 - Chunking changes what is loaded, not what the world means.
 - Local settlement files may remain modular if their local frame has a clear origin contract and is not duplicated elsewhere.
