@@ -76,7 +76,7 @@ func _run() -> void:
 			_check(runtime.get_current_floor() == from_floor, "%s must restore source floor %d after return" % [location_id, from_floor])
 			checked_transitions += 1
 
-		runtime.queue_free()
+		runtime.free()
 		simulation.free()
 
 	_check(checked_transitions == 32, "Runtime transition matrix must exercise all 32 authored directed floor transitions; exercised %d" % checked_transitions)
