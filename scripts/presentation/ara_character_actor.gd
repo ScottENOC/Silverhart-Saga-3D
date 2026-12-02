@@ -867,23 +867,26 @@ func play_camp_activity(activity: String) -> bool:
 			return true
 		clip = crouch if not crouch.is_empty() else _find_animation_clip(preferred)
 	elif activity == "sleep":
-		var lie_down := _find_animation_clip(["lie_down"])
+		var lie_down := _find_animation_clip(["lie_down", "lying_down", "lay_down"])
 		var sleep := _find_animation_clip(["sleep"])
+		if lie_down.is_empty():
+			_camp_sleep_transition_pending = false
+			push_warning("Ara actor '%s' has no lie-down animation. Available clips: %s" % [loaded_asset_path, ", ".join(animation_player.get_animation_list())])
+			return false
+		if sleep.is_empty():
+			push_warning("Ara actor '%s' has no looping sleep animation. Available clips: %s" % [loaded_asset_path, ", ".join(animation_player.get_animation_list())])
+			return false
 		if current == sleep.to_lower() and current_playing:
 			return true
-		if not lie_down.is_empty() and current != lie_down.to_lower():
-			# Lie-down must be a one-shot so animation_finished reliably advances
-			# the actor into the looping sleep pose.
-			var lie_down_animation := animation_player.get_animation(StringName(lie_down))
-			if lie_down_animation != null:
-				lie_down_animation.loop_mode = Animation.LOOP_NONE
-			_camp_sleep_transition_pending = true
-			clip = lie_down
-		elif not lie_down.is_empty() and current == lie_down.to_lower() and current_playing:
+		if current == lie_down.to_lower() and current_playing:
 			return true
-		else:
-			_camp_sleep_transition_pending = false
-			clip = sleep
+		# Lie-down must be a one-shot so animation_finished reliably advances
+		# the actor into the looping sleep pose.
+		var lie_down_animation := animation_player.get_animation(StringName(lie_down))
+		if lie_down_animation != null:
+			lie_down_animation.loop_mode = Animation.LOOP_NONE
+		_camp_sleep_transition_pending = true
+		clip = lie_down
 	else:
 		clip = _find_animation_clip(preferred)
 	if clip.is_empty():
