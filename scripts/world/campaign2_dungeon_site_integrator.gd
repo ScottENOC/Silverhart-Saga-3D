@@ -85,6 +85,10 @@ static func _integrate_surface_entrance_sites(
 		if existing_door != null:
 			if existing_door.building_id != building_id or existing_door.hex != door_hex:
 				return {"ok": false, "reason": "surface_entrance_door_identity_conflict", "location_id": location_id, "door_id": door_id}
+			var existing_cell: Dictionary = simulation.map_data.cells[door_hex]
+			existing_cell["door_base_walkable"] = bool(existing_cell.get("door_base_walkable", existing_cell.get("walkable", false)))
+			simulation.map_data.cells[door_hex] = existing_cell
+			simulation.sync_door_map_state(door_id)
 			continue
 		var owner_at_hex := simulation.building_registry.get_door_at(door_hex)
 		if owner_at_hex != null:
