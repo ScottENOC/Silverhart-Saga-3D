@@ -48,10 +48,17 @@ func _test_source_definition_and_prerequisite() -> void:
 
 func _test_clues_and_resolution_gates() -> void:
 	var journal := CampaignJournal.new()
-	journal.register_quest_definition({"id": "aldric_broken_vigil", "title": "The Broken Vigil", "objectives": []})
-	journal.start_quest("aldric_broken_vigil")
-	QUEST.register_definition(journal)
-	QUEST.start_quest(journal, true)
+	var previous_definition := journal.register_quest_definition({"id": "aldric_broken_vigil", "title": "The Broken Vigil", "objectives": []})
+	_check(bool(previous_definition.get("ok", false)), "Previous chapter definition registers for the clue test")
+	var previous_started := journal.start_quest("aldric_broken_vigil")
+	_check(bool(previous_started.get("ok", false)), "Previous chapter starts for the clue test")
+	var previous_completed := journal.complete_quest("aldric_broken_vigil")
+	_check(bool(previous_completed.get("ok", false)), "Previous chapter completes before the sequel starts")
+	var quest_registered := QUEST.register_definition(journal)
+	_check(bool(quest_registered.get("ok", false)), "Measure of an Oath definition registers for the clue test")
+	var quest_started := QUEST.start_quest(journal, true)
+	_check(bool(quest_started.get("ok", false)), "Measure of an Oath starts after its prerequisite is completed: %s" % String(quest_started.get("reason", "")))
+	_check(String(journal.quest_state(QUEST.QUEST_ID).get("status", "")) == "active", "Measure of an Oath is active before clues are recorded")
 	_check(not QUEST.ready_to_resolve(journal), "The reckoning is locked until all four source clues are heard")
 	for clue_id in ["hospice_need", "obedience_vow", "adelram_counsel", "service_options"]:
 		var result := QUEST.add_clue(journal, clue_id, "test")
