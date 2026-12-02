@@ -914,6 +914,26 @@
       },
       "source": "Hex-crpg/aldricMeasureOfOath.js:ensurePreceptor",
       "color": "#646b78"
+    },
+    {
+      "id": "bone_trader",
+      "name": "The Bone Trader",
+      "title": "Grave-Goods Merchant",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "dialogue_id": "bone_trader",
+      "color": "#4a4a3a",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader"
     }
   ]
 }
