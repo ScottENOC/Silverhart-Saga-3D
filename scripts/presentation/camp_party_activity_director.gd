@@ -443,6 +443,15 @@ func move_party_to_sleeping_positions() -> void:
 		await get_tree().create_timer(0.2).timeout
 		waited += 0.2
 	_running = false
+	_orient_sleeping_party(camp)
+	# Request the lie-down transition explicitly for each assigned sleeper.
+	for arrangement in camp.sleeping_arrangements:
+		for member_id_value in arrangement.get("character_ids", []):
+			var member_id := String(member_id_value)
+			_play_actor_activity(member_id, "sleep")
+
+
+func _orient_sleeping_party(camp: CampSimulation) -> void:
 	# Align every sleeper with the long axis of the mat assigned to their tent.
 	# The player is included here just like recruited companions.
 	for arrangement in camp.sleeping_arrangements:
@@ -465,11 +474,6 @@ func move_party_to_sleeping_positions() -> void:
 				(actor as Node3D).global_rotation.y = yaw
 			else:
 				push_warning("Camp sleep actor '%s' is not a Node3D and cannot be aligned to its bedroll." % member_id)
-	# Request the lie-down transition explicitly for each assigned sleeper.
-	for arrangement in camp.sleeping_arrangements:
-		for member_id_value in arrangement.get("character_ids", []):
-			var member_id := String(member_id_value)
-			_play_actor_activity(member_id, "sleep")
 
 
 func complete_camp_setup_activity(character_id: String) -> bool:
