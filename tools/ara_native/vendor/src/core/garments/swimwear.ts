@@ -698,14 +698,19 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     return accepted >= Math.ceil(size / 2);
   };
   const ROWS = 20, COLS = 25;
-  // A conventional brief is two shaped panels joined at two curved side seams, not
-  // front/back triangles with a separate rectangular hip patch. Cast both panels around
-  // the body's circumference. Their outer columns use identical angular and height
-  // coordinates, so the front and back seam edges land on the same skin points.
+  // A string bikini bottom uses a front triangle and a cheeky rear panel, joined
+  // along curved side seams. The radial projection fits the panels around the
+  // accepted body; the lowest crotch boundary is additionally supported by the
+  // actual underside surface where a horizontal radial ray would pass through
+  // the gap between the legs.
   const radial = new RadialCaster(b, g.faceVerts, keep, b.faceSizes);
+  const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
   const panelGrid = (dir: 'front' | 'back'): Vec3[][] | null => {
-    const grid: Vec3[][] = [];
-    for (let i = 0; i < ROWS; i++) {
+    const grid: Vec3[][] = Array.from({ length: ROWS }, () => []);
+    // Build from the waistband down so row 1 is available as a surface guide
+    // for a missed row-0 crotch sample. No guessed radius or free-space point is
+    // introduced: the underside caster must hit the accepted body at that X/Z.
+    for (let i = ROWS - 1; i >= 0; i--) {
       const v = i / (ROWS - 1);
       const row: Vec3[] = [];
       const seamAngle = 0.15 + (Math.PI / 2 - 0.15) * Math.pow(v, 0.82);
@@ -713,27 +718,49 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const u = (j / (COLS - 1)) * 2 - 1;
         // Front spans the anterior arc; back spans the posterior arc. Both share
         // the same left/right angular endpoints at every height.
-        // Both panels share the same left/right side-seam angles. The back
-        // traverses the posterior arc (around PI), not the anterior arc
-        // (around zero); using PI - u * (PI - seamAngle) accidentally
-        // wrapped the back panel over the front of the body.
         const theta = dir === 'front'
           ? u * seamAngle
           : Math.PI - u * seamAngle;
         const y = yLow + ((dir === 'front' ? topFront(u) : topBack(u)) - yLow) * v;
         const origin: Vec3 = [0, y, b.L.torsoZ - cm(5)];
         const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
-        const h = radial.hit(origin, direction);
+        let h = radial.hit(origin, direction);
+        if (!h && i === 0) {
+          const guide = grid[1]?.[j];
+          const underside = guide ? under.hit(guide[0], guide[2]) : null;
+          const verticalDeviation = underside ? Math.abs(underside.p[1] - yLow) : Infinity;
+          // yLow is derived from the measured crotch minimum (+2–3 cm).
+          // Four centimetres allows that designed clearance plus 1 cm tolerance,
+          // while rejecting a thigh/hip surface or an unrelated underside hit.
+          if (underside && verticalDeviation <= cm(4)) {
+            h = underside;
+            if (g.diagnostics) {
+              const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
+              const recoveries = (projection["undersideBoundaryRecoveries"] ??= []) as unknown[];
+              recoveries.push({
+                panel: dir, column: j, guidePoint: guide,
+                projectedPoint: underside.p,
+                verticalDeviationCm: verticalDeviation * 10,
+                method: "underside caster at row-1 radial surface X/Z",
+              });
+            }
+          }
+        }
         if (!h) {
           if (g.diagnostics) {
             const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
-            projection[dir + "FirstMiss"] ??= { row: i, column: j, u, v, theta, origin, direction, yLow, hipY: hip, torsoZ: b.L.torsoZ };
+            projection[dir + "FirstMiss"] ??= {
+              row: i, column: j, u, v, theta, origin, direction, yLow,
+              hipY: hip, torsoZ: b.L.torsoZ,
+              undersideFallbackAttempted: i === 0,
+              undersideGuidePoint: i === 0 ? (grid[1]?.[j] ?? null) : null,
+            };
           }
           return null;
         }
         row.push(h.p);
       }
-      grid.push(row);
+      grid[i] = row;
     }
     return grid;
   };
@@ -897,7 +924,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       // The joined-grid projection can leave sub-quarter-millimetre floating-point drift;
       // keep the check strict while allowing the measured 0.19 mm seam discrepancy.
       if (mismatch > cm(0.25)) {
-        throw new Error(`Brief side seam does not match after projection: ${(mismatch * 10).toFixed(2)} mm`);
+        throw new Error(`Bikini side seam does not match after projection: ${(mismatch * 10).toFixed(2)} mm`);
       }
       seamStitches.push(cord(seam, cm(0.055), false, 5));
     }
