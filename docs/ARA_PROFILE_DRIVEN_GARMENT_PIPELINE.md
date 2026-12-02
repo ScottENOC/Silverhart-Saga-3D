@@ -5,7 +5,7 @@
 The production source of truth for body shape is the complete Ara character profile, not the six temporary Silverhart blockout sliders.
 
 A character's body is described by:
-- Ara's top-level body controls (muscle, weight, height, proportions, breast size and breast firmness);
+- Ara's top-level body controls (adult age, muscle, weight, height, proportions, breast size and breast firmness);
 - body-affecting entries in `params.modifiers` (for example stomach tone, buttock volume, hip width/depth, shoulder muscle and torso shape);
 - any future body controls added to approved companion or player profiles.
 
@@ -27,7 +27,7 @@ The first female morph set uses `character-preview/ara-female-neutral.json`, ali
 One neutral base body per body variant, plus one reusable GLB per garment item.
 
 For the female clothing rollout:
-1. Export a neutral Ara female profile with the same seed, detail level, rig and anatomy-processing settings; exporter pinned to Ara CLI 0.7.4 for every variant.
+1. Export a neutral Ara female profile with the same seed, detail level, rig and anatomy-processing settings. Pin the exporter to Ara CLI 0.7.4 for every variant.
 2. Export low and high Ara states for each supported body parameter, changing exactly one parameter per export.
 3. Verify mesh inventory, topology or explicit correspondence IDs before creating any relative shape key. Never infer correspondence from unconstrained nearest vertices.
 4. Store those Ara-derived relative morphs on the neutral body.
@@ -59,7 +59,7 @@ The initial set is deliberately driven by actual body parameters used in the app
 
 ## Implementation added in this branch
 
-- `prepare_ara_morph_profiles.py` creates a neutral profile and deterministic low/high Ara profile exports for the supported body parameters.
+- `prepare_ara_morph_profiles.py` creates a neutral profile and deterministic low/high Ara profile exports for seven top-level controls and five body modifiers (24 variants).
 - `build_ara_profile_morphs.py` creates shape keys only after the imported body meshes pass inventory checks and the existing topology/CorrespondenceID correspondence validation.
 - `build-ara-profile-morphs.yml` exports the Ara variants, applies the same adult-anatomy pass, builds the candidate body GLB and uploads its report as an artifact.
 - `AraCharacterActor` can map the original Ara profile's scalar values and modifier dictionary to the generated `ara_...` shape-key names.
