@@ -66,6 +66,8 @@ export interface RingOpts {
   arc?: [number, number];
   /** Shift the in-plane centre (decimetres along u, w). */
   centreShift?: [number, number];
+  /** Diagnostic mode: if the slab is empty, use the nearest 64 eligible surface points at any distance. */
+  nearestFallback?: boolean;
 }
 
 /**
@@ -75,9 +77,19 @@ export interface RingOpts {
 export function hullRing(points: Vec3[], pl: Plane, o: RingOpts): Vec3[] | null {
   const { n, u, w } = basis(pl);
   const pts: [number, number][] = [];
+  const distant: { distance: number; point: [number, number] }[] = [];
   for (const p of points) {
     const d = v3.sub(p, pl.origin);
-    if (Math.abs(v3.dot(d, n)) <= o.slab) pts.push([v3.dot(d, u), v3.dot(d, w)]);
+    const distance = Math.abs(v3.dot(d, n));
+    const projected: [number, number] = [v3.dot(d, u), v3.dot(d, w)];
+    if (distance <= o.slab) pts.push(projected);
+    if (o.nearestFallback) distant.push({ distance, point: projected });
+  }
+  // Diagnostic-only recovery: keep anatomical source selection intact, but remove the
+  // distance gate. The nearest eligible surface samples are used even when far away.
+  if (pts.length < 3 && o.nearestFallback && distant.length >= 3) {
+    distant.sort((a, b) => a.distance - b.distance);
+    pts.push(...distant.slice(0, Math.min(64, distant.length)).map((entry) => entry.point));
   }
   if (pts.length < 3) return null;
   const h = hull2(pts);
@@ -202,13 +214,13 @@ export function merge(parts: (PolyMesh | null | undefined)[]): PolyMesh | null {
  */
 export function solidBand(
   points: Vec3[], pl: Plane, width: number, thickness: number, offset: number,
-  o: { samples: number; slab?: number; arc?: [number, number]; tileU?: number; uRepeats?: number; steps?: number },
+  o: { samples: number; slab?: number; arc?: [number, number]; tileU?: number; uRepeats?: number; steps?: number; nearestFallback?: boolean },
 ): PolyMesh | null {
   const n = v3.norm(pl.normal);
   const steps = o.steps ?? 2;
   const ringAt = (s: number, off: number) =>
     hullRing(points, { ...pl, origin: v3.madd(pl.origin, n, (s - 0.5) * width) }, {
-      slab: o.slab ?? Math.max(width / steps, 0.12), samples: o.samples, offset: off, arc: o.arc,
+      slab: o.slab ?? Math.max(width / steps, 0.12), samples: o.samples, offset: off, arc: o.arc, nearestFallback: o.nearestFallback,
     });
   const outer: Vec3[][] = [], inner: Vec3[][] = [];
   for (let k = 0; k <= steps; k++) {
