@@ -1,0 +1,23 @@
+{
+  "character": "hendra",
+  "garments": {
+    "bikini_top": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "4a289e4e132cd469e10662c6c105ecd54cea162fb84544b7acd0fe6df557d40c",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
+      "output_sha256": "8dcdaeecd5294dceca010df62c294559b3d3a6ad6e72f4720c71f2963103525c",
+      "review_dir": "build/all-npc-garments/hendra/bikini_top/review",
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "a064e0f4cd48aefa301a8908261874ace010ec21b973e6d2dea611669f929be8",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
+      "output_sha256": "5465841787ff342acc61d4a317bcf1561ac225a0f297c2d97db515e6658dd451",
+      "review_dir": "build/all-npc-garments/hendra/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

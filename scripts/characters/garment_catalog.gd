@@ -83,14 +83,18 @@ static func get_garments_for_slot(slot: String, wearer_category: String, body_va
 	for entry in _data().get("garments", []):
 		if not entry is Dictionary or String(entry.get("slot", "")) != slot:
 			continue
+		var garment_id := String(entry.get("id", ""))
+		if wearer_category == "female" and slot == "underTop" and garment_id != "bikini_top":
+			continue
+		if wearer_category == "female" and slot == "pants" and garment_id != "skirt":
+			continue
 		if float(entry.get("npc_weight", 0.0)) <= 0.0:
 			continue
 		var category := String(entry.get("wear_category", "unisex"))
 		if category != "unisex" and category != wearer_category:
 			continue
-		var asset_path := get_asset_path(String(entry.get("id", "")), body_variant)
-		if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
-			continue
+		# Do not gate equipment allocation on generated GLBs. Fitting is a
+		# separate build stage; catalogue-valid items must still be equipped.
 		var item_id := String(entry.get("item_id", ""))
 		if ItemCatalog.get_definition(item_id).is_empty():
 			continue

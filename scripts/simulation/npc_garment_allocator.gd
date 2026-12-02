@@ -11,7 +11,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
 		return false
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		CAMPAIGN_CHARACTER_FACTORY.ensure_wren_bikini_loadout(state)
+		CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
 		return false
 	if state.tags.has("clothing_loadout_locked"):
 		return false
@@ -35,7 +35,13 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	var changed := false
 	if state.equipped_item_data.has(slot):
 		var equipped: Dictionary = state.equipped_item_data.get(slot, {})
-		if _has_runtime_visual(equipped, body_variant):
+		var preferred_style := ""
+		if body_variant == "female" and slot == "underTop":
+			preferred_style = "bikini_top"
+		elif body_variant == "female" and slot == "pants":
+			preferred_style = "skirt"
+		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
+		if _has_catalog_visual(equipped) and (preferred_style.is_empty() or equipped_style == preferred_style):
 			return false
 		# Old Ara random outfits may occupy a slot without a matching fitted GLB.
 		# Keep that item in inventory, but replace the equipped visual with a
@@ -47,10 +53,14 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	for item in state.inventory:
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
+		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
+			continue
+		if body_variant == "female" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
+			continue
 		var item_category := String(item.get("npc_wear_category", "unisex"))
 		if item_category != "unisex" and item_category != wearer_category:
 			continue
-		if not _has_runtime_visual(item, body_variant):
+		if not _has_catalog_visual(item):
 			continue
 		return state.equip_inventory_item(String(item.get("instance_id", "")))
 	var candidates := GarmentCatalog.get_garments_for_slot(slot, wearer_category, body_variant)
@@ -75,17 +85,16 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		return false
 	return true
 
-static func _has_runtime_visual(item: Dictionary, body_variant: String) -> bool:
+static func _has_catalog_visual(item: Dictionary) -> bool:
 	var visual := String(item.get("garment_visual", ""))
 	if visual.is_empty():
 		visual = String(item.get("id", ""))
 	if visual.is_empty():
 		return false
-	var path := GarmentCatalog.get_asset_path(visual, body_variant)
-	if path.is_empty():
-		var gender_prefix := "female" if body_variant == "female" else "male"
-		path = "res://art/characters/ara_runtime/garments/%s_%s.glb" % [gender_prefix, visual]
-	return ResourceLoader.exists(path)
+	# Allocation is an equipment decision, not an asset-build decision. The
+	# fitted GLB batch runs separately; requiring it here leaves female NPCs
+	# undressed until every per-character asset has been generated.
+	return not GarmentCatalog.get_garment_for_visual(visual).is_empty() or not GarmentCatalog.get_garment(visual).is_empty()
 
 
 static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
@@ -119,7 +128,11 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) ->
 			"colour": String(colour.get("hex", "#E9E5D9")),
 			"opacity": region_opacity
 		}
-	return {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
+	var appearance := {"recipe_id": recipe_id, "material_id": material_id, "colour_id": colour_id, "colour": String(colour.get("hex", "#E9E5D9")), "opacity": opacity, "regions": regions}
+	if String(garment.get("id", "")) == "skirt":
+		var lengths := [35, 45, 55, 65]
+		appearance["skirt_length_cm"] = lengths[rng.randi_range(0, lengths.size() - 1)]
+	return appearance
 
 static func _pick_material(rng: RandomNumberGenerator) -> String:
 	var candidates: Array[Dictionary] = []
