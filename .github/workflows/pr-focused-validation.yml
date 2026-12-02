@@ -138,6 +138,9 @@ jobs:
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
+      - name: Test Ara profile-driven garment morph mapping
+        run: timeout --signal=TERM --kill-after=5s 60s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_profile_garment_morph_mapping.gd
+
       - name: Run campaign content and quest service regressions
         run: |
           timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_hollowmere_opening_sequence.gd
