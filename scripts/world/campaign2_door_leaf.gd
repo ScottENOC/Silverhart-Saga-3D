@@ -29,7 +29,6 @@ func _ready() -> void:
 	name = "DoorLeaf"
 	var tangent := Vector3.FORWARD if door_side in ["east", "west"] else Vector3.RIGHT
 	_hinge_sign = -1.0 if door_side in ["east", "north"] else 1.0
-	position = tangent * (-leaf_width * 0.5)
 	var leaf := BoxMesh.new()
 	leaf.size = Vector3(THICKNESS, HEIGHT, leaf_width) if door_side in ["east", "west"] else Vector3(leaf_width, HEIGHT, THICKNESS)
 	_leaf_mesh = MeshInstance3D.new()
