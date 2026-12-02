@@ -449,7 +449,7 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	var door_hex := _read_hex(definition["door"]) if definition.has("door") else Vector2i(2147483647, 2147483647)
 	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 	presenter.name = "DoorPresentation"
-	presenter.position = offset + outward * 0.13
+	presenter.position = root.to_local(HexGrid.axial_to_world(door_hex, HEX_RADIUS)) + outward * 0.13
 	root.add_child(presenter)
 	presenter.configure_visual(
 		door_hex,
@@ -531,7 +531,7 @@ static func _build_mine_portal(root: Node3D, config: Dictionary, definition: Dic
 	if definition.has("door"):
 		var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 		presenter.name = "DoorPresentation"
-		presenter.position = Vector3(0.0, 0.0, portal_z + 0.22)
+		presenter.position = root.to_local(HexGrid.axial_to_world(_read_hex(definition["door"]), HEX_RADIUS)) + Vector3(0.0, 0.0, 0.22)
 		root.add_child(presenter)
 		presenter.configure_visual(
 			_read_hex(definition["door"]),
