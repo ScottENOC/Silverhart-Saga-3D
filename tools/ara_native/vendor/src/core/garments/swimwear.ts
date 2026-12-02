@@ -716,11 +716,13 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       const seamAngle = 0.15 + (Math.PI / 2 - 0.15) * Math.pow(v, 0.82);
       for (let j = 0; j < COLS; j++) {
         const u = (j / (COLS - 1)) * 2 - 1;
-        // Front spans the anterior arc; back spans the posterior arc. Both share
-        // the same left/right angular endpoints at every height.
+        // Front spans the anterior arc. The back runs from the right side seam
+        // through the posterior centre (PI) to the left side seam. Its endpoints
+        // must match the front panel at both columns; the arc itself passes behind
+        // the body rather than crossing the anterior surface.
         const theta = dir === 'front'
           ? u * seamAngle
-          : Math.PI - u * seamAngle;
+          : Math.PI - u * (Math.PI - seamAngle);
         const y = yLow + ((dir === 'front' ? topFront(u) : topBack(u)) - yLow) * v;
         const origin: Vec3 = [0, y, b.L.torsoZ - cm(5)];
         const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
