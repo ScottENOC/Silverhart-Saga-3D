@@ -442,6 +442,14 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 						var swap := b
 						b = c
 						c = swap
+				# Restrict the volume fan to the same local breast-facing patch
+				# rendered cyan by the diagnostic. The previous 65 mm tetrahedron
+				# centroid filter admitted torso/back geometry from the full body.
+				var triangle_centre := (a + b + c) / 3.0
+				var triangle_delta := triangle_centre - anchor
+				var triangle_normal := face_normal.normalized()
+				if triangle_delta.length() > 0.058 or triangle_normal.dot(outward) < 0.25 or triangle_delta.dot(outward) < -0.008:
+					continue
 				var tetra_volume := absf((a - anchor).dot((b - anchor).cross(c - anchor))) / 6.0
 				if tetra_volume < 0.00000000001:
 					continue
