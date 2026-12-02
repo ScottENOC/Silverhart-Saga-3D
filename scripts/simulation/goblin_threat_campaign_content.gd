@@ -197,7 +197,7 @@ func resolve_mine_raid_choice(simulation: WorldSimulation, choice_id: String) ->
 			return {"handled": true, "ok": bool(started.get("ok", false)), "quest_started": bool(started.get("quest_started", false)), "status_message": "Quest added: A Favor for the Tribe." if bool(started.get("ok", false)) else "", "reason": String(started.get("reason", ""))}
 		"skarnub_resolve_mine_raid":
 			var resolved := resolve_mine_raid(simulation)
-			return {"handled": true, "ok": bool(resolved.get("ok", false)), "quest_completed": bool(resolved.get("quest_completed", false)), "status_message": "Quest complete: A Favor for the Tribe." if bool(resolved.get("ok", false)) else "", "effects": resolved.get("effects", {}), "reason": String(resolved.get("reason", ""))}
+			return {"handled": true, "ok": bool(resolved.get("ok", false)), "quest_completed": bool(resolved.get("quest_completed", false)), "status_message": "Quest complete: A Favor for the Tribe." if bool(resolved.get("ok", false)) else "", "world_effects": resolved.get("world_effects", {}), "reason": String(resolved.get("reason", ""))}
 		_:
 			return {"handled": false}
 
