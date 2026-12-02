@@ -1352,6 +1352,7 @@ func _create_hud() -> void:
 	campaign_hud.zoom_value_changed.connect(_on_zoom_slider_changed)
 	campaign_hud.combat_attack_requested.connect(_attack_active_character)
 	campaign_hud.combat_end_turn_requested.connect(_end_active_turn)
+	campaign_hud.combat_wait_requested.connect(_wait_active_character)
 	campaign_hud.initiative_character_selected.connect(_on_initiative_character_selected)
 	campaign_hud.character_equipment_changed.connect(_on_character_equipment_changed)
 	campaign_hud.nearby_person_selected.connect(_on_nearby_interaction_pressed)
@@ -2279,6 +2280,8 @@ func _move_shakedown_soldiers_inside() -> void:
 	if not tavern_door.is_passable() and not simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, true):
 		push_error("Hollowmere shakedown could not open the Tankard front door.")
 		return
+	# Do not let the first soldier clip through a still-animating closed leaf.
+	await get_tree().create_timer(0.5).timeout
 	for index in range(HOLLOWMERE_ENCOUNTER_SCRIPT.ENEMY_IDS.size()):
 		var character_id := HOLLOWMERE_ENCOUNTER_SCRIPT.ENEMY_IDS[index]
 		var best_path: Array[Vector2i] = []
@@ -2404,9 +2407,26 @@ func _begin_shakedown_combat() -> void:
 	_update_combat_ui()
 
 
-func _on_combat_turn_started(_character_id: String) -> void:
+func _on_combat_turn_started(character_id: String) -> void:
 	if combat_controller != null:
 		combat_controller.on_combat_turn_started()
+	# In combat the active selection follows the initiative actor when that
+	# actor is player-controlled. This keeps Wren's planned route attached to
+	# her own turn instead of leaving it queued behind the protagonist's turn.
+	if combat_controller != null and combat_controller.player_controlled_ids.has(character_id):
+		active_character_id = character_id
+		active_party_index = simulation.get_party_member_ids().find(character_id)
+		if movement_controller != null:
+			movement_controller.set_active_character_id(character_id)
+		var target := actor_by_id.get(character_id) as Node3D
+		if target != null and camera_rig != null:
+			camera_rig.follow_target = target
+		var active_state := simulation.get_character(character_id)
+		if party_switch_button != null:
+			var display_name := "You" if character_id == "player" else (active_state.display_name if active_state != null else character_id)
+			party_switch_button.text = "Active: " + display_name + "  [Tab] Switch"
+		if character_panel != null:
+			character_panel.set_character(character_id)
 
 
 func _update_combat(_delta: float) -> void:
@@ -2427,6 +2447,11 @@ func _attack_active_character() -> void:
 func _end_active_turn() -> void:
 	if combat_controller != null:
 		combat_controller.request_end_player_turn(encounter_active, active_character_id)
+
+
+func _wait_active_character() -> void:
+	if combat_controller != null:
+		combat_controller.request_wait(encounter_active, active_character_id)
 
 
 func _update_combat_ui() -> void:
