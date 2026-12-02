@@ -46,6 +46,7 @@ def neutral_profile(source):
         "name": "AraFemale_MorphNeutral",
         "seed": int(params.get("seed", 1)),
         "gender": 0,
+        "age": 0.5,
         "muscle": 0.5,
         "weight": 0.5,
         "height": 0.5,
