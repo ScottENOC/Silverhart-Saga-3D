@@ -14,6 +14,11 @@ on:
       - "tools/blender/plan_female_anatomy_subdivision.py"
       - "tools/blender/add_male_anatomy.py"
       - ".github/workflows/hollowmere-npcs.yml"
+  pull_request:
+    branches: [dev]
+    paths:
+      - "data/characters/hollowmere_npcs.json"
+      - ".github/workflows/hollowmere-npcs.yml"
 
 permissions:
   contents: write
