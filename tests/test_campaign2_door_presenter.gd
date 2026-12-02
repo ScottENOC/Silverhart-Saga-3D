@@ -122,9 +122,13 @@ func _run() -> void:
 		"rotation_degrees": 0.0,
 		"dimensions": {"width": 13.0, "depth": 13.0, "wall_height": 3.8}
 	})
-	var offset_presenter := offset_building.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter if offset_building != null else null
-	var wall_a := offset_building.find_child("EastWallA_Plaster", true, false) as MeshInstance3D if offset_building != null else null
-	var wall_b := offset_building.find_child("EastWallB_Plaster", true, false) as MeshInstance3D if offset_building != null else null
+	var offset_presenter: Campaign2DoorPresenter = null
+	var wall_a: MeshInstance3D = null
+	var wall_b: MeshInstance3D = null
+	if offset_building != null:
+		offset_presenter = offset_building.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter
+		wall_a = offset_building.find_child("EastWallA_Plaster", true, false) as MeshInstance3D
+		wall_b = offset_building.find_child("EastWallB_Plaster", true, false) as MeshInstance3D
 	_check(offset_presenter != null and wall_a != null and wall_b != null, "Off-centre authored doors must keep both wall segments and their presenter")
 	if offset_presenter != null and wall_a != null and wall_b != null:
 		var wall_a_mesh := wall_a.mesh as BoxMesh
