@@ -13,7 +13,7 @@ func _initialize() -> void:
 	var controller := CONTROLLER.new()
 	root.add_child(controller)
 	controller.shakedown_started.connect(_on_shakedown_started)
-	controller.begin(
+	await controller.begin(
 		"human",
 		Callable(self, "_start_quest"),
 		Callable(self, "_present_ambient"),
@@ -42,7 +42,7 @@ func _initialize() -> void:
 	var skipped := CONTROLLER.new()
 	root.add_child(skipped)
 	_events.clear()
-	skipped.begin("orc", Callable(self, "_start_quest"), Callable(self, "_present_ambient"), Callable(self, "_move_soldiers"), Callable(self, "_present_interactive"), Callable(self, "_is_resolved"), 0.01, 0.01, 0.01)
+	await skipped.begin("orc", Callable(self, "_start_quest"), Callable(self, "_present_ambient"), Callable(self, "_move_soldiers"), Callable(self, "_present_interactive"), Callable(self, "_is_resolved"), 0.01, 0.01, 0.01)
 	await create_timer(0.05).timeout
 	_check(_events.is_empty(), "Goblin and orc player starts should skip the human opening sequence.")
 	skipped.queue_free()
