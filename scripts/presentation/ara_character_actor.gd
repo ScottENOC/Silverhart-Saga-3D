@@ -1156,7 +1156,8 @@ func _ara_profile_morph_weight(profile: Dictionary, shape_name: String) -> float
 	var parameter := name.trim_prefix("ara_")
 	var value := 0.0
 	var neutral := 0.5
-	var span := 0.5
+	var low_span := 0.5
+	var high_span := 0.5
 	if parameter.begins_with("mod_"):
 		var wanted_slug := parameter.trim_prefix("mod_")
 		var modifiers: Variant = profile.get("modifiers", {})
@@ -1166,7 +1167,8 @@ func _ara_profile_morph_weight(profile: Dictionary, shape_name: String) -> float
 					value = float(modifiers[modifier_key])
 					break
 		neutral = 0.0
-		span = 1.0
+		low_span = 1.0
+		high_span = 1.0
 		value = clampf(value, -1.0, 1.0)
 	else:
 		match parameter:
@@ -1175,13 +1177,16 @@ func _ara_profile_morph_weight(profile: Dictionary, shape_name: String) -> float
 			"breast_size":
 				value = float(profile.get("breastSize", profile.get("breasts", 0.5)))
 			"breast_firmness":
-				value = float(profile.get("breastFirmness", 0.5))
+				value = float(profile.get("breastFirmness", 0.55))
+				neutral = 0.55
+				low_span = 0.55
+				high_span = 0.45
 			_:
 				return -1.0
 		value = clampf(value, 0.0, 1.0)
 	if side == "low":
-		return clampf((neutral - value) / span, 0.0, 1.0)
-	return clampf((value - neutral) / span, 0.0, 1.0)
+		return clampf((neutral - value) / low_span, 0.0, 1.0)
+	return clampf((value - neutral) / high_span, 0.0, 1.0)
 
 
 func _apply_ara_profile_morphs_to_meshes(meshes: Array[MeshInstance3D], profile: Dictionary) -> bool:
