@@ -13,6 +13,7 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const CAMPAIGN_QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const CAMPAIGN_MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
 const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const TOLL_TAKER_CONTENT_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
@@ -152,6 +153,7 @@ var abandoned_house_journal_read: bool = false
 var elder_locket_collected: bool = false
 var elder_locket_visual: Node3D
 var dialogue_open: bool = false
+var active_merchant_id: String = ""
 var dialogue_panel: CampaignDialoguePanel
 var conversation_controller: CampaignConversationController
 var combat_hud: CampaignCombatHud
@@ -310,6 +312,13 @@ func configure_campaign(campaign_simulation: WorldSimulation, profile: Dictionar
 
 func configure_campaign_ui(shared_hud: CampaignHUD) -> void:
 	campaign_hud = shared_hud
+	if shared_hud != null:
+		var purchase_callback := Callable(self, "_on_merchant_purchase_requested")
+		if not shared_hud.merchant_purchase_requested.is_connected(purchase_callback):
+			shared_hud.merchant_purchase_requested.connect(purchase_callback)
+		var close_callback := Callable(self, "_on_merchant_closed")
+		if not shared_hud.merchant_closed.is_connected(close_callback):
+			shared_hud.merchant_closed.connect(close_callback)
 
 
 func configure_multistory_runtime_host(host: Campaign2MultiStoryRuntimeHost) -> void:
@@ -1728,6 +1737,9 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		toll_ogre_alive
 	)
 	if bool(local_quest_result.get("handled", false)):
+		if bool(local_quest_result.get("open_merchant", false)):
+			_open_campaign_merchant(String(local_quest_result.get("merchant_id", "")))
+			return
 		if bool(local_quest_result.get("spawn_ogre", false)):
 			var ogre_result := TOLL_TAKER_ENCOUNTER_SCRIPT.ensure_ogre(
 				simulation,
@@ -1866,6 +1878,43 @@ func _close_dialogue() -> void:
 	if dialogue_panel != null:
 		dialogue_panel.dismiss()
 
+
+func _open_campaign_merchant(merchant_id: String) -> void:
+	if campaign_hud == null or simulation == null or merchant_id.is_empty():
+		return
+	var buyer := simulation.get_character(active_character_id)
+	if buyer == null:
+		return
+	var stock: Array[Dictionary] = CAMPAIGN_MERCHANT_SERVICE.stock_for(merchant_id)
+	if stock.is_empty():
+		_show_dialogue("The Bone Trader", "I have nothing worth selling at the moment.", [{"id": "continue", "label": "Understood.", "text": ""}])
+		return
+	_close_dialogue()
+	active_merchant_id = merchant_id
+	campaign_hud.present_merchant(merchant_id, stock, buyer.gold)
+
+
+func _on_merchant_purchase_requested(item_id: String) -> void:
+	if simulation == null or active_merchant_id.is_empty():
+		return
+	var buyer := simulation.get_character(active_character_id)
+	if buyer == null:
+		return
+	var result: Dictionary = CAMPAIGN_MERCHANT_SERVICE.purchase(active_merchant_id, buyer, item_id)
+	if bool(result.get("ok", false)):
+		var item_name := item_id.replace("_", " ").capitalize()
+		if resource_status_label != null:
+			resource_status_label.text = "Bought %s for %d gold. %d gold remaining." % [item_name, int(result.get("price", 0)), buyer.gold]
+	else:
+		if resource_status_label != null:
+			resource_status_label.text = "Purchase failed: %s." % String(result.get("reason", "unknown error")).replace("_", " ")
+	var stock: Array[Dictionary] = CAMPAIGN_MERCHANT_SERVICE.stock_for(active_merchant_id)
+	if campaign_hud != null:
+		campaign_hud.present_merchant(active_merchant_id, stock, buyer.gold)
+
+
+func _on_merchant_closed() -> void:
+	active_merchant_id = ""
 
 func _interact_with_nearest_npc() -> void:
 	if dialogue_open or ambient_exchange_running or encounter_active or shakedown_started and not shakedown_resolved:
