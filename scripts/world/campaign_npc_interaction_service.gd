@@ -19,7 +19,12 @@ static func nearby_entries(
 		return result
 	var visible_actor_ids: Dictionary = {}
 	for actor_id_value in local_actor_by_id.keys():
-		visible_actor_ids[String(actor_id_value)] = true
+		var actor_id := String(actor_id_value)
+		var local_actor_value = local_actor_by_id.get(actor_id)
+		if not is_instance_valid(local_actor_value) or not (local_actor_value is Node3D):
+			local_actor_by_id.erase(actor_id)
+			continue
+		visible_actor_ids[actor_id] = true
 	for actor in scene_tree.get_nodes_in_group("campaign2_npc"):
 		var actor_id := String(actor.get_meta("campaign2_npc_id", ""))
 		if not actor_id.is_empty():
