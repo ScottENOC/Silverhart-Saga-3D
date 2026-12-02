@@ -187,13 +187,9 @@ static func resolve_choice(
 		if bool(result.get("close", false)):
 			return result
 	if choice_id.begins_with("millbrook_"):
-		result = MILLBROOK_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
-		if not bool(result.get("handled", false)):
-			return {"handled": false}
-		if not bool(result.get("ok", false)):
-			return result
-		if bool(result.get("close", false)):
-			return result
+		# Resident replies are complete dialogue transitions, not campaign
+		# transactions that need the shared quest-result adapter below.
+		return MILLBROOK_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
 	if choice_id.begins_with("silver_accord_"):

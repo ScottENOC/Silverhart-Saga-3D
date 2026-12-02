@@ -11,10 +11,15 @@ var _camp_night_events := 0
 class CampActivityProbe extends RefCounted:
 	var last_activity: String = ""
 	var activity_count: int = 0
+	var equipment_stowed: Dictionary = {}
 
 	func play_camp_activity(activity: String) -> bool:
 		last_activity = activity
 		activity_count += 1
+		return true
+
+	func set_equipment_stowed(slot: String, stowed: bool) -> bool:
+		equipment_stowed[slot] = stowed
 		return true
 
 
@@ -126,8 +131,17 @@ func _test_starting_camp_inventory() -> void:
 	_check(String(world.camp_simulation.assignments.get(wren.id, {}).get("activity", "")) == "set_up_tents", "The companion, not the directly controlled player, should receive the tent setup task.")
 	_check(String(world.camp_simulation.assignments.get(player.id, {}).get("activity", "")) == "socialise", "The player should remain available for direct control during camp setup.")
 	var director := CampPartyActivityDirector.new()
-	director.configure(world)
+	_camp_actor_probes = {
+		player.id: CampActivityProbe.new(),
+		wren.id: CampActivityProbe.new()
+	}
+	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp(world.camp_simulation.site)
+	_check(bool((_camp_actor_probes[player.id] as CampActivityProbe).equipment_stowed.get("weapon", false)), "Establishing camp should stow the player's supported weapon without opening the sleep menu.")
+	_check(bool((_camp_actor_probes[wren.id] as CampActivityProbe).equipment_stowed.get("weapon", false)), "Establishing camp should stow each companion's supported weapon.")
+	director.set_party_equipment_stowed(false)
+	_check(not bool((_camp_actor_probes[player.id] as CampActivityProbe).equipment_stowed.get("weapon", true)), "Packing camp should restore the player's weapon to its normal hand socket.")
+	_check(not bool((_camp_actor_probes[wren.id] as CampActivityProbe).equipment_stowed.get("weapon", true)), "Packing camp should restore each companion's weapon to its normal hand socket.")
 	var planned_tent_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	var planned_sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])
 	_check(planned_tent_offsets.size() == 1, "The carried tent should receive a world position aligned to walkable map hexes.")
