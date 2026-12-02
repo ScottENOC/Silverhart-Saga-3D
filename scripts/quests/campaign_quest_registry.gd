@@ -44,6 +44,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "farm_wolves", "register": Callable(FARM_WOLVES, "register_definition")},
 	{"id": "missing_child", "register": Callable(MISSING_CHILD, "register_definition")},
 	{"id": "elder_locket", "register": Callable(ELDER_MARTA, "register_definition")},
+	{"id": "goblin_spy_for_humans", "register": Callable(ELDER_MARTA, "register_spy_definition")},
 	{"id": "aldenreach_message", "register": Callable(ALDENREACH_MESSAGE, "register_definition")},
 	{"id": "abandoned_house_cleared", "register": Callable(ABANDONED_HOUSE, "register_definition")},
 	{"id": "toll_ogre", "register": Callable(TOLL_TAKER, "register_definition")},
