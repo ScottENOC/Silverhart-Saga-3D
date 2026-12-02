@@ -559,6 +559,7 @@ static func resolve_choice(
 		"status_message": status_message,
 		"quest_started": bool(result.get("quest_started", false)),
 		"quest_completed": bool(result.get("quest_completed", false)),
+		"sally_started": bool(result.get("sally_started", false)),
 		"reason": String(result.get("reason", "")),
 		"spawn_ogre": spawn_ogre,
 		"spawn_goblins": spawn_goblins,
