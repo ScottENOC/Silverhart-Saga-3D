@@ -498,8 +498,8 @@ def main():
     if opt.expected_kind == "bikini_bottom_only":
         if not garment_parts or any(x.get("garment") != "bikini_bottom" for x in garment_parts) or generation.get("bottomCut") == "brief":
             raise RuntimeError("Expected bikini-bottom components only; report contains a different garment set")
-    if generation.get("includedPiercingObjects") and generation.get("piercingGeometryUsedDuringGeneration") is not True:
-        raise RuntimeError("Available piercing geometry was not included in garment fitting")
+    if generation.get("piercingGeometryUsedDuringGeneration") is True:
+        raise RuntimeError("Piercing geometry must not deform or participate in bikini cup fitting")
     if generation.get("bodySurfaceSha256") != sha256(body_path):
         raise RuntimeError("Garment fitting surface does not match the supplied accepted character GLB")
     view_layer_names = {obj.name for obj in bpy.context.view_layer.objects}
@@ -513,6 +513,9 @@ def main():
     )
     if sorted(generation.get("includedPiercingObjects", [])) != piercing_objects:
         raise RuntimeError("The fitted surface piercing list does not match the supplied character GLB piercing meshes")
+    separately_preserved = sorted(generation.get("piercingGeometryPreservedSeparately", []))
+    if separately_preserved != piercing_objects:
+        raise RuntimeError("The report does not confirm separate preservation of every accepted piercing mesh")
     if armatures[0].name not in view_layer_names:
         raise RuntimeError("Accepted character armature is not available in the active view layer")
     bpy.ops.object.select_all(action="DESELECT")
