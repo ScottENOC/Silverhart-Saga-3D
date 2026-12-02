@@ -1219,7 +1219,7 @@
         "q": 63,
         "r": -160
       },
-      "entry_mode": "physical_site_needs_exterior",
+      "entry_mode": "physical_site",
       "link_status": "linked",
       "primary_entry": {
         "object_id": "barrow_entrance_door",
@@ -1251,7 +1251,7 @@
       ],
       "transition_count": 0,
       "stair_objects": [],
-      "entry_status": "exterior_missing"
+      "entry_status": "entry_defined"
     },
     {
       "location_id": "vessel_seekers_crypt",
@@ -1259,7 +1259,7 @@
         "q": 32,
         "r": -154
       },
-      "entry_mode": "physical_site_needs_exterior",
+      "entry_mode": "physical_site",
       "link_status": "linked",
       "primary_entry": {
         "object_id": "crypt_entrance_door",
@@ -1315,7 +1315,7 @@
       ],
       "transition_count": 0,
       "stair_objects": [],
-      "entry_status": "exterior_missing"
+      "entry_status": "entry_defined"
     },
     {
       "location_id": "millbrook_house",
@@ -1354,7 +1354,7 @@
         "q": -39,
         "r": -346
       },
-      "entry_mode": "physical_site_needs_exterior",
+      "entry_mode": "continuous_building",
       "link_status": "linked",
       "primary_entry": {
         "object_id": "chapterhouse_east_door",
@@ -1364,7 +1364,7 @@
           "r": -346
         }
       },
-      "exterior_building_id": "",
+      "exterior_building_id": "silver_flame_chapterhouse",
       "exterior_approach": {
         "q": -35,
         "r": -346
@@ -1377,7 +1377,7 @@
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": [],
-      "entry_status": "exterior_missing"
+      "entry_status": "entry_defined"
     },
     {
       "location_id": "abandoned_house",
@@ -1385,7 +1385,7 @@
         "q": 14,
         "r": -176
       },
-      "entry_mode": "physical_site_needs_exterior",
+      "entry_mode": "continuous_building",
       "link_status": "linked",
       "primary_entry": {
         "object_id": "abandoned_house_west_door",
@@ -1395,7 +1395,7 @@
           "r": -176
         }
       },
-      "exterior_building_id": "",
+      "exterior_building_id": "abandoned_house",
       "exterior_approach": {
         "q": 10,
         "r": -176
@@ -1408,7 +1408,7 @@
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": [],
-      "entry_status": "exterior_missing"
+      "entry_status": "entry_defined"
     },
     {
       "location_id": "silverhart_palace_tunnel",
@@ -1468,7 +1468,7 @@
         "q": 268,
         "r": -21
       },
-      "entry_mode": "physical_site_needs_exterior",
+      "entry_mode": "physical_site",
       "link_status": "linked",
       "primary_entry": {
         "object_id": "northwatch_keep_door",
@@ -1478,7 +1478,7 @@
           "r": -21
         }
       },
-      "exterior_building_id": "",
+      "exterior_building_id": "northwatch_keep",
       "exterior_approach": {
         "q": 274,
         "r": -21
@@ -1491,7 +1491,7 @@
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": [],
-      "entry_status": "exterior_missing"
+      "entry_status": "entry_defined"
     },
     {
       "location_id": "ridgehold_keep",
@@ -1499,7 +1499,7 @@
         "q": 426,
         "r": 43
       },
-      "entry_mode": "physical_site_needs_exterior",
+      "entry_mode": "physical_site",
       "link_status": "linked",
       "primary_entry": {
         "object_id": "ridgehold_keep_door",
@@ -1509,7 +1509,7 @@
           "r": 45
         }
       },
-      "exterior_building_id": "",
+      "exterior_building_id": "ridgehold_keep",
       "exterior_approach": {
         "q": 426,
         "r": 46
@@ -1522,7 +1522,7 @@
       "secondary_door_objects": [],
       "transition_count": 0,
       "stair_objects": [],
-      "entry_status": "exterior_missing"
+      "entry_status": "entry_defined"
     },
     {
       "location_id": "silverhart_elven_embassy",

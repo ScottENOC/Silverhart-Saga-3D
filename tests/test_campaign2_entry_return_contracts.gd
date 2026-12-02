@@ -26,8 +26,25 @@ func _initialize() -> void:
 			_check(not String(contract.get("return_policy", "")).is_empty(), "Single-floor location must state its return policy: " + location_id)
 	_check(status_counts.get("linked", 0) == 61, "Canonical registry must retain all 52 linked locations")
 	_check(status_counts.get("site_transition", 0) == 6, "Canonical registry must retain all three active site transitions")
-	_check(status_counts.get("exterior_missing", 0) == 3, "Canonical registry must retain its six exterior gaps")
+	_check(status_counts.get("exterior_missing", 0) == 3, "Only the three unsupported legacy Silverhart catalogue records remain exterior_missing")
 	_check(status_counts.get("legacy_unreferenced", 0) == 1, "Canonical registry must retain its one legacy exception")
+	# These six locations have source-backed physical entrances and linked site/building geometry.
+	# They are not exterior gaps; keep the three genuinely unsupported legacy catalogue rows separate.
+	var reconciled_modes := {
+		"corvin_ashgrave_barrow": "physical_site",
+		"vessel_seekers_crypt": "physical_site",
+		"lich_chapterhouse": "continuous_building",
+		"abandoned_house": "continuous_building",
+		"northwatch_keep": "physical_site",
+		"ridgehold_keep": "physical_site"
+	}
+	for location_id_variant in reconciled_modes:
+		var location_id := String(location_id_variant)
+		var contract: Dictionary = registry.get_contract(location_id)
+		_check(contract.get("entry_status", "") == "entry_defined", "Source-backed entrance must not be classified as exterior_missing: " + location_id)
+		_check(contract.get("entry_mode", "") == reconciled_modes[location_id], "Physical site/building entry mode must match its linked geometry: " + location_id)
+		_check(contract.get("link_status", "") == "linked" and contract.get("primary_entry") is Dictionary, "Reconciled location must retain its linked identity and physical entrance: " + location_id)
+
 	var general_store := registry.get_contract("hollowmere_general_store")
 	_check(general_store.get("primary_entry", {}).get("object_id", "") == "hollowmere_general_store_north_door", "General Store must retain its physical door identity")
 	var store_approach: Dictionary = general_store.get("exterior_approach", {})
