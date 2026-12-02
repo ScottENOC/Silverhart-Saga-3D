@@ -180,7 +180,7 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
     candidates = sorted(export_dir.glob("*.glb"))
     if len(candidates) != 1 or candidates[0].stat().st_size < 100_000:
         raise RuntimeError(f"{key}: expected one substantial unclothed Ara GLB; found {candidates}")
-    body = out / f"{key}-unclothed.glb"
+    body = out / f"{key}-unclothed-raw.glb"
     shutil.copy2(candidates[0], body)
     return body, profile, source_glb, accepted, legacy_dropped
 
@@ -250,7 +250,7 @@ def main():
             # corresponding armature landmarks; reject any non-rigid residual.
             alignment_report = out / "diagnostics" / f"{key}-origin-alignment.json"
             alignment_report.parent.mkdir(parents=True, exist_ok=True)
-            aligned_body = out / f"{key}-unclothed-aligned.glb"
+            aligned_body = out / f"{key}-unclothed.glb"
             subprocess.run([
                 blender, "--background", "--python-exit-code", "1",
                 "--python", "tools/blender/align_ara_character_body_origin.py", "--",
@@ -342,11 +342,15 @@ def main():
             # the rig delta without allowing garment fitting to consume it.
             rejected_body = out / f"{key}-unclothed.glb"
             diagnostic_body = None
-            if rejected_body.exists():
+            raw_body = out / f"{key}-unclothed-raw.glb"
+            if rejected_body.exists() or raw_body.exists():
                 diagnostic_dir = out / "diagnostics"
                 diagnostic_dir.mkdir(parents=True, exist_ok=True)
+                rejected_source = rejected_body if rejected_body.exists() else raw_body
                 diagnostic_body = diagnostic_dir / f"{key}-unclothed-rejected.glb"
-                shutil.move(str(rejected_body), str(diagnostic_body))
+                shutil.move(str(rejected_source), str(diagnostic_body))
+                if raw_body.exists():
+                    raw_body.unlink()
             if "no bikini/underwear preview generated" in str(exc):
                 skipped[key] = str(exc)
                 print("FITTING_BODY_SKIPPED", key, str(exc), flush=True)
