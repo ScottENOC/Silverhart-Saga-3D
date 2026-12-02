@@ -239,6 +239,11 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	var tavern_patron := registry.get_character("tavern_patron_human_male")
+	if String(tavern_patron.get("model_path", "")) != "res://art/characters/hollowmere/tavern_patron.glb" or not ResourceLoader.exists("res://art/characters/hollowmere/tavern_patron.glb"):
+		push_error("Tavern Patron must resolve the existing authored Hollowmere model asset.")
+		quit(1)
+		return
 	var newly_profiled_core_npcs := {
 		"tavern_patron_human_male": "Tavern Patron",
 		"guild_assassin_human_female": "Guild Assassin",
