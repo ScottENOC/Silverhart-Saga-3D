@@ -85,11 +85,11 @@ Apply `finger-grip.patch`. Read `docs/posing/FINGERS_AND_TWO_HANDED_SWORD.md` fi
 
 ## Task 5: PoseDirector and arm reach coordination (code integrated; validation remains)
 
-The independent posing stack now includes `PoseDirector`, `PoseTargetRegistry`, `PoseScript`, `PoseAnchorRecorder`, and the production `ArmReachLayer`. Patch 7 adds `ArmReachPlanner` and routes the reach layer through it.
+The independent posing stack now includes `PoseDirector`, `PoseTargetRegistry`, `PoseScript`, `PoseAnchorRecorder`, and the production `ArmReachLayer`. Patch 7 adds `ArmReachPlanner` and routes the reach layer through it. The planner tracks elbow swivel, prefers a straight wrist, bounds per-frame bone turns, and holds at the reach boundary when the target cannot be followed.
 
 - The director coordinates head look, torso lean, arm reach and finger grip; it owns limb claims and reports conflicts.
 - Pose scripts are validated before playback. Named registry targets can refer to another character's recorded final pose.
 - Two-handed sword support is deliberately excluded. The sword notes are research only; no sword solver, sword actions, or sword-specific runtime tests are included.
-- Run `test_posing_arm_reach_layer.gd` and `test_posing_pose_director.gd` with `--fixed-fps 60`.
+- Run `test_posing_arm_reach_layer.gd`, `test_posing_arm_reach_planner.gd`, and `test_posing_pose_director.gd` with `--fixed-fps 60`.
 - The real-Ara stage scene, GLB-by-GLB capability audit, and visual screenshots are still outstanding.
 - Do not wire PoseDirector into `AraCharacterActor`; that requires the owner's approval.

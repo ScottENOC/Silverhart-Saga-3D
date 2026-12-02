@@ -85,10 +85,11 @@ A refused claim takes nothing (no limb is left half-claimed). Release with the m
   pass returns the pose before its modifiers ran. The first version of the two-character test aimed at the other
   character's hanging, un-reached hand and was 0.4 m out. The director now records final bone poses in a modifier that runs
   last (`pose_anchor_recorder.gd`), and registry names read from it. Consequence: a target is up to one frame old.
-- **Continuity lives at the goal.** A reach target glides at `goal_speed_m_s` (default 3 m/s) from where the animation's
-  fingertip is, instead of snapping, and the elbow swivel search starts from last frame's swivel. A reach beyond the arm's
-  length is clamped and reported (`clamped`, `shortfall_m`), not dropped. If no valid pose exists (a joint limit or a body
-  collision) the animation is left alone for that frame and `result(side)["valid"]` is false.
+- **Continuity lives at the goal and in the planner.** A reach target glides at `goal_speed_m_s` (default 3 m/s) from where the animation's
+  fingertip is, instead of snapping. `ArmReachPlanner` tracks swivel, prefers a straight-wrist solution, limits per-frame bone turns,
+  and holds/bisects at a reach boundary rather than making a sudden invalid pose. A reach beyond the arm's length is clamped and
+  reported (`clamped`, `shortfall_m`). If no valid pose exists (a joint limit or a body collision) the animation is left alone for
+  that frame and `result(side)["valid"]` is false.
 - `reach` places the fingertip, not the wrist. By default the fingers point along the line from the shoulder to the goal; pass
   `hand_dir` to choose. Pass `touch: ["head"]` when the hand is meant to touch a body part, or the solver treats it as a collision.
 
@@ -97,6 +98,7 @@ A refused claim takes nothing (no limb is left half-claimed). Release with the m
 | Test | Needs `--fixed-fps 60` | Covers |
 |---|---|---|
 | `test_posing_arm_reach_layer` | yes | reach, both arms, moving target, clamping, glide speed, fade, release, idle |
+| `test_posing_arm_reach_planner` | yes | tracked swivel, straight wrist, turn bounds, reach-edge continuation, random-walk benchmark |
 | `test_posing_pose_director` | yes | capabilities, chain order, ownership, bad targets, script validation, a script file, failing steps, relax, a moving look target, two characters meeting |
 
 The frame-time tests refuse to run without the flag. Both were mutation-checked: 8 mutations of the reach layer and 16 of
@@ -105,7 +107,7 @@ reads the pre-modifier pose, which is the bug described above.
 
 ## What is verified and what is not
 
-**Verified** (Godot 4.7.2, synthetic skeletons, two body proportions): everything in the tests above.
+**Verified by the patch's tests and synthetic moving-goal benchmark** (Godot 4.7.2, synthetic skeletons, two body proportions): the planner improves goal tracking and bounds per-frame arm turns. This is not a substitute for visual validation on Ara GLBs.
 
 **Not verified:**
 - Nothing here has run on the real Ara rig or been seen on screen. `CHATGPT_BRIEF.md` Task 5 asks for the stage scene and a
@@ -127,7 +129,7 @@ place in `ensure_chain()`, add the limbs it uses to the ownership table, and add
 ## Next
 
 1. The stage scene (Task 5) so the work can be seen.
-2. The planning solver for arms (continuity across a whole motion), which benefits arm reach.
+2. Real-Ara validation of the planned arm reach solver, including fast target changes through awkward poses.
 3. Legs and feet: foot planting, stepping, hips. The largest missing piece.
 4. Richer two-character contact (hand on a shoulder, a handshake with force), built on the same registry and the contact
    resolver.
