@@ -811,7 +811,9 @@ func _build_region_triangle_patch(
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     material.cull_mode = BaseMaterial3D.CULL_DISABLED
-    material.no_depth_test = false
+    # This is a review overlay sitting directly on the source skin. Disable
+    # depth testing so the coplanar source surface cannot hide the fill.
+    material.no_depth_test = true
     material.render_priority = 3
     patch.material_override = material
     # Keep the patch in the exact same local space and transform hierarchy as
