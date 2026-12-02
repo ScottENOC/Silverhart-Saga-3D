@@ -235,6 +235,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.transform = Transform3D.IDENTITY
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
 	assembly.set_meta("piercing_fit_mode", "authored_breast_mask_volume_median_orthogonal_axis_translation")
+	assembly.set_meta("piercing_crossing_source", "topology_validated_authored_mask_triangles")
+	assembly.set_meta("piercing_crossing_region_id", String(volume_balance.get("region_id", "")))
 	assembly.set_meta("piercing_fit_found", fit_found)
 	assembly.set_meta("piercing_best_guess", not fit_found)
 	assembly.set_meta("piercing_best_guess_score", best_candidate_score)
