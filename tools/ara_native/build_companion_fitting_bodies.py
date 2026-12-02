@@ -140,9 +140,10 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
         "restPose", "animations", "weapon", "carry", "vehicle", "expression",
         "faceShapes", "speechShapes", "teeth", "tongue",
     }
-    for key in list(params):
-        if key not in allowed:
-            legacy_dropped[key] = params.pop(key)
+    # Do not shadow the character key: it names the generated profile and GLB.
+    for param_key in list(params):
+        if param_key not in allowed:
+            legacy_dropped[param_key] = params.pop(param_key)
     params.update({
         "name": display_name,
         "outfit": "none", "top": "none", "jacket": "none", "bottom": "none",
@@ -244,6 +245,19 @@ def main():
             if not source.is_file(): raise RuntimeError(f"Accepted {name} GLB is missing: {source}")
             original_report = run_surface(blender, source, out / "reports" / f"{key}-original", key + "-original")
             body, profile, _source, accepted, legacy_dropped = export_naked_profile(root, key, character_id, name, source, manifest, out)
+            # Ara's direct GLB exporter can place the regenerated rig at a slightly
+            # different scene origin. Align only a proven uniform translation from
+            # corresponding armature landmarks; reject any non-rigid residual.
+            alignment_report = out / "diagnostics" / f"{key}-origin-alignment.json"
+            alignment_report.parent.mkdir(parents=True, exist_ok=True)
+            aligned_body = out / f"{key}-unclothed-aligned.glb"
+            subprocess.run([
+                blender, "--background", "--python-exit-code", "1",
+                "--python", "tools/blender/align_ara_character_body_origin.py", "--",
+                "--reference", str(source), "--input", str(body),
+                "--output", str(aligned_body), "--report", str(alignment_report),
+            ], check=True)
+            body = aligned_body
             naked_report = run_surface(blender, body, out / "reports", key)
             original_joints = original_report.get("jointPositions", {})
             naked_joints = naked_report.get("jointPositions", {})
