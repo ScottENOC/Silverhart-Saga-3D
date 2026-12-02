@@ -1,82 +1,110 @@
-# Unified World Model
+# World Spatial Model Audit
 
-## Decision
+## Purpose
 
-Silverhart Saga has one world, represented in one coordinate system and one authoritative world-data model. The preview, campaign renderer, movement, collision, navigation, settlement presentation, and streaming are consumers of that model. They must not maintain parallel geographic interpretations.
+Resolve the mismatch between visible regional terrain and playable movement without proliferating coordinate standards or creating another translation layer.
 
-This is a migration contract, not permission to add another runtime abstraction that translates between old representations.
+**No new coordinate system is proposed by this document.** The repository already contains several coordinate representations. Some are necessary because they describe different things. The task is to establish their actual contracts, identify duplicated geographic authoring or interpretation, and make the existing world model consistent.
 
-## Canonical representation
+This is an audit and migration plan. It is not yet approval to replace the existing spatial model.
 
-- Coordinates are global axial hex coordinates `(q, r)` in the Campaign 2 world frame.
-- Every authored geographic feature has a stable ID and global axial coordinates in source data.
-- Terrain, hydrology, elevation, roads, bridges, settlement footprints, doors, vegetation constraints, and POI anchors are authored against the same frame.
-- The world-data model answers terrain, elevation, feature ownership, and movement properties for a global hex. Rendering and simulation consume those answers.
-- Chunk coordinates are derived only for storage/streaming. They are not a second geographic coordinate system.
-- World-space `Vector3` positions are derived at the presentation boundary from global axial coordinates and elevation. They are not authored as an alternative map.
+## What the current source establishes
 
-## Ownership rules
+The following findings are based on the current `dev` source inspected for this audit.
 
-1. **World geography owns land and water.** A river is authored once. A settlement may add a bridge or bank-side feature, but may not define a second copy of the river.
-2. **World features own occupancy.** Roads, bridges, buildings, walls, doors, fields and props have one stable identity and one global location. A feature's movement effect is part of its canonical definition.
-3. **World simulation owns mutable state.** Open/closed doors, destructible objects, character occupancy and other runtime changes are layered over immutable authored geography; they do not rewrite or duplicate the source map.
-4. **Presentations are read-only consumers.** Preview and campaign presentation can choose camera, detail, visibility, and streaming radius. They cannot invent terrain or change walkability.
-5. **Streaming is not semantics.** Loading or unloading a chunk must not change terrain, collision, walkability, elevation, or feature identity.
+| Representation | Existing evidence | Initial assessment |
+|---|---|---|
+| Strategic grid `(column, row)` | `campaign2_geography.json` contains a 16×16 strategic map and a strategic `river_path`. `main_campaign_world_map_data.gd` explicitly documents the original odd-q strategic map. | A coarse strategic representation. It should not be collapsed into the playable hex grid merely because both describe the same setting. |
+| Campaign axial hexes `(q, r)` | Geography locations such as Hollowmere are stored with axial q/r anchors. `campaign2_world_terrain_data.gd` answers terrain and walkability for axial hexes. The regional streamer and gameplay cell loader iterate those same q/r values. | This is the existing runtime regional/playable hex frame. It is already present; do not invent another global frame. Its full ownership and relationship to source data still need documenting. |
+| Settlement-local axial offsets `(q, r)` | The settlement catalogue declares `campaign2_local_axial_qr`. The registry resolves a campaign hex by subtracting a settlement origin and returns `local_hex`. Settlement layouts add the origin when composing buildings, props and paths. | A local authoring frame for modular settlement content. It may be a legitimate convenience, but its origin contract and the number of conversions need auditing. It is not evidence that every feature must be re-authored in campaign coordinates. |
+| Strategic-to-campaign mapping | `main_campaign_world_map_data.gd` reads strategic dimensions, a Hollowmere strategic origin, a Hollowmere local reference and `local_hexes_per_strategic_cell`; it maps local axial positions back to strategic cells. `campaign2_world_terrain_data.gd` uses these values to construct strategic river points. | A real mapping between different scales/representations. Whether it is correct and whether it belongs at authoring, import, or runtime boundaries must be established before changing it. |
+| Chunk indices | `campaign2_regional_world_stream.gd` and `campaign2_world_cell_loader.gd` use 24-hex chunks and load neighbourhoods around a campaign axial centre. | A derived streaming/indexing representation, not an independent geographic coordinate standard. It should remain an implementation detail. |
+| Godot world space | `HexGrid.axial_to_world` and `world_to_axial` convert between flat-top axial hexes and 3D positions; the grid defines the physical radius and orientation. | A necessary presentation/interaction transform. It is not a competing authored map. Its round-trip and terrain-height contracts need tests. |
 
-## Existing duplication to remove
+## Existing sources and consumers
 
-The current implementation has multiple overlapping sources and frames:
+### Geography and water
 
-- `data/world/campaign2_geography.json` stores coarse strategic geography and a strategic river path.
-- `data/world/regions/silverhart_heartland/hydrology.gd` procedurally creates a local axial stream and fort waterways.
-- `data/settlements/hollowmere/terrain.gd` separately authors a Hollowmere stream centreline, width samples, bridge exception, and local terrain rules.
-- `scripts/world/main_campaign_world_map_data.gd` maps between the strategic grid and the local axial grid.
-- `scripts/world/settlement_definition_source_adapters.gd` converts several settlement source formats into a canonical-looking envelope.
-- `scripts/world/campaign2_world_terrain_data.gd` combines those sources with precedence rules, while `campaign2_world_cell_loader.gd` and `campaign2_regional_world_stream.gd` independently materialise gameplay cells and meshes.
+- `data/world/campaign2_geography.json` contains the coarse strategic geography and strategic river path.
+- `data/world/regions/silverhart_heartland/hydrology.gd` procedurally creates a regional stream and fort waterways directly in axial q/r values, including Northwatch and Ridgehold references.
+- `data/settlements/hollowmere/terrain.gd` separately defines a Hollowmere stream centreline, width samples, bridge coordinate, path rules and local terrain inputs.
+- `campaign2_world_terrain_data.gd` combines strategic river points, regional hydrology, regional features, local terrain rules and settlement terrain queries.
 
-These are migration targets, not architecture to extend. In particular, do not add another translator, precedence layer, or settlement-specific movement implementation to solve a local symptom.
+These are multiple water/geography inputs. The audit has not yet established that all three river representations are intended to describe the same watercourse, nor whether their geometries are aligned. Do not delete or merge them based only on their names.
 
-## Migration sequence
+### Settlement authoring and composition
 
-### Phase 1 — inventory and freeze
-- Identify every authored terrain/hydrology/road/bridge/settlement source and every runtime consumer.
-- Record the existing world coordinate frame and validate the current Hollowmere origin, river centreline, bridge and starting-player anchor against visible and logical cells.
-- Do not add new geography to legacy sources while migration is underway.
+- `campaign2_settlement_definition_registry.gd` validates the settlement catalogue's declared local axial coordinate system, loads definitions and resolves campaign hexes by subtracting each definition's origin.
+- `world_settlement_feature_composer.gd` composes settlement features by adding the origin to local building, prop, path, door and footprint coordinates.
+- `authored_settlement_terrain_provider.gd` provides shared query behaviour for authored settlement terrain rather than embedding settlement-specific branches in the provider.
+- `campaign2_world_terrain_data.gd` also expands settlement layout features into building, path, wall and ladder lookup sets, using the same origin offset.
 
-### Phase 2 — canonical world data
-- Promote the global axial world frame to the only authored geographic frame.
-- Move the existing Hollowmere river, regional stream, strategic waterways, roads, bridge and settlement features into the canonical world data.
-- Rebase source coordinates once in authored data, preserving stable feature IDs and the source geometry.
-- Make water/land/bridge relationships explicit feature data. A bridge is a traversable feature over water, not an exception hidden in a separate river implementation.
-- Add validation for duplicate feature IDs, invalid coordinates, disconnected river segments, invalid bridge crossings, and overlapping contradictory occupancy.
+This is a recognisable local-content pattern, but the source currently mixes local definitions, campaign-space lookup, and runtime composition. We need to decide whether the conversions are a clean module boundary or a source of duplicated interpretation. The answer must be based on actual call paths and data ownership.
 
-### Phase 3 — one query model
-- Replace the merged precedence logic with one world query over canonical data.
-- Derive terrain, elevation, walkability, movement cost and feature identity from that query.
-- Make campaign simulation cells and preview meshes consume the same query result.
-- Keep mutable state in WorldSimulation and resolve it consistently over the authored world.
+### Preview, gameplay and movement
 
-### Phase 4 — remove parallel systems
-- Remove local settlement terrain providers and runtime source adapters once their data is migrated.
-- Remove the strategic-to-local geographic conversion from runtime world queries.
-- Remove duplicate stream generation and special-case river/bridge rules.
-- Keep settlement files only as modular authored content files, all using global coordinates and the same schema.
+- `campaign2_regional_world_stream.gd` renders chunks by querying `terrain_for_hex`; its gameplay-cell population also queries terrain, elevation, walkability and movement multiplier before adding cells to `ecology_simulation.map_data`.
+- `campaign2_world_cell_loader.gd` is a second gameplay-cell loading path. It queries `gameplay_terrain_for_hex`, `is_walkable_for_hex`, elevation and movement multiplier.
+- `campaign2_world_terrain_data.gd` contains separate `terrain_for_hex` and `gameplay_terrain_for_hex` paths, plus a separate walkability query with precedence rules.
+- `world_player_movement_controller.gd` delegates route and movement execution to `WorldSimulation`; movement is ultimately constrained by cells registered in `HexMapData`.
 
-### Phase 5 — prove parity
-- Add automated tests comparing preview and campaign queries for every hex in representative loaded chunks.
-- Assert identical terrain, elevation, feature identity and movement properties across preview/campaign consumers and chunk boundaries.
-- Include Hollowmere's riverbanks, stream, bridge, tavern approach, village perimeter and neighbouring countryside.
-- Add regression coverage for at least one other settlement and a regional waterway.
-- Verify that walking to the riverbank and crossing the bridge works in-game, while water remains impassable except at authored crossings.
+This is a more immediate concern than the number of coordinate systems: presentation and gameplay have more than one terrain-query/materialisation path. Those paths must be compared for semantic parity. The visible river and inaccessible bank may be caused here, by a data/coordinate mismatch, or by a movement/collision issue. No cause has yet been proven.
 
-## Non-goals
+## What is not decided
 
-- Do not replace modular authoring files with one giant file.
-- Do not preserve legacy coordinate frames behind a more sophisticated adapter.
-- Do not create a Hollowmere-only river fix.
-- Do not treat visible terrain as proof of playable terrain.
-- Do not merge this refactor directly to `main`; work on feature branches targeting `dev`.
+The audit does **not** yet establish:
 
-## Acceptance criteria
+- whether campaign axial q/r is the correct sole frame for all regional geography authoring;
+- whether settlement-local axial coordinates should remain as modular authored offsets;
+- whether strategic geography should remain a separate coarse map, and precisely where its conversion belongs;
+- whether the strategic river, regional stream and Hollowmere stream are separate water features, overlapping representations of one feature, or a mixture;
+- whether the current inaccessible riverbank is caused by a terrain-query disagreement, missing gameplay cell registration, coordinate alignment, collision, or pathfinding;
+- which of the two gameplay-cell loaders is authoritative and which is legacy or specialised.
 
-The refactor is complete only when a world feature has one authored identity and one global location, and all consumers derive the same result from it. The same hex cannot be grass in preview and water in gameplay, or walkable in one consumer and blocked in another, because those consumers no longer have independent geographic implementations.
+No coordinate standard should be selected, and no existing representation should be deleted, until these questions are answered from complete data and call graphs.
+
+## Audit work required before implementation
+
+1. **Map the contracts.** For every representation, document origin, orientation, units/scale, valid extent, owner, and conversion entry/exit points.
+2. **Trace Hollowmere end-to-end.** Record the player spawn, tavern, village perimeter, river centreline and width, bridge, nearby banks, strategic map reference, settlement origin and chunk indices in each representation.
+3. **Compare the water inputs.** Establish whether the strategic river, heartland stream and Hollowmere stream are intended to connect or overlap. Plot/compare their transformed geometry rather than assuming they are duplicates.
+4. **Trace both terrain queries.** Compare `terrain_for_hex` with `gameplay_terrain_for_hex` and `is_walkable_for_hex` for the same sample hexes, including river, bank, bridge, paths, settlement boundaries and chunk edges.
+5. **Trace cell registration.** Establish which loader is used in the live starting-world path, when it populates `HexMapData`, and whether the player's destination cells exist and are walkable.
+6. **Trace movement and collision.** For a failing bank approach, check registered cells, path result, movement result, physics collision and visual surface independently.
+7. **Choose the smallest coherent correction.** Preserve coordinate representations that describe genuinely different scales or module-local content. Remove duplicated geographic ownership and duplicated interpretation. Put necessary conversions at explicit boundaries, not in a new all-purpose translator.
+
+## Target architecture principles
+
+These are principles, not a premature choice of coordinate format:
+
+- One authoritative definition for each geographic feature.
+- Explicit, documented coordinate contracts at module boundaries.
+- A conversion exists only when crossing between genuinely different representations; it is defined once and tested.
+- Preview and gameplay derive terrain and feature semantics from the same authored data and shared query rules.
+- There is one authoritative gameplay-cell loading path for a given world mode.
+- Movement, collision and navigation consume the same walkability/occupancy semantics.
+- Chunking changes what is loaded, not what the world means.
+- Local settlement files may remain modular if their local frame has a clear origin contract and is not duplicated elsewhere.
+- Strategic-scale maps may remain separate if they serve a distinct strategic purpose.
+- 3D world positions remain derived from the hex representation, not an independently authored geography.
+
+## Acceptance tests
+
+Before calling the world model unified:
+
+- For sampled hexes, preview and gameplay return identical terrain identity and elevation.
+- The movement query and registered `HexMapData` agree on walkability, including bridge and door state.
+- Chunk load order and unload/reload do not change terrain, elevation, feature identity or movement semantics.
+- Strategic-to-regional and settlement-local conversions round-trip within their defined precision/scale and preserve known anchors.
+- Hollowmere's tavern approach, village paths, riverbanks and bridge are covered by automated tests.
+- A player can walk to the riverbank and cross the bridge; water remains impassable except at authored crossings.
+- At least one other settlement and one regional waterway pass the same parity checks.
+
+## Scope and safeguards
+
+- This is not a proposal to create a new global coordinate system.
+- Do not add a new universal adapter or another layer of terrain precedence.
+- Do not collapse strategic, campaign, settlement-local, chunk and 3D representations merely to reduce their count.
+- Do not add a Hollowmere-only movement exception.
+- Do not merge until the audit establishes the live path and the regression tests pass.
+- Keep work on a feature branch targeting `dev`; do not push directly to `main`.
