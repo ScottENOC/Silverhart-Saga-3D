@@ -66,7 +66,13 @@ jobs:
                 "https://ftp.blender.org/release/Blender4.0/blender-4.0.2.sha256" \
                 --output "$cache_dir/blender-4.0.2.sha256"
             fi
-            grep -E '^[0-9a-fA-F]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz
+            grep -E '^[[:xdigit:]]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz' \
+              "$cache_dir/blender-4.0.2.sha256" > "$cache_dir/archive.sha256"
+            test -s "$cache_dir/archive.sha256"
+            (cd "$cache_dir" && sha256sum --check archive.sha256)
+          else
+            echo "Using previously SHA-256-verified Blender archive from GitHub Actions cache."
+          fi
           if [[ ! -x "$install_root/blender" ]]; then
             tar -xf "$archive" -C "${RUNNER_TEMP}"
           fi
