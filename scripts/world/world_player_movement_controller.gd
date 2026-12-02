@@ -1,8 +1,8 @@
 extends Node
 class_name WorldPlayerMovementController
 
-## Keep logical path steps just slower than the 0.36s actor tween so a character
-## reaches each hex centre before the next movement event interrupts its animation.
+## Match the actor's 0.40s constant-speed presentation segment. Hex centres are
+## waypoints, not stop points; the actor's locomotion grace bridges frame jitter.
 const PATH_STEP_INTERVAL: float = 0.40
 const FOLLOW_DISTANCE: int = 2
 
@@ -97,7 +97,7 @@ func process_movement(delta: float) -> void:
 	path_step_accumulator += delta
 	if path_step_accumulator < PATH_STEP_INTERVAL:
 		return
-	path_step_accumulator = 0.0
+	path_step_accumulator -= PATH_STEP_INTERVAL
 	if active_path.size() >= 2:
 		_advance_path_step()
 	if is_group_movement_enabled() and not simulation.is_in_combat:
