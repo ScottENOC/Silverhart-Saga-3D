@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_northwatch_siege_engine()
 	_test_northwatch_catapult()
 	_test_northwatch_oil_barrels()
+	_test_northwatch_gate_lever()
 	_test_ridgehold_keep_dressing()
 	if failures > 0:
 		push_error("%d border fort presentation test(s) failed." % failures)
@@ -58,6 +59,20 @@ func _test_northwatch_oil_barrels() -> void:
 	var result := _present_at(data, parent, hex)
 	_check(int(result.get("props", 0)) >= 2, "Northwatch oil-barrel chunk should include both authored barrels (and may include other fort props)")
 	_check(_count_named_prefix(parent, "NorthwatchOilBarrel_") == 2, "Both Northwatch oil barrels should be rendered in their shared authored chunk")
+	parent.free()
+
+func _test_northwatch_gate_lever() -> void:
+	var data := TERRAIN_DATA.new() as Campaign2WorldTerrainData
+	var hex: Vector2i = FORT_PRESENTATION.NORTHWATCH_GATE_LEVER
+	var parent := Node3D.new()
+	root.add_child(parent)
+	var result := _present_at(data, parent, hex)
+	_check(int(result.get("props", 0)) >= 1, "Northwatch gate-lever chunk should include its source-authored lever")
+	_check(hex == Vector2i(268, -3), "Gate lever must remain at the source-authored hex one north of the Northwatch gate")
+	var lever := parent.get_node_or_null("NorthwatchGateLever")
+	_check(lever != null, "Northwatch should visibly retain the source gate lever")
+	if lever != null:
+		_check(lever.get_child_count() >= 5, "Gate lever must be a recognisable physical assembly, not a generic marker")
 	parent.free()
 
 func _test_ridgehold_keep_dressing() -> void:
