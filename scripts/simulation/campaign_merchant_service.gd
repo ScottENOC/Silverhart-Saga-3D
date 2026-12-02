@@ -53,6 +53,12 @@ static func stock_for(merchant_id: String) -> Array[Dictionary]:
 	return result
 
 
+static func player_buyer(simulation: WorldSimulation) -> CharacterState:
+	if simulation == null:
+		return null
+	return simulation.get_character(simulation.player_character_id)
+
+
 static func purchase(
 	merchant_id: String,
 	buyer: CharacterState,
