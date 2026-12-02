@@ -282,7 +282,9 @@ func _plan_tent_layout() -> void:
 		var pair_axis := second_world - first_world
 		# Align the two assigned world cells exactly across the tent width. The
 		# tent's long axis then follows the perpendicular, inward-facing direction.
-		var rotation_y := atan2(pair_axis.z, pair_axis.x)
+		# Godot's positive Y rotation maps local +X toward world -Z, so
+		# negate the world pair-axis angle to make both sleep cells share local Z.
+		var rotation_y := -atan2(pair_axis.z, pair_axis.x)
 		var local_inward := toward_camp.rotated(Vector3.UP, -rotation_y)
 		if local_inward.z < 0.0:
 			rotation_y += PI
