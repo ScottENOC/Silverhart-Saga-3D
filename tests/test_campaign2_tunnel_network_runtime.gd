@@ -52,10 +52,10 @@ func _run() -> void:
 
 	# Exercise the wilderness cave's ordinary two-stage stair approach through
 	# the same runtime interaction method called by HollowTankard's F key.
+	_check(bool(wilderness.location_state.set_current_floor_for_network_travel(0).get("ok", false)), "The wilderness runtime must return to its surface floor for the cave-stair test")
 	_check(bool(simulation.relocate_character("tunnel_test_player", Vector2i(-273, 40))), "Move the tunnel traveller clear of the cave entrance")
 	var cave_player := CharacterState.new("cave_stair_test_player", "Cave Stair Test Player", Vector2i(-274, 41))
 	simulation.register_character(cave_player)
-	_check(bool(wilderness.location_state.set_current_floor_for_network_travel(0).get("ok", false)), "The wilderness runtime must return to its surface floor for the cave-stair test")
 	var cave_descent: Dictionary = wilderness.interact_with_stair("cave_stair_test_player")
 	_check(bool(cave_descent.get("ok", false)) and wilderness.get_current_floor() == -1, "The surface cave stair must descend to the first cave level")
 	_check(bool(simulation.relocate_character("cave_stair_test_player", Vector2i(-274, 40))), "The cave traveller must be able to reach the lower tunnel stair")
