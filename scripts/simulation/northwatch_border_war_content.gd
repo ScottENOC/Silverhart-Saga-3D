@@ -199,6 +199,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 				"ok": bool(sally.get("ok", false)),
 				"sally_started": bool(sally.get("sally_started", false)),
 				"status_message": "You break from the fort and sprint for the siege engine." if bool(sally.get("ok", false)) else "",
+				"world_effects": {"northwatch_sally_active": true} if bool(sally.get("sally_started", false)) else {},
 				"reason": String(sally.get("reason", ""))
 			}
 		"border_war_decline", "border_war_quartermaster_continue":
