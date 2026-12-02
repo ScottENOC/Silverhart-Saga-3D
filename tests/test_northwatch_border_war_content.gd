@@ -88,6 +88,8 @@ func _test_human_sally_and_siege_broken() -> void:
 	_check(bool(journal.world_flags.get("northwatch_siege_resolved", false)))
 	var repeated := LOCAL_DIALOGUE.resolve_northwatch_siege_outcome(simulation, "siege_broken")
 	_check(bool(repeated.get("ok", false)) and not bool(repeated.get("applied", true)), "Siege consequences must not apply twice.")
+	var conflicting := LOCAL_DIALOGUE.resolve_northwatch_siege_outcome(simulation, "fort_fallen")
+	_check(not bool(conflicting.get("ok", true)) and String(conflicting.get("reason", "")) == "siege_already_resolved", "A later conflicting siege outcome must not overwrite the recorded result.")
 	simulation.free()
 
 
