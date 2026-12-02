@@ -23,6 +23,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -62,6 +63,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id.begins_with("millbrook_"):
+		var millbrook_dialogue := MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		if not millbrook_dialogue.is_empty():
+			return millbrook_dialogue
 	if npc_id in ["bone_trader", "the_bone_trader_human_male"]:
 		return {
 			"speaker": "The Bone Trader",
@@ -148,6 +153,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "conversation_end":
+		return {"handled": true, "ok": true, "close": true}
 	var player := simulation.get_character(simulation.player_character_id)
 	var result: Dictionary = {}
 	var status_message := ""
@@ -166,6 +173,10 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
+	if choice_id.begins_with("millbrook_"):
+		# Resident replies are complete dialogue transitions, not campaign
+		# transactions that need the shared quest-result adapter below.
+		return MILLBROOK_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
 	if choice_id.begins_with("silver_accord_"):
