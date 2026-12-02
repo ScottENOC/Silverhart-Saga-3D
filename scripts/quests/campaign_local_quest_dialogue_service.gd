@@ -264,7 +264,9 @@ static func resolve_choice(
 
 
 	if choice_id.begins_with("marta_"):
-		return ELDER_MARTA_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
+		var marta_result := ELDER_MARTA_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
+		marta_result["handled"] = true
+		return marta_result
 	if choice_id.begins_with("emberlode_"):
 		return EMBERLODE_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("millbrook_"):
