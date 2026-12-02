@@ -2,8 +2,10 @@ extends "res://tests/posing_fixed_fps_test_base.gd"
 ## ArmReachLayer: one or both arms reaching a goal over the playing animation. Needs --fixed-fps 60.
 
 const ArmReachLayer := preload("res://scripts/posing/arm_reach_layer.gd")
+const ArmPoseSolver := preload("res://scripts/posing/arm_pose_solver.gd")
 const Fixtures := preload("res://tests/posing_fixtures.gd")
 const Recorder := preload("res://tests/posing_recorder_modifier.gd")
+const LocalRecorder := preload("res://tests/posing_local_recorder_modifier.gd")
 
 const INSTANT := {"goal_speed_m_s": 0.0, "blend_seconds": 0.0}
 
@@ -24,6 +26,9 @@ func _run() -> void:
 		await _test_out_of_reach(body, params)
 		await _test_glide(body, params)
 		await _test_fade_and_release(body, params)
+		await _test_awkward_goal(body, params)
+		await _test_fixed_hand_direction(body, params)
+		await _test_planner_options_and_state(body, params)
 	await _test_idle_leaves_animation_alone()
 	await _test_rejects_bad_calls()
 
@@ -147,6 +152,79 @@ func _test_fade_and_release(body: String, params: Dictionary) -> void:
 	await _frames(40)
 	_check(not _layer.is_active(&"right"), "%s: the fade-out finishes and the arm is released" % body)
 	_check(_tip("right").distance_to(rest) < 0.001, "%s: the arm is back on the animation (%.5f m from rest)" % [body, _tip("right").distance_to(rest)])
+	_free()
+
+
+## A goal close to the body with the elbow sharply bent. A hand held along the shoulder-to-goal line needs a bent wrist
+## there and ArmPoseSolver.solve() fails (checked here, for the adult body), so the layer only gets it by choosing the hand
+## direction itself.
+func _test_awkward_goal(body: String, params: Dictionary) -> void:
+	await _build(params, INSTANT)
+	var s: float = params["scale"]
+	var shoulder := Vector3(float(params["shoulder_x"]), float(params["shoulder_y"]), 0.0)
+	for case in [[1.0, Vector3(0.30, -0.10, -0.15)], [-1.0, Vector3(0.30, -0.10, -0.15)], [1.0, Vector3(0.12, 0.30, -0.20)]]:
+		var side_sign: float = case[0]
+		var offset: Vector3 = case[1] * s
+		var origin := Vector3(side_sign * float(params["shoulder_x"]), float(params["shoulder_y"]), 0.0)
+		var goal := origin + Vector3(side_sign * offset.x, offset.y, offset.z)
+		var side := &"right" if side_sign > 0.0 else &"left"
+		var rig: RefCounted = Fixtures.make_rig(params, side)
+		var plain: Dictionary = ArmPoseSolver.new().solve(rig, goal, (goal - (rig.shoulder as Vector3)).normalized(), [], 0.0)
+		if body == "adult":   # on the small body the plain solver happens to manage these goals
+			_check(not bool(plain["valid"]), "%s %s: the plain solver cannot reach %s with the hand along the line to the goal" % [body, side, goal])
+		_layer.reach(side, goal)
+		await _frames(4)
+		var result: Dictionary = _layer.result(side)+		var tip := _tip(String(side))
+		_check(bool(result["valid"]) and bool(result["free_dir"]), "%s %s: the layer finds a valid pose by choosing the hand direction (%s)" % [body, side, result.get("reasons", [])])
+		_check(tip.distance_to(goal) < 0.003, "%s %s: and the fingertip is on the goal (%.4f m)" % [body, side, tip.distance_to(goal)])
+		_check(not bool(result["clamped"]) and float(result["shortfall_m"]) < 0.003, "%s %s: it is not reported as short of the goal" % [body, side])
+		_layer.release(side)
+		await _frames(2)
+	_free()
+
+
+## hand_dir still fixes the hand direction, and the layer says so.
+func _test_fixed_hand_direction(body: String, params: Dictionary) -> void:
+	await _build(params, INSTANT)
+	var goal := _front(params, 1.0, 0.42, -0.08)
+	var dir := Vector3(0.1, -0.5, -1.0).normalized()
+	_layer.reach(&"right", goal, {"hand_dir": dir})
+	await _frames(4)
+	var result: Dictionary = _layer.result(&"right")
+	_check(bool(result["valid"]) and not bool(result["free_dir"]), "%s: a fixed hand direction is reported as fixed (%s)" % [body, result.get("reasons", [])])
+	_near_v(result["hand_dir"], dir, 0.001, "%s: and the hand points along it" % body)
+	_check(_tip("right").distance_to(goal) < 0.003, "%s: with the fingertip on the goal (%.4f m)" % [body, _tip("right").distance_to(goal)])
+	_free()
+
+
+## The layer hands the planner its options and last frame's state: with a 4 degree turn limit a goal that jumps 40 cm is
+## approached over several frames, no arm bone turning more than the limit, and the layer says it is behind meanwhile.
+func _test_planner_options_and_state(body: String, params: Dictionary) -> void:
+	await _build(params, {"goal_speed_m_s": 0.0, "blend_seconds": 0.0, "planner": {"max_bone_turn_deg": 4.0}})
+	var near := _front(params, 1.0, 0.45, -0.1)
+	_layer.reach(&"right", near)
+	await _frames(6)
+	var local := LocalRecorder.new()
+	local.bones = PackedStringArray(["RightArm", "RightForeArm"])
+	_skeleton.add_child(local)
+	_layer.reach(&"right", near + Vector3(-0.10, 0.28, 0.0) * float(params["scale"]))
+	var behind := 0
+	var arrived_at := -1
+	for i in range(80):
+		await process_frame
+		if bool(_layer.result(&"right")["planner_clamped"]):
+			behind += 1
+		elif arrived_at < 0:
+			arrived_at = i
+	var worst := 0.0
+	for bone in ["RightArm", "RightForeArm"]:
+		var history: Array = local.history[bone]
+		for i in range(1, history.size()):
+			worst = maxf(worst, rad_to_deg((history[i - 1] as Quaternion).angle_to(history[i])))
+	_check(worst <= 4.0 + 0.2, "%s: no arm bone turns more than the planner option allows (%.2f deg of 4)" % [body, worst])
+	_check(behind >= 2, "%s: the layer reports being behind the goal while it catches up (%d frames)" % [body, behind])
+	_check(arrived_at >= 0 and arrived_at < 60, "%s: and it does arrive (frame %d)" % [body, arrived_at])
+	local.queue_free()
 	_free()
 
 

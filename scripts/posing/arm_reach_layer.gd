@@ -10,13 +10,18 @@ extends Node
 ##   default: along the line from the shoulder to the goal), touch (Array of body proxy ids the hand may overlap, for example
 ##   [&"head"] to touch the face), clamp_to_reach (default true: reach as far as possible instead of giving up).
 ##
-## Continuity is handled at the goal, not the bones: the goal point glides toward the commanded target at goal_speed_m_s,
-## starting from where the animation's fingertip is, and the elbow swivel search starts from the previous frame's swivel.
+## How the arm gets there is chosen by ArmReachPlanner (see its header): the hand direction is free and the wrist kept
+## straight when it can be, the elbow keeps clear of the body, no arm bone turns more than max_bone_turn_deg in a frame, and
+## when the goal cannot be followed the hand stops at the edge of what is reachable and waits (result()["clamped"], and
+## shortfall_m says how far short it is). Pass hand_dir to fix the hand direction instead.
+## Continuity is also handled at the goal: the goal point glides toward the commanded target at goal_speed_m_s, starting from
+## where the animation's fingertip is.
 ## When no valid pose exists the animation is left alone for that frame and result(side)["valid"] is false.
 
 const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
 const ArmPoseSolver := preload("res://scripts/posing/arm_pose_solver.gd")
 const PoseApplier := preload("res://scripts/posing/pose_applier.gd")
+const ArmReachPlanner := preload("res://scripts/posing/arm_reach_planner.gd")
 const ModifierScript := preload("res://scripts/posing/arm_reach_modifier.gd")
 
 const SIDES := [&"right", &"left"]
@@ -30,12 +35,14 @@ var blend_seconds := 0.25
 var _modifier: SkeletonModifier3D
 var _goals := {}        # side -> {getter, offset, hand_dir, touch, clamp, point, started, released, desired}
 var _blend := {}        # side -> 0..1
-var _swivel := {}       # side -> last swivel (degrees), the hint for the next frame
+var _planner := ArmReachPlanner.new()
+var _plan_options := {}
 var _results := {}      # side -> last solve result plus reach info
 var _weight := 1.0
 
 
-## `overrides`: goal_speed_m_s, blend_seconds. Returns false (with a warning) if the skeleton has no usable arm.
+## `overrides`: goal_speed_m_s, blend_seconds, planner (a Dictionary of ArmReachPlanner options, e.g. margin_m or
+## max_bone_turn_deg). Returns false (with a warning) if the skeleton has no usable arm.
 func setup(p_skeleton: Skeleton3D, overrides: Dictionary = {}) -> bool:
 	teardown()
 	skeleton = p_skeleton
@@ -44,6 +51,7 @@ func setup(p_skeleton: Skeleton3D, overrides: Dictionary = {}) -> bool:
 		return false
 	goal_speed_m_s = float(overrides.get("goal_speed_m_s", goal_speed_m_s))
 	blend_seconds = float(overrides.get("blend_seconds", blend_seconds))
+	_plan_options = overrides.get("planner", {})
 	var usable := false
 	for side in SIDES:
 		var bones := ArmRigBuilder.arm_bones(skeleton, side)
@@ -66,7 +74,6 @@ func teardown() -> void:
 	_modifier = null
 	_goals.clear()
 	_blend.clear()
-	_swivel.clear()
 	_results.clear()
 
 
@@ -102,9 +109,8 @@ func reach(side: StringName, target: Variant, options: Dictionary = {}) -> bool:
 		"started": started,
 		"released": false,
 		"desired": previous.get("desired", Vector3.ZERO),
+		"plan_state": previous.get("plan_state", {}) if started else {},
 	}
-	if not started:
-		_swivel[side] = 0.0
 	return true
 
 
@@ -167,7 +173,6 @@ func _solve_and_apply(delta: float) -> void:
 		if blend <= 0.0 and bool(goal["released"]):
 			_goals.erase(side)
 			_results.erase(side)
-			_swivel.erase(side)
 			continue
 		_drive_arm(side, goal, blend, delta)
 
@@ -194,36 +199,44 @@ func _drive_arm(side: StringName, goal: Dictionary, blend: float, delta: float) 
 	point = point.move_toward(desired, goal_speed_m_s * delta) if goal_speed_m_s > 0.0 else desired
 	goal["point"] = point
 
-	var tip_model: Vector3 = to_model * point
-	var dir: Vector3
+	var requested_model: Vector3 = to_model * point
+	var tip_model := requested_model
+	var fixed_dir := Vector3.ZERO
 	var given: Vector3 = goal["hand_dir"]
 	if given != Vector3.ZERO:
-		dir = (to_model.basis * given).normalized()
-	else:
-		dir = tip_model - (rig.shoulder as Vector3)
-		dir = dir.normalized() if dir.length() > 0.05 else (rig.frame_forward as Vector3)
+		fixed_dir = (to_model.basis * given).normalized()
 	var clamped := false
-	var shortfall := 0.0
 	if bool(goal["clamp"]):
-		var wrist: Vector3 = tip_model - dir * float(rig.hand_len)
-		var arm: Vector3 = wrist - (rig.shoulder as Vector3)
+		# Reach as far as the arm can instead of giving up: pull a goal beyond the arm's length back onto the line.
+		var shoulder: Vector3 = rig.shoulder
+		var arm: Vector3
 		var longest: float = float(rig.reach_m()) * REACH_MARGIN
-		if arm.length() > longest:
-			var pulled: Vector3 = (rig.shoulder as Vector3) + arm.normalized() * longest + dir * float(rig.hand_len)
-			shortfall = tip_model.distance_to(pulled)
-			tip_model = pulled
-			clamped = true
-
-	var solved: Dictionary = ArmPoseSolver.new().solve(rig, tip_model, dir, goal["touch"], float(_swivel.get(side, 0.0)))
+		if fixed_dir != Vector3.ZERO:
+			var wrist: Vector3 = tip_model - fixed_dir * float(rig.hand_len)
+			arm = wrist - shoulder
+			if arm.length() > longest:
+				tip_model = shoulder + arm.normalized() * longest + fixed_dir * float(rig.hand_len)
+				clamped = true
+		else:
+			arm = tip_model - shoulder
+			longest += float(rig.hand_len)   # a straight arm with the hand continuing it
+			if arm.length() > longest:
+				tip_model = shoulder + arm.normalized() * longest
+				clamped = true
+	var options := _plan_options.duplicate()
+	if goal_speed_m_s > 0.0 and not options.has("max_step_m"):
+		options["max_step_m"] = goal_speed_m_s * delta
+	var solved: Dictionary = _planner.plan(rig, tip_model, goal["plan_state"], goal["touch"], options, fixed_dir)
+	goal["plan_state"] = solved["plan_state"]
 	var info := solved.duplicate(true)
-	info["clamped"] = clamped
-	info["shortfall_m"] = shortfall
+	info["planner_clamped"] = bool(solved.get("clamped", false))
+	info["clamped"] = clamped or bool(solved.get("clamped", false))
+	info["shortfall_m"] = requested_model.distance_to(solved["tip"]) if bool(solved["valid"]) else requested_model.distance_to(tip_model)
 	info["goal_world"] = to_world * tip_model
 	info["blend"] = blend
 	_results[side] = info
 	if not bool(solved["valid"]):
 		return
-	_swivel[side] = float(solved["swivel_deg"])
 	var amount := blend * _weight
 	if amount <= 0.0:
 		return

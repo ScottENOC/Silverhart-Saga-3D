@@ -88,6 +88,13 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 	return best
 
 
+## One pose, no search: the arm with the fingertip on `tip_target`, the hand pointing along `hand_dir` and the elbow at
+## exactly `swivel_deg`. Same result as solve(). For callers that do their own search over swivel or hand direction.
+func evaluate(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array, swivel_deg: float) -> Dictionary:
+	var dir := hand_dir.normalized()
+	return _evaluate(rig, tip_target - dir * float(rig.hand_len), dir, touch_ids, deg_to_rad(swivel_deg))
+
+
 func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, touch_ids: Array, swivel_rad: float) -> Dictionary:
 	var ik := TwoBoneIK.solve(rig.shoulder, wrist_target, rig.upper_len, rig.fore_len, rig.rest_pole, swivel_rad)
 	var elbow: Vector3 = ik["mid"]
