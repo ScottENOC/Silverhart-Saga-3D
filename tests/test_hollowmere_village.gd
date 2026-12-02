@@ -186,6 +186,15 @@ func _test_tavern_door_contract() -> void:
 	assert(not bool(door_definition.get("starts_open", true)), "The Tankard door must start closed for the opening scene")
 	assert(bool(door_definition.get("starts_locked", false)), "The Tankard door must start locked until the soldiers enter")
 
+	# The tavern must use the same clickable hinged slab as other authored
+	# building entrances; the old location-specific pivot must not return.
+	var tavern_script := FileAccess.open("res://scripts/world/hollow_tankard.gd", FileAccess.READ)
+	assert(tavern_script != null, "The Hollow Tankard controller must exist")
+	var tavern_source := tavern_script.get_as_text()
+	assert(tavern_source.contains("Campaign2DoorLeaf.new()"), "The Tankard must instantiate the shared wooden door")
+	assert(tavern_source.contains("configure(TAVERN_DOOR_HEX, \"south\", 1.3"), "The shared door must use the authored Tankard doorway orientation and width")
+	assert(not tavern_source.contains("tavern_door_pivot.rotation.y ="), "The location controller must not animate a competing door pivot")
+
 	var door_state := BuildingDoorState.new()
 	door_state.configure(
 		String(door_definition.get("id", "")),
