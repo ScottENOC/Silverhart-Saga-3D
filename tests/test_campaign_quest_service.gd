@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_test_unconfigured_service_fails_safely()
 	_test_missing_child_quest_time_branches()
 	_test_ore_road_reopened_source_flow()
+	_test_buried_road_corran_dialogue_flow()
 	_test_stolen_delivery_source_flow()
 	_test_ironbond_pitch_source_flow()
 	_test_oskar_wager_and_tavern_brawl_source_flow()
@@ -803,6 +804,37 @@ func _seed_goblin_resolution(journal: CampaignJournal, resolution: String) -> vo
 	assert(bool(journal.start_quest("goblin_threat").get("ok", false)))
 	assert(bool(journal.record_decision("goblin_threat", "resolution", resolution).get("ok", false)))
 	assert(bool(journal.complete_quest("goblin_threat").get("ok", false)))
+
+
+func _test_buried_road_corran_dialogue_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "corran_vale")
+	assert(String(opening.get("speaker", "")) == "Corran Vale", "Corran Vale must have a live dialogue route.")
+	assert(String(opening.get("choices", [])[0].get("id", "")) == "buried_road_accept", "Before the goblin threat is resolved, Corran should offer The Buried Road.")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"buried_road_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)), "Accepting Corran's offer should start the persistent Buried Road quest.")
+	assert(String(simulation.campaign_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("status", "")) == "active")
+
+	# The source resolves this prerequisite when Corran next speaks after a
+	# non-betrayal, non-alliance resolution of the Skarn-tooth threat.
+	_seed_goblin_resolution(simulation.campaign_journal, "assault")
+	var resolved_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "corran_vale")
+	assert(String(simulation.campaign_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("status", "")) == "completed", "Corran's next conversation should complete The Buried Road once the tribe is dealt with.")
+	assert(String(simulation.campaign_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("decisions", {}).get("resolution", "")) == "assault")
+	assert(String(resolved_dialogue.get("choices", [])[0].get("id", "")) == "ore_road_accept", "The source follow-up should offer Ore Road Reopened after the road is safe.")
+	simulation.free()
+
+	var alliance_journal := CampaignJournal.new()
+	_seed_goblin_resolution(alliance_journal, "goblin_alliance")
+	ORE_ROAD.register_buried_road_definition(alliance_journal)
+	var alliance_start := alliance_journal.start_quest(ORE_ROAD.BURIED_ROAD_QUEST_ID)
+	assert(bool(alliance_start.get("ok", false)))
+	var alliance_dialogue := ORE_ROAD.greeting(alliance_journal)
+	assert(String(alliance_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("status", "")) == "active", "A goblin alliance does not clear the road in the source quest.")
+	assert(String(alliance_dialogue.get("choices", [])[0].get("id", "")) == "continue")
+	alliance_journal.free()
 
 
 func _test_stolen_delivery_source_flow() -> void:
