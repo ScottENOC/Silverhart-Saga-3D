@@ -367,6 +367,9 @@ func resolve_threat(journal: CampaignJournal, resolution: String, relationships:
 	var recorded := journal.record_decision(QUEST_ID, "resolution", resolution)
 	if not bool(recorded.get("ok", false)):
 		return recorded
+	var progress := journal.set_objective_progress(QUEST_ID, "resolved", 1.0)
+	if not bool(progress.get("ok", false)):
+		return progress
 	var outcome: Dictionary = outcomes[resolution]
 	var effects: Dictionary = outcome.get("effects", {})
 	var kingdom_change := journal.adjust_faction_reputation("silverhart_kingdom", float(outcome.kingdom), 15.0, "goblin_threat:" + resolution)
