@@ -90,7 +90,7 @@ static func dialogue_for_goblin_scout_note(simulation: WorldSimulation) -> Dicti
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	var already_read := goblin_scout_note_read(simulation.campaign_journal)
-	var body := GOBLIN_FOLLOWUP_CONTENT.SCOUT_NOTE_TEXT
+	var body: String = "The note reveals that the Skarn-tooth camp has been counting Hollowmere's defences."
 	return _dialogue("Goblin Scout Note", body, [
 		{"id": "goblin_scout_note_read", "label": "Read the note." if not already_read else "Study the markings again."}
 	])
@@ -189,7 +189,7 @@ static func accept_quest(journal: CampaignJournal, quest_id: String) -> Dictiona
 
 
 static func register_missing_watch_goblins(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
-	return _register_encounter(simulation, MISSING_WATCH_ID, spawn_hexes, "goblin", "Reddale Road Goblin", MISSING_GOBLIN_PREFIX, 55, 5)
+	return _register_encounter(simulation, MISSING_WATCH_ID, spawn_hexes, "goblin", "Reddale Road Goblin", MISSING_GOBLIN_PREFIX)
 
 
 static func register_border_scout(simulation: WorldSimulation, spawn_hex: Vector2i) -> Dictionary:
