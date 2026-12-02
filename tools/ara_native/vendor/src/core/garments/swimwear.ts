@@ -812,7 +812,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Gusset: from the front panel's bottom row under to the back's, laid on from below.
     const K = 12;
     const gusset: Vec3[][] = [];
-    let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0;
+    let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetRuledBridgeSamples = 0;
     let gussetRejectedVerticalHits = 0, gussetMaxRecoveryCm = 0, gussetMaxVerticalDeviationCm = 0;
     const nearbyUnderHit = (x: number, z: number, expectedY: number) => {
       // Search only nearby underside triangles and accept only points that remain
@@ -867,10 +867,11 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
           }
         }
         if (!h) {
-          throw new Error(
-            `Bikini gusset has no underside hit within 4 cm of its crotch boundary: row=${k}, column=${j}, ` +
-            `expectedY=${expectedY.toFixed(3)} dm, x=${x.toFixed(3)} dm, z=${z.toFixed(3)} dm`
-          );
+          // The inter-leg gap has no skin surface to project onto. Bridge it as a
+          // ruled fabric gusset between the measured front/back crotch edges rather
+          // than forcing a hit on the thigh or upper torso.
+          gussetRuledBridgeSamples++;
+          return [x, expectedY, z];
         }
         const deviationCm = Math.abs(h.p[1] - expectedY) * 10;
         gussetMaxVerticalDeviationCm = Math.max(gussetMaxVerticalDeviationCm, deviationCm);
@@ -915,7 +916,8 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     if (g.diagnostics) g.diagnostics.gussetProjection = {
       raySamples: gussetRaySamples, rayMisses: 0,
       rawRayMisses: gussetRayMisses, rejectedVerticalHits: gussetRejectedVerticalHits,
-      recoveredRayMisses: gussetRayRecovered, maxRecoveryCm: gussetMaxRecoveryCm,
+      recoveredRayMisses: gussetRayRecovered, ruledBridgeSamples: gussetRuledBridgeSamples,
+      maxRecoveryCm: gussetMaxRecoveryCm,
       maxVerticalDeviationCm: gussetMaxVerticalDeviationCm,
       missRate: 0,
       undersideWidthBulgeCm: 0.8,
