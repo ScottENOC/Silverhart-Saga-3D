@@ -79,6 +79,7 @@ func _test_human_sally_and_siege_broken() -> void:
 
 	var resolved := LOCAL_DIALOGUE.resolve_northwatch_siege_outcome(simulation, "siege_broken")
 	_check(bool(resolved.get("ok", false)) and bool(resolved.get("applied", false)))
+	_check(bool(resolved.get("world_effects", {}).get("northwatch_siege_resolved", false)))
 	var journal := simulation.campaign_journal
 	_check(String(journal.quest_state(BORDER_WAR.QUEST_ID).get("status", "")) == "completed")
 	_check(String(journal.quest_state(BORDER_WAR.QUEST_ID).get("decisions", {}).get("resolution", "")) == "siege_broken")
@@ -106,6 +107,7 @@ func _test_commander_entry_and_greenskin_victory() -> void:
 	_check(bool(LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "border_war_start_sally"}).get("sally_started", false)))
 	var resolved := LOCAL_DIALOGUE.resolve_northwatch_siege_outcome(simulation, "fort_fallen")
 	_check(bool(resolved.get("ok", false)))
+	_check(bool(resolved.get("world_effects", {}).get("northwatch_taken_by_greenskins", false)))
 	_check(String(journal.quest_state(BORDER_WAR.QUEST_ID).get("decisions", {}).get("resolution", "")) == "fort_fallen")
 	_check(String(journal.quest_state(GOBLIN.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "completed")
 	_check(bool(journal.world_flags.get("northwatch_taken_by_greenskins", false)))
