@@ -6,6 +6,7 @@ const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
 const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
+const ANATOMICAL_EQUIPMENT_ATTACHMENT_RESOLVER = preload("res://scripts/characters/anatomical_equipment_attachment_resolver.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -543,7 +544,7 @@ func _resolve_equipment_surface_transform(skeleton: Skeleton3D, bone_index: int,
 	var position_skeleton: Vector3 = actor_to_skeleton * sample["position"]
 	var normal_skeleton: Vector3 = (actor_to_skeleton.basis * sample["normal"]).normalized()
 	var blade_axis: Vector3 = profile.get("blade_axis", Vector3(0.0, -0.88, -0.47)).normalized()
-	var surface_frame := AnatomicalEquipmentAttachmentResolver.make_surface_frame(
+	var surface_frame := ANATOMICAL_EQUIPMENT_ATTACHMENT_RESOLVER.make_surface_frame(
 		position_skeleton, normal_skeleton, blade_axis, float(profile.get("surface_offset", 0.018))
 	)
 	if surface_frame == Transform3D.IDENTITY:
