@@ -154,6 +154,9 @@ jobs:
                       raise SystemExit("Canonical bikini bottom is not the intended string cut or lacks a panel")
                   if gusset.get("rayMisses", 0) != 0 or gusset.get("maxVerticalDeviationCm", 0) > 4 or gusset.get("maxRecoveryCm", 0) > 2.4:
                       raise SystemExit("Canonical bikini gusset has an invalid underside projection")
+                  bridge = skinning.get("bridge_weight_transfer", {})
+                  if bridge.get("interpolated_vertex_count") != 275 or bridge.get("method") != "linear blend of measured front/rear crotch-boundary weights and shape-key deltas":
+                      raise SystemExit("Canonical bikini gusset skin weights are not blended across the measured crotch boundaries")
           if report.get("runtime_assets_published"):
               raise SystemExit("Staged garment build must not publish production runtime assets")
           print("All three canonical garment GLBs are independently skinned and pass garment-specific fit checks.")
