@@ -79,9 +79,29 @@ def neutral_profile(source):
     return profile
 
 
-def prepare_profiles(source_path, output_dir):
+def modifier_ranges(schema_path):
+    schema = json.loads(Path(schema_path).read_text(encoding="utf-8"))
+    try:
+        catalogue = schema["properties"]["params"]["properties"]["modifiers"]["properties"]
+    except KeyError as exc:
+        raise ValueError(f"Ara schema has no modifier range catalogue: {exc}") from exc
+    result = {}
+    for modifier_id in BODY_MODIFIERS:
+        spec = catalogue.get(modifier_id)
+        if not isinstance(spec, dict):
+            raise ValueError(f"Ara schema does not define required body modifier: {modifier_id}")
+        minimum = float(spec["minimum"])
+        maximum = float(spec["maximum"])
+        if not minimum <= 0.0 <= maximum or minimum == maximum:
+            raise ValueError(f"Modifier {modifier_id} does not support neutral value 0: [{minimum}, {maximum}]")
+        result[modifier_id] = {"minimum": minimum, "maximum": maximum, "neutral": 0.0}
+    return result
+
+
+def prepare_profiles(source_path, output_dir, schema_path):
     source_path = Path(source_path)
     output_dir = Path(output_dir)
+    ranges = modifier_ranges(schema_path)
     source = json.loads(source_path.read_text(encoding="utf-8"))
     base = neutral_profile(source)
     base_dir = output_dir / "base"
@@ -95,8 +115,9 @@ def prepare_profiles(source_path, output_dir):
         specs.append((f"ara_{name}_high", "scalar", key, high, neutral, high))
     for key in BODY_MODIFIERS:
         name = "ara_mod_" + slug(key)
-        specs.append((name + "_low", "modifier", key, -1.0, 0.0, -1.0))
-        specs.append((name + "_high", "modifier", key, 1.0, 0.0, 1.0))
+        limits = ranges[key]
+        specs.append((name + "_low", "modifier", key, limits["minimum"], 0.0, limits["minimum"]))
+        specs.append((name + "_high", "modifier", key, limits["maximum"], 0.0, limits["maximum"]))
 
     for morph_name, kind, parameter, value, neutral, _unused in specs:
         profile = copy.deepcopy(base)
@@ -116,6 +137,8 @@ def prepare_profiles(source_path, output_dir):
             "parameter": parameter,
             "value": value,
             "neutral": neutral,
+            "minimum": ranges[parameter]["minimum"] if kind == "modifier" else low,
+            "maximum": ranges[parameter]["maximum"] if kind == "modifier" else high,
             "profile_path": str(profile_path),
             "anatomy_glb_path": str(variant_dir / "anatomy.glb"),
         })
@@ -138,8 +161,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source-profile", required=True)
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--schema", required=True)
     options = parser.parse_args()
-    manifest = prepare_profiles(options.source_profile, options.output_dir)
+    manifest = prepare_profiles(options.source_profile, options.output_dir, options.schema)
     print(json.dumps({
         "base_profile": manifest["base_profile"],
         "base_anatomy_glb": manifest["base_anatomy_glb"],
