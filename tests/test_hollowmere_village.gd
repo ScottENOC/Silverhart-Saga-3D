@@ -188,6 +188,15 @@ func _test_tavern_door_contract() -> void:
 	assert(not bool(door_definition.get("starts_open", true)), "The Tankard door must start closed for the opening scene")
 	assert(bool(door_definition.get("starts_locked", false)), "The Tankard door must start locked until the soldiers enter")
 
+	# The shared interior presenter must create the Tankard door as the same
+	# clickable registry-backed wooden slab used by ordinary building doors.
+	var presenter_script := FileAccess.open("res://scripts/world/world_interior_layout_presenter.gd", FileAccess.READ)
+	assert(presenter_script != null, "The shared interior layout presenter must exist")
+	var presenter_source := presenter_script.get_as_text()
+	assert(presenter_source.contains("campaign2_door_leaf.gd"), "The shared presenter must use the shared door component")
+	assert(presenter_source.contains("door_leaf.configure("), "The shared presenter must bind the component to the authored door hex and side")
+	assert(not presenter_source.contains("var door_pivot := Node3D.new()"), "The shared presenter must not create the old competing static door pivot")
+
 	var door_state := BuildingDoorState.new()
 	door_state.configure(
 		String(door_definition.get("id", "")),
