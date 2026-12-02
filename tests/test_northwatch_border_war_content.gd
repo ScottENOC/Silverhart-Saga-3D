@@ -11,7 +11,7 @@ var _failures := 0
 func _initialize() -> void:
 	_test_quartermaster_gate_and_dialogue()
 	_test_human_sally_and_siege_broken()
-	_test_commander_entry_and_greenskin_victory()
+	_test_greenskin_spy_capture_outcome()
 	_test_streamed_npc_dialogue_runtime_route()
 	if _failures > 0:
 		push_error("%d Northwatch Border War assertion(s) failed." % _failures)
@@ -94,7 +94,7 @@ func _test_human_sally_and_siege_broken() -> void:
 	simulation.free()
 
 
-func _test_commander_entry_and_greenskin_victory() -> void:
+func _test_greenskin_spy_capture_outcome() -> void:
 	var simulation := _simulation()
 	_resolve_goblin_alliance(simulation)
 	var journal := simulation.campaign_journal
@@ -102,19 +102,18 @@ func _test_commander_entry_and_greenskin_victory() -> void:
 	_check(bool(GOBLIN.begin_mine_raid(simulation).get("quest_started", false)))
 	_check(bool(GOBLIN.resolve_mine_raid(simulation).get("quest_completed", false)))
 	_check(bool(GOBLIN.begin_greenskin_spy(simulation).get("quest_started", false)))
+	_check(bool(journal.world_flags.get("player_aiding_greenskins", false)))
 
-	# The source commander can also start the Northwatch quest directly, without
-	# requiring the quartermaster conversation first.
-	var commander := LOCAL_DIALOGUE.dialogue_for_npc(simulation, BORDER_WAR.COMMANDER_ID)
-	_check(String(commander.get("choices", [])[0].get("id", "")) == "border_war_start_sally")
-	var direct_start := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "border_war_start_sally"})
-	_check(bool(direct_start.get("quest_started", false)), "Direct commander entry must create the persistent Border War quest.")
-	_check(bool(direct_start.get("sally_started", false)))
-	_check(String(journal.quest_state(BORDER_WAR.QUEST_ID).get("decisions", {}).get("quest_giver", "")) == "Commander Ysolde Hart")
+	# Joining Skarnub's assault is mutually exclusive with the human sally.
+	var blocked_sally := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "border_war_start_sally"})
+	_check(not bool(blocked_sally.get("ok", true)))
+	_check(String(blocked_sally.get("reason", "")).contains("player_aiding_greenskins"))
+
+	# The world adapter reports fort capture after the greenskin assault has
+	# actually resolved; campaign code then completes the spy quest.
 	var resolved := LOCAL_DIALOGUE.resolve_northwatch_siege_outcome(simulation, "fort_fallen")
 	_check(bool(resolved.get("ok", false)))
 	_check(bool(resolved.get("world_effects", {}).get("northwatch_taken_by_greenskins", false)))
-	_check(String(journal.quest_state(BORDER_WAR.QUEST_ID).get("decisions", {}).get("resolution", "")) == "fort_fallen")
 	_check(String(journal.quest_state(GOBLIN.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "completed")
 	_check(bool(journal.world_flags.get("northwatch_taken_by_greenskins", false)))
 	_check(is_equal_approx(journal.faction_standing("orc_raiders"), 15.0))
