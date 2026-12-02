@@ -153,13 +153,9 @@ static func resolve_mine_raid(simulation: WorldSimulation) -> Dictionary:
 	return {
 		"ok": true,
 		"quest_completed": true,
-		"effects": {
-			"emberlode_raided": true,
-			"player_gold": 60,
-			"experience": 50,
-			"aldric_attitude": -15,
-			"message": "You lead a raiding party down the west road. Emberlode's strongbox and ore stores are picked clean before anyone can raise the alarm."
-		}
+		"rewards": {"gold": 60, "experience": 50},
+		"world_effects": {"emberlode_raided": true, "aldric_attitude": -15},
+		"status_message": "You lead a raiding party down the west road. Emberlode's strongbox and ore stores are picked clean before anyone can raise the alarm. (+60 gold)"
 	}
 
 

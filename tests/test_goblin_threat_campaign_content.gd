@@ -1,5 +1,8 @@
 extends SceneTree
 
+const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+
 var _failures: int = 0
 
 
@@ -165,6 +168,8 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 	player.gold = 10
 	simulation.register_character(player)
 	var content := GoblinThreatCampaignContent.new()
+	var registry_result := REGISTRY.register_definitions(simulation)
+	_check(bool(registry_result.get("ok", false)))
 	var blocked := content.begin_mine_raid(simulation)
 	_check(not bool(blocked.get("ok", true)), "The mine raid is only available after the goblin alliance.")
 	_check(str(blocked.get("reason", "")) == "goblin_alliance_required")
@@ -176,15 +181,15 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 	_check(bool(journal.complete_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
 	journal.world_flags["goblin_scout_note_read"] = true
 
-	var available := content.dialogue_for_allied_chief(simulation)
+	var available := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
 	_check(str(available.get("choices", [])[0].get("id", "")) == "skarnub_start_mine_raid")
-	var started := content.resolve_mine_raid_choice(simulation, "skarnub_start_mine_raid")
+	var started := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_start_mine_raid"})
 	_check(bool(started.get("quest_started", false)))
 	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("status", "")) == "active")
-	var active := content.dialogue_for_allied_chief(simulation)
+	var active := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
 	_check(str(active.get("choices", [])[0].get("id", "")) == "skarnub_resolve_mine_raid")
 
-	var resolved := content.resolve_mine_raid_choice(simulation, "skarnub_resolve_mine_raid")
+	var resolved := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_resolve_mine_raid"})
 	_check(bool(resolved.get("quest_completed", false)))
 	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("status", "")) == "completed")
 	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("decisions", {}).get("resolution", "")) == "raid_mine")
@@ -194,10 +199,10 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 	_check(is_equal_approx(journal.region_stat_value("emberlode", "prosperity"), 25.0))
 	_check(is_equal_approx(journal.faction_standing("goblin_tribe"), 15.0))
 	_check(is_equal_approx(journal.faction_standing("silverhart_kingdom"), -15.0))
-	_check(int(resolved.get("effects", {}).get("aldric_attitude", 0)) == -15)
-	var next := content.dialogue_for_allied_chief(simulation)
+	_check(int(resolved.get("world_effects", {}).get("aldric_attitude", 0)) == -15)
+	var next := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
 	_check(str(next.get("choices", [])[0].get("id", "")) == "skarnub_start_spy", "The note plus completed mine raid unlocks the Northwatch spy follow-up.")
-	var repeated := content.resolve_mine_raid_choice(simulation, "skarnub_resolve_mine_raid")
+	var repeated := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_resolve_mine_raid"})
 	_check(not bool(repeated.get("ok", true)) and player.gold == 70, "The mine raid reward cannot be paid twice.")
 	simulation.free()
 

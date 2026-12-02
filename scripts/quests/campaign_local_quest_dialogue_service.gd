@@ -18,6 +18,7 @@ const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
+const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
@@ -154,6 +155,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id == "chief_skarnub":
+		return GOBLIN_THREAT_CONTENT.new().dialogue_for_allied_chief(simulation)
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		return _captain_dialogue_with_counsel(simulation)
 	if npc_id in ["reddale_guard", "watchman_bram_oswick"]:
@@ -413,6 +416,14 @@ static func resolve_choice(
 		if not bool(result.get("ok", false)):
 			return {"handled": true, "ok": false, "reason": String(result.get("reason", "note_read_failed"))}
 		status_message = String(result.get("status_message", ""))
+	elif choice_id in ["skarnub_start_mine_raid", "skarnub_resolve_mine_raid"]:
+		result = GOBLIN_THREAT_CONTENT.new().resolve_mine_raid_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Chief Skarnub", "That arrangement cannot be completed: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
 	elif choice_id.begins_with("reddale_missing_watch_") or choice_id.begins_with("eyes_on_border_"):
 		result = REDDALE_WATCH_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
