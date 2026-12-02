@@ -41,6 +41,8 @@ const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_co
 const HOLLOWMERE_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settlement_terrain_provider.gd")
 const HOLLOWMERE_TERRAIN_DEFINITION = preload("res://data/settlements/hollowmere/terrain.gd")
 const WORLD_CELL_LOADER_SCRIPT = preload("res://scripts/world/campaign2_world_cell_loader.gd")
+const REGIONAL_TERRAIN_DATA_SCRIPT = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const REGIONAL_WORLD_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_regional_world_runtime_host.gd")
 const WORLD_PLAYER_MOVEMENT_CONTROLLER = preload("res://scripts/world/world_player_movement_controller.gd")
 
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
@@ -97,6 +99,8 @@ const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
 var world_cell_loader: Campaign2WorldCellLoader
+var regional_terrain_data: Campaign2WorldTerrainData
+var regional_world_runtime_host: Campaign2RegionalWorldRuntimeHost
 var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
 var active_multistory_runtime: Campaign2MultiStoryLocationRuntime
 var spell_vfx: Node3D
@@ -202,6 +206,7 @@ func _ready() -> void:
 	movement_controller.configure(simulation, self, tile_mesh, path_material, Callable(self, "_hex_world_position"), active_character_id)
 	_create_wilderness_gatherable_grove()
 	_create_characters()
+	_create_regional_world_runtime_host()
 	_create_garrick_bar_wipe_activity()
 	_create_household_world_service()
 	_create_reyna_shelter()
@@ -339,6 +344,9 @@ func _configure_location_simulation() -> void:
 	# Materialise the opening area through the same world provider used by the
 	# regional preview. Hollowmere is no longer a bypassed special-case radius.
 	world_cell_loader = WORLD_CELL_LOADER_SCRIPT.new() as Campaign2WorldCellLoader
+	regional_terrain_data = REGIONAL_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
+	world_cell_loader.terrain_data = regional_terrain_data
+	simulation.world_cell_loader = world_cell_loader
 	world_cell_loader.load_around(simulation.map_data, Vector2i.ZERO, 4)
 	var interior_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_catalogue(
 		simulation, HOLLOWMERE_BUILDINGS.BUILDINGS
@@ -750,6 +758,10 @@ func _lich_hunt_npc_profile(spec: Dictionary) -> Dictionary:
 func _cleanup_lich_hunt_spawned_hunters(character_ids: Array[String]) -> void:
 	for character_id in character_ids:
 		var actor := actor_by_id.get(character_id) as Node3D
+	if actor == null and regional_world_runtime_host != null:
+		var streamed_actor := NPC_INTERACTION_SERVICE.actor_for(get_tree(), actor_by_id, character_id)
+		if streamed_actor != null and bool(streamed_actor.get_meta("campaign2_streamed_npc", false)):
+			streamed_actor.global_position = regional_world_runtime_host.world_position_for_hex(to_hex)
 		if is_instance_valid(actor):
 			actor.queue_free()
 		actor_by_id.erase(character_id)
@@ -889,6 +901,24 @@ func _present_interior_layout() -> void:
 	upper_interior_group = result.get("upper_interior") as Node3D
 	roof_group = result.get("roof") as Node3D
 	_refresh_tavern_floor_presentation()
+
+
+func _create_regional_world_runtime_host() -> void:
+	if simulation == null or regional_terrain_data == null:
+		push_error("Regional world streaming could not start without the campaign simulation and terrain provider.")
+		return
+	regional_world_runtime_host = REGIONAL_WORLD_RUNTIME_HOST_SCRIPT.new() as Campaign2RegionalWorldRuntimeHost
+	regional_world_runtime_host.name = "Campaign2RegionalWorldRuntime"
+	add_child(regional_world_runtime_host)
+	var result: Dictionary = regional_world_runtime_host.configure(
+		simulation,
+		regional_terrain_data,
+		simulation.player_character_id
+	)
+	if not bool(result.get("ok", false)):
+		push_error("Regional world streaming could not initialise: %s" % result)
+		regional_world_runtime_host.queue_free()
+		regional_world_runtime_host = null
 
 func _create_characters() -> void:
 	starting_loadouts = _load_starting_loadouts()
