@@ -73,6 +73,17 @@ func _run() -> void:
 	_check(bool(respec_report.pools.strength.get("balanced", false)), "Respec should preserve the strength-pool accounting invariant")
 
 
+	var corrupt_ledger_character = CHARACTER_STATE_SCRIPT.new("corrupt_respec_test", "Corrupt Respec Test")
+	corrupt_ledger_character.attributes = {"strength": 0}
+	corrupt_ledger_character.skills = {"iron_grip": 1}
+	corrupt_ledger_character.skill_progression_initialized = true
+	corrupt_ledger_character.skill_spent_by_id = {"iron_grip": 1}
+	corrupt_ledger_character.skill_spent_by_pool = {"strength": 2}
+	var corrupt_result := SKILL_PROGRESSION_SCRIPT.respec(corrupt_ledger_character)
+	_check(not bool(corrupt_result.get("ok", true)), "A mismatched spending ledger should reject respec")
+	_check(int(corrupt_ledger_character.skills.get("iron_grip", 0)) == 1, "A rejected respec must not partially remove skill ranks")
+	_check(int(corrupt_ledger_character.attributes.get("strength", 0)) == 0, "A rejected respec must not partially refund points")
+
 	var derived_character = CHARACTER_STATE_SCRIPT.new("derived_respec_test", "Derived Respec Test")
 	derived_character.skills = {"quickRecovery": 1, "timePointRate": 1}
 	derived_character.sync_skill_effects()
