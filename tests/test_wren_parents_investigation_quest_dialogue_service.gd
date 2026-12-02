@@ -13,6 +13,7 @@ func run() -> bool:
 	_failures = 0
 	_test_promise_and_millbrook_arrival()
 	_test_shared_without_promise_and_partial_support()
+	_test_closure_resolution()
 	_test_full_truth_restore_names()
 	_test_skill_shortcuts_and_guards()
 	_test_save_restore_and_duplicate_clues()
@@ -115,6 +116,38 @@ func _test_shared_without_promise_and_partial_support() -> void:
 	_check(arc.to_dict().get("known_event_keys", []).has("parents_investigation:support"), "The support resolution updates Wren's authored story axes")
 	var postquest := DIALOGUE.conversation_for_companion(simulation, WREN_ID)
 	_check(_has_choice(postquest, "wren_arc_topic:parents_reflection"), "Completing The Long Silence unlocks Wren's parents reflection topic")
+	simulation.free()
+
+
+func _test_closure_resolution() -> void:
+	var simulation := _new_simulation()
+	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
+	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_parents_share"})
+	LOCAL_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_open_investigation"})
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_petra_memory"})
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_hub"})
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_village_gossip"})
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_hub"})
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_chapel_register"})
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_hub"})
+	LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_north_switchback"})
+	var before_resolution: Dictionary = relationships.snapshot("wren_talbot")
+	var player: CharacterState = simulation.get_character("player")
+	var experience_before := player.experience
+	var completed := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_resolution_closure"})
+	_check(bool(completed.get("ok", false)), "Wren can choose the closure resolution")
+	var state := simulation.campaign_journal.quest_state(QUEST_ID)
+	_check(not bool(state.get("names_restored", false)), "Closure does not restore the names in the records")
+	_check(not bool(state.get("full_truth", true)), "The ordinary four-clue closure remains partial truth")
+	_check(int(completed.get("xp_reward", 0)) == 200 and player.experience == experience_before + 200, "Partial closure grants the source 200 XP")
+	var after_resolution: Dictionary = relationships.snapshot("wren_talbot")
+	_check(is_equal_approx(float(after_resolution.get("approval", 0.0)), float(before_resolution.get("approval", 0.0)) + 3.0), "Partial closure applies its source approval reward")
+	_check(is_equal_approx(float(after_resolution.get("trust", 0.0)), float(before_resolution.get("trust", 0.0)) + 11.0), "Partial closure applies its source trust reward")
+	_check(is_equal_approx(float(after_resolution.get("familiarity", 0.0)), float(before_resolution.get("familiarity", 0.0)) + 3.0), "Partial closure applies its source familiarity reward")
+	_check(is_equal_approx(float(after_resolution.get("friendship", 0.0)), float(before_resolution.get("friendship", 0.0)) + 6.0), "Closure applies Wren's authored friendship event")
+	_check(is_equal_approx(float(after_resolution.get("romantic_bond", 0.0)), float(before_resolution.get("romantic_bond", 0.0)) + 4.0), "Closure applies Wren's authored romantic-bond event")
+	_check(RUNTIME_STORE.wren_arc_state_for(simulation).to_dict().get("known_event_keys", []).has("parents_investigation:closure"), "Closure updates Wren's personal story axes")
 	simulation.free()
 
 
