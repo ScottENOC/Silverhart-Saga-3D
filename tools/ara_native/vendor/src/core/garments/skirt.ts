@@ -54,7 +54,8 @@ export function buildSilverhartSkirt(
     cm(2.0),
     cm(0.35),
     cm(1.2),
-    { samples: 64, slab: cm(2.5), tileU: 0.3 },
+    // Match the skirt's adaptive slice fallback for sparse accepted body meshes.
+    { samples: 64, slab: cm(7.5), tileU: 0.3 },
   );
   if (!waistband) throw new Error("Skirt waistband could not be fitted to the wearer's waist surface");
   const skinAt = new Float32Array(mesh.positions.length);
