@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: dev
+          ref: ${{ github.ref_name }}
 
       - uses: actions/setup-node@v6
         with:
@@ -62,11 +62,8 @@ jobs:
               path = root / item["runtime_glb"]
               if not path.is_file() or path.stat().st_size < 1000:
                   raise SystemExit(f"Missing or undersized runtime GLB for {name}")
-              if item["attachment"].get("garment_vertex_count", 0) <= 0 and item["attachment"].get("garment_vertices", 0) <= 0:
-                  # The detailed report schema is authoritative; require the report
-                  # to exist even if its historical count key differs.
-                  if not item["attachment"]:
-                      raise SystemExit(f"Empty attachment report for {name}")
+              if item["attachment"].get("garment_vertex_count", 0) <= 0:
+                  raise SystemExit(f"Attachment report has no garment vertices for {name}")
           print("All three canonical garment runtime GLBs and reports are present.")
           PY
 
