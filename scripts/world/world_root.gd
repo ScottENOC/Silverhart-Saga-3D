@@ -149,6 +149,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud = CAMPAIGN_HUD_SCRIPT.new() as CampaignHUD
 	campaign_hud.name = "CampaignHUD"
 	add_child(campaign_hud)
+	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
 
 	# The campaign root owns multi-story site runtimes. Individual settlement
 	# components receive this host as a service; they do not own its lifecycle.
@@ -199,3 +200,24 @@ func _on_character_created(profile: Dictionary) -> void:
 	)
 	await get_tree().process_frame
 	loading_layer.visible = false
+
+
+func _on_dev_teleport_to_reyna() -> void:
+	if not OS.is_debug_build() or simulation == null:
+		return
+	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
+	if reyna == null:
+		reyna = simulation.get_character("reyna_fletcher")
+	if reyna == null:
+		for value in simulation.characters.values():
+			if value is CharacterState and String(value.display_name).strip_edges().to_lower() == "reyna":
+				reyna = value
+				break
+	if reyna == null:
+		push_warning("Developer teleport failed: Reyna is not currently registered in the campaign simulation.")
+		return
+	var result: Dictionary = simulation.relocate_party_to_hex(reyna.axial)
+	if not bool(result.get("ok", false)):
+		push_warning("Developer teleport to Reyna failed: %s" % result)
+		return
+	print("[Developer teleport] Moved the player party beside Reyna at %s (%s)." % [reyna.axial, reyna.display_name])

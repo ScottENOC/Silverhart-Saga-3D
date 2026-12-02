@@ -1,0 +1,23 @@
+{
+  "character": "yvette",
+  "garments": {
+    "bikini_top": {
+      "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
+      "cache_key": "7eed06ae26ae1aa04ea09c0f3076b63f5a4416f34cf6257da09c19fbc752fbe0",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
+      "output_sha256": "af92dd63f4fc0421914769ccd97f1100727bf57d2a3d5f9da87266a84907e762",
+      "review_dir": "build/all-npc-garments/yvette/bikini_top/review",
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
+      "cache_key": "53891e350ba5ebc63a7f03adc3de665c971e9415601a1a8b139cfbf4140c9511",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
+      "output_sha256": "51a81c146add29064850a72c37965ff901e999f5fe5b758c292f9699e807da43",
+      "review_dir": "build/all-npc-garments/yvette/skirt/review",
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

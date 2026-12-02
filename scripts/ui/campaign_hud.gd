@@ -25,6 +25,7 @@ signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
+signal dev_teleport_reyna_requested
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
@@ -231,6 +232,16 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	rotate_right_button.tooltip_text = "Turn active character 60 degrees right"
 	rotate_right_button.pressed.connect(func(): rotate_requested.emit(1))
 	facing_panel.add_child(rotate_right_button)
+
+	if OS.is_debug_build():
+		var dev_teleport_button := Button.new()
+		dev_teleport_button.name = "DevTeleportToReynaButton"
+		dev_teleport_button.text = "DEV: Teleport to Reyna"
+		dev_teleport_button.tooltip_text = "Move the active party to the nearest walkable cells beside Reyna. Debug builds only."
+		dev_teleport_button.position = Vector2(22.0, 244.0)
+		dev_teleport_button.custom_minimum_size = Vector2(210.0, 36.0)
+		dev_teleport_button.pressed.connect(func(): dev_teleport_reyna_requested.emit())
+		layer.add_child(dev_teleport_button)
 
 	var zoom_panel := HBoxContainer.new()
 	zoom_panel.anchor_left = 1.0
