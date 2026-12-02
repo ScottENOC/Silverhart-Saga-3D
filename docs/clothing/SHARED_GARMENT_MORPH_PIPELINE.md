@@ -23,15 +23,33 @@ The male canonical body remains the source for a later male garment family.
 ## Current state
 
 The runtime clothing attachment already accepts skinned garment GLBs and applies
-body blend-shape values to the garment meshes when they are present. The Blender
-attachment step transfers all shape keys from the accepted body's anatomical
-skin meshes onto the generated garment using the same nearest-triangle,
-barycentric interpolation used for skin weights.
+body blend-shape values to the garment meshes when they are present. The Blender attachment step transfers shape keys from the accepted body's anatomical
+skin meshes onto the generated garment using nearest-triangle barycentric
+interpolation. The string-bottom gusset is a deliberate exception: its skin
+weights and shape-key deltas are blended between measured front/rear crotch
+boundary rows because the fabric bridges an inter-leg gap with no skin surface.
 
 The six legacy `body_*` controls are art-direction blockouts. They are not a
 complete Ara shape model. Companion profiles carry additional controls in
 `params.modifiers`, plus Ara macro controls such as `breastSize` and
 `breastFirmness`.
+
+## Bikini-bottom gusset skinning
+
+The current string-cut bottom panel is exported as a 51 × 25 ruled grid: front
+panel rows 0–19, gusset rows 20–30, and rear panel rows 31–50. The gusset bridges
+the real inter-leg gap; it is not expected to have a skin triangle beneath every
+point. Geometry uses actual underside hits when they are within 4 cm of the
+measured front/rear crotch boundary, nearby recovery is capped at 2.4 cm, and
+the remaining unsupported gap is a ruled fabric bridge between those measured
+boundaries.
+
+The Blender attachment step uses the same topology contract for deformation:
+rows 20–30 blend skin weights and shape-key deltas between the measured front
+boundary (row 19) and rear boundary (row 31), column by column. This avoids
+assigning free-space gusset vertices to a distant inner-thigh triangle. The
+attachment step fails if the 51 × 25 panel topology changes without updating
+this mapping.
 
 ## Detailed Ara modifiers
 
