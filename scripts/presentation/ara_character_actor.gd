@@ -238,7 +238,7 @@ func _load_garment_attachment(garment_id: String) -> bool:
 	garment_attachments[garment_id] = attached
 	var current_body_parameters: Dictionary = get_meta("body_parameters", {})
 	if not current_body_parameters.is_empty():
-		apply_body_parameters(current_body_parameters)
+		_apply_ara_profile_morphs_to_meshes(attached, current_body_parameters)
 	return true
 
 
@@ -1074,7 +1074,7 @@ func apply_body_parameters(profile: Dictionary) -> void:
 		"weight": clampf(float(profile.get("weight", 0.5)), 0.0, 1.0),
 		"height": clampf(float(profile.get("height", 0.5)), 0.0, 1.0),
 		"proportions": clampf(float(profile.get("proportions", 0.5)), 0.0, 1.0),
-		"breasts": clampf(float(profile.get("breasts", 0.5)), 0.0, 1.0),
+		"breasts": clampf(float(profile.get("breasts", profile.get("breastSize", 0.5))), 0.0, 1.0),
 		"legs": clampf(float(profile.get("legs", 0.5)), 0.0, 1.0)
 	}
 	var applied := 0
@@ -1111,9 +1111,96 @@ func apply_body_parameters(profile: Dictionary) -> void:
 		base_scale.y * lerpf(0.90, 1.10, values["height"]),
 		base_scale.z
 	)
-	set_meta("body_parameters", values)
+	var ara_height_morph_applied := _apply_ara_profile_morphs_to_meshes(meshes, profile)
+	height_morph_applied = height_morph_applied or ara_height_morph_applied
+	set_meta("body_parameters", profile.duplicate(true))
+	set_meta("body_parameter_values", values)
 	set_meta("body_morph_targets_applied", applied)
 	set_meta("body_morph_parameters_applied", applied_parameters)
+
+
+## Store authored Ara parameters for bodies whose shape is already baked into
+## their companion/NPC GLB. Only subsequently attached garments are morphed.
+func set_garment_morph_parameters(profile: Dictionary) -> void:
+	set_meta("body_parameters", profile.duplicate(true))
+	var garment_meshes: Array[MeshInstance3D] = []
+	for garment_id in garment_attachments:
+		for instance in garment_attachments[garment_id]:
+			if is_instance_valid(instance):
+				garment_meshes.append(instance)
+	_apply_ara_profile_morphs_to_meshes(garment_meshes, profile)
+
+
+func _ara_modifier_slug(value: String) -> String:
+	var result := value.to_lower()
+	for token in ["/", "-", ":", "|", " "]:
+		result = result.replace(token, "_")
+	while result.contains("__"):
+		result = result.replace("__", "_")
+	return result.trim_prefix("_").trim_suffix("_")
+
+
+func _ara_profile_morph_weight(profile: Dictionary, shape_name: String) -> float:
+	var name := shape_name.to_lower()
+	var side := ""
+	if name.ends_with("_low"):
+		side = "low"
+		name = name.trim_suffix("_low")
+	elif name.ends_with("_high"):
+		side = "high"
+		name = name.trim_suffix("_high")
+	else:
+		return -1.0
+	if not name.begins_with("ara_"):
+		return -1.0
+	var parameter := name.trim_prefix("ara_")
+	var value := 0.0
+	var neutral := 0.5
+	var span := 0.5
+	if parameter.begins_with("mod_"):
+		var wanted_slug := parameter.trim_prefix("mod_")
+		var modifiers: Variant = profile.get("modifiers", {})
+		if modifiers is Dictionary:
+			for modifier_key in modifiers.keys():
+				if _ara_modifier_slug(String(modifier_key)) == wanted_slug:
+					value = float(modifiers[modifier_key])
+					break
+		neutral = 0.0
+		span = 1.0
+		value = clampf(value, -1.0, 1.0)
+	else:
+		match parameter:
+			"muscle", "weight", "height", "proportions":
+				value = float(profile.get(parameter, 0.5))
+			"breast_size":
+				value = float(profile.get("breastSize", profile.get("breasts", 0.5)))
+			"breast_firmness":
+				value = float(profile.get("breastFirmness", 0.5))
+			_:
+				return -1.0
+		value = clampf(value, 0.0, 1.0)
+	if side == "low":
+		return clampf((neutral - value) / span, 0.0, 1.0)
+	return clampf((value - neutral) / span, 0.0, 1.0)
+
+
+func _apply_ara_profile_morphs_to_meshes(meshes: Array[MeshInstance3D], profile: Dictionary) -> bool:
+	var height_morph_available := false
+	var applied := 0
+	for mesh_instance in meshes:
+		if mesh_instance == null or mesh_instance.mesh == null:
+			continue
+		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
+			var shape_name := String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower()
+			if shape_name == "ara_height_low" or shape_name == "ara_height_high":
+				height_morph_available = true
+			var weight := _ara_profile_morph_weight(profile, shape_name)
+			if weight < 0.0:
+				continue
+			mesh_instance.set_blend_shape_value(shape_index, weight)
+			applied += 1
+	set_meta("ara_profile_morph_targets_applied", applied)
+	return height_morph_available
 
 
 func apply_character_details(details: Dictionary) -> void:
