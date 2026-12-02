@@ -16,6 +16,7 @@ include_bikini_top=0
 include_bikini_bottom=0
 skirt_length_cm="45"
 bottom_cut="string"
+skip_review=0
 while (($#)); do
   case "$1" in
     --body-glb) body_glb="$2"; shift 2 ;;
@@ -28,6 +29,7 @@ while (($#)); do
     --bikini-bottom) include_bikini_bottom=1; shift ;;
     --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
     --bottom-cut) bottom_cut="$2"; shift 2 ;;
+    --skip-review) skip_review=1; shift ;;
     *) usage ;;
   esac
 done
@@ -91,9 +93,11 @@ for garment in "${garments[@]}"; do
     --report "$garment_dir/attachment-report.json" \
     --garment-name "${character_key}_${garment}_Garment" \
     --expected-kind "$kind"
-  PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
-    --python tools/blender/render_ara_character_garment_review.py -- \
-    --input-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
-    --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
-    --output-dir "$garment_dir/review"
+  if [[ "$skip_review" -eq 0 ]]; then
+    PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
+      --python tools/blender/render_ara_character_garment_review.py -- \
+      --input-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
+      --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
+      --output-dir "$garment_dir/review"
+  fi
 done
