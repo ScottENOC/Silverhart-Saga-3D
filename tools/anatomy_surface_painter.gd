@@ -543,7 +543,7 @@ func _on_surface_selected(index: int) -> void:
 	_rebuild_markers()
 	var descriptor: Dictionary = _descriptors[index]
 	if _partition_mode_check.button_pressed:
-		var body_prefix := "wren" if _body_asset_path.ends_with("/Wren.glb") else "aldric"
+		var body_prefix := _body_prefix()
 		var mesh_name := String((descriptor["mesh"] as MeshInstance3D).name).to_snake_case()
 		_save_path_edit.text = "%s/%s_%s_surface_%d_primary.tres" % [PARTITION_DIRECTORY, body_prefix, mesh_name, int(descriptor["surface_index"])]
 	else:
@@ -564,7 +564,7 @@ func _body_prefix() -> String:
 	return "wren" if _body_asset_path.get_file().to_lower() == "wren.glb" else "aldric"
 
 func _default_save_path(descriptor: Dictionary) -> String:
-	var body_prefix := "wren" if _body_asset_path.ends_with("/Wren.glb") else "aldric"
+	var body_prefix := _body_prefix()
 	var mesh_instance: MeshInstance3D = descriptor["mesh"]
 	var mesh_name := String(mesh_instance.name).to_snake_case()
 	return "%s/%s_%s_surface_%d.tres" % [
