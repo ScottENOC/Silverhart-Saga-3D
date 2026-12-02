@@ -75,6 +75,16 @@ def normalise_garment_profile(params: dict, display_name: str) -> dict:
         params["detail"] = "high"
     return params
 
+def accepted_adult_status(path: Path, character_id: str | None) -> str | None:
+    source = read_json(path)
+    if character_id is None:
+        return source.get("adult_status")
+    matches = [item for item in source.get("characters", []) if isinstance(item, dict) and item.get("id") == character_id]
+    if len(matches) != 1:
+        raise RuntimeError(f"Expected exactly one accepted profile {character_id!r} in {path}; found {len(matches)}")
+    return matches[0].get("adult_status")
+
+
 def load_accepted_params(path: Path, character_id: str | None) -> dict:
     source = read_json(path)
     if character_id is None:
@@ -129,7 +139,8 @@ def main():
                 raise RuntimeError(f"Expected accepted female profile for {display_name}: {profile_path}")
             age = float(params.get("age", 0.5))
             age_years = 1 + (age / 0.1875) * 10 if age < 0.1875 else 11 + ((age - 0.1875) / 0.3125) * 14 if age < 0.5 else 25 + ((age - 0.5) / 0.5) * 65
-            if age_years < 18:
+            adult_status = accepted_adult_status(profile_path, profile_id)
+            if age_years < 18 and adult_status != "adult":
                 reason = f"accepted profile age maps to {age_years:.1f} years (<18); bikini preview not generated and age was not changed"
                 skipped[key] = {"display_name": display_name, "reason": reason}
                 print("COMPANION_TOP_SKIPPED", key, reason, flush=True)
