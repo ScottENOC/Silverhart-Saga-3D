@@ -4,11 +4,15 @@ extends RefCounted
 ## Definitions are authored data; mutable door state is included in saves.
 
 signal door_state_changed(door_id: String)
+signal door_presentation_owner_changed(door_id: String, presenter: Node)
 
 var definitions: Dictionary = {}
 var doors: Dictionary = {}
 ## Saved door states for buildings whose chunks have not been streamed yet.
 var pending_door_states: Dictionary = {}
+## Transient scene-node candidates; never included in campaign saves.
+var _door_presentation_candidates: Dictionary = {}
+var _active_door_presenters: Dictionary = {}
 
 func register_building(definition: Dictionary) -> bool:
 	var building_id := String(definition.get("id", "")).strip_edges()
@@ -76,6 +80,86 @@ func damage_door(door_id: String, amount: int) -> bool:
 	if amount > 0:
 		door_state_changed.emit(door_id)
 	return broken
+
+
+## Multiple world renderers may cover the same world-grid threshold (for example,
+## an exterior building shell and its active interior floor). Keep exactly one
+## visible leaf presentation per authoritative door, preferring the exterior.
+func register_door_presenter(door_id: String, presenter: Node, priority: int = 1) -> bool:
+	if get_door(door_id) == null or presenter == null or not is_instance_valid(presenter):
+		return false
+	var candidates: Array = _door_presentation_candidates.get(door_id, [])
+	var found := false
+	for candidate_variant in candidates:
+		if not candidate_variant is Dictionary:
+			continue
+		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
+		var existing := reference.get_ref() as Node if reference != null else null
+		if existing == presenter:
+			candidate_variant["priority"] = maxi(int(candidate_variant.get("priority", 1)), priority)
+			found = true
+			break
+	if not found:
+		candidates.append({"reference": weakref(presenter), "priority": priority})
+	_door_presentation_candidates[door_id] = candidates
+	_refresh_door_presenter_owner(door_id)
+	return true
+
+
+func unregister_door_presenter(door_id: String, presenter: Node) -> void:
+	if not _door_presentation_candidates.has(door_id):
+		return
+	var candidates: Array = _door_presentation_candidates[door_id]
+	var remaining: Array = []
+	for candidate_variant in candidates:
+		if not candidate_variant is Dictionary:
+			continue
+		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
+		var existing := reference.get_ref() as Node if reference != null else null
+		if existing != null and existing != presenter:
+			remaining.append(candidate_variant)
+	if remaining.is_empty():
+		_door_presentation_candidates.erase(door_id)
+	else:
+		_door_presentation_candidates[door_id] = remaining
+	_refresh_door_presenter_owner(door_id)
+
+
+func is_active_door_presenter(door_id: String, presenter: Node) -> bool:
+	var reference: WeakRef = _active_door_presenters.get(door_id) as WeakRef
+	return reference != null and reference.get_ref() == presenter
+
+
+func _refresh_door_presenter_owner(door_id: String) -> void:
+	var candidates: Array = _door_presentation_candidates.get(door_id, [])
+	var valid: Array = []
+	var best: Node
+	var best_priority := -2147483647
+	for candidate_variant in candidates:
+		if not candidate_variant is Dictionary:
+			continue
+		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
+		var candidate := reference.get_ref() as Node if reference != null else null
+		if candidate == null or not is_instance_valid(candidate):
+			continue
+		valid.append(candidate_variant)
+		var candidate_priority := int(candidate_variant.get("priority", 1))
+		if best == null or candidate_priority > best_priority:
+			best = candidate
+			best_priority = candidate_priority
+	if valid.is_empty():
+		_door_presentation_candidates.erase(door_id)
+		_active_door_presenters.erase(door_id)
+	else:
+		_door_presentation_candidates[door_id] = valid
+		_active_door_presenters[door_id] = weakref(best)
+	for candidate_variant in valid:
+		var reference: WeakRef = candidate_variant.get("reference") as WeakRef
+		var candidate := reference.get_ref() as Node if reference != null else null
+		if candidate != null and candidate.has_method("set_presentation_active"):
+			candidate.call("set_presentation_active", candidate == best)
+	door_presentation_owner_changed.emit(door_id, best)
+
 
 func to_dict() -> Dictionary:
 	var saved_doors: Dictionary = pending_door_states.duplicate(true)
