@@ -53,6 +53,25 @@ func _run() -> void:
     _check(int(restored.skill_spent_by_pool.get("strength", 0)) == 1, "Pool spending ledger should survive CharacterState save/load")
     _check(int(restored.skill_spent_by_id.get("iron_grip", 0)) == 1, "Per-skill spending ledger should survive CharacterState save/load")
 
+
+    var respec_character = CHARACTER_STATE_SCRIPT.new("respec_test", "Respec Test")
+    respec_character.attributes = {"strength": 2}
+    respec_character.skills = {"health": 1}
+    respec_character.free_skill_ranks = {"health": 1}
+    SKILL_PROGRESSION_SCRIPT.initialise(respec_character)
+    var respec_purchase := SKILL_PROGRESSION_SCRIPT.purchase(respec_character, "iron_grip")
+    _check(bool(respec_purchase.get("ok", false)), "Respec fixture should purchase a paid skill rank")
+    var respec_result := SKILL_PROGRESSION_SCRIPT.respec(respec_character)
+    _check(bool(respec_result.get("ok", false)), "A valid respec should complete")
+    _check(int(respec_character.attributes.get("strength", 0)) == 2, "Respec should refund the exact paid pool")
+    _check(not respec_character.skills.has("iron_grip"), "Respec should remove ranks recorded as paid")
+    _check(int(respec_character.skills.get("health", 0)) == 1, "Respec should preserve untracked/free ranks")
+    _check(int(respec_result.get("refunded_points", 0)) == 1, "Respec should report the exact number of refunded points")
+    var repeated_respec := SKILL_PROGRESSION_SCRIPT.respec(respec_character)
+    _check(int(repeated_respec.get("refunded_points", -1)) == 0, "A repeated respec should not refund the same points twice")
+    var respec_report := SKILL_PROGRESSION_SCRIPT.accounting_report(respec_character)
+    _check(bool(respec_report.pools.strength.get("balanced", false)), "Respec should preserve the strength-pool accounting invariant")
+
     _check(SKILL_CATALOG_SCRIPT.get_skill("iron_grip").get("name", "") == "Iron Grip", "The UI catalogue should expose skill display metadata")
 
     if _failures > 0:
