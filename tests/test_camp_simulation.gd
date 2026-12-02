@@ -951,7 +951,7 @@ func _test_tent_roof_ridge_geometry() -> void:
 		_check(absf(left_ridge_height - ridge.position.y) < 0.03 and absf(right_ridge_height - ridge.position.y) < 0.03, "Both roof panels must meet the ridge pole at the same height.")
 		_check(ridge.position.y > maxf(left_outer_height, right_outer_height), "The ridge pole must sit above the outer tent walls.")
 		_check(is_equal_approx(centre_pole.position.y * 2.0, ridge.position.y), "The single centre support must extend from the tent floor to the ridge.")
-	presenter.queue_free()
+	presenter.free()
 
 
 func _test_bedroll_hex_alignment() -> void:
@@ -1036,7 +1036,7 @@ func _test_bedroll_hex_alignment() -> void:
 
 func _test_two_person_bedrolls_use_distinct_aligned_positions() -> void:
 	var presenter := CampWorldPresentation.new()
-	add_child(presenter)
+	root.add_child(presenter)
 	presenter.present_camp(
 		{"tent_offsets": [{
 			"position": Vector3.ZERO,
