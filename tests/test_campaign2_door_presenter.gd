@@ -111,6 +111,29 @@ func _run() -> void:
 	var mine_threshold := HexGrid.axial_to_world(Vector2i(-252, 18), HexGrid.DEFAULT_RADIUS_M)
 	_check(mine_presenter != null and mine_presenter.global_position.distance_to(mine_threshold) < 0.25, "Mine portal leaf must align with its source surface threshold")
 
+	var offset_parent := Node3D.new()
+	root.add_child(offset_parent)
+	var offset_building := BUILDING_FACTORY.create_building(offset_parent, {"id": "offset_door_settlement"}, {
+		"id": "offset_door_house",
+		"archetype": "cottage",
+		"center": {"q": 0, "r": 0},
+		"door": {"q": 3, "r": 0},
+		"door_side": "east",
+		"rotation_degrees": 0.0,
+		"dimensions": {"width": 13.0, "depth": 13.0, "wall_height": 3.8}
+	})
+	var offset_presenter := offset_building.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter if offset_building != null else null
+	var wall_a := offset_building.find_child("EastWallA_Plaster", true, false) as MeshInstance3D if offset_building != null else null
+	var wall_b := offset_building.find_child("EastWallB_Plaster", true, false) as MeshInstance3D if offset_building != null else null
+	_check(offset_presenter != null and wall_a != null and wall_b != null, "Off-centre authored doors must keep both wall segments and their presenter")
+	if offset_presenter != null and wall_a != null and wall_b != null:
+		var wall_a_mesh := wall_a.mesh as BoxMesh
+		var wall_b_mesh := wall_b.mesh as BoxMesh
+		var gap_end_a := wall_a.position.z + wall_a_mesh.size.z * 0.5
+		var gap_start_b := wall_b.position.z - wall_b_mesh.size.z * 0.5
+		var gap_centre := (gap_end_a + gap_start_b) * 0.5
+		_check(absf(gap_centre - offset_presenter.position.z) < 0.02, "Off-centre door leaf must align with the actual wall opening")
+
 	if failures > 0:
 		push_error("%d shared door presentation test(s) failed." % failures)
 		quit(1)
