@@ -46,6 +46,9 @@ func _initialize() -> void:
 			all_building_ids[building_id] = location_id
 			if String(link.get("integration_kind", "")) == "dungeon_site":
 				_check(building_id == location_id + "_site", "Dungeon site must use one stable site identity rather than one building per room: " + location_id)
+			elif String(link.get("status", "")) == "site_transition" and String(link.get("transition_policy", "")) == "physical_surface_entrance_streamed_deep_floors":
+				var expected_site_building_id := "kragmoor_gate_hall" if location_id == "kragmoor" else ("thieves_cove_entrance" if location_id == "thieves_cove" else "emberlode_mine_entrance")
+				_check(building_id == expected_site_building_id, "Streamed cave site must retain its explicit stable entrance building ID: " + location_id)
 			elif settlement_building_ids.has(building_id):
 				_check(true, "Settlement catalogue ID resolves: " + building_id)
 			elif building_id == HOLLOW_TANKARD_LAYOUT.BUILDING_ID:
