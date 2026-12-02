@@ -390,7 +390,7 @@ function fitCup(cast: Caster, c: Cup): void {
     if (!h || Math.abs(h.n[0]) > 0.92) break;
     reach = x;
   }
-  c.outer = [Math.max(nx + cm(6.5), Math.min(nx + half, reach)), baseY];
+  c.outer = [Math.max(nx + cm(6.5), Math.min(outer, nx + half, reach)), baseY];
   c.apex = [nx - half * 0.05, ny + apexRise];
 }
 
