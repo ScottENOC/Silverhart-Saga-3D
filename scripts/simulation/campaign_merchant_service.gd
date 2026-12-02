@@ -7,6 +7,7 @@ const MERCHANTS_PATH := "res://data/merchants/campaign2_merchants.json"
 const ITEM_CATALOG := preload("res://scripts/simulation/item_catalog.gd")
 
 static var _merchant_cache: Dictionary = {}
+static var _purchase_sequence: int = 1
 
 
 static func _merchants() -> Dictionary:
@@ -43,6 +44,7 @@ static func stock_for(merchant_id: String) -> Array[Dictionary]:
 			continue
 		result.append({
 			"item_id": item_id,
+			"merchant_name": String(merchant.get("title", merchant.get("name", merchant_id))),
 			"name": String(item.get("name", item_id)),
 			"price": price,
 			"description": String(item.get("description", "")),
@@ -55,12 +57,12 @@ static func purchase(
 	merchant_id: String,
 	buyer: CharacterState,
 	item_id: String,
-	instance_id: String
+	instance_id: String = ""
 ) -> Dictionary:
 	if buyer == null:
 		return {"ok": false, "reason": "missing_buyer"}
 	if instance_id.strip_edges().is_empty():
-		return {"ok": false, "reason": "missing_instance_id"}
+		instance_id = _next_instance_id(buyer, item_id)
 	var merchant := merchant_definition(merchant_id)
 	if merchant.is_empty():
 		return {"ok": false, "reason": "unknown_merchant"}
@@ -85,3 +87,18 @@ static func purchase(
 		"price": price,
 		"remaining_gold": buyer.gold
 	}
+
+
+
+static func _next_instance_id(buyer: CharacterState, item_id: String) -> String:
+	while true:
+		var candidate := "%s:%s:%d" % [buyer.id, item_id, _purchase_sequence]
+		_purchase_sequence += 1
+		var collision := false
+		for existing in buyer.inventory:
+			if String(existing.get("instance_id", "")) == candidate:
+				collision = true
+				break
+		if not collision:
+			return candidate
+	return ""
