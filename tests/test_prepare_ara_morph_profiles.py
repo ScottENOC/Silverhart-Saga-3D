@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "ara_native"))
 
-from prepare_ara_morph_profiles import BODY_MODIFIERS, prepare_profiles
+from prepare_ara_morph_profiles import BODY_MODIFIERS, SCALAR_PARAMETERS, prepare_profiles
 
 
 class PrepareAraMorphProfilesTests(unittest.TestCase):
@@ -33,8 +33,9 @@ class PrepareAraMorphProfilesTests(unittest.TestCase):
             source_path.write_text(json.dumps(source), encoding="utf-8")
             manifest = prepare_profiles(source_path, output_dir)
 
-            self.assertEqual(len(manifest["variants"]), 2 * (6 + len(BODY_MODIFIERS)))
+            self.assertEqual(len(manifest["variants"]), 2 * (len(SCALAR_PARAMETERS) + len(BODY_MODIFIERS)))
             base = json.loads(Path(manifest["base_profile"]).read_text(encoding="utf-8"))
+            self.assertEqual(base["params"]["age"], 0.5)
             self.assertEqual(base["params"]["muscle"], 0.5)
             self.assertEqual(base["params"]["breastSize"], 0.5)
             self.assertEqual(base["params"]["breastFirmness"], 0.55)
