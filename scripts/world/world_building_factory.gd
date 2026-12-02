@@ -291,7 +291,7 @@ static func _build_explicit_footprint(root: Node3D, config: Dictionary, definiti
 			var door_side := String(door_data.get("side", definition.get("door_side", "east"))).to_lower()
 			var node_prefix := "FootprintDoor" if index == 0 else "FootprintDoor_%d" % index
 			_add_explicit_footprint_door(root, node_prefix, door_hex, door_side, origin_world, config)
-	else:
+	elif geometry.has("door") or definition.has("door"):
 		var door_hex := _footprint_hex(geometry.get("door", definition.get("door", {})))
 		if floor_hexes.has(door_hex):
 			_add_explicit_footprint_door(
