@@ -236,6 +236,8 @@ def main():
         print("FITTING_BODY_FAILED dagna", str(exc), flush=True)
 
     for key, character_id, name, body_rel in CASES:
+        body = None
+        joint_comparison_path = None
         try:
             source = root / body_rel
             if not source.is_file(): raise RuntimeError(f"Accepted {name} GLB is missing: {source}")
@@ -253,17 +255,36 @@ def main():
             )
             if len(shared) < 8:
                 raise RuntimeError(f"{name}: too few matching rig landmarks to verify unclothed body")
-            joint_deltas = {
-                j: sum((original_joints[j][axis] - naked_joints[j][axis]) ** 2 for axis in range(3)) ** 0.5 * 10.0
+            joint_delta_vectors = {
+                j: [round((original_joints[j][axis] - naked_joints[j][axis]) * 10.0, 4) for axis in range(3)]
                 for j in shared
             }
+            joint_deltas = {j: sum(v * v for v in vector) ** 0.5 for j, vector in joint_delta_vectors.items()}
             max_joint = max(joint_deltas, key=joint_deltas.get)
             max_delta_cm = joint_deltas[max_joint]
+            joint_comparison_path = out / "diagnostics" / f"{key}-joint-comparison.json"
+            joint_comparison_path.parent.mkdir(parents=True, exist_ok=True)
+            joint_comparison_path.write_text(json.dumps({
+                "character": name,
+                "accepted_source_glb": body_rel,
+                "accepted_joint_positions_dm": original_joints,
+                "regenerated_joint_positions_dm": naked_joints,
+                "joint_delta_vectors_cm": joint_delta_vectors,
+                "joint_delta_distances_cm": joint_deltas,
+                "max_joint": max_joint,
+                "max_joint_delta_cm": max_delta_cm,
+                "accepted_surface_report": f"reports/{key}-original/body-surface-report.json",
+                "regenerated_surface_report": f"reports/{key}-body-surface-report.json",
+            }, indent=2) + "\\n")
             if max_delta_cm > 0.25:
                 largest = sorted(joint_deltas.items(), key=lambda item: item[1], reverse=True)[:5]
+                largest_detail = {
+                    joint: {"distance_cm": round(delta, 4), "vector_cm": joint_delta_vectors[joint]}
+                    for joint, delta in largest
+                }
                 raise RuntimeError(
                     f"{name}: unclothed Ara rebuild changed accepted rig landmarks by {max_delta_cm:.3f} cm "
-                    f"at {max_joint}; largest_deltas_cm={{{', '.join(f'{joint}: {delta:.3f}' for joint, delta in largest)}}}"
+                    f"at {max_joint}; largest_deltas={json.dumps(largest_detail, sort_keys=True)}"
                 )
             original_skin = int(original_report.get("skinVertexCount", 0))
             unclothed_skin = int(naked_report.get("skinVertexCount", 0))
@@ -301,16 +322,26 @@ def main():
                 "body_surface_report": f"reports/{key}-body-surface-report.json",
             }
         except Exception as exc:
-            # Never leave a rejected clothed/underwear body at the expected
-            # path: downstream garment jobs must see it as unavailable.
+            # Never leave a rejected body at the accepted output path. Preserve
+            # it separately with the full joint comparison so we can diagnose
+            # the rig delta without allowing garment fitting to consume it.
             rejected_body = out / f"{key}-unclothed.glb"
+            diagnostic_body = None
             if rejected_body.exists():
-                rejected_body.unlink()
+                diagnostic_dir = out / "diagnostics"
+                diagnostic_dir.mkdir(parents=True, exist_ok=True)
+                diagnostic_body = diagnostic_dir / f"{key}-unclothed-rejected.glb"
+                shutil.move(str(rejected_body), str(diagnostic_body))
             if "no bikini/underwear preview generated" in str(exc):
                 skipped[key] = str(exc)
                 print("FITTING_BODY_SKIPPED", key, str(exc), flush=True)
             else:
-                failures[key] = str(exc)
+                failure = {"error": str(exc)}
+                if diagnostic_body is not None:
+                    failure["diagnostic_body_glb"] = str(diagnostic_body.relative_to(out))
+                if joint_comparison_path is not None and joint_comparison_path.is_file():
+                    failure["joint_comparison_report"] = str(joint_comparison_path.relative_to(out))
+                failures[key] = failure
                 print("FITTING_BODY_FAILED", key, str(exc), flush=True)
 
     report = {
