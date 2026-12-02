@@ -63,6 +63,16 @@ func _test_purchase_validation_and_transaction() -> void:
 		push_error("Duplicate instance IDs must not charge the buyer twice.")
 		quit(1)
 		return
+	buyer.gold = 25
+	var automatic := MERCHANTS.purchase("bone_trader", buyer, "axe")
+	if not bool(automatic.get("ok", false)) or String(automatic.get("instance_id", "")).is_empty():
+		push_error("Shop-initiated purchases must receive a generated stable item-instance ID.")
+		quit(1)
+		return
+	if buyer.gold != 0 or buyer.inventory.size() != 2 or String(buyer.inventory[1].get("instance_id", "")) == String(buyer.inventory[0].get("instance_id", "")):
+		push_error("Generated merchant item IDs must remain unique and gold must be debited.")
+		quit(1)
+		return
 	var unavailable := MERCHANTS.purchase("bone_trader", buyer, "bow", "purchase_bow_001")
 	if bool(unavailable.get("ok", false)) or String(unavailable.get("reason", "")) != "item_not_sold":
 		push_error("The Bone Trader must not sell items outside his source-authored stock.")
