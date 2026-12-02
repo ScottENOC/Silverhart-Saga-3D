@@ -529,6 +529,9 @@ func _resolve_equipment_surface_transform(skeleton: Skeleton3D, bone_index: int,
 	if regions == null or not regions.has_method("has_authored_region") or not regions.has_method("get_closest_region_sample"):
 		return {}
 	if not regions.has_authored_region(region_id, float(profile.get("surface_min_weight", 0.25))):
+		if not has_meta("equipment_surface_region_missing_" + region_id):
+			set_meta("equipment_surface_region_missing_" + region_id, true)
+			push_warning("Equipment stow is using its temporary bone fallback: no reviewed %s surface mask for %s" % [region_id, loaded_asset_path])
 		return {}
 	var skeleton_to_actor: Transform3D = global_transform.affine_inverse() * skeleton.global_transform
 	var bone_to_actor: Transform3D = skeleton_to_actor * skeleton.get_bone_global_pose(bone_index)
