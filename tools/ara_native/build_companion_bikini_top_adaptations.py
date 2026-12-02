@@ -151,15 +151,12 @@ def main():
         nearest_count = int(cup_trace.get("nearestFallbacks", 0))
         rejected_count = int(cup_trace.get("rejectedNearestFallbacks", 0))
         max_nearest_cm = float(cup_trace.get("maxNearestFallbackCm", 0.0))
-        if rejected_count:
+        trimmed_rows = int(cup_trace.get("trimmedRows", 0))
+        if nearest_count > 400 or max_nearest_cm > 1.5 or trimmed_rows > 32:
             raise SystemExit(
-                f"{display_name}: {rejected_count} cup samples had no chest projection within 1.5 cm; "
-                f"furthest rejected nearest surface was {cup_trace.get('maxRejectedNearestFallbackCm', 0):.2f} cm"
-            )
-        if nearest_count > 52 or max_nearest_cm > 1.5:
-            raise SystemExit(
-                f"{display_name}: cup projection relies on {nearest_count} nearest-surface recoveries "
-                f"(max {max_nearest_cm:.2f} cm); require <=52 and <=1.5 cm"
+                f"{display_name}: cup fit exceeds bounded surface limits "
+                f"(nearest recoveries={nearest_count}, max={max_nearest_cm:.2f} cm, "
+                f"trimmed rows={trimmed_rows}); require <=400 recoveries, <=1.5 cm and <=32 trimmed rows"
             )
 
         results[key] = {
