@@ -340,7 +340,9 @@ function fitCup(cast: Caster, c: Cup): void {
     }
   }
   // Half-width: the chest's reach from the chest anchor, outward or to the cleavage.
-  const half = clamp(Math.max(outer - nx, nx - inner), cm(6), cm(11));
+  // Keep the cup proportional to small/shallow chests. A fixed 6 cm minimum
+  // overbuilds the lower/inner panel on accepted small-bust bodies such as Reyna.
+  const half = clamp(Math.max(outer - nx, nx - inner), cm(4), cm(11));
   // The base runs under the chest from the cleavage to its outer side; the apex sits above the chest anchor.
   c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), ny - half * 0.75];
   // The outer corner must still land on the front of the body at the base's height (lower down,
