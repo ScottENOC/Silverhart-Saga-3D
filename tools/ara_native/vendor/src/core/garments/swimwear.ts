@@ -485,8 +485,9 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
   const usableRows = bestEnd >= bestStart ? bestEnd - bestStart + 1 : 0;
   if (usableRows < 8) {
     if (trace) {
-      trace.trimmedRows = rows - usableRows;
-      trace.minRetainedColumns = Math.min(...rowInfo.filter((info) => info.usable).map((info) => info.hits), 0);
+      trace.trimmedRows = (trace.trimmedRows ?? 0) + rows - usableRows;
+      const usableInfo = rowInfo.filter((info) => info.usable);
+      trace.minRetainedColumns = usableInfo.length ? Math.min(...usableInfo.map((info) => info.hits)) : 0;
     }
     return null;
   }
