@@ -394,7 +394,10 @@ func _transfer_to_location(character_id: String, target_runtime: Campaign2MultiS
 		set_location_active(true)
 		return floor_result
 	target_runtime.set_location_active(true)
-	if not simulation.relocate_character(character_id, destination_hex):
+	# Surface passages and their tunnel junctions deliberately share the
+	# same axial coordinate. The character already owns that occupied hex, so
+	# relocating to the identical coordinate would be rejected as occupied.
+	if character.axial != destination_hex and not simulation.relocate_character(character_id, destination_hex):
 		target_runtime.set_location_active(false)
 		set_location_active(true)
 		return {"ok": false, "reason": "destination_unwalkable_or_occupied"}
