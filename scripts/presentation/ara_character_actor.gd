@@ -1090,12 +1090,8 @@ func apply_body_parameters(profile: Dictionary) -> void:
 		normalised_macros[_normalise_morph_identifier(String(macro_key))] = clampf(float(macro_values[macro_key]), 0.0, 1.0)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
-	# Garment GLBs inherit the same body shape keys in the Blender attach step.
-	# Apply the same profile values to them so clothing follows the wearer.
-	for garment_instances in garment_attachments.values():
-		for garment_instance in garment_instances:
-			if is_instance_valid(garment_instance):
-				_collect_meshes(garment_instance, meshes)
+	# Attached garment meshes are children of model_root, so this single
+	# traversal applies each body and garment morph exactly once.
 	for mesh_instance in meshes:
 		if mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
