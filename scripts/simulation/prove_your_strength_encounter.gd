@@ -187,6 +187,7 @@ static func resolve_troll_defeat(simulation: WorldSimulation) -> Dictionary:
 	)
 	journal.world_flags["orc_stronghold_trust_troll_defeated"] = true
 	journal.world_flags["orc_stronghold_trust_rewards_claimed"] = true
+	journal.world_flags["orc_stronghold_trust_completion_dialogue_pending"] = true
 	return {
 		"ok": true,
 		"applied": true,
@@ -234,17 +235,16 @@ static func resolve_combat(
 			"message": "The troll drives you back. It remains in its den, and the hold's scouts are still in danger.",
 			"choice_label": "Retreat."
 		}
-	var completion := resolve_troll_defeat(simulation)
+	journal.world_flags["orc_stronghold_trust_troll_defeated"] = true
 	return {
-		"ok": bool(completion.get("ok", false)),
+		"ok": true,
 		"resolved": true,
 		"outcome": "victory",
 		"speaker": "Skarnak's Hold",
-		"message": "The denning troll falls. The scouts and cattle of Skarnak's Hold are safe.",
-		"choice_label": "Continue.",
-		"status_text": "Denning Troll defeated.",
+		"message": "The denning troll falls. Return to Warlord Grukk Ironhide at Skarnak's Hold to claim your reward.",
+		"choice_label": "Return to Grukk.",
+		"status_text": "Denning Troll defeated. Return to Warlord Grukk Ironhide.",
 		"remove_actor_ids": [TROLL_ID],
-		"quest_completed": bool(completion.get("quest_completed", false)),
-		"rewards": completion.get("rewards", {}),
-		"reason": String(completion.get("reason", ""))
+		"quest_completed": false,
+		"rewards": {}
 	}
