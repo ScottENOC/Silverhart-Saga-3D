@@ -84,7 +84,7 @@ build_one() {
 # Generate each garment independently so a failure in one does not obscure
 # diagnostics from another. Use the intended cheeky bikini cut with side ties, not traditional briefs.
 build_one bikini-top --bikini-top
-build_one bikini-briefs --bikini-bottom --bottom-cut string
+build_one bikini-bottom --bikini-bottom --bottom-cut string
 build_one skirt --skirt-length-cm "$skirt_length_cm"
 
 python3 - "$body_glb" "$neutral_profile" "$output_dir" "$character_key" <<'PY'
@@ -102,7 +102,7 @@ def sha(path):
     return h.hexdigest()
 garments = {}
 for name, file_kind, folder in (("bikini_top", "bikini_top", out / "bikini-top" / "bikini_top"),
-                                ("bikini_briefs", "bikini_bottom", out / "bikini-briefs" / "bikini_bottom"),
+                                ("bikini_bottom", "bikini_bottom", out / "bikini-bottom" / "bikini_bottom"),
                                 ("skirt", "skirt", out / "skirt" / "skirt")):
     report = folder / "attachment-report.json"
     runtime_path = folder / f"{key}-{file_kind}-runtime.glb"
