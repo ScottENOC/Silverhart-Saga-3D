@@ -336,6 +336,6 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
 	var image_error := diagnostic_image.save_png(diagnostic_path)
 	if image_error == OK:
-		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = closest inward-shifted attempt at depth %0.1f mm, yellow = anatomical socket" % (diagnostic_path, selected_depth * 1000.0))" % diagnostic_path)
+		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = closest inward-shifted attempt at depth %0.1f mm, yellow = anatomical socket)" % [diagnostic_path, selected_depth * 1000.0])
 	else:
 		push_error("Could not save failed-fit diagnostic image (error %d)" % image_error)
