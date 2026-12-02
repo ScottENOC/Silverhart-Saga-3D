@@ -74,10 +74,9 @@ func _run() -> void:
 	var exterior := BUILDING_FACTORY.create_building(exterior_parent, {"id": "test_settlement"}, {
 		"id": "door_visual_test_house",
 		"archetype": "cottage",
-		"center": {"q": 2, "r": 2},
+		"center": {"q": -1, "r": 3},
 		"door": {"q": 2, "r": 3},
-		"door_side": "east",
-		"dimensions": {"width": 18.0, "depth": 12.0, "wall_height": 3.1}
+		"door_side": "east"
 	})
 	_check(exterior != null, "Exterior building must construct")
 	_check(BUILDING_FACTORY.bind_door_presentations(exterior_parent, registry) == 1, "Exterior door visual must bind to the same world-grid door")
