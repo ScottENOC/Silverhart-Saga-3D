@@ -264,17 +264,26 @@ function cups(b: Body): Cup[] {
  */
 const chestFaces = (g: GCtx) => {
   const b = g.body, offsets = faceOffsets(b.faceSizes);
+  const left = b.joint("chest.L____tail"), right = b.joint("chest.R____tail");
+  const chestY = (left[1] + right[1]) * 0.5;
+  // Use the accepted wearer's measured chest landmark and trunk coordinates,
+  // not only skin-weight labels. Some accepted companion meshes have chest skin
+  // weighted to non-torso groups; region-only masks then leave holes and force
+  // distant nearest-triangle fallbacks.
+  const minY = chestY - cm(10), maxY = chestY + cm(12);
+  const maxX = b.L.shoulderX * 0.82;
+  const eligible = (index: number) => {
+    const v = b.info[index], p = b.p(index);
+    return p[1] >= minY && p[1] <= maxY
+      && Math.abs(p[0]) <= maxX
+      && Math.abs(v.tth) <= 1.2
+      && p[2] >= b.L.torsoZ - cm(8);
+  };
   return (f: number) => {
-  const start = offsets[f], size = b.faceSizes[f];
-  let accepted = 0;
-  for (let k = 0; k < size; k++) {
-    const v = b.info[g.faceVerts[start + k]];
-    if (isTrunk(v) || v.region === REGION.neck || (v.region === REGION.upperarm && v.t < 0.25)) accepted++;
-  }
-  // Accepted Ara bodies can classify the outer upper chest as shoulder/upper-arm
-  // vertices. Include those boundary faces so shallow/small chests still have a
-  // continuous projection surface for the fitted cup panels.
-  return accepted >= Math.ceil(size / 3);
+    const start = offsets[f], size = b.faceSizes[f];
+    let accepted = 0;
+    for (let k = 0; k < size; k++) if (eligible(g.faceVerts[start + k])) accepted++;
+    return accepted >= Math.ceil(size / 3);
   };
 };
 
@@ -409,13 +418,17 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       const frontHit = radialHit ? null : frontProjection?.hit(x, y) ?? null;
       if (!radialHit && trace) trace.radialMisses++;
       if (frontHit && trace) trace.frontFallbacks++;
-      // Diagnostic mode removes the projection distance gate: if neither ray reaches
-      // the accepted chest surface, use its nearest triangle at any distance. The caster
-      // still contains only anatomically eligible chest/neck/shoulder faces.
-      const nearestHit = !radialHit && !frontHit ? cast.nearest([x, y, anchorZ]) : null;
+      // Nearest-triangle recovery is only for small tessellation gaps. An unrestricted
+      // nearest hit can silently pull a cup across the torso or onto the shoulder.
+      const nearestCandidate = !radialHit && !frontHit ? cast.nearest([x, y, anchorZ]) : null;
+      const nearestLimit = cm(1.5);
+      const nearestHit = nearestCandidate && nearestCandidate.distance <= nearestLimit ? nearestCandidate : null;
       if (nearestHit && trace) {
         trace.nearestFallbacks = (trace.nearestFallbacks ?? 0) + 1;
         trace.maxNearestFallbackCm = Math.max(trace.maxNearestFallbackCm ?? 0, nearestHit.distance * 10);
+      } else if (nearestCandidate && trace) {
+        trace.rejectedNearestFallbacks = (trace.rejectedNearestFallbacks ?? 0) + 1;
+        trace.maxRejectedNearestFallbackCm = Math.max(trace.maxRejectedNearestFallbackCm ?? 0, nearestCandidate.distance * 10);
       }
       const h = radialHit ?? frontHit ?? nearestHit;
       if (!h) {
@@ -542,7 +555,7 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const centreZ = b.L.torsoZ - cm(2);
   const anchorHits = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1]));
   const anchorZ = anchorHits.map((hit) => hit?.p[2]);
-  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, nearestFallbacks: 0, maxNearestFallbackCm: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
+  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, nearestFallbacks: 0, maxNearestFallbackCm: 0, rejectedNearestFallbacks: 0, maxRejectedNearestFallbackCm: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
   const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast, 24, 22, projectionTrace) : null));
   if (g.diagnostics) g.diagnostics.cupProjectionTrace = {
     coordinateSystem: "Ara XYZ, decimetres",
