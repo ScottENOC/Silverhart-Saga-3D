@@ -62,14 +62,13 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		return null
 	var surface_normal: Vector3 = surface_frame.normal.normalized()
 	var ground_up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
-	var green_axis := -surface_normal
-	if green_axis.dot(-surface_frame.reference_normal) < 0.0:
-		green_axis = -green_axis
-	# Project the green axis into the vertical plane so it is perpendicular
-	# to the ground; this makes the construction stable on posed characters.
-	green_axis = (green_axis - ground_up * green_axis.dot(ground_up)).normalized()
+	var volume_balance := _find_local_cyan_volume_balance(character_root, socket, surface_frame)
+	if volume_balance.is_empty():
+		push_warning("Cannot fit piercing '%s': local cyan breast volume could not be balanced" % accessory_id)
+		return null
+	var green_axis: Vector3 = volume_balance.axis
 	if green_axis.length_squared() < 0.000001:
-		push_warning("Cannot fit piercing '%s': nipple inward axis is degenerate" % accessory_id)
+		push_warning("Cannot fit piercing '%s': volume-balanced inward axis is degenerate" % accessory_id)
 		return null
 	var piercing_axis := ground_up.cross(green_axis).normalized()
 	var socket_axis := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
@@ -143,7 +142,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
-	assembly.set_meta("piercing_fit_mode", "nipple_surface_normal_orthogonal_axis_translation")
+	assembly.set_meta("piercing_fit_mode", "local_volume_median_orthogonal_axis_translation")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", total_shaft_length)
 	assembly.set_meta("shaft_inward_offset", inward_offset)
@@ -154,7 +153,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("shaft_skin_exit", right_offset)
 	assembly.set_meta("piercing_axis", piercing_axis)
 	assembly.set_meta("green_inward_axis", green_axis)
-	assembly.set_meta("green_axis_source", "nearest_local_body_surface_normal")
+	assembly.set_meta("green_axis_source", "local_signed_tetrahedron_volume_medians")
+	assembly.set_meta("green_volume_balance", volume_balance)
 	assembly.set_meta("shaft_exposure_left", left_exposure)
 	assembly.set_meta("shaft_exposure_right", right_exposure)
 	assembly.set_meta("ground_up", ground_up)
@@ -171,6 +171,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("green_axis", green_axis)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
+	assembly.set_meta("local_volume_balance", volume_balance)
 	assembly.set_meta("socket_anchor_point", socket_point)
 	assembly.set_meta("surface_nearest_point", surface_frame.position)
 	assembly.set_meta("skin_crossing_left", line_origin + piercing_axis * left_offset)
@@ -283,6 +284,120 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, pro
 	tangent = tangent.normalized()
 	return {"position": best_point, "normal": best_normal.normalized(), "reference_normal": best_reference_normal.normalized(), "tangent": tangent}
 
+
+
+
+
+## Estimate the local body volume around the accepted nipple anchor from the
+## closed skin mesh's signed tetrahedral decomposition. Tetrahedra are weighted
+## by their absolute signed volume and restricted to a 65 mm local neighbourhood.
+## The two weighted medians (horizontal/lateral and vertical) identify the
+## equal-volume split coordinates; their intersection is joined to the yellow
+## socket centre to produce the green inward axis.
+static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node3D, surface_frame: Dictionary) -> Dictionary:
+	var anchor := character_root.to_local(socket.global_position)
+	var meshes: Array[MeshInstance3D] = []
+	_collect_mesh_instances(character_root, meshes)
+	var largest_triangle_count := 0
+	for instance in meshes:
+		if instance.mesh != null:
+			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
+	var outward := (surface_frame.normal as Vector3).normalized()
+	var up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
+	var lateral := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
+	lateral = (lateral - up * lateral.dot(up)).normalized()
+	if lateral.length_squared() < 0.5:
+		return {}
+	var depth_axis := -outward
+	var samples: Array[Dictionary] = []
+	var total_weight := 0.0
+	const LOCAL_RADIUS := 0.065
+	for instance in meshes:
+		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
+			continue
+		var fit_mesh := _mesh_for_current_body_pose(instance)
+		if fit_mesh == null:
+			continue
+		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
+		var normal_to_root := mesh_to_root.basis.inverse().transposed()
+		for surface in range(fit_mesh.get_surface_count()):
+			var arrays := fit_mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_VERTEX:
+				continue
+			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
+			for triangle_index in range(triangle_total):
+				var ia := indices[triangle_index * 3] if not indices.is_empty() else triangle_index * 3
+				var ib := indices[triangle_index * 3 + 1] if not indices.is_empty() else triangle_index * 3 + 1
+				var ic := indices[triangle_index * 3 + 2] if not indices.is_empty() else triangle_index * 3 + 2
+				if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
+					continue
+				var a: Vector3 = mesh_to_root * vertices[ia]
+				var b: Vector3 = mesh_to_root * vertices[ib]
+				var c: Vector3 = mesh_to_root * vertices[ic]
+				var face_normal := (b - a).cross(c - a)
+				var area_twice := face_normal.length()
+				if area_twice < 0.0000001:
+					continue
+				if normals.size() == vertices.size():
+					var authored_normal := (normal_to_root * (normals[ia] + normals[ib] + normals[ic])).normalized()
+					if authored_normal.length_squared() > 0.5 and face_normal.dot(authored_normal) < 0.0:
+						var swap := b
+						b = c
+						c = swap
+				var tetra_volume := absf((a - anchor).dot((b - anchor).cross(c - anchor))) / 6.0
+				if tetra_volume < 0.00000000001:
+					continue
+				var tetra_centre := (anchor + a + b + c) * 0.25
+				var delta := tetra_centre - anchor
+				if delta.length() > LOCAL_RADIUS:
+					continue
+				# Exclude tetrahedra on the far/back side of the body. The
+				# retained signed-volume fan is the local breast-side patch.
+				if delta.dot(depth_axis) <= -0.008:
+					continue
+				var weight := tetra_volume
+				samples.append({
+					"point": tetra_centre,
+					"weight": weight,
+					"lateral": delta.dot(lateral),
+					"vertical": delta.dot(up),
+					"depth": delta.dot(depth_axis)
+				})
+				total_weight += weight
+	if samples.size() < 8 or total_weight <= 0.000000001:
+		return {}
+	var lateral_median := _weighted_local_median(samples, "lateral", total_weight)
+	var vertical_median := _weighted_local_median(samples, "vertical", total_weight)
+	var depth_median := _weighted_local_median(samples, "depth", total_weight)
+	var target := anchor + lateral * lateral_median + up * vertical_median + depth_axis * depth_median
+	var inward := target - anchor
+	if inward.dot(depth_axis) <= 0.0:
+		return {}
+	return {
+		"axis": inward.normalized(),
+		"target": target,
+		"anchor": anchor,
+		"sample_count": samples.size(),
+		"weighted_volume": total_weight,
+		"lateral_median": lateral_median,
+		"vertical_median": vertical_median,
+		"depth_median": depth_median,
+		"local_radius": LOCAL_RADIUS
+	}
+
+
+static func _weighted_local_median(samples: Array[Dictionary], key: String, total_weight: float) -> float:
+	var ordered := samples.duplicate()
+	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a[key]) < float(b[key]))
+	var accumulated := 0.0
+	for sample in ordered:
+		accumulated += float(sample.weight)
+		if accumulated >= total_weight * 0.5:
+			return float(sample[key])
+	return float(ordered.back()[key])
 
 
 static func _find_body_line_crossings(character_root: Node3D, line_origin: Vector3, line_direction: Vector3) -> Array[float]:
