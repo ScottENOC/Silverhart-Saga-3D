@@ -87,15 +87,23 @@ def main():
 
     results = {}
     failures = {}
+    skipped = {}
     for key, display_name, body_rel, profile_rel, profile_id in CASES:
         try:
             body = root / body_rel
             profile_path = root / profile_rel
-            if not body.is_file():
-                raise RuntimeError(f"Accepted body missing for {display_name}: {body}")
             params = load_accepted_params(profile_path, profile_id)
             if int(params.get("gender", 1)) != 0:
                 raise RuntimeError(f"Expected accepted female profile for {display_name}: {profile_path}")
+            age = float(params.get("age", 0.5))
+            age_years = 1 + (age / 0.1875) * 10 if age < 0.1875 else 11 + ((age - 0.1875) / 0.3125) * 14 if age < 0.5 else 25 + ((age - 0.5) / 0.5) * 65
+            if age_years < 18:
+                reason = f"accepted profile age maps to {age_years:.1f} years (<18); bikini preview not generated and age was not changed"
+                skipped[key] = {"display_name": display_name, "reason": reason}
+                print("COMPANION_TOP_SKIPPED", key, reason, flush=True)
+                continue
+            if not body.is_file():
+                raise RuntimeError(f"Accepted body missing for {display_name}: {body}")
             params["name"] = display_name
             profile_for_build = out / "profiles" / f"{key}.json"
             write_json(profile_for_build, {"kind": "ara-character", "params": params})
@@ -222,9 +230,10 @@ def main():
         "runtime_assets_published": False,
         "characters": results,
         "failures": failures,
+        "skipped": skipped,
     }
     write_json(out / "companion-bikini-top-adaptation-report.json", manifest)
-    print("COMPANION_BIKINI_TOP_BATCH_SUMMARY", json.dumps({"successes": list(results), "failures": failures}, sort_keys=True))
+    print("COMPANION_BIKINI_TOP_BATCH_SUMMARY", json.dumps({"successes": list(results), "failures": failures, "skipped": skipped}, sort_keys=True))
     (out / "COMPANION_TOP_BATCH_HAS_FAILURES").write_text("yes\\n" if failures else "no\\n")
 
 
