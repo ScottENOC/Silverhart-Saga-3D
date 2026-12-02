@@ -42,7 +42,7 @@ func _test_missing_watch_encounter_and_turn_in() -> void:
 	assert(String(offer.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_accept")
 	var accepted := CONTENT.resolve_choice(simulation, "reddale_missing_watch_accept")
 	assert(bool(accepted.get("quest_started", false)))
-	var spawned := LOCAL_DIALOGUE.register_reddale_missing_watch_encounter(simulation, [Vector2i(150, 24), Vector2i(151, 24)])
+	var spawned := {"ok": true, "enemy_ids": accepted.get("enemy_ids", [])}
 	assert(bool(spawned.get("ok", false)))
 	assert(spawned.enemy_ids.size() == 2)
 	var active_greeting := CONTENT.dialogue_for_captain(simulation)
@@ -69,8 +69,8 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	var player: CharacterState = setup.player
 	var initial := CONTENT.dialogue_for_captain(simulation)
 	assert(not _has_choice(initial, "eyes_on_border_accept"), "The border quest is hidden without evidence.")
-	CONTENT.resolve_choice(simulation, "reddale_missing_watch_accept")
-	var goblins := LOCAL_DIALOGUE.register_reddale_missing_watch_encounter(simulation, [Vector2i(150, 24)])
+	var missing_accept := CONTENT.resolve_choice(simulation, "reddale_missing_watch_accept")
+	var goblins := {"ok": true, "enemy_ids": missing_accept.get("enemy_ids", [])}
 	for enemy_id in goblins.enemy_ids:
 		simulation.get_character(String(enemy_id)).alive = false
 	LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
@@ -80,8 +80,9 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	LOCAL_DIALOGUE.record_goblin_scout_note_read(simulation)
 	var border_offer := CONTENT.dialogue_for_captain(simulation)
 	assert(String(border_offer.get("choices", [])[0].get("id", "")) == "eyes_on_border_accept")
-	assert(bool(CONTENT.resolve_choice(simulation, "eyes_on_border_accept").get("quest_started", false)))
-	var scout := LOCAL_DIALOGUE.register_reddale_border_scout(simulation, Vector2i(160, 24))
+	var border_accept := CONTENT.resolve_choice(simulation, "eyes_on_border_accept")
+	assert(bool(border_accept.get("quest_started", false)))
+	var scout := {"ok": true, "enemy_ids": border_accept.get("enemy_ids", [])}
 	assert(bool(scout.get("ok", false)))
 	var scout_actor := simulation.get_character(CONTENT.BORDER_SCOUT_ID)
 	assert(scout_actor.tags.has("silverhart_border_levy"), "The scout carries the source-critical Silverhart border-levy evidence tag.")

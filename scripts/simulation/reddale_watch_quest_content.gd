@@ -17,6 +17,10 @@ const MISSING_EXPERIENCE := 200
 const BORDER_GOLD := 30
 const BORDER_EXPERIENCE := 150
 const BRIBE_COST := 25
+## Source campaign2World.js: Reddale search site is roadEnd + (18, 0).
+const MISSING_WATCH_SPAWN_HEXES: Array[Vector2i] = [Vector2i(156, 24), Vector2i(157, 23)]
+## Source campaign2Dialogue.js: orc scout spawns at searchSite + (6, 2).
+const BORDER_SCOUT_SPAWN_HEX := Vector2i(162, 26)
 
 
 static func missing_watch_definition() -> Dictionary:
@@ -294,7 +298,12 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		"reddale_missing_watch_accept", "eyes_on_border_accept":
 			var quest_id := MISSING_WATCH_ID if choice_id == "reddale_missing_watch_accept" else EYES_ON_BORDER_ID
 			var accepted := accept_quest(simulation.campaign_journal, quest_id)
-			return {"handled": true, "ok": bool(accepted.get("ok", false)), "quest_started": bool(accepted.get("quest_started", false)), "status_message": "Quest added: The Missing Watch." if quest_id == MISSING_WATCH_ID else "Quest added: Eyes on the Border.", "reason": String(accepted.get("reason", ""))}
+			if not bool(accepted.get("ok", false)):
+				return {"handled": true, "ok": false, "reason": String(accepted.get("reason", ""))}
+			var spawned := register_missing_watch_goblins(simulation, MISSING_WATCH_SPAWN_HEXES) if quest_id == MISSING_WATCH_ID else register_border_scout(simulation, BORDER_SCOUT_SPAWN_HEX)
+			if not bool(spawned.get("ok", false)):
+				return {"handled": true, "ok": false, "quest_started": true, "reason": String(spawned.get("reason", "encounter_spawn_failed"))}
+			return {"handled": true, "ok": true, "quest_started": true, "enemy_ids": spawned.get("enemy_ids", []), "status_message": "Quest added: The Missing Watch." if quest_id == MISSING_WATCH_ID else "Quest added: Eyes on the Border."}
 		"reddale_missing_watch_decline", "eyes_on_border_decline", "reddale_missing_watch_status", "eyes_on_border_status":
 			return {"handled": true, "ok": true, "close": true}
 		"reddale_missing_watch_turn_in":
