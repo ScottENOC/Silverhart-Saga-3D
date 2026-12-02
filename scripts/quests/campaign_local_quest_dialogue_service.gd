@@ -21,6 +21,7 @@ const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_h
 const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
 const NORTHWATCH_BORDER_WAR_CONTENT = preload("res://scripts/simulation/northwatch_border_war_content.gd")
+const SKARNAKS_HOLD_CONTENT = preload("res://scripts/simulation/skarnaks_hold_campaign_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
@@ -153,6 +154,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
+	if npc_id in [SKARNAKS_HOLD_CONTENT.ENCOUNTER.TRADER_ID, "kesh"]:
+		return SKARNAKS_HOLD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "garrick_holt":
 		return HIDDEN_BODIES_CONTENT.dialogue_for_garrick(simulation)
 	if npc_id == HIDDEN_BODIES_CONTENT.INVESTIGATOR_ID:
@@ -303,6 +306,8 @@ static func resolve_choice(
 		}
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
+	if choice_id.begins_with("kesh_"):
+		return SKARNAKS_HOLD_CONTENT.resolve_choice(choice_id)
 	if choice_id.begins_with("silver_accord_"):
 		result = SILVER_ACCORD_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
