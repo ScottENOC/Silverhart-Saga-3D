@@ -539,8 +539,6 @@ func _find_nipple_surface_candidate(
     var candidate_indices: Array[int] = []
     var nearest_index := -1
     var nearest_xy_distance := INF
-    var best_index := -1
-    var best_z := -INF
     for index in mini(vertices.size(), breast_weights.size()):
         if breast_weights[index] < 0.15 or index >= normals.size():
             continue
@@ -551,39 +549,122 @@ func _find_nipple_surface_candidate(
         if xy_distance < nearest_xy_distance:
             nearest_xy_distance = xy_distance
             nearest_index = index
-        # The bounded window excludes the underarm and lower breast edge.
-        # Front-facing normals reject the rear torso surface.
+        # Keep the existing bounded search and front-surface test. The density
+        # filter below only operates on these nipple-local breast-patch candidates.
         if absf(point.x - target_x) > 0.045 or absf(point.y - 1.196) > 0.055:
             continue
         if normals[index].dot(Vector3(0.0, 0.0, 1.0)) < 0.25:
             continue
         candidate_indices.append(index)
-        if point.z > best_z:
-            best_z = point.z
-            best_index = index
-    if best_index < 0:
+
+    if candidate_indices.is_empty():
         return {
             "status": "NO_FRONT_BREAST_VERTEX_IN_SEARCH_WINDOW",
             "vertex_index": -1,
             "nearest_breast_vertex_index": nearest_index,
             "nearest_breast_vertex_xy_distance_m": nearest_xy_distance,
-            "candidate_count": 0
+            "candidate_count": 0,
+            "retained_candidate_count": 0,
+            "rejected_outlier_vertex_indices": []
         }
+
+    # Robust local-density filter: for each candidate, average its three nearest
+    # same-side candidate distances. Reject only isolated points whose 3-NN
+    # spacing is a strong outlier relative to this nipple-local cluster.
+    var local_spacing: Array[float] = []
+    var spacing_by_vertex: Dictionary = {}
+    for candidate_index in candidate_indices:
+        var distances: Array[float] = []
+        for other_index in candidate_indices:
+            if other_index == candidate_index:
+                continue
+            distances.append(vertices[candidate_index].distance_to(vertices[other_index]))
+        distances.sort()
+        var neighbour_count := mini(3, distances.size())
+        var spacing := 0.0
+        for neighbour_offset in neighbour_count:
+            spacing += distances[neighbour_offset]
+        if neighbour_count > 0:
+            spacing /= float(neighbour_count)
+        local_spacing.append(spacing)
+        spacing_by_vertex[candidate_index] = spacing
+
+    var sorted_spacing := local_spacing.duplicate()
+    sorted_spacing.sort()
+    var median_spacing := _median_float(sorted_spacing)
+    var deviations: Array[float] = []
+    for spacing_value in local_spacing:
+        deviations.append(absf(spacing_value - median_spacing))
+    deviations.sort()
+    var median_absolute_deviation := _median_float(deviations)
+    var outlier_threshold := median_spacing + maxf(
+        median_spacing * 1.5,
+        median_absolute_deviation * 3.0
+    )
+
+    var retained_indices: Array[int] = []
+    var rejected_indices: Array[int] = []
+    var best_index := -1
+    var best_z := -INF
+    for candidate_index in candidate_indices:
+        if float(spacing_by_vertex[candidate_index]) > outlier_threshold:
+            rejected_indices.append(candidate_index)
+            continue
+        retained_indices.append(candidate_index)
+        if vertices[candidate_index].z > best_z:
+            best_z = vertices[candidate_index].z
+            best_index = candidate_index
+
+    # Fail closed if the filter would leave too few points to establish a cluster.
+    if retained_indices.size() < mini(3, candidate_indices.size()):
+        retained_indices = candidate_indices.duplicate()
+        rejected_indices.clear()
+        best_index = -1
+        best_z = -INF
+        for candidate_index in retained_indices:
+            if vertices[candidate_index].z > best_z:
+                best_z = vertices[candidate_index].z
+                best_index = candidate_index
+
+    if best_index < 0:
+        return {
+            "status": "NO_RETAINED_NIPPLE_CANDIDATES",
+            "vertex_index": -1,
+            "candidate_count": candidate_indices.size(),
+            "retained_candidate_count": retained_indices.size(),
+            "rejected_outlier_vertex_indices": rejected_indices
+        }
+
     var point := vertices[best_index]
     var normal := normals[best_index]
     return {
         "status": "PROVISIONAL_SURFACE_PROJECTION_REQUIRES_VISUAL_REVIEW",
         "vertex_index": best_index,
         "candidate_count": candidate_indices.size(),
+        "retained_candidate_count": retained_indices.size(),
+        "rejected_outlier_count": rejected_indices.size(),
+        "rejected_outlier_vertex_indices": rejected_indices,
+        "local_spacing_median_m": median_spacing,
+        "local_spacing_mad_m": median_absolute_deviation,
+        "local_spacing_outlier_threshold_m": outlier_threshold,
+        "selected_candidate_mean_3nn_spacing_m": float(spacing_by_vertex[best_index]),
         "search_window_half_extent_m": [0.045, 0.055],
         "requested_target_xy_local": [target_x, 1.196],
         "adjustment_from_previous_target_m": [0.005, 0.006],
         "distance_from_requested_xy_m": nearest_xy_distance,
         "candidate_position_local": [point.x, point.y, point.z],
         "candidate_normal_local": [normal.x, normal.y, normal.z],
-        "candidate_selection": "maximum anterior Z among front-facing breast-patch vertices in the bounded XY window"
+        "candidate_selection": "maximum anterior Z among density-filtered front-facing breast-patch vertices; isolated 3-nearest-neighbour spacing outliers excluded"
     }
 
+
+func _median_float(sorted_values: Array[float]) -> float:
+    if sorted_values.is_empty():
+        return 0.0
+    var middle := int(sorted_values.size() / 2)
+    if sorted_values.size() % 2 == 1:
+        return sorted_values[middle]
+    return (sorted_values[middle - 1] + sorted_values[middle]) * 0.5
 
 func _build_piercing_axis_diagnostic(
     vertices: PackedVector3Array,
