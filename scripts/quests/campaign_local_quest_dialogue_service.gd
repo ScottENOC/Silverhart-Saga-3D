@@ -24,6 +24,7 @@ const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmas
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
+const EMBERLODE_RESIDENT_DIALOGUE = preload("res://scripts/simulation/emberlode_resident_dialogue_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -63,6 +64,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id.begins_with("emberlode_"):
+		var emberlode_dialogue := EMBERLODE_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		if not emberlode_dialogue.is_empty():
+			return emberlode_dialogue
 	if npc_id.begins_with("millbrook_"):
 		var millbrook_dialogue := MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not millbrook_dialogue.is_empty():
@@ -173,6 +178,8 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
+	if choice_id.begins_with("emberlode_"):
+		return EMBERLODE_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("millbrook_"):
 		# Resident replies are complete dialogue transitions, not campaign
 		# transactions that need the shared quest-result adapter below.
