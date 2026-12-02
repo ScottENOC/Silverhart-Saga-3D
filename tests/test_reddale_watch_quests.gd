@@ -38,9 +38,9 @@ func _test_missing_watch_encounter_and_turn_in() -> void:
 	var setup := _simulation()
 	var simulation: WorldSimulation = setup.simulation
 	var player: CharacterState = setup.player
-	var offer := CONTENT.dialogue_for_captain(simulation)
+	var offer := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
 	assert(String(offer.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_accept")
-	var accepted := CONTENT.resolve_choice(simulation, "reddale_missing_watch_accept")
+	var accepted := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "reddale_missing_watch_accept"})
 	assert(bool(accepted.get("quest_started", false)))
 	var spawned := {"ok": true, "enemy_ids": accepted.get("enemy_ids", [])}
 	assert(bool(spawned.get("ok", false)))
@@ -53,7 +53,7 @@ func _test_missing_watch_encounter_and_turn_in() -> void:
 	assert(bool(resolved.get("resolved", false)), "The encounter resolves only after all registered goblins are defeated.")
 	var turn_in_offer := CONTENT.dialogue_for_captain(simulation)
 	assert(String(turn_in_offer.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_turn_in")
-	var turn_in := CONTENT.resolve_choice(simulation, "reddale_missing_watch_turn_in")
+	var turn_in := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "reddale_missing_watch_turn_in"})
 	assert(bool(turn_in.get("quest_completed", false)))
 	assert(player.gold == 140 and player.experience == 200)
 	assert(is_equal_approx(simulation.campaign_journal.npc_standing(CONTENT.ILSA_ID), 15.0))
@@ -80,7 +80,7 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	LOCAL_DIALOGUE.record_goblin_scout_note_read(simulation)
 	var border_offer := CONTENT.dialogue_for_captain(simulation)
 	assert(String(border_offer.get("choices", [])[0].get("id", "")) == "eyes_on_border_accept")
-	var border_accept := CONTENT.resolve_choice(simulation, "eyes_on_border_accept")
+	var border_accept := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "eyes_on_border_accept"})
 	assert(bool(border_accept.get("quest_started", false)))
 	var scout := {"ok": true, "enemy_ids": border_accept.get("enemy_ids", [])}
 	assert(bool(scout.get("ok", false)))
@@ -88,7 +88,7 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	assert(scout_actor.tags.has("silverhart_border_levy"), "The scout carries the source-critical Silverhart border-levy evidence tag.")
 	scout_actor.alive = false
 	assert(bool(LOCAL_DIALOGUE.resolve_reddale_border_scout(simulation).get("resolved", false)))
-	var report := CONTENT.resolve_choice(simulation, "eyes_on_border_turn_in")
+	var report := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "eyes_on_border_turn_in"})
 	assert(bool(report.get("quest_completed", false)))
 	assert(player.gold == 170 and player.experience == 150)
 	assert(is_equal_approx(simulation.campaign_journal.npc_standing(CONTENT.ILSA_ID), 30.0))
@@ -102,9 +102,9 @@ func _test_bram_bribery_con() -> void:
 	var player: CharacterState = setup.player
 	LOCAL_DIALOGUE.record_goblin_scout_note_read(simulation)
 	CONTENT.resolve_choice(simulation, "eyes_on_border_accept")
-	var guard_dialogue := CONTENT.dialogue_for_guard(simulation)
+	var guard_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "reddale_guard")
 	assert(_has_choice(guard_dialogue, "eyes_on_border_bury"))
-	var result := CONTENT.resolve_choice(simulation, "eyes_on_border_bury")
+	var result := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "eyes_on_border_bury"})
 	assert(bool(result.get("quest_completed", false)) and String(result.get("status_message", "")).contains("Never saw a thing"))
 	assert(player.gold == 75, "Bram's con costs exactly 25 gold.")
 	assert(String(simulation.campaign_journal.quest_state(CONTENT.EYES_ON_BORDER_ID).get("decisions", {}).get("resolution", "")) == "buried")

@@ -288,7 +288,7 @@ Statuses: `unreconciled`, `mapped_unverified`, `branch_tested`, `runtime_validat
 | 272 | 3141 | `window.showDialogue(npc, "The Grand Cathedral keeps the gods' peace over the whole kingdom — a bigger flock than Hollowmere's little chapel, but the s` | — | unreconciled |
 | 273 | 3154 | `window.showDialogue(npc, "No one I know will march with you. Not for any price.", [{ label: "...", action: () => {} }]);` | — | unreconciled |
 | 274 | 3162 | `window.showDialogue(npc, 'Looking for some extra muscle? ${cost} gold and I'll find you a capable fighter. ${roomLine}', [` | — | unreconciled |
-| 275 | 3200 | `window.showDialogue(npc, 'Spent your points somewhere you regret? For ${cost} gold I'll set every skill you've bought back to points, keeping only wha` | — | unreconciled |
+| 275 | 3200 | `window.showDialogue(npc, 'Spent your points somewhere you regret? For ${cost} gold I'll set every skill you've bought back to points, keeping only wha` | `CampaignLocalQuestDialogueService.dialogue_for_npc(old_hessa_dwarf_female)` → `old_hessa_retrain` → `SkillProgression.respec`; `tests/test_old_hessa_retraining.gd` and `tests/test_skill_progression_ui.gd` | mapped_unverified |
 | 276 | 3234 | `window.showDialogue(npc,` | — | unreconciled |
 | 277 | 3241 | `window.showDialogue(npc, "Wren watches the change in silence. “Right. I needed to know what I felt when I looked at you like this.”", [` | — | unreconciled |
 | 278 | 3244 | `window.showDialogue(npc, "“And I think I finally understand the problem. I care about you. The shape I kept trying to force that feeling into was the ` | — | unreconciled |

@@ -24,6 +24,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
 const EMBERLODE_RESIDENT_DIALOGUE = preload("res://scripts/simulation/emberlode_resident_dialogue_content.gd")
 
@@ -95,6 +96,19 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var millbrook_dialogue := MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not millbrook_dialogue.is_empty():
 			return millbrook_dialogue
+	if npc_id in ["old_hessa_dwarf_female", "old_hessa"]:
+		var player := simulation.get_character(simulation.player_character_id)
+		if player == null:
+			return {}
+		var cost := 50 + player.level * 25
+		return {
+			"speaker": "Old Hessa",
+			"text": "Spent your points somewhere you regret? For %d gold I'll set every skill you've bought back to points, keeping only what's outside my trade — your unnatural gifts, whatever the arena burned into you, that sort of thing. Race and the classes you've taken decide how many points you'll have to spend again." % cost,
+			"choices": [
+				{"id": "old_hessa_retrain", "label": "Retrain me (%dg)." % cost, "text": ""},
+				{"id": "conversation_end", "label": "Not right now.", "text": ""}
+			]
+		}
 	if npc_id in ["bone_trader", "the_bone_trader_human_male"]:
 		return {
 			"speaker": "The Bone Trader",
@@ -209,6 +223,30 @@ static func resolve_choice(
 		# Resident replies are complete dialogue transitions, not campaign
 		# transactions that need the shared quest-result adapter below.
 		return MILLBROOK_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
+	if choice_id == "old_hessa_retrain":
+		if player == null:
+			return {"handled": true, "ok": false, "reason": "missing_player"}
+		var retraining_cost := 50 + player.level * 25
+		if player.gold < retraining_cost:
+			return _failure("Old Hessa", "You don't have enough gold.")
+		var retrain_result := SKILL_PROGRESSION.respec(player)
+		if not bool(retrain_result.get("ok", false)):
+			return _failure("Old Hessa", "I can't safely reconcile your skill ledger just now. No gold has been taken.")
+		player.gold -= retraining_cost
+		simulation.action_committed.emit(SimulationEvent.new("character_retrained", player.id, "old_hessa", {
+			"gold_cost": retraining_cost,
+			"refunded_points": int(retrain_result.get("refunded_points", 0)),
+			"refunded_by_pool": retrain_result.get("refunded_by_pool", {}),
+			"removed_ranks": retrain_result.get("removed_ranks", {})
+		}))
+		return {
+			"handled": true,
+			"ok": true,
+			"close": true,
+			"status_message": "Your skills have been reset — visit the character screen to respend your points.",
+			"gold_spent": retraining_cost,
+			"refunded_points": int(retrain_result.get("refunded_points", 0))
+		}
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
 	if choice_id.begins_with("silver_accord_"):

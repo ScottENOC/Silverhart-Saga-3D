@@ -1,7 +1,7 @@
 class_name ReddaleWatchQuestContent
 extends RefCounted
 ## Captain Ilsa Rennick's two linked east-road investigations.
-## Encounter actors are registered by the world adapter at authored spawn hexes;
+## Encounter actors spawn at source-derived east-road hexes on quest acceptance;
 ## this module owns stable identity, quest state, turn-ins and source rewards.
 
 const MISSING_WATCH_ID := "reddale_missing_watch"
