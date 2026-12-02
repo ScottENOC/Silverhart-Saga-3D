@@ -227,12 +227,14 @@ func _test_greenskin_spy_quest_lifecycle() -> void:
 	_check(not bool(note_gate.get("ok", true)) and String(note_gate.get("reason", "")) == "scout_note_required")
 
 	journal.world_flags["goblin_scout_note_read"] = true
+	var mine_gate := content.begin_greenskin_spy(simulation)
+	_check(not bool(mine_gate.get("ok", true)) and String(mine_gate.get("reason", "")) == "mine_raid_required")
 	var mine_started := content.begin_mine_raid(simulation)
 	_check(bool(mine_started.get("quest_started", false)))
 	var mine_resolved := content.resolve_mine_raid(simulation)
 	_check(bool(mine_resolved.get("quest_completed", false)))
-	var no_note_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
-	_check(str(no_note_dialogue.get("choices", [])[0].get("id", "")) == "skarnub_start_spy")
+	var spy_offer := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	_check(str(spy_offer.get("choices", [])[0].get("id", "")) == "skarnub_start_spy")
 
 	var spy_started := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_start_spy"})
 	_check(bool(spy_started.get("quest_started", false)))
