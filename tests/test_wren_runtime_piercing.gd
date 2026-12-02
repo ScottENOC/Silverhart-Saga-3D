@@ -345,25 +345,25 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 		push_error("No green axis rendered: authored breast mask is unavailable; yellow anchor retained for diagnosis")
 	else:
 		# Render only a measured axis. Never substitute a guessed surface normal.
-		var green_marker := MeshInstance3D.new()
-	green_marker.name = "GreenVolumeBalancedInwardAxis"
-	var green_mesh := CylinderMesh.new()
-	green_mesh.top_radius = 0.0009
-	green_mesh.bottom_radius = 0.0009
-	green_mesh.height = 0.065
-	green_mesh.radial_segments = 12
-	green_marker.mesh = green_mesh
-	var green_material := StandardMaterial3D.new()
-	green_material.albedo_color = Color(0.05, 1.0, 0.12, 1.0)
-	green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	green_material.no_depth_test = true
-	green_material.render_priority = 127
-	green_marker.material_override = green_material
-	root.add_child(green_marker)
-	green_marker.global_position = anchor + (model.global_basis * green_axis).normalized() * 0.0325
-	green_marker.look_at(green_marker.global_position + (model.global_basis * green_axis).normalized(), Vector3.UP)
-	green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
-	
+				var green_marker := MeshInstance3D.new()
+		green_marker.name = "GreenVolumeBalancedInwardAxis"
+		var green_mesh := CylinderMesh.new()
+		green_mesh.top_radius = 0.0009
+		green_mesh.bottom_radius = 0.0009
+		green_mesh.height = 0.065
+		green_mesh.radial_segments = 12
+		green_marker.mesh = green_mesh
+		var green_material := StandardMaterial3D.new()
+		green_material.albedo_color = Color(0.05, 1.0, 0.12, 1.0)
+		green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		green_material.no_depth_test = true
+		green_material.render_priority = 127
+		green_marker.material_override = green_material
+		root.add_child(green_marker)
+		green_marker.global_position = anchor + (model.global_basis * green_axis).normalized() * 0.0325
+		green_marker.look_at(green_marker.global_position + (model.global_basis * green_axis).normalized(), Vector3.UP)
+		green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		
 	var camera := Camera3D.new()
 	camera.name = "GreenAxisOnlyDiagnosticCamera"
 	camera.fov = 48.0
