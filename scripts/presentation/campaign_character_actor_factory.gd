@@ -20,7 +20,11 @@ const COMPANION_ASSETS := {
 	"dagna_stoneward": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
 	"dagna": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
 	"companion_dagna": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
-	"companion_dagna_stoneward": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"}
+	"companion_dagna_stoneward": {"path": "res://art/characters/companions/dagna.glb", "body_variant": "female"},
+	"reyna_fletcher": {"path": "res://art/characters/companions/reyna.glb", "body_variant": "female"},
+	"companion_reyna_fletcher": {"path": "res://art/characters/companions/reyna.glb", "body_variant": "female"},
+	"mirabel_quill": {"path": "res://art/characters/companions/mirabel.glb", "body_variant": "female"},
+	"companion_mirabel_quill": {"path": "res://art/characters/companions/mirabel.glb", "body_variant": "female"}
 }
 static var _hollowmere_model_index: Dictionary = {}
 static var _hollowmere_body_variant_index: Dictionary = {}
