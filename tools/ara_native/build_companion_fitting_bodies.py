@@ -22,6 +22,22 @@ def sha(path):
         for block in iter(lambda: f.read(1024 * 1024), b""): h.update(block)
     return h.hexdigest()
 
+def glb_material_names(path):
+    import struct
+    data = Path(path).read_bytes()
+    if data[:4] != b"glTF":
+        raise RuntimeError(f"Not a GLB file: {path}")
+    offset = 12
+    while offset + 8 <= len(data):
+        length, kind = struct.unpack_from("<II", data, offset)
+        offset += 8
+        chunk = data[offset:offset + length]
+        offset += length
+        if kind == 0x4E4F534A:
+            document = json.loads(chunk.decode("utf-8").rstrip("\\0 "))
+            return [str(item.get("name", "")) for item in document.get("materials", [])]
+    raise RuntimeError(f"GLB has no JSON chunk: {path}")
+
 def run_surface(blender, body, out_dir, key):
     out_dir.mkdir(parents=True, exist_ok=True)
     surface = out_dir / f"{key}-body-surface.json.gz"
@@ -131,6 +147,18 @@ def main():
         )
         if max_delta_cm > 0.25:
             raise RuntimeError(f"{name}: unclothed Ara rebuild changed accepted rig landmarks by {max_delta_cm:.3f} cm")
+        original_skin = int(original_report.get("skinVertexCount", 0))
+        unclothed_skin = int(naked_report.get("skinVertexCount", 0))
+        if unclothed_skin <= original_skin:
+            raise RuntimeError(
+                f"{name}: unclothed rebuild did not restore additional skin surface "
+                f"(accepted={original_skin}, unclothed={unclothed_skin})"
+            )
+        material_names = glb_material_names(body)
+        forbidden = ("tunic", "trousers", "briefs", "pants", "shirt", "bra", "fatigue", "sandal", "jacket", "skirt", "wrapper", "dress")
+        remaining_clothing = [material for material in material_names if any(token in material.lower() for token in forbidden)]
+        if remaining_clothing:
+            raise RuntimeError(f"{name}: Ara unclothed GLB still contains clothing materials: {remaining_clothing}")
         results[key] = {
             "body_glb": str(body.relative_to(out)), "body_sha256": sha(body),
             "source_glb": body_rel, "source_sha256": sha(source),
@@ -138,8 +166,10 @@ def main():
             "generator_commit": manifest.get("generator_commit"),
             "detail": accepted.get("detail", "high"),
             "matching_joint_count": len(shared), "max_joint_delta_cm": round(max_delta_cm, 4),
-            "accepted_skin_vertex_count": original_report.get("skinVertexCount"),
-            "unclothed_skin_vertex_count": naked_report.get("skinVertexCount"),
+            "accepted_skin_vertex_count": original_skin,
+            "unclothed_skin_vertex_count": unclothed_skin,
+            "skin_surface_vertex_gain": unclothed_skin - original_skin,
+            "remaining_clothing_materials": remaining_clothing,
             "piercing_objects": naked_report.get("piercingObjects", []),
             "body_surface_report": f"reports/{key}-body-surface-report.json",
         }
