@@ -4,9 +4,6 @@ extends "res://scripts/world/campaign2_regional_world_stream.gd"
 ## The starting Hollowmere scene keeps its authored local presentation; this
 ## host streams all other world chunks into the same authoritative simulation.
 
-const SETTLEMENT_BUILDER_SCRIPT = preload("res://scripts/world/campaign2_settlement_builder.gd")
-const MULTISTORY_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
-const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
 const PRELOADED_CHUNK_RADIUS := 4
 
 var simulation: WorldSimulation
