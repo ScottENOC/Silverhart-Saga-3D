@@ -1926,6 +1926,20 @@ func remove_dwelling_furniture(dwelling_id: String, instance_id: String, actor_i
     return campaign_dwellings.remove_furniture(dwelling_id, instance_id, actor.axial)
 
 
+## Camp membership includes the controlled protagonist plus recruited party members.
+## party_member_ids intentionally excludes the player character for party UI purposes.
+func _camp_party_member_ids() -> Array[String]:
+    var member_ids: Array[String] = []
+    if not player_character_id.is_empty() and get_character(player_character_id) != null:
+        member_ids.append(player_character_id)
+    for value in party_member_ids:
+        var character_id := String(value)
+        if character_id.is_empty() or member_ids.has(character_id) or get_character(character_id) == null:
+            continue
+        member_ids.append(character_id)
+    return member_ids
+
+
 func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resource_data: Dictionary = {}, actor_id: String = "") -> Dictionary:
     if is_in_combat:
         return {"ok": false, "reason": "cannot_camp_during_combat"}
@@ -1953,7 +1967,7 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
             return {"ok": false, "reason": "unknown_camp_hex"}
         resolved_site["walkable"] = map_data.is_walkable(camp_hex)
         var occupant_id := String(occupied_hexes.get(camp_hex, ""))
-        resolved_site["occupied"] = not occupant_id.is_empty() and not party_member_ids.has(occupant_id)
+        resolved_site["occupied"] = not occupant_id.is_empty() and not _camp_party_member_ids().has(occupant_id)
         resolved_site["terrain_id"] = map_data.terrain_id_at(camp_hex)
     resolved_site["in_combat"] = is_in_combat
     var resolved_environment := environment_data.duplicate(true)
@@ -1962,8 +1976,12 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
     var steward_meal_available := String(resolved_site.get("dwelling_id", "")) == "silverhart_manor" and campaign_dwellings.steward_meals_ready > 0
     if steward_meal_available:
         resolved_environment["meal_prepared"] = true
+    # The controlled protagonist is not stored in party_member_ids, which only
+    # tracks recruited companions. Camp lodging, activities and sleep must
+    # include the protagonist alongside those companions.
+    var camp_member_ids := _camp_party_member_ids()
     var companion_profiles: Dictionary = {}
-    for character_id in party_member_ids:
+    for character_id in camp_member_ids:
         var character := get_character(String(character_id))
         if character == null:
             continue
@@ -1985,7 +2003,7 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
     resolved_environment["player_character_id"] = player_character_id
     var carried_camp_items: Array[Dictionary] = []
     var carried_tent_count := 0
-    for member_id_value in party_member_ids:
+    for member_id_value in camp_member_ids:
         var member_id := String(member_id_value)
         var member_state := get_character(member_id)
         if member_state == null:
@@ -2010,7 +2028,7 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
             resolved_resources["tent_capacity"] = 2
         if not resolved_resources.has("tent_max_capacity"):
             resolved_resources["tent_max_capacity"] = 2
-    var result := camp_simulation.begin_camp(resolved_site, party_member_ids, resolved_environment, resolved_resources)
+    var result := camp_simulation.begin_camp(resolved_site, camp_member_ids, resolved_environment, resolved_resources)
     if bool(result.get("ok", false)):
         if steward_meal_available:
             campaign_dwellings.consume_steward_meal()
