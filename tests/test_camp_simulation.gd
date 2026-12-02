@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EquipmentStowProfiles = preload("res://scripts/presentation/equipment_stow_profiles.gd")
+
 var _failures := 0
 var _camp_actor_probes: Dictionary = {}
 var _camp_animal_care_events := 0
@@ -51,12 +53,29 @@ func _initialize() -> void:
 	_test_tent_roof_ridge_geometry()
 	_test_bedroll_hex_alignment()
 	_test_ara_camp_animation_mapping()
+	_test_equipment_stow_profiles()
 	if _failures > 0:
 		push_error("%d camp simulation assertion(s) failed." % _failures)
 		quit(1)
 		return
 	print("Camp simulation tests passed.")
 	quit(0)
+
+
+func _test_equipment_stow_profiles() -> void:
+	var sword_profile := EquipmentStowProfiles.get_profile("sword")
+	_check(not sword_profile.is_empty(), "One-handed swords should have a dedicated stow profile.")
+	_check(sword_profile.get("bone_aliases", []) == ["Hips", "Hip", "Pelvis"], "The starting sword should attach to the pelvis/hip bone.")
+	var sword_position: Vector3 = sword_profile.get("position", Vector3.ZERO)
+	var sword_rotation: Vector3 = sword_profile.get("rotation_degrees", Vector3.ZERO)
+	_check(sword_position.x < 0.0 and sword_position.y < 0.0, "A right-hand-drawn starting sword should sit at the character's left hip, below the pelvis origin.")
+	_check(sword_position.z < 0.0, "The sword should angle slightly behind the character in the Ara model coordinate frame.")
+	_check(absf(sword_rotation.x) > 0.0 and is_equal_approx(absf(sword_rotation.z), 180.0), "The sword profile should rotate the blade down and slightly backwards.")
+	_check(EquipmentStowProfiles.get_profile("round_shield").is_empty(), "Other equipment types should not inherit the sword's stow placement.")
+	_check(EquipmentStowProfiles.get_profile("dagger").is_empty(), "Unconfigured item types must remain unstowed rather than inheriting sword placement.")
+	var returned_profile := EquipmentStowProfiles.get_profile("sword")
+	returned_profile["position"] = Vector3.ZERO
+	_check(EquipmentStowProfiles.get_profile("sword").get("position", Vector3.ZERO) != Vector3.ZERO, "Callers must not mutate the shared sword stow profile.")
 
 
 func _check(condition: bool, message: String = "Assertion failed") -> void:

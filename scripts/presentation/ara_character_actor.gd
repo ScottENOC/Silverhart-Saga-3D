@@ -4,6 +4,8 @@ extends Node3D
 const ARA_CHARACTER_DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
 const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person_benchmark.glb"
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
+const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
+const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -18,6 +20,9 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var equipment_attachments: Dictionary = {}
+var equipment_prop_ids: Dictionary = {}
+var equipment_socket_names: Dictionary = {}
+var equipment_stowed: Dictionary = {}
 var body_variant: String = "female"
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
@@ -348,11 +353,32 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					_set_modular_surface_visible(mesh_instance, surface, false)
 					mesh_instance.set_meta(hidden_key, true)
 
-	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
-	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else "")
-	_set_equipment_prop("offhand", shield_prop, "WeaponL")
-	_set_equipment_prop("helmet", _helmet_prop_id(helmet_id), "Head")
+	equipment_prop_ids = {
+		"weapon": _weapon_prop_id(weapon_id),
+		"offhand": "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else ""),
+		"helmet": _helmet_prop_id(helmet_id)
+	}
+	equipment_socket_names = {"weapon": "WeaponR", "offhand": "WeaponL", "helmet": "Head"}
+	equipment_stowed.clear()
+	for slot in equipment_prop_ids:
+		_set_equipment_prop(String(slot), String(equipment_prop_ids[slot]), String(equipment_socket_names[slot]))
 	refresh_portrait()
+
+
+## Move an already-equipped visual to its item's stow profile (or back to its
+## normal hand/head socket). This is a presentation-only attachment change:
+## inventory and equipped-item state are untouched.
+func set_equipment_stowed(slot: String, stowed: bool) -> bool:
+	if not equipment_prop_ids.has(slot) or not equipment_socket_names.has(slot):
+		return false
+	var prop_id := String(equipment_prop_ids[slot])
+	if prop_id.is_empty():
+		return false
+	if stowed and EQUIPMENT_STOW_PROFILES.get_profile(prop_id).is_empty():
+		return false
+	equipment_stowed[slot] = stowed
+	_set_equipment_prop(slot, prop_id, String(equipment_socket_names[slot]), stowed)
+	return true
 
 
 func _garment_asset_id(value: String) -> String:
@@ -416,7 +442,7 @@ func _helmet_prop_id(item_id: String) -> String:
 		_: return ""
 
 
-func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> void:
+func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, stowed: bool = false) -> void:
 	if equipment_attachments.has(slot):
 		var previous: Node = equipment_attachments[slot]
 		if is_instance_valid(previous):
@@ -431,22 +457,21 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	var skeleton := _find_skeleton(model_root) if model_root != null else null
 	if skeleton == null:
 		return
-	var candidates: Array[String] = []
-	match socket_name:
-		"WeaponR":
-			candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
-		"WeaponL":
-			candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
-		_:
-			candidates = ["Head", "head", "mixamorig:Head"]
-	var bone_name := ""
-	for candidate in candidates:
-		if skeleton.find_bone(candidate) >= 0:
-			bone_name = candidate
-			break
-	if bone_name.is_empty():
-		push_warning("Cannot attach equipped %s: no compatible %s bone in Ara skeleton" % [prop_id, socket_name])
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id) if stowed else {}
+	var candidates: Array = stow_profile.get("bone_aliases", [])
+	if candidates.is_empty():
+		match socket_name:
+			"WeaponR":
+				candidates = ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
+			"WeaponL":
+				candidates = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
+			_:
+				candidates = ["Head", "head", "mixamorig:Head"]
+	var bone_index := ARM_RIG_BUILDER.find_bone(skeleton, candidates)
+	if bone_index < 0:
+		push_warning("Cannot attach equipped %s: no compatible bone for socket %s" % [prop_id, socket_name])
 		return
+	var bone_name := String(skeleton.get_bone_name(bone_index))
 	var packed := load(prop_path) as PackedScene
 	if packed == null:
 		return
@@ -454,6 +479,20 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	attachment.name = "Equipment_" + slot
 	attachment.bone_name = bone_name
 	skeleton.add_child(attachment)
+	# Stowed items use item-specific attachment transforms. Hand-held items
+	# retain their authored hand socket transform until the draw/stow animation
+	# system transfers them between sockets.
+	if not stow_profile.is_empty():
+		var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+		var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
+		attachment.transform = Transform3D(
+			Basis.from_euler(Vector3(
+				deg_to_rad(local_rotation_degrees.x),
+				deg_to_rad(local_rotation_degrees.y),
+				deg_to_rad(local_rotation_degrees.z)
+			)),
+			local_position
+		)
 	var prop := packed.instantiate()
 	prop.name = prop_id
 	attachment.add_child(prop)
