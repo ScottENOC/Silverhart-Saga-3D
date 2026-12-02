@@ -1,16 +1,6 @@
 name: Build canonical shared Ara garments
 
 on:
-  push:
-    branches: ["world/clothing-morph-pipeline-20261202"]
-    paths:
-      - ".github/workflows/build-canonical-shared-garments.yml"
-      - "tools/ara_native/build-canonical-female-garments.sh"
-      - "tools/ara_native/build-character-garments.sh"
-      - "tools/blender/attach_ara_character_garment.py"
-      - "tools/blender/export_ara_character_body_surface.py"
-      - "tools/ara_native/generate-ara-garment.ts"
-      - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
   pull_request:
     branches: [dev]
     paths:
