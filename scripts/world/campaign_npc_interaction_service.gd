@@ -60,3 +60,24 @@ static func actor_for(scene_tree: SceneTree, local_actor_by_id: Dictionary, char
 		if String(actor.get_meta("campaign2_npc_id", "")) == character_id:
 			return actor as Node3D
 	return null
+
+static func transfer_actor_to_persistent_parent(
+	scene_tree: SceneTree,
+	local_actor_by_id: Dictionary,
+	character_id: String,
+	persistent_parent: Node3D
+) -> Node3D:
+	if persistent_parent == null:
+		return null
+	var actor := actor_for(scene_tree, local_actor_by_id, character_id)
+	if actor == null:
+		return null
+	var actor_world_position := actor.global_position
+	var actor_parent := actor.get_parent()
+	if actor_parent != persistent_parent:
+		if actor_parent != null:
+			actor_parent.remove_child(actor)
+		persistent_parent.add_child(actor)
+		actor.global_position = actor_world_position
+	local_actor_by_id[character_id] = actor
+	return actor
