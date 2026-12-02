@@ -39,6 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           ARA_SOURCE="$GITHUB_WORKSPACE/build/ara-profile-morphs/ara-source"
+          mkdir -p "$(dirname "$ARA_SOURCE")"
           git clone https://github.com/olatunde85/3d-gen.git "$ARA_SOURCE"
           git -C "$ARA_SOURCE" checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
           cd "$ARA_SOURCE"
