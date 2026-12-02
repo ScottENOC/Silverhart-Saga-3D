@@ -82,125 +82,131 @@ def main():
     canonical = read_json(canonical_report)
 
     results = {}
+    failures = {}
     for key, display_name, body_rel, profile_rel, profile_id in CASES:
-        body = root / body_rel
-        profile_path = root / profile_rel
-        if not body.is_file():
-            raise SystemExit(f"Accepted body missing for {display_name}: {body}")
-        params = load_accepted_params(profile_path, profile_id)
-        if int(params.get("gender", 1)) != 0:
-            raise SystemExit(f"Expected accepted female profile for {display_name}: {profile_path}")
-        params["name"] = display_name
-        profile_for_build = out / "profiles" / f"{key}.json"
-        write_json(profile_for_build, {"kind": "ara-character", "params": params})
-
-        wearer_dir = out / key
-        command = [
-            "bash", "tools/ara_native/build-character-garments.sh",
-            "--body-glb", str(body),
-            "--profile", str(profile_for_build),
-            "--character-key", key,
-            "--display-name", display_name,
-            "--output-dir", str(wearer_dir),
-            "--bikini-top",
-            "--skip-review",
-        ]
-        print("BUILD_COMPANION_CANONICAL_TOP", key, "body_sha256", sha256(body), flush=True)
-        subprocess.run(command, cwd=root, check=True)
-
-        garment_dir = wearer_dir / "bikini_top"
-        preview = garment_dir / f"{key}-bikini_top-preview.glb"
-        runtime = garment_dir / f"{key}-bikini_top-runtime.glb"
-        generation_path = garment_dir / "generation-report.json"
-        attachment_path = garment_dir / "attachment-report.json"
-        body_report_path = wearer_dir / "body-surface-report.json"
-        for required in (preview, runtime, generation_path, attachment_path, body_report_path):
-            if not required.is_file() or required.stat().st_size < 100:
-                raise SystemExit(f"Incomplete companion top output for {display_name}: {required}")
-
-        wearer_surface = read_json(body_report_path)
-        wearer_joints = wearer_surface.get("jointPositions", {})
-        canonical_joints = canonical.get("jointPositions", {})
-        joint_deltas_cm = {}
-        for joint, point in wearer_joints.items():
-            base = canonical_joints.get(joint)
-            if isinstance(point, list) and isinstance(base, list) and len(point) == len(base) == 3:
-                # Ara body-surface coordinates are decimetres.
-                joint_deltas_cm[joint] = [round((point[i] - base[i]) * 10.0, 2) for i in range(3)]
-        wearer_landmarks = wearer_surface.get("fittingLandmarks", {})
-        canonical_landmarks = canonical.get("fittingLandmarks", {})
-        landmark_deltas_cm = {}
-        for landmark in ("leftChest", "rightChest"):
-            point, base = wearer_landmarks.get(landmark), canonical_landmarks.get(landmark)
-            if isinstance(point, list) and isinstance(base, list) and len(point) == len(base) == 3:
-                landmark_deltas_cm[landmark] = [round((point[i] - base[i]) * 10.0, 2) for i in range(3)]
-
-        generation = read_json(generation_path)
-        attachment = read_json(attachment_path)
-        if generation.get("outputKind") != "bikini_top_only":
-            raise SystemExit(f"{display_name}: unexpected generator output kind {generation.get('outputKind')}")
-        if attachment.get("garment_vertex_count", 0) <= 0 or attachment.get("skinning", {}).get("unweighted_vertex_count", 0) != 0:
-            raise SystemExit(f"{display_name}: garment is empty or has unweighted vertices")
-        lookup_by_part = attachment.get("skinning", {}).get("lookup_distance_by_part", {})
-        for cup_part in ("bikini_top_part_0", "bikini_top_part_1"):
-            cup_lookup = lookup_by_part.get(cup_part)
-            if not cup_lookup or cup_lookup.get("max_distance_m", 1.0) > 0.025:
-                raise SystemExit(f"{display_name}: {cup_part} skin weights are more than 2.5 cm from the accepted body")
-        string_lookup = lookup_by_part.get("bikini_top_part_2")
-        if not string_lookup or string_lookup.get("max_distance_m", 1.0) > 0.15 or string_lookup.get("p95_distance_m", 1.0) > 0.10:
-            raise SystemExit(f"{display_name}: bikini strings have an excessive skin-weight lookup distance")
-        if generation.get("bodySurfaceSha256") != wearer_surface.get("source_sha256"):
-            raise SystemExit(f"{display_name}: generated top does not match the measured accepted body surface")
-
-        # A successful GLB export is not proof of a fitted garment. Require the cup
-        # grid to land on the actual chest surface; reject distant nearest-triangle
-        # substitutions that can produce a structurally valid but visibly misplaced cup.
-        cup_trace = generation.get("diagnostics", {}).get("cupProjectionTrace", {})
-        nearest_count = int(cup_trace.get("nearestFallbacks", 0))
-        rejected_count = int(cup_trace.get("rejectedNearestFallbacks", 0))
-        max_nearest_cm = float(cup_trace.get("maxNearestFallbackCm", 0.0))
-        trimmed_rows = int(cup_trace.get("trimmedRows", 0))
-        min_retained_columns = int(cup_trace.get("minRetainedColumns", 0))
-        if nearest_count > 700 or max_nearest_cm > 2.0 or trimmed_rows > 32 or min_retained_columns < 9:
-            raise SystemExit(
-                f"{display_name}: cup fit exceeds bounded surface limits "
-                f"(nearest recoveries={nearest_count}, max={max_nearest_cm:.2f} cm, "
-                f"trimmed rows={trimmed_rows}, narrowest retained row={min_retained_columns}); "
-                f"require <=700 recoveries, <=2.0 cm, <=32 trimmed rows and >=9 retained columns"
-            )
-
-        results[key] = {
-            "display_name": display_name,
-            "accepted_body": body_rel,
-            "body_sha256": sha256(body),
-            "profile": profile_rel,
-            "profile_sha256": sha256(profile_path),
-            "profile_control_delta_from_neutral_0_5": {
-                name: round(float(params[name]) - 0.5, 4)
-                for name in NORMALISED_CONTROLS if name in params
-            },
-            "profile_controls": {
-                name: params[name] for name in (
-                    "ageYears", "age", "muscle", "weight", "height", "proportions",
-                    "breastSize", "breastFirmness", "breasts", "legs",
-                ) if name in params
-            },
-            "profile_modifiers": params.get("modifiers", {}),
-            "body_landmark_delta_from_canonical_cm": landmark_deltas_cm,
-            "joint_position_delta_from_canonical_cm": joint_deltas_cm,
-            "preview_character_with_top_glb": str(preview.relative_to(out)),
-            "preview_sha256": sha256(preview),
-            "garment_only_runtime_glb": str(runtime.relative_to(out)),
-            "runtime_sha256": sha256(runtime),
-            "generation_report": str(generation_path.relative_to(out)),
-            "attachment_report": str(attachment_path.relative_to(out)),
-            "body_surface_report": str(body_report_path.relative_to(out)),
-            "garment_vertex_count": attachment["garment_vertex_count"],
-            "garment_face_count": attachment["garment_face_count"],
-            "skinning": attachment["skinning"],
-            "fit_method": "same shared Ara bikini-top pattern fitted by body-surface projection to the accepted wearer; no independent redesign or uniform scale",
-        }
-        print("COMPANION_TOP_GLBS_READY", key, str(preview), str(runtime), flush=True)
+        try:
+            body = root / body_rel
+            profile_path = root / profile_rel
+            if not body.is_file():
+                raise SystemExit(f"Accepted body missing for {display_name}: {body}")
+            params = load_accepted_params(profile_path, profile_id)
+            if int(params.get("gender", 1)) != 0:
+                raise SystemExit(f"Expected accepted female profile for {display_name}: {profile_path}")
+            params["name"] = display_name
+            profile_for_build = out / "profiles" / f"{key}.json"
+            write_json(profile_for_build, {"kind": "ara-character", "params": params})
+    
+            wearer_dir = out / key
+            command = [
+                "bash", "tools/ara_native/build-character-garments.sh",
+                "--body-glb", str(body),
+                "--profile", str(profile_for_build),
+                "--character-key", key,
+                "--display-name", display_name,
+                "--output-dir", str(wearer_dir),
+                "--bikini-top",
+                "--skip-review",
+            ]
+            print("BUILD_COMPANION_CANONICAL_TOP", key, "body_sha256", sha256(body), flush=True)
+            subprocess.run(command, cwd=root, check=True)
+    
+            garment_dir = wearer_dir / "bikini_top"
+            preview = garment_dir / f"{key}-bikini_top-preview.glb"
+            runtime = garment_dir / f"{key}-bikini_top-runtime.glb"
+            generation_path = garment_dir / "generation-report.json"
+            attachment_path = garment_dir / "attachment-report.json"
+            body_report_path = wearer_dir / "body-surface-report.json"
+            for required in (preview, runtime, generation_path, attachment_path, body_report_path):
+                if not required.is_file() or required.stat().st_size < 100:
+                    raise SystemExit(f"Incomplete companion top output for {display_name}: {required}")
+    
+            wearer_surface = read_json(body_report_path)
+            wearer_joints = wearer_surface.get("jointPositions", {})
+            canonical_joints = canonical.get("jointPositions", {})
+            joint_deltas_cm = {}
+            for joint, point in wearer_joints.items():
+                base = canonical_joints.get(joint)
+                if isinstance(point, list) and isinstance(base, list) and len(point) == len(base) == 3:
+                    # Ara body-surface coordinates are decimetres.
+                    joint_deltas_cm[joint] = [round((point[i] - base[i]) * 10.0, 2) for i in range(3)]
+            wearer_landmarks = wearer_surface.get("fittingLandmarks", {})
+            canonical_landmarks = canonical.get("fittingLandmarks", {})
+            landmark_deltas_cm = {}
+            for landmark in ("leftChest", "rightChest"):
+                point, base = wearer_landmarks.get(landmark), canonical_landmarks.get(landmark)
+                if isinstance(point, list) and isinstance(base, list) and len(point) == len(base) == 3:
+                    landmark_deltas_cm[landmark] = [round((point[i] - base[i]) * 10.0, 2) for i in range(3)]
+    
+            generation = read_json(generation_path)
+            attachment = read_json(attachment_path)
+            if generation.get("outputKind") != "bikini_top_only":
+                raise SystemExit(f"{display_name}: unexpected generator output kind {generation.get('outputKind')}")
+            if attachment.get("garment_vertex_count", 0) <= 0 or attachment.get("skinning", {}).get("unweighted_vertex_count", 0) != 0:
+                raise SystemExit(f"{display_name}: garment is empty or has unweighted vertices")
+            lookup_by_part = attachment.get("skinning", {}).get("lookup_distance_by_part", {})
+            for cup_part in ("bikini_top_part_0", "bikini_top_part_1"):
+                cup_lookup = lookup_by_part.get(cup_part)
+                if not cup_lookup or cup_lookup.get("max_distance_m", 1.0) > 0.025:
+                    raise SystemExit(f"{display_name}: {cup_part} skin weights are more than 2.5 cm from the accepted body")
+            string_lookup = lookup_by_part.get("bikini_top_part_2")
+            if not string_lookup or string_lookup.get("max_distance_m", 1.0) > 0.15 or string_lookup.get("p95_distance_m", 1.0) > 0.10:
+                raise SystemExit(f"{display_name}: bikini strings have an excessive skin-weight lookup distance")
+            if generation.get("bodySurfaceSha256") != wearer_surface.get("source_sha256"):
+                raise SystemExit(f"{display_name}: generated top does not match the measured accepted body surface")
+    
+            # A successful GLB export is not proof of a fitted garment. Require the cup
+            # grid to land on the actual chest surface; reject distant nearest-triangle
+            # substitutions that can produce a structurally valid but visibly misplaced cup.
+            cup_trace = generation.get("diagnostics", {}).get("cupProjectionTrace", {})
+            nearest_count = int(cup_trace.get("nearestFallbacks", 0))
+            rejected_count = int(cup_trace.get("rejectedNearestFallbacks", 0))
+            max_nearest_cm = float(cup_trace.get("maxNearestFallbackCm", 0.0))
+            trimmed_rows = int(cup_trace.get("trimmedRows", 0))
+            min_retained_columns = int(cup_trace.get("minRetainedColumns", 0))
+            if nearest_count > 700 or max_nearest_cm > 2.0 or trimmed_rows > 32 or min_retained_columns < 9:
+                raise SystemExit(
+                    f"{display_name}: cup fit exceeds bounded surface limits "
+                    f"(nearest recoveries={nearest_count}, max={max_nearest_cm:.2f} cm, "
+                    f"trimmed rows={trimmed_rows}, narrowest retained row={min_retained_columns}); "
+                    f"require <=700 recoveries, <=2.0 cm, <=32 trimmed rows and >=9 retained columns"
+                )
+    
+            results[key] = {
+                "display_name": display_name,
+                "accepted_body": body_rel,
+                "body_sha256": sha256(body),
+                "profile": profile_rel,
+                "profile_sha256": sha256(profile_path),
+                "profile_control_delta_from_neutral_0_5": {
+                    name: round(float(params[name]) - 0.5, 4)
+                    for name in NORMALISED_CONTROLS if name in params
+                },
+                "profile_controls": {
+                    name: params[name] for name in (
+                        "ageYears", "age", "muscle", "weight", "height", "proportions",
+                        "breastSize", "breastFirmness", "breasts", "legs",
+                    ) if name in params
+                },
+                "profile_modifiers": params.get("modifiers", {}),
+                "body_landmark_delta_from_canonical_cm": landmark_deltas_cm,
+                "joint_position_delta_from_canonical_cm": joint_deltas_cm,
+                "preview_character_with_top_glb": str(preview.relative_to(out)),
+                "preview_sha256": sha256(preview),
+                "garment_only_runtime_glb": str(runtime.relative_to(out)),
+                "runtime_sha256": sha256(runtime),
+                "generation_report": str(generation_path.relative_to(out)),
+                "attachment_report": str(attachment_path.relative_to(out)),
+                "body_surface_report": str(body_report_path.relative_to(out)),
+                "garment_vertex_count": attachment["garment_vertex_count"],
+                "garment_face_count": attachment["garment_face_count"],
+                "skinning": attachment["skinning"],
+                "fit_method": "same shared Ara bikini-top pattern fitted by body-surface projection to the accepted wearer; no independent redesign or uniform scale",
+            }
+            print("COMPANION_TOP_GLBS_READY", key, str(preview), str(runtime), flush=True)
+    
+        except Exception as exc:
+            failures[key] = {"display_name": display_name, "error": str(exc)}
+            print("COMPANION_TOP_FAILED", key, str(exc), flush=True)
 
     manifest = {
         "schema": 1,
@@ -212,9 +218,11 @@ def main():
         "adaptation_method": "same shared Ara bikini-top construction fitted to each accepted body surface; measured chest/joint deltas are reported against the canonical body; not a guessed uniform scale",
         "runtime_assets_published": False,
         "characters": results,
+        "failures": failures,
     }
     write_json(out / "companion-bikini-top-adaptation-report.json", manifest)
-    print("COMPANION_BIKINI_TOP_BATCH_OK", json.dumps({k: v["preview_character_with_top_glb"] for k, v in results.items()}, sort_keys=True))
+    print("COMPANION_BIKINI_TOP_BATCH_SUMMARY", json.dumps({"successes": list(results), "failures": failures}, sort_keys=True))
+    (out / "COMPANION_TOP_BATCH_HAS_FAILURES").write_text("yes\\n" if failures else "no\\n")
 
 
 if __name__ == "__main__":
