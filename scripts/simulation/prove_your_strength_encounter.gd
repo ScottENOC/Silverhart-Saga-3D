@@ -179,6 +179,9 @@ static func resolve_troll_defeat(simulation: WorldSimulation) -> Dictionary:
 	if troll.alive:
 		return {"ok": true, "applied": false, "reason": "troll_still_alive"}
 	var journal := simulation.campaign_journal
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"ok": false, "reason": "missing_player"}
 	var quest := journal.quest_state(QUEST_ID)
 	if String(quest.get("status", "")) == "completed":
 		return {"ok": true, "applied": false, "already_completed": true}
@@ -190,10 +193,8 @@ static func resolve_troll_defeat(simulation: WorldSimulation) -> Dictionary:
 	var completed := journal.complete_quest(QUEST_ID)
 	if not bool(completed.get("ok", false)):
 		return completed
-	var player := simulation.get_character(simulation.player_character_id)
-	if player != null:
-		player.gold += REWARD_GOLD
-		player.experience += REWARD_EXPERIENCE
+	player.gold += REWARD_GOLD
+	player.experience += REWARD_EXPERIENCE
 	var reputation := journal.adjust_faction_reputation(
 		"orc_raiders",
 		REWARD_ORC_REPUTATION,
