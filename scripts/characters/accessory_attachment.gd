@@ -141,8 +141,80 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 			right_exposure = candidate_right_exposure
 			break
 	if not best_candidate_found:
-		push_warning("Cannot create piercing '%s': no two-sided skin crossing was measurable within 40 mm; preserving axis-only diagnostic" % accessory_id)
-		return null
+		# Preserve a visible provisional attempt when skin intersections cannot be measured.
+		inward_offset = 0.040
+		line_origin = corrected_anchor + green_axis * inward_offset
+		var provisional_length := 0.0216
+		var provisional_transverse := surface_normal.cross(piercing_axis).normalized()
+		if provisional_transverse.length_squared() < 0.000001:
+			provisional_transverse = ground_up.cross(piercing_axis).normalized()
+		var provisional_basis := Basis(piercing_axis, provisional_transverse, piercing_axis.cross(provisional_transverse)).orthonormalized()
+		var provisional := Node3D.new()
+		provisional.name = "ProvisionalNippleBarbell"
+		provisional.set_meta("accessory_id", accessory_id)
+		provisional.set_meta("piercing_fit_mode", "provisional_unmeasured_orthogonal_axis")
+		provisional.set_meta("piercing_fit_found", false)
+		provisional.set_meta("piercing_best_guess", true)
+		provisional.set_meta("piercing_best_guess_score", INF)
+		provisional.set_meta("shaft_radius", shaft_radius)
+		provisional.set_meta("shaft_length", provisional_length)
+		provisional.set_meta("shaft_inward_offset", inward_offset)
+		provisional.set_meta("shaft_vertical_correction", 0.0)
+		provisional.set_meta("shaft_buried_length_percent", resolved_buried_length_percent)
+		provisional.set_meta("shaft_buried_span", 0.0)
+		provisional.set_meta("shaft_skin_entry", NAN)
+		provisional.set_meta("shaft_skin_exit", NAN)
+		provisional.set_meta("piercing_axis", piercing_axis)
+		provisional.set_meta("green_inward_axis", green_axis)
+		provisional.set_meta("green_axis", green_axis)
+		provisional.set_meta("green_axis_source", "local_signed_tetrahedron_volume_medians")
+		provisional.set_meta("green_volume_balance", volume_balance)
+		provisional.set_meta("local_volume_balance", volume_balance)
+		provisional.set_meta("shaft_exposure_left", -1.0)
+		provisional.set_meta("shaft_exposure_right", -1.0)
+		provisional.set_meta("shaft_left_exposure_percent", -1.0)
+		provisional.set_meta("shaft_right_exposure_percent", -1.0)
+		provisional.set_meta("ground_up", ground_up)
+		provisional.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
+		provisional.set_meta("socket_position", socket_point)
+		provisional.set_meta("corrected_socket_position", corrected_anchor)
+		provisional.set_meta("socket_anchor_vertical_correction", 0.0)
+		provisional.set_meta("piercing_line_origin", line_origin)
+		provisional.set_meta("socket_to_shaft_depth", inward_offset)
+		provisional.set_meta("body_surface_point", surface_frame.position)
+		provisional.set_meta("body_surface_normal", surface_normal)
+		provisional.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
+		provisional.set_meta("assembly_centre", line_origin)
+		provisional.set_meta("surface_nearest_point", surface_frame.position)
+		provisional.global_transform = character_root.global_transform * Transform3D(provisional_basis, line_origin)
+		socket.add_child(provisional)
+		var provisional_material := StandardMaterial3D.new()
+		provisional_material.albedo_color = colour
+		provisional_material.metallic = 0.82
+		provisional_material.roughness = 0.2
+		var provisional_shaft := MeshInstance3D.new()
+		provisional_shaft.name = "ProvisionalBarbellShaft"
+		var provisional_mesh := CylinderMesh.new()
+		provisional_mesh.top_radius = shaft_radius
+		provisional_mesh.bottom_radius = shaft_radius
+		provisional_mesh.height = provisional_length
+		provisional_mesh.radial_segments = 16
+		provisional_shaft.mesh = provisional_mesh
+		provisional_shaft.rotation.z = PI * 0.5
+		provisional_shaft.material_override = provisional_material
+		provisional.add_child(provisional_shaft)
+		for side: float in [-1.0, 1.0]:
+			var bead := MeshInstance3D.new()
+			bead.name = "ProvisionalBarbellEnd_L" if side < 0.0 else "ProvisionalBarbellEnd_R"
+			var bead_mesh := SphereMesh.new()
+			bead_mesh.radius = bead_radius
+			bead_mesh.height = bead_radius * 2.0
+			bead.mesh = bead_mesh
+			bead.material_override = provisional_material
+			bead.position = Vector3(side * provisional_length * 0.5, 0.0, 0.0)
+			provisional.add_child(bead)
+		push_warning("Piercing '%s': provisional %0.1f mm barbell created at 40 mm inward; skin crossing and exposure are unmeasured" % [accessory_id, provisional_length * 1000.0])
+		return provisional
 	if not fit_found:
 		push_warning("Piercing '%s' has no ideal 8-16%% exposure fit within 40 mm; creating best-guess diagnostic geometry (score=%0.5f, depth=%0.1f mm, left=%0.1f%%, right=%0.1f%%)" % [accessory_id, best_candidate_score, inward_offset * 1000.0, left_exposure * 100.0, right_exposure * 100.0])
 	var buried_span := right_offset - left_offset
