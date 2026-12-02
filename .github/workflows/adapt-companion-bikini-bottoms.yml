@@ -20,6 +20,7 @@ on:
       - "art/characters/hollowmere/profiles.json"
       - "character-preview/dagna-ara.json"
       - "tools/ara_native/build_companion_fitting_bodies.py"
+      - "tools/blender/align_ara_character_body_origin.py"
       - "tools/blender/add_character_details.py"
   workflow_dispatch:
 
@@ -82,7 +83,7 @@ jobs:
       - name: Validate scripts and accepted profiles
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/ara_native/build_companion_fitting_bodies.py tools/ara_native/build_companion_bikini_bottom_adaptations.py tools/blender/add_character_details.py tools/blender/export_ara_character_body_surface.py tools/blender/attach_ara_character_garment.py
+          python3 -m py_compile tools/ara_native/build_companion_fitting_bodies.py tools/ara_native/build_companion_bikini_bottom_adaptations.py tools/blender/align_ara_character_body_origin.py tools/blender/add_character_details.py tools/blender/export_ara_character_body_surface.py tools/blender/attach_ara_character_garment.py
           bash -n tools/ara_native/build-character-garments.sh
           for profile in wren dagna; do python3 -m json.tool "character-preview/$profile-ara.json" >/dev/null; done
           python3 -m json.tool art/characters/hollowmere/profiles.json >/dev/null
