@@ -55,7 +55,7 @@ static func dialogue_for_npc(simulation, npc_id: String) -> Dictionary:
 		status = "active"
 	var result: Dictionary
 	if status == "completed":
-		result = _dialogue(PETRA_NAME, "Petra gives Wren a quieter look than usual. “What do you need?”", [
+		result = _dialogue(PETRA_NAME, "Petra looks from you to Wren. “All right. Ask.”", [
 			{"id":"wren_parents_postquest","label":"About the Talbots…"}
 		])
 	else:
@@ -101,8 +101,9 @@ static func resolve_dialogue_choice(simulation, choice: Dictionary) -> Dictionar
 				return _failure(COMPANION_NAME, "We need to speak to Petra in Millbrook before we can continue the search.")
 			if simulation.get_character(PETRA_ID) != null:
 				return _investigation_dialogue(simulation)
-			return _dialogue(COMPANION_NAME, "We should ask around once we are back in Millbrook.", [
-				{"id":"continue","label":"Right."}
+			return _dialogue(COMPANION_NAME, "Have you found anything about my parents?", [
+				{"id":"wren_parents_hub","label":"Review the clues."},
+				{"id":"continue","label":"Not yet."}
 			])
 		"wren_parents_open_investigation":
 			var started := _start_quest(simulation)
@@ -244,7 +245,7 @@ static func _resolution_dialogue(simulation) -> Dictionary:
 	var has_proof := clues.has("hidden_freight_tally")
 	var has_coverup := clues.has("insight_coverup") or clues.has("erased_names") or clues.has("council_ledger")
 	var full_truth := has_proof or (count >= 5 and has_coverup)
-	var truth := "The pieces finally fit. Mara and Galen discovered Harl Venn was stealing Millbrook’s winter relief grain. They meant to expose him. Venn paid men to stop them at the north switchback; the old reeve buried the scandal along with their names." if full_truth else "The pieces are enough. Mara and Galen did not abandon Wren. They disappeared after challenging Harl Venn, and the unidentified married couple buried after the thaw were almost certainly them. Someone in old Millbrook made sure the record stayed vague."
+	var truth := "Venn’s men killed them at the north switchback. The old reeve helped cover it up. The council ledger has their names scratched out." if full_truth else "Mara and Galen were caught up in Venn’s grain theft. The evidence suggests they died near the north switchback and were buried as unknown travelers. They did not abandon you."
 	return _dialogue(COMPANION_NAME, truth + "\n\nWren is quiet for a long time. “All those years I thought maybe they chose not to come back.”", [
 		{"id":"wren_parents_resolution_support","label":"“Whatever you want to do with this, I’m with you.”"},
 		{"id":"wren_parents_resolution_restore_names","label":"“We can put their names back in the register.”"},
