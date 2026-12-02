@@ -43,10 +43,19 @@ PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background
   --input-glb "$body_glb" --character-name "$display_name" \
   --output "$surface" --report "$output_dir/body-surface-report.json"
 
-garments=(skirt)
-if [[ "$include_bikini" -eq 1 ]]; then garments=(bikini skirt); fi
-if [[ "$include_bikini_top" -eq 1 ]]; then garments+=(bikini_top); fi
-if [[ "$include_bikini_bottom" -eq 1 ]]; then garments+=(bikini_bottom); fi
+# Each batch invocation builds exactly the requested garment family. The NPC
+# cache runner invokes this script once per garment, so never prepend a skirt
+# to a bikini-top request (a skirt failure must not mask the cup diagnostics).
+garments=()
+if [[ "$include_bikini" -eq 1 ]]; then
+  garments+=(bikini skirt)
+elif [[ "$include_bikini_top" -eq 1 ]]; then
+  garments+=(bikini_top)
+elif [[ "$include_bikini_bottom" -eq 1 ]]; then
+  garments+=(bikini_bottom)
+else
+  garments+=(skirt)
+fi
 for garment in "${garments[@]}"; do
   garment_dir="$output_dir/$garment"
   mkdir -p "$garment_dir"
