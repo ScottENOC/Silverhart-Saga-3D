@@ -40,6 +40,7 @@ func _resolve_goblin_alliance(simulation: WorldSimulation) -> void:
 	_check(journal.quest_definitions.has(GOBLIN.QUEST_ID), "The central registry already provides the goblin threat quest definition.")
 	_check(bool(journal.start_quest(GOBLIN.QUEST_ID).get("ok", false)))
 	_check(bool(journal.record_decision(GOBLIN.QUEST_ID, "resolution", "goblin_alliance").get("ok", false)))
+	_check(bool(journal.set_objective_progress(GOBLIN.QUEST_ID, "resolved", 1.0).get("ok", false)))
 	_check(bool(journal.complete_quest(GOBLIN.QUEST_ID).get("ok", false)))
 
 
