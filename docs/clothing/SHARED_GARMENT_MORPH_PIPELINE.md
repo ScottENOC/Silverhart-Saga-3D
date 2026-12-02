@@ -17,7 +17,7 @@ catalogue supplies the bikini top, bikini bottom and Silverhart skirt patterns.
 `tools/ara_native/build-canonical-female-garments.sh` fits these once against
 the canonical female GLB. It stages review/runtime GLBs under `build/` and
 records body hashes and attachment reports; it does not publish or overwrite
-runtime assets. The briefs use the Ara brief cut rather than the string cut.
+runtime assets. The bottom uses the Ara string cut (front triangle, cheeky rear panel and side ties), not traditional briefs. Its lowest crotch boundary uses the accepted body's underside projection when a horizontal radial ray would pass through the gap between the legs; the fallback is bounded against the measured crotch clearance.
 The male canonical body remains the source for a later male garment family.
 
 ## Current state
