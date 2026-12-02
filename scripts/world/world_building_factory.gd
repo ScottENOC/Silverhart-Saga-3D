@@ -314,11 +314,11 @@ static func _add_explicit_footprint_door(
 	var door_timber := _material(Color(config.timber_colour))
 	var door_material := _material(Color(config.door_colour))
 	_add_box(root, node_prefix + "Frame", door_centre, frame_size, door_timber)
-	var leaf_size := frame_size
-	leaf_size.y = 2.42
-	leaf_size.x = 0.10 if frame_size.x < frame_size.z else 1.25
-	leaf_size.z = 1.25 if frame_size.x < frame_size.z else 0.10
-	_add_box(root, node_prefix + "Leaf", door_centre + outward * 0.12, leaf_size, door_material)
+	var leaf_width := 1.25
+	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
+	leaf.configure(door_hex, door_side, leaf_width, Color(config.door_colour))
+	leaf.position = door_centre + outward * 0.12
+	root.add_child(leaf)
 
 static func _add_footprint_wall_face(root: Node3D, node_prefix: String, midpoint: Vector3, normal: Vector3, wall_height: float, plaster: Material, timber: Material) -> void:
 	var tangent := Vector3(-normal.z, 0.0, normal.x)
@@ -439,20 +439,11 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	else:
 		_add_box(root, "DoorFrame", offset + Vector3.UP * 1.55, Vector3(frame_width, 2.75, 0.22), timber)
 	var leaf_offset := offset + outward * 0.13 + Vector3.UP * 1.48
-	if _has_feature(definition, "double_door"):
-		var tangent := Vector3.FORWARD if side in ["east", "west"] else Vector3.RIGHT
-		var leaf_width := frame_width * 0.48
-		for index in range(2):
-			var direction := -1.0 if index == 0 else 1.0
-			var leaf_centre := leaf_offset + tangent * direction * frame_width * 0.25
-			var leaf_size := Vector3(0.12, 2.75, leaf_width) if side in ["east", "west"] else Vector3(leaf_width, 2.75, 0.12)
-			leaf_centre.y = 1.775
-			_add_box(root, "DoorLeaf_%s" % ("Left" if index == 0 else "Right"), leaf_centre, leaf_size, door)
-	else:
-		if side in ["east", "west"]:
-			_add_box(root, "DoorLeaf", leaf_offset, Vector3(0.12, 2.42, frame_width * 0.82), door)
-		else:
-			_add_box(root, "DoorLeaf", leaf_offset, Vector3(frame_width * 0.82, 2.42, 0.12), door)
+	var leaf_width := frame_width * (0.96 if _has_feature(definition, "double_door") else 0.82)
+	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
+	leaf.configure(_read_hex(definition.get("door", {})), side, leaf_width, Color(config.door_colour))
+	leaf.position = leaf_offset
+	root.add_child(leaf)
 	_add_box(root, "PorchStep", offset + outward * 0.75 + Vector3(0.0, 0.22, 0.0), Vector3(1.5, 0.3, 2.6), _material(Color(config.foundation_colour)))
 
 static func _build_windows(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
