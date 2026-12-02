@@ -37,6 +37,7 @@ class PrepareAraMorphProfilesTests(unittest.TestCase):
             base = json.loads(Path(manifest["base_profile"]).read_text(encoding="utf-8"))
             self.assertEqual(base["params"]["muscle"], 0.5)
             self.assertEqual(base["params"]["breastSize"], 0.5)
+            self.assertEqual(base["params"]["breastFirmness"], 0.55)
             self.assertTrue(all(value == 0.0 for value in base["params"]["modifiers"].values()))
             self.assertNotIn("character_details", base)
 
