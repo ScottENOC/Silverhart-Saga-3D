@@ -3631,6 +3631,7 @@ func _refresh_tavern_door_presentation() -> void:
 	# Campaign2DoorLeaf listens directly to BuildingRegistry and animates the
 	# same physical slab for player clicks and scripted events (including the
 	# Ironbond shakedown). The location controller only updates map passability.
+	pass
 
 
 func _create_wilderness_creature_spawn_service() -> void:
