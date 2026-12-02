@@ -181,6 +181,7 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 	_check(bool(journal.record_decision(GoblinThreatCampaignContent.QUEST_ID, "resolution", "goblin_alliance").get("ok", false)))
 	_check(bool(journal.complete_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
 	journal.world_flags["goblin_scout_note_read"] = true
+	push_warning("Threat state after scout note flag: %s" % journal.quest_state(GoblinThreatCampaignContent.QUEST_ID))
 
 	var available := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
 	_check(str(available.get("choices", [])[0].get("id", "")) == "skarnub_start_mine_raid")
@@ -222,12 +223,14 @@ func _test_greenskin_spy_quest_lifecycle() -> void:
 	_check(bool(journal.start_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
 	_check(bool(journal.record_decision(GoblinThreatCampaignContent.QUEST_ID, "resolution", "goblin_alliance").get("ok", false)))
 	_check(bool(journal.complete_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
+	push_warning("Threat state before spy note gate: %s" % journal.quest_state(GoblinThreatCampaignContent.QUEST_ID))
 	var note_gate := content.begin_greenskin_spy(simulation)
+	push_warning("Threat state after spy note gate: %s" % journal.quest_state(GoblinThreatCampaignContent.QUEST_ID))
 	_check(not bool(note_gate.get("ok", true)) and String(note_gate.get("reason", "")) == "scout_note_required")
 
 	journal.world_flags["goblin_scout_note_read"] = true
 	var mine_gate := content.begin_greenskin_spy(simulation)
-	push_warning("Greenskin spy mine gate diagnostic: %s; mine state: %s" % [mine_gate, journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID)])
+	push_warning("Greenskin spy mine gate diagnostic: %s; threat state: %s; mine state: %s" % [mine_gate, journal.quest_state(GoblinThreatCampaignContent.QUEST_ID), journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID)])
 	_check(not bool(mine_gate.get("ok", true)) and String(mine_gate.get("reason", "")) == "mine_raid_required")
 	var mine_started := content.begin_mine_raid(simulation)
 	push_warning("Goblin mine raid start diagnostic: %s" % mine_started)
