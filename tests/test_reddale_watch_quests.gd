@@ -45,6 +45,10 @@ func _test_missing_watch_encounter_and_turn_in() -> void:
 	var spawned := {"ok": true, "enemy_ids": accepted.get("enemy_ids", [])}
 	assert(bool(spawned.get("ok", false)))
 	assert(spawned.enemy_ids.size() == 2)
+	assert(simulation.get_character(String(spawned.enemy_ids[0])).axial == Vector2i(156, 24))
+	assert(simulation.get_character(String(spawned.enemy_ids[1])).axial == Vector2i(157, 23))
+	var not_cleared := LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
+	assert(not bool(not_cleared.get("resolved", false)), "The patrol cannot be turned in while either goblin is alive.")
 	var active_greeting := CONTENT.dialogue_for_captain(simulation)
 	assert(String(active_greeting.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_status")
 	for enemy_id in spawned.enemy_ids:
@@ -92,7 +96,9 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	var scout := {"ok": true, "enemy_ids": border_accept.get("enemy_ids", [])}
 	assert(bool(scout.get("ok", false)))
 	var scout_actor := simulation.get_character(CONTENT.BORDER_SCOUT_ID)
+	assert(scout_actor.axial == Vector2i(162, 26), "The scout uses the source search-site + (6, 2) position.")
 	assert(scout_actor.tags.has("silverhart_border_levy"), "The scout carries the source-critical Silverhart border-levy evidence tag.")
+	assert(not bool(LOCAL_DIALOGUE.resolve_reddale_border_scout(simulation).get("resolved", false)), "The scout cannot be reported while alive.")
 	scout_actor.alive = false
 	assert(bool(LOCAL_DIALOGUE.resolve_reddale_border_scout(simulation).get("resolved", false)))
 	var report := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "eyes_on_border_turn_in"})
