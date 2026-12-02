@@ -51,97 +51,81 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	if not is_finite(resolved_buried_length_percent):
 		resolved_buried_length_percent = default_embed_percent
 	var socket_point := character_root.to_local(socket.global_position)
-	# Ara's authored socket is slightly low on Wren's breast. Raise the
-	# anatomical anchor before measuring the surface frame, so the normal is
-	# sampled at the nipple centre rather than at its lower edge.
-	var anchor_correction := (character_root.global_basis.inverse() * Vector3.UP).normalized() * 0.005
-	var corrected_anchor := socket_point + anchor_correction
-	var surface_frame := _find_body_surface_frame(character_root, socket, anchor_correction)
+	# Use the accepted nipple socket centre as the yellow anatomical anchor.
+	# The local outward surface normal defines the inward green axis. The red
+	# bar axis is then uniquely constrained to be horizontal and perpendicular
+	# to green; no angle search or independent rotation is permitted.
+	var corrected_anchor := socket_point
+	var surface_frame := _find_body_surface_frame(character_root, socket)
 	if surface_frame.is_empty():
-		push_warning("Cannot fit piercing '%s': body surface could not be measured near corrected nipple anchor %s" % [accessory_id, socket_name])
+		push_warning("Cannot fit piercing '%s': body surface could not be measured at nipple anchor %s" % [accessory_id, socket_name])
 		return null
-	var surface_normal: Vector3 = surface_frame.normal
-	var socket_axis := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
+	var surface_normal: Vector3 = surface_frame.normal.normalized()
 	var ground_up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
-	var piercing_axis := socket_axis - ground_up * socket_axis.dot(ground_up)
-	if piercing_axis.length_squared() < 0.000001:
-		var fallback := (character_root.global_basis.inverse() * socket.global_basis.y).normalized()
-		piercing_axis = fallback - ground_up * fallback.dot(ground_up)
-	piercing_axis = piercing_axis.normalized()
+	var green_axis := -surface_normal
+	if green_axis.dot(-surface_frame.reference_normal) < 0.0:
+		green_axis = -green_axis
+	# Project the green axis into the vertical plane so it is perpendicular
+	# to the ground; this makes the construction stable on posed characters.
+	green_axis = (green_axis - ground_up * green_axis.dot(ground_up)).normalized()
+	if green_axis.length_squared() < 0.000001:
+		push_warning("Cannot fit piercing '%s': nipple inward axis is degenerate" % accessory_id)
+		return null
+	var piercing_axis := ground_up.cross(green_axis).normalized()
+	var socket_axis := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	if piercing_axis.dot(socket_axis) < 0.0:
 		piercing_axis = -piercing_axis
 
-	# Search shallow-to-deep. At each depth, rotate the bar slightly to
-	# compensate for unequal exposure on the two ends. Keep the shaft centred
-	# on the corrected nipple anchor; do not recenter it between crossings.
+	# Translate the red bar only along green. Its orientation is fixed by the
+	# orthogonality constraints above. Coarse-to-fine depth sampling avoids
+	# repeatedly rebuilding candidate rotations.
 	var inward_offset := 0.0
 	var line_origin := corrected_anchor
 	var crossings: Array[float] = []
-	var selected_axis := piercing_axis
 	var left_offset := NAN
 	var right_offset := NAN
 	var total_shaft_length := 0.0
 	var left_exposure := -1.0
 	var right_exposure := -1.0
 	var fit_found := false
-	for depth_step in range(0, 41):
-		var candidate_depth := float(depth_step) * 0.001
-		var candidate_origin := corrected_anchor - surface_normal * candidate_depth
-		var best_at_depth: Dictionary = {}
-		var best_depth_score := INF
-		for angle_step in range(-20, 21):
-			var angle := deg_to_rad(float(angle_step))
-			var candidate_axis := (Basis(ground_up, angle) * piercing_axis).normalized()
-			var candidate_crossings := _find_body_line_crossings(character_root, candidate_origin, candidate_axis)
-			var negative_crossing := NAN
-			var positive_crossing := NAN
-			for crossing: float in candidate_crossings:
-				if crossing < -0.0001 and (is_nan(negative_crossing) or crossing > negative_crossing):
-					negative_crossing = crossing
-				elif crossing > 0.0001 and (is_nan(positive_crossing) or crossing < positive_crossing):
-					positive_crossing = crossing
-			if is_nan(negative_crossing) or is_nan(positive_crossing):
-				continue
-			var buried_span := positive_crossing - negative_crossing
-			if buried_span <= 0.001:
-				continue
-			var candidate_length := buried_span / resolved_buried_length_percent
-			var candidate_left_exposure := (candidate_length * 0.5 + negative_crossing) / candidate_length
-			var candidate_right_exposure := (candidate_length * 0.5 - positive_crossing) / candidate_length
-			if candidate_left_exposure <= 0.0 or candidate_right_exposure <= 0.0:
-				continue
-			var left_in_band := candidate_left_exposure < 0.08 and candidate_right_exposure >= 0.08 and candidate_right_exposure <= 0.16
-			var right_in_band := candidate_right_exposure < 0.08 and candidate_left_exposure >= 0.08 and candidate_left_exposure <= 0.16
-			if not left_in_band and not right_in_band:
-				continue
-			var score := absf(candidate_left_exposure - candidate_right_exposure) + absf(float(angle_step)) * 0.0001
-			if score < best_depth_score:
-				best_depth_score = score
-				best_at_depth = {
-					"axis": candidate_axis,
-					"crossings": candidate_crossings,
-					"left": negative_crossing,
-					"right": positive_crossing,
-					"length": candidate_length,
-				"left_exposure": candidate_left_exposure,
-				"right_exposure": candidate_right_exposure
-				}
-		if not best_at_depth.is_empty():
-			inward_offset = candidate_depth
-			line_origin = candidate_origin
-			selected_axis = best_at_depth.axis
-			crossings = best_at_depth.crossings
-			left_offset = best_at_depth.left
-			right_offset = best_at_depth.right
-			total_shaft_length = best_at_depth.length
-			left_exposure = best_at_depth.left_exposure
-			right_exposure = best_at_depth.right_exposure
-			fit_found = true
-			break
+	var depth_candidates: Array[float] = []
+	for depth_step in range(0, 21):
+		depth_candidates.append(float(depth_step) * 0.002)
+	for candidate_depth: float in depth_candidates:
+		var candidate_origin := corrected_anchor + green_axis * candidate_depth
+		var candidate_crossings := _find_body_line_crossings(character_root, candidate_origin, piercing_axis)
+		var negative_crossing := NAN
+		var positive_crossing := NAN
+		for crossing: float in candidate_crossings:
+			if crossing < -0.0001 and (is_nan(negative_crossing) or crossing > negative_crossing):
+				negative_crossing = crossing
+			elif crossing > 0.0001 and (is_nan(positive_crossing) or crossing < positive_crossing):
+				positive_crossing = crossing
+		if is_nan(negative_crossing) or is_nan(positive_crossing):
+			continue
+		var buried_span := positive_crossing - negative_crossing
+		if buried_span <= 0.001:
+			continue
+		var candidate_length := buried_span / resolved_buried_length_percent
+		var candidate_left_exposure := (candidate_length * 0.5 + negative_crossing) / candidate_length
+		var candidate_right_exposure := (candidate_length * 0.5 - positive_crossing) / candidate_length
+		var left_in_band := candidate_left_exposure < 0.08 and candidate_right_exposure >= 0.08 and candidate_right_exposure <= 0.16
+		var right_in_band := candidate_right_exposure < 0.08 and candidate_left_exposure >= 0.08 and candidate_left_exposure <= 0.16
+		if not left_in_band and not right_in_band:
+			continue
+		inward_offset = candidate_depth
+		line_origin = candidate_origin
+		crossings = candidate_crossings
+		left_offset = negative_crossing
+		right_offset = positive_crossing
+		total_shaft_length = candidate_length
+		left_exposure = candidate_left_exposure
+		right_exposure = candidate_right_exposure
+		fit_found = true
+		break
 	if not fit_found:
-		push_warning("Cannot fit piercing '%s': no corrected-anchor/depth/angle combination achieved 8-16%% exposed shaft on both sides" % accessory_id)
+		push_warning("Cannot fit piercing '%s': fixed perpendicular axes could not achieve the required 8-16%% end exposure within 40 mm" % accessory_id)
 		return null
-	piercing_axis = selected_axis
 	var buried_span := right_offset - left_offset
 	var vertical_correction := 0.0
 	var assembly_centre := line_origin
@@ -159,7 +143,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
-	assembly.set_meta("piercing_fit_mode", "corrected_anchor_balanced_exposure_depth_angle_search")
+	assembly.set_meta("piercing_fit_mode", "nipple_surface_normal_orthogonal_axis_translation")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", total_shaft_length)
 	assembly.set_meta("shaft_inward_offset", inward_offset)
@@ -169,13 +153,15 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("shaft_skin_entry", left_offset)
 	assembly.set_meta("shaft_skin_exit", right_offset)
 	assembly.set_meta("piercing_axis", piercing_axis)
+	assembly.set_meta("green_inward_axis", green_axis)
+	assembly.set_meta("green_axis_source", "nearest_local_body_surface_normal")
 	assembly.set_meta("shaft_exposure_left", left_exposure)
 	assembly.set_meta("shaft_exposure_right", right_exposure)
 	assembly.set_meta("ground_up", ground_up)
 	assembly.set_meta("piercing_vertical_dot", absf(piercing_axis.dot(ground_up)))
 	assembly.set_meta("socket_position", socket_point)
 	assembly.set_meta("corrected_socket_position", corrected_anchor)
-	assembly.set_meta("socket_anchor_vertical_correction", anchor_correction.length())
+	assembly.set_meta("socket_anchor_vertical_correction", 0.0)
 	assembly.set_meta("shaft_left_exposure_percent", left_exposure)
 	assembly.set_meta("shaft_right_exposure_percent", right_exposure)
 	assembly.set_meta("piercing_line_origin", line_origin)
@@ -183,6 +169,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.set_meta("body_surface_point", surface_frame.position)
 	assembly.set_meta("assembly_centre", assembly_centre)
 	assembly.set_meta("body_surface_normal", surface_normal)
+	assembly.set_meta("green_axis", green_axis)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
 	assembly.set_meta("socket_anchor_point", socket_point)
 	assembly.set_meta("surface_nearest_point", surface_frame.position)
