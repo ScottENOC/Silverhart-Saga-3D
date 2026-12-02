@@ -201,7 +201,7 @@ func _test_skill_shortcuts_and_guards() -> void:
 	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_parents_share"})
 	LOCAL_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
 	var opened := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_parents_open_investigation"})
-	var choices := opened.get("dialogue", {})
+	var choices: Dictionary = opened.get("dialogue", {})
 	_check(_has_choice(choices, "wren_parents_insight_coverup"), "Insight exposes Petra's cover-up clue")
 	_check(_has_choice(choices, "wren_parents_religion_chapel"), "Knowledge: Religion exposes the chapel notation route")
 	_check(_has_choice(choices, "wren_parents_nature_switchback"), "Knowledge: Nature exposes the switchback reconstruction route")
