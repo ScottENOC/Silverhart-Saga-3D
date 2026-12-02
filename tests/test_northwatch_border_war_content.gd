@@ -74,6 +74,7 @@ func _test_human_sally_and_siege_broken() -> void:
 	_check(String(commander.get("choices", [])[0].get("id", "")) == "border_war_start_sally")
 	var sally := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "border_war_start_sally"})
 	_check(bool(sally.get("sally_started", false)))
+	_check(bool(sally.get("world_effects", {}).get("northwatch_sally_active", false)), "The campaign dialogue service must notify the world adapter to activate the sally.")
 	_check(bool(simulation.campaign_journal.world_flags.get("northwatch_sally_active", false)))
 
 	var resolved := LOCAL_DIALOGUE.resolve_northwatch_siege_outcome(simulation, "siege_broken")
