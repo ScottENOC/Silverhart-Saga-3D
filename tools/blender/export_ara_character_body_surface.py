@@ -215,20 +215,26 @@ def main():
         shoulder_x = (abs(bone_world(armature, "LeftArm")[0]) + abs(bone_world(armature, "RightArm")[0])) * 0.5
         target_y = hip_y + (neck_y - hip_y) * 0.62
         def chest_anchor(side):
+            min_lateral = max(0.15, shoulder_x * 0.12)  # at least 1.5 cm from the midline
             candidates = [
                 i for i in range(anatomy_count)
                 if regions[i] == REGION["torso"]
-                and coords[i * 3] * side > shoulder_x * 0.12
-                and abs(coords[i * 3]) < shoulder_x * 0.78
+                and coords[i * 3] * side > min_lateral
+                and abs(coords[i * 3]) < shoulder_x * 0.82
                 and abs(coords[i * 3 + 1] - target_y) < 0.8
             ]
             if not candidates:
+                # Some accepted rigs have sparse torso weights across the upper chest.
+                # Fall back to the frontmost torso surface on this side, but never to
+                # centreline vertices: those make left/right cup anchors collapse together.
                 candidates = [
                     i for i in range(anatomy_count)
-                    if regions[i] == REGION["torso"] and coords[i * 3] * side > 0
+                    if regions[i] == REGION["torso"]
+                    and coords[i * 3] * side > min_lateral
+                    and abs(coords[i * 3]) < shoulder_x * 0.82
                 ]
             if not candidates:
-                raise RuntimeError("Could not estimate a chest fitting landmark from accepted character skin geometry")
+                raise RuntimeError("Could not estimate a lateral chest fitting landmark from accepted character skin geometry")
             i = max(candidates, key=lambda v: coords[v * 3 + 2])
             return [coords[i * 3], coords[i * 3 + 1], coords[i * 3 + 2]]
         left_nipple = left_nipple or chest_anchor(1)
