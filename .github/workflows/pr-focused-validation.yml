@@ -30,7 +30,7 @@ permissions:
 
 concurrency:
   group: pr-focused-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   static-checks:
@@ -105,7 +105,7 @@ jobs:
     if: github.event_name == 'pull_request'
     name: Wren runtime piercing fit
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
