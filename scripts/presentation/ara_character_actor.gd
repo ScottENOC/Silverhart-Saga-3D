@@ -1189,7 +1189,7 @@ func apply_npc_parameters(params: Dictionary) -> void:
 func _on_camp_animation_finished(animation_name: StringName) -> void:
 	if not _camp_sleep_transition_pending or animation_player == null:
 		return
-	var lie_down := _find_animation_clip(["lie_down"])
+	var lie_down := _find_animation_clip(["lie_down", "lying_down", "lay_down"])
 	if String(animation_name).to_lower() != lie_down.to_lower():
 		return
 	_camp_sleep_transition_pending = false
