@@ -185,6 +185,7 @@ def main():
     manifest = json.loads((root / "art/characters/hollowmere/profiles.json").read_text(encoding="utf-8"))
     results = {}
     failures = {}
+    skipped = {}
 
     try:
         # Recreate Wren's approved piercing mesh on the accepted companion body.
@@ -296,8 +297,12 @@ def main():
             rejected_body = out / f"{key}-unclothed.glb"
             if rejected_body.exists():
                 rejected_body.unlink()
-            failures[key] = str(exc)
-            print("FITTING_BODY_FAILED", key, str(exc), flush=True)
+            if "no bikini/underwear preview generated" in str(exc):
+                skipped[key] = str(exc)
+                print("FITTING_BODY_SKIPPED", key, str(exc), flush=True)
+            else:
+                failures[key] = str(exc)
+                print("FITTING_BODY_FAILED", key, str(exc), flush=True)
 
     report = {
         "schema": 1, "kind": "clean_companion_garment_fitting_bodies",
@@ -305,8 +310,9 @@ def main():
         "preview_policy": "accepted body proportions with Ara outfit/underlayers removed; retain skin, hair, rig and authored piercings",
         "characters": results,
         "failures": failures,
+        "skipped": skipped,
     }
     (out / "companion-fitting-bodies-report.json").write_text(json.dumps(report, indent=2) + "\n")
-    print("COMPANION_FITTING_BODIES_SUMMARY", json.dumps({"successes": sorted(results), "failures": failures}, sort_keys=True))
+    print("COMPANION_FITTING_BODIES_SUMMARY", json.dumps({"successes": sorted(results), "failures": failures, "skipped": skipped}, sort_keys=True))
 
 if __name__ == "__main__": main()
