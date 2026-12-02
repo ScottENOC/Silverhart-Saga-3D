@@ -279,10 +279,15 @@ func _plan_tent_layout() -> void:
 		var camp_world := HexGrid.axial_to_world(_camp_hex, HexGrid.DEFAULT_RADIUS_M)
 		var centre := (first_world + second_world) * 0.5
 		var toward_camp := camp_world - centre
-		var rotation_y := atan2(toward_camp.x, toward_camp.z)
-		# Bedrolls must occupy the same local positions as the two world hexes
-		# assigned to the sleepers. Fixed offsets drift away from the authoritative
-		# movement cells when the chosen hex pair has a different orientation.
+		var pair_axis := second_world - first_world
+		# Align the two assigned world cells exactly across the tent width. The
+		# tent's long axis then follows the perpendicular, inward-facing direction.
+		var rotation_y := atan2(pair_axis.z, pair_axis.x)
+		var local_inward := toward_camp.rotated(Vector3.UP, -rotation_y)
+		if local_inward.z < 0.0:
+			rotation_y += PI
+		# Keep the authoritative movement cells and the visible bedrolls in the
+		# same local positions; both sleepers lie parallel to the tent ridge.
 		var first_local := (first_world - centre).rotated(Vector3.UP, -rotation_y)
 		var second_local := (second_world - centre).rotated(Vector3.UP, -rotation_y)
 		tent_offsets.append({
