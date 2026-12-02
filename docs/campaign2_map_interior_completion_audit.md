@@ -1,179 +1,229 @@
-# Campaign 2 map, interior and underground completion audit
+# Campaign 2 full map-preservation audit
 
-**Baseline target:** `Silverhart-Saga-3D/dev` at `754e21fee263d40ee68f9670d6547ea582203145` (2026-12-01).  
-**Source baseline:** `ScottENOC/Hex-crpg` Campaign 2 at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.  
-**Companion registers:** [feature-level map port register](campaign2_feature_port_register.md), [whole-world port status](campaign2_world_port_status.md), [interior/exterior identity manifest](../data/world/campaign2_interior_exterior_links.json), [multi-storey location manifest](../data/world/campaign2_multistory_locations.json), [continuous interior overlap audit](WORLD_INTERIOR_OVERLAP_AUDIT.md).
+**Audit target:** `ScottENOC/Silverhart-Saga-3D/dev` at `4114652ab978a3119e71eae036966ff19c06fd73` (2026-12-02).  
+**Pinned source:** `ScottENOC/Hex-crpg` Campaign 2 at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.  
+**Purpose:** establish whether source-authored geography, buildings, rooms, floors, stairs, passages and meaningful physical objects are represented in the continuous-world target, and distinguish data coverage from proven runtime/visual access.
 
-## Executive result
+This is a source-to-target audit, not a claim that every location has passed an in-game walkthrough. Static data and tests cannot prove final 3D fit.
 
-The project has a substantial source-derived map and floor-plan foundation. The remaining work is not a wholesale map rebuild. It is to close the spatial contracts between existing interiors and the outside world, complete a small number of named map-content gaps, and prove traversal and presentation in the running game.
+## Executive finding
 
-**Important distinction:** a registered floor map or linked building identity does not prove that a player can enter, traverse and return from it. On this baseline, the identity manifest has 71 records, but it does not yet contain explicit exterior threshold and return-anchor coordinates for the 61 linked ordinary building/site identities. The open World Map 1.0 PR #579 proposes the missing 71-location entry/return contract manifest; its work must be validated against this audit and must not be counted as delivered until merged to `dev`.
+**The map has not suffered a wholesale loss of its source-authored content.** The current target contains the strategic geography, named settlements/sites, most source-authored building/floor layouts, and a substantial physical-object inventory. The Palace room/floor crosswalk is more complete than the previous generic backlog suggested: the Grand Hall, gallery, Queen's private chambers, barracks/loft, council chamber, wizard tower/study/observatory and palace tunnel endpoint all have corresponding target records.
 
-There is no defensible overall completion percentage. Use the specific counts and closure criteria below.
+There is also meaningful evidence against the feared interior-overwrite problem: the recorded production-mask audit found no cross-location walkable-floor overlaps, and the shared-boundary resolver fixed two known floor-to-neighbour-wall intersections without changing building floor masks. **That is encouraging, but it is not a fresh full geometry/visual pass on the current dev head.** Roofs, wall thickness, furniture, rendered meshes, and terrain joins are not covered by the axial-mask audit.
 
-## 1. Reconciled inventory on the baseline
+The most important remaining risks are:
+1. A status mismatch in the 71-row entry/return contract manifest: six rows say `exterior_missing` even though their link records are `linked` and their contracts contain physical entry/approach/return coordinates.
+2. Nine records are explicitly deferred beyond World Map 1.0, including Kragmoor's surface entry work, Silverhart items and the secret-tunnel endpoints.
+3. One source physical-object family, `gate_lever`, remains marked `not_yet_integrated`.
+4. The full 32-transition dataset is reciprocal, but the complete runtime traversal matrix has not been demonstrated for every site/party mode.
+5. Kragmoor's proposed mountain relief is not merged and its latest recorded terrain test failed.
+6. The Hollow Tankard still awaits the shared clickable-door integration PR, although that PR's checks are green.
 
-The current manifests were parsed directly from `dev`.
+There is no defensible single completion percentage. The source and target count different kinds of things; source terrain-cell totals must not be used as a completion denominator.
 
-| Inventory | Baseline count | Interpretation |
-|---|---:|---|
-| Interior/exterior identity records | 71 | Includes linked, deliberate site-transition and retained legacy records |
-| Fully linked identities | 61 | Identity join exists; this alone does not prove usable entry/return |
-| Deliberate site-transition records | 6 | Three streamed cave/mine networks, Sil'thandriel canopy site, two secret-tunnel endpoints |
-| Retained unlinked legacy records | 4 | Three Silverhart entries absent from the pinned source builder, plus one obsolete Hollowmere store carve |
-| Multi-storey location records | 71 | Source-authored location/floor registry |
-| Authored floor definitions | 89 | Logical floors, not 89 separate scene files |
-| Authored room records | 89 | Some floors use explicit masks instead of rectangular room records |
-| Authored floor transitions | 32 | Must be checked for reciprocal endpoints and valid landings |
-| Quest gates | 1 | Sunken Deep passage gate in the current multi-storey manifest |
-| Floor-local tile objects | 200 | Includes doors, stairs, furniture, evidence and other authored fixtures |
+## 1. Source-world reconciliation
 
-### Identity manifest findings
+### Strategic geography
 
-- 61 records have `status: linked`.
-- 6 records use `status: site_transition`: Kragmoor, Emberlode Mine, Sil'thandriel, Thieves' Cove and the two named secret-tunnel endpoints.
-- 3 Silverhart outlying-house records have `status: exterior_missing`. The pinned Hex-crpg `buildSilverhartPalace` source does not contain these legacy records. Keep them excluded from source-parity counts; do not invent shells or alias them to the three actual source-authored outlying homes.
-- 1 Hollowmere store record is `legacy_unreferenced`. It is the obsolete `carveBuilding(14,0,...)` placeholder; the active General Store is separately authored at (0,18). Do not create a duplicate exterior.
-- Only two records currently carry an `entrance_door_id`; the manifest has no general `exterior_threshold` or `return_anchor` fields. Therefore the 61 linked identities are not 61 verified entry/return contracts.
+The target geography manifest represents the source 16×16 strategic grid, with the original local-to-strategic placement rule, **25 named location anchors and 22 named connections**. The manifest preserves the west coast/ocean, human heartland, orc-held east, north-east Deepholds and southern Sylvan forest, as well as the source river path and the documented faction-border overrides.
 
-The 6 deliberate site transitions are not six missing ordinary buildings:
-- Kragmoor: physical surface entrance, streamed deep floors.
-- Emberlode Mine: physical mine entrance, streamed deep floors.
-- Thieves' Cove: physical cave entrance(s), streamed cave floors.
-- Sil'thandriel: settlement-scale continuous canopy site, not one ordinary building.
-- Silverhart Palace tunnel and Silverhart city tunnel: named secret-network exception, currently represented as explicit shortcut endpoints.
+The source-backed geography test reported:
+- 25 strategic locations;
+- 22 connections;
+- 15 river-path cells.
 
-## 2. Source feature coverage
+This is evidence that the macro-geography inventory is represented. It does not prove every chunk seam, road approach or water mesh looks correct in the running 3D world.
 
-This is a reconciliation of the canonical feature register, not a claim that every item has passed in-game QA.
+### Feature-family crosswalk
 
-| Source feature family | Current target position | Remaining work / acceptance |
+| Source feature family | Target evidence | Audit result |
 |---|---|---|
-| Strategic world and regional terrain | 16×16 strategic geography, 25 named anchors and 22 strategic connections are represented; regional terrain/chunk presentation exists | Keep source landmarks, biome relationships, water and major routes. Do not create a cell-by-cell backlog for incidental terrain noise |
-| Roads, paths and water | Named corridors, stream/waterway and settlement approaches are substantially ported | Fix only demonstrated missing named connections, bridges/fords, gates or chunk seams |
-| Hollowmere | Seven starting buildings, Guild Den, field/bridge/stream and source floor maps represented | Complete and test each entrance/return contract; keep stale store placeholder excluded |
-| Millbrook | House, road spur and source floor map represented | Physical entry/return contract and in-game traversal |
-| Emberlode settlement and mine | Foreman's hall, bunkhouse, mine surface and three-floor mine stack represented | Building entry/return; mine threshold, reciprocal stairs, landing and return; dressing/lighting QA |
-| Reddale | Six source buildings and their floor maps, approaches and eastern ruin anchor represented | Entry/return for all six; keep spider/quest interactions in campaign stream |
-| Old Mac's Farmstead | Farmhouse, pasture, fences, broken-fence evidence and source floor represented; cows are accepted substitute for sheep | Farmhouse entry/return; dynamic cottage/field construction is a separate feature |
-| Skarn-tooth Camp and Skarnak's Hold | Source-authored hut groups, campfires, gates/perimeter and approaches represented | No known major authored-geometry gap; only fix demonstrated spatial defects |
-| Northwatch and Ridgehold | Fort footprints, keeps, gates, waterways and physical props represented; keep interiors use shared identity/door runtime | Verify gate approach, keep entrance, no duplicate shell, interior movement and LOS |
-| Kragmoor / Sunken Deep | Six source floor maps, stairs and quest-gated passage represented; shaped mountain proposal exists as PR #434 | Finish/accept the source-scale surface footprint, named landmarks, approach and entrance; verify mountain silhouette in-game. Do not count six dungeon floors as completion of the surface kingdom |
-| Sil'thandriel | Three-level tree-base/canopy/upper-court layout, platforms, branches and rope bridge represented | Verify physical connections, platform traversal and vertical presentation in-game |
-| Silverhart city | 40 buildings and 33 routes, major districts/walls and significant props represented | Reconcile all remaining source-named Palace rooms/floors and each important building's entry/return contract; do not rebuild the existing city envelope |
-| Chapterhouse, Abandoned House and northern dungeon chain | Source floor maps and named physical evidence/fixtures represented | Verify physical entrances, internal apertures, traversal and return; keep encounter/quest behaviour separate |
-| Thieves' Cove | Multi-level cave topology, three entrances, reciprocal stair objects and tunnel-junction marker represented | Verify all entrances and six transitions in runtime, correct landing cells, secret passage state and save/load |
-| Corvin Ashgrave's Barrow and Vessel-Seeker's Crypt | Stable single-site identities, authored rooms and physical cave mouths represented | Verify continuous site traversal, door state, approach and return |
-| Dragon Lair, Vampire Grave, Druid Grove, Unicorn Vale and Mirabel's ruin | Named site anchors, chunk-owned dressing and source-linked landmarks represented | Fix only missing named objects/landmarks; random vegetation and decorative scatter are not port gaps |
-| Player cottage and field | Plot/approach and field/fence foundations exist | Complete reusable cottage/upgrade footprints and player-placed field objects. PR #579 proposes this work; reconcile before duplicating it |
-| Meaningful physical objects | Source/target props exist, but raw prop counts are not a semantic crosswalk | Match source-significant doors, stairs, ladders, journals, ledgers, evidence, altars, ore, siege objects, signs and furniture to stable target IDs and correct placements. PR #579 proposes purpose-built assemblies; validate it before counting as complete |
+| Base terrain and biomes | Regional terrain provider, deterministic local terrain and chunk presentation | Adapted as a system; no cell-by-cell port required |
+| Roads and paths | Strategic connections, local road paths and settlement approaches | Substantially represented; fix only demonstrated missing named links |
+| Streams and waterways | Source river path, regional stream and fort waterways | Substantially represented; visual/chunk joins still need inspection |
+| Hollowmere | Seven starting buildings, Guild Den, stream, bridge, roads, field/fence and authored interiors | Spatial content represented; verify each physical entrance and return |
+| Millbrook | Source house, road spur and floor map; later settlement additions are explicit target additions | Source stop represented; confirm its authored house remains reachable |
+| Emberlode | Foreman's hall, bunkhouse, settlement, mine mouth/approach and three-floor mine data | Represented; verify physical entry and all mine routes |
+| Reddale | Six source buildings, roads, floor maps, evidence anchors and eastern ruin | Represented; verify doors/returns and room dressing |
+| Old Mac's Farmstead | Farmhouse, pasture, fence runs, broken fence and evidence | Represented; cows are an accepted visual substitution for source sheep |
+| Skarn-tooth Camp | Chief's hut, five surrounding huts, campfire and road endpoint | Represented |
+| Skarnak's Hold | Warlord hut, seven huts, campfire, perimeter/gate and approach | Represented |
+| Northwatch and Ridgehold | Fortifications, keeps, gates, waterways, siege props, ladders and hearths | Major spatial content represented; keep/fort integration needs visual and traversal acceptance |
+| Kragmoor / Deepholds | Six authored floors, ten transitions, quest gate and Gate Hall/approach; surface massif relief proposal is separate | Underground content represented; distinctive surface mountain/settlement is still incomplete/unaccepted |
+| Sil'thandriel | Three floors, base clearing, canopy platforms, archive/healer platforms, rope-bridge corridor and court | Represented in floor/site data; physical vertical presentation needs in-game acceptance |
+| Silverhart Palace | Grand Hall + Queen's chambers, gallery, barracks + loft, council chamber, wizard tower + study + observatory, tunnel endpoint | Source-named room/floor crosswalk is present in target data; visual/entry acceptance remains |
+| Silverhart city districts | 40-building / 33-route city layout and district/landmark props | Broad city footprint represented; no basis to rebuild the city envelope |
+| Northern dungeon chain | Abandoned House, Chapterhouse, crypt/barrow and their room/evidence layouts | Floor/site data represented; entry status labels need reconciliation and runtime checks |
+| Thieves' Cove | Four floor records (surface, den, vault, wilderness junction), six reciprocal transitions, three surface entrances | Topology represented; test every entrance and transition in runtime |
+| Wilderness sites | Dragon Lair, Vampire Grave, Emberwood Grove, Unicorn Vale, wolf den and Mirabel's ruin anchors/dressing | Named spatial features represented; random vegetation is not a port gap |
+| Player cottage and field | Plot/approach and field/fence foundations on dev; richer homestead work is proposed in PR #579 | Partial; cottage upgrades and construction/persistence need validated integration |
+| Meaningful physical objects | Source-to-target crosswalk has 42 source object types | 41 types have a mapped status other than `not_yet_integrated`; `gate_lever` is the remaining explicit object-family gap |
 
-## 3. Indoor integration: current facts and gaps
+The prior 4,732 target JSON-backed cells versus 16,566 source runtime terrain cells comparison is invalid: the numerator omits regional GDScript features and the denominator includes broad base terrain. Do not use it as a completion percentage.
 
-### Already implemented
+## 2. Current registry inventory (dev at 4114652)
 
-- Shared building-boundary resolution, including shared wall faces between adjacent walkable buildings.
-- Physical continuous-world entry policy for ordinary buildings and keeps.
-- Shared building identity/door state and generic interior presentation/runtime.
-- Palace and Thieves' Guild compound integration, including the concealed vault's discovery-controlled identity.
-- Multi-storey runtime host and physical staircase party traversal.
-- Stable identity links for the majority of authored interiors.
-- Geometry audit coverage for floor/wall masks, multi-room floor separation and cross-location overlaps.
+| Inventory | Current count |
+|---|---:|
+| Interior/exterior identity records | 71 |
+| Multi-storey location records | 71 |
+| Authored floor definitions | 89 |
+| Authored floor transitions | 32 |
+| Floor-local tile objects | 200 |
+| Multi-storey locations | 9 |
+| Source physical-object families in crosswalk | 42 |
 
-### What is not yet proven
+The 71 location records include actual source locations plus explicitly retained legacy records. A registry row is not automatically a playable room or a live exterior.
 
-1. **Entry and return:** every ordinary building needs a source-matched outside threshold, inside landing and return behaviour.
-2. **Doors:** opening/closing must update movement and line-of-sight blocking in the authoritative world simulation.
-3. **Walls and shared boundaries:** no walkable floor may be lost to a neighbouring wall; shared walls must be rendered once.
-4. **Room contents:** furniture and physical fixtures must not block required routes or occupy invalid floor cells.
-5. **Multi-storey traversal:** every stair endpoint must exist, be reciprocal, have a walkable landing and move the active character/party to the intended floor.
-6. **Party behaviour:** Group Move ON/OFF, unique landing cells, actor floor assignment and no snapping/duplication.
-7. **Presentation:** roof, wall, floor, door and furniture meshes must fit the authored masks and surrounding terrain.
+### Link-registry statuses
 
-The previous overlap-audit baseline reported 71 locations, 87 built floors, 89 authored rooms, 6 multi-room floors, 9 multi-storey locations and zero cross-location floor-overlap pairs. This is a recorded earlier passing baseline, **not a substitute for rerunning the audit on the current head**. The audit explicitly does not validate final roof fit, wall thickness, furniture or visual composition.
+The interior/exterior identity registry has:
+- 61 `linked` identities;
+- 6 `site_transition` identities (Kragmoor, Emberlode Mine, Sil'thandriel, Thieves' Cove and the two named secret-tunnel endpoints);
+- 3 `exterior_missing` legacy Silverhart house records;
+- 1 `legacy_unreferenced` obsolete Hollowmere store record.
 
-## 4. Underground acceptance matrix
+The three Silverhart records marked `exterior_missing` were introduced in Silverhart-Saga-3D PR #341 and do not appear in the pinned source `buildSilverhartPalace` function. They are not missing Hex-crpg content. Do not invent exterior shells or alias them to the three actual source-authored outlying houses. The Hollowmere store record is also deliberately excluded: the source has an obsolete unregistered carve at (14,0), while the active General Store is a separate source-authored location at (0,18).
 
-| Site | Authored topology in current data | Required runtime acceptance |
+### Entry/return contract statuses
+
+The separate 71-row entry/return contract manifest currently reports:
+
+| Contract status | Rows |
+|---|---:|
+| `entry_defined` | 52 |
+| `site_transition` | 3 |
+| `exterior_missing` | 6 |
+| `deferred_beyond_world_map_1_0` | 9 |
+| `legacy_unreferenced` | 1 |
+
+**Important inconsistency:** the six `exterior_missing` contract rows are Corvin Ashgrave's Barrow, Vessel-Seeker's Crypt, Lich Chapterhouse, Abandoned House, Northwatch Keep and Ridgehold Keep. Each has a `linked` identity in the link registry and a primary entry object plus approach and return coordinates in the contract manifest. The link records also describe their physical cave mouths, source-authored shells or fort-owned keep geometry. These six must not be reported as six proven missing exterior meshes without further evidence. The contract label/mode `physical_site_needs_exterior` appears stale or underspecified; reconcile it against the linked identity and source surface geometry.
+
+The nine deferred rows are:
+- Kragmoor;
+- Silverhart Palace Barracks;
+- Palace and city secret-tunnel endpoints;
+- Corstane Manor;
+- Silverhart Builder's House;
+- the three source-authored Silverhart outlying homes.
+
+Some deferred rows already preserve a physical door candidate or floor data. Deferred means their full World Map 1.0 entry/presentation contract is not accepted; it does not mean their source room data should be deleted.
+
+## 3. Vertical access and stairs
+
+Nine location records have more than one authored floor:
+
+| Location | Floors | Directed transitions |
+|---|---|---:|
+| Kragmoor | 0, -1, -2, -3, -4, -5 | 10 |
+| Emberlode Mine | 0, -1, -2 | 4 |
+| Sil'thandriel | 0, 1, 2 | 4 |
+| Silverhart Palace | 0, 1 | 2 |
+| Silverhart Palace Barracks | 0, 1 | 2 |
+| Silverhart Palace Wizard Tower | 0, 1, 2 | 4 |
+| Thieves' Cove | 0, -1, -2, -9 | 6 |
+| Palace tunnel endpoint | 0, -9 | 0 |
+| City tunnel endpoint | 0, -9 | 0 |
+
+The 32 authored transitions were independently compared against their reverse transitions: **all 32 have a reciprocal transition at the same axial shaft coordinate**. This is 16 reciprocal pairs. The 25 stair objects explicitly stored in the floor data are supplemented by six Thieves' Cove stair objects generated from its transition metadata. Kragmoor also has one quest-gated final descent; its gated transition is not an ordinary freely usable stair.
+
+Runtime evidence is positive but narrower than the data:
+- The multi-story floor-builder test builds all six Kragmoor floors and checks actors, creatures and floor objects against walkable cells.
+- It checks the Thieves' Cove entrance, den, vault and tunnel-junction floors, their six generated stair objects and several walkable landings.
+- It checks the concealed Thieves' Guild vault remains sealed until discovery, then becomes visible/walkable.
+- The multi-story runtime test verifies a Kragmoor descent changes the active floor, moves the player and party vertically, and distributes companions onto distinct walkable arrival cells.
+- The entry/return registry validator checks reciprocal transition metadata and the declared stair-object references.
+
+**Limit:** these tests do not demonstrate a complete player walkthrough of every transition at all nine sites, every cave entrance, every save/load return, and both party Group Move modes. The data topology is reciprocal; full end-to-end runtime acceptance is still outstanding.
+
+Also distinguish logical floor changes from physical stairs: the runtime can switch floors when a stair object is interacted with, but the current presentation includes labelled stair markers. It is not proof that every location has a continuous 3D staircase that the character physically walks up or down.
+
+## 4. Interior/exterior geometry and overwrite risk
+
+### Positive evidence
+
+The continuous-interior overlap audit documents:
+- 50 eligible single-building, single-ground-floor interiors, plus the Palace and Thieves' Guild compounds audited separately;
+- zero floor-to-floor overlaps;
+- two previously found building pairs where a floor intersected a neighbouring perimeter wall, subsequently corrected;
+- five coincident perimeter-wall pairs treated as shared boundaries rather than overlapping walkable rooms;
+- Corstane Manor's asymmetric source footprint represented by explicit floor/wall masks rather than a symmetric rectangle.
+
+The shared-boundary resolver changes perimeter-wall ownership/presentation only. It preserves building centres, dimensions, floor cells and movement ownership. It turns a wall occupying a neighbour's walkable cell into one shared boundary face and deduplicates coincident wall cells.
+
+The recorded multi-storey geometry-audit baseline is 71 locations, 87 built floors, 89 authored rooms, six multi-room floors, nine multi-storey locations, two intentional tunnel host-surface placeholders and zero cross-location floor-overlap pairs. The test also checks that a building's wall mask does not occupy its own walkable floor and builds visible rooms independently to check room intersections.
+
+### What this does not prove
+
+The audit is an axial floor/wall-mask audit, not a complete 3D mesh audit. It does not prove:
+- roofs and roof overhangs fit the true irregular footprint;
+- wall thickness, door leaf swing or furniture fit the available room;
+- furniture and every one of the 200 floor objects preserve clear walking routes;
+- exterior terrain, roads, streams and building shells do not visually collide;
+- chunk streaming never presents duplicate shells or leaves a gap;
+- the rendered player can physically traverse the geometry without snagging.
+
+The overlap document records a previous passing baseline; the full geometry audit has not been independently rerun on the current 2026-12-02 dev head. Therefore the defensible conclusion is **no known logical floor overwrite in the recorded audit, with current-head and rendered 3D fit still unverified**.
+
+## 5. Physical-object preservation
+
+The source-to-target crosswalk contains 42 source object families:
+- 27 marked `implemented`;
+- 4 marked `simulation_owned` (door states);
+- 3 marked `spatial_definition_added`;
+- 1 `presentation_implemented`;
+- 1 `mechanics_owned`;
+- 1 `adapted` (gold ore);
+- 4 `not_a_map_object` (combat/creature directives);
+- 1 `not_yet_integrated`: **`gate_lever`**.
+
+The gate lever is a source-authored Northwatch gate mechanism and should be reconciled with the existing fort gate/door behaviour. It may ultimately be represented by the shared door/fort mechanism rather than copied literally, but it must have an explicit equivalent or an explicit reason for exclusion. It must not silently disappear.
+
+The crosswalk's door notes should also be kept current. PR #662 merged a shared clickable wooden-door component for ordinary building doors. It supports opening/closing and lock/unlock while the simulation's BuildingRegistry remains authoritative. PR #664 applies the same component to the Hollow Tankard and preserves the Ironbond scripted opening; it is still open, not merged, despite its recorded focused checks passing.
+
+## 6. Current PR and test evidence
+
+| Work | Current state | Audit interpretation |
 |---|---|---|
-| Kragmoor / Sunken Deep | Six floors, 10 transitions, one quest gate | Physical surface threshold and approach; traverse every transition both ways; gate cannot be bypassed; save/load current floor and unlocked passage |
-| Emberlode Mine | Three floors, 4 transitions | Physical mine threshold; surface/Working Vein/Old Seam traversal; reciprocal stairs; ledger/ore anchors remain on valid cells; return to surface |
-| Thieves' Cove | Four registered floor maps, 6 transitions, three cave entrances | Enter from each source entrance; verify all six reciprocal stair endpoints and landings; verify junction/secret-passage state and save/load |
-| Corvin Ashgrave's Barrow | One continuous site floor with two linked room regions | Physical west cave mouth, internal passage, door/wall behaviour, full traversal and return |
-| Vessel-Seeker's Crypt | One continuous site floor with three linked room regions | Physical west cave mouth, internal openings, door/wall behaviour, full traversal and return |
-| Lich Chapterhouse | One source-authored ground floor | Correct east entrance, fireplace/fixtures on walkable cells, separation of map geometry from campaign actors |
-| Abandoned House | One source-authored ground floor | Correct west entrance, room footprint, furniture and return |
-| Hollowmere Guild Den / Thieves' Guild vault | Continuous physical ground-floor sites; concealed vault discovery state | Physical entrance, room boundaries, door discovery/visibility and no unintended shortcut or duplicate shell |
+| PR #534 shared building boundaries / irregular interiors | Merged | Boundary resolver and irregular source masks are in dev |
+| PR #597 source-backed entry/return contracts | Merged | Contract manifest/registry is in dev; its focused entry/return test passed on the merge commit |
+| PR #662 shared clickable wooden doors | Merged | Shared door component is in dev; its campaign/world-map checks passed |
+| PR #664 Hollow Tankard shared door | Open; focused checks recorded green | Correct next door integration; not yet part of dev |
+| PR #579 World Map 1.0 spatial contracts/homestead/object assemblies | Open; draft work is not accepted | Its recorded CI run failed: 155 entry/return contract assertions and a locked-door pathfinding assertion. It must be rebased/reconciled with merged PR #597 and the current door state before its changes are treated as valid |
+| PR #434 Kragmoor mountain relief | Open; not merged | Its recorded terrain test failed the raised-foothill assertion. The mountain silhouette is not accepted; surface work remains |
+| PR #589 map completion audit | This audit PR | Documentation update only; no runtime changes |
 
-**Global underground rules:** all transitions must have stable IDs; every endpoint must resolve to a walkable landing; transitions must be reciprocal unless explicitly documented as one-way; floor switching must preserve actor state; secret/quest gates must respect saved discovery state; the player must be able to return to the correct surface entrance.
+PR #579's 155 test failures should not be read as 155 separate lost map features. The failures show that its then-current contract data/tests disagreed on status classifications, deferred tunnel/Kragmoor policy and reciprocal floor return contracts; the same run also caught a pathfinding assertion for locked doors. The branch must be reconciled, not merged on the strength of its added files.
 
-## 5. Active work and dependencies
+PR #434's recorded failure is specific: the chosen Kragmoor foothill sample did not retain positive elevation. Its deterministic peak/slope checks are not enough until the failing foothill case passes and the actual silhouette is visually accepted.
 
-- **PR #579 — World Map 1.0 spatial contracts and homestead (open draft at audit time):** proposes the 71-location entry/return manifest, authored cottage/upgrade and field data, persistent construction state, and purpose-built physical-object assemblies. Treat it as the active implementation for the three large gaps of entry/return contracts, dynamic cottage/field prefabs and meaningful objects. On merge, rerun this audit against the merged `dev` and close only records with actual explicit coordinates and tests.
-- **PR #434 — shaped Kragmoor mountain silhouette (open at audit time):** proposes deterministic source-anchored massif relief and tests. It does not alone prove the complete source surface settlement, named landmarks or in-game visual acceptance.
-- **PR #534 — shared building boundaries and irregular Silverhart interiors:** merged to `dev` at merge commit `6076e3d76bca48444169b5fa762ecf8522621f47`. Its indoor-specific tests ran successfully in the recorded focused validation; that run later failed in the separate campaign-content test. Do not treat that campaign failure as evidence of an indoor regression, but do not report the entire focused run green.
-- Campaign NPCs, dialogue, quests, services, encounters and faction simulation remain campaign-stream work. They are not spatial map acceptance criteria.
+## 7. Outstanding map work, in priority order
 
-## 6. Required completion gates
+1. **Reconcile the six `exterior_missing` contract labels.** Compare their existing linked identity, source anchor, physical entry, approach, return and source surface geometry. Change the status only when the actual exterior/entry policy is clear; do not create duplicate shells.
+2. **Reconcile the nine deferred rows.** Decide which belong in World Map 1.0 and which remain intentionally later. Keep their existing source rooms, doors and floor data intact.
+3. **Integrate the Northwatch `gate_lever` equivalent.** Confirm its physical presentation and simulation effect are preserved by the shared gate/door mechanism or add the missing object.
+4. **Finish Kragmoor's surface site.** The six underground floors are present, but the distinctive source 25-hex mountain/settlement footprint, named surface landmarks, Gate Hall approach and visual silhouette must be completed and tested. Fix PR #434's failed foothill assertion before accepting it.
+5. **Complete the runtime traversal matrix.** Exercise every one of the 32 directed transitions, the six Thieves' Cove transitions, the three streamed site entrances, both secret tunnel discoveries, quest-gated Kragmoor descent, save/load, and party Group Move ON/OFF. Record pass/fail per location.
+6. **Run the current-head geometry audit.** Execute the production floor builder and overlap audit on current dev; validate all 89 floors, all room masks, all object placements and all cross-location overlaps.
+7. **Perform 3D visual fit checks.** Inspect irregular Corstane Manor, Palace and Guild compounds, Northwatch/Ridgehold keeps, Sil'thandriel platforms, Kragmoor relief, cave mouths, door swings, roofs, furniture and chunk seams.
+8. **Finish homestead and object assemblies without duplicating PR #579.** Rebase its branch, retain the source-authored cottage/upgrade/field footprints and persistent state, fix its failed tests, and rerun focused validation.
+9. **Merge PR #664 after its checks remain green.** This makes the Hollow Tankard door an ordinary shared clickable door after the scripted opening sequence.
 
-Use these gates to close the map/interior milestone. A feature is complete only when its source purpose, target implementation and relevant runtime evidence agree.
+## 8. Acceptance gates
 
-### Gate A — source reconciliation
-- Run the pinned source extraction/audit against the original Hex-crpg commit.
-- Reconcile all 25 strategic anchors, 22 strategic connections and each meaningful source feature family against target data.
-- Record every deliberate 3D adaptation and every excluded legacy record.
-- No unclassified source location, building, floor, transition or meaningful map object remains.
+Do not call the map port complete until all of the following are true:
 
-### Gate B — spatial contracts
-- Reconcile all 71 link/location records.
-- Each ordinary building/keep has a stable building ID, physical entrance threshold, interior landing and return anchor.
-- Each cave/mine has a physical surface entrance and explicit streamed-floor transition endpoints.
-- Sil'thandriel uses a documented settlement-scale traversal contract.
-- The two secret-tunnel endpoints retain their named exception and documented discovery/travel rules.
-- The four legacy records remain explicitly excluded with provenance; they are not silently converted into source features.
+- Every meaningful source location/building/room/floor/transition has a target counterpart or an explicit source-backed exclusion/adaptation.
+- The 71 link/entry records agree on whether a location is continuous, a streamed site, deferred or legacy.
+- Every ordinary building has a physical threshold, walkable inside landing and return route.
+- Every streamed site has a physical surface entrance and a return path.
+- All 32 transitions are reciprocal, every endpoint is a walkable landing, and the quest gate/secret passages respect persistent state.
+- All meaningful source object types have an implemented/adapted/mechanics-owned equivalent; no unexplained `not_yet_integrated` types remain.
+- Current-head floor/wall/room/object audits pass with zero unintended overlaps.
+- In-game walkthroughs and visual inspections pass for every named site and floor.
+- No teleport door or scene hop is used for an ordinary building. Deliberate cave/dungeon streaming remains a documented site-scale exception, with a physical surface entrance.
 
-### Gate C — geometry and topology
-- Build all 89 authored floor definitions with the production builder.
-- Validate all 32 transitions, including reciprocal endpoint/landing checks.
-- Validate the one quest gate and its save/load/discovery rules.
-- Assert floor/wall disjointness, no unintended room or cross-location walkable overlaps, and correct shared-boundary ownership.
-- Validate all 200 tile-object records for valid floor/landing placement and stable semantic identity; use source-to-target meaning, not raw count equality.
+## 9. Explicit exclusions
 
-### Gate D — runtime traversal
-- Test entry, exit, door open/close, movement, pathfinding and line of sight.
-- Test all stair transitions in both directions and party Group Move ON/OFF.
-- Test chunk-boundary loading/unloading while approaching and leaving entrances.
-- Test secret/quest-gated passages and save/load restoration.
-- Confirm no duplicate shells, actors, floor presentations or stale map state.
-
-### Gate E — visual acceptance
-- Inspect Corstane Manor and Hallis irregular roof/wall fit.
-- Inspect Palace and Thieves' Guild compound boundaries and hidden vault.
-- Inspect Northwatch/Ridgehold keep shells and thresholds.
-- Inspect Sil'thandriel platforms, rope bridge and upper court.
-- Inspect Kragmoor massif, Gate Hall and approach.
-- Inspect cave mouths, mine approaches, stairs and underground room dressing.
-- Record screenshots or explicit pass/fail observations for each named site. Automated axial-mask tests do not replace this gate.
-
-## 7. Work order
-
-1. Finish and merge/reconcile PR #579's spatial contracts, object assemblies and homestead prefabs, after its focused tests prove every record has valid data. Do not start a parallel implementation of those same items.
-2. Reconcile and complete Kragmoor's surface site, using PR #434 if its implementation is still current and correct.
-3. Complete the source-named Silverhart Palace room/floor crosswalk and add only genuinely missing rooms.
-4. Run the full geometry/topology and underground traversal test matrix against the resulting `dev`.
-5. Complete the in-game visual acceptance pass and close only demonstrated defects.
-6. Update the canonical feature register with links to the tests and visual evidence; mark each source feature `ported`, `adapted` or `excluded` with a reason.
-
-## 8. Explicit exclusions
-
-Do not expand this milestone into:
-- Individual copies of all 16,566 source runtime terrain cells.
-- Exact incidental random road wiggles where route topology is preserved.
-- Random tree, grass, bush and decorative rock distribution.
-- NPC placement/AI, dialogue, services, quests, encounters, combat or faction simulation.
-- Rebuilding source-authored buildings/routes that are already represented.
-- Treating the four known legacy records as missing source content.
-- Claiming visual correctness from headless geometry tests.
-
-These exclusions keep the milestone focused on meaningful source geography, playable interior/underground topology and reliable traversal.
+Do not turn this into a cell-by-cell recreation of all source terrain, exact reproduction of random road wiggles, or a requirement to duplicate decorative vegetation/rocks. Do not count NPC/quest/dialogue/AI behaviour as map geometry. Do not treat the three legacy Silverhart house records or obsolete Hollowmere store carve as missing source content. Do not claim a zero-overlap mask test proves rendered 3D fit.
