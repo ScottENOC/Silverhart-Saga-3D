@@ -1039,11 +1039,26 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         ties.push(bow(v3.madd(middle, [side, 0, 0], cm(0.25)), [side, 0, 0], cm(0.85)));
       }
       parts.push({ mesh: merge(ties)!, material: stringMat(st) });
-      if (g.diagnostics) g.diagnostics.stringSideTies = {
-        count: 2, gapRadiansAtWaist: 0.20,
-        panelCut: "separate front/rear panels with tied hip gaps",
-        frontHalfWidthAtWaistCm: 8.7, backHalfWidthAtWaistCm: 10.0,
-      };
+      if (g.diagnostics) {
+        const leftGapCm = Math.hypot(
+          frontLift[0][0][0] - backLift[backLift.length - 1][0][0],
+          frontLift[0][0][1] - backLift[backLift.length - 1][0][1],
+          frontLift[0][0][2] - backLift[backLift.length - 1][0][2],
+        ) * 10;
+        const rightGapCm = Math.hypot(
+          frontLift[0][COLS - 1][0] - backLift[backLift.length - 1][COLS - 1][0],
+          frontLift[0][COLS - 1][1] - backLift[backLift.length - 1][COLS - 1][1],
+          frontLift[0][COLS - 1][2] - backLift[backLift.length - 1][COLS - 1][2],
+        ) * 10;
+        g.diagnostics.stringSideTies = {
+          count: 2, gapRadiansAtWaist: 0.20,
+          panelCut: "separate front/rear panels with tied hip gaps",
+          panelMeshesSeparate: true,
+          gussetColumnRange: [3, COLS - 4],
+          minHipCornerGapCm: Math.min(leftGapCm, rightGapCm),
+          frontHalfWidthAtWaistCm: 8.7, backHalfWidthAtWaistCm: 10.0,
+        };
+      }
     } else {
       // Traditional briefs retain the continuous joined side seams.
       const seamStitches: PolyMesh[] = [];
