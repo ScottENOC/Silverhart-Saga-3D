@@ -1098,9 +1098,16 @@ func apply_body_parameters(profile: Dictionary) -> void:
 		normalised_macros[_normalise_morph_identifier(String(macro_key))] = clampf(float(macro_values[macro_key]), 0.0, 1.0)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
+	var garment_mesh_ids: Dictionary = {}
+	for attachment_id in garment_attachments:
+		for attached_mesh in garment_attachments[attachment_id]:
+			if attached_mesh is MeshInstance3D and is_instance_valid(attached_mesh):
+				garment_mesh_ids[attached_mesh.get_instance_id()] = true
+	var garment_fit_warnings: Dictionary = {}
 	# Attached garment meshes are children of model_root, so this single
 	# traversal applies each body and garment morph exactly once.
 	for mesh_instance in meshes:
+		var is_garment_mesh := garment_mesh_ids.has(mesh_instance.get_instance_id())
 		if mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
@@ -1137,7 +1144,21 @@ func apply_body_parameters(profile: Dictionary) -> void:
 					var macro_value := 0.0
 					for macro_id in normalised_macros:
 						if String(macro_id) == macro_shape:
-							var signed_value := (float(normalised_macros[macro_id]) - 0.5) * 2.0
+							var requested_value := float(normalised_macros[macro_id])
+							var garment_value := requested_value
+							# The bikini top's cups have a practical minimum volume.
+							# Keep the character's requested body morph unchanged, but
+							# let the garment retain at least 0.2 breastSize so it does
+							# not collapse or become an invalid fit at tiny values.
+							if is_garment_mesh and String(macro_id) == "breastsize":
+								garment_value = maxf(requested_value, 0.2)
+								if requested_value < 0.2:
+									garment_fit_warnings["breast_size_minimum"] = {
+										"requested": requested_value,
+										"garment_applied": garment_value,
+										"message": "Bikini top fitted to its minimum breast-size setting; body proportions were not changed."
+									}
+							var signed_value := (garment_value - 0.5) * 2.0
 							macro_value = maxf(0.0, -signed_value) if direction == "negative" else maxf(0.0, signed_value)
 							applied_parameters["macro:" + String(macro_id)] = true
 							break
@@ -1178,6 +1199,7 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	set_meta("body_parameters", values)
 	set_meta("body_morph_targets_applied", applied)
 	set_meta("body_morph_parameters_applied", applied_parameters)
+	set_meta("garment_fit_warnings", garment_fit_warnings)
 
 
 func _normalise_morph_identifier(value: String) -> String:
