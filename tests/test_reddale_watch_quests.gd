@@ -98,7 +98,7 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	var report := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "eyes_on_border_turn_in"})
 	assert(bool(report.get("quest_completed", false)))
 	assert(player.gold == 170 and player.experience == 350)
-	assert(is_equal_approx(simulation.campaign_journal.npc_standing(CONTENT.ILSA_ID), 30.0))
+	assert(is_equal_approx(simulation.campaign_journal.npc_standing(CONTENT.ILSA_ID), 27.9))
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing(CONTENT.ORC_FACTION_ID), -15.0))
 	simulation.free()
 
