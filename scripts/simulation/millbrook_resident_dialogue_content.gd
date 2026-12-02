@@ -58,7 +58,11 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	if RESIDENTS.has(npc_id):
-		return RESIDENTS[npc_id].duplicate(true)
+		var resident_dialogue: Dictionary = RESIDENTS[npc_id].duplicate(true)
+		if npc_id == "millbrook_smith":
+			var hills_choice: Dictionary = resident_dialogue["choices"][1]
+			hills_choice["text"] = "Ask the hunters. I'm done laughing at scorch marks since people started finding them where no campfire was." if simulation.campaign_journal.quests.has("dragon_hunt") else "Hunters tell stories. Smiths charge them for repairing whatever the story broke."
+		return resident_dialogue
 	if not SIMPLE_RESIDENTS.has(npc_id):
 		return {}
 	var spec: Array = SIMPLE_RESIDENTS[npc_id]
@@ -70,3 +74,30 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			{"id": "conversation_end", "label": "Good day.", "text": ""}
 		]
 	}
+
+
+static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled": true, "ok": false, "reason": "missing_campaign"}
+	for npc_id in RESIDENTS:
+		var definition: Dictionary = RESIDENTS[npc_id]
+		for choice_value in definition.get("choices", []):
+			var choice: Dictionary = choice_value
+			if String(choice.get("id", "")) != choice_id:
+				continue
+			if choice_id == "conversation_end":
+				return {"handled": true, "ok": true, "close": true}
+			return {"handled": true, "ok": true, "dialogue": {
+				"speaker": String(definition.get("speaker", "")),
+				"text": String(choice.get("text", "")),
+				"choices": [{"id": "conversation_end", "label": String(choice.get("follow_up", "Thanks.")), "text": ""}]
+			}}
+	for npc_id in SIMPLE_RESIDENTS:
+		if choice_id == npc_id + "_follow_up":
+			var spec: Array = SIMPLE_RESIDENTS[npc_id]
+			return {"handled": true, "ok": true, "dialogue": {
+				"speaker": String(spec[0]),
+				"text": String(spec[3]),
+				"choices": [{"id": "conversation_end", "label": "Thanks.", "text": ""}]
+			}}
+	return {"handled": false, "ok": false, "reason": "unknown_choice"}
