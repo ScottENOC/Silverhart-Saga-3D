@@ -117,7 +117,9 @@ jobs:
           set -euo pipefail
           bash -n tools/ara_native/build-character-garments.sh
           python3 -m py_compile \
+            tools/ara_native/build_companion_fitting_bodies.py \
             tools/ara_native/build_companion_bikini_top_adaptations.py \
+            tools/blender/add_character_details.py \
             tools/blender/export_ara_character_body_surface.py \
             tools/blender/attach_ara_character_garment.py
           for profile in wren dagna; do
