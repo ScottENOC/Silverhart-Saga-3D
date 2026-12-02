@@ -40,7 +40,8 @@ func _initialize() -> void:
 	if actor == null:
 		_fail("A partial authored NPC identity should still spawn through the shared character pipeline.")
 		return
-	var appearance: Dictionary = actor.get_meta("appearance_profile", {})
+	var appearance_profile: Dictionary = actor.get_meta("appearance_profile", {})
+	var appearance: Dictionary = appearance_profile.get("params", {})
 	if int(appearance.get("gender", -1)) != 0:
 		_fail("The generated Ara parameters must preserve the authored female identity.")
 		return
