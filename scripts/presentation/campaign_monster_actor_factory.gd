@@ -68,7 +68,8 @@ static func _add_box(parent: Node3D, name: String, position: Vector3, size: Vect
 static func _build_humanoid(root: Node3D, monster_kind: String) -> void:
 	var goblin := monster_kind == "goblin"
 	var warlord := monster_kind == "orc_warlord"
-	var skin := _material(Color("#557d36") if goblin else Color("#7a3a1f") if warlord else Color("#455a32"))
+	var trader := monster_kind == "orc_trader"
+	var skin := _material(Color("#557d36") if goblin else Color("#7a3a1f") if warlord else Color("#6a4a2a") if trader else Color("#455a32"))
 	var leather := _material(Color("#4b3828") if goblin else Color("#493a2d"))
 	var iron := _material(Color("#565b5d"))
 	var height := 1.35 if goblin else 1.8
