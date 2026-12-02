@@ -7,6 +7,7 @@ const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monst
 const MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
 const LOCAL_QUEST_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const WORLD_SERVICE = preload("res://scripts/world/skarnaks_hold_world_service.gd")
+const NPC_INTERACTION_SERVICE = preload("res://scripts/world/campaign_npc_interaction_service.gd")
 
 var _failures := 0
 
@@ -15,6 +16,7 @@ func _initialize() -> void:
 	_test_source_derived_locations()
 	_test_location_actor_state_and_save_records()
 	_test_world_service_streams_actors_with_chunks()
+	_test_streamed_companion_actor_survives_chunk_unload()
 	_test_troll_victory_rewards_are_persistent_and_idempotent()
 	_test_troll_defeat_and_preaccepted_kill()
 	_test_kesh_reputation_gate_and_stock()
@@ -111,6 +113,35 @@ func _test_world_service_streams_actors_with_chunks() -> void:
 	stronghold_chunk.free()
 	troll_chunk.free()
 	reloaded_troll_chunk.free()
+
+
+func _test_streamed_companion_actor_survives_chunk_unload() -> void:
+	var stream_root := Node3D.new()
+	var persistent_root := Node3D.new()
+	stream_root.position = Vector3(10.0, 0.0, 5.0)
+	persistent_root.position = Vector3(-3.0, 0.0, 2.0)
+	root.add_child(stream_root)
+	root.add_child(persistent_root)
+	var actor := Node3D.new()
+	actor.set_meta("campaign2_npc_id", ENCOUNTER.WARLORD_ID)
+	actor.add_to_group("campaign2_npc")
+	actor.position = Vector3(2.0, 0.0, 4.0)
+	stream_root.add_child(actor)
+	var original_world_position := actor.global_position
+	var actor_by_id: Dictionary = {}
+	var transferred := NPC_INTERACTION_SERVICE.transfer_actor_to_persistent_parent(
+		self,
+		actor_by_id,
+		ENCOUNTER.WARLORD_ID,
+		persistent_root
+	)
+	_check(transferred == actor)
+	_check(actor.get_parent() == persistent_root)
+	_check(actor.global_position.distance_to(original_world_position) < 0.001)
+	_check(actor_by_id.get(ENCOUNTER.WARLORD_ID) == actor)
+	stream_root.free()
+	_check(is_instance_valid(actor) and actor.get_parent() == persistent_root, "Recruiting a streamed NPC must detach it from its disposable terrain chunk.")
+	persistent_root.free()
 
 
 func _test_troll_victory_rewards_are_persistent_and_idempotent() -> void:
