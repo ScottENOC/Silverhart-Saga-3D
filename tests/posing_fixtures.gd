@@ -67,6 +67,7 @@ static func make_rig(p: Dictionary, side: StringName = &"right", with_helm: bool
 ## Pass the scene-tree root as `parent`: in Godot 4.7.2 a Skeleton3D outside the tree keeps stale
 ## global poses after its bones are modified, so tests must use in-tree skeletons.
 ## options: {"eyes": true} adds LeftEye/RightEye under Head.
+##          {"fingers": true} adds Thumb, Index, Ring and Pinky chains (4 bones each) beside the Middle chain.
 ##          {"splice": ["Neck"]} removes those bones but keeps their children (reparented to the grandparent);
 ##          {"rest_basis": {"Head": Basis, ...}} sets a bone's GLOBAL rest orientation (default identity);
 ##          children keep their model-space positions. Real rigs have bones whose local axes are not aligned
@@ -96,6 +97,21 @@ static func make_skeleton(p: Dictionary, omit: Array = [], parent: Node = null, 
 		bones.append([side + "HandMiddle2", side + "HandMiddle1", Vector3(x, wrist_y - h * 0.56, 0)])
 		bones.append([side + "HandMiddle3", side + "HandMiddle2", Vector3(x, wrist_y - h * 0.78, 0)])
 		bones.append([side + "HandMiddle4", side + "HandMiddle3", Vector3(x, wrist_y - h, 0)])
+		if bool(options.get("fingers", false)):
+			var lateral := 1.0 if side == "Right" else -1.0
+			var layouts := {
+				"Thumb": [-0.032, [0.15, 0.35, 0.55, 0.70]],
+				"Index": [-0.016, [0.28, 0.56, 0.78, 1.0]],
+				"Ring": [0.016, [0.28, 0.56, 0.78, 0.96]],
+				"Pinky": [0.030, [0.25, 0.48, 0.66, 0.82]],
+			}
+			for finger in layouts:
+				var finger_x: float = x + float(layouts[finger][0]) * lateral * s
+				var previous: String = side + "Hand"
+				for joint in range(4):
+					var joint_name := "%sHand%s%d" % [side, finger, joint + 1]
+					bones.append([joint_name, previous, Vector3(finger_x, wrist_y - h * float(layouts[finger][1][joint]), 0)])
+					previous = joint_name
 
 	if bool(options.get("eyes", false)):
 		bones.append(["LeftEye", "Head", Vector3(-0.032 * s, p["head_y"] + 0.055 * s, -0.085 * s)])

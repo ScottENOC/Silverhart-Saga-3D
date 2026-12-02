@@ -69,3 +69,16 @@ Branch from the posing branch. Apply `head-look-and-torso.patch` (two commits; i
    nose-poke reach while the torso leans. We need to see whether the iris and face point along the ray (on Ara the bone axis is
    about 3.3 degrees off the body forward), and that the hand holds its goal when the torso moves.
 4. Do not wire the layer into `AraCharacterActor`. That needs the owner's approval.
+
+## Task 4: finger grip, face touch and sword prop (stacked on Task 3)
+
+Apply `finger-grip.patch`. Read `docs/posing/FINGERS_AND_TWO_HANDED_SWORD.md` first.
+
+1. Run `tools/review/ara_grip_probe/probe.gd` (`--fixed-fps 60`) and report. Then extend it to every character GLB: build the layer,
+   check `has_hand` for both hands and that G1 (the extracted fist reproduces the sword clip's) holds. Report which characters
+   lack finger bones or differ. Do not change `scripts/posing/` or the grip data to make a character pass; report it.
+2. In the preview scene, add controls: grip amount per hand, per-finger sliders, and a hilt capsule you can place on the hand with
+   a visible capsule. Capture screenshots: free fist, partial grip, hilt in the right hand with the contact stop, hilt in both hands.
+3. The face-touch check on real Ara used a nose point estimated from the eye bones. Capture screenshots of look down 35 degrees and
+   touch the nose with `Idle` and `Walk`, with the estimated point drawn. We need to see whether the fingertip meets the nose.
+4. Do not invent a sword model. Report that `art/characters/ara_runtime/props/` does not exist.
