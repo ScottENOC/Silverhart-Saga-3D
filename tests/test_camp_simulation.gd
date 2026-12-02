@@ -1055,8 +1055,8 @@ func _test_two_person_bedrolls_use_distinct_aligned_positions() -> void:
 		if first != null and second != null:
 			_check(first.position.distance_to(second.position) > 0.5, "Each sleeper must receive a distinct mat position.")
 			_check(absf(wrapf(first.rotation.y - second.rotation.y, -PI, PI)) < 0.001, "Both mats must be parallel.")
-			var short_edge_axis := first.global_basis.x.normalized()
-			var centre_delta := second.global_position - first.global_position
+			var short_edge_axis := first.basis.x.normalized()
+			var centre_delta := second.position - first.position
 			_check(absf(short_edge_axis.dot(centre_delta.normalized())) > 0.95, "The mats' short-edge axes must align across a shared line.")
 	presenter.queue_free()
 
