@@ -13,7 +13,7 @@ const PROFILES := {
 	# axis is assumed to be +Y; confirm exact local orientation in-game.
 	"sword": {
 		"bone_aliases": ["Hips", "Hip", "Pelvis"],
-		"position": Vector3(-0.16, -0.10, 0.09),
+		"position": Vector3(-0.16, -0.10, -0.09),
 		"rotation_degrees": Vector3(15.0, 0.0, 180.0)
 	}
 }
