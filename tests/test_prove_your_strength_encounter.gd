@@ -173,7 +173,17 @@ func _test_grukk_recruitment_gate() -> void:
 	var journal := simulation.campaign_journal
 	var player := simulation.get_character("player")
 	ENCOUNTER.ensure_warlord(simulation)
+	var initial := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
+	var initial_labels: Array[String] = []
+	for choice in initial.get("choices", []):
+		initial_labels.append(String(choice.get("label", "")))
+	_check(initial_labels.has("I'll deal with it.") and initial_labels.has("Not interested."))
 	journal.start_quest(ENCOUNTER.QUEST_ID)
+	var active := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
+	var active_labels: Array[String] = []
+	for choice in active.get("choices", []):
+		active_labels.append(String(choice.get("label", "")))
+	_check(active_labels.has("Working on it."))
 	var troll := ENCOUNTER.ensure_troll(simulation).get("character") as CharacterState
 	troll.alive = false
 	troll.health = 0
