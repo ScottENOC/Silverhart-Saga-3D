@@ -1185,7 +1185,8 @@
         "faceShapes": true,
         "speechShapes": false,
         "expression": "neutral"
-      }
+      },
+      "adult_status": "adult"
     },
     {
       "id": "mirabel_quill",
