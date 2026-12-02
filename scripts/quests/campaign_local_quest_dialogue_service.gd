@@ -24,6 +24,7 @@ const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmas
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE = preload("res://scripts/simulation/mirabel_unquiet_concordance_quest_dialogue_service.gd")
+const WREN_PARENTS_DIALOGUE = preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -63,6 +64,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female"]:
+		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		if not wren_parents_dialogue.is_empty():
+			return wren_parents_dialogue
 	if npc_id == SILVER_ACCORD_CONTENT.ELARION_ID:
 		var accord_dialogue := SILVER_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
 		if not accord_dialogue.is_empty():
@@ -156,6 +161,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("wren_parents_"):
+		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("mirabel_unquiet_concordance_"):
 		return MIRABEL_UNQUIET_CONCORDANCE_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	var player := simulation.get_character(simulation.player_character_id)
