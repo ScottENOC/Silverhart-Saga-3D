@@ -160,7 +160,13 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
-	if choice_id.begins_with("silver_accord_"):
+	if choice_id.begins_with("elf_archivist_"):
+		result = ELF_ARCHIVIST_CONTENT.resolve_choice(choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+	elif choice_id.begins_with("silver_accord_"):
 		result = SILVER_ACCORD_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
