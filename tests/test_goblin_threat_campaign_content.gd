@@ -194,7 +194,7 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 	_check(is_equal_approx(journal.region_stat_value("emberlode", "prosperity"), 25.0))
 	_check(is_equal_approx(journal.faction_standing("goblin_tribe"), 15.0))
 	_check(is_equal_approx(journal.faction_standing("silverhart_kingdom"), -15.0))
-	_check(str(resolved.get("effects", {}).get("aldric_attitude", 0)) == "-15" or int(resolved.get("effects", {}).get("aldric_attitude", 0)) == -15)
+	_check(int(resolved.get("effects", {}).get("aldric_attitude", 0)) == -15)
 	var next := content.dialogue_for_allied_chief(simulation)
 	_check(str(next.get("choices", [])[0].get("id", "")) == "skarnub_start_spy", "The note plus completed mine raid unlocks the Northwatch spy follow-up.")
 	var repeated := content.resolve_mine_raid_choice(simulation, "skarnub_resolve_mine_raid")
