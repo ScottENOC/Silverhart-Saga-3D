@@ -9,6 +9,7 @@ const CHIEF_ID := "chief_skarnub"
 const GIFT_EVENT_KEY := "skarnub:gift:60_gold"
 const GIFT_COST := 60
 const FACTION_SIMULATION_SCRIPT = preload("res://scripts/simulation/campaign_faction_simulation.gd")
+const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 const OPENING_GREETING := "Another human, come to gawk or to fight? Speak quick."
 const GIFT_RESPONSE := "Huh. Didn't expect that. Maybe you're not just another human come to run us off."
@@ -150,11 +151,20 @@ static func resolve_mine_raid(simulation: WorldSimulation) -> Dictionary:
 	if player != null:
 		player.gold += 60
 		player.experience += 50
+	var companion_relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+	var aldric_change := companion_relationships.record_event(
+		"ser_aldric_thorne",
+		"goblin_mine_raid:aldric_attitude",
+		{"approval": -15.0},
+		"Helped goblins raid a mining camp for plunder"
+	)
+	if not bool(aldric_change.get("ok", false)):
+		return {"ok": false, "reason": "aldric_relationship_update_failed"}
 	return {
 		"ok": true,
 		"quest_completed": true,
 		"rewards": {"gold": 60, "experience": 50},
-		"world_effects": {"emberlode_raided": true, "aldric_attitude": -15},
+		"world_effects": {"emberlode_raided": true},
 		"status_message": "You lead a raiding party down the west road. Emberlode's strongbox and ore stores are picked clean before anyone can raise the alarm. (+60 gold)"
 	}
 
