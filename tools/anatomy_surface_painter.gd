@@ -9,8 +9,8 @@ const PARTITION_REGION_LABELS := ["Head and neck", "Torso", "Pelvis", "Upper arm
 const PARTITION_DIRECTORY := "res://data/characters/anatomy_partitions"
 const INPUT_ROUTER_SCRIPT = preload("res://tools/anatomy_surface_painter_input.gd")
 const BODY_OPTIONS := {
-    "Wren (current native build)": "res://build/wren-native/Wren.glb",
-    "Aldric (current native build)": "res://build/aldric-native/Aldric.glb"
+    "Wren (runtime companion asset)": "res://art/characters/companions/wren.glb",
+    "Aldric (runtime companion asset)": "res://art/characters/companions/aldric.glb"
 }
 const REGION_LABELS := {
     "face_front": "Face — front",
