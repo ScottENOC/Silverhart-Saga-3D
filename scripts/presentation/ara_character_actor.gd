@@ -1084,7 +1084,15 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var normalised_modifiers: Dictionary = {}
 	for modifier_key in modifier_values:
 		normalised_modifiers[_normalise_morph_identifier(String(modifier_key))] = clampf(float(modifier_values[modifier_key]), -1.0, 1.0)
-	var macro_values: Dictionary = profile.get("macro_parameters", {})
+	var macro_values: Dictionary = profile.get("macro_parameters", {
+		"age": float(profile.get("age", 0.5)),
+		"muscle": float(profile.get("muscle", 0.5)),
+		"weight": float(profile.get("weight", 0.5)),
+		"height": float(profile.get("height", 0.5)),
+		"proportions": float(profile.get("proportions", 0.5)),
+		"breastSize": float(profile.get("breastSize", profile.get("breasts", 0.5))),
+		"breastFirmness": float(profile.get("breastFirmness", 0.5))
+	})
 	var normalised_macros: Dictionary = {}
 	for macro_key in macro_values:
 		normalised_macros[_normalise_morph_identifier(String(macro_key))] = clampf(float(macro_values[macro_key]), 0.0, 1.0)
