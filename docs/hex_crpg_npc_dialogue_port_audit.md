@@ -1,7 +1,7 @@
 # Hex-crpg NPC, companion and dialogue port audit
 
 **Audit date:** 2026-12-02  
-**Target branch:** `dev` (audit started from `aa44c6123db2092fc82c5a8cbee04e0a28033418`)  
+**Target branch:** `dev` at `4bd3ebbfc3ace4e7fd76ca225bca69e1d3c2faea`  
 **Source baseline:** `ScottENOC/Hex-crpg` `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
 **Scope:** named NPC identities, companion story/relationship content, dialogue call-sites and runtime integration. This is an inventory and gap report, not a claim of end-to-end parity.
 
@@ -9,14 +9,14 @@
 
 | Area | Source inventory | Target evidence on `dev` | Assessment |
 |---|---:|---|---|
-| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 32 unique profile names, 57 unique non-empty settlement-placement names (58 placement entries), 2 names present in both | **82/120 source roster records (68%)** have a matching target profile or settlement placement by normalized display-name frequency. 38 have no match in those two runtime-facing datasets. |
+| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 33 unique profile names, 57 unique non-empty settlement-placement names (58 placement entries), 2 names present in both | **83/120 source roster records (69%)** have a matching target profile or settlement placement by normalized display-name frequency. 37 have no match in those two runtime-facing datasets. |
 | Hollowmere starting cast | 22 authored entries | 22 Hollowmere NPC entries | Starting cast has a full authored roster record; this does not by itself prove every actor or interaction is validated in-game. |
 | Companion relationship moments | 244 authored moments in source | Target relationship moment content/state integration | Substantially ported; needs branch-by-branch behavioural parity validation. |
 | Companion quest chapters | 9 authored chapters in source chain data | Target chapter definitions/state service | Chapter data exists; earlier prerequisites, individual dialogue and world triggers are not all complete. |
 | Campaign 2 conversation trees | 376 `showDialogue(...)` call-sites and 570 `label:` choice declarations in `campaign2Dialogue.js` | Multiple target conversation/quest services; no proven one-to-one call-site ledger | **Not fully reconciled.** Do not turn raw string counts into a completion percentage. |
 | Static keyed dialogue | 16 keyed entries in `dialogue.js` | Target dialogue services/presentation pipeline | Needs key-by-key mapping and in-game verification. |
 
-The 82/120 NPC figure is deliberately conservative and mechanical: it counts an exact normalized display-name match in either `data/characters/campaign2_named_npc_profiles.json`, `data/characters/hollowmere_npcs.json`, or `data/world/campaign2_settlement_layouts.json`. It does **not** count a source-only legacy appearance record as an active target profile. It also does not claim the matched NPC is fully integrated or playable.
+The 83/120 NPC figure is deliberately conservative and mechanical: it counts an exact normalized display-name match in either `data/characters/campaign2_named_npc_profiles.json`, `data/characters/hollowmere_npcs.json`, or `data/world/campaign2_settlement_layouts.json`. It does **not** count a source-only legacy appearance record as an active target profile. It also does not claim the matched NPC is fully integrated or playable.
 
 ## 1. Named NPC reconciliation
 
@@ -30,14 +30,14 @@ The 120 source/audit keys comprise:
 ### Current target-facing records
 
 On the audited `dev` snapshot:
-- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **32 unique non-empty display names**.
+- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **33 unique non-empty display names**.
 - `campaign2_settlement_layouts.json` contains **58 NPC placement entries**, representing **57 unique non-empty names**, across its settlement layouts.
 - **2** names appear in both profile and placement datasets.
-- The target profile/placement union contains **87** unique names. By matching duplicate display names by frequency, **82 of the 120 source roster records** are represented; those are **80 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
+- The target profile/placement union contains **88** unique names. By matching duplicate display names by frequency, **83 of the 120 source roster records** are represented; those are **81 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
 
 ### Core source names with no target profile or settlement placement match
 
-These 16 names remain unmatched in the audited runtime-facing datasets:
+These 15 core names remain unmatched in the audited runtime-facing datasets:
 1. Tavern Patron
 2. Guild Assassin
 3. Tomas Wren
@@ -53,7 +53,6 @@ These 16 names remain unmatched in the audited runtime-facing datasets:
 13. Sentinel Ilyndra
 14. Sentinel Thaeril
 15. Loremaster Faelan
-16. Bowmaster Ellandrie
 
 ### Expansion residents with no target placement/profile match
 
@@ -134,7 +133,7 @@ A line is not complete just because its text exists in a resource. A conversatio
 
 ## 5. Recommended execution order
 
-1. **Close the 38-record NPC gap** in source order, starting with NPCs required by active quest chains (the six Northwatch soldiers, the two Sil'thandriel sentinels, Loremaster Faelan, Bowmaster Ellandrie, Guild Assassin and The Bone Trader). Do not add map placements on unvalidated upper/underground floors; identity and dialogue work can proceed independently.
+1. **Close the 37-record NPC gap** in source order, starting with NPCs required by active quest chains (the six Northwatch soldiers, the two Sil'thandriel sentinels, Loremaster Faelan, Guild Assassin and The Bone Trader). Do not add map placements on unvalidated upper/underground floors; identity and dialogue work can proceed independently.
 2. **Create the source-call-site dialogue ledger** for `campaign2Dialogue.js`, grouped by NPC and quest. Port independent NPC conversation trees in separate PRs when they do not share the same NPC or state dependencies.
 3. **Finish companion story integration** chapter-by-chapter, preserving each source trigger, choice, relationship effect, party outcome and post-quest reactivity.
 4. **Run end-to-end validation** with the real NPC spawned in the world, interact, traverse every available branch, save/reload, and verify the persisted outcome.
@@ -147,10 +146,36 @@ A line is not complete just because its text exists in a resource. A conversatio
 - Dialogue call-site counts are source complexity indicators, not unique utterance counts or a port percentage.
 - The audit should be refreshed as NPC and dialogue PRs merge; the source and target commit SHAs above define this snapshot.
 
-## 7. Post-snapshot follow-up — Bowmaster Ellandrie
+## 7. Bowmaster Ellandrie — identity port complete, placement pending
 
-The static audit above is pinned to the `dev` base before the Bowmaster profile follow-up. A closer source/target check found that her leatherworking lesson was already implemented in `SylvanBowmasterTeachContent`, routed through `CampaignLocalQuestDialogueService`, and exercised by `test_campaign_quest_service.gd`. The gap was the character-owned identity profile, not the quest dialogue logic.
+PR #608 (quest) and PR #624 (identity profile) are merged. Her source-authored teaching quest is implemented and tested, and her stable `sylvan_bowmaster` profile is mapped to source roster key `bowmaster_ellandrie_elf_female`. No physical coordinates were invented: Sil'thandriel's upper-canopy actor placement remains a world-stream dependency. Bowmaster therefore counts in the 83/120 identity/profile-or-placement inventory but is not end-to-end validated until the actor is placed, spawned and interacted with in the running world.
 
-The follow-up adds profile ID `sylvan_bowmaster` (the ID expected by the existing dialogue service), explicitly maps it to source roster key `bowmaster_ellandrie_elf_female`, and validates the identity/appearance in `test_campaign2_character_definition_registry.gd`. It intentionally adds **no coordinates or physical placement**: the source NPC belongs to Sil'thandriel's upper-canopy city, and the world stream must own placement after that multi-story location is validated.
 
-Once this follow-up merges, the source-roster-record/profile-or-placement match rises from **82/120 to 83/120**; **37 records** remain unmatched in those two datasets. Bowmaster still does not count as end-to-end validated until the actor is placed, spawned, and interacted with in the running world.
+## 8. Refresh — 2026-12-02
+
+This refresh is pinned to target `dev` at `4bd3ebbfc3ace4e7fd76ca225bca69e1d3c2faea` and source `Hex-crpg/main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.
+
+### Confirmed changes since the earlier campaign audit
+
+- **PR #608 — The Bow Remembers the Hand:** merged. The source-authored Bowmaster teaching quest is implemented and tested, including the race/standing gates, material requirements, skill award and faction consequences.
+- **PR #624 — Bowmaster Ellandrie profile:** merged. Adds the stable `sylvan_bowmaster` identity mapped to source roster key `bowmaster_ellandrie_elf_female`. It intentionally does not invent a Sil'thandriel upper-canopy coordinate.
+- **PR #613 — Alden's The Uncounted:** merged. Adds the companion quest integration and its tested campaign-state consequences.
+- **PR #616 — Commander Hart interaction:** merged. Connects the existing Northwatch commander identity to a dedicated live interaction without duplicating her.
+- **PR #617 — Fenn's The Living Boundary:** merged. Adds the Elder Nessa profile/placement, Fenn's clue and resolution dialogue, persistent consequences and follow-on unlock.
+- **PR #618 — Aldric's The Broken Vigil:** merged after all three latest-head workflows passed. Adds the companion quest's evidence-gated branch, four resolutions and persistent relationship/faction/world consequences.
+
+### Refreshed NPC baseline
+
+The target-facing datasets now contain 33 unique non-empty names across the two profile catalogues, 57 unique non-empty settlement-placement names (58 entries), with two names represented in both. Matching by normalized display name and duplicate frequency gives **83 of 120 source roster records represented** and **37 unmatched**. This is a record-presence measure only. The 37 unmatched records include the six Northwatch soldiers, the two Sil'thandriel sentinels, Loremaster Faelan, Guild Assassin, The Bone Trader, Old Hessa, Tomas Wren and Del Ashworth, plus the 22 Millbrook/Emberlode residents.
+
+### Dialogue call-site baseline
+
+A fresh scan of the pinned 6,013-line `campaign2Dialogue.js` source confirms **376 direct `showDialogue(...)` call-sites**. These are call-sites, not unique lines. The source's 570 `label:` choice declarations and 69 explicit `dialogueId` values remain separate inventories. The companion and evergreen dialogue modules are additional scope and must not be treated as covered by this Campaign 2 file count.
+
+A new `campaign2_dialogue_callsite_ledger.md` records all 376 source call-sites by source line and ordinal. Every row starts as unreconciled; a row only advances when its target node, choice branches, gates and effects have been checked. This is the baseline for measuring dialogue migration without pretending a raw text-string comparison is parity.
+
+### Companion integration status update
+
+The merged work above closes the following individual companion/campaign integrations: Alden's *The Uncounted*, Fenn's *The Living Boundary*, Aldric's *The Broken Vigil*, and the Bowmaster's teaching interaction. These are distinct from the nine later companion chapter definitions already present in the shared chain data. The latter still require chapter-by-chapter checks for prerequisites, dialogue routing, world triggers, relationship deltas, party outcomes and save/load behaviour.
+
+The audit remains intentionally conservative: authored text or a passing isolated content test does not prove the actor is spawned at the right place or that every branch is reachable in the running world.
