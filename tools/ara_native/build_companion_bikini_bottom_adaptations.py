@@ -4,14 +4,14 @@
 Each wearer is attempted even if a previous wearer fails. Successful previews,
 garment-only GLBs and reports are retained in the uploaded artifact.
 """
-import hashlib, json, subprocess
+import hashlib, json, shutil, subprocess
 from pathlib import Path
 
 CASES = [
     ("wren", "Wren Talbot", "build/companion-fitting-bodies/wren-with-approved-piercing.glb", "character-preview/wren-ara.json", None),
     ("reyna-fletcher", "Reyna Fletcher", "build/companion-fitting-bodies/reyna-fletcher-unclothed.glb", "art/characters/hollowmere/profiles.json", "reyna_fletcher"),
     ("dagna", "Dagna Stoneward", "build/companion-fitting-bodies/dagna-accepted.glb", "character-preview/dagna-ara.json", None),
-    ("mirabel-quill", "Mirabel Quill", "build/companion-fitting-bodies/mirabel-quill-unclothed.glb", "art/characters/hollowmere/profiles.json", "mirabel_quill"),
+    ("mirabel-quill", "Mirabel Quill", "build/companion-fitting-bodies/mirabel-quill-unclothed.glb", "build/companion-fitting-bodies/profiles/mirabel-quill-unclothed.json", None),
 ]
 
 def sha(path):
@@ -53,6 +53,10 @@ def main():
             if not body.is_file(): raise RuntimeError(f"Accepted body missing: {body}")
             params = accepted_params(profile_source, profile_id)
             if int(params.get("gender", 1)) != 0: raise RuntimeError("Expected accepted female character profile")
+            age = float(params.get("age", 0.5))
+            age_years = 1 + (age / 0.1875) * 10 if age < 0.1875 else 11 + ((age - 0.1875) / 0.3125) * 14 if age < 0.5 else 25 + ((age - 0.5) / 0.5) * 65
+            if age_years < 18:
+                raise RuntimeError(f"accepted profile age maps to {age_years:.1f} years (<18); no bikini/underwear preview generated and age was not changed")
             params["name"] = name
             profile = out / "profiles" / f"{key}.json"
             write(profile, {"kind": "ara-character", "params": params})
@@ -88,8 +92,8 @@ def main():
             side_ties = generation.get("diagnostics", {}).get("stringSideTies", {})
             if (
                 side_ties.get("count") != 2
-                or side_ties.get("panelCut") != "separate front/rear panels with tied hip gaps"
-                or side_ties.get("panelMeshesSeparate") is not True
+                or side_ties.get("panelCut") != "continuous vertex grid with open hip cells and central gusset"
+                or side_ties.get("hipGapFacesRemoved") is not True
                 or side_ties.get("gussetColumnRange") != [3, 21]
                 or side_ties.get("minHipCornerGapCm", 0) < 2.0
             ):
