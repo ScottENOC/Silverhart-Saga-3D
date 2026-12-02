@@ -29,9 +29,22 @@ class PrepareAraMorphProfilesTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as temporary:
             source_path = Path(temporary) / "source.json"
+            schema_path = Path(temporary) / "schema.json"
             output_dir = Path(temporary) / "out"
             source_path.write_text(json.dumps(source), encoding="utf-8")
-            manifest = prepare_profiles(source_path, output_dir)
+            modifier_ids = {
+                "stomach/stomach-tone": (0.0, 1.0),
+                "buttocks/buttocks-volume": (0.0, 1.0),
+                "hip/hip-scale-horiz": (-1.0, 1.0),
+                "hip/hip-scale-depth": (-1.0, 1.0),
+                "armslegs/upperarm-shoulder-muscle:decr|incr": (-1.0, 1.0),
+            }
+            schema = {"properties": {"params": {"properties": {"modifiers": {"properties": {
+                key: {"minimum": bounds[0], "maximum": bounds[1]}
+                for key, bounds in modifier_ids.items()
+            }}}}}}
+            schema_path.write_text(json.dumps(schema), encoding="utf-8")
+            manifest = prepare_profiles(source_path, output_dir, schema_path)
 
             self.assertEqual(len(manifest["variants"]), 2 * (len(SCALAR_PARAMETERS) + len(BODY_MODIFIERS)))
             base = json.loads(Path(manifest["base_profile"]).read_text(encoding="utf-8"))
@@ -47,15 +60,21 @@ class PrepareAraMorphProfilesTests(unittest.TestCase):
             high = json.loads(Path(by_name["ara_mod_hip_hip_scale_horiz_high"]["profile_path"]).read_text(encoding="utf-8"))
             self.assertEqual(low["params"]["modifiers"]["hip/hip-scale-horiz"], -1.0)
             self.assertEqual(high["params"]["modifiers"]["hip/hip-scale-horiz"], 1.0)
+            stomach_low = json.loads(Path(by_name["ara_mod_stomach_stomach_tone_low"]["profile_path"]).read_text(encoding="utf-8"))
+            stomach_high = json.loads(Path(by_name["ara_mod_stomach_stomach_tone_high"]["profile_path"]).read_text(encoding="utf-8"))
+            self.assertEqual(stomach_low["params"]["modifiers"]["stomach/stomach-tone"], 0.0)
+            self.assertEqual(stomach_high["params"]["modifiers"]["stomach/stomach-tone"], 1.0)
             self.assertEqual(low["params"]["modifiers"]["buttocks/buttocks-volume"], 0.0)
             self.assertEqual(high["params"]["muscle"], 0.5)
 
     def test_rejects_male_source_profile(self):
         with tempfile.TemporaryDirectory() as temporary:
             source_path = Path(temporary) / "source.json"
+            schema_path = Path(temporary) / "schema.json"
             source_path.write_text(json.dumps({"params": {"gender": 1}}), encoding="utf-8")
+            schema_path.write_text(json.dumps({"properties": {"params": {"properties": {"modifiers": {"properties": {}}}}}}), encoding="utf-8")
             with self.assertRaises(ValueError):
-                prepare_profiles(source_path, Path(temporary) / "out")
+                prepare_profiles(source_path, Path(temporary) / "out", schema_path)
 
 
 if __name__ == "__main__":
