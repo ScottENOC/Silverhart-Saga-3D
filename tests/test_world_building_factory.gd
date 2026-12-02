@@ -30,8 +30,8 @@ func _test_supported_archetypes() -> void:
 		assert(node.get_meta("settlement_id") == "factory_test_settlement")
 		assert(node.get_meta("building_id") == definition.id)
 		if definition.id == "barn_01":
-			assert(node.find_child("DoorLeaf_Left", true, false) != null)
-			assert(node.find_child("DoorLeaf_Right", true, false) != null)
+			assert(node.find_child("DoorLeafPivot_0", true, false) != null)
+			assert(node.find_child("DoorLeafPivot_1", true, false) != null)
 	assert(parent.get_child_count() == definitions.size(), "Each definition should create exactly one building root")
 	parent.free()
 
@@ -111,10 +111,9 @@ func _test_explicit_multi_door_footprint_presentation() -> void:
 	}
 	var building := FACTORY.create_building(parent, {"id": "multi_door_test"}, definition)
 	assert(building != null, "Explicit axial footprints should support multiple source doors")
-	assert(building.find_child("FootprintDoorFrame", true, false) != null, "The first authored door should receive its own frame")
-	assert(building.find_child("FootprintDoor_1Frame", true, false) != null, "The second authored door should receive its own frame")
-	assert(building.find_child("FootprintDoorLeaf", true, false) != null, "The first authored door should receive its own leaf")
-	assert(building.find_child("FootprintDoor_1Leaf", true, false) != null, "The second authored door should receive its own leaf")
+	assert(building.find_child("FootprintDoorPresentation", true, false) != null, "The first authored door should receive a state-driven presenter")
+	assert(building.find_child("FootprintDoor_1Presentation", true, false) != null, "The second authored door should receive its own state-driven presenter")
+	assert(building.find_child("DoorLeaf", true, false) != null, "Each presenter should own a hinged leaf")
 	parent.free()
 
 
