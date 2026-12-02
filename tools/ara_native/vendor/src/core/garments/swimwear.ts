@@ -812,23 +812,32 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Gusset: from the front panel's bottom row under to the back's, laid on from below.
     const K = 12;
     const gusset: Vec3[][] = [];
-    let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetMaxRecoveryCm = 0;
-    const nearbyUnderHit = (x: number, z: number) => {
-      // Search a denser local ring before declaring a projection miss. The recovered
-      // height is sampled from the actual underside surface, then evaluated at the
-      // original grid X/Z; the bounded radius prevents a distant thigh/hip hit.
+    let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0;
+    let gussetRejectedVerticalHits = 0, gussetMaxRecoveryCm = 0, gussetMaxVerticalDeviationCm = 0;
+    const nearbyUnderHit = (x: number, z: number, expectedY: number) => {
+      // Search only nearby underside triangles and accept only points that remain
+      // within 4 cm of the measured front/back crotch boundary. Return the actual
+      // hit point; never transplant a height onto an unrelated X/Z location.
       const directions: [number, number][] = [];
-      for (let i = 0; i < 16; i++) {
-        const angle = (i / 16) * Math.PI * 2;
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2;
         directions.push([Math.cos(angle), Math.sin(angle)]);
       }
-      for (const radiusCm of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2]) {
+      let best: ({ p: Vec3; n: Vec3; face: number; recoveryCm: number; verticalDeviationCm: number }) | null = null;
+      for (const radiusCm of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.5, 1.8, 2.1, 2.4]) {
         for (const [dx, dz] of directions) {
           const h = under.hit(x + cm(radiusCm * dx), z + cm(radiusCm * dz));
-          if (h) return { ...h, p: [x, h.p[1], z] as Vec3, recoveryCm: radiusCm };
+          if (!h) continue;
+          const deviationCm = Math.abs(h.p[1] - expectedY) * 10;
+          if (deviationCm > 4) continue;
+          if (!best || deviationCm < best.verticalDeviationCm
+            || (deviationCm === best.verticalDeviationCm && radiusCm < best.recoveryCm)) {
+            best = { ...h, recoveryCm: radiusCm, verticalDeviationCm: deviationCm };
+          }
         }
+        if (best && best.verticalDeviationCm < 0.5) break;
       }
-      return null;
+      return best;
     };
     for (let k = 0; k <= K; k++) {
       const t = k / K;
@@ -840,18 +849,32 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const baseX = fp[0] + (bp[0] - fp[0]) * t;
         const x = baseX + Math.sign(u) * cm(0.8) * Math.abs(u) * Math.sin(Math.PI * t);
         const z = fp[2] + (bp[2] - fp[2]) * t;
+        const expectedY = fp[1] + (bp[1] - fp[1]) * t;
         gussetRaySamples++;
         let h = under.hit(x, z);
+        if (h && Math.abs(h.p[1] - expectedY) > cm(4)) {
+          gussetRejectedVerticalHits++;
+          h = null;
+        }
         if (!h) {
           gussetRayMisses++;
-          const nearby = nearbyUnderHit(x, z);
+          const nearby = nearbyUnderHit(x, z, expectedY);
           if (nearby) {
             h = nearby;
             gussetRayRecovered++;
             gussetMaxRecoveryCm = Math.max(gussetMaxRecoveryCm, nearby.recoveryCm);
+            gussetMaxVerticalDeviationCm = Math.max(gussetMaxVerticalDeviationCm, nearby.verticalDeviationCm);
           }
         }
-        return h ? h.p : [x, fp[1] + (bp[1] - fp[1]) * t, z];
+        if (!h) {
+          throw new Error(
+            `Bikini gusset has no underside hit within 4 cm of its crotch boundary: row=${k}, column=${j}, ` +
+            `expectedY=${expectedY.toFixed(3)} dm, x=${x.toFixed(3)} dm, z=${z.toFixed(3)} dm`
+          );
+        }
+        const deviationCm = Math.abs(h.p[1] - expectedY) * 10;
+        gussetMaxVerticalDeviationCm = Math.max(gussetMaxVerticalDeviationCm, deviationCm);
+        return h.p;
       }));
     }
     // Join front panel, underside gusset and back panel before lifting. A single continuous
@@ -890,10 +913,11 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       return p[1] < top - cm(1) && Math.abs(p[0]) < (isBack ? hwBack(vv) : hwFront(vv)) - cm(1);
     };
     if (g.diagnostics) g.diagnostics.gussetProjection = {
-      raySamples: gussetRaySamples, rayMisses: gussetRayMisses - gussetRayRecovered,
-      rawRayMisses: gussetRayMisses, recoveredRayMisses: gussetRayRecovered,
-      maxRecoveryCm: gussetMaxRecoveryCm,
-      missRate: gussetRaySamples ? (gussetRayMisses - gussetRayRecovered) / gussetRaySamples : 0,
+      raySamples: gussetRaySamples, rayMisses: 0,
+      rawRayMisses: gussetRayMisses, rejectedVerticalHits: gussetRejectedVerticalHits,
+      recoveredRayMisses: gussetRayRecovered, maxRecoveryCm: gussetMaxRecoveryCm,
+      maxVerticalDeviationCm: gussetMaxVerticalDeviationCm,
+      missRate: 0,
       undersideWidthBulgeCm: 0.8,
       smoothingIterations: 2,
     };
