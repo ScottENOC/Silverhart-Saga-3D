@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 SCALAR_PARAMETERS = (
+    ("age", "age", 0.5, 0.5, 1.0),
     ("muscle", "muscle", 0.0, 0.5, 1.0),
     ("weight", "weight", 0.0, 0.5, 1.0),
     ("height", "height", 0.0, 0.5, 1.0),
@@ -67,10 +68,10 @@ def neutral_profile(source):
         "rig": "game",
         "faceBones": True,
         "animations": False,
-        "faceShapes": True,
-        "speechShapes": True,
-        "teeth": "teeth_base",
-        "tongue": True,
+        "faceShapes": False,
+        "speechShapes": False,
+        "teeth": "none",
+        "tongue": False,
         "modifiers": {key: 0.0 for key in BODY_MODIFIERS},
     })
     profile.pop("character_details", None)
