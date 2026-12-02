@@ -22,6 +22,7 @@ signal character_equipment_changed(character_id: String)
 signal nearby_person_selected(character_id: String)
 signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
+signal dev_teleport_reyna_requested
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
