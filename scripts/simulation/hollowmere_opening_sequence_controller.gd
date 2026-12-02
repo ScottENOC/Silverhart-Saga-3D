@@ -26,7 +26,10 @@ func begin(
 		return
 	_running = true
 	if prepare_opening_scene.is_valid():
-		await prepare_opening_scene.call()
+		var preparation_result: Variant = prepare_opening_scene.call()
+		# Synchronous staging adapters return null; only await coroutine callbacks.
+		if preparation_result is Signal:
+			await preparation_result
 		if not is_inside_tree():
 			return
 	if start_quest.is_valid():
