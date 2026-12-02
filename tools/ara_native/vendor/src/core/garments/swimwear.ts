@@ -521,7 +521,20 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   const projectionTrace = { radialMisses: 0, frontFallbacks: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
   const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast, 24, 22, projectionTrace) : null));
   if (g.diagnostics) g.diagnostics.cupProjectionTrace = {
-    anchors: cs.map((c, k) => ({ side: c.side, x: c.side * c.anchor[0], y: c.anchor[1], hit: !!anchorHits[k] })),
+    coordinateSystem: "Ara XYZ, decimetres",
+    anchors: cs.map((c, k) => ({
+      side: c.side, x: c.side * c.anchor[0], y: c.anchor[1], z: anchorZ[k] ?? null,
+      hit: !!anchorHits[k],
+    })),
+    cups: cs.map((c) => ({
+      side: c.side,
+      anchor: [c.side * c.anchor[0], c.anchor[1]],
+      inner: [c.side * c.inner[0], c.inner[1]],
+      outer: [c.side * c.outer[0], c.outer[1]],
+      apex: [c.side * c.apex[0], c.apex[1]],
+      radialOrigin: cupOrigin(c, centreZ),
+    })),
+    gridResolution: { rows: 24, columns: 22 },
     grids: grids.map((grid, k) => ({ side: cs[k].side, built: !!grid })),
     ...projectionTrace,
   };
