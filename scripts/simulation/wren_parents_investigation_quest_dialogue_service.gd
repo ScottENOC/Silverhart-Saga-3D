@@ -75,7 +75,7 @@ static func resolve_dialogue_choice(simulation, choice: Dictionary) -> Dictionar
 			if not bool(journal.world_flag("wren_parents_search_promised", false)):
 				choices.append({"id":"wren_parents_promise","label":"If we’re going north, we’ll ask around in Millbrook."})
 			choices.append({"id":"continue","label":"I’m sorry."})
-			return _dialogue(COMPANION_NAME, "Went north a couple years back — work in Millbrook, they said. I don’t know if they ever made it.", choices)
+			return _dialogue(COMPANION_NAME, "Went north a couple years back — work in Millbrook, they said.", choices)
 		"wren_parents_promise":
 			if not bool(journal.world_flag("wren_parents_search_promised", false)):
 				journal.set_world_flag("wren_parents_shared", true)
@@ -197,7 +197,8 @@ static func _clue_result(simulation, clue_id: String, source: String, text: Stri
 	if not bool(added.get("ok", false)):
 		return _failure(PETRA_NAME, "That evidence cannot be added to the investigation.")
 	var quest_state := journal.quest_state(QUEST_ID)
-	var clue_count := (quest_state.get("clues", {}) as Dictionary).size()
+	var clues: Dictionary = quest_state.get("clues", {})
+	var clue_count := clues.size()
 	quest_state["description"] = "You have enough evidence to reconstruct what happened to Mara and Galen Talbot. Talk it through with Wren." if clue_count >= MIN_CLUES_TO_RESOLVE else "Investigate what happened to Wren’s parents in Millbrook. Evidence found: %d/%d." % [clue_count, MIN_CLUES_TO_RESOLVE]
 	journal.quests[QUEST_ID] = quest_state
 	var result := _dialogue(PETRA_NAME, text, [
