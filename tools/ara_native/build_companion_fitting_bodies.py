@@ -34,7 +34,7 @@ def glb_material_names(path):
         chunk = data[offset:offset + length]
         offset += length
         if kind == 0x4E4F534A:
-            document = json.loads(chunk.decode("utf-8").rstrip("\\0 "))
+            document = json.loads(chunk.decode("utf-8").rstrip("\0 "))
             return [str(item.get("name", "")) for item in document.get("materials", [])]
     raise RuntimeError(f"GLB has no JSON chunk: {path}")
 
