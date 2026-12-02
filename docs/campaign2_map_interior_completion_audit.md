@@ -1,6 +1,6 @@
 # Campaign 2 full map-preservation audit
 
-**Audit target:** `ScottENOC/Silverhart-Saga-3D/dev` at `4114652ab978a3119e71eae036966ff19c06fd73` (2026-12-02).  
+**Audit target:** `ScottENOC/Silverhart-Saga-3D/dev` at `a04bea90725cce74ab4785a5f6cfc8471aca46ed` (2026-12-02).  
 **Pinned source:** `ScottENOC/Hex-crpg` Campaign 2 at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.  
 **Purpose:** establish whether source-authored geography, buildings, rooms, floors, stairs, passages and meaningful physical objects are represented in the continuous-world target, and distinguish data coverage from proven runtime/visual access.
 
@@ -12,13 +12,12 @@ This is a source-to-target audit, not a claim that every location has passed an 
 
 There is also meaningful evidence against the feared interior-overwrite problem: the recorded production-mask audit found no cross-location walkable-floor overlaps, and the shared-boundary resolver fixed two known floor-to-neighbour-wall intersections without changing building floor masks. **That is encouraging, but it is not a fresh full geometry/visual pass on the current dev head.** Roofs, wall thickness, furniture, rendered meshes, and terrain joins are not covered by the axial-mask audit.
 
-The most important remaining risks are:
-1. A status mismatch in the 71-row entry/return contract manifest: six rows say `exterior_missing` even though their link records are `linked` and their contracts contain physical entry/approach/return coordinates.
-2. Nine records are explicitly deferred beyond World Map 1.0, including Kragmoor's surface entry work, Silverhart items and the secret-tunnel endpoints.
-3. One source physical-object family, `gate_lever`, remains marked `not_yet_integrated`.
-4. The full 32-transition dataset is reciprocal, but the complete runtime traversal matrix has not been demonstrated for every site/party mode.
-5. Kragmoor's proposed mountain relief is not merged and its latest recorded terrain test failed.
-6. The Hollow Tankard still awaits the shared clickable-door integration PR, although that PR's checks are green.
+The six misleading `exterior_missing` entry-contract labels have been corrected in PR #670. The remaining risks are:
+1. Nine records remain explicitly deferred beyond World Map 1.0, including Kragmoor surface work, Silverhart items and secret-tunnel endpoints.
+2. The 32-transition dataset is reciprocal, but the full runtime transition matrix is still under CI validation; site-entry and party-mode walkthroughs remain.
+3. The Northwatch `gate_lever` now has a source-positioned physical presentation in PR #676, but its gameplay interaction/effect is not implemented by that presentation-only change.
+4. Kragmoor's proposed mountain relief is not merged and its latest recorded terrain test failed.
+5. The continuous-world Northwatch sally/world-stream integration in PR #677 is still draft and must pass its full checks before acceptance.
 
 There is no defensible single completion percentage. The source and target count different kinds of things; source terrain-cell totals must not be used as a completion denominator.
 
@@ -92,13 +91,13 @@ The separate 71-row entry/return contract manifest currently reports:
 
 | Contract status | Rows |
 |---|---:|
-| `entry_defined` | 52 |
+| `entry_defined` | 58 |
 | `site_transition` | 3 |
-| `exterior_missing` | 6 |
+| `exterior_missing` | 0 |
 | `deferred_beyond_world_map_1_0` | 9 |
 | `legacy_unreferenced` | 1 |
 
-**Important inconsistency:** the six `exterior_missing` contract rows are Corvin Ashgrave's Barrow, Vessel-Seeker's Crypt, Lich Chapterhouse, Abandoned House, Northwatch Keep and Ridgehold Keep. Each has a `linked` identity in the link registry and a primary entry object plus approach and return coordinates in the contract manifest. The link records also describe their physical cave mouths, source-authored shells or fort-owned keep geometry. These six must not be reported as six proven missing exterior meshes without further evidence. The contract label/mode `physical_site_needs_exterior` appears stale or underspecified; reconcile it against the linked identity and source surface geometry.
+PR #670 corrected the six previously misleading entry-contract classifications: Corvin Ashgrave's Barrow, Vessel-Seeker's Crypt, Lich Chapterhouse, Abandoned House, Northwatch Keep and Ridgehold Keep now have `entry_defined` status. Their physical-site versus continuous-building entry modes, primary entry objects, approach coordinates and return policies are retained. This does not alter the separate three `exterior_missing` link-registry records introduced by PR #341; those records are not source-authored Hex-crpg exteriors.
 
 The nine deferred rows are:
 - Kragmoor;
@@ -172,15 +171,15 @@ The source-to-target crosswalk contains 42 source object families:
 - 27 marked `implemented`;
 - 4 marked `simulation_owned` (door states);
 - 3 marked `spatial_definition_added`;
-- 1 `presentation_implemented`;
+- 2 `presentation_implemented` (including the Northwatch `gate_lever`);
 - 1 `mechanics_owned`;
 - 1 `adapted` (gold ore);
 - 4 `not_a_map_object` (combat/creature directives);
-- 1 `not_yet_integrated`: **`gate_lever`**.
+- 0 `not_yet_integrated`.
 
-The gate lever is a source-authored Northwatch gate mechanism and should be reconciled with the existing fort gate/door behaviour. It may ultimately be represented by the shared door/fort mechanism rather than copied literally, but it must have an explicit equivalent or an explicit reason for exclusion. It must not silently disappear.
+PR #676 restores the source-authored Northwatch gate lever as a distinct physical assembly at its source coordinate and updates the crosswalk to `presentation_implemented`. This is a presentation correction only; it does not implement the original lever interaction or gate-opening gameplay effect.
 
-The crosswalk's door notes should also be kept current. PR #662 merged a shared clickable wooden-door component for ordinary building doors. It supports opening/closing and lock/unlock while the simulation's BuildingRegistry remains authoritative. PR #664 applies the same component to the Hollow Tankard and preserves the Ironbond scripted opening; it is still open, not merged, despite its recorded focused checks passing.
+The crosswalk's door notes should also be kept current. PR #662 merged the shared clickable wooden-door component for ordinary building doors. PR #664 merged the same component into the Hollow Tankard and preserves the Ironbond scripted opening sequence.
 
 ## 6. Current PR and test evidence
 
@@ -189,8 +188,12 @@ The crosswalk's door notes should also be kept current. PR #662 merged a shared 
 | PR #534 shared building boundaries / irregular interiors | Merged | Boundary resolver and irregular source masks are in dev |
 | PR #597 source-backed entry/return contracts | Merged | Contract manifest/registry is in dev; its focused entry/return test passed on the merge commit |
 | PR #662 shared clickable wooden doors | Merged | Shared door component is in dev; its campaign/world-map checks passed |
-| PR #664 Hollow Tankard shared door | Open; focused checks recorded green | Correct next door integration; not yet part of dev |
-| PR #579 World Map 1.0 spatial contracts/homestead/object assemblies | Open; draft work is not accepted | Its recorded CI run failed: 155 entry/return contract assertions and a locked-door pathfinding assertion. It must be rebased/reconciled with merged PR #597 and the current door state before its changes are treated as valid |
+| PR #664 Hollow Tankard shared door | Merged | Shared clickable door is in dev; the Ironbond scripted opening sequence remains intact |
+| PR #670 entry-contract classification correction | Merged | Six misleading `exterior_missing` statuses are now `entry_defined`; no entry-contract rows remain `exterior_missing` |
+| PR #675 spatial transition matrix | Open; latest CI rerunning after a GDScript type-inference fix | Adds runtime coverage for all 32 directed transitions and a regression invariant against the misleading classification |
+| PR #676 Northwatch gate lever | Merged | Source-positioned physical lever presentation is in dev; gameplay effect remains separate |
+| PR #677 continuous-world stream / Northwatch sally | Open draft; CI in progress | Significant integration work, not accepted or merge-ready until full checks pass |
+| PR #579 World Map 1.0 spatial contracts/homestead/object assemblies | Closed as stale | Its recorded CI failed on stale contracts and locked-door pathfinding; do not merge the branch wholesale |
 | PR #434 Kragmoor mountain relief | Open; not merged | Its recorded terrain test failed the raised-foothill assertion. The mountain silhouette is not accepted; surface work remains |
 | PR #589 map completion audit | This audit PR | Documentation update only; no runtime changes |
 
@@ -200,15 +203,15 @@ PR #434's recorded failure is specific: the chosen Kragmoor foothill sample did 
 
 ## 7. Outstanding map work, in priority order
 
-1. **Reconcile the six `exterior_missing` contract labels.** Compare their existing linked identity, source anchor, physical entry, approach, return and source surface geometry. Change the status only when the actual exterior/entry policy is clear; do not create duplicate shells.
+1. **Verify the six corrected entry contracts remain valid.** PR #670 has changed the statuses; PR #675 adds a regression invariant. Keep the separate three legacy link-registry records distinct from source-authored locations.
 2. **Reconcile the nine deferred rows.** Decide which belong in World Map 1.0 and which remain intentionally later. Keep their existing source rooms, doors and floor data intact.
-3. **Integrate the Northwatch `gate_lever` equivalent.** Confirm its physical presentation and simulation effect are preserved by the shared gate/door mechanism or add the missing object.
+3. **Implement or explicitly defer the Northwatch lever gameplay effect.** The physical assembly is now present, but its source interaction and gate-state consequence still need a campaign/world simulation contract.
 4. **Finish Kragmoor's surface site.** The six underground floors are present, but the distinctive source radius-25 mountain/settlement footprint, named surface landmarks, Gate Hall approach and visual silhouette must be completed and tested. Fix PR #434's failed foothill assertion before accepting it.
 5. **Complete the runtime traversal matrix.** Exercise every one of the 32 directed transitions, the six Thieves' Cove transitions, the three streamed site entrances, both secret tunnel discoveries, quest-gated Kragmoor descent, save/load, and party Group Move ON/OFF. Record pass/fail per location.
 6. **Run the current-head geometry audit.** Execute the production floor builder and overlap audit on current dev; validate all 89 floors, all room masks, all object placements and all cross-location overlaps.
 7. **Perform 3D visual fit checks.** Inspect irregular Corstane Manor, Palace and Guild compounds, Northwatch/Ridgehold keeps, Sil'thandriel platforms, Kragmoor relief, cave mouths, door swings, roofs, furniture and chunk seams.
 8. **Finish homestead and object assemblies without duplicating PR #579.** Rebase its branch, retain the source-authored cottage/upgrade/field footprints and persistent state, fix its failed tests, and rerun focused validation.
-9. **Merge PR #664 after its checks remain green.** This makes the Hollow Tankard door an ordinary shared clickable door after the scripted opening sequence.
+9. **Complete the current-head visual and physical traversal acceptance.** After the transition matrix passes, verify streamed site entrances, all party movement modes, 3D stair geometry and surface/terrain joins.
 
 ## 8. Acceptance gates
 
