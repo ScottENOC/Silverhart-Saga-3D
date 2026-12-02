@@ -316,6 +316,7 @@ static func _add_explicit_footprint_door(
 	_add_box(root, node_prefix + "Frame", door_centre, frame_size, door_timber)
 	var leaf_width := 1.25
 	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
+	leaf.name = node_prefix + "Leaf"
 	leaf.configure(door_hex, door_side, leaf_width, Color(config.door_colour))
 	var tangent := Vector3.FORWARD if door_side in ["east", "west"] else Vector3.RIGHT
 	leaf.position = door_centre + outward * 0.12 - tangent * (leaf_width * 0.5)
@@ -442,6 +443,7 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	var leaf_offset := offset + outward * 0.13 + Vector3.UP * 1.48
 	var leaf_width := frame_width * (0.96 if _has_feature(definition, "double_door") else 0.82)
 	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
+	leaf.name = "DoorLeaf"
 	leaf.configure(_read_hex(definition.get("door", {})), side, leaf_width, Color(config.door_colour))
 	var tangent := Vector3.FORWARD if side in ["east", "west"] else Vector3.RIGHT
 	leaf.position = leaf_offset - tangent * (leaf_width * 0.5)
