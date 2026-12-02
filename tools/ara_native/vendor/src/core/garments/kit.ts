@@ -206,16 +206,16 @@ export function skirt(
         Math.abs(p[1] - y) < Math.abs(best[1] - y) ? p : best, src[0]);
       const nearestCm = Math.abs(nearestPoint[1] - y) * 10; // Body coordinates are decimetres.
       const regionCounts = [REGION.torso, REGION.hips, REGION.upperleg, REGION.lowerleg].map((region) => {
-        const eligible = b.info.filter((v, index) =>
-          b.regions[index] === region && (isTrunk(v) || isLegs(v)));
-        const nearest = eligible.reduce((best, v) => {
-          const index = b.info.indexOf(v);
-          return Math.abs(b.p(index)[1] - y) < Math.abs(b.p(best)[1] - y) ? index : best;
-        }, -1);
-        return { region, vertices: eligible.length, within7_5cm: eligible.filter((v) => {
-          const index = b.info.indexOf(v);
-          return Math.abs(b.p(index)[1] - y) <= cm(7.5);
-        }).length, nearestY: nearest >= 0 ? b.p(nearest)[1] : null };
+        const eligible = b.info.map((v, index) => ({ v, index }))
+          .filter(({ v, index }) => b.regions[index] === region && (isTrunk(v) || isLegs(v)));
+        const nearest = eligible.reduce<{ v: VInfo; index: number } | null>((best, item) =>
+          !best || Math.abs(b.p(item.index)[1] - y) < Math.abs(b.p(best.index)[1] - y) ? item : best, null);
+        return {
+          region,
+          vertices: eligible.length,
+          within7_5cm: eligible.filter(({ index }) => Math.abs(b.p(index)[1] - y) <= cm(7.5)).length,
+          nearestY: nearest ? b.p(nearest.index)[1] : null,
+        };
       });
       throw new Error(
         `Skirt hull ring missing at row ${i}/${k}: y=${y.toFixed(4)}dm, ` +
