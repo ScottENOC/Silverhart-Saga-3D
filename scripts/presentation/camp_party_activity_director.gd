@@ -443,7 +443,33 @@ func move_party_to_sleeping_positions() -> void:
 		await get_tree().create_timer(0.2).timeout
 		waited += 0.2
 	_running = false
-	play_party_activity("sleep")
+	# Align every sleeper with the long axis of the mat assigned to their tent.
+	# The player is included here just like recruited companions.
+	for arrangement in camp.sleeping_arrangements:
+		var tent_index := int(arrangement.get("tent_index", -1))
+		if tent_index < 0:
+			continue
+		var tent_offsets: Array = camp.site.get("tent_offsets", [])
+		if tent_index >= tent_offsets.size() or not tent_offsets[tent_index] is Dictionary:
+			continue
+		var yaw := float(tent_offsets[tent_index].get("rotation_y", 0.0))
+		for member_id_value in arrangement.get("character_ids", []):
+			var member_id := String(member_id_value)
+			var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
+			if actor == null or not is_instance_valid(actor):
+				push_warning("Camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
+				continue
+			if actor.has_method("set_camp_sleep_orientation"):
+				actor.call("set_camp_sleep_orientation", yaw)
+			elif actor is Node3D:
+				(actor as Node3D).global_rotation.y = yaw
+			else:
+				push_warning("Camp sleep actor '%s' is not a Node3D and cannot be aligned to its bedroll." % member_id)
+	# Request the lie-down transition explicitly for each assigned sleeper.
+	for arrangement in camp.sleeping_arrangements:
+		for member_id_value in arrangement.get("character_ids", []):
+			var member_id := String(member_id_value)
+			_play_actor_activity(member_id, "sleep")
 
 
 func complete_camp_setup_activity(character_id: String) -> bool:
