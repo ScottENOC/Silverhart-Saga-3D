@@ -1084,6 +1084,10 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var normalised_modifiers: Dictionary = {}
 	for modifier_key in modifier_values:
 		normalised_modifiers[_normalise_morph_identifier(String(modifier_key))] = clampf(float(modifier_values[modifier_key]), -1.0, 1.0)
+	var macro_values: Dictionary = profile.get("macro_parameters", {})
+	var normalised_macros: Dictionary = {}
+	for macro_key in macro_values:
+		normalised_macros[_normalise_morph_identifier(String(macro_key))] = clampf(float(macro_values[macro_key]), 0.0, 1.0)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
 	# Garment GLBs inherit the same body shape keys in the Blender attach step.
@@ -1116,6 +1120,25 @@ func apply_body_parameters(profile: Dictionary) -> void:
 			# Real Ara detail controls are represented by paired shape keys:
 			# ara_modifier__<slider-id>__negative / __positive. The source
 			# slider ID is normalised identically, preserving its signed value.
+			if not matched and shape_name.begins_with("aramacro"):
+				var macro_shape := shape_name.trim_prefix("aramacro")
+				var direction := ""
+				if macro_shape.ends_with("negative"):
+					direction = "negative"
+					macro_shape = macro_shape.trim_suffix("negative")
+				elif macro_shape.ends_with("positive"):
+					direction = "positive"
+					macro_shape = macro_shape.trim_suffix("positive")
+				if not direction.is_empty():
+					var macro_value := 0.0
+					for macro_id in normalised_macros:
+						if String(macro_id) == macro_shape:
+							var signed_value := (float(normalised_macros[macro_id]) - 0.5) * 2.0
+							macro_value = maxf(0.0, -signed_value) if direction == "negative" else maxf(0.0, signed_value)
+							applied_parameters["macro:" + String(macro_id)] = true
+							break
+					mesh_instance.set_blend_shape_value(shape_index, macro_value)
+					applied += 1
 			if not matched and shape_name.begins_with("aramodifier"):
 				var modifier_shape := shape_name.trim_prefix("aramodifier")
 				var direction := ""
@@ -1146,6 +1169,8 @@ func apply_body_parameters(profile: Dictionary) -> void:
 		base_scale.y * lerpf(0.90, 1.10, values["height"]),
 		base_scale.z
 	)
+	values["modifiers"] = modifier_values.duplicate(true)
+	values["macro_parameters"] = macro_values.duplicate(true)
 	set_meta("body_parameters", values)
 	set_meta("body_morph_targets_applied", applied)
 	set_meta("body_morph_parameters_applied", applied_parameters)
@@ -1220,6 +1245,16 @@ func apply_npc_parameters(params: Dictionary) -> void:
 		"proportions": float(params.get("proportions", 0.5)),
 		"breasts": float(params.get("breasts", 0.5)),
 		"legs": float(params.get("legs", 0.5)),
+		"modifiers": params.get("modifiers", {}).duplicate(true),
+		"macro_parameters": {
+			"age": float(params.get("age", 0.5)),
+			"muscle": float(params.get("muscle", 0.5)),
+			"weight": float(params.get("weight", 0.5)),
+			"height": float(params.get("height", 0.5)),
+			"proportions": float(params.get("proportions", 0.5)),
+			"breastSize": float(params.get("breastSize", params.get("breasts", 0.5))),
+			"breastFirmness": float(params.get("breastFirmness", 0.5))
+		},
 		"body_variant": "male" if gender == 1 else "female",
 		"gender_presentation": "Masculine" if gender == 1 else "Feminine",
 		"pronouns": "they/them"
