@@ -175,6 +175,64 @@ static func grant_level(character: CharacterState, class_id: String, grant_id: S
     }
     return {"ok": true, "reason": "level_granted", "level": character.level, "class_id": class_id, "pools": pools}
 
+static func respec(character: CharacterState) -> Dictionary:
+	if character == null:
+		return {"ok": false, "reason": "missing_character"}
+	initialise(character)
+	var refunds: Dictionary = {}
+	var skill_refunds: Dictionary = {}
+	# Validate the complete ledger before mutating anything. A corrupt or stale
+	# ledger must not partially refund points or silently delete skill ranks.
+	for skill_id_variant in character.skill_spent_by_id:
+		var skill_id := String(skill_id_variant)
+		var paid_ranks := int(character.skill_spent_by_id[skill_id_variant])
+		if skill_id.is_empty() or paid_ranks < 0:
+			return {"ok": false, "reason": "invalid_skill_spending_ledger", "skill_id": skill_id}
+		if paid_ranks == 0:
+			continue
+		var current_rank := int(character.skills.get(skill_id, 0))
+		if current_rank < paid_ranks:
+			return {"ok": false, "reason": "spent_rank_exceeds_current_rank", "skill_id": skill_id}
+		skill_refunds[skill_id] = paid_ranks
+	for pool_variant in character.skill_spent_by_pool:
+		var pool := String(pool_variant)
+		var spent := int(character.skill_spent_by_pool[pool_variant])
+		if pool.is_empty() or spent < 0:
+			return {"ok": false, "reason": "invalid_pool_spending_ledger", "pool": pool}
+		if spent > 0:
+			refunds[pool] = spent
+	if skill_refunds.is_empty() and refunds.is_empty():
+		return {"ok": true, "reason": "nothing_to_refund", "refunded_points": 0, "refunded_by_pool": {}, "removed_ranks": {}}
+	var skill_refund_total := 0
+	for paid_ranks in skill_refunds.values():
+		skill_refund_total += int(paid_ranks)
+	var pool_refund_total := 0
+	for amount in refunds.values():
+		pool_refund_total += int(amount)
+	if skill_refund_total != pool_refund_total:
+		return {"ok": false, "reason": "spending_ledger_mismatch", "skill_points": skill_refund_total, "pool_points": pool_refund_total}
+	for skill_id_variant in skill_refunds:
+		var skill_id := String(skill_id_variant)
+		var remaining_rank := int(character.skills.get(skill_id, 0)) - int(skill_refunds[skill_id_variant])
+		if remaining_rank <= 0:
+			character.skills.erase(skill_id)
+		else:
+			character.skills[skill_id] = remaining_rank
+	for pool_variant in refunds:
+		var pool := String(pool_variant)
+		character.attributes[pool] = int(character.attributes.get(pool, 0)) + int(refunds[pool_variant])
+		character.skill_spent_by_pool[pool] = 0
+	character.skill_spent_by_id.clear()
+	character.sync_skill_effects()
+	return {
+		"ok": true,
+		"reason": "respec_completed",
+		"refunded_points": pool_refund_total,
+		"refunded_by_pool": refunds.duplicate(true),
+		"removed_ranks": skill_refunds.duplicate(true)
+	}
+
+
 static func accounting_report(character: CharacterState) -> Dictionary:
     if character == null:
         return {}
