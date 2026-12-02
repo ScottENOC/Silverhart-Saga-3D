@@ -177,7 +177,7 @@ func _test_grukk_recruitment_gate() -> void:
 	for choice in not_ready.get("choices", []):
 		not_ready_ids.append(String(choice.get("id", "")))
 	_check(not_ready_ids.has("continue") and not not_ready_ids.has("recruit:" + ENCOUNTER.WARLORD_ID))
-	journal.adjust_faction_reputation("orc_raiders", 15.0, 0.0, "Test Grukk recruitment threshold")
+	journal.adjust_faction_reputation("orc_raiders", 20.0, 0.0, "Test Grukk recruitment threshold")
 	var ready := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
 	var ready_ids: Array = []
 	for choice in ready.get("choices", []):
