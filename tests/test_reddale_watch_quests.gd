@@ -146,6 +146,7 @@ func _test_aggressive_goblin_resolution_unlocks_border_quest() -> void:
 	assert(bool(journal.start_quest(GOBLIN_CONTENT.QUEST_ID).get("ok", false)))
 	assert(bool(journal.record_decision(GOBLIN_CONTENT.QUEST_ID, "resolution", "assault").get("ok", false)))
 	assert(bool(journal.complete_quest(GOBLIN_CONTENT.QUEST_ID).get("ok", false)))
+	assert(String(journal.quest_state("goblin_threat").get("decisions", {}).get("resolution", "")) == "assault")
 	assert(CONTENT.cause_for_border_concern(journal))
 	var offer := CONTENT.dialogue_for_captain(simulation)
 	assert(String(offer.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_accept", "The source Missing Watch offer remains first; Eyes unlocks after its turn-in.")
