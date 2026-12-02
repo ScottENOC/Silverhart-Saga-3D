@@ -106,7 +106,9 @@ func _test_commander_entry_and_greenskin_victory() -> void:
 	# requiring the quartermaster conversation first.
 	var commander := LOCAL_DIALOGUE.dialogue_for_npc(simulation, BORDER_WAR.COMMANDER_ID)
 	_check(String(commander.get("choices", [])[0].get("id", "")) == "border_war_start_sally")
-	_check(bool(LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "border_war_start_sally"}).get("sally_started", false)))
+	var direct_start := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "border_war_start_sally"})
+	_check(bool(direct_start.get("quest_started", false)), "Direct commander entry must create the persistent Border War quest.")
+	_check(bool(direct_start.get("sally_started", false)))
 	_check(String(journal.quest_state(BORDER_WAR.QUEST_ID).get("decisions", {}).get("quest_giver", "")) == "Commander Ysolde Hart")
 	var resolved := LOCAL_DIALOGUE.resolve_northwatch_siege_outcome(simulation, "fort_fallen")
 	_check(bool(resolved.get("ok", false)))
