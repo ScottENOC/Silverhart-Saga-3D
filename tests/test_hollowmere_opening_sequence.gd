@@ -10,10 +10,14 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	var controller := CONTROLLER.new()
 	root.add_child(controller)
 	controller.shakedown_started.connect(_on_shakedown_started)
-	controller.begin(
+	await controller.begin(
 		"human",
 		Callable(self, "_start_quest"),
 		Callable(self, "_present_ambient"),
@@ -22,9 +26,12 @@ func _initialize() -> void:
 		Callable(self, "_is_resolved"),
 		0.01,
 		0.01,
-		0.01
+		0.01,
+		Callable(self, "_prepare_scene")
 	)
 	await create_timer(0.2).timeout
+	_check(_events.has("prepare_scene"), "The tavern seating scene should be prepared before the opening dialogue.")
+	_check(_events.find("prepare_scene") < _events.find("ambient:companion_wren_talbot"), "Characters should be seated before Wren's opening line.")
 	_check(_events.has("quest_started"), "The opening should start its quest through the injected service callback.")
 	_check(_events.has("ambient:companion_wren_talbot"), "The opening should begin with Wren's ambient line.")
 	_check(_events.has("ambient:dray_coltayne"), "The opening should present Dray's line as ambient dialogue.")
@@ -39,7 +46,7 @@ func _initialize() -> void:
 	var skipped := CONTROLLER.new()
 	root.add_child(skipped)
 	_events.clear()
-	skipped.begin("orc", Callable(self, "_start_quest"), Callable(self, "_present_ambient"), Callable(self, "_move_soldiers"), Callable(self, "_present_interactive"), Callable(self, "_is_resolved"), 0.01, 0.01, 0.01)
+	await skipped.begin("orc", Callable(self, "_start_quest"), Callable(self, "_present_ambient"), Callable(self, "_move_soldiers"), Callable(self, "_present_interactive"), Callable(self, "_is_resolved"), 0.01, 0.01, 0.01)
 	await create_timer(0.05).timeout
 	_check(_events.is_empty(), "Goblin and orc player starts should skip the human opening sequence.")
 	skipped.queue_free()
@@ -50,6 +57,10 @@ func _initialize() -> void:
 		return
 	print("Hollowmere opening sequence tests passed.")
 	quit(0)
+
+
+func _prepare_scene() -> void:
+	_events.append("prepare_scene")
 
 
 func _start_quest() -> void:

@@ -934,6 +934,446 @@
         "pronouns": "he/him"
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader"
+    },
+    {
+      "id": "millbrook_edda_crowl",
+      "name": "Edda Crowl",
+      "title": "Innkeeper",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_innkeeper",
+      "color": "#9b7358",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-inn resident (dialogue ID: millbrook_innkeeper)"
+    },
+    {
+      "id": "millbrook_bran_tallow",
+      "name": "Bran Tallow",
+      "title": "Village Smith",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_smith",
+      "color": "#6f6254",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-smithy resident (dialogue ID: millbrook_smith)"
+    },
+    {
+      "id": "millbrook_brother_cale",
+      "name": "Brother Cale",
+      "title": "Chapel Keeper",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_chapel_keeper",
+      "color": "#89836e",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-chapel resident (dialogue ID: millbrook_chapel_keeper)"
+    },
+    {
+      "id": "millbrook_marda_pell",
+      "name": "Marda Pell",
+      "title": "Storehouse Keeper",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_storehouse",
+      "color": "#8b7456",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-barn resident (dialogue ID: millbrook_storehouse)"
+    },
+    {
+      "id": "millbrook_iven_noll",
+      "name": "Iven Noll",
+      "title": "Charcoal Burner",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_iven",
+      "color": "#726557",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-1 resident (dialogue ID: millbrook_iven)"
+    },
+    {
+      "id": "millbrook_rilla_noll",
+      "name": "Rilla Noll",
+      "title": "Mender",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_rilla",
+      "color": "#8d6f65",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-2 resident (dialogue ID: millbrook_rilla)"
+    },
+    {
+      "id": "millbrook_tom_ewer",
+      "name": "Tom Ewer",
+      "title": "Goatherd",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_tom",
+      "color": "#7d725c",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-3 resident (dialogue ID: millbrook_tom)"
+    },
+    {
+      "id": "millbrook_mae_ewer",
+      "name": "Mae Ewer",
+      "title": "Cheesemaker",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_mae",
+      "color": "#9a8264",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-4 resident (dialogue ID: millbrook_mae)"
+    },
+    {
+      "id": "millbrook_elsin_ward",
+      "name": "Elsin Ward",
+      "title": "Retired Scout",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_elsin",
+      "color": "#68705d",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-5 resident (dialogue ID: millbrook_elsin)"
+    },
+    {
+      "id": "millbrook_pate_durn",
+      "name": "Pate Durn",
+      "title": "Woodcutter",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_pate",
+      "color": "#6f634f",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-6 resident (dialogue ID: millbrook_pate)"
+    },
+    {
+      "id": "millbrook_sella_durn",
+      "name": "Sella Durn",
+      "title": "Herb Gatherer",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_sella",
+      "color": "#758167",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-7 resident (dialogue ID: millbrook_sella)"
+    },
+    {
+      "id": "millbrook_nim_orrel",
+      "name": "Nim Orrel",
+      "title": "Tinker",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "millbrook_nim",
+      "color": "#7c7062",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/millbrookContent.js:millbrook-home-8 resident (dialogue ID: millbrook_nim)"
+    },
+    {
+      "id": "emberlode_mara_quill",
+      "name": "Mara Quill",
+      "title": "Mine Assayer",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_assayer",
+      "color": "#8f7a61",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:assay resident (dialogue ID: emberlode_assayer)"
+    },
+    {
+      "id": "emberlode_hobb_fen",
+      "name": "Hobb Fen",
+      "title": "Toolsmith",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_toolsmith",
+      "color": "#75624f",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:smithy resident (dialogue ID: emberlode_toolsmith)"
+    },
+    {
+      "id": "emberlode_dorrin_slate",
+      "name": "Dorrin Slate",
+      "title": "Supply Keeper",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_supply_keeper",
+      "color": "#8a7959",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:store resident (dialogue ID: emberlode_supply_keeper)"
+    },
+    {
+      "id": "emberlode_tansy_pike",
+      "name": "Tansy Pike",
+      "title": "Alewife",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_alewife",
+      "color": "#9a6852",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:alehouse resident (dialogue ID: emberlode_alewife)"
+    },
+    {
+      "id": "emberlode_sister_anwen",
+      "name": "Sister Anwen",
+      "title": "Shrine Keeper",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_shrine_keeper",
+      "color": "#8e8b79",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:shrine resident (dialogue ID: emberlode_shrine_keeper)"
+    },
+    {
+      "id": "emberlode_jory_kest",
+      "name": "Jory Kest",
+      "title": "Retired Miner",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_jory",
+      "color": "#77705d",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-1 resident (dialogue ID: emberlode_jory)"
+    },
+    {
+      "id": "emberlode_elka_marrow",
+      "name": "Elka Marrow",
+      "title": "Ore Sorter",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_elka",
+      "color": "#8e735f",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-2 resident (dialogue ID: emberlode_elka)"
+    },
+    {
+      "id": "emberlode_perrin_doss",
+      "name": "Perrin Doss",
+      "title": "Timberman",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_perrin",
+      "color": "#756b55",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-3 resident (dialogue ID: emberlode_perrin)"
+    },
+    {
+      "id": "emberlode_nessa_vane",
+      "name": "Nessa Vane",
+      "title": "Washerwoman",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_nessa",
+      "color": "#8b766c",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-4 resident (dialogue ID: emberlode_nessa)"
+    },
+    {
+      "id": "emberlode_cal_wren",
+      "name": "Cal Wren",
+      "title": "Cart Driver",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "class_levels": [],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "dialogue_id": "emberlode_cal",
+      "color": "#746452",
+      "appearance": {
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/emberlodeExpansion.js:home-5 resident (dialogue ID: emberlode_cal)"
     }
   ]
 }
