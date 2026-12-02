@@ -155,8 +155,13 @@ func _run() -> void:
 	await process_frame
 	_expect(_count_piercings(socket) == 1, "Refreshing appearance details must not duplicate the barbell")
 
+	# Make the review artefacts useful for both ideal fits and best guesses:
+	# cyan body surface, yellow accepted anchor, green inward axis and red bar.
+	_add_body_surface_overlay(model)
+	_add_failed_fit_marker(socket.global_position, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
+
 	# Show the derived green inward axis from the accepted yellow nipple
-	# centre. The actual red bar is the fitted piercing assembly.
+	# centre. The red bar is either an ideal fit or the closest measurable fallback.
 	var green_marker := MeshInstance3D.new()
 	green_marker.name = "GreenNippleInwardAxis"
 	var green_mesh := CylinderMesh.new()
@@ -216,6 +221,20 @@ func _run() -> void:
 			_failures += 1
 	else:
 		push_error("Rendering viewport returned no image; diagnostic capture is required")
+		_failures += 1
+
+	# Export the actual runtime Wren model, including the generated barbell,
+	# as a GLB so the closest attempt can be inspected from any angle.
+	var export_state := GLTFState.new()
+	var export_document := GLTFDocument.new()
+	var export_error := export_document.append_from_scene(model, export_state)
+	if export_error == OK:
+		var export_path := ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb")
+		export_error = export_document.save_to_file(export_state, export_path)
+	if export_error == OK:
+		print("WREN_PIERCING_GLB: %s" % ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
+	else:
+		push_error("Could not export Wren piercing diagnostic GLB (error %d)" % export_error)
 		_failures += 1
 	_finish()
 
