@@ -121,6 +121,7 @@ func _test_greenskin_spy_for_humans_live_dialogue() -> void:
 	_check(bool(simulation.campaign_journal.world_flags.get("goblin_vouched_by_marta", false)))
 	_check(is_equal_approx(simulation.campaign_journal.faction_standing("silverhart_kingdom"), 20.0))
 	_check(is_equal_approx(simulation.campaign_journal.faction_standing("goblin_tribe"), -15.0))
+	_check(is_equal_approx(simulation.campaign_journal.faction_standing("orc_raiders"), -5.25), "The goblin report should cascade 35% of the standing loss to the orc raiders.")
 	_check(goblin_player.experience == 150)
 	var vouched := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "marta_wynfield")
 	_check(String(vouched.get("text", "")).contains("you kept your word"))
