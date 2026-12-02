@@ -78,7 +78,7 @@ build_one() {
     --profile "$neutral_profile" \
     --character-key "$character_key" \
     --display-name "$display_name" \
-    --output-dir "$output_dir/$name" --skip-review "$@"
+    --output-dir "$output_dir/$name" "$@"
 }
 
 # Generate each garment independently so a failure in one does not obscure
