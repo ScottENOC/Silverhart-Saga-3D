@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_settlement_footprints_and_paths_are_logical_cells()
 	_test_generation_is_stable_across_chunk_load_order()
 	_test_negative_chunk_coordinates()
+	_test_renderer_delegates_gameplay_registration_to_simulation_loader()
 	if failures > 0:
 		push_error("%d Campaign 2 world cell loader test(s) failed." % failures)
 		quit(1)
