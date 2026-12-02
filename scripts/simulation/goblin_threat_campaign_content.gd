@@ -23,7 +23,7 @@ static func quest_definition() -> Dictionary:
 		"title":"The Skarn-tooth Tribe",
 		"giver":"Elder Marta Wynfield",
 		"description":"Resolve the threat posed by the Skarn-tooth tribe.",
-		"objectives":[]
+		"objectives":[{"id":"resolve_threat","description":"Resolve the Skarn-tooth threat to Hollowmere.","target":1.0,"required":true}]
 	}
 
 
@@ -367,7 +367,7 @@ func resolve_threat(journal: CampaignJournal, resolution: String, relationships:
 	var recorded := journal.record_decision(QUEST_ID, "resolution", resolution)
 	if not bool(recorded.get("ok", false)):
 		return recorded
-	var progress := journal.set_objective_progress(QUEST_ID, "resolved", 1.0)
+	var progress := journal.set_objective_progress(QUEST_ID, "resolve_threat", 1.0)
 	if not bool(progress.get("ok", false)):
 		return progress
 	var outcome: Dictionary = outcomes[resolution]
