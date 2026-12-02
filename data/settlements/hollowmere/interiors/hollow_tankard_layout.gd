@@ -128,6 +128,8 @@ const DEFINITION := {
 	"door": {
 		"parent": "HollowTankardBuilding",
 		"pivot_name": "FrontDoorHinge",
+		"door_hex": DOOR_HEX,
+		"door_side": "south",
 		"pivot_position": Vector3(-0.8, 0.0, 5.5),
 		"leaf_name": "FrontDoorLeaf",
 		"leaf_position": Vector3(0.65, 1.25, 0.0),
