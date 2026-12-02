@@ -186,8 +186,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		provisional.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
 		provisional.set_meta("assembly_centre", line_origin)
 		provisional.set_meta("surface_nearest_point", surface_frame.position)
-		provisional.global_transform = character_root.global_transform * Transform3D(provisional_basis, line_origin)
 		socket.add_child(provisional)
+		provisional.global_transform = character_root.global_transform * Transform3D(provisional_basis, line_origin)
 		var provisional_material := StandardMaterial3D.new()
 		provisional_material.albedo_color = colour
 		provisional_material.metallic = 0.82
