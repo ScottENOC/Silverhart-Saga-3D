@@ -194,17 +194,34 @@ export function skirt(
     // slice before declaring the wearer impossible to fit.
     const ringOptions = { samples, offset: offset + flare * (yTop - y), arc };
     const r = hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(2.5) })
-      ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(5) });
+      ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(5) })
+      // Some accepted Ara bodies have a sparse waist/upper-thigh vertex band.
+      // Extend only as a final fallback; do not loosen the normal fitting path.
+      ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(7.5) });
     if (!r) {
       const near25 = src.filter((p) => Math.abs(p[1] - y) <= cm(2.5)).length;
       const near50 = src.filter((p) => Math.abs(p[1] - y) <= cm(5)).length;
+      const near75 = src.filter((p) => Math.abs(p[1] - y) <= cm(7.5)).length;
       const nearestPoint = src.reduce((best, p) =>
         Math.abs(p[1] - y) < Math.abs(best[1] - y) ? p : best, src[0]);
       const nearestCm = Math.abs(nearestPoint[1] - y) * 10; // Body coordinates are decimetres.
+      const regionCounts = [REGION.torso, REGION.hips, REGION.upperleg, REGION.lowerleg].map((region) => {
+        const eligible = b.info.filter((v, index) =>
+          b.regions[index] === region && (isTrunk(v) || isLegs(v)));
+        const nearest = eligible.reduce((best, v) => {
+          const index = b.info.indexOf(v);
+          return Math.abs(b.p(index)[1] - y) < Math.abs(b.p(best)[1] - y) ? index : best;
+        }, -1);
+        return { region, vertices: eligible.length, within7_5cm: eligible.filter((v) => {
+          const index = b.info.indexOf(v);
+          return Math.abs(b.p(index)[1] - y) <= cm(7.5);
+        }).length, nearestY: nearest >= 0 ? b.p(nearest)[1] : null };
+      });
       throw new Error(
         `Skirt hull ring missing at row ${i}/${k}: y=${y.toFixed(4)}dm, ` +
-        `points2.5cm=${near25}, points5cm=${near50}, nearest=${nearestCm.toFixed(2)}cm, ` +
-        `nearestPoint=(${nearestPoint.map((v) => v.toFixed(4)).join(',')})dm, sourcePoints=${src.length}`,
+        `points2.5cm=${near25}, points5cm=${near50}, points7.5cm=${near75}, nearest=${nearestCm.toFixed(2)}cm, ` +
+        `nearestPoint=(${nearestPoint.map((v) => v.toFixed(4)).join(',')})dm, sourcePoints=${src.length}, ` +
+        `regions=${JSON.stringify(regionCounts)}`,
       );
     }
     if (!centre) {
