@@ -198,8 +198,14 @@ export function skirt(
     if (!r) {
       const near25 = src.filter((p) => Math.abs(p[1] - y) <= cm(2.5)).length;
       const near50 = src.filter((p) => Math.abs(p[1] - y) <= cm(5)).length;
-      const nearest = src.reduce((best, p) => Math.min(best, Math.abs(p[1] - y)), Infinity);
-      throw new Error(`Skirt hull ring missing at row ${i}/${k}: y=${y.toFixed(4)}, points2.5cm=${near25}, points5cm=${near50}, nearest=${(nearest * 100).toFixed(2)}cm, sourcePoints=${src.length}`);
+      const nearestPoint = src.reduce((best, p) =>
+        Math.abs(p[1] - y) < Math.abs(best[1] - y) ? p : best, src[0]);
+      const nearestCm = Math.abs(nearestPoint[1] - y) * 10; // Body coordinates are decimetres.
+      throw new Error(
+        `Skirt hull ring missing at row ${i}/${k}: y=${y.toFixed(4)}dm, ` +
+        `points2.5cm=${near25}, points5cm=${near50}, nearest=${nearestCm.toFixed(2)}cm, ` +
+        `nearestPoint=(${nearestPoint.map((v) => v.toFixed(4)).join(',')})dm, sourcePoints=${src.length}`,
+      );
     }
     if (!centre) {
       centre = [0, 0, 0];
