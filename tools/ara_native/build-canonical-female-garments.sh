@@ -82,9 +82,9 @@ build_one() {
 }
 
 # Generate each garment independently so a failure in one does not obscure
-# diagnostics from another. The briefs use the Ara brief cut, not string cut.
+# diagnostics from another. Use the intended cheeky bikini cut with side ties, not traditional briefs.
 build_one bikini-top --bikini-top
-build_one bikini-briefs --bikini-bottom --bottom-cut brief
+build_one bikini-briefs --bikini-bottom --bottom-cut string
 build_one skirt --skirt-length-cm "$skirt_length_cm"
 
 python3 - "$body_glb" "$neutral_profile" "$output_dir" "$character_key" <<'PY'
