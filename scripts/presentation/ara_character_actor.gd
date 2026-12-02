@@ -490,15 +490,14 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, sto
 		else:
 			# Keep the known pelvis-bone fallback until this body has a reviewed,
 			# topology-validated hip_left mask in the shared anatomy manifest.
-			var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
-			var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
-			attachment.transform = Transform3D(
-				Basis.from_euler(Vector3(
-					deg_to_rad(local_rotation_degrees.x),
-					deg_to_rad(local_rotation_degrees.y),
-					deg_to_rad(local_rotation_degrees.z)
-				)),
-				local_position
+			var fallback_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+			var fallback_normal: Vector3 = stow_profile.get("fallback_surface_normal", Vector3.LEFT)
+			var fallback_axis: Vector3 = stow_profile.get("blade_axis", Vector3(0.0, -0.88, -0.47))
+			attachment.transform = ANATOMICAL_EQUIPMENT_ATTACHMENT_RESOLVER.make_surface_frame(
+				fallback_position,
+				fallback_normal,
+				fallback_axis,
+				float(stow_profile.get("surface_offset", 0.018))
 			)
 	var prop := packed.instantiate()
 	prop.name = prop_id
