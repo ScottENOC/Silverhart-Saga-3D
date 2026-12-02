@@ -3,6 +3,8 @@ extends RefCounted
 ## Purpose-built 3D presentation for source-authored interior map objects.
 ## Gameplay state remains in simulation/location registries, never in these meshes.
 
+const DOOR_PRESENTER_SCRIPT = preload("res://scripts/world/campaign2_door_presenter.gd")
+
 const SUPPORTED_TYPES := [
 	"secret_passage",
 	"stair_up", "stair_down", "tunnel_entrance", "tunnel_junction",
@@ -10,6 +12,44 @@ const SUPPORTED_TYPES := [
 	"gold", "storage_chest", "table", "overturned_table", "bench", "bed", "player_bed",
 	"herb_patch", "fence_h", "fence_v"
 ]
+
+static func present_door(
+	parent: Node3D,
+	object_data: Dictionary,
+	anchor: Vector2i,
+	hex_radius: float,
+	registry: BuildingRegistry
+) -> Node3D:
+	if parent == null or object_data.is_empty() or registry == null or hex_radius <= 0.0:
+		return null
+	var door_id := String(object_data.get("id", "")).strip_edges()
+	var position_data: Variant = object_data.get("position", {})
+	if door_id.is_empty() or not position_data is Dictionary or not position_data.has("q") or not position_data.has("r"):
+		return null
+	var hex := Vector2i(int(position_data.q), int(position_data.r))
+	var state := registry.get_door(door_id)
+	if state == null:
+		state = registry.get_door_at(hex)
+	if state == null or state.hex != hex:
+		return null
+	var side := String(object_data.get("side", "")).to_lower()
+	if side not in ["north", "south", "east", "west"]:
+		for candidate in ["north", "south", "east", "west"]:
+			if door_id.ends_with("_%s_door" % candidate):
+				side = candidate
+				break
+	if side not in ["north", "south", "east", "west"]:
+		side = "east"
+	var root := DOOR_PRESENTER_SCRIPT.new() as Node3D
+	root.name = door_id + "_Presentation"
+	root.position = HexGrid.axial_to_world(hex - anchor, hex_radius, 0.0)
+	parent.add_child(root)
+	root.configure_visual(hex, side, 1.35, 2.35, Color("#59432f"), Color("#382719"))
+	if not root.bind_to_registry(registry, state.id):
+		root.queue_free()
+		return null
+	return root
+
 
 static func present(
 	parent: Node3D,
