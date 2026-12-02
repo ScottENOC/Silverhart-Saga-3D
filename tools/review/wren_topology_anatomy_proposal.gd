@@ -272,6 +272,20 @@ func _run() -> void:
                 count += 1
         counts[region_id] = count
 
+    # Nipple seed ellipsoids are too small to reliably intersect this mesh's
+    # vertex spacing. Keep the seed counts honest, but add one review-only
+    # projected surface landmark per side so the close-ups can be inspected.
+    var projected_left := _find_nipple_surface_candidate(
+        vertices, normals, candidate_weights["breast_left"], -0.115
+    )
+    var projected_right := _find_nipple_surface_candidate(
+        vertices, normals, candidate_weights["breast_right"], 0.115
+    )
+    candidate_weights["nipple_left"] = _single_vertex_review_weight(vertices.size(), projected_left)
+    candidate_weights["nipple_right"] = _single_vertex_review_weight(vertices.size(), projected_right)
+    counts["nipple_left"] = 1 if int(projected_left.get("vertex_index", -1)) >= 0 else 0
+    counts["nipple_right"] = 1 if int(projected_right.get("vertex_index", -1)) >= 0 else 0
+
     var overlay := _build_overlay(mesh_instance, vertices, candidate_weights)
     stage.add_child(overlay)
     var vulva_mask_overlay := _build_vulva_mask_overlay(skin_surfaces)
@@ -388,7 +402,9 @@ func _run() -> void:
     mask_export.surface_name = mesh_instance.mesh.surface_get_name(surface_index)
     mask_export.vertex_count = vertices.size()
     mask_export.surface_signature = MASK_SCRIPT.build_surface_signature(mesh_instance.mesh, surface_index)
-    var export_region_ids := ["breast_left", "breast_right", "nipple_left", "nipple_right"]
+    # Nipple markers are single-vertex review candidates, not valid surface
+    # regions. Only the filled breast patches are exported to the review resource.
+    var export_region_ids := ["breast_left", "breast_right"]
     var exported_region_counts: Dictionary = {}
     for export_region_id in export_region_ids:
         var export_weights: PackedFloat32Array = candidate_weights[export_region_id]
@@ -411,11 +427,10 @@ func _run() -> void:
             quit(1)
             return
     var nipple_landmark_diagnostics := _build_nipple_landmark_diagnostics(
-        vertices, indices,
+        vertices, normals, indices,
         candidate_weights.get("breast_left", PackedFloat32Array()),
         candidate_weights.get("breast_right", PackedFloat32Array()),
-        candidate_weights.get("nipple_left", PackedFloat32Array()),
-        candidate_weights.get("nipple_right", PackedFloat32Array())
+        projected_left, projected_right
     )
 
     var report := {
@@ -474,7 +489,7 @@ func _run() -> void:
             "Nipple channels are seed-only (zero graph hops); all other hop limits are review heuristics and local mesh density affects physical reach.",
             "The combined vulva_external mask is authored from Ara surface-following coordinates and includes the mons pubis; finer subregions are intentionally deferred until the basic body-region workflow is reviewed.",
             "Finger candidates use longer local-X seed corridors and up to 18 topology hops, constrained to a narrow per-digit depth corridor; the close-up renders must confirm continuous lengthwise coverage and separation.",
-            "Nipple candidates now use seed-only surface vertices (zero topology expansion) to avoid propagating onto the adjacent areolar/side-surface arc; the isolated renders must confirm the smaller island remains centred.",
+            "The tiny geometric nipple seed ellipsoids remain diagnostic only; one projected front-surface vertex is overlaid per side when a bounded breast-patch search finds a candidate. This is not an authored nipple region.",
             "Candidate weights are preview-only; no Resource or production manifest is written.",
             "This review includes provisional whole-body coverage: head/face/ears/neck, chest/abdomen/flanks/back, pelvis/glutes/pubic region, both legs and feet, and shoulder-to-individual-finger arm channels. The vulva_external region is the exception: its weights are derived from the Ara anatomy surface-coordinate method, with the mons pubis included."
         ]
@@ -488,20 +503,83 @@ func _run() -> void:
 
 func _build_nipple_landmark_diagnostics(
     vertices: PackedVector3Array,
+    normals: PackedVector3Array,
     indices: PackedInt32Array,
     left_breast_weights: PackedFloat32Array,
     right_breast_weights: PackedFloat32Array,
-    left_nipple_weights: PackedFloat32Array,
-    right_nipple_weights: PackedFloat32Array
+    left_candidate: Dictionary,
+    right_candidate: Dictionary
 ) -> Dictionary:
     return {
-        "nipple_centre_method": "Robust median of the current nipple seed footprint, followed by the most anterior local-surface vertex near that median; diagnostic only, not an approved nipple centre.",
+        "nipple_centre_method": "Review-only surface projection: select the most anterior front-facing vertex within a bounded local XY window of the breast patch. This is a candidate landmark, not an anatomically approved centre.",
         "breast_centre_method": "Triangle-area-weighted centroid of the selected breast surface patch, so irregular mesh vertex density does not bias the centre.",
         "coordinate_space": "Skin_Anatomy local mesh space; +Y is up and +Z is anterior in the current Wren review build.",
-        "left": _build_piercing_axis_diagnostic(vertices, indices, left_breast_weights, left_nipple_weights),
-        "right": _build_piercing_axis_diagnostic(vertices, indices, right_breast_weights, right_nipple_weights),
-        "placement_next_step": "Once both landmarks are visually approved, construct a horizontal bar axis as cross(world_up, nipple_to_breast_centre_line), then sweep its centre along that line and measure the fraction of bar length inside the breast volume. Target 0.80 buried length; do not infer burial from a fixed offset.",
-        "warning": "A zero/poor nipple seed footprint or empty breast patch cannot define a centre. Correct the source landmarks and visually approve both sides before creating piercing geometry."
+        "left": _build_piercing_axis_diagnostic(vertices, indices, left_breast_weights, left_candidate),
+        "right": _build_piercing_axis_diagnostic(vertices, indices, right_breast_weights, right_candidate),
+        "placement_next_step": "Visually approve the projected landmark first. Then construct a horizontal bar axis perpendicular to the nipple-to-breast-centre line, and sweep its centre along that line while measuring actual mesh-volume intersection. Target 0.80 buried length; do not infer burial from a fixed offset.",
+        "warning": "The projected candidate is derived from a constrained breast-surface search, not a hand-authored nipple landmark. It must be visually checked against both close-up views before any piercing geometry is generated."
+    }
+
+
+func _single_vertex_review_weight(vertex_count: int, candidate: Dictionary) -> PackedFloat32Array:
+    var weights := PackedFloat32Array()
+    weights.resize(vertex_count)
+    var vertex_index := int(candidate.get("vertex_index", -1))
+    if vertex_index >= 0 and vertex_index < vertex_count:
+        weights[vertex_index] = 1.0
+    return weights
+
+
+func _find_nipple_surface_candidate(
+    vertices: PackedVector3Array,
+    normals: PackedVector3Array,
+    breast_weights: PackedFloat32Array,
+    target_x: float
+) -> Dictionary:
+    var candidate_indices: Array[int] = []
+    var nearest_index := -1
+    var nearest_xy_distance := INF
+    var best_index := -1
+    var best_z := -INF
+    for index in mini(vertices.size(), breast_weights.size()):
+        if breast_weights[index] < 0.15 or index >= normals.size():
+            continue
+        var point := vertices[index]
+        if (target_x < 0.0 and point.x >= -PAIRED_REGION_MIDLINE_GAP) or (target_x > 0.0 and point.x <= PAIRED_REGION_MIDLINE_GAP):
+            continue
+        var xy_distance := Vector2(point.x - target_x, point.y - 1.190).length()
+        if xy_distance < nearest_xy_distance:
+            nearest_xy_distance = xy_distance
+            nearest_index = index
+        # The bounded window excludes the underarm and lower breast edge.
+        # Front-facing normals reject the rear torso surface.
+        if absf(point.x - target_x) > 0.045 or absf(point.y - 1.190) > 0.055:
+            continue
+        if normals[index].dot(Vector3.FORWARD) < 0.25:
+            continue
+        candidate_indices.append(index)
+        if point.z > best_z:
+            best_z = point.z
+            best_index = index
+    if best_index < 0:
+        return {
+            "status": "NO_FRONT_BREAST_VERTEX_IN_SEARCH_WINDOW",
+            "vertex_index": -1,
+            "nearest_breast_vertex_index": nearest_index,
+            "nearest_breast_vertex_xy_distance_m": nearest_xy_distance,
+            "candidate_count": 0
+        }
+    var point := vertices[best_index]
+    var normal := normals[best_index]
+    return {
+        "status": "PROVISIONAL_SURFACE_PROJECTION_REQUIRES_VISUAL_REVIEW",
+        "vertex_index": best_index,
+        "candidate_count": candidate_indices.size(),
+        "search_window_half_extent_m": [0.045, 0.055],
+        "distance_from_requested_xy_m": nearest_xy_distance,
+        "candidate_position_local": [point.x, point.y, point.z],
+        "candidate_normal_local": [normal.x, normal.y, normal.z],
+        "candidate_selection": "maximum anterior Z among front-facing breast-patch vertices in the bounded XY window"
     }
 
 
@@ -509,14 +587,13 @@ func _build_piercing_axis_diagnostic(
     vertices: PackedVector3Array,
     indices: PackedInt32Array,
     breast_weights: PackedFloat32Array,
-    nipple_weights: PackedFloat32Array
+    nipple_candidate: Dictionary
 ) -> Dictionary:
     var breast_centre := _area_weighted_triangle_centroid(vertices, indices, breast_weights)
-    var nipple := _nipple_landmark_for_side(vertices, nipple_weights)
-    if not breast_centre.get("valid", false) or nipple.get("status", "") != "PROVISIONAL_APEX_CANDIDATE_REQUIRES_VISUAL_REVIEW":
-        return {"status": "WAITING_FOR_VALID_BREAST_AND_NIPPLE_LANDMARKS", "breast_centre": breast_centre, "nipple": nipple}
-    var apex_values: Array = nipple["apex_candidate_local"]
-    var nipple_position := Vector3(float(apex_values[0]), float(apex_values[1]), float(apex_values[2]))
+    if not breast_centre.get("valid", false) or nipple_candidate.get("status", "") != "PROVISIONAL_SURFACE_PROJECTION_REQUIRES_VISUAL_REVIEW":
+        return {"status": "WAITING_FOR_VALID_BREAST_AND_NIPPLE_LANDMARKS", "breast_centre": breast_centre, "nipple_candidate": nipple_candidate}
+    var point_values: Array = nipple_candidate["candidate_position_local"]
+    var nipple_position := Vector3(float(point_values[0]), float(point_values[1]), float(point_values[2]))
     var breast_position: Vector3 = breast_centre["position_local"]
     var line := (breast_position - nipple_position).normalized()
     var bar_axis := Vector3.UP.cross(line)
@@ -527,79 +604,13 @@ func _build_piercing_axis_diagnostic(
     return {
         "status": "PROVISIONAL_AXIS_ONLY_NO_PIERCING_PLACED",
         "breast_centre": breast_centre,
-        "nipple": nipple,
+        "nipple_candidate": nipple_candidate,
         "nipple_to_breast_centre_direction": [line.x, line.y, line.z],
         "horizontal_bar_axis": [bar_axis.x, bar_axis.y, bar_axis.z],
         "bar_axis_dot_line": bar_axis.dot(line),
         "target_buried_bar_fraction": 0.80,
         "burial_measurement": "NOT_YET_IMPLEMENTED"
     }
-
-
-func _area_weighted_triangle_centroid(
-    vertices: PackedVector3Array,
-    indices: PackedInt32Array,
-    weights: PackedFloat32Array
-) -> Dictionary:
-    var weighted_position := Vector3.ZERO
-    var total_area := 0.0
-    var triangle_count := 0
-    for offset in range(0, indices.size(), 3):
-        var a := indices[offset]
-        var b := indices[offset + 1]
-        var c := indices[offset + 2]
-        if (weights[a] + weights[b] + weights[c]) / 3.0 < 0.15:
-            continue
-        var area := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).length() * 0.5
-        if area <= 0.0000001:
-            continue
-        weighted_position += (vertices[a] + vertices[b] + vertices[c]) / 3.0 * area
-        total_area += area
-        triangle_count += 1
-    if total_area <= 0.0:
-        return {"valid": false, "triangle_count": 0}
-    var centre := weighted_position / total_area
-    return {"valid": true, "position_local": centre, "triangle_count": triangle_count, "surface_area_m2": total_area}
-
-
-func _nipple_landmark_for_side(
-    vertices: PackedVector3Array,
-    weights: PackedFloat32Array
-) -> Dictionary:
-    var points: Array[Vector3] = []
-    for index in mini(vertices.size(), weights.size()):
-        if weights[index] >= 0.15:
-            points.append(vertices[index])
-    if points.size() < 3:
-        return {"status": "INSUFFICIENT_SEED_VERTICES", "weighted_vertex_count": points.size()}
-    var xs := PackedFloat32Array()
-    var ys := PackedFloat32Array()
-    for point in points:
-        xs.append(point.x)
-        ys.append(point.y)
-    xs.sort()
-    ys.sort()
-    var median_x := xs[xs.size() / 2]
-    var median_y := ys[ys.size() / 2]
-    var local_candidates: Array[Vector3] = []
-    for point in points:
-        if Vector2(point.x - median_x, point.y - median_y).length() <= 0.025:
-            local_candidates.append(point)
-    if local_candidates.is_empty():
-        return {"status": "NO_LOCAL_APEX_CANDIDATES", "weighted_vertex_count": points.size()}
-    var apex := local_candidates[0]
-    for point in local_candidates:
-        if point.z > apex.z:
-            apex = point
-    return {
-        "status": "PROVISIONAL_APEX_CANDIDATE_REQUIRES_VISUAL_REVIEW",
-        "weighted_vertex_count": points.size(),
-        "local_apex_candidate_count": local_candidates.size(),
-        "robust_footprint_median_local": [median_x, median_y],
-        "apex_candidate_local": [apex.x, apex.y, apex.z],
-        "vertical_offset_from_seed_median": apex.y - median_y
-    }
-
 
 func _build_contact_anchor_report(
     vertices: PackedVector3Array,
