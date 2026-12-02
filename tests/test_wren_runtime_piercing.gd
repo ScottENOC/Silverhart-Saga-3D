@@ -2,6 +2,8 @@ extends SceneTree
 
 const DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
 const ACCESSORY_ATTACHMENT = preload("res://scripts/characters/accessory_attachment.gd")
+const SURFACE_REGIONS_SCRIPT = preload("res://scripts/characters/character_surface_regions.gd")
+const MASK_LIBRARY_SCRIPT = preload("res://scripts/characters/character_surface_region_mask_library.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
 const WREN_PROFILE := "res://art/characters/companions/wren_runtime_piercing.json"
 
@@ -63,6 +65,13 @@ func _run() -> void:
 	model.name = "WrenRuntimeBody"
 	root.add_child(model)
 	await process_frame
+	var surface_regions = SURFACE_REGIONS_SCRIPT.new()
+	var authored_masks: Array[Resource] = MASK_LIBRARY_SCRIPT.load_for_body(WREN_BODY)
+	if not surface_regions.configure(model, model, authored_masks, WREN_BODY):
+		_expect(false, "Could not configure Wren's exact-body anatomy evaluator: " + surface_regions.get_configuration_error())
+	else:
+		model.set_meta("surface_regions", surface_regions)
+		print("WREN_AUTHORED_ANATOMY: body=%s masks=%d regions=%s" % [WREN_BODY, authored_masks.size(), surface_regions.available_regions(0.01)])
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		var skin_reference := mesh_instance.get_skin_reference()
@@ -263,10 +272,9 @@ func _run() -> void:
 
 func _add_body_surface_overlay(model: Node3D, socket: Node3D, surface_frame: Dictionary) -> void:
 	# Cyan is the exact authored breast mask used by the fitting calculation.
-	if not model.has_method("get_surface_regions"):
-		push_error("Wren actor does not expose its authored anatomy regions")
-		return
-	var regions = model.call("get_surface_regions")
+	var regions = model.get_meta("surface_regions", null)
+	if model.has_method("get_surface_regions"):
+		regions = model.call("get_surface_regions")
 	if regions == null or not regions.is_configured():
 		push_error("Wren authored anatomy regions are unavailable")
 		return
