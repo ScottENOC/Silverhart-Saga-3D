@@ -1036,7 +1036,7 @@ func _test_bedroll_hex_alignment() -> void:
 
 func _test_two_person_bedrolls_use_distinct_aligned_positions() -> void:
 	var presenter := CampWorldPresentation.new()
-	root.add_child(presenter)
+	get_root().add_child(presenter)
 	presenter.present_camp(
 		{"tent_offsets": [{
 			"position": Vector3.ZERO,
