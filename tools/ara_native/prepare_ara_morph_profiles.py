@@ -65,12 +65,12 @@ def neutral_profile(source):
         "tattoos": [],
         "earrings": "none",
         "rig": "game",
-        "faceBones": False,
+        "faceBones": True,
         "animations": False,
-        "faceShapes": False,
-        "speechShapes": False,
-        "teeth": "none",
-        "tongue": False,
+        "faceShapes": True,
+        "speechShapes": True,
+        "teeth": "teeth_base",
+        "tongue": True,
         "modifiers": {key: 0.0 for key in BODY_MODIFIERS},
     })
     profile.pop("character_details", None)
