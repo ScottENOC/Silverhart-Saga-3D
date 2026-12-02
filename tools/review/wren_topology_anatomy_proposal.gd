@@ -411,7 +411,10 @@ func _run() -> void:
             quit(1)
             return
     var nipple_landmark_diagnostics := _build_nipple_landmark_diagnostics(
-        vertices, candidate_weights.get("nipple_left", PackedFloat32Array()),
+        vertices, indices,
+        candidate_weights.get("breast_left", PackedFloat32Array()),
+        candidate_weights.get("breast_right", PackedFloat32Array()),
+        candidate_weights.get("nipple_left", PackedFloat32Array()),
         candidate_weights.get("nipple_right", PackedFloat32Array())
     )
 
@@ -485,16 +488,78 @@ func _run() -> void:
 
 func _build_nipple_landmark_diagnostics(
     vertices: PackedVector3Array,
-    left_weights: PackedFloat32Array,
-    right_weights: PackedFloat32Array
+    indices: PackedInt32Array,
+    left_breast_weights: PackedFloat32Array,
+    right_breast_weights: PackedFloat32Array,
+    left_nipple_weights: PackedFloat32Array,
+    right_nipple_weights: PackedFloat32Array
 ) -> Dictionary:
     return {
-        "method": "Robust median of the current seed-region footprint, followed by the most anterior local-surface vertex near that median; diagnostic only, not an approved nipple centre.",
+        "nipple_centre_method": "Robust median of the current nipple seed footprint, followed by the most anterior local-surface vertex near that median; diagnostic only, not an approved nipple centre.",
+        "breast_centre_method": "Triangle-area-weighted centroid of the selected breast surface patch, so irregular mesh vertex density does not bias the centre.",
         "coordinate_space": "Skin_Anatomy local mesh space; +Y is up and +Z is anterior in the current Wren review build.",
-        "left": _nipple_landmark_for_side(vertices, left_weights),
-        "right": _nipple_landmark_for_side(vertices, right_weights),
-        "warning": "A zero/poor seed footprint cannot define a centre. Review the nipple region dots and correct misplaced source landmarks before using any piercing placement."
+        "left": _build_piercing_axis_diagnostic(vertices, indices, left_breast_weights, left_nipple_weights),
+        "right": _build_piercing_axis_diagnostic(vertices, indices, right_breast_weights, right_nipple_weights),
+        "placement_next_step": "Once both landmarks are visually approved, construct a horizontal bar axis as cross(world_up, nipple_to_breast_centre_line), then sweep its centre along that line and measure the fraction of bar length inside the breast volume. Target 0.80 buried length; do not infer burial from a fixed offset.",
+        "warning": "A zero/poor nipple seed footprint or empty breast patch cannot define a centre. Correct the source landmarks and visually approve both sides before creating piercing geometry."
     }
+
+
+func _build_piercing_axis_diagnostic(
+    vertices: PackedVector3Array,
+    indices: PackedInt32Array,
+    breast_weights: PackedFloat32Array,
+    nipple_weights: PackedFloat32Array
+) -> Dictionary:
+    var breast_centre := _area_weighted_triangle_centroid(vertices, indices, breast_weights)
+    var nipple := _nipple_landmark_for_side(vertices, nipple_weights)
+    if not breast_centre.get("valid", false) or nipple.get("status", "") != "PROVISIONAL_APEX_CANDIDATE_REQUIRES_VISUAL_REVIEW":
+        return {"status": "WAITING_FOR_VALID_BREAST_AND_NIPPLE_LANDMARKS", "breast_centre": breast_centre, "nipple": nipple}
+    var apex_values: Array = nipple["apex_candidate_local"]
+    var nipple_position := Vector3(float(apex_values[0]), float(apex_values[1]), float(apex_values[2]))
+    var breast_position: Vector3 = breast_centre["position_local"]
+    var line := (breast_position - nipple_position).normalized()
+    var bar_axis := Vector3.UP.cross(line)
+    if bar_axis.length_squared() < 0.000001:
+        bar_axis = Vector3.RIGHT
+    else:
+        bar_axis = bar_axis.normalized()
+    return {
+        "status": "PROVISIONAL_AXIS_ONLY_NO_PIERCING_PLACED",
+        "breast_centre": breast_centre,
+        "nipple": nipple,
+        "nipple_to_breast_centre_direction": [line.x, line.y, line.z],
+        "horizontal_bar_axis": [bar_axis.x, bar_axis.y, bar_axis.z],
+        "bar_axis_dot_line": bar_axis.dot(line),
+        "target_buried_bar_fraction": 0.80,
+        "burial_measurement": "NOT_YET_IMPLEMENTED"
+    }
+
+
+func _area_weighted_triangle_centroid(
+    vertices: PackedVector3Array,
+    indices: PackedInt32Array,
+    weights: PackedFloat32Array
+) -> Dictionary:
+    var weighted_position := Vector3.ZERO
+    var total_area := 0.0
+    var triangle_count := 0
+    for offset in range(0, indices.size(), 3):
+        var a := indices[offset]
+        var b := indices[offset + 1]
+        var c := indices[offset + 2]
+        if (weights[a] + weights[b] + weights[c]) / 3.0 < 0.15:
+            continue
+        var area := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).length() * 0.5
+        if area <= 0.0000001:
+            continue
+        weighted_position += (vertices[a] + vertices[b] + vertices[c]) / 3.0 * area
+        total_area += area
+        triangle_count += 1
+    if total_area <= 0.0:
+        return {"valid": false, "triangle_count": 0}
+    var centre := weighted_position / total_area
+    return {"valid": true, "position_local": centre, "triangle_count": triangle_count, "surface_area_m2": total_area}
 
 
 func _nipple_landmark_for_side(
