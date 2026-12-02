@@ -122,6 +122,8 @@ static func dynamic_character_records(simulation: WorldSimulation) -> Dictionary
 	if simulation == null:
 		return records
 	for character_id in [WARLORD_ID, TRADER_ID, TROLL_ID]:
+		if character_id == WARLORD_ID and simulation.is_party_member(character_id):
+			continue
 		var state := simulation.get_character(character_id)
 		if state != null:
 			records[character_id] = state.to_dict()
