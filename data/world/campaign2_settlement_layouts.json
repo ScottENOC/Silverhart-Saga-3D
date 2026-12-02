@@ -4963,6 +4963,28 @@
             "pronouns": "he/him"
           },
           "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildInformant"
+        },
+        {
+          "id": "preceptor_garran_vey",
+          "name": "Preceptor Garran Vey",
+          "title": "Preceptor of the Silver Vigil",
+          "dialogue_id": "aldric_silver_vigil_preceptor",
+          "faction_id": "silverhart_kingdom",
+          "side": "neutral",
+          "class_levels": [
+            "cleric"
+          ],
+          "skill_picks": [],
+          "position": {
+            "q": 12,
+            "r": -450
+          },
+          "body_variant": "male",
+          "appearance": {
+            "gender_presentation": "Masculine",
+            "pronouns": "he/him"
+          },
+          "source": "Hex-crpg/aldricMeasureOfOath.js:ensurePreceptor"
         }
       ],
       "creatures": [],
