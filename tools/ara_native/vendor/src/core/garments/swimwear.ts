@@ -460,31 +460,42 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       if (hit) { if (seenGapAfterHit) gaps++; seenHit = true; }
       else if (seenHit) seenGapAfterHit = true;
     }
-    return { first, last, hits, gaps, usable: first >= 0 && last - first + 1 >= Math.ceil(cols * 0.55) && gaps === 0 };
+    return { first, last, hits, gaps, usable: first >= 0 && last - first + 1 >= Math.ceil(cols * 0.4) && gaps === 0 };
   });
   trace?.rowStats?.push(...rowInfo.map((info, row) => ({
     side: c.side, row, hits: info.hits, first: info.first, last: info.last, gaps: info.gaps,
   })));
-  let usableRows = rows;
-  const firstInvalid = rowInfo.findIndex((info) => !info.usable);
-  if (firstInvalid >= 0) {
-    const laterUsable = rowInfo.slice(firstInvalid + 1).some((info) => info.usable);
-    if (firstInvalid < Math.ceil(rows * 0.5) || laterUsable || firstInvalid < 8) {
-      if (trace) {
-        trace.trimmedRows = 0;
-        trace.minRetainedColumns = Math.min(...rowInfo.map((info) => info.hits));
-      }
-      return null;
-    }
-    usableRows = firstInvalid;
-  }
-  if (usableRows < Math.ceil(rows * 0.5)) return null;
 
-  // Keep only the continuous, actually projected surface interval on each retained row.
-  // Interior holes are rejected rather than stretched across.
+  // Small/shallow chests may support only a shorter portion of the authored
+  // triangle. Keep the longest continuous run of rows that actually project to
+  // the body, trimming both terminal ends rather than stretching fabric into
+  // empty space. Interior gaps remain a hard failure.
+  let bestStart = -1, bestEnd = -1;
+  for (let i = 0; i < rows;) {
+    if (!rowInfo[i].usable) { i++; continue; }
+    const start = i;
+    while (i + 1 < rows && rowInfo[i + 1].usable) i++;
+    const end = i;
+    if (bestStart < 0 || end - start > bestEnd - bestStart) {
+      bestStart = start;
+      bestEnd = end;
+    }
+    i++;
+  }
+  const usableRows = bestEnd >= bestStart ? bestEnd - bestStart + 1 : 0;
+  if (usableRows < 8) {
+    if (trace) {
+      trace.trimmedRows = rows - usableRows;
+      trace.minRetainedColumns = Math.min(...rowInfo.filter((info) => info.usable).map((info) => info.hits), 0);
+    }
+    return null;
+  }
+
+  // Keep only the selected continuous surface run and its measured column interval.
+  // Interior holes are rejected rather than bridged or stretched across.
   const grid: Vec3[][] = [];
   trimmedRows = rows - usableRows;
-  for (let i = 0; i < usableRows; i++) {
+  for (let i = bestStart; i <= bestEnd; i++) {
     const row = projected[i];
     const { first, last } = rowInfo[i];
     if (rowInfo[i].gaps) {
@@ -517,8 +528,10 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
     grid.push(fittedRow);
   }
   if (trace) {
-    trace.trimmedRows = trimmedRows;
-    trace.minRetainedColumns = minRetainedColumns;
+    trace.trimmedRows = (trace.trimmedRows ?? 0) + trimmedRows;
+    trace.minRetainedColumns = trace.minRetainedColumns === undefined
+      ? minRetainedColumns
+      : Math.min(trace.minRetainedColumns, minRetainedColumns);
   }
   return grid;
 }
