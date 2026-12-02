@@ -13,6 +13,7 @@ source_profile="character-preview/wren-ara.json"
 output_dir="build/canonical-female-garments"
 character_key="canonical-female"
 display_name="Silverhart Canonical Female"
+skirt_length_cm="${SKIRT_LENGTH_CM:-45}"
 
 while (($#)); do
   case "$1" in
@@ -21,6 +22,7 @@ while (($#)); do
     --output-dir) output_dir="$2"; shift 2 ;;
     --character-key) character_key="$2"; shift 2 ;;
     --display-name) display_name="$2"; shift 2 ;;
+    --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -28,6 +30,7 @@ done
 [[ -s "$body_glb" ]] || { echo "Canonical body GLB not found: $body_glb" >&2; exit 1; }
 [[ -s "$source_profile" ]] || { echo "Ara source profile not found: $source_profile" >&2; exit 1; }
 [[ "$character_key" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Invalid character key: $character_key" >&2; exit 2; }
+[[ "$skirt_length_cm" =~ ^([1-9][0-9]?|1[01][0-9]|120)(\\.[0-9]+)?$ ]] || { echo "Invalid skirt length in cm: $skirt_length_cm" >&2; exit 2; }
 
 mkdir -p "$output_dir"
 body_glb="$(realpath "$body_glb")"
@@ -82,7 +85,7 @@ build_one() {
 # diagnostics from another. The briefs use the Ara brief cut, not string cut.
 build_one bikini-top --bikini-top
 build_one bikini-briefs --bikini-bottom --bottom-cut brief
-build_one skirt --skirt-length-cm 45
+build_one skirt --skirt-length-cm "$skirt_length_cm"
 
 python3 - "$body_glb" "$neutral_profile" "$output_dir" "$character_key" <<'PY'
 import hashlib, json, sys
