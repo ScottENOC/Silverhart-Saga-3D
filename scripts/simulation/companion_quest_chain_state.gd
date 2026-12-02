@@ -359,6 +359,9 @@ func can_resolve_prerequisite(quest_id: String, journal: CampaignJournal) -> boo
 	for required_value in definition.get("required_clues", []):
 		if not clues.has(String(required_value)):
 			return false
+	var minimum_clue_count := maxi(0, int(definition.get("minimum_clue_count", 0)))
+	if minimum_clue_count > 0 and clues.size() < minimum_clue_count:
+		return false
 	return true
 
 
