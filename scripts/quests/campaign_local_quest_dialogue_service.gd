@@ -9,6 +9,7 @@ const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_qu
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
+const ELDER_MARTA_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
 const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
 const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
@@ -17,6 +18,9 @@ const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_qu
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
+const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
+const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
+const NORTHWATCH_BORDER_WAR_CONTENT = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
@@ -50,6 +54,28 @@ static func record_missing_child_encounter(simulation: WorldSimulation, encounte
 	return MISSING_CHILD_CONTENT.record_encounter_state(simulation, encounter_state, encounter_resolved)
 
 
+static func record_goblin_scout_note_read(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	return REDDALE_WATCH_CONTENT.record_goblin_scout_note_read(simulation.campaign_journal)
+
+
+static func register_reddale_missing_watch_encounter(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.register_missing_watch_goblins(simulation, spawn_hexes)
+
+
+static func resolve_reddale_missing_watch_encounter(simulation: WorldSimulation) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.resolve_encounter(simulation, REDDALE_WATCH_CONTENT.MISSING_WATCH_ID)
+
+
+static func register_reddale_border_scout(simulation: WorldSimulation, spawn_hex: Vector2i) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.register_border_scout(simulation, spawn_hex)
+
+
+static func resolve_reddale_border_scout(simulation: WorldSimulation) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.resolve_encounter(simulation, REDDALE_WATCH_CONTENT.EYES_ON_BORDER_ID)
+
+
 static func grant_disciple_evidence(simulation: WorldSimulation) -> Dictionary:
 	return DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
 
@@ -65,6 +91,14 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.QUARTERMASTER_ID:
+		return NORTHWATCH_BORDER_WAR_CONTENT.quartermaster_dialogue(simulation)
+	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.COMMANDER_ID:
+		return NORTHWATCH_BORDER_WAR_CONTENT.commander_dialogue(simulation)
+	if npc_id in ["marta_wynfield", "elder_marta"]:
+		return ELDER_MARTA_CONTENT.greeting(simulation.campaign_journal, simulation.get_character(simulation.player_character_id))
+	if npc_id == "corran_vale":
+		return ORE_ROAD_CONTENT.greeting(simulation.campaign_journal, bool(simulation.campaign_journal.world_flags.get("emberlode_raided", false)))
 	if npc_id.begins_with("emberlode_"):
 		var emberlode_dialogue := EMBERLODE_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not emberlode_dialogue.is_empty():
@@ -131,8 +165,12 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id == "chief_skarnub":
+		return GOBLIN_THREAT_CONTENT.new().dialogue_for_allied_chief(simulation)
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		return _captain_dialogue_with_counsel(simulation)
+	if npc_id in ["reddale_guard", "watchman_bram_oswick"]:
+		return REDDALE_WATCH_CONTENT.dialogue_for_guard(simulation)
 	if npc_id in ["corvin_ashgrave_lich", "corvin_ashgrave"]:
 		return _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley")
 	if npc_id == "mirella_thorn":
@@ -142,9 +180,42 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 
 
 static func dialogue_for_world_object(simulation: WorldSimulation, object_id: String) -> Dictionary:
+	if object_id in ["goblin_scout_note", "skarn_tooth_goblin_scout_note"]:
+		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
+
+## Single world/battle integration point for both sides of the Northwatch siege.
+static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var border_result: Dictionary = NORTHWATCH_BORDER_WAR_CONTENT.resolve_siege_outcome(simulation, outcome)
+	if not bool(border_result.get("ok", false)):
+		return border_result
+	var spy_result: Dictionary = {}
+	var world_effects: Dictionary = border_result.get("world_effects", {}).duplicate(true)
+	var spy_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.GREENSKIN_SPY_QUEST_ID)
+	if outcome == "fort_fallen" and String(spy_state.get("status", "")) == "active":
+		spy_result = GOBLIN_THREAT_CONTENT.resolve_greenskin_spy_siege_outcome(simulation, outcome)
+		if not bool(spy_result.get("ok", false)):
+			return spy_result
+		var spy_effects: Dictionary = spy_result.get("world_effects", {})
+		for effect_key in spy_effects.keys():
+			world_effects[effect_key] = spy_effects[effect_key]
+	return {
+		"ok": true,
+		"applied": bool(border_result.get("applied", false)) or bool(spy_result.get("applied", false)),
+		"border_war": border_result,
+		"greenskin_spy": spy_result,
+		"world_effects": world_effects
+	}
+
+
+## World/battle integration point: call when Northwatch siege resolution is authoritative.
+static func resolve_greenskin_spy_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
+	return GOBLIN_THREAT_CONTENT.resolve_greenskin_spy_siege_outcome(simulation, outcome)
+
 
 static func resolve_lich_chapterhouse_destroyed(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null:
@@ -192,6 +263,10 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
+	if choice_id.begins_with("marta_"):
+		var marta_result := ELDER_MARTA_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
+		marta_result["handled"] = true
+		return marta_result
 	if choice_id.begins_with("emberlode_"):
 		return EMBERLODE_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("millbrook_"):
@@ -314,7 +389,7 @@ static func resolve_choice(
 		spawn_ogre = choice_id == "toll_ogre_accept"
 		if spawn_ogre:
 			status_message = "Quest added: The Toll-Taker. The ogre is beyond the abandoned house."
-	elif choice_id.begins_with("ore_road_"):
+	elif choice_id.begins_with("ore_road_") or choice_id.begins_with("buried_road_"):
 		var spawn_hexes: Array[Vector2i] = []
 		for hex_value in choice.get("spawn_hexes", []):
 			if hex_value is Vector2i:
@@ -327,7 +402,7 @@ static func resolve_choice(
 		spawn_goblins = bool(result.get("spawn_goblins", false))
 		world_effects = result.get("world_effects", {})
 		if bool(result.get("quest_started", false)):
-			status_message = "Quest added: Ore Road Reopened."
+			status_message = String(result.get("status_message", "Quest added: Ore Road Reopened."))
 		elif bool(result.get("quest_completed", false)):
 			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
 		else:
@@ -381,6 +456,43 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
+	elif choice_id == "goblin_scout_note_read":
+		result = REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
+		if not bool(result.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(result.get("reason", "note_read_failed"))}
+		status_message = String(result.get("status_message", ""))
+	elif choice_id in ["skarnub_start_mine_raid", "skarnub_resolve_mine_raid"]:
+		result = GOBLIN_THREAT_CONTENT.new().resolve_mine_raid_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Chief Skarnub", "That arrangement cannot be completed: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
+	elif choice_id in ["skarnub_start_spy", "skarnub_spy_status"]:
+		result = GOBLIN_THREAT_CONTENT.new().resolve_greenskin_spy_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Chief Skarnub", "That arrangement cannot be completed: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("border_war_"):
+		result = NORTHWATCH_BORDER_WAR_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Northwatch", "That cannot be done just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
+	elif choice_id.begins_with("reddale_missing_watch_") or choice_id.begins_with("eyes_on_border_"):
+		result = REDDALE_WATCH_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			var speaker := "Watchman Bram Oswick" if choice_id == "eyes_on_border_bury" else "Captain Ilsa Rennick"
+			var message := "You don't have enough gold." if String(result.get("reason", "")) == "insufficient_gold" else "That cannot be resolved just now: %s." % String(result.get("reason", "unknown error")).replace("_", " ")
+			return _failure(speaker, message)
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("reddale_cut_"):
 		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
@@ -449,7 +561,7 @@ static func resolve_choice(
 		}))
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
-	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait"]
+	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait", "buried_road_accept"]
 	return {
 		"handled": bool(result.get("handled", true)),
 		"ok": true,
@@ -457,6 +569,7 @@ static func resolve_choice(
 		"status_message": status_message,
 		"quest_started": bool(result.get("quest_started", false)),
 		"quest_completed": bool(result.get("quest_completed", false)),
+		"sally_started": bool(result.get("sally_started", false)),
 		"reason": String(result.get("reason", "")),
 		"spawn_ogre": spawn_ogre,
 		"spawn_goblins": spawn_goblins,
@@ -488,17 +601,19 @@ static func _captain_dialogue_with_counsel(simulation: WorldSimulation) -> Dicti
 	if not disciple_dialogue.is_empty():
 		return disciple_dialogue
 	var dialogue := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
-	var stage := ""
-	for choice_value in dialogue.get("choices", []):
-		var choice: Dictionary = choice_value
-		var choice_id := String(choice.get("id", ""))
-		if choice_id == "necromancer_hunt_accept":
-			stage = "hunt"
-			break
-		if choice_id == "necromancer_lichdom_accept":
-			stage = "lich"
-			break
-	return _with_companion_counsel(simulation, dialogue, stage)
+	if not dialogue.is_empty():
+		var stage := ""
+		for choice_value in dialogue.get("choices", []):
+			var choice: Dictionary = choice_value
+			var choice_id := String(choice.get("id", ""))
+			if choice_id == "necromancer_hunt_accept":
+				stage = "hunt"
+				break
+			if choice_id == "necromancer_lichdom_accept":
+				stage = "lich"
+				break
+		return _with_companion_counsel(simulation, dialogue, stage)
+	return REDDALE_WATCH_CONTENT.dialogue_for_captain(simulation)
 
 
 static func _with_companion_counsel(simulation: WorldSimulation, dialogue: Dictionary, stage: String) -> Dictionary:

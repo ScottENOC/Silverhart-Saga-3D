@@ -37,6 +37,7 @@ func _initialize() -> void:
 	_test_unconfigured_service_fails_safely()
 	_test_missing_child_quest_time_branches()
 	_test_ore_road_reopened_source_flow()
+	_test_buried_road_corran_dialogue_flow()
 	_test_stolen_delivery_source_flow()
 	_test_ironbond_pitch_source_flow()
 	_test_oskar_wager_and_tavern_brawl_source_flow()
@@ -78,7 +79,9 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("deepholds_letter"), "The source A Word to the King quest must be registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 27, "The central registry should register every campaign quest module.")
+	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
+	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
+	assert(result.get("registered_quest_ids", []).size() == 34, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -113,7 +116,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 27, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 32, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -234,6 +237,16 @@ func _test_ore_road_reopened_source_flow() -> void:
 	assert(peaceful_player.experience == ORE_ROAD.REWARD_EXPERIENCE)
 	assert(int(departed.get("world_effects", {}).get("cascade_region_prosperity", {}).get("hollowmere", 0)) == 8)
 	assert(int(departed.get("world_effects", {}).get("region_prosperity", {}).get("emberlode", 0)) == 15)
+	var donation_short := LOCAL_QUEST_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_donate_ore"})
+	assert(not bool(donation_short.get("ok", true)) and String(donation_short.get("reason", "")) == "insufficient_ore", "Corran's donation must require three actual ore items.")
+	assert(peaceful_player.add_inventory_item({"instance_id":"ore_iron_01","id":"ore_iron","quantity":2}))
+	assert(peaceful_player.add_inventory_item({"instance_id":"ore_silver_01","id":"ore_silver","quantity":1}))
+	var donation := LOCAL_QUEST_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_donate_ore"})
+	var donation_effects: Dictionary = donation.get("world_effects", {})
+	assert(bool(donation.get("ok", false)) and donation_effects.get("region_stat_deltas", []).size() == 1)
+	assert(peaceful_player.inventory.is_empty(), "The donation consumes three ore across any supported ore types.")
+	assert(bool(peaceful_simulation.campaign_journal.apply_world_effects(donation_effects, "Corran Vale ore donation").get("ok", false)))
+	assert(is_equal_approx(peaceful_simulation.campaign_journal.region_stat_value("emberlode", "prosperity"), 54.0), "The source donation adds four Emberlode prosperity.")
 	var repeated_departure := LOCAL_QUEST_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
 	assert(not bool(repeated_departure.get("ok", false)), "The wagon cannot depart and pay twice.")
 	peaceful_simulation.free()
@@ -280,7 +293,8 @@ func _test_necromancer_hunt_source_flow() -> void:
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registration.get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has(NECROMANCER_HUNT_CONTENT.QUEST_ID))
-	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(),
+	var captain_before_disciple_exposed := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(not _has_choice_prefix(captain_before_disciple_exposed.get("choices", []), "necromancer_hunt_accept"),
 		"Captain Ilsa must not offer the crypt before the disciple is exposed.")
 
 	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
@@ -804,6 +818,37 @@ func _seed_goblin_resolution(journal: CampaignJournal, resolution: String) -> vo
 	assert(bool(journal.complete_quest("goblin_threat").get("ok", false)))
 
 
+func _test_buried_road_corran_dialogue_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "corran_vale")
+	assert(String(opening.get("speaker", "")) == "Corran Vale", "Corran Vale must have a live dialogue route.")
+	assert(String(opening.get("choices", [])[0].get("id", "")) == "buried_road_accept", "Before the goblin threat is resolved, Corran should offer The Buried Road.")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"buried_road_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)), "Accepting Corran's offer should start the persistent Buried Road quest.")
+	assert(String(simulation.campaign_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("status", "")) == "active")
+
+	# The source resolves this prerequisite when Corran next speaks after a
+	# non-betrayal, non-alliance resolution of the Skarn-tooth threat.
+	_seed_goblin_resolution(simulation.campaign_journal, "assault")
+	var resolved_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "corran_vale")
+	assert(String(simulation.campaign_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("status", "")) == "completed", "Corran's next conversation should complete The Buried Road once the tribe is dealt with.")
+	assert(String(simulation.campaign_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("decisions", {}).get("resolution", "")) == "assault")
+	assert(String(resolved_dialogue.get("choices", [])[0].get("id", "")) == "ore_road_accept", "The source follow-up should offer Ore Road Reopened after the road is safe.")
+	simulation.free()
+
+	var alliance_journal := CampaignJournal.new()
+	_seed_goblin_resolution(alliance_journal, "goblin_alliance")
+	ORE_ROAD.register_buried_road_definition(alliance_journal)
+	var alliance_start := alliance_journal.start_quest(ORE_ROAD.BURIED_ROAD_QUEST_ID)
+	assert(bool(alliance_start.get("ok", false)))
+	var alliance_dialogue := ORE_ROAD.greeting(alliance_journal)
+	assert(String(alliance_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("status", "")) == "active", "A goblin alliance does not clear the road in the source quest.")
+	assert(String(alliance_dialogue.get("choices", [])[0].get("id", "")) == "continue")
+	alliance_journal.free()
+
+
 func _test_stolen_delivery_source_flow() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
@@ -1155,7 +1200,8 @@ func _test_disciple_exposed_source_flow() -> void:
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registration.get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has("disciple_exposed"))
-	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(), "The Watch must not offer an accusation without the physical evidence.")
+	var captain_before_evidence := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(not _has_choice_prefix(captain_before_evidence.get("choices", []), "disciple_exposed_report"), "The Watch must not offer an accusation without the physical evidence.")
 
 	var evidence := LOCAL_QUEST_DIALOGUE.grant_disciple_evidence(simulation)
 	assert(bool(evidence.get("ok", false)) and bool(evidence.get("added", false)))
