@@ -70,11 +70,19 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
     params.pop("garmentStyles", None)
     profile = out / "profiles" / f"{key}-unclothed.json"
     profile.parent.mkdir(parents=True, exist_ok=True)
-    profile.write_text(json.dumps({"kind": "ara-character", "params": params}, indent=2) + "\n")
+    profile.write_text(json.dumps({
+        "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+        "kind": "ara-character", "version": 1, "preset": "The Adventurer",
+        "params": params,
+    }, indent=2) + "\n")
     export_dir = out / "ara-export" / key
     if export_dir.exists(): shutil.rmtree(export_dir)
     export_dir.mkdir(parents=True)
-    detail = accepted.get("detail", params.get("detail", "high"))
+    detail = accepted.get("detail")
+    if detail not in {"low", "medium", "high"}:
+        detail = params.get("detail")
+    if detail not in {"low", "medium", "high"}:
+        detail = "high"
     subprocess.run([
         "npx", "--yes", "ara3d@latest", "export",
         "--params", str(profile), "--detail", str(detail),
