@@ -66,7 +66,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	if volume_balance.is_empty():
 		push_warning("Cannot fit piercing '%s': local cyan breast volume could not be balanced" % accessory_id)
 		return null
-	var green_axis: Vector3 = volume_balance.axis
+	var green_axis: Vector3 = volume_balance["axis"]
 	if green_axis.length_squared() < 0.000001:
 		push_warning("Cannot fit piercing '%s': volume-balanced inward axis is degenerate" % accessory_id)
 		return null
@@ -302,7 +302,7 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 	for instance in meshes:
 		if instance.mesh != null:
 			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
-	var outward := (surface_frame.normal as Vector3).normalized()
+	var outward: Vector3 = (surface_frame["normal"] as Vector3).normalized()
 	var up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
 	var lateral := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	lateral = (lateral - up * lateral.dot(up)).normalized()
@@ -376,6 +376,20 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 	var inward := target - anchor
 	if inward.dot(depth_axis) <= 0.0:
 		return {}
+	var left_weight := 0.0
+	var right_weight := 0.0
+	var above_weight := 0.0
+	var below_weight := 0.0
+	for sample in samples:
+		var weight := float(sample.weight)
+		if float(sample.lateral) <= lateral_median:
+			left_weight += weight
+		else:
+			right_weight += weight
+		if float(sample.vertical) <= vertical_median:
+			below_weight += weight
+		else:
+			above_weight += weight
 	return {
 		"axis": inward.normalized(),
 		"target": target,
@@ -385,6 +399,10 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 		"lateral_median": lateral_median,
 		"vertical_median": vertical_median,
 		"depth_median": depth_median,
+		"left_volume_fraction": left_weight / total_weight,
+		"right_volume_fraction": right_weight / total_weight,
+		"below_volume_fraction": below_weight / total_weight,
+		"above_volume_fraction": above_weight / total_weight,
 		"local_radius": LOCAL_RADIUS
 	}
 
