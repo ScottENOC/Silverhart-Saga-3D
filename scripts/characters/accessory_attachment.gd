@@ -302,7 +302,7 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 	for instance in meshes:
 		if instance.mesh != null:
 			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
-	var outward: Vector3 = (surface_frame["normal"] as Vector3).normalized()
+	var outward: Vector3 = surface_frame["normal"].normalized()
 	var up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
 	var lateral := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	lateral = (lateral - up * lateral.dot(up)).normalized()
