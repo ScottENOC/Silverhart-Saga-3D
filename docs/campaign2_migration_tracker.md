@@ -214,7 +214,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `necromancer_hunt` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `necromancer_lichdom` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `orc_stronghold_trust` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `ore_road_reopened` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `ore_road_reopened` | logic_tested | adapter_pending | PR #677 / `tests/test_campaign_quest_service.gd` | Peaceful diplomacy completion, two-goblin straggler ambush, one-time 40 gold/60 XP reward, prosperity effects and optional three-ore donation are covered; Corran live interaction still needs in-world validation |
 | `oskars_wager` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reddale_cut` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reddale_missing_watch` | content_recorded_unverified | spatial_dependency_pending | PR #658 / `tests/test_reddale_watch_quests.gd` | Source quest, captain dialogue, source-position goblin encounter and turn-in rewards are implemented; Reddale 3D local presentation still needs validation |
