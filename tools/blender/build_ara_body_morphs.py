@@ -157,7 +157,7 @@ def map_variant_vertices(base_obj, variant_obj, max_deformation=0.35, max_corres
         if distance > max_correspondence_distance:
             raise RuntimeError(
                 f"Matched vertex too far apart for base vertex {base_index}: "
-                f"{distance:.4f}m (limit {max_distance:.4f}m)"
+                f"{distance:.4f}m (limit {max_correspondence_distance:.4f}m)"
             )
         mapping.append(variant_index)
         used.add(variant_index)
