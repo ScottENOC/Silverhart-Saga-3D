@@ -2,6 +2,8 @@ class_name AraCharacterActor
 extends Node3D
 
 const ARA_CHARACTER_DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
+const CHARACTER_SURFACE_REGIONS_SCRIPT = preload("res://scripts/characters/character_surface_regions.gd")
+const CHARACTER_SURFACE_REGION_MASK_LIBRARY_SCRIPT = preload("res://scripts/characters/character_surface_region_mask_library.gd")
 const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person_benchmark.glb"
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
@@ -15,6 +17,7 @@ var skeleton_retargeter: SkeletonModifier3D
 var animation_player: AnimationPlayer
 var portrait_renderer: CharacterPortraitRenderer
 var loaded_asset_path: String = ""
+var surface_regions: CharacterSurfaceRegions
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var equipment_attachments: Dictionary = {}
@@ -39,6 +42,7 @@ func configure(glb_path: String) -> bool:
 	hair_instances.clear()
 	_clear_garment_attachments()
 	loaded_asset_path = ""
+	surface_regions = null
 	if not ResourceLoader.exists(glb_path):
 		push_warning("Ara character asset is not installed: " + glb_path)
 		return false
@@ -101,6 +105,7 @@ func configure(glb_path: String) -> bool:
 	model_root.name = "AraModel"
 	model_root.rotation.y += MODEL_FORWARD_YAW_OFFSET
 	loaded_asset_path = glb_path
+	surface_regions = CHARACTER_SURFACE_REGIONS_SCRIPT.new() as CharacterSurfaceRegions
 	if portrait_renderer == null:
 		portrait_renderer = CharacterPortraitRenderer.new()
 		portrait_renderer.name = "PortraitRenderer"
@@ -111,6 +116,19 @@ func configure(glb_path: String) -> bool:
 	call_deferred("_play_idle_if_available")
 	call_deferred("_dump_garment_surface_report")
 	return true
+## Lazily configure the shared, deformation-aware surface-region evaluator.
+## Fine anatomical masks are loaded only for the exact native body asset.
+func get_surface_regions() -> CharacterSurfaceRegions:
+	if surface_regions == null or model_root == null or not is_instance_valid(model_root):
+		return null
+	if not surface_regions.is_configured():
+		var masks: Array[Resource] = CHARACTER_SURFACE_REGION_MASK_LIBRARY_SCRIPT.load_for_body(loaded_asset_path)
+		if not surface_regions.configure(self, model_root, masks, loaded_asset_path):
+			push_warning("Ara character surface-region queries unavailable: " + surface_regions.get_configuration_error())
+			return null
+	return surface_regions
+
+
 func _dump_garment_surface_report() -> void:
 	if has_meta("ara_garment_surface_reported"):
 		return
