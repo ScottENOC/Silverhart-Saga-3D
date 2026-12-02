@@ -111,6 +111,10 @@ func _run() -> void:
 	_expect(absf(fitted_axis.dot(ground_up.normalized())) < 0.001, "Barbell shaft must be horizontal relative to ground")
 	var surface_normal: Vector3 = model.global_basis * (piercing.get_meta("body_surface_normal") as Vector3)
 	_expect(absf(fitted_axis.dot(surface_normal.normalized())) < 0.95, "Horizontal shaft must not point directly through the breast surface")
+	var local_volume_balance: Dictionary = piercing.get_meta("local_volume_balance", {})
+	_expect(int(local_volume_balance.get("sample_count", 0)) >= 8, "Green axis must be derived from a measured local cyan-volume sample")
+	_expect(absf(float(local_volume_balance.get("left_volume_fraction", 0.0)) - float(local_volume_balance.get("right_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced left/right around the green-axis construction")
+	_expect(absf(float(local_volume_balance.get("below_volume_fraction", 0.0)) - float(local_volume_balance.get("above_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced below/above around the green-axis construction")
 	var green_axis: Vector3 = piercing.get_meta("green_axis")
 	var green_world := (model.global_basis * green_axis).normalized()
 	_expect(absf(fitted_axis.dot(green_world)) < 0.001, "Red bar axis must be perpendicular to the green inward axis")
@@ -266,16 +270,16 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	if volume_balance.is_empty():
 		push_error("Cannot render green-axis diagnostic: local cyan volume could not be balanced")
 		return
-	var green_axis: Vector3 = volume_balance.axis
+	var green_axis: Vector3 = volume_balance["axis"]
 	print("WREN_PIERCING_VOLUME_BALANCE: anchor=%s axis=%s target=%s samples=%d weighted_volume=%0.8f lateral_median=%0.5f vertical_median=%0.5f depth_median=%0.5f" % [
 		model.to_local(anchor),
 		green_axis,
-		volume_balance.target,
-		volume_balance.sample_count,
-		volume_balance.weighted_volume,
-		volume_balance.lateral_median,
-		volume_balance.vertical_median,
-		volume_balance.depth_median
+		volume_balance["target"],
+		volume_balance["sample_count"],
+		volume_balance["weighted_volume"],
+		volume_balance["lateral_median"],
+		volume_balance["vertical_median"],
+		volume_balance["depth_median"]
 	])
 	_add_body_surface_overlay(model)
 	_add_failed_fit_marker(anchor, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
