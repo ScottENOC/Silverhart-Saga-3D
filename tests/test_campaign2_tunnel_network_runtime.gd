@@ -82,7 +82,7 @@ func _run() -> void:
 			entrance_object_type = String(tile_object.get("type", ""))
 	_check(entrance_object_type == "tunnel_entrance", "A discovered cross-location passage must not be represented as a local stair")
 	_check(bool(simulation.relocate_character("palace_passage_test_player", Vector2i(-9, -492))), "Revealed passage hex must be walkable")
-	var entry_node := council.get_tunnel_entry_node("palace_passage_test_player")
+	var entry_node: String = council.get_tunnel_entry_node("palace_passage_test_player")
 	_check(entry_node == "palace", "The revealed council-chamber passage must resolve to the palace junction")
 	var entrance_travel: Dictionary = council.enter_tunnel_node("palace_passage_test_player", palace, entry_node)
 	_check(bool(entrance_travel.get("ok", false)), "The revealed palace passage must provide entry to its matching tunnel stub")
