@@ -41,8 +41,14 @@ func configure_visual(
 	var east_west := normalised_side in ["east", "west"]
 	var frame_material := _material(frame_colour)
 	var leaf_material := _material(leaf_colour)
-	var frame_size := Vector3(0.20, safe_height, safe_width) if east_west else Vector3(safe_width, safe_height, 0.20)
-	_add_box("DoorFrame", Vector3(0.0, safe_height * 0.5, 0.0), frame_size, frame_material)
+	if east_west:
+		_add_box("DoorFrame_LeftJamb", Vector3(0.0, safe_height * 0.5, -safe_width * 0.5 + 0.08), Vector3(0.22, safe_height, 0.16), frame_material)
+		_add_box("DoorFrame_RightJamb", Vector3(0.0, safe_height * 0.5, safe_width * 0.5 - 0.08), Vector3(0.22, safe_height, 0.16), frame_material)
+		_add_box("DoorFrame_Lintel", Vector3(0.0, safe_height - 0.08, 0.0), Vector3(0.22, 0.16, safe_width), frame_material)
+	else:
+		_add_box("DoorFrame_LeftJamb", Vector3(-safe_width * 0.5 + 0.08, safe_height * 0.5, 0.0), Vector3(0.16, safe_height, 0.22), frame_material)
+		_add_box("DoorFrame_RightJamb", Vector3(safe_width * 0.5 - 0.08, safe_height * 0.5, 0.0), Vector3(0.16, safe_height, 0.22), frame_material)
+		_add_box("DoorFrame_Lintel", Vector3(0.0, safe_height - 0.08, 0.0), Vector3(safe_width, 0.16, 0.22), frame_material)
 
 	var tangent := Vector3.FORWARD if east_west else Vector3.RIGHT
 	var leaf_count := 2 if double_door else 1
