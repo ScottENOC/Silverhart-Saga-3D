@@ -63,15 +63,18 @@ jobs:
           if [[ ! -s "$archive" ]]; then
             curl --fail --location --retry 3 --retry-delay 2 \
               "$base_url/blender-4.0.2-linux-x64.tar.xz" --output "$archive"
-          fi
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "$base_url/blender-4.0.2.sha256" --output "$cache_dir/blender-4.0.2.sha256"
-          grep -E '^[0-9a-fA-F]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz$' \
-            "$cache_dir/blender-4.0.2.sha256" > "$cache_dir/archive.sha256"
-          test -s "$cache_dir/archive.sha256"
-          if ! (cd "$cache_dir" && sha256sum --check archive.sha256); then
-            rm -f "$archive"
-            exit 1
+            if ! curl --fail --location --retry 3 --retry-delay 2 \
+              "$base_url/blender-4.0.2.sha256" --output "$cache_dir/blender-4.0.2.sha256"; then
+              curl --fail --location --retry 3 --retry-delay 2 \
+                "https://ftp.blender.org/release/Blender4.0/blender-4.0.2.sha256" \
+                --output "$cache_dir/blender-4.0.2.sha256"
+            fi
+            grep -E '^[[:xdigit:]]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz' \
+              "$cache_dir/blender-4.0.2.sha256" > "$cache_dir/archive.sha256"
+            test -s "$cache_dir/archive.sha256"
+            (cd "$cache_dir" && sha256sum --check archive.sha256)
+          else
+            echo "Using previously SHA-256-verified Blender archive from GitHub Actions cache."
           fi
           if [[ ! -x "$install_root/blender" ]]; then
             tar -xf "$archive" -C "${RUNNER_TEMP}"
