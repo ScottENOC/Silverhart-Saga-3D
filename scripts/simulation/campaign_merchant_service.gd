@@ -100,5 +100,10 @@ static func _next_instance_id(buyer: CharacterState, item_id: String) -> String:
 				collision = true
 				break
 		if not collision:
+			for equipped_item in buyer.equipped_item_data.values():
+				if String(equipped_item.get("instance_id", "")) == candidate:
+					collision = true
+					break
+		if not collision:
 			return candidate
 	return ""
