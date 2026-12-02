@@ -17,7 +17,6 @@ const HIDDEN_BODIES_CONTENT = preload("res://scripts/simulation/hidden_bodies_qu
 const REDDALE_CUT_CONTENT = preload("res://scripts/simulation/reddale_cut_quest_content.gd")
 const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
-const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
@@ -120,8 +119,6 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		return _captain_dialogue_with_counsel(simulation)
-	if npc_id in ["reddale_guard", "watchman_bram_oswick"]:
-		return REDDALE_WATCH_CONTENT.dialogue_for_guard(simulation)
 	if npc_id in ["corvin_ashgrave_lich", "corvin_ashgrave"]:
 		return _with_companion_counsel(simulation, NECROMANCER_HUNT_CONTENT.dialogue_for_lich_boss(simulation), "parley")
 	if npc_id == "mirella_thorn":
@@ -346,15 +343,6 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
-	elif choice_id.begins_with("reddale_missing_watch_") or choice_id.begins_with("eyes_on_border_"):
-		result = REDDALE_WATCH_CONTENT.resolve_choice(simulation, choice_id)
-		if not bool(result.get("handled", false)):
-			return {"handled": false}
-		if not bool(result.get("ok", false)):
-			var speaker := "Watchman Bram Oswick" if choice_id == "eyes_on_border_bury" else "Captain Ilsa Rennick"
-			var message := "You don't have enough gold." if String(result.get("reason", "")) == "insufficient_gold" else "That cannot be resolved just now: %s." % String(result.get("reason", "unknown error")).replace("_", " ")
-			return _failure(speaker, message)
-		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("reddale_cut_"):
 		result = REDDALE_CUT_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
@@ -462,19 +450,17 @@ static func _captain_dialogue_with_counsel(simulation: WorldSimulation) -> Dicti
 	if not disciple_dialogue.is_empty():
 		return disciple_dialogue
 	var dialogue := NECROMANCER_HUNT_CONTENT.dialogue_for_captain(simulation)
-	if not dialogue.is_empty():
-		var stage := ""
-		for choice_value in dialogue.get("choices", []):
-			var choice: Dictionary = choice_value
-			var choice_id := String(choice.get("id", ""))
-			if choice_id == "necromancer_hunt_accept":
-				stage = "hunt"
-				break
-			if choice_id == "necromancer_lichdom_accept":
-				stage = "lich"
-				break
-		return _with_companion_counsel(simulation, dialogue, stage)
-	return REDDALE_WATCH_CONTENT.dialogue_for_captain(simulation)
+	var stage := ""
+	for choice_value in dialogue.get("choices", []):
+		var choice: Dictionary = choice_value
+		var choice_id := String(choice.get("id", ""))
+		if choice_id == "necromancer_hunt_accept":
+			stage = "hunt"
+			break
+		if choice_id == "necromancer_lichdom_accept":
+			stage = "lich"
+			break
+	return _with_companion_counsel(simulation, dialogue, stage)
 
 
 static func _with_companion_counsel(simulation: WorldSimulation, dialogue: Dictionary, stage: String) -> Dictionary:

@@ -33,7 +33,6 @@ const SYLVAN_BOWMASTER = preload("res://scripts/simulation/sylvan_bowmaster_teac
 const SILVER_ACCORD = preload("res://scripts/simulation/silver_accord_content.gd")
 const DISCIPLE_EXPOSED = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
-const REDDALE_WATCH = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -65,8 +64,6 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "disciple_exposed", "register": Callable(DISCIPLE_EXPOSED, "register_definition")},
 	{"id": "necromancer_hunt", "register": Callable(NECROMANCER_HUNT, "register_definition")},
 	{"id": "necromancer_lichdom", "register": Callable(NECROMANCER_HUNT, "register_lichdom_definition")},
-	{"id": "reddale_missing_watch", "register": Callable(REDDALE_WATCH, "register_missing_watch_definition")},
-	{"id": "eyes_on_border", "register": Callable(REDDALE_WATCH, "register_eyes_on_border_definition")},
 ]
 
 

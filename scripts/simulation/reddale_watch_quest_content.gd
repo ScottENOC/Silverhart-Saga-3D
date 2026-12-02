@@ -199,6 +199,8 @@ static func _register_encounter(simulation: WorldSimulation, quest_id: String, s
 		enemy.to_hit_melee = 4.0
 		enemy.skills = {"attack_hit": 1, "attack_dmg": 1}
 		enemy.tags.append(faction_tag)
+		if quest_id == EYES_ON_BORDER_ID:
+			enemy.tags.append("silverhart_border_levy")
 		enemy.tags.append("reddale_quest_encounter")
 		enemy.tags.append(quest_id)
 		simulation.register_character(enemy)
