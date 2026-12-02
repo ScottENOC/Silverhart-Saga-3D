@@ -4,6 +4,7 @@ extends RefCounted
 ## Location/settlement scripts provide definitions; this factory owns construction.
 
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
+const DOOR_PRESENTER_SCRIPT = preload("res://scripts/world/campaign2_door_presenter.gd")
 
 const ARCHETYPES := {
 	"cottage": {
@@ -170,6 +171,19 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 	root.set_meta("source_door_hex", _read_hex(definition.get("door", {})))
 	return root
 
+## Bind every chunk-owned door visual to the one authoritative door at its
+## authored world hex. This is called after simulation registration completes.
+static func bind_door_presentations(parent: Node, registry: BuildingRegistry) -> int:
+	if parent == null or registry == null:
+		return 0
+	var bound := 0
+	for node in parent.find_children("*", "Node", true, false):
+		if node.has_method("bind_to_registry") and node is Campaign2DoorPresenter:
+			if node.bind_to_registry(registry):
+				bound += 1
+	return bound
+
+
 static func supports_definition(definition: Dictionary) -> bool:
 	if String(definition.get("id", "")).strip_edges().is_empty():
 		return false
@@ -311,14 +325,18 @@ static func _add_explicit_footprint_door(
 			frame_size = Vector3(1.45, 2.75, 0.18)
 	var door_local := HexGrid.axial_to_world(door_hex, HEX_RADIUS) - origin_world
 	var door_centre := door_local + outward * (HEX_RADIUS * 0.72) + Vector3.UP * 1.55
-	var door_timber := _material(Color(config.timber_colour))
-	var door_material := _material(Color(config.door_colour))
-	_add_box(root, node_prefix + "Frame", door_centre, frame_size, door_timber)
-	var leaf_size := frame_size
-	leaf_size.y = 2.42
-	leaf_size.x = 0.10 if frame_size.x < frame_size.z else 1.25
-	leaf_size.z = 1.25 if frame_size.x < frame_size.z else 0.10
-	_add_box(root, node_prefix + "Leaf", door_centre + outward * 0.12, leaf_size, door_material)
+	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
+	presenter.name = node_prefix + "Presentation"
+	presenter.position = door_local + outward * (HEX_RADIUS * 0.72)
+	root.add_child(presenter)
+	presenter.configure_visual(
+		door_hex,
+		door_side,
+		1.25,
+		2.75,
+		Color(config.timber_colour),
+		Color(config.door_colour)
+	)
 
 static func _add_footprint_wall_face(root: Node3D, node_prefix: String, midpoint: Vector3, normal: Vector3, wall_height: float, plaster: Material, timber: Material) -> void:
 	var tangent := Vector3(-normal.z, 0.0, normal.x)
@@ -434,25 +452,20 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	var door := _material(Color(config.door_colour))
 	var door_span := depth if side in ["east", "west"] else width
 	var frame_width := clampf(float(definition.get("door_width", 2.1)), 0.8, door_span * 0.45)
-	if side in ["east", "west"]:
-		_add_box(root, "DoorFrame", offset + Vector3.UP * 1.55, Vector3(0.22, 2.75, frame_width), timber)
-	else:
-		_add_box(root, "DoorFrame", offset + Vector3.UP * 1.55, Vector3(frame_width, 2.75, 0.22), timber)
-	var leaf_offset := offset + outward * 0.13 + Vector3.UP * 1.48
-	if _has_feature(definition, "double_door"):
-		var tangent := Vector3.FORWARD if side in ["east", "west"] else Vector3.RIGHT
-		var leaf_width := frame_width * 0.48
-		for index in range(2):
-			var direction := -1.0 if index == 0 else 1.0
-			var leaf_centre := leaf_offset + tangent * direction * frame_width * 0.25
-			var leaf_size := Vector3(0.12, 2.75, leaf_width) if side in ["east", "west"] else Vector3(leaf_width, 2.75, 0.12)
-			leaf_centre.y = 1.775
-			_add_box(root, "DoorLeaf_%s" % ("Left" if index == 0 else "Right"), leaf_centre, leaf_size, door)
-	else:
-		if side in ["east", "west"]:
-			_add_box(root, "DoorLeaf", leaf_offset, Vector3(0.12, 2.42, frame_width * 0.82), door)
-		else:
-			_add_box(root, "DoorLeaf", leaf_offset, Vector3(frame_width * 0.82, 2.42, 0.12), door)
+	var door_hex := _read_hex(definition.get("door", {}))
+	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
+	presenter.name = "DoorPresentation"
+	presenter.position = offset + outward * 0.13
+	root.add_child(presenter)
+	presenter.configure_visual(
+		door_hex,
+		side,
+		frame_width,
+		2.75,
+		Color(config.timber_colour),
+		Color(config.door_colour),
+		_has_feature(definition, "double_door")
+	)
 	_add_box(root, "PorchStep", offset + outward * 0.75 + Vector3(0.0, 0.22, 0.0), Vector3(1.5, 0.3, 2.6), _material(Color(config.foundation_colour)))
 
 static func _build_windows(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
