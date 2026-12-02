@@ -53,7 +53,6 @@ func _test_source_escort_roster_and_placeholder_presentation() -> void:
 		if actor != null:
 			_check(String(actor.get_meta("presentation_status", "")) == "placeholder_nonhuman", "Placeholder presentation must be explicitly labelled as temporary.")
 			actor.free()
-		state.free()
 	_check(int(counts.get("orc", 0)) == 2, "The source sally has two orcs.")
 	_check(int(counts.get("goblin", 0)) == 2, "The source sally has two goblins.")
 	_check(int(counts.get("wolf_rider_goblin", 0)) == 1, "The source sally has one goblin wolf rider.")
