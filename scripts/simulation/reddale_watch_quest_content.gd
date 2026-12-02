@@ -303,6 +303,9 @@ static func bury_border_sighting(simulation: WorldSimulation) -> Dictionary:
 	var recorded := journal.record_decision(EYES_ON_BORDER_ID, "resolution", "buried")
 	if not bool(recorded.get("ok", false)):
 		return recorded
+	var objective := journal.set_objective_progress(EYES_ON_BORDER_ID, "identify_border_scout", 1.0)
+	if not bool(objective.get("ok", false)):
+		return objective
 	player.gold -= BRIBE_COST
 	var completed := journal.complete_quest(EYES_ON_BORDER_ID)
 	if not bool(completed.get("ok", false)):
