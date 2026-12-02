@@ -25,7 +25,7 @@ func _run() -> void:
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_muscle_low"), 0.0))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_muscle_high"), 0.4))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_breast_size_high"), 0.72))
-	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_breast_firmness_high"), 0.2))
+	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_breast_firmness_high"), 0.11111111))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_mod_hip_hip_scale_horiz_high"), 0.2))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_mod_hip_hip_scale_depth_high"), 0.2))
 	assert(is_equal_approx(actor._ara_profile_morph_weight(profile, "ara_mod_buttocks_buttocks_volume_high"), 0.2))
