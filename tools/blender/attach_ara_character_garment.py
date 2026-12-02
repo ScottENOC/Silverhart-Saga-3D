@@ -351,7 +351,10 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
                     raise RuntimeError("Interpolated bikini gusset skin weights are empty")
                 blended = [(name, weight / total) for name, weight in strongest]
                 for group in groups.values():
-                    group.remove([index])
+                    try:
+                        group.remove([index])
+                    except RuntimeError:
+                        pass
                 for bone_name, weight in blended:
                     group = groups.get(bone_name)
                     if group is None:
@@ -393,7 +396,7 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     modifier.object = armature
     garment.matrix_world = reference.matrix_world.copy()
     garment["skinned_to_armature"] = armature.name
-    garment["skin_weight_source"] = "barycentric interpolation from nearest accepted anatomical skin triangle"
+    garment["skin_weight_source"] = "barycentric nearest-skin transfer; ruled bikini gusset weights blended between measured crotch boundaries"
     def distance_summary(values):
         ordered = sorted(values)
         if not ordered:
@@ -429,7 +432,7 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
         "source_skin_meshes": [obj.name for obj in body_meshes if obj in [reference] or any(slot.material and slot.material.name.lower() in {"skin_anatomy", "skin"} for slot in obj.material_slots)],
         "reference_mesh": reference.name,
         "armature": armature.name,
-        "method": "nearest accepted anatomical skin triangle; barycentric interpolation; strongest four deform-bone influences normalised",
+        "method": "nearest accepted anatomical skin triangle with barycentric interpolation; ruled bikini gusset weights and shape deltas blended from measured crotch boundaries; strongest four deform-bone influences normalised",
     }
 
 
