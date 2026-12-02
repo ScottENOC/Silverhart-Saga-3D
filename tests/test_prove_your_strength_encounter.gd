@@ -5,6 +5,8 @@ const KESH_CONTENT = preload("res://scripts/simulation/skarnaks_hold_campaign_co
 const COMPANION_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
+const LOCAL_QUEST_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const WORLD_SERVICE = preload("res://scripts/world/skarnaks_hold_world_service.gd")
 
 var _failures := 0
 
@@ -12,6 +14,7 @@ var _failures := 0
 func _initialize() -> void:
 	_test_source_derived_locations()
 	_test_location_actor_state_and_save_records()
+	_test_world_service_streams_actors_with_chunks()
 	_test_troll_victory_rewards_are_persistent_and_idempotent()
 	_test_troll_defeat_and_preaccepted_kill()
 	_test_kesh_reputation_gate_and_stock()
@@ -70,6 +73,39 @@ func _test_location_actor_state_and_save_records() -> void:
 		troll_actor.free()
 
 
+func _test_world_service_streams_actors_with_chunks() -> void:
+	var simulation := _new_simulation()
+	var irrelevant_chunk := Node3D.new()
+	var irrelevant := WORLD_SERVICE.present_chunk(simulation, irrelevant_chunk, Vector2i.ZERO, 24, null)
+	_check(bool(irrelevant.get("ok", false)) and irrelevant.get("spawned_ids", []).is_empty())
+	_check(simulation.get_character(ENCOUNTER.TROLL_ID) == null, "Unrelated chunks must not create Skarnak's Hold actors.")
+
+	var stronghold_chunk := Node3D.new()
+	var stronghold := WORLD_SERVICE.present_chunk(simulation, stronghold_chunk, Vector2i(408, 0), 24, null)
+	_check(bool(stronghold.get("ok", false)))
+	_check(stronghold.get("spawned_ids", []).has(ENCOUNTER.WARLORD_ID))
+	_check(stronghold.get("spawned_ids", []).has(ENCOUNTER.TRADER_ID))
+	_check(not stronghold.get("spawned_ids", []).has(ENCOUNTER.TROLL_ID))
+	_check(stronghold_chunk.get_node_or_null(ENCOUNTER.WARLORD_ID) != null)
+	_check(stronghold_chunk.get_node_or_null(ENCOUNTER.TRADER_ID) != null)
+	_check(stronghold_chunk.get_node_or_null(ENCOUNTER.WARLORD_ID).is_in_group("campaign2_npc"))
+
+	var troll_chunk := Node3D.new()
+	var troll_result := WORLD_SERVICE.present_chunk(simulation, troll_chunk, Vector2i(432, 0), 24, null)
+	_check(bool(troll_result.get("ok", false)) and troll_result.get("spawned_ids", []).has(ENCOUNTER.TROLL_ID))
+	_check(troll_chunk.get_node_or_null(ENCOUNTER.TROLL_ID) != null)
+	var troll := simulation.get_character(ENCOUNTER.TROLL_ID)
+	troll.alive = false
+	troll.health = 0
+	var reloaded_troll_chunk := Node3D.new()
+	var reloaded := WORLD_SERVICE.present_chunk(simulation, reloaded_troll_chunk, Vector2i(432, 0), 24, null)
+	_check(bool(reloaded.get("ok", false)) and not reloaded.get("spawned_ids", []).has(ENCOUNTER.TROLL_ID), "A defeated troll must not respawn when its chunk streams back in.")
+	irrelevant_chunk.free()
+	stronghold_chunk.free()
+	troll_chunk.free()
+	reloaded_troll_chunk.free()
+
+
 func _test_troll_victory_rewards_are_persistent_and_idempotent() -> void:
 	var simulation := _new_simulation()
 	var player := simulation.get_character("player")
@@ -114,13 +150,13 @@ func _test_troll_defeat_and_preaccepted_kill() -> void:
 func _test_kesh_reputation_gate_and_stock() -> void:
 	var simulation := _new_simulation()
 	ENCOUNTER.ensure_trader(simulation)
-	var closed := KESH_CONTENT.dialogue_for_npc(simulation, ENCOUNTER.TRADER_ID)
+	var closed := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, ENCOUNTER.TRADER_ID)
 	_check(String(closed.get("text", "")) == "Nothing for you here, human.")
 	simulation.campaign_journal.adjust_faction_reputation("orc_raiders", 20.0, 0.0, "Test Kesh gate")
-	var open := KESH_CONTENT.dialogue_for_npc(simulation, ENCOUNTER.TRADER_ID)
+	var open := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, ENCOUNTER.TRADER_ID)
 	_check(String(open.get("text", "")) == "Coin's coin. What do you need?")
 	_check(String(open.get("choices", [])[0].get("id", "")) == "kesh_open_shop")
-	var choice := KESH_CONTENT.resolve_choice("kesh_open_shop")
+	var choice := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "kesh_open_shop"})
 	_check(bool(choice.get("open_merchant", false)) and String(choice.get("merchant_id", "")) == KESH_CONTENT.MERCHANT_ID)
 	var stock := MERCHANT_SERVICE.stock_for(KESH_CONTENT.MERCHANT_ID)
 	_check(stock.size() == 7, "Kesh's merchant catalogue should expose all seven source items.")
