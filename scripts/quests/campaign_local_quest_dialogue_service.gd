@@ -9,6 +9,7 @@ const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_qu
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
+const ELDER_MARTA_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
 const IRONBOND_PITCH_CONTENT = preload("res://scripts/simulation/ironbond_pitch_quest_content.gd")
 const OSKARS_WAGER_CONTENT = preload("res://scripts/simulation/oskars_wager_quest_content.gd")
@@ -98,6 +99,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return NORTHWATCH_BORDER_WAR_CONTENT.quartermaster_dialogue(simulation)
 	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.COMMANDER_ID:
 		return NORTHWATCH_BORDER_WAR_CONTENT.commander_dialogue(simulation)
+	if npc_id in ["marta_wynfield", "elder_marta"]:
+		return ELDER_MARTA_CONTENT.greeting(simulation.campaign_journal, simulation.get_character(simulation.player_character_id))
 	if npc_id == "corran_vale":
 		return ORE_ROAD_CONTENT.greeting(simulation.campaign_journal, bool(simulation.campaign_journal.world_flags.get("emberlode_raided", false)))
 	if npc_id.begins_with("emberlode_"):
@@ -264,6 +267,8 @@ static func resolve_choice(
 	var world_effects: Dictionary = {}
 
 
+	if choice_id.begins_with("marta_"):
+		return ELDER_MARTA_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
 	if choice_id.begins_with("emberlode_"):
 		return EMBERLODE_RESIDENT_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("millbrook_"):
