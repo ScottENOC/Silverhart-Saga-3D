@@ -403,25 +403,50 @@ static func _build_shell(root: Node3D, config: Dictionary, definition: Dictionar
 	_add_box(root, "Foundation", Vector3(0.0, 0.18, 0.0), Vector3(width + 0.2, 0.36, depth + 0.2), foundation)
 	_add_box(root, "Floor", Vector3(0.0, 0.40, 0.0), Vector3(width - 0.6, 0.12, depth - 0.6), floor)
 
-	var door_side := _resolve_door_side(definition)
+	var has_door := definition.has("door") and bool(definition.get("door_enabled", true))
+	var door_side := _resolve_door_side(definition) if has_door else ""
 	var door_width := clampf(float(definition.get("door_width", 2.1)), 0.8, minf(width, depth) * 0.45)
 	var half_width := width * 0.5
 	var half_depth := depth * 0.5
-	_add_side(root, "NorthWall", Vector3(0.0, height * 0.5 + 0.4, -half_depth), width, 0.34, height, door_side == "north", door_width, plaster, timber)
-	_add_side(root, "SouthWall", Vector3(0.0, height * 0.5 + 0.4, half_depth), width, 0.34, height, door_side == "south", door_width, plaster, timber)
-	_add_side(root, "WestWall", Vector3(-half_width, height * 0.5 + 0.4, 0.0), depth, 0.34, height, door_side == "west", door_width, plaster, timber, true)
-	_add_side(root, "EastWall", Vector3(half_width, height * 0.5 + 0.4, 0.0), depth, 0.34, height, door_side == "east", door_width, plaster, timber, true)
+	var door_local := root.to_local(HexGrid.axial_to_world(_read_hex(definition["door"]), HEX_RADIUS)) if has_door else Vector3.ZERO
+	var north_south_offset := door_local.x
+	var east_west_offset := door_local.z
+	_add_side(root, "NorthWall", Vector3(0.0, height * 0.5 + 0.4, -half_depth), width, 0.34, height, door_side == "north", door_width, plaster, timber, false, north_south_offset)
+	_add_side(root, "SouthWall", Vector3(0.0, height * 0.5 + 0.4, half_depth), width, 0.34, height, door_side == "south", door_width, plaster, timber, false, north_south_offset)
+	_add_side(root, "WestWall", Vector3(-half_width, height * 0.5 + 0.4, 0.0), depth, 0.34, height, door_side == "west", door_width, plaster, timber, true, east_west_offset)
+	_add_side(root, "EastWall", Vector3(half_width, height * 0.5 + 0.4, 0.0), depth, 0.34, height, door_side == "east", door_width, plaster, timber, true, east_west_offset)
 
-static func _add_side(parent: Node3D, label: String, centre: Vector3, length: float, thickness: float, height: float, has_door: bool, door_width: float, plaster: Material, timber: Material, along_z: bool = false) -> void:
-	var segment_length := (length - door_width) * 0.5 if has_door else length
+static func _add_side(
+	parent: Node3D,
+	label: String,
+	centre: Vector3,
+	length: float,
+	thickness: float,
+	height: float,
+	has_door: bool,
+	door_width: float,
+	plaster: Material,
+	timber: Material,
+	along_z: bool = false,
+	door_offset: float = 0.0
+) -> void:
 	if has_door:
-		var offset := (door_width + segment_length) * 0.5
-		_add_wall_segment(parent, label + "A", centre + (Vector3(0.0, 0.0, -offset) if along_z else Vector3(-offset, 0.0, 0.0)), Vector3(thickness, height, segment_length) if along_z else Vector3(segment_length, height, thickness), plaster, timber)
-		_add_wall_segment(parent, label + "B", centre + (Vector3(0.0, 0.0, offset) if along_z else Vector3(offset, 0.0, 0.0)), Vector3(thickness, height, segment_length) if along_z else Vector3(segment_length, height, thickness), plaster, timber)
+		var max_offset := maxf(0.0, (length - door_width) * 0.5)
+		var clamped_offset := clampf(door_offset, -max_offset, max_offset)
+		var first_length := length * 0.5 + clamped_offset - door_width * 0.5
+		var second_length := length - door_width - first_length
+		if first_length > 0.05:
+			var first_along := -length * 0.5 + first_length * 0.5
+			var first_centre := centre + (Vector3(0.0, 0.0, first_along) if along_z else Vector3(first_along, 0.0, 0.0))
+			_add_wall_segment(parent, label + "A", first_centre, Vector3(thickness, height, first_length) if along_z else Vector3(first_length, height, thickness), plaster, timber)
+		if second_length > 0.05:
+			var second_along := length * 0.5 - second_length * 0.5
+			var second_centre := centre + (Vector3(0.0, 0.0, second_along) if along_z else Vector3(second_along, 0.0, 0.0))
+			_add_wall_segment(parent, label + "B", second_centre, Vector3(thickness, height, second_length) if along_z else Vector3(second_length, height, thickness), plaster, timber)
 		var lintel_height := maxf(0.0, height - 2.75)
 		if lintel_height > 0.05:
 			var lintel_size := Vector3(thickness, lintel_height, door_width) if along_z else Vector3(door_width, lintel_height, thickness)
-			var lintel_centre := centre + Vector3.UP * (height * 0.5 - lintel_height * 0.5)
+			var lintel_centre := centre + (Vector3(0.0, 0.0, clamped_offset) if along_z else Vector3(clamped_offset, 0.0, 0.0)) + Vector3.UP * (height * 0.5 - lintel_height * 0.5)
 			_add_box(parent, label + "_DoorLintel", lintel_centre, lintel_size, plaster)
 	else:
 		_add_wall_segment(parent, label, centre, Vector3(thickness, height, length) if along_z else Vector3(length, height, thickness), plaster, timber)
