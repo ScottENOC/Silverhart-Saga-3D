@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_threat_resolution_paths()
 	_test_favour_consequences()
 	_test_allied_mine_raid_quest_lifecycle()
+	_test_greenskin_spy_quest_lifecycle()
 	if _failures > 0:
 		push_error("%d Skarn-tooth campaign assertion(s) failed." % _failures)
 		quit(1)
@@ -206,6 +207,52 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 	_check(str(next.get("choices", [])[0].get("id", "")) == "skarnub_start_spy", "The note plus completed mine raid unlocks the Northwatch spy follow-up.")
 	var repeated := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_resolve_mine_raid"})
 	_check(not bool(repeated.get("ok", true)) and player.gold == 70, "The mine raid reward cannot be paid twice.")
+	simulation.free()
+
+func _test_greenskin_spy_quest_lifecycle() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var content := GoblinThreatCampaignContent.new()
+	var registration := REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)))
+	_check(simulation.campaign_journal.quest_definitions.has(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID))
+
+	var journal := simulation.campaign_journal
+	_check(bool(journal.register_quest_definition(content.quest_definition()).get("ok", false)))
+	_check(bool(journal.start_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
+	_check(bool(journal.record_decision(GoblinThreatCampaignContent.QUEST_ID, "resolution", "goblin_alliance").get("ok", false)))
+	_check(bool(journal.complete_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
+	var note_gate := content.begin_greenskin_spy(simulation)
+	_check(not bool(note_gate.get("ok", true)) and String(note_gate.get("reason", "")) == "scout_note_required")
+
+	journal.world_flags["goblin_scout_note_read"] = true
+	var mine_started := content.begin_mine_raid(simulation)
+	_check(bool(mine_started.get("quest_started", false)))
+	var mine_resolved := content.resolve_mine_raid(simulation)
+	_check(bool(mine_resolved.get("quest_completed", false)))
+	var no_note_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	_check(str(no_note_dialogue.get("choices", [])[0].get("id", "")) == "skarnub_start_spy")
+
+	var spy_started := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_start_spy"})
+	_check(bool(spy_started.get("quest_started", false)))
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "active")
+	_check(bool(journal.world_flags.get("player_aiding_greenskins", false)))
+
+	var security_before := journal.region_stat_value("aldervale", "security")
+	var wrong_side := LOCAL_DIALOGUE.resolve_greenskin_spy_siege_outcome(simulation, "siege_broken")
+	_check(bool(wrong_side.get("ok", false)) and not bool(wrong_side.get("applied", true)))
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "active")
+
+	var captured := LOCAL_DIALOGUE.resolve_greenskin_spy_siege_outcome(simulation, "fort_fallen")
+	_check(bool(captured.get("quest_completed", false)))
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("status", "")) == "completed")
+	_check(String(journal.quest_state(GoblinThreatCampaignContent.GREENSKIN_SPY_QUEST_ID).get("decisions", {}).get("resolution", "")) == "fort_fallen")
+	_check(bool(journal.world_flags.get("northwatch_taken_by_greenskins", false)))
+	_check(is_equal_approx(journal.faction_standing("orc_raiders"), 15.0))
+	_check(is_equal_approx(journal.region_stat_value("aldervale", "security"), security_before - 15.0))
+	var repeated := LOCAL_DIALOGUE.resolve_greenskin_spy_siege_outcome(simulation, "fort_fallen")
+	_check(bool(repeated.get("ok", false)) and not bool(repeated.get("applied", true)), "Northwatch capture consequences are idempotent.")
 	simulation.free()
 
 
