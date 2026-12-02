@@ -19,13 +19,20 @@ func _initialize() -> void:
 		push_error("The barrow must retain its source-authored ground floor.")
 		quit(1)
 		return
-	var actors: Array = floors[0].get("actors", [])
 	var matches: Array[Dictionary] = []
-	for actor_variant in actors:
-		if actor_variant is Dictionary and String(actor_variant.get("id", "")) == "bone_trader":
-			matches.append(actor_variant)
+	var match_floor_indices: Array[int] = []
+	for floor_index in range(floors.size()):
+		var floor_data: Dictionary = floors[floor_index]
+		for actor_variant in floor_data.get("actors", []):
+			if actor_variant is Dictionary and String(actor_variant.get("id", "")) == "bone_trader":
+				matches.append(actor_variant)
+				match_floor_indices.append(floor_index)
 	if matches.size() != 1:
-		push_error("The barrow antechamber must contain exactly one Bone Trader actor placement.")
+		push_error("The barrow must contain exactly one Bone Trader actor placement across all floors.")
+		quit(1)
+		return
+	if match_floor_indices[0] != 0:
+		push_error("The Bone Trader must be placed on the ground-floor antechamber.")
 		quit(1)
 		return
 	var actor := matches[0]
