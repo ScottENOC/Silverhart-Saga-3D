@@ -3,15 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "c6720981c59571cb486675e052dcf2992c6c47e864cd1a657553d9dd695eaa20",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/elder_marta.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/elder-marta.json', '--character-key', 'elder-marta', '--display-name', 'Elder Marta Wynfield', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/elder-marta/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
-      "status": "failed"
+      "cache_key": "44519a1291b90e38eae281f50e9db23e9ddb5083701bad3a74cf604c745c3276",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
+      "output_sha256": "e8a70d4ca5a1dc9b72e89cff77495a919f05a43deb26e42499aec91c812182ce",
+      "review_dir": "build/all-npc-garments/elder-marta/bikini_top/review",
+      "status": "built"
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "015eb26bc1976ef2d1874259f36b08dfa368d02e5c547191abddc4915d6a8162",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "cache_key": "b0fb56a4dc233e886098f7ddc52ac4690ec97febf29e47a38a9dc32eadfa0a28",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "output_sha256": "b35883cc37b0a59feacb2de5c1771de3e92a5ec75ab77e0d2274117b6266a4fc",
       "review_dir": "build/all-npc-garments/elder-marta/skirt/review",
       "status": "built"

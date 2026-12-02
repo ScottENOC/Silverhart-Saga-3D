@@ -3,15 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "440f12f15a582800e15a5259eb604262f62acc7ef32449f5c4113b5f95a5f9c1",
-      "cache_key": "2261fe182188496c3d1babbccead0447f8133087fd04349b99b46c954be4ee58",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mirabel_quill.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mirabel-quill.json', '--character-key', 'mirabel-quill', '--display-name', 'Mirabel Quill', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mirabel-quill/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
-      "status": "failed"
+      "cache_key": "e6b47511f85fb59a54e0219f17decaec2ba4817c28426fca5289086989b378ae",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
+      "output_sha256": "14db2ef49a410d7bab005ba534bbaa52f5dc336e54eeeb7e643e1fea9e062813",
+      "review_dir": "build/all-npc-garments/mirabel-quill/bikini_top/review",
+      "status": "built"
     },
     "skirt": {
       "body_sha256": "440f12f15a582800e15a5259eb604262f62acc7ef32449f5c4113b5f95a5f9c1",
-      "cache_key": "b4ad483e485717f666fb2f0d27d8ee592c5138604601a9f3ea4c9a42f74f5f56",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "cache_key": "1e2ade7347fa80cc03879e843cbfabbd5825a12c74d44c53ba61ff6749575c5a",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "output_sha256": "b2cde538667ee55ac1e370d3f5b0f85e06f5c747f48954f264fdb3a7bcfa1f14",
       "review_dir": "build/all-npc-garments/mirabel-quill/skirt/review",
       "status": "built"

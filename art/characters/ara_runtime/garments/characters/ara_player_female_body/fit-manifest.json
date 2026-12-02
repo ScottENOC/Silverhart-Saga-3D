@@ -3,16 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "a9e1526391940242e92d18e36b8c94e2aca99e59bf2f6d7e8fb66b0301724f9c",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "cache_key": "9ad650f26fe288bfd1ac92130be58c0e527cf73f606af6f588be4cf9178bb429",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "output_sha256": "c4747590f61ecab61dc32a123cc73541bd5b2222853b91df041c560e7009efb4",
       "review_dir": "build/all-npc-garments/ara-player-female-body/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "478c58bbff808086b9f127f40af2ae6ed8334227f2a971365c69876f84a95844",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "cache_key": "d5885977be4463f065849e91354eb4d613c02c88b9ee71ff6fa7311e15327e00",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "output_sha256": "c866fd75bcbbe62d6901fd9960191bf5b13ad6796b36e18d5419b955dfae3aa4",
       "review_dir": "build/all-npc-garments/ara-player-female-body/skirt/review",
       "status": "built"

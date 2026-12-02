@@ -3,16 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "a1fcfa7abe516ee0a2afaca0de168ec4c4120bb3409d2c1f782c37ce8f4384d5",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
-      "output_sha256": "57e5f9a1cdc5b7b6ab90294ccc77d252f0ccea2213940f2159bd6ed270bcc4bd",
+      "cache_key": "1bdaeced07a55c538a6b6a0a4f9be9ca4854829d099b82e607a20f9c2e3d7cbc",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
+      "output_sha256": "55e03a7c035b0c7c3daab0c2707240fb723275571e45375d9f331d96b1fc8b99",
       "review_dir": "build/all-npc-garments/dagna/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "1502358891f80230930d22052ba3fe967dd75ff3ead6c93ad0004cf1d33d0333",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "cache_key": "ec38627da7332a5cee6cb270b3fc6c0f56662663974773bbdeb22dc2a35a5c9e",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "output_sha256": "c59aaad705a53289a867ef52a6e6df99ed19aac7edcfd2c145a10abc6d9f4092",
       "review_dir": "build/all-npc-garments/dagna/skirt/review",
       "status": "built"

@@ -3,16 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "d8157976efd44a5562b01cadda71b59a7f9e4ee9eee5d99912599226c8dd50ff",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
-      "output_sha256": "2127ed0159034425999de296bf8379b7123560a6599c94728f53302e3dbd4f80",
+      "cache_key": "b096b2ed11161485fd3b568c1af05182512f65acf2f286c0919c9d5f49a0c9b5",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
+      "output_sha256": "85fa57d90507a633cd0b0d26f32fb1b497d7b9cec46296157eb57fad1d32263e",
       "review_dir": "build/all-npc-garments/wren/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "33b2f601172da5ebc793e8afdf86a0fe9153d5cca93ebcf863dc9a0c6d39d440",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "cache_key": "9fe3fe58b90642882aa3aed620626787aa1a8a555ad220bb54f63acb6f7e4879",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "output_sha256": "022516ebe2da5d7ea550b7fffdf4fc43cbb3147164a2ac997d80642751d522c9",
       "review_dir": "build/all-npc-garments/wren/skirt/review",
       "status": "built"

@@ -3,16 +3,16 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "8c251871adde1ac952b20d3d88a6edd7aaa1723f3a72b58d24c86f25289e42e2",
-      "cache_key": "e3af9915bb8dbf0d2ff82a019e055e3f879939af80f2347449e53839e1c91610",
+      "cache_key": "1180ee8dff3d3ddd2f617477eb84dd786f3c4482eb8fcc7c5ed9b3144c8267e3",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/reyna_fletcher.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/reyna-fletcher.json', '--character-key', 'reyna-fletcher', '--display-name', 'Reyna Fletcher', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/reyna-fletcher/bikini_top', '--bikini-top']' returned non-zero exit status 1.",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "status": "failed"
     },
     "skirt": {
       "body_sha256": "8c251871adde1ac952b20d3d88a6edd7aaa1723f3a72b58d24c86f25289e42e2",
-      "cache_key": "75b3951d73dfbad6a33b3db3284168bea14df205c2c6629329c3ebc3f8bd391c",
+      "cache_key": "5b497ee0eddf9a8252973b9f7661b4db93e004daa455dff5d921078b30a91269",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/reyna_fletcher.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/reyna-fletcher.json', '--character-key', 'reyna-fletcher', '--display-name', 'Reyna Fletcher', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/reyna-fletcher/skirt', '--skirt-length-cm', '45']' returned non-zero exit status 1.",
-      "generator_sha256": "1ae0363015fdcc3901c0e9b7be81c9b072c4c0f38021e11fdde46da1630c3bc3",
+      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
       "status": "failed"
     }
   },
