@@ -112,11 +112,11 @@ jobs:
           from pathlib import Path
           root = Path("build/companion-bikini-bottom-adaptations")
           report = json.loads((root / "companion-bikini-bottom-adaptation-report.json").read_text())
-          expected = {"wren", "dagna", "mirabel-quill"}
+          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
           successes = set(report.get("characters", {}))
           failures = report.get("failures", {})
           skipped = report.get("skipped", {})
-          if successes != expected or failures or set(skipped) != {"reyna-fletcher"}:
+          if successes != expected or failures or bool(skipped):
               raise SystemExit(f"Adult companion bottom batch incomplete: successes={sorted(successes)}, failures={failures}, skipped={skipped}")
-          print("All eligible adult companions have validated string-cut bikini bottoms; Reyna remains skipped by the age safeguard.")
+          print("All four adult companions have validated string-cut bikini bottoms; Reyna is included using her authoritative adult character metadata.")
           PY
