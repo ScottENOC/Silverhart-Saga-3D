@@ -250,11 +250,55 @@ static func _complete(journal: CampaignJournal, player: CharacterState, route: S
 	}
 
 
+static func donate_ore(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"ok": false, "reason": "missing_player"}
+	if String(simulation.campaign_journal.quest_state(QUEST_ID).get("status", "")) != "completed":
+		return {"ok": false, "reason": "ore_road_not_completed"}
+	var ore_ids := ["ore_iron", "ore_silver", "ore_gold"]
+	var available := 0
+	for item_value in player.inventory:
+		if not item_value is Dictionary:
+			continue
+		var item: Dictionary = item_value
+		if ore_ids.has(String(item.get("id", ""))):
+			available += int(item.get("quantity", 1))
+	if available < 3:
+		return {"ok": false, "reason": "insufficient_ore", "required": 3, "available": available}
+	var remaining := 3
+	for item_value in player.inventory.duplicate(true):
+		if remaining <= 0 or not item_value is Dictionary:
+			continue
+		var item: Dictionary = item_value
+		if not ore_ids.has(String(item.get("id", ""))):
+			continue
+		var instance_id := String(item.get("instance_id", ""))
+		var take := mini(remaining, int(item.get("quantity", 1)))
+		if not player.remove_inventory_item(instance_id, take):
+			return {"ok": false, "reason": "ore_consumption_failed", "instance_id": instance_id}
+		remaining -= take
+	var prosperity := simulation.campaign_journal.adjust_region_stat("emberlode", "prosperity", 4.0, "Corran Vale ore donation")
+	if not bool(prosperity.get("ok", false)):
+		return {"ok": false, "reason": "prosperity_update_failed", "result": prosperity}
+	return {
+		"ok": true,
+		"donated": 3,
+		"world_effects": {"region_prosperity": {"emberlode": 4}},
+		"status_message": "Emberlode's stockpiles grow. (Prosperity rises.)"
+	}
+
+
 static func resolve_dialogue_choice(simulation: WorldSimulation, choice_id: String, spawn_hexes: Array[Vector2i] = []) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": true, "ok": false, "reason": "missing_simulation"}
 	var journal := simulation.campaign_journal
 	match choice_id:
+		"ore_road_donate_ore":
+			var donation := donate_ore(simulation)
+			return {"handled": true, "ok": bool(donation.get("ok", false)), "world_effects": donation.get("world_effects", {}), "status_message": String(donation.get("status_message", "")), "reason": String(donation.get("reason", ""))}
 		"buried_road_accept":
 			var accepted_buried := accept_buried_road(journal)
 			return {"handled": true, "ok": bool(accepted_buried.get("ok", false)), "quest_started": bool(accepted_buried.get("quest_started", false)), "reason": String(accepted_buried.get("reason", "")), "status_message": "Quest added: The Buried Road." if bool(accepted_buried.get("ok", false)) else ""}
