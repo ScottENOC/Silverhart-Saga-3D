@@ -401,12 +401,27 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 	if triangles.size() < 8:
 		return {"error": "Authored %s mask is missing or too small" % region_id, "region_id": region_id, "triangle_count": triangles.size(), "body_asset_path": regions.get_body_asset_path()}
 	var anchor := character_root.to_local(socket.global_position)
-	var outward: Vector3 = surface_frame["normal"].normalized()
 	var up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
 	var lateral := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	lateral = (lateral - up * lateral.dot(up)).normalized()
 	if lateral.length_squared() < 0.5:
 		return {"error": "Socket lateral axis is degenerate", "region_id": region_id}
+	var outward_hint := (character_root.global_basis.inverse() * socket.global_basis.z).normalized()
+	var outward_sum := Vector3.ZERO
+	for triangle: Dictionary in triangles:
+		var normal_points: PackedVector3Array = triangle.get("points", PackedVector3Array())
+		if normal_points.size() != 3:
+			continue
+		var face := (normal_points[1] - normal_points[0]).cross(normal_points[2] - normal_points[0])
+		if face.length_squared() < 0.0000000001:
+			continue
+		var face_normal := face.normalized()
+		if outward_hint.length_squared() > 0.5 and face_normal.dot(outward_hint) < 0.0:
+			face_normal = -face_normal
+		outward_sum += face_normal * face.length() * float(triangle.get("weight", 0.0))
+	if outward_sum.length_squared() < 0.0000000001:
+		return {"error": "Authored breast mask has no stable outward surface normal", "region_id": region_id}
+	var outward := outward_sum.normalized()
 	var depth_axis := -outward
 	var samples: Array[Dictionary] = []
 	var total_weight := 0.0
@@ -464,7 +479,8 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 		"right_volume_fraction": right_weight / total_weight,
 		"below_volume_fraction": below_weight / total_weight,
 		"above_volume_fraction": above_weight / total_weight,
-		"region_source": "topology_validated_authored_mask_triangles"
+		"region_source": "topology_validated_authored_mask_triangles",
+		"outward_normal": outward
 	}
 
 
