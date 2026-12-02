@@ -11,6 +11,7 @@ const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empt
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
 const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_broken_vigil_quest_dialogue_service.gd")
+const ALDRIC_MEASURE_OF_OATH_DIALOGUE := preload("res://scripts/simulation/aldric_measure_of_oath_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 
 
@@ -101,6 +102,13 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			body += "\n\n" + aldric_body
 		for aldric_choice_value in aldric_quest_dialogue.get("choices", []):
 			choices.append(aldric_choice_value.duplicate(true))
+	var aldric_measure_dialogue := ALDRIC_MEASURE_OF_OATH_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+	if not aldric_measure_dialogue.is_empty():
+		var measure_body := String(aldric_measure_dialogue.get("body", ""))
+		if not measure_body.is_empty():
+			body += "\n\n" + measure_body
+		for measure_choice_value in aldric_measure_dialogue.get("choices", []):
+			choices.append(measure_choice_value.duplicate(true))
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -194,6 +202,9 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 	var aldric_consultation := ALDRIC_BROKEN_VIGIL_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
 	if not aldric_consultation.is_empty():
 		consultations.append(aldric_consultation)
+	var aldric_measure_consultation := ALDRIC_MEASURE_OF_OATH_DIALOGUE.consult_for_actor(simulation, actor_key, name_key)
+	if not aldric_measure_consultation.is_empty():
+		consultations.append(aldric_measure_consultation)
 	for chapter_value in chain.all_chapters():
 		var chapter: Dictionary = chapter_value
 		var expected_id := String(chapter.get("actor_id", "")).to_lower()
@@ -358,6 +369,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("aldric_broken_vigil_"):
 		return ALDRIC_BROKEN_VIGIL_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+	if choice_id.begins_with("aldric_measure_of_oath_"):
+		return ALDRIC_MEASURE_OF_OATH_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	return {"handled": false}
 
 
