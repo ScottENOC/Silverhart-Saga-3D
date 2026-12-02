@@ -286,6 +286,8 @@ func _add_body_surface_overlay(model: Node3D, socket: Node3D, surface_frame: Dic
 			if arrays.size() <= Mesh.ARRAY_VERTEX:
 				continue
 			var source_vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var source_normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+			var normal_to_root := mesh_to_root.basis.inverse().transposed()
 			var source_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
 			var triangle_total := source_indices.size() / 3 if not source_indices.is_empty() else source_vertices.size() / 3
 			var vertices := PackedVector3Array()
@@ -303,6 +305,10 @@ func _add_body_surface_overlay(model: Node3D, socket: Node3D, surface_frame: Dic
 				if face.length_squared() < 0.0000000001:
 					continue
 				var normal := face.normalized()
+				if source_normals.size() == source_vertices.size():
+					var authored_normal := (normal_to_root * (source_normals[ia] + source_normals[ib] + source_normals[ic])).normalized()
+					if authored_normal.length_squared() > 0.5:
+						normal = authored_normal
 				var centre := (a + b + c) / 3.0
 				var delta := centre - anchor
 				if delta.length() > BREAST_PATCH_RADIUS or normal.dot(outward) < 0.25 or delta.dot(outward) < -0.008:
