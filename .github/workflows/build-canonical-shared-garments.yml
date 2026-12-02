@@ -81,6 +81,11 @@ jobs:
           blender --background --python-expr \
             "import bpy, numpy; print('BLENDER_PORTABLE_OK', bpy.app.version_string, 'NUMPY', numpy.__version__)"
 
+      - name: Install headless rendering runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1-mesa-dri
+
       - name: Install pinned local Ara garment dependencies
         working-directory: tools/ara_native
         run: npm install --no-save tsx@4.23.0 typescript@5.9.3 @types/node@^22.15.30 fflate@0.8.3
