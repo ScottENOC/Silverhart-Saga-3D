@@ -150,7 +150,7 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 	parent.add_child(root)
 
 	if archetype == "mine_entrance":
-		_build_mine_portal(root, config)
+		_build_mine_portal(root, config, definition)
 	elif archetype == "campfire":
 		_build_campfire(root, config)
 	elif definition.has("footprint_geometry"):
@@ -511,7 +511,7 @@ static func _build_roof(root: Node3D, config: Dictionary) -> void:
 	right.rotation.z = -angle
 	_add_box(root, "RoofRidge", Vector3(0.0, float(config.wall_height) + 0.4 + rise, 0.0), Vector3(0.3, 0.3, depth + 0.9), ridge)
 
-static func _build_mine_portal(root: Node3D, config: Dictionary) -> void:
+static func _build_mine_portal(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
 	# A mine entrance is a cut portal in a rock face, not a timber house.
 	# Keep the opening visually dark and frame it with stone piers and heavy
 	# timber supports so the streamed exterior reads as a mine mouth.
@@ -534,6 +534,18 @@ static func _build_mine_portal(root: Node3D, config: Dictionary) -> void:
 	_add_box(root, "MineTimberRight", Vector3(opening_width * 0.5 - 0.16, 2.05, portal_z + 0.22), Vector3(0.28, 3.8, 0.3), timber)
 	_add_box(root, "MineTimberHeader", Vector3(0.0, 3.9, portal_z + 0.22), Vector3(opening_width, 0.3, 0.3), timber)
 	_add_box(root, "MineThreshold", Vector3(0.0, 0.42, portal_z + 0.65), Vector3(opening_width, 0.22, 1.4), foundation)
+	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
+	presenter.name = "DoorPresentation"
+	presenter.position = Vector3(0.0, 0.0, portal_z + 0.22)
+	root.add_child(presenter)
+	presenter.configure_visual(
+		_read_hex(definition.get("door", {})),
+		"north",
+		opening_width - 0.3,
+		3.2,
+		Color(config.timber_colour),
+		Color("#302a22")
+	)
 
 static func _build_campfire(root: Node3D, config: Dictionary) -> void:
 	var stone := _material(Color(config.foundation_colour))
