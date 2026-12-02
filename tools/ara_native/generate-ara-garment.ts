@@ -85,22 +85,40 @@ const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedCol
 const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
-const parts = garmentKind === "skirt"
-  ? (() => {
-      const built = buildSilverhartSkirt(g, topStyle, skirtLengthCm);
-      return [
-        { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true, skinAt: built.skinAt },
-        { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
-      ];
-    })()
-  : onlyTop
-    ? topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" }))
-    : onlyBottom
-      ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" }))
-      : [
-        ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
-        ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
-      ];
+let parts: any[];
+try {
+  parts = garmentKind === "skirt"
+    ? (() => {
+        const built = buildSilverhartSkirt(g, topStyle, skirtLengthCm);
+        return [
+          { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true, skinAt: built.skinAt },
+          { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
+        ];
+      })()
+    : onlyTop
+      ? topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" }))
+      : onlyBottom
+        ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" }))
+        : [
+          ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
+          ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
+        ];
+} catch (error) {
+  // Preserve the exact fitting diagnostics even when a garment fails before OBJ export.
+  writeFileSync(join(outDir, "failure-diagnostics.json"), JSON.stringify({
+    schema: 1,
+    characterKey,
+    characterName,
+    garmentKind,
+    skirtLengthCm: garmentKind === "skirt" ? skirtLengthCm : null,
+    coordinateSystem: "Ara XYZ, decimetres",
+    bodySurfaceSha256: surface.source_sha256,
+    bodyVertexCount: surface.totalSurfaceVertexCount,
+    diagnostics,
+    error: error instanceof Error ? error.message : String(error),
+  }, null, 2) + "\\n");
+  throw error;
+}
 if (parts.length < (garmentKind === "skirt" ? 2 : (onlyTop || onlyBottom ? 1 : 3))) throw new Error("Garment builder returned too few parts");
 const materials = new Map<string, any>();
 const outputStem = garmentKind === "skirt" ? characterKey + "_Silverhart_Skirt_" + String(skirtLengthCm).replace(".", "p") + "cm" : onlyTop ? characterKey + "_Ara_Bikini_Top" : onlyBottom ? characterKey + (bottomCut === "brief" ? "_Ara_Traditional_Briefs" : "_Ara_Bikini_Bottom") : characterKey + "_Ara_Bikini";
