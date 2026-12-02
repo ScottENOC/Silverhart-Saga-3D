@@ -98,6 +98,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return NORTHWATCH_BORDER_WAR_CONTENT.quartermaster_dialogue(simulation)
 	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.COMMANDER_ID:
 		return NORTHWATCH_BORDER_WAR_CONTENT.commander_dialogue(simulation)
+	if npc_id == "corran_vale":
+		return ORE_ROAD_CONTENT.greeting(simulation.campaign_journal, bool(simulation.campaign_journal.world_flags.get("emberlode_raided", false)))
 	if npc_id.begins_with("emberlode_"):
 		var emberlode_dialogue := EMBERLODE_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not emberlode_dialogue.is_empty():
@@ -384,7 +386,7 @@ static func resolve_choice(
 		spawn_ogre = choice_id == "toll_ogre_accept"
 		if spawn_ogre:
 			status_message = "Quest added: The Toll-Taker. The ogre is beyond the abandoned house."
-	elif choice_id.begins_with("ore_road_"):
+	elif choice_id.begins_with("ore_road_") or choice_id.begins_with("buried_road_"):
 		var spawn_hexes: Array[Vector2i] = []
 		for hex_value in choice.get("spawn_hexes", []):
 			if hex_value is Vector2i:
@@ -397,7 +399,7 @@ static func resolve_choice(
 		spawn_goblins = bool(result.get("spawn_goblins", false))
 		world_effects = result.get("world_effects", {})
 		if bool(result.get("quest_started", false)):
-			status_message = "Quest added: Ore Road Reopened."
+			status_message = String(result.get("status_message", "Quest added: Ore Road Reopened."))
 		elif bool(result.get("quest_completed", false)):
 			status_message = String(result.get("status_message", "The ore wagon reaches Hollowmere safely."))
 		else:
