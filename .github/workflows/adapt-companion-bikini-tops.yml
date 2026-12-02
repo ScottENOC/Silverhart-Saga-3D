@@ -162,8 +162,25 @@ jobs:
           PY
 
       - uses: actions/upload-artifact@v6
+        if: always()
         with:
           name: companion-bikini-top-adaptations-${{ github.run_number }}
           path: build/companion-bikini-top-adaptations/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Require all four companion tops to pass
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/companion-bikini-top-adaptations")
+          report = json.loads((root / "companion-bikini-top-adaptation-report.json").read_text())
+          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
+          successes = set(report.get("characters", {}))
+          failures = report.get("failures", {})
+          if successes != expected or failures:
+              raise SystemExit(f"Companion top batch incomplete: successes={sorted(successes)}, failures={failures}")
+          print("All four accepted companions have validated bikini tops.")
+          PY
