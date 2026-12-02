@@ -111,7 +111,7 @@ func _find_floor_path(transitions: Array, start_floor: int, target_floor: int) -
 	var visited: Dictionary = {start_floor: true}
 	var previous: Dictionary = {}
 	while not queue.is_empty():
-		var current_floor := queue.pop_front()
+		var current_floor: int = queue.pop_front()
 		for transition_variant in transitions:
 			if not transition_variant is Dictionary:
 				continue
