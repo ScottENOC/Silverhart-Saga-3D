@@ -6,6 +6,7 @@ extends RefCounted
 const QUEST_ID := "elder_locket"
 const GREENSKIN_SPY_QUEST_ID := "goblin_spy_for_humans"
 const GREENSKIN_SPY_OBJECTIVE_ID := "report_to_marta"
+const FACTION_SIMULATION = preload("res://scripts/simulation/campaign_faction_simulation.gd")
 const OBJECTIVE_ID := "recover_mothers_locket"
 const NPC_ID := "elder_marta"
 const LOCKET_ITEM_ID := "elder_locket"
@@ -136,7 +137,11 @@ static func resolve_greenskin_spy_report(journal: CampaignJournal, player: Chara
 	journal.world_flags["goblin_vouched_by_marta"] = true
 	var kingdom_reputation := journal.adjust_faction_reputation("silverhart_kingdom", 20.0, 20.0, "Elder Marta vouched for a greenskin envoy")
 	var own_faction := "orc_raiders" if String(player.race).to_lower() == "orc" else "goblin_tribe"
-	var own_reputation := journal.adjust_faction_reputation(own_faction, -15.0, 15.0, "Reported own faction's plans to Elder Marta")
+	var own_reputation: Dictionary
+	if own_faction == "goblin_tribe":
+		own_reputation = FACTION_SIMULATION.adjust_goblin_reputation(journal, -15.0, 15.0, "Reported own faction's plans to Elder Marta")
+	else:
+		own_reputation = journal.adjust_faction_reputation(own_faction, -15.0, 15.0, "Reported own faction's plans to Elder Marta")
 	player.experience += 150
 	return {
 		"ok": true,
