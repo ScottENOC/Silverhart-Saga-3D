@@ -43,6 +43,14 @@ def pinned_ara_generator():
     if not (generator / "node_modules").is_dir():
         subprocess.run(["npm", "install", "--no-audit", "--no-fund"], cwd=generator, check=True)
     if not all((generator / "public" / "assets" / name).is_file() for name in ("catalog.json", "base.pack", "targets.pack")):
+        setup_script = generator / "scripts" / "setup-assets.ts"
+        setup_source = setup_script.read_text(encoding="utf-8")
+        # Static fitting bodies do not need CMU motion-capture source downloads.
+        setup_source = setup_source.replace(
+            "await fetchMocap();",
+            "log('Skipping optional motion-capture downloads for static fitting-body exports.');",
+        )
+        setup_script.write_text(setup_source, encoding="utf-8")
         subprocess.run(["npm", "run", "setup-assets"], cwd=generator, check=True)
     _PINNED_GENERATOR = generator
     return generator
@@ -145,6 +153,7 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
     if detail not in {"low", "medium", "high"}:
         detail = "high"
     params["detail"] = detail
+    params["animations"] = False
     # Preserve the accepted 32-bit seed exactly; the pinned source export CLI
     # accepts HumanParams directly rather than the newer hosted wrapper schema.
     params["seed"] = int(params.get("seed", 1))
