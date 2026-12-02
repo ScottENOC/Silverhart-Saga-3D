@@ -50,13 +50,13 @@ def main():
     for key, name, body_rel, profile_rel, profile_id in CASES:
         try:
             body, profile_source = root / body_rel, root / profile_rel
-            if not body.is_file(): raise RuntimeError(f"Accepted body missing: {body}")
             params = accepted_params(profile_source, profile_id)
             if int(params.get("gender", 1)) != 0: raise RuntimeError("Expected accepted female character profile")
             age = float(params.get("age", 0.5))
             age_years = 1 + (age / 0.1875) * 10 if age < 0.1875 else 11 + ((age - 0.1875) / 0.3125) * 14 if age < 0.5 else 25 + ((age - 0.5) / 0.5) * 65
             if age_years < 18:
                 raise RuntimeError(f"accepted profile age maps to {age_years:.1f} years (<18); no bikini/underwear preview generated and age was not changed")
+            if not body.is_file(): raise RuntimeError(f"Accepted body missing: {body}")
             params["name"] = name
             profile = out / "profiles" / f"{key}.json"
             write(profile, {"kind": "ara-character", "params": params})
