@@ -70,7 +70,7 @@ Branch from the posing branch. Apply `head-look-and-torso.patch` (two commits; i
    about 3.3 degrees off the body forward), and that the hand holds its goal when the torso moves.
 4. Do not wire the layer into `AraCharacterActor`. That needs the owner's approval.
 
-## Task 4: finger grip, face touch and sword prop (stacked on Task 3)
+## Task 4: finger grip and face touch (stacked on Task 3; sword remains research only)
 
 Apply `finger-grip.patch`. Read `docs/posing/FINGERS_AND_TWO_HANDED_SWORD.md` first.
 
@@ -78,7 +78,18 @@ Apply `finger-grip.patch`. Read `docs/posing/FINGERS_AND_TWO_HANDED_SWORD.md` fi
    check `has_hand` for both hands and that G1 (the extracted fist reproduces the sword clip's) holds. Report which characters
    lack finger bones or differ. Do not change `scripts/posing/` or the grip data to make a character pass; report it.
 2. In the preview scene, add controls: grip amount per hand, per-finger sliders, and a hilt capsule you can place on the hand with
-   a visible capsule. Capture screenshots: free fist, partial grip, hilt in the right hand with the contact stop, hilt in both hands.
+   a visible capsule. Capture screenshots: free fist, partial grip, and a hilt capsule in one hand with the contact stop. Two-handed sword support is not implemented.
 3. The face-touch check on real Ara used a nose point estimated from the eye bones. Capture screenshots of look down 35 degrees and
    touch the nose with `Idle` and `Walk`, with the estimated point drawn. We need to see whether the fingertip meets the nose.
 4. Do not invent a sword model. Report that `art/characters/ara_runtime/props/` does not exist.
+
+## Task 5: PoseDirector and arm reach coordination (code integrated; validation remains)
+
+The independent posing stack now includes `PoseDirector`, `PoseTargetRegistry`, `PoseScript`, `PoseAnchorRecorder`, and the production `ArmReachLayer`. Patch 7 adds `ArmReachPlanner` and routes the reach layer through it.
+
+- The director coordinates head look, torso lean, arm reach and finger grip; it owns limb claims and reports conflicts.
+- Pose scripts are validated before playback. Named registry targets can refer to another character's recorded final pose.
+- Two-handed sword support is deliberately excluded. The sword notes are research only; no sword solver, sword actions, or sword-specific runtime tests are included.
+- Run `test_posing_arm_reach_layer.gd` and `test_posing_pose_director.gd` with `--fixed-fps 60`.
+- The real-Ara stage scene, GLB-by-GLB capability audit, and visual screenshots are still outstanding.
+- Do not wire PoseDirector into `AraCharacterActor`; that requires the owner's approval.
