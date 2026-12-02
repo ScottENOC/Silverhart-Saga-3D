@@ -320,9 +320,7 @@ static func _add_explicit_footprint_door(
 			outward = Vector3.FORWARD
 		"south":
 			outward = Vector3.BACK
-			frame_size = Vector3(1.45, 2.75, 0.18)
 	var door_local := HexGrid.axial_to_world(door_hex, HEX_RADIUS) - origin_world
-	var door_centre := door_local + outward * (HEX_RADIUS * 0.72) + Vector3.UP * 1.55
 	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 	presenter.name = node_prefix + "Presentation"
 	presenter.position = door_local + outward * (HEX_RADIUS * 0.72)
