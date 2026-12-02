@@ -1,0 +1,149 @@
+extends SceneTree
+
+const ENCOUNTER = preload("res://scripts/simulation/prove_your_strength_encounter.gd")
+const KESH_CONTENT = preload("res://scripts/simulation/skarnaks_hold_campaign_content.gd")
+const COMPANION_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
+const MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	_test_source_derived_locations()
+	_test_location_actor_state_and_save_records()
+	_test_troll_victory_rewards_are_persistent_and_idempotent()
+	_test_troll_defeat_and_preaccepted_kill()
+	_test_kesh_reputation_gate_and_stock()
+	_test_grukk_recruitment_gate()
+	if _failures > 0:
+		push_error("%d Prove Your Strength assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("Prove Your Strength encounter tests passed.")
+	quit(0)
+
+
+func _check(condition: bool, message: String = "Assertion failed") -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _new_simulation() -> WorldSimulation:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Adventurer", Vector2i.ZERO)
+	simulation.register_character(player)
+	COMPANION_CONTENT.register_quest_definitions(simulation.campaign_journal)
+	return simulation
+
+
+func _test_source_derived_locations() -> void:
+	_check(ENCOUNTER.STRONGHOLD_CENTRE == Vector2i(428, 17))
+	_check(ENCOUNTER.WARLORD_HEX == Vector2i(428, 15))
+	_check(ENCOUNTER.TRADER_HEX == Vector2i(427, 19))
+	_check(ENCOUNTER.TROLL_HEX == Vector2i(441, 21), "The denning troll must retain the source +13 q, +4 r offset from Skarnak's Hold.")
+
+
+func _test_location_actor_state_and_save_records() -> void:
+	var simulation := _new_simulation()
+	var result := ENCOUNTER.ensure_location_characters(simulation)
+	_check(bool(result.get("ok", false)))
+	var warlord := simulation.get_character(ENCOUNTER.WARLORD_ID)
+	var trader := simulation.get_character(ENCOUNTER.TRADER_ID)
+	var troll := simulation.get_character(ENCOUNTER.TROLL_ID)
+	_check(warlord != null and warlord.axial == ENCOUNTER.WARLORD_HEX)
+	_check(warlord.display_name == "Warlord Grukk Ironhide" and warlord.race == "orc")
+	_check(trader != null and trader.axial == ENCOUNTER.TRADER_HEX and trader.display_name == "Kesh")
+	_check(troll != null and troll.axial == ENCOUNTER.TROLL_HEX and troll.race == "troll")
+	_check(troll.alive and troll.side == "neutral" and troll.tags.has("orc_stronghold_troll"))
+	var repeated := ENCOUNTER.ensure_location_characters(simulation)
+	_check(bool(repeated.get("ok", false)))
+	_check(simulation.get_character(ENCOUNTER.TROLL_ID) == troll, "Re-entering the region must not duplicate the troll state.")
+	var records := ENCOUNTER.dynamic_character_records(simulation)
+	_check(records.size() == 3)
+	var restored := CharacterState.from_dict(records[ENCOUNTER.TROLL_ID])
+	_check(restored != null and restored.axial == ENCOUNTER.TROLL_HEX and restored.health == troll.health)
+	var troll_actor := MONSTER_ACTOR_FACTORY.create_actor(troll, "troll")
+	_check(troll_actor != null and troll_actor.get_node_or_null("TrollTorso") != null)
+	if troll_actor != null:
+		troll_actor.free()
+
+
+func _test_troll_victory_rewards_are_persistent_and_idempotent() -> void:
+	var simulation := _new_simulation()
+	var player := simulation.get_character("player")
+	ENCOUNTER.ensure_location_characters(simulation)
+	var started_quest := simulation.campaign_journal.start_quest(ENCOUNTER.QUEST_ID)
+	_check(bool(started_quest.get("ok", false)))
+	var started := ENCOUNTER.start_encounter(simulation, ["player"])
+	_check(bool(started.get("ok", false)) and simulation.is_in_combat)
+	var troll := simulation.get_character(ENCOUNTER.TROLL_ID)
+	troll.health = 0
+	troll.alive = false
+	var victory := ENCOUNTER.resolve_combat(simulation, simulation.campaign_journal, ["player"], started.get("session", {}))
+	_check(bool(victory.get("ok", false)) and bool(victory.get("resolved", false)))
+	_check(String(victory.get("outcome", "")) == "victory" and not simulation.is_in_combat)
+	_check(String(simulation.campaign_journal.quest_state(ENCOUNTER.QUEST_ID).get("status", "")) == "completed")
+	_check(player.gold == ENCOUNTER.REWARD_GOLD)
+	_check(player.experience == ENCOUNTER.REWARD_EXPERIENCE)
+	_check(is_equal_approx(simulation.campaign_journal.faction_standing("orc_raiders"), ENCOUNTER.REWARD_ORC_REPUTATION))
+	var repeated := ENCOUNTER.resolve_troll_defeat(simulation)
+	_check(bool(repeated.get("ok", false)) and not bool(repeated.get("applied", true)))
+	_check(player.gold == ENCOUNTER.REWARD_GOLD and player.experience == ENCOUNTER.REWARD_EXPERIENCE)
+	_check(is_equal_approx(simulation.campaign_journal.faction_standing("orc_raiders"), ENCOUNTER.REWARD_ORC_REPUTATION))
+
+
+func _test_troll_defeat_and_preaccepted_kill() -> void:
+	var simulation := _new_simulation()
+	ENCOUNTER.ensure_troll(simulation)
+	var troll := simulation.get_character(ENCOUNTER.TROLL_ID)
+	troll.alive = false
+	troll.health = 0
+	var before_acceptance := ENCOUNTER.resolve_troll_defeat(simulation)
+	_check(bool(before_acceptance.get("ok", false)) and String(before_acceptance.get("reason", "")) == "quest_not_started")
+	var player := simulation.get_character("player")
+	_check(player.gold == 0 and player.experience == 0)
+	var started := simulation.campaign_journal.start_quest(ENCOUNTER.QUEST_ID)
+	_check(bool(started.get("ok", false)))
+	var after_acceptance := ENCOUNTER.resolve_troll_defeat(simulation)
+	_check(bool(after_acceptance.get("ok", false)) and bool(after_acceptance.get("quest_completed", false)))
+	_check(player.gold == ENCOUNTER.REWARD_GOLD and player.experience == ENCOUNTER.REWARD_EXPERIENCE)
+
+
+func _test_kesh_reputation_gate_and_stock() -> void:
+	var simulation := _new_simulation()
+	ENCOUNTER.ensure_trader(simulation)
+	var closed := KESH_CONTENT.dialogue_for_npc(simulation, ENCOUNTER.TRADER_ID)
+	_check(String(closed.get("text", "")) == "Nothing for you here, human.")
+	simulation.campaign_journal.adjust_faction_reputation("orc_raiders", 20.0, 0.0, "Test Kesh gate")
+	var open := KESH_CONTENT.dialogue_for_npc(simulation, ENCOUNTER.TRADER_ID)
+	_check(String(open.get("text", "")) == "Coin's coin. What do you need?")
+	_check(String(open.get("choices", [])[0].get("id", "")) == "kesh_open_shop")
+	var choice := KESH_CONTENT.resolve_choice("kesh_open_shop")
+	_check(bool(choice.get("open_merchant", false)) and String(choice.get("merchant_id", "")) == KESH_CONTENT.MERCHANT_ID)
+	var stock := MERCHANT_SERVICE.stock_for(KESH_CONTENT.MERCHANT_ID)
+	_check(stock.size() == 7, "Kesh's merchant catalogue should expose all seven source items.")
+
+
+func _test_grukk_recruitment_gate() -> void:
+	var simulation := _new_simulation()
+	var journal := simulation.campaign_journal
+	var player := simulation.get_character("player")
+	ENCOUNTER.ensure_warlord(simulation)
+	journal.start_quest(ENCOUNTER.QUEST_ID)
+	var troll := ENCOUNTER.ensure_troll(simulation).get("character") as CharacterState
+	troll.alive = false
+	troll.health = 0
+	ENCOUNTER.resolve_troll_defeat(simulation)
+	var not_ready := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
+	var not_ready_ids: Array = []
+	for choice in not_ready.get("choices", []):
+		not_ready_ids.append(String(choice.get("id", "")))
+	_check(not_ready_ids.has("continue") and not not_ready_ids.has("recruit:" + ENCOUNTER.WARLORD_ID))
+	journal.adjust_faction_reputation("orc_raiders", 15.0, 0.0, "Test Grukk recruitment threshold")
+	var ready := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
+	var ready_ids: Array = []
+	for choice in ready.get("choices", []):
+		ready_ids.append(String(choice.get("id", "")))
+	_check(ready_ids.has("recruit:" + ENCOUNTER.WARLORD_ID))
