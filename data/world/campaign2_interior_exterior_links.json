@@ -155,7 +155,9 @@
       "location_id": "kragmoor",
       "integration_kind": "cave_site",
       "status": "site_transition",
-      "building_ids": [],
+      "building_ids": [
+        "kragmoor_gate_hall"
+      ],
       "room_links": [],
       "transition_policy": "physical_surface_entrance_streamed_deep_floors",
       "notes": [
@@ -580,7 +582,9 @@
       "location_id": "thieves_cove",
       "integration_kind": "cave_site",
       "status": "site_transition",
-      "building_ids": [],
+      "building_ids": [
+        "thieves_cove_entrance"
+      ],
       "room_links": [],
       "transition_policy": "physical_surface_entrance_streamed_deep_floors",
       "notes": [
