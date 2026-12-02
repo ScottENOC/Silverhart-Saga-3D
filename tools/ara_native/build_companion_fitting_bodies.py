@@ -109,95 +109,109 @@ def main():
     blender = "blender"
     manifest = json.loads((root / "art/characters/hollowmere/profiles.json").read_text(encoding="utf-8"))
     results = {}
+    failures = {}
 
-    # Recreate Wren's approved piercing mesh on the accepted companion body.
-    wren_source = root / "art/characters/companions/wren.glb"
-    wren_profile = root / "character-preview/wren-ara.json"
-    wren_body = out / "wren-with-approved-piercing.glb"
-    subprocess.run([
-        blender, "--background", "--python-exit-code", "1",
-        "--python", "tools/blender/add_character_details.py", "--",
-        "--input", str(wren_source), "--profile", str(wren_profile),
-        "--output", str(wren_body),
-    ], check=True)
-    wren_report = run_surface(blender, wren_body, out / "reports", "wren")
-    piercing_objects = wren_report.get("piercingObjects", [])
-    if not any("Nipple_L" in name for name in piercing_objects):
-        raise RuntimeError(f"Wren's approved left nipple barbell was not preserved: {piercing_objects}")
-    results["wren"] = {
-        "body_glb": str(wren_body.relative_to(out)), "body_sha256": sha(wren_body),
-        "source_glb": str(wren_source.relative_to(root)), "source_sha256": sha(wren_source),
-        "piercing_objects": piercing_objects, "body_surface_report": "reports/wren-body-surface-report.json",
-    }
+    try:
+        # Recreate Wren's approved piercing mesh on the accepted companion body.
+        wren_source = root / "art/characters/companions/wren.glb"
+        wren_profile = root / "character-preview/wren-ara.json"
+        wren_body = out / "wren-with-approved-piercing.glb"
+        subprocess.run([
+            blender, "--background", "--python-exit-code", "1",
+            "--python", "tools/blender/add_character_details.py", "--",
+            "--input", str(wren_source), "--profile", str(wren_profile),
+            "--output", str(wren_body),
+        ], check=True)
+        wren_report = run_surface(blender, wren_body, out / "reports", "wren")
+        piercing_objects = wren_report.get("piercingObjects", [])
+        if not any("Nipple_L" in name for name in piercing_objects):
+            raise RuntimeError(f"Wren's approved left nipple barbell was not preserved: {piercing_objects}")
+        results["wren"] = {
+            "body_glb": str(wren_body.relative_to(out)), "body_sha256": sha(wren_body),
+            "source_glb": str(wren_source.relative_to(root)), "source_sha256": sha(wren_source),
+            "piercing_objects": piercing_objects, "body_surface_report": "reports/wren-body-surface-report.json",
+        }
+    except Exception as exc:
+        failures["wren"] = str(exc)
+        print("FITTING_BODY_FAILED wren", str(exc), flush=True)
 
-    dagna = root / "art/characters/companions/dagna.glb"
-    if not dagna.is_file(): raise RuntimeError("Accepted Dagna GLB is missing")
-    shutil.copy2(dagna, out / "dagna-accepted.glb")
-    dagna_report = run_surface(blender, out / "dagna-accepted.glb", out / "reports", "dagna")
-    results["dagna"] = {
-        "body_glb": "dagna-accepted.glb", "body_sha256": sha(out / "dagna-accepted.glb"),
-        "source_glb": str(dagna.relative_to(root)), "source_sha256": sha(dagna),
-        "piercing_objects": dagna_report.get("piercingObjects", []),
-        "body_surface_report": "reports/dagna-body-surface-report.json",
-    }
+    try:
+        dagna = root / "art/characters/companions/dagna.glb"
+        if not dagna.is_file(): raise RuntimeError("Accepted Dagna GLB is missing")
+        shutil.copy2(dagna, out / "dagna-accepted.glb")
+        dagna_report = run_surface(blender, out / "dagna-accepted.glb", out / "reports", "dagna")
+        results["dagna"] = {
+            "body_glb": "dagna-accepted.glb", "body_sha256": sha(out / "dagna-accepted.glb"),
+            "source_glb": str(dagna.relative_to(root)), "source_sha256": sha(dagna),
+            "piercing_objects": dagna_report.get("piercingObjects", []),
+            "body_surface_report": "reports/dagna-body-surface-report.json",
+        }
+    except Exception as exc:
+        failures["dagna"] = str(exc)
+        print("FITTING_BODY_FAILED dagna", str(exc), flush=True)
 
     for key, character_id, name, body_rel in CASES:
-        source = root / body_rel
-        if not source.is_file(): raise RuntimeError(f"Accepted {name} GLB is missing: {source}")
-        original_report = run_surface(blender, source, out / "reports" / f"{key}-original", key + "-original")
-        body, profile, _source, accepted = export_naked_profile(root, key, character_id, name, source, manifest, out)
-        naked_report = run_surface(blender, body, out / "reports", key)
-        original_joints = original_report.get("jointPositions", {})
-        naked_joints = naked_report.get("jointPositions", {})
-        shared = sorted(set(original_joints) & set(naked_joints))
-        if len(shared) < 8:
-            raise RuntimeError(f"{name}: too few matching rig landmarks to verify unclothed body")
-        max_delta_cm = max(
-            (sum((original_joints[j][axis] - naked_joints[j][axis]) ** 2 for axis in range(3)) ** 0.5 * 10.0)
-            for j in shared
-        )
-        if max_delta_cm > 0.25:
-            raise RuntimeError(f"{name}: unclothed Ara rebuild changed accepted rig landmarks by {max_delta_cm:.3f} cm")
-        original_skin = int(original_report.get("skinVertexCount", 0))
-        unclothed_skin = int(naked_report.get("skinVertexCount", 0))
-        if unclothed_skin <= original_skin:
-            raise RuntimeError(
-                f"{name}: unclothed rebuild did not restore additional skin surface "
-                f"(accepted={original_skin}, unclothed={unclothed_skin})"
-            )
-        material_names = glb_material_names(body)
-        forbidden = ("tunic", "trousers", "briefs", "pants", "shirt", "fatigue", "sandal", "jacket", "skirt", "wrapper", "dress")
-        remaining_clothing = [
-            material for material in material_names
-            if material.lower() in {"bra", "ara_bra", "underwear_bra"}
-            or any(token in material.lower() for token in forbidden)
-        ]
-        if remaining_clothing:
-            raise RuntimeError(f"{name}: Ara unclothed GLB still contains clothing materials: {remaining_clothing}")
-        results[key] = {
-            "body_glb": str(body.relative_to(out)), "body_sha256": sha(body),
-            "source_glb": body_rel, "source_sha256": sha(source),
-            "profile": str(profile.relative_to(out)), "profile_sha256": sha(profile),
-            "normalised_ara_seed": json.loads(profile.read_text())["params"]["seed"],
-            "accepted_profile_generator_commit": manifest.get("generator_commit"),
-            "unclothed_body_generator": "npx ara3d@latest (recorded at workflow execution time)",
-            "detail": accepted.get("detail", "high"),
-            "matching_joint_count": len(shared), "max_joint_delta_cm": round(max_delta_cm, 4),
-            "accepted_skin_vertex_count": original_skin,
-            "unclothed_skin_vertex_count": unclothed_skin,
-            "skin_surface_vertex_gain": unclothed_skin - original_skin,
-            "remaining_clothing_materials": remaining_clothing,
-            "piercing_objects": naked_report.get("piercingObjects", []),
-            "body_surface_report": f"reports/{key}-body-surface-report.json",
-        }
+        try:
+                    source = root / body_rel
+                    if not source.is_file(): raise RuntimeError(f"Accepted {name} GLB is missing: {source}")
+                    original_report = run_surface(blender, source, out / "reports" / f"{key}-original", key + "-original")
+                    body, profile, _source, accepted = export_naked_profile(root, key, character_id, name, source, manifest, out)
+                    naked_report = run_surface(blender, body, out / "reports", key)
+                    original_joints = original_report.get("jointPositions", {})
+                    naked_joints = naked_report.get("jointPositions", {})
+                    shared = sorted(set(original_joints) & set(naked_joints))
+                    if len(shared) < 8:
+                        raise RuntimeError(f"{name}: too few matching rig landmarks to verify unclothed body")
+                    max_delta_cm = max(
+                        (sum((original_joints[j][axis] - naked_joints[j][axis]) ** 2 for axis in range(3)) ** 0.5 * 10.0)
+                        for j in shared
+                    )
+                    if max_delta_cm > 0.25:
+                        raise RuntimeError(f"{name}: unclothed Ara rebuild changed accepted rig landmarks by {max_delta_cm:.3f} cm")
+                    original_skin = int(original_report.get("skinVertexCount", 0))
+                    unclothed_skin = int(naked_report.get("skinVertexCount", 0))
+                    if unclothed_skin <= original_skin:
+                        raise RuntimeError(
+                            f"{name}: unclothed rebuild did not restore additional skin surface "
+                            f"(accepted={original_skin}, unclothed={unclothed_skin})"
+                        )
+                    material_names = glb_material_names(body)
+                    forbidden = ("tunic", "trousers", "briefs", "pants", "shirt", "fatigue", "sandal", "jacket", "skirt", "wrapper", "dress")
+                    remaining_clothing = [
+                        material for material in material_names
+                        if material.lower() in {"bra", "ara_bra", "underwear_bra"}
+                        or any(token in material.lower() for token in forbidden)
+                    ]
+                    if remaining_clothing:
+                        raise RuntimeError(f"{name}: Ara unclothed GLB still contains clothing materials: {remaining_clothing}")
+                    results[key] = {
+                        "body_glb": str(body.relative_to(out)), "body_sha256": sha(body),
+                        "source_glb": body_rel, "source_sha256": sha(source),
+                        "profile": str(profile.relative_to(out)), "profile_sha256": sha(profile),
+                        "normalised_ara_seed": json.loads(profile.read_text())["params"]["seed"],
+                        "accepted_profile_generator_commit": manifest.get("generator_commit"),
+                        "unclothed_body_generator": "npx ara3d@latest (recorded at workflow execution time)",
+                        "detail": accepted.get("detail", "high"),
+                        "matching_joint_count": len(shared), "max_joint_delta_cm": round(max_delta_cm, 4),
+                        "accepted_skin_vertex_count": original_skin,
+                        "unclothed_skin_vertex_count": unclothed_skin,
+                        "skin_surface_vertex_gain": unclothed_skin - original_skin,
+                        "remaining_clothing_materials": remaining_clothing,
+                        "piercing_objects": naked_report.get("piercingObjects", []),
+                        "body_surface_report": f"reports/{key}-body-surface-report.json",
+                    }
+        except Exception as exc:
+            failures[key] = str(exc)
+            print("FITTING_BODY_FAILED", key, str(exc), flush=True)
 
     report = {
         "schema": 1, "kind": "clean_companion_garment_fitting_bodies",
         "production_assets_modified": False,
         "preview_policy": "accepted body proportions with Ara outfit/underlayers removed; retain skin, hair, rig and authored piercings",
         "characters": results,
+        "failures": failures,
     }
     (out / "companion-fitting-bodies-report.json").write_text(json.dumps(report, indent=2) + "\n")
-    print("COMPANION_FITTING_BODIES_READY", json.dumps(report, sort_keys=True))
+    print("COMPANION_FITTING_BODIES_SUMMARY", json.dumps({"successes": sorted(results), "failures": failures}, sort_keys=True))
 
 if __name__ == "__main__": main()
