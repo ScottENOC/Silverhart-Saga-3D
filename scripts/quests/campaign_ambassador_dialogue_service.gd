@@ -53,6 +53,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		if simulation == null or simulation.campaign_journal == null:
 			return _failure(speaker, "The campaign journal is unavailable.")
 		result = MARTA_CONTENT.resolve_choice(simulation.campaign_journal, simulation.get_character(simulation.player_character_id), choice_id)
+		result["handled"] = true
 		if bool(result.get("quest_started", false)):
 			status_message = "Quest added: Prove Your Worth."
 		if bool(result.get("quest_completed", false)):
