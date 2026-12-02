@@ -126,9 +126,30 @@ jobs:
               path = root / item["runtime_glb"]
               if not path.is_file() or path.stat().st_size < 1000:
                   raise SystemExit(f"Missing or undersized runtime GLB for {name}")
-              if item["attachment"].get("garment_vertex_count", 0) <= 0:
+              attachment = item["attachment"]
+              skinning = attachment.get("skinning", {})
+              if attachment.get("garment_vertex_count", 0) <= 0:
                   raise SystemExit(f"Attachment report has no garment vertices for {name}")
-          print("All three canonical garment runtime GLBs and reports are present.")
+              if skinning.get("unweighted_vertex_count", 0) != 0 or not attachment.get("garment_is_skinned"):
+                  raise SystemExit(f"Garment is not fully skinned for {name}")
+              if attachment.get("runtime_asset_contains_body_meshes") or attachment.get("body_meshes_modified"):
+                  raise SystemExit(f"Garment output modified or bundled the canonical body for {name}")
+              generation_path = root / Path(item["attachment_report"]).parent / "generation-report.json"
+              generation = json.loads(generation_path.read_text())
+              if name == "bikini_top":
+                  trace = generation.get("diagnostics", {}).get("cupProjectionTrace", {})
+                  if trace.get("maxNearestFallbackCm", 0) > 1.5 or trace.get("minRetainedColumns", 0) < 9:
+                      raise SystemExit("Canonical bikini top exceeds bounded chest-surface fit limits")
+              if name == "bikini_bottom":
+                  projection = generation.get("diagnostics", {}).get("bikiniBottomProjection", {})
+                  gusset = generation.get("diagnostics", {}).get("gussetProjection", {})
+                  if projection.get("bottomCut") != "string" or not projection.get("frontPanelBuilt") or not projection.get("backPanelBuilt"):
+                      raise SystemExit("Canonical bikini bottom is not the intended string cut or lacks a panel")
+                  if gusset.get("rayMisses", 0) != 0 or gusset.get("maxVerticalDeviationCm", 0) > 4 or gusset.get("maxRecoveryCm", 0) > 2.4:
+                      raise SystemExit("Canonical bikini gusset has an invalid underside projection")
+          if report.get("runtime_assets_published"):
+              raise SystemExit("Staged garment build must not publish production runtime assets")
+          print("All three canonical garment GLBs are independently skinned and pass garment-specific fit checks.")
           PY
 
       - name: Upload canonical garment previews and runtime candidates
