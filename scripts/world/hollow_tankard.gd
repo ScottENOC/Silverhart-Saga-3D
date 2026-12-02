@@ -602,6 +602,22 @@ func _start_lich_hunt_wilderness_encounter(payload: Dictionary) -> void:
 	)
 
 
+func _sync_northwatch_siege_engine_presentation() -> void:
+	if simulation == null or simulation.campaign_journal == null:
+		return
+	var engine_state := simulation.get_character(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	if engine_state == null or engine_state.can_act():
+		return
+	var journal := simulation.campaign_journal
+	journal.world_flags["northwatch_siege_engine_disabled"] = true
+	var engine_actor := actor_by_id.get(NORTHWATCH_SALLY_CONTENT.ENGINE_ID) as Node3D
+	if engine_actor == null or not is_instance_valid(engine_actor):
+		engine_actor = _find_northwatch_siege_engine_actor()
+	if engine_actor != null:
+		engine_actor.queue_free()
+	actor_by_id.erase(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+
+
 func _update_northwatch_sally_encounter() -> void:
 	if simulation == null or simulation.is_in_combat or encounter_active:
 		return
@@ -3257,6 +3273,7 @@ func _process(delta: float) -> void:
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
 	_update_combat_ui()
+	_sync_northwatch_siege_engine_presentation()
 	_update_northwatch_sally_encounter()
 	nearby_interaction_refresh += delta
 	if nearby_interaction_refresh >= 0.25:
