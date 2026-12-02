@@ -20,6 +20,7 @@ on:
       - "data/**"
       - "tests/**"
       - "tools/ci/**"
+      - "tools/ara_native/**"
       - ".github/workflows/**"
   workflow_dispatch:
   push:
@@ -59,6 +60,9 @@ jobs:
 
       - name: Compile Ara Blender morph tooling
         run: python -m py_compile tools/blender/build_ara_shape_key_library.py tools/blender/build_ara_body_morphs.py tools/blender/attach_ara_character_garment.py
+
+      - name: Validate shared garment build shell scripts
+        run: bash -n tools/ara_native/build-character-garments.sh tools/ara_native/build-canonical-female-garments.sh
 
       - name: Validate changed JSON files
         env:
