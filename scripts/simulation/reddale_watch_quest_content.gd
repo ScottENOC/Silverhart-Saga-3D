@@ -108,7 +108,9 @@ static func cause_for_border_concern(journal: CampaignJournal) -> bool:
 		return false
 	var goblin_state := journal.quest_state("goblin_threat")
 	var resolution := String(goblin_state.get("decisions", {}).get("resolution", ""))
-	return goblin_scout_note_read(journal) or resolution in ["assault", "betrayal"]
+	if goblin_scout_note_read(journal):
+		return true
+	return resolution == "assault" or resolution == "betrayal"
 
 
 static func dialogue_for_captain(simulation: WorldSimulation) -> Dictionary:
