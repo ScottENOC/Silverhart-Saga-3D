@@ -35,6 +35,7 @@ const DISCIPLE_EXPOSED = preload("res://scripts/simulation/disciple_exposed_ques
 const NECROMANCER_HUNT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const REDDALE_WATCH = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const GOBLIN_THREAT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
+const NORTHWATCH_BORDER_WAR = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -70,6 +71,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "eyes_on_border", "register": Callable(REDDALE_WATCH, "register_eyes_on_border_definition")},
 	{"id": "goblin_mine_raid", "register": Callable(GOBLIN_THREAT, "register_mine_raid_definition")},
 	{"id": "greenskin_spy", "register": Callable(GOBLIN_THREAT, "register_greenskin_spy_definition")},
+	{"id": "border_war", "register": Callable(NORTHWATCH_BORDER_WAR, "register_definition")},
 ]
 
 
