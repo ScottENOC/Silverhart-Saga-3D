@@ -22,10 +22,13 @@ signal character_equipment_changed(character_id: String)
 signal nearby_person_selected(character_id: String)
 signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
+signal merchant_purchase_requested(item_id: String)
+signal merchant_closed
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
 const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
+const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.gd")
 
 var location_label: Label
 var world_clock_label: Label
@@ -51,6 +54,7 @@ var world_map_panel: CanvasLayer
 var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
 var nearby_interaction_panel: NearbyInteractionPanel
+var merchant_panel: CampaignMerchantPanel
 
 var _configured: bool = false
 
@@ -292,6 +296,12 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	nearby_interaction_panel.location_selected.connect(func(id: String): nearby_location_selected.emit(id))
 	layer.add_child(nearby_interaction_panel)
 
+	merchant_panel = MERCHANT_PANEL_SCRIPT.new() as CampaignMerchantPanel
+	merchant_panel.name = "CampaignMerchantPanel"
+	merchant_panel.purchase_requested.connect(func(item_id: String): merchant_purchase_requested.emit(item_id))
+	merchant_panel.close_requested.connect(func(): merchant_closed.emit())
+	layer.add_child(merchant_panel)
+
 	world_map_panel = WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
 	world_map_panel.name = "MainCampaignWorldMap"
 	world_map_panel.call("configure", simulation)
@@ -326,3 +336,18 @@ func _update_world_clock_display() -> void:
 	if world_clock_label.text != display_text:
 		world_clock_label.text = display_text
 
+
+
+func present_merchant(merchant_id: String, stock: Array[Dictionary], buyer_gold: int) -> void:
+	if merchant_panel != null:
+		merchant_panel.present(merchant_id, stock, buyer_gold)
+
+
+func update_merchant_balance(buyer_gold: int) -> void:
+	if merchant_panel != null:
+		merchant_panel.update_buyer_gold(buyer_gold)
+
+
+func dismiss_merchant() -> void:
+	if merchant_panel != null:
+		merchant_panel.dismiss()
