@@ -72,6 +72,17 @@ func _run() -> void:
 	var respec_report := SKILL_PROGRESSION_SCRIPT.accounting_report(respec_character)
 	_check(bool(respec_report.pools.strength.get("balanced", false)), "Respec should preserve the strength-pool accounting invariant")
 
+
+	var derived_character = CHARACTER_STATE_SCRIPT.new("derived_respec_test", "Derived Respec Test")
+	derived_character.skills = {"quickRecovery": 1, "timePointRate": 1}
+	derived_character.sync_skill_effects()
+	_check(derived_character.quick_recovery_rank == 1, "A learned Quick Recovery rank should update its derived rank")
+	_check(is_equal_approx(derived_character.time_points_per_tick, 1.05), "A learned Time Point Rate rank should update its derived tick rate")
+	derived_character.skills.clear()
+	derived_character.sync_skill_effects()
+	_check(derived_character.quick_recovery_rank == 0, "Removing Quick Recovery should clear its derived rank")
+	_check(is_equal_approx(derived_character.time_points_per_tick, 1.0), "Removing Time Point Rate should restore the base tick rate")
+
 	_check(SKILL_CATALOG_SCRIPT.get_skill("iron_grip").get("name", "") == "Iron Grip", "The UI catalogue should expose skill display metadata")
 
 	if _failures > 0:
