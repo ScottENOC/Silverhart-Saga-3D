@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_test_companion_decision_and_relationship_effects()
 	_test_chapter_three_cooldown()
 	_test_save_load()
+	_test_minimum_clue_count_prerequisite()
 	if _failures > 0:
 		push_error("%d companion quest chain assertion(s) failed." % _failures)
 		quit(1)
@@ -117,6 +118,27 @@ func _test_save_load() -> void:
 	restored.from_dict(chains.to_dict())
 	_check(float(restored.arc_states["fenn_oakheart"].get("stewardship", 0.0)) == 22.0)
 	_check(float(restored.personality_growth["fenn_oakheart"].get("stewardship", 0.0)) == 1.0)
+
+
+func _test_minimum_clue_count_prerequisite() -> void:
+	var journal := CampaignJournal.new()
+	var chains: Variant = _new_chain_state()
+	if chains == null:
+		return
+	chains.register_quest_definitions(journal)
+	var relationships := CompanionRelationshipState.new()
+	relationships.ensure("wren_talbot", "feminine")
+	var party_ids: Array[String] = ["companion_wren_talbot"]
+	var started: Dictionary = chains.start_prerequisite("wren_parents", journal, party_ids, relationships, 1000.0)
+	_check(bool(started.get("ok", false)), "Wren's parent investigation starts with Wren in the party")
+	for clue_id in ["petra_memory", "village_gossip", "chapel_register"]:
+		var clue_result: Dictionary = chains.add_prerequisite_clue("wren_parents", clue_id, "minimum-clue regression", journal, 1100.0)
+		_check(bool(clue_result.get("ok", false)), "Wren investigation accepts a distinct clue: %s" % clue_id)
+	_check(not chains.can_resolve_prerequisite("wren_parents", journal), "Three clues are not enough for Wren's four-clue resolution gate")
+	var fourth_clue: Dictionary = chains.add_prerequisite_clue("wren_parents", "north_switchback", "minimum-clue regression", journal, 1200.0)
+	_check(bool(fourth_clue.get("ok", false)))
+	_check(chains.can_resolve_prerequisite("wren_parents", journal), "Four distinct clues unlock Wren's investigation resolution")
+	_check(chains.prerequisite_resolution_options("wren_parents").size() == 3, "The Long Silence exposes its three authored resolutions")
 
 
 func _new_chain_state() -> Variant:
