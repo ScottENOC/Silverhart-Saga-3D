@@ -30,7 +30,7 @@ static func escort_specs() -> Array[Dictionary]:
 			"base_hp": 10,
 			"health_rank": 3,
 			"experience": 200,
-			"offset": Vector2i(1, 3),
+			"offset": Vector2i(0, 3),
 			"skills": {"health": 3}
 		},
 		{
@@ -40,7 +40,7 @@ static func escort_specs() -> Array[Dictionary]:
 			"base_hp": 10,
 			"health_rank": 1,
 			"experience": 100,
-			"offset": Vector2i(-2, 2),
+			"offset": Vector2i(-3, 0),
 			"skills": {"health": 1, "melee_damage": 1, "stealth_rogue": 1}
 		},
 		{
@@ -50,21 +50,10 @@ static func escort_specs() -> Array[Dictionary]:
 			"base_hp": 10,
 			"health_rank": 1,
 			"experience": 100,
-			"offset": Vector2i(-2, -2),
+			"offset": Vector2i(0, -3),
 			"skills": {"health": 1, "melee_damage": 1, "stealth_rogue": 1}
-		},
-		{
-			"character_id": "northwatch_sally_wolf_rider_01",
-			"display_name": "Goblin Wolf Rider",
-			"kind": "wolf_rider_goblin",
-			"base_hp": 10,
-			"health_rank": 1,
-			"experience": 200,
-			"offset": Vector2i(1, -3),
-			"skills": {"health": 1, "melee_damage": 1, "stealth_rogue": 1, "riding": 1}
 		}
 	]
-
 
 static func create_engine_state(hex: Vector2i = ENGINE_HEX) -> CharacterState:
 	var state := CharacterState.new(ENGINE_ID, "Northwatch Siege Engine", hex)
