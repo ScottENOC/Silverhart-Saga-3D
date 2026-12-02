@@ -20,11 +20,7 @@ on:
       - "art/characters/hollowmere/mirabel_quill.glb"
       - "character-preview/wren-ara.json"
       - "art/characters/hollowmere/profiles.json"
-      - "tools/ara_native/build_companion_fitting_bodies.py"
-      - "tools/blender/add_character_details.py"
       - "character-preview/dagna-ara.json"
-      - "tools/ara_native/build_companion_fitting_bodies.py"
-      - "tools/blender/add_character_details.py"
 
   pull_request:
     branches: [dev]
@@ -44,6 +40,8 @@ on:
       - "character-preview/wren-ara.json"
       - "character-preview/dagna-ara.json"
       - "art/characters/hollowmere/profiles.json"
+      - "tools/ara_native/build_companion_fitting_bodies.py"
+      - "tools/blender/add_character_details.py"
   workflow_dispatch:
 
 permissions:
