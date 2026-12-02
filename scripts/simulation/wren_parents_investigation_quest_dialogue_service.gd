@@ -232,7 +232,10 @@ static func _clue_result(simulation, clue_id: String, source: String, text: Stri
 	var result := _dialogue(PETRA_NAME, text, [
 		{"id":"wren_parents_hub","label":"Keep investigating."}
 	])
-	result["status_message"] = "Clue found: %s." % String(added.get("clue", {}).get("label", clue_id))
+	var definition: Dictionary = chain.prerequisite_for(QUEST_ID)
+	var clue_definitions: Dictionary = definition.get("clues", {})
+	var clue_definition: Dictionary = clue_definitions.get(clue_id, {})
+	result["status_message"] = "Clue found: %s." % String(clue_definition.get("label", clue_id))
 	return result
 
 
