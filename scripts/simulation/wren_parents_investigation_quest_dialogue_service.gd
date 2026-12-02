@@ -211,7 +211,7 @@ static func _investigation_dialogue(simulation) -> Dictionary:
 static func _clue_result(simulation, clue_id: String, source: String, text: String) -> Dictionary:
 	var journal: CampaignJournal = simulation.campaign_journal
 	var chain = RUNTIME_STORE.quest_chain_state_for(simulation)
-	var added := chain.add_prerequisite_clue(QUEST_ID, clue_id, source, journal, _world_seconds(simulation))
+	var added: Dictionary = chain.add_prerequisite_clue(QUEST_ID, clue_id, source, journal, _world_seconds(simulation))
 	if not bool(added.get("ok", false)):
 		return _failure(PETRA_NAME, "That evidence cannot be added to the investigation.")
 	var quest_state := journal.quest_state(QUEST_ID)
@@ -261,7 +261,7 @@ static func _complete_quest(simulation, resolution_id: String) -> Dictionary:
 	var full_truth := clues.has("hidden_freight_tally") or (count >= 5 and (clues.has("insight_coverup") or clues.has("erased_names") or clues.has("council_ledger")))
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	var player: CharacterState = simulation.get_character("player")
-	var resolved := chain.resolve_prerequisite(QUEST_ID, resolution_id, journal, relationships, _world_seconds(simulation), player)
+	var resolved: Dictionary = chain.resolve_prerequisite(QUEST_ID, resolution_id, journal, relationships, _world_seconds(simulation), player)
 	if not bool(resolved.get("ok", false)):
 		return _failure(COMPANION_NAME, "That resolution is no longer available.")
 	var relationship_delta: Dictionary = {}
