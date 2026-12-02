@@ -17,7 +17,7 @@ SCALAR_PARAMETERS = (
     ("height", "height", 0.0, 0.5, 1.0),
     ("proportions", "proportions", 0.0, 0.5, 1.0),
     ("breast_size", "breastSize", 0.0, 0.5, 1.0),
-    ("breast_firmness", "breastFirmness", 0.0, 0.5, 1.0),
+    ("breast_firmness", "breastFirmness", 0.0, 0.55, 1.0),
 )
 
 # These are body-shape modifiers actually used by the approved companion
@@ -50,7 +50,7 @@ def neutral_profile(source):
         "height": 0.5,
         "proportions": 0.5,
         "breastSize": 0.5,
-        "breastFirmness": 0.5,
+        "breastFirmness": 0.55,
         "hair": "none",
         "eyebrows": "none",
         "eyelashes": "none",
