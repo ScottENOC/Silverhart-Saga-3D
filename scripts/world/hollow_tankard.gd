@@ -1882,7 +1882,7 @@ func _close_dialogue() -> void:
 func _open_campaign_merchant(merchant_id: String) -> void:
 	if campaign_hud == null or simulation == null or merchant_id.is_empty():
 		return
-	var buyer := simulation.get_character(active_character_id)
+	var buyer := CAMPAIGN_MERCHANT_SERVICE.player_buyer(simulation)
 	if buyer == null:
 		return
 	var stock: Array[Dictionary] = CAMPAIGN_MERCHANT_SERVICE.stock_for(merchant_id)
@@ -1897,7 +1897,7 @@ func _open_campaign_merchant(merchant_id: String) -> void:
 func _on_merchant_purchase_requested(item_id: String) -> void:
 	if simulation == null or active_merchant_id.is_empty():
 		return
-	var buyer := simulation.get_character(active_character_id)
+	var buyer := CAMPAIGN_MERCHANT_SERVICE.player_buyer(simulation)
 	if buyer == null:
 		return
 	var result: Dictionary = CAMPAIGN_MERCHANT_SERVICE.purchase(active_merchant_id, buyer, item_id)
