@@ -195,7 +195,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `goblin_mine_raid` | content_recorded_unverified | spatial_dependency_pending | PR #659 / `tests/test_goblin_threat_campaign_content.gd` | Separate alliance-gated quest, Emberlode consequences, Skarnub follow-up dialogue and persistent Aldric approval change are implemented; Skarn-tooth 3D presentation remains |
 | `goblin_spy_for_humans` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `goblin_threat` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `greenskin_spy` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `greenskin_spy` | content_recorded_unverified | spatial_dependency_pending | PR #668 / `tests/test_goblin_threat_campaign_content.gd` | Alliance, scout-note and mine-raid gates, persistent quest lifecycle, and fort-capture outcome consequences are implemented; Northwatch battle integration remains |
 | `guild_big_score` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `guild_blood_price` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `guild_favor` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
