@@ -19,6 +19,7 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
+const NORTHWATCH_BORDER_WAR_CONTENT = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
@@ -89,6 +90,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.QUARTERMASTER_ID:
+		return NORTHWATCH_BORDER_WAR_CONTENT.quartermaster_dialogue(simulation)
+	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.COMMANDER_ID:
+		return NORTHWATCH_BORDER_WAR_CONTENT.commander_dialogue(simulation)
 	if npc_id.begins_with("emberlode_"):
 		var emberlode_dialogue := EMBERLODE_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not emberlode_dialogue.is_empty():
@@ -175,6 +180,27 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
+
+## Single world/battle integration point for both sides of the Northwatch siege.
+static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var border_result: Dictionary = NORTHWATCH_BORDER_WAR_CONTENT.resolve_siege_outcome(simulation, outcome)
+	if not bool(border_result.get("ok", false)):
+		return border_result
+	var spy_result: Dictionary = {}
+	var spy_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.GREENSKIN_SPY_QUEST_ID)
+	if outcome == "fort_fallen" and String(spy_state.get("status", "")) == "active":
+		spy_result = GOBLIN_THREAT_CONTENT.resolve_greenskin_spy_siege_outcome(simulation, outcome)
+		if not bool(spy_result.get("ok", false)):
+			return spy_result
+	return {
+		"ok": true,
+		"applied": bool(border_result.get("applied", false)) or bool(spy_result.get("applied", false)),
+		"border_war": border_result,
+		"greenskin_spy": spy_result
+	}
+
 
 ## World/battle integration point: call when Northwatch siege resolution is authoritative.
 static func resolve_greenskin_spy_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
@@ -435,6 +461,13 @@ static func resolve_choice(
 			return {"handled": false}
 		if not bool(result.get("ok", false)):
 			return _failure("Chief Skarnub", "That arrangement cannot be completed: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("border_war_"):
+		result = NORTHWATCH_BORDER_WAR_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Northwatch", "That cannot be done just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
 		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("reddale_missing_watch_") or choice_id.begins_with("eyes_on_border_"):
 		result = REDDALE_WATCH_CONTENT.resolve_choice(simulation, choice_id)
