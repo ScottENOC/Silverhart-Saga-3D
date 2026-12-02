@@ -276,10 +276,10 @@ func _run() -> void:
     # vertex spacing. Keep the seed counts honest, but add one review-only
     # projected surface landmark per side so the close-ups can be inspected.
     var projected_left := _find_nipple_surface_candidate(
-        vertices, normals, candidate_weights["breast_left"], -0.115
+        vertices, normals, candidate_weights["breast_left"], -0.120
     )
     var projected_right := _find_nipple_surface_candidate(
-        vertices, normals, candidate_weights["breast_right"], 0.115
+        vertices, normals, candidate_weights["breast_right"], 0.120
     )
     candidate_weights["nipple_left"] = _single_vertex_review_weight(vertices.size(), projected_left)
     candidate_weights["nipple_right"] = _single_vertex_review_weight(vertices.size(), projected_right)
@@ -547,13 +547,13 @@ func _find_nipple_surface_candidate(
         var point := vertices[index]
         if (target_x < 0.0 and point.x >= -PAIRED_REGION_MIDLINE_GAP) or (target_x > 0.0 and point.x <= PAIRED_REGION_MIDLINE_GAP):
             continue
-        var xy_distance := Vector2(point.x - target_x, point.y - 1.190).length()
+        var xy_distance := Vector2(point.x - target_x, point.y - 1.196).length()
         if xy_distance < nearest_xy_distance:
             nearest_xy_distance = xy_distance
             nearest_index = index
         # The bounded window excludes the underarm and lower breast edge.
         # Front-facing normals reject the rear torso surface.
-        if absf(point.x - target_x) > 0.045 or absf(point.y - 1.190) > 0.055:
+        if absf(point.x - target_x) > 0.045 or absf(point.y - 1.196) > 0.055:
             continue
         if normals[index].dot(Vector3(0.0, 0.0, 1.0)) < 0.25:
             continue
@@ -576,6 +576,8 @@ func _find_nipple_surface_candidate(
         "vertex_index": best_index,
         "candidate_count": candidate_indices.size(),
         "search_window_half_extent_m": [0.045, 0.055],
+        "requested_target_xy_local": [target_x, 1.196],
+        "adjustment_from_previous_target_m": [0.005, 0.006],
         "distance_from_requested_xy_m": nearest_xy_distance,
         "candidate_position_local": [point.x, point.y, point.z],
         "candidate_normal_local": [normal.x, normal.y, normal.z],
