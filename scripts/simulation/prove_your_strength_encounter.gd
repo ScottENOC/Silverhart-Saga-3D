@@ -112,7 +112,7 @@ static func ensure_troll(simulation: WorldSimulation) -> Dictionary:
 	state.max_health = TROLL_HEALTH
 	state.base_damage = 12
 	state.to_hit_melee = 5.0
-	state.skills = {"health": 4, "club_hit": 2, "club_dmg": 2}
+	state.skills = {"health": 4, "club_hit": 2, "club_dmg": 2, "regeneration": 1}
 	state.side = "neutral"
 	state.combat_dormant = false
 	state.tags.append("monster")
