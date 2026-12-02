@@ -144,6 +144,24 @@ def main():
         if generation.get("bodySurfaceSha256") != wearer_surface.get("source_sha256"):
             raise SystemExit(f"{display_name}: generated top does not match the measured accepted body surface")
 
+        # A successful GLB export is not proof of a fitted garment. Require the cup
+        # grid to land on the actual chest surface; reject distant nearest-triangle
+        # substitutions that can produce a structurally valid but visibly misplaced cup.
+        cup_trace = generation.get("diagnostics", {}).get("cupProjectionTrace", {})
+        nearest_count = int(cup_trace.get("nearestFallbacks", 0))
+        rejected_count = int(cup_trace.get("rejectedNearestFallbacks", 0))
+        max_nearest_cm = float(cup_trace.get("maxNearestFallbackCm", 0.0))
+        if rejected_count:
+            raise SystemExit(
+                f"{display_name}: {rejected_count} cup samples had no chest projection within 1.5 cm; "
+                f"furthest rejected nearest surface was {cup_trace.get('maxRejectedNearestFallbackCm', 0):.2f} cm"
+            )
+        if nearest_count > 52 or max_nearest_cm > 1.5:
+            raise SystemExit(
+                f"{display_name}: cup projection relies on {nearest_count} nearest-surface recoveries "
+                f"(max {max_nearest_cm:.2f} cm); require <=52 and <=1.5 cm"
+            )
+
         results[key] = {
             "display_name": display_name,
             "accepted_body": body_rel,
