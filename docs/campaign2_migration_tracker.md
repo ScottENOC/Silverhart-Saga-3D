@@ -187,12 +187,12 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `dwarven_toll` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `elder_locket` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `elven_gift` | content_recorded_unverified | adapter_pending | PR #598 / `tests/test_campaign_quest_service.gd` | Elarion dialogue, party-sensitive herb count, druid line, inventory turn-in and rewards are ported; generic world NPC interaction dispatch still needs live integration validation |
-| `eyes_on_border` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `eyes_on_border` | content_recorded_unverified | spatial_dependency_pending | PR #658 / `tests/test_reddale_watch_quests.gd` | Source evidence gate, orc scout encounter, captain turn-in and Bram's 25-gold concealment route are implemented; Reddale 3D local presentation and camp note placement remain |
 | `farm_wolves` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `fenn_fire_in_understory` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `fenn_groves_answer` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `fenn_living_boundary` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `goblin_mine_raid` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `goblin_mine_raid` | content_recorded_unverified | spatial_dependency_pending | PR #659 / `tests/test_goblin_threat_campaign_content.gd` | Separate alliance-gated quest, Emberlode consequences and Skarnub follow-up dialogue are implemented; Skarn-tooth 3D presentation and Aldric attitude adapter remain |
 | `goblin_spy_for_humans` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `goblin_threat` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `greenskin_spy` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -217,7 +217,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `ore_road_reopened` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `oskars_wager` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reddale_cut` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `reddale_missing_watch` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `reddale_missing_watch` | content_recorded_unverified | spatial_dependency_pending | PR #658 / `tests/test_reddale_watch_quests.gd` | Source quest, captain dialogue, source-position goblin encounter and turn-in rewards are implemented; Reddale 3D local presentation still needs validation |
 | `reyna_empty_blind` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `reyna_rangers_writ` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reyna_shared_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
