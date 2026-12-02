@@ -1,0 +1,20 @@
+{
+  "source": "Hex-crpg/campaign2Content.js:campaign2BoneTrader and campaign2BoneTraderItems",
+  "merchants": {
+    "bone_trader": {
+      "name": "The Bone Trader",
+      "title": "Grave-Goods Merchant",
+      "dialogue_id": "bone_trader",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "sword",
+        "axe",
+        "heavy_armor",
+        "nasal_helm",
+        "wooden_shield",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2BoneTraderItems"
+    }
+  }
+}
