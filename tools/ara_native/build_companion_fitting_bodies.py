@@ -68,6 +68,14 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
         "tattoos": [], "weapon": "none", "carry": "none",
     })
     params.pop("garmentStyles", None)
+    detail = accepted.get("detail")
+    if detail not in {"low", "medium", "high"}:
+        detail = "high"
+    params["detail"] = detail
+    # Legacy accepted profiles used 32-bit seeds; the current Ara CLI caps
+    # seeds at 1,000,000,000. Keep the seed deterministic while normalising it.
+    original_seed = int(params.get("seed", 1))
+    params["seed"] = original_seed if 0 <= original_seed <= 1_000_000_000 else original_seed % 1_000_000_001
     profile = out / "profiles" / f"{key}-unclothed.json"
     profile.parent.mkdir(parents=True, exist_ok=True)
     profile.write_text(json.dumps({
@@ -78,11 +86,6 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
     export_dir = out / "ara-export" / key
     if export_dir.exists(): shutil.rmtree(export_dir)
     export_dir.mkdir(parents=True)
-    detail = accepted.get("detail")
-    if detail not in {"low", "medium", "high"}:
-        detail = params.get("detail")
-    if detail not in {"low", "medium", "high"}:
-        detail = "high"
     subprocess.run([
         "npx", "--yes", "ara3d@latest", "export",
         "--params", str(profile), "--detail", str(detail),
@@ -175,6 +178,7 @@ def main():
             "body_glb": str(body.relative_to(out)), "body_sha256": sha(body),
             "source_glb": body_rel, "source_sha256": sha(source),
             "profile": str(profile.relative_to(out)), "profile_sha256": sha(profile),
+            "normalised_ara_seed": json.loads(profile.read_text())["params"]["seed"],
             "accepted_profile_generator_commit": manifest.get("generator_commit"),
             "unclothed_body_generator": "npx ara3d@latest (recorded at workflow execution time)",
             "detail": accepted.get("detail", "high"),
