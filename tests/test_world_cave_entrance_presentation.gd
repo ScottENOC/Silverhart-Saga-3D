@@ -111,7 +111,8 @@ func _test_streamed_surface_entrances_register_as_doors() -> void:
 		"sunken_cave_front_door": Vector2i(-277, 40),
 		"mine_front_door": Vector2i(-252, 18)
 	}
-	for hex in expected.values():
+	for hex_variant in expected.values():
+		var hex: Vector2i = hex_variant
 		simulation.map_data.add_cell(hex, 0.0, true, "path")
 	var result: Dictionary = DUNGEON_SITE_INTEGRATOR.integrate_loaded_cells(simulation)
 	_check(bool(result.get("ok", false)), "Streamed cave sites should register their physical surface doors")
@@ -130,12 +131,15 @@ func _test_streamed_surface_entrances_register_as_doors() -> void:
 	var chunk_min := Vector2i(floori(-277.0 / 24.0) * 24, floori(40.0 / 24.0) * 24)
 	var parent := Node3D.new()
 	root.add_child(parent)
+	var terrain_data := TERRAIN_DATA.new() as Campaign2WorldTerrainData
 	var presentation: Dictionary = PRESENTATION.present_chunk(
-		parent, TERRAIN_DATA.new(), chunk_min, 24, HexGrid.DEFAULT_RADIUS_M, simulation.building_registry
+		parent, terrain_data, chunk_min, 24, HexGrid.DEFAULT_RADIUS_M, simulation.building_registry
 	)
 	_check(bool(presentation.get("ok", false)), "Thieves' Cove cave mouth should present with the shared door registry")
 	var cave := parent.get_node_or_null("ThievesCoveEntrance") as Node3D
-	var door_visual := cave.get_node_or_null("DoorPresentation") as Campaign2DoorPresenter if cave != null else null
+	var door_visual: Campaign2DoorPresenter = null
+	if cave != null:
+		door_visual = cave.get_node_or_null("DoorPresentation") as Campaign2DoorPresenter
 	_check(door_visual != null and door_visual.door_id == "sunken_cave_front_door", "Cave-mouth leaf must bind to the surface threshold's authoritative door")
 	parent.free()
 	simulation.free()
