@@ -87,8 +87,7 @@ var upper_shell_group: Node3D
 var upper_floor_group: Node3D
 var upper_interior_group: Node3D
 var upper_floor_tiles: Node3D
-var tavern_door_pivot: Node3D
-var tavern_door_leaf: MeshInstance3D
+var tavern_door_pivot: Campaign2DoorLeaf
 
 # First authored location: the Hollow Tankard and its immediate approach.
 # Logical movement remains hex-based; this scene only presents that state.
@@ -883,8 +882,18 @@ func _present_interior_layout() -> void:
 		push_error("Could not present Hollow Tankard authored interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
-	tavern_door_pivot = result.get("door_pivot") as Node3D
-	tavern_door_leaf = result.get("door_leaf") as MeshInstance3D
+	var legacy_door_pivot := result.get("door_pivot") as Node3D
+	if is_instance_valid(legacy_door_pivot):
+		var door_transform := legacy_door_pivot.global_transform
+		var door_parent := legacy_door_pivot.get_parent()
+		if door_parent != null:
+			door_parent.remove_child(legacy_door_pivot)
+		legacy_door_pivot.queue_free()
+		tavern_door_pivot = Campaign2DoorLeaf.new()
+		tavern_door_pivot.name = "HollowTankardFrontDoor"
+		tavern_door_pivot.configure(TAVERN_DOOR_HEX, "south", 1.3, dark_wood_material.albedo_color)
+		add_child(tavern_door_pivot)
+		tavern_door_pivot.global_transform = door_transform
 	upper_shell_group = result.get("upper_exterior") as Node3D
 	upper_floor_group = result.get("upper_floor") as Node3D
 	upper_floor_tiles = result.get("upper_tiles") as Node3D
@@ -3619,12 +3628,9 @@ func _apply_tavern_door_state() -> void:
 	_refresh_tavern_door_presentation()
 
 func _refresh_tavern_door_presentation() -> void:
-	if not is_instance_valid(tavern_door_pivot):
-		return
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null:
-		return
-	tavern_door_pivot.rotation.y = deg_to_rad(82.0) if door.is_passable() else 0.0
+	# Campaign2DoorLeaf listens directly to BuildingRegistry and animates the
+	# same physical slab for player clicks and scripted events (including the
+	# Ironbond shakedown). The location controller only updates map passability.
 
 
 func _create_wilderness_creature_spawn_service() -> void:
