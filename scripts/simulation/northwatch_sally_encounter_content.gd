@@ -142,9 +142,6 @@ static func resolve_combat(
 	var enemy_ids: Array[String] = []
 	for value in session.get("enemy_ids", []):
 		enemy_ids.append(String(value))
-	if enemy_ids.is_empty():
-		return {"ok": false, "resolved": false, "reason": "missing_siege_combatants"}
-
 	var party_defeated := true
 	for character_id in party_ids:
 		var member := simulation.get_character(character_id)
@@ -160,9 +157,11 @@ static func resolve_combat(
 	if not party_defeated and not enemies_defeated:
 		return {"ok": true, "resolved": false}
 
-	COMBAT_ENCOUNTER_SERVICE.finish(simulation, session)
+	if not session.is_empty() and not session.get("previous_states", {}).is_empty():
+		COMBAT_ENCOUNTER_SERVICE.finish(simulation, session)
 	if party_defeated:
 		journal.world_flags["northwatch_sally_encounter_started"] = false
+		journal.world_flags["northwatch_sally_retry_blocked"] = true
 		return {
 			"ok": true,
 			"resolved": true,
