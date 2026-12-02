@@ -15,6 +15,22 @@
         "potion_health"
       ],
       "source": "Hex-crpg/campaign2Content.js:campaign2BoneTraderItems"
+    },
+    "skarnaks_hold_kesh": {
+      "name": "Kesh",
+      "title": "Stronghold Trader",
+      "dialogue_id": "orc_trader",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "axe",
+        "spear",
+        "club",
+        "medium_armor",
+        "wooden_shield",
+        "torch",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2OrcTraderItems"
     }
   }
 }
