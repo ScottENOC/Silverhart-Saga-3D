@@ -2088,6 +2088,19 @@ func _show_streamed_npc_dialogue(actor: Node3D, target_state: CharacterState) ->
 	if actor == null or target_state == null:
 		return
 	var dialogue_id := String(actor.get_meta("dialogue_id", ""))
+	if dialogue_id.is_empty():
+		dialogue_id = target_state.id
+	# Streamed named NPCs use the same campaign dialogue routes as location-
+	# owned actors. This is important for Millbrook's Rurik Voss and Northwatch's
+	# Commander Ysolde Hart: do not fall through to the old generic greeting.
+	var shared_campaign_dialogue := CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, dialogue_id)
+	if not shared_campaign_dialogue.is_empty():
+		_show_dialogue(
+			String(shared_campaign_dialogue.get("speaker", target_state.display_name)),
+			String(shared_campaign_dialogue.get("text", "")),
+			shared_campaign_dialogue.get("choices", [])
+		)
+		return
 	if dialogue_id == "dray_coltayne":
 		var courier_conversation := IRONBOND_MISSING_COURIER_CONTENT_SCRIPT.greeting(simulation.campaign_journal)
 		if bool(courier_conversation.get("ok", false)):
