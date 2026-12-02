@@ -83,6 +83,7 @@ func sleep_or_pack() -> void:
 	elif simulation.camp_simulation.phase == "interrupted":
 		await _continue_interrupted_sleep()
 	elif simulation.camp_simulation.phase == "resolved":
+		camp_activity_director.set_party_equipment_stowed(false)
 		camp_activity_director.stop()
 		simulation.set_campfire_hex_blocked(false)
 		camp_presentation.clear_camp()
