@@ -153,6 +153,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "conversation_end":
+		return {"handled": true, "ok": true, "close": true}
 	var player := simulation.get_character(simulation.player_character_id)
 	var result: Dictionary = {}
 	var status_message := ""
