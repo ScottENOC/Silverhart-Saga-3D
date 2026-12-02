@@ -244,8 +244,7 @@ func _test_ore_road_reopened_source_flow() -> void:
 	var donation_effects: Dictionary = donation.get("world_effects", {})
 	assert(bool(donation.get("ok", false)) and donation_effects.get("region_stat_deltas", []).size() == 1)
 	assert(peaceful_player.inventory.is_empty(), "The donation consumes three ore across any supported ore types.")
-	assert(bool(peaceful_simulation.campaign_journal.apply_world_effects(donation_effects, "Corran Vale ore donation").get("ok", false)))
-	assert(is_equal_approx(peaceful_simulation.campaign_journal.region_stat_value("emberlode", "prosperity"), 24.0), "The source donation adds four Emberlode prosperity to its audited base of 20.")
+	assert(is_equal_approx(peaceful_simulation.campaign_journal.region_stat_value("emberlode", "prosperity"), 24.0), "The dialogue adapter applies the source donation's four Emberlode prosperity once to its audited base of 20.")
 	var repeated_departure := LOCAL_QUEST_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
 	assert(not bool(repeated_departure.get("ok", false)), "The wagon cannot depart and pay twice.")
 
