@@ -276,9 +276,9 @@
     {
       "source_type": "gate_lever",
       "category": "fortification_interaction",
-      "target_system": "Northwatch gate mechanism",
-      "status": "not_yet_integrated",
-      "notes": "Source family identified; no dedicated target mechanism has been verified on current dev."
+      "target_system": "Northwatch fort presentation: source-positioned physical lever assembly",
+      "status": "presentation_implemented",
+      "notes": "Source gate_lever is retained as a five-part physical presentation assembly at the source-authored position one hex north of the Northwatch gate. No lever interaction or gate-opening mechanic is claimed; gameplay gate state remains separate."
     },
     {
       "source_type": "signpost",
