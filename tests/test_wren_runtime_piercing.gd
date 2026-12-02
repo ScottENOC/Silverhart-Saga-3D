@@ -137,6 +137,14 @@ func _run() -> void:
 	_expect(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_shaft_length, embed_ratio), "Exactly 80 percent of the shaft length must lie between the measured skin crossings")
 	var left_exposure := float(piercing.get_meta("shaft_left_exposure_percent", -1.0))
 	var right_exposure := float(piercing.get_meta("shaft_right_exposure_percent", -1.0))
+	print("WREN_PIERCING_FIT_RESULT: ideal=%s best_guess=%s depth_mm=%0.1f left_exposure=%0.2f right_exposure=%0.2f score=%0.5f" % [
+		piercing.get_meta("piercing_fit_found", false),
+		piercing.get_meta("piercing_best_guess", false),
+		inward_offset * 1000.0,
+		left_exposure,
+		right_exposure,
+		float(piercing.get_meta("piercing_best_guess_score", 0.0))
+	])
 	_expect((left_exposure < 0.08 and right_exposure >= 0.08 and right_exposure <= 0.16) or (right_exposure < 0.08 and left_exposure >= 0.08 and left_exposure <= 0.16), "One bar end must expose under 8 percent while the other exposes 8-16 percent")
 	_expect(float(piercing.get_meta("shaft_skin_entry", 0.0)) < 0.0 and float(piercing.get_meta("shaft_skin_exit", 0.0)) > 0.0, "The buried shaft span must cross the nipple from one skin surface to the opposite surface")
 	var shaft := piercing.get_child(0) as MeshInstance3D
