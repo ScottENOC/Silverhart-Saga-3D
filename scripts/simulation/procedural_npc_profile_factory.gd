@@ -9,6 +9,7 @@ const UNNATURAL_HAIR := ["#287BFF", "#7446A8", "#2C9B70"]
 const SKIN_TINTS := ["#70452F", "#8F6045", "#A87552", "#B98260", "#C99A75", "#DDAE8D", "#E0B99B"]
 const HOLLOWMERE_NPCS_PATH := "res://data/characters/hollowmere_npcs.json"
 const LEGACY_NAMED_NPCS_PATH := "res://data/characters/legacy_named_npcs.json"
+const SUPPLEMENTAL_NAMED_NPCS_PATH := "res://data/characters/campaign2_named_npc_profiles.json"
 static var _named_appearance_index: Dictionary = {}
 static var _named_appearance_loaded := false
 
@@ -117,6 +118,7 @@ static func _find_authored_appearance(character_id: String, display_name: String
 static func _load_named_appearance_index() -> void:
     _named_appearance_loaded = true
     _index_character_file(HOLLOWMERE_NPCS_PATH, "characters", true)
+    _index_character_file(SUPPLEMENTAL_NAMED_NPCS_PATH, "characters", false)
     _index_character_file(LEGACY_NAMED_NPCS_PATH, "named_npcs", false)
 
 
