@@ -12,7 +12,7 @@ const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runti
 
 static func dialogue_for_companion(simulation, companion_id: String) -> Dictionary:
 	var normalized_id := companion_id.trim_prefix("companion_")
-	if normalized_id != COMPANION_ID or not _has_wren(simulation):
+	if simulation == null or simulation.campaign_journal == null or normalized_id != COMPANION_ID or not _has_wren(simulation):
 		return {}
 	var journal: CampaignJournal = simulation.campaign_journal
 	var quest_state := journal.quest_state(QUEST_ID)
@@ -25,7 +25,7 @@ static func dialogue_for_companion(simulation, companion_id: String) -> Dictiona
 
 
 static func dialogue_for_npc(simulation, npc_id: String) -> Dictionary:
-	if simulation == null or npc_id.to_lower() not in [PETRA_ID, "petra_hollis_human_female"]:
+	if simulation == null or simulation.campaign_journal == null or npc_id.to_lower() not in [PETRA_ID, "petra_hollis_human_female"]:
 		return {}
 	if not _has_wren(simulation):
 		return {}
@@ -35,6 +35,7 @@ static func dialogue_for_npc(simulation, npc_id: String) -> Dictionary:
 	var shared := bool(journal.world_flag("wren_parents_shared", false))
 	var promised := bool(journal.world_flag("wren_parents_search_promised", false))
 	var reached := bool(journal.world_flag("wren_parents_reached_millbrook", false))
+	var reached_message := false
 	if status.is_empty() and not shared and not promised and not reached:
 		return {}
 	if status.is_empty() and promised and not reached:
@@ -46,19 +47,25 @@ static func dialogue_for_npc(simulation, npc_id: String) -> Dictionary:
 			"kept the promise to bring Wren to Millbrook and ask about her parents"
 		)
 		reached = true
+		reached_message = true
 	if status.is_empty() and reached:
 		var started := _start_quest(simulation)
 		if not bool(started.get("ok", false)):
 			return _failure(PETRA_NAME, "Wren is here, but the investigation could not be opened.")
 		status = "active"
+	var result: Dictionary
 	if status == "completed":
-		return _dialogue(PETRA_NAME, "Petra gives Wren a quieter look than usual. “What do you need?”", [
+		result = _dialogue(PETRA_NAME, "Petra gives Wren a quieter look than usual. “What do you need?”", [
 			{"id":"wren_parents_postquest","label":"About the Talbots…"}
 		])
-	return _dialogue(PETRA_NAME, "Petra looks from you to Wren. “All right. Ask.”", [
-		{"id":"wren_parents_open_investigation","label":"We’re looking for Wren’s parents."},
-		{"id":"wren_parents_leave_petra","label":"I wanted to ask about something else."}
-	])
+	else:
+		result = _dialogue(PETRA_NAME, "Petra looks from you to Wren. “All right. Ask.”", [
+			{"id":"wren_parents_open_investigation","label":"We’re looking for Wren’s parents."},
+			{"id":"wren_parents_leave_petra","label":"I wanted to ask about something else."}
+		])
+	if reached_message:
+		result["status_message"] = "Wren looks around Millbrook, suddenly much quieter. “You remembered. Thanks. Let’s ask around.”"
+	return result
 
 
 static func resolve_dialogue_choice(simulation, choice: Dictionary) -> Dictionary:
@@ -313,9 +320,13 @@ static func _record_story_event(simulation, event_key: String, delta: Dictionary
 
 
 static func _start_quest(simulation) -> Dictionary:
+	var journal: CampaignJournal = simulation.campaign_journal
+	var eligible := bool(journal.world_flag("wren_parents_shared", false)) or bool(journal.world_flag("wren_parents_search_promised", false)) or bool(journal.world_flag("wren_parents_reached_millbrook", false))
+	if not eligible:
+		return {"ok":false,"reason":"wren_has_not_shared_the_story"}
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	var chain = RUNTIME_STORE.quest_chain_state_for(simulation)
-	return chain.start_prerequisite(QUEST_ID, simulation.campaign_journal, _party_ids(simulation), relationships, _world_seconds(simulation))
+	return chain.start_prerequisite(QUEST_ID, journal, _party_ids(simulation), relationships, _world_seconds(simulation))
 
 
 static func _has_wren(simulation) -> bool:
