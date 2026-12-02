@@ -2,6 +2,7 @@ extends SceneTree
 
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const DOOR_PRESENTER = preload("res://scripts/world/campaign2_door_presenter.gd")
+const RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const PHYSICAL_OBJECT_PRESENTER = preload("res://scripts/world/campaign2_physical_object_presenter.gd")
 const BUILDING_FACTORY = preload("res://scripts/world/world_building_factory.gd")
 
@@ -137,6 +138,34 @@ func _run() -> void:
 		var gap_start_b := wall_b.position.z - wall_b_mesh.size.z * 0.5
 		var gap_centre := (gap_end_a + gap_start_b) * 0.5
 		_check(absf(gap_centre - offset_presenter.position.z) < 0.02, "Off-centre door leaf must align with the actual wall opening")
+
+	var host := RUNTIME_HOST.new() as Campaign2MultiStoryRuntimeHost
+	root.add_child(host)
+	_check(registry.register_building({
+		"id": "persistent_door_house",
+		"center": Vector2i(9, 9),
+		"entrance_hex": Vector2i(9, 10)
+	}), "Persistent door fixture building must register")
+	_check(registry.register_door("persistent_world_door", "persistent_door_house", Vector2i(9, 10), false, false), "Persistent door fixture state must register")
+	var fallback_parent := Node3D.new()
+	root.add_child(fallback_parent)
+	var fallback := DOOR_PRESENTER.new() as Campaign2DoorPresenter
+	fallback_parent.add_child(fallback)
+	fallback.configure_visual(Vector2i(9, 10), "south", 1.2, 2.2, Color("#59432f"), Color("#382719"))
+	_check(fallback.bind_to_registry(registry, "persistent_world_door", 1), "Interior fallback presenter must bind to the world door")
+	var persistent := host.register_world_door_presenter(fallback)
+	_check(persistent == fallback and fallback.get_parent() == host, "World host must own the persistent fallback presenter")
+	fallback_parent.free()
+	_check(is_instance_valid(fallback) and fallback.visible, "Fallback door must survive its floor presentation unloading")
+	var duplicate_parent := Node3D.new()
+	root.add_child(duplicate_parent)
+	var duplicate := DOOR_PRESENTER.new() as Campaign2DoorPresenter
+	duplicate_parent.add_child(duplicate)
+	duplicate.configure_visual(Vector2i(9, 10), "south", 1.2, 2.2, Color("#59432f"), Color("#382719"))
+	_check(duplicate.bind_to_registry(registry, "persistent_world_door", 1), "Reloaded runtime presenter must bind to the same door")
+	_check(host.register_world_door_presenter(duplicate) == fallback, "World host must reuse the existing fallback instead of duplicating it")
+	_check(duplicate.is_queued_for_deletion(), "Redundant floor presenter must be discarded")
+	host.queue_free()
 
 	if failures > 0:
 		push_error("%d shared door presentation test(s) failed." % failures)
