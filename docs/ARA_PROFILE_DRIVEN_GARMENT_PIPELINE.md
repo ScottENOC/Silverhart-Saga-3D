@@ -35,11 +35,12 @@ For the female clothing rollout:
 6. Transfer the body's full set of morph deltas to garment vertices using the existing barycentric surface transfer in `attach_ara_character_garment.py`.
 7. At runtime, apply the same profile parameter values to body and garment morph targets. For already-baked companion/NPC bodies, apply the profile only to attached garments.
 
-A low/high pair is used for each parameter around its neutral value. Scalar Ara controls use neutral 0.5 and a 0..1 range, except breast firmness which uses the canonical base value 0.55. Ara body modifiers use neutral 0 and a -1..1 range. Runtime blends the corresponding low or high key according to the character's authored value.
+A low/high pair is used for each parameter around its neutral value. Scalar Ara controls use neutral 0.5 and a 0..1 range, except breast firmness which uses the canonical base value 0.55. Age is constrained to the adult range 25–90 years. Ara body modifiers use neutral 0 and a -1..1 range. Runtime blends the corresponding low or high key according to the character's authored value.
 
 ## First supported female body parameter set
 
 Top-level Ara controls:
+- `age` (adult range, 25–90 years)
 - `muscle`
 - `weight`
 - `height`
