@@ -1,6 +1,7 @@
 extends SceneTree
 
 const CELL_LOADER = preload("res://scripts/world/campaign2_world_cell_loader.gd")
+const TERRAIN_STREAM = preload("res://scripts/world/campaign2_regional_world_stream.gd")
 
 var failures: int = 0
 
@@ -73,3 +74,22 @@ func _check(condition: bool, message: String) -> void:
     if not condition:
         failures += 1
         push_error(message)
+
+
+func _test_renderer_delegates_gameplay_registration_to_simulation_loader() -> void:
+    var simulation := WorldSimulation.new()
+    var stream := TERRAIN_STREAM.new() as Campaign2RegionalWorldStream
+    var provider := CELL_LOADER.new().terrain_data
+    stream.terrain_data = provider
+    stream.ecology_simulation = simulation
+    var chunk := Vector2i(0, 0)
+    stream._populate_chunk_gameplay_cells(chunk)
+    _check(simulation.world_cell_loader.is_chunk_loaded(chunk), "A rendered chunk must be registered through the simulation's world cell loader")
+    _check(simulation.world_cell_loader.terrain_data == provider, "The renderer and simulation loader must share the same terrain provider")
+    _check(simulation.map_data.has_cell(Vector2i(7, -25)), "The stream water cell must be materialised by the simulation loader")
+    _check(simulation.map_data.terrain_id_at(Vector2i(7, -25)) == "water", "Stream water must retain gameplay terrain semantics when first requested by the renderer")
+    _check(not simulation.map_data.is_walkable(Vector2i(7, -25)), "Stream water must remain blocked when first requested by the renderer")
+    _check(simulation.map_data.has_cell(Vector2i(8, -25)), "The bridge cell must be materialised by the simulation loader")
+    _check(simulation.map_data.terrain_id_at(Vector2i(8, -25)) == "path" and simulation.map_data.is_walkable(Vector2i(8, -25)), "The bridge must remain traversable when first requested by the renderer")
+    stream.free()
+    simulation.free()
