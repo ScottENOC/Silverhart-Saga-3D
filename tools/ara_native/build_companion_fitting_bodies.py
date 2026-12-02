@@ -205,12 +205,18 @@ def main():
             )
             if len(shared) < 8:
                 raise RuntimeError(f"{name}: too few matching rig landmarks to verify unclothed body")
-            max_delta_cm = max(
-                (sum((original_joints[j][axis] - naked_joints[j][axis]) ** 2 for axis in range(3)) ** 0.5 * 10.0)
+            joint_deltas = {
+                j: sum((original_joints[j][axis] - naked_joints[j][axis]) ** 2 for axis in range(3)) ** 0.5 * 10.0
                 for j in shared
-            )
+            }
+            max_joint = max(joint_deltas, key=joint_deltas.get)
+            max_delta_cm = joint_deltas[max_joint]
             if max_delta_cm > 0.25:
-                raise RuntimeError(f"{name}: unclothed Ara rebuild changed accepted rig landmarks by {max_delta_cm:.3f} cm")
+                largest = sorted(joint_deltas.items(), key=lambda item: item[1], reverse=True)[:5]
+                raise RuntimeError(
+                    f"{name}: unclothed Ara rebuild changed accepted rig landmarks by {max_delta_cm:.3f} cm "
+                    f"at {max_joint}; largest_deltas_cm={{{', '.join(f'{joint}: {delta:.3f}' for joint, delta in largest)}}}"
+                )
             original_skin = int(original_report.get("skinVertexCount", 0))
             unclothed_skin = int(naked_report.get("skinVertexCount", 0))
             if unclothed_skin <= original_skin:
