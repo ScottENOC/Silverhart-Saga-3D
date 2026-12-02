@@ -915,6 +915,40 @@ func play_walk() -> bool:
 func play_idle() -> bool:
 	return set_moving(false)
 
+
+## Start a named Ara interaction clip and return its duration for coordinated staging.
+## The caller may hold the final frame for a seated pose or wait before combat.
+func start_interaction_animation(preferred_tokens: Array[String], fade: float = 0.12) -> Dictionary:
+	if animation_player == null or not is_instance_valid(animation_player):
+		return {"ok": false, "reason": "missing_animation_player"}
+	var clip := _find_animation_clip(preferred_tokens)
+	if clip.is_empty():
+		return {"ok": false, "reason": "missing_animation_clip", "available": animation_player.get_animation_list()}
+	var animation := animation_player.get_animation(StringName(clip))
+	if animation == null:
+		return {"ok": false, "reason": "missing_animation_resource", "clip": clip}
+	animation_player.play(clip, fade)
+	return {"ok": true, "clip": clip, "duration": animation.length}
+
+
+## Preserve the last frame of the current interaction clip. Useful for Ara's
+## sit transition: it reaches the authored seated pose and stays there through dialogue.
+func hold_current_animation_at_end(clip_name: String = "") -> bool:
+	if animation_player == null or not is_instance_valid(animation_player):
+		return false
+	var clip := clip_name if not clip_name.is_empty() else String(animation_player.current_animation)
+	if clip.is_empty():
+		return false
+	var animation := animation_player.get_animation(StringName(clip))
+	if animation == null:
+		return false
+	# Re-select the named clip before seeking so this also works if
+	# AnimationPlayer has already cleared current_animation on completion.
+	animation_player.play(clip)
+	animation_player.seek(maxf(0.0, animation.length - 0.001), true)
+	animation_player.pause()
+	return true
+
 func _find_animation_clip(preferred_tokens: Array) -> String:
 	if animation_player == null:
 		return ""
@@ -926,6 +960,10 @@ func _find_animation_clip(preferred_tokens: Array) -> String:
 		for animation_name in available:
 			if _normalise_animation_token(String(animation_name)) == token:
 				return String(animation_name)
+		# `stand` is a valid exact clip name, but must not fuzzy-match a
+		# `Standing Idle` loop when a stand-up transition is requested.
+		if token == "stand":
+			continue
 		for animation_name in available:
 			if _normalise_animation_token(String(animation_name)).contains(token):
 				return String(animation_name)
