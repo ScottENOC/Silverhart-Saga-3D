@@ -305,6 +305,10 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var line_material := StandardMaterial3D.new()
 	line_material.albedo_color = Color(1.0, 0.05, 0.05, 1.0)
 	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Diagnostic geometry must remain visible through the opaque cyan body.
+	# Disable depth testing for this marker only; do not alter body rendering.
+	line_material.no_depth_test = true
+	line_material.render_priority = 127
 	line.material_override = line_material
 	root.add_child(line)
 	line.global_position = model.to_global(line_origin)
