@@ -28,6 +28,15 @@ func _initialize() -> void:
 	_check(status_counts.get("site_transition", 0) == 6, "Canonical registry must retain all three active site transitions")
 	_check(status_counts.get("exterior_missing", 0) == 3, "Canonical registry must retain its six exterior gaps")
 	_check(status_counts.get("legacy_unreferenced", 0) == 1, "Canonical registry must retain its one legacy exception")
+	# The registry itself must reject a future regression that labels a linked physical entry as missing.
+	var mutated_manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONTRACTS.MANIFEST_PATH))
+	for contract_variant in mutated_manifest.get("contracts", []):
+		if contract_variant is Dictionary and String(contract_variant.get("location_id", "")) == "abandoned_house":
+			contract_variant["entry_status"] = "exterior_missing"
+	var invalid_missing_entry_registry = CONTRACTS.new()
+	var invalid_missing_entry: Dictionary = invalid_missing_entry_registry.configure(mutated_manifest)
+	_check(not bool(invalid_missing_entry.get("ok", true)), "Registry must reject exterior_missing when the identity is linked and a physical primary entry exists")
+
 	var general_store := registry.get_contract("hollowmere_general_store")
 	_check(general_store.get("primary_entry", {}).get("object_id", "") == "hollowmere_general_store_north_door", "General Store must retain its physical door identity")
 	var store_approach: Dictionary = general_store.get("exterior_approach", {})
