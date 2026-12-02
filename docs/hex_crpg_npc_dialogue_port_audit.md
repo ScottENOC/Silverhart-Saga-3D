@@ -30,14 +30,14 @@ The 120 source/audit keys comprise:
 ### Current target-facing records
 
 On the audited `dev` snapshot:
-- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **32 unique non-empty display names**.
+- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **33 unique non-empty display names**.
 - `campaign2_settlement_layouts.json` contains **58 NPC placement entries**, representing **57 unique non-empty names**, across its settlement layouts.
 - **2** names appear in both profile and placement datasets.
-- The target profile/placement union contains **87** unique names. By matching duplicate display names by frequency, **82 of the 120 source roster records** are represented; those are **80 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
+- The target profile/placement union contains **88** unique names. By matching duplicate display names by frequency, **83 of the 120 source roster records** are represented; those are **81 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
 
 ### Core source names with no target profile or settlement placement match
 
-These 16 names remain unmatched in the audited runtime-facing datasets:
+These 15 core names remain unmatched in the audited runtime-facing datasets:
 1. Tavern Patron
 2. Guild Assassin
 3. Tomas Wren
@@ -53,7 +53,6 @@ These 16 names remain unmatched in the audited runtime-facing datasets:
 13. Sentinel Ilyndra
 14. Sentinel Thaeril
 15. Loremaster Faelan
-16. Bowmaster Ellandrie
 
 ### Expansion residents with no target placement/profile match
 
@@ -134,7 +133,7 @@ A line is not complete just because its text exists in a resource. A conversatio
 
 ## 5. Recommended execution order
 
-1. **Close the 37-record NPC gap** in source order, starting with NPCs required by active quest chains (the six Northwatch soldiers, the two Sil'thandriel sentinels, Loremaster Faelan, Bowmaster Ellandrie, Guild Assassin and The Bone Trader). Do not add map placements on unvalidated upper/underground floors; identity and dialogue work can proceed independently.
+1. **Close the 37-record NPC gap** in source order, starting with NPCs required by active quest chains (the six Northwatch soldiers, the two Sil'thandriel sentinels, Loremaster Faelan, Guild Assassin and The Bone Trader). Do not add map placements on unvalidated upper/underground floors; identity and dialogue work can proceed independently.
 2. **Create the source-call-site dialogue ledger** for `campaign2Dialogue.js`, grouped by NPC and quest. Port independent NPC conversation trees in separate PRs when they do not share the same NPC or state dependencies.
 3. **Finish companion story integration** chapter-by-chapter, preserving each source trigger, choice, relationship effect, party outcome and post-quest reactivity.
 4. **Run end-to-end validation** with the real NPC spawned in the world, interact, traverse every available branch, save/reload, and verify the persisted outcome.
@@ -147,13 +146,9 @@ A line is not complete just because its text exists in a resource. A conversatio
 - Dialogue call-site counts are source complexity indicators, not unique utterance counts or a port percentage.
 - The audit should be refreshed as NPC and dialogue PRs merge; the source and target commit SHAs above define this snapshot.
 
-## 7. Post-snapshot follow-up — Bowmaster Ellandrie
+## 7. Bowmaster Ellandrie — identity port complete, placement pending
 
-PR #624 (merged) closes the Bowmaster profile gap identified in this static audit. A closer source/target check found that her leatherworking lesson was already implemented in `SylvanBowmasterTeachContent`, routed through `CampaignLocalQuestDialogueService`, and exercised by `test_campaign_quest_service.gd`. The gap was the character-owned identity profile, not the quest dialogue logic.
-
-The follow-up adds profile ID `sylvan_bowmaster` (the ID expected by the existing dialogue service), explicitly maps it to source roster key `bowmaster_ellandrie_elf_female`, and validates the identity/appearance in `test_campaign2_character_definition_registry.gd`. It intentionally adds **no coordinates or physical placement**: the source NPC belongs to Sil'thandriel's upper-canopy city, and the world stream must own placement after that multi-story location is validated.
-
-PR #624 merged the profile on 2026-12-02. The source-roster-record/profile-or-placement match is now **83/120**; **37 records** remain unmatched in those two datasets. Bowmaster still does not count as end-to-end validated until the actor is placed, spawned, and interacted with in the running world.
+PR #608 (quest) and PR #624 (identity profile) are merged. Her source-authored teaching quest is implemented and tested, and her stable `sylvan_bowmaster` profile is mapped to source roster key `bowmaster_ellandrie_elf_female`. No physical coordinates were invented: Sil'thandriel's upper-canopy actor placement remains a world-stream dependency. Bowmaster therefore counts in the 83/120 identity/profile-or-placement inventory but is not end-to-end validated until the actor is placed, spawned and interacted with in the running world.
 
 
 ## 8. Refresh — 2026-12-02
