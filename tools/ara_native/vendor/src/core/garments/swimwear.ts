@@ -916,16 +916,17 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const seamStitches: PolyMesh[] = [];
     for (const col of [0, COLS - 1]) {
       // The gusset already contains row zero on both panels, so the joined back
-      // panel starts at row one. Compare only the 19 remaining side-edge samples.
-      const seam = frontLift.slice(1).map((row) => row[col]);
-      const matchingBack = backLift.map((row) => row[col]);
+      // panel starts at row one. The front lift is top-to-bottom while the back
+      // slice is bottom-to-top: compare rows 19..1 in the same order.
+      const seam = frontLift.slice(0, -1).map((row) => row[col]);
+      const matchingBack = backLift.slice().reverse().map((row) => row[col]);
       const mismatch = Math.max(...seam.map((p, i) => Math.hypot(
         p[0] - matchingBack[i][0], p[1] - matchingBack[i][1], p[2] - matchingBack[i][2],
       )));
-      // The joined-grid projection can leave sub-quarter-millimetre floating-point drift;
-      // keep the check strict while allowing the measured 0.19 mm seam discrepancy.
+      // Allow at most 2.5 mm of surface-normal lift variation at the panel join.
+      // Larger gaps are real fit defects and must fail the build.
       if (mismatch > cm(0.25)) {
-        throw new Error(`Bikini side seam does not match after projection: ${(mismatch * 10).toFixed(2)} mm`);
+        throw new Error(`Bikini side seam does not match after projection: ${(mismatch * 100).toFixed(2)} mm`);
       }
       seamStitches.push(cord(seam, cm(0.055), false, 5));
     }
