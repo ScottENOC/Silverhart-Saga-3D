@@ -1024,6 +1024,11 @@ func _test_bedroll_hex_alignment() -> void:
 			var second_position: Vector3 = planned_positions[1]
 			_check(absf(first_position.x + second_position.x) < 0.01, "The two bedrolls should be mirrored around the tent centreline.")
 			_check(absf(first_position.z - second_position.z) < 0.01, "The two bedrolls should share the same distance along the tent ridge.")
+			var sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])[0]
+			var first_world: Vector3 = HexGrid.axial_to_world(sleep_hexes[0], HexGrid.DEFAULT_RADIUS_M)
+			var second_world: Vector3 = HexGrid.axial_to_world(sleep_hexes[1], HexGrid.DEFAULT_RADIUS_M)
+			var pair_local := (second_world - first_world).rotated(Vector3.UP, -float(planned_offsets[0].get("rotation_y", 0.0)))
+			_check(absf(pair_local.z) < 0.01, "The line between the two assigned sleeping cells must run along the mats' short edges.")
 	director.stop()
 	director.free()
 	_camp_actor_probes.clear()
