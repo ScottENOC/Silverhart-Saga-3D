@@ -91,7 +91,7 @@ func _test_party_gate_and_authored_start() -> void:
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	_check(float(relationships.snapshot("mirabel_quill").get("familiarity", 0.0)) == 19.0, "The source-authored starting familiarity and first unique personal conversation are applied once")
 	_check(float(relationships.snapshot("mirabel_quill").get("trust", 0.0)) == 16.0, "The source-authored starting trust is preserved")
-	var arc := RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"]
+	var arc: Dictionary = RUNTIME_STORE.quest_chain_state_for(simulation).arc_states["mirabel_quill"]
 	_check(float(arc.get("restraint", 0.0)) == -20.0 and float(arc.get("rootedness", 0.0)) == -25.0, "Mirabel's source-authored arc axes initialise")
 	simulation.free()
 
@@ -128,7 +128,7 @@ func _test_arcane_and_stealth_shortcuts() -> void:
 	player.class_levels["wizard"] = 1
 	_start(arcane_simulation)
 	LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
-	var arcane_menu := LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_archive_access"}).get("dialogue", {})
+	var arcane_menu: Dictionary = LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_archive_access"}).get("dialogue", {})
 	_check(_has_choice(arcane_menu, "mirabel_unquiet_concordance_appendix_arcane"), "Wizard training opens the source Arcane archive shortcut without the dealer clue")
 	_check(not _has_choice(arcane_menu, "mirabel_unquiet_concordance_appendix_supervised"), "Supervised transcription remains gated behind both provenance clues")
 	var arcane_result := LOCAL_DIALOGUE.resolve_choice(arcane_simulation, {"id":"mirabel_unquiet_concordance_appendix_arcane"})
@@ -139,7 +139,7 @@ func _test_arcane_and_stealth_shortcuts() -> void:
 	persuasion_simulation.get_character("player").skills["persuasion"] = 1
 	_start(persuasion_simulation)
 	LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_ask_thessaly"})
-	var persuasion_menu := LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_archive_access"}).get("dialogue", {})
+	var persuasion_menu: Dictionary = LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_archive_access"}).get("dialogue", {})
 	_check(_has_choice(persuasion_menu, "mirabel_unquiet_concordance_appendix_persuasion"), "Persuasion training exposes the source archive shortcut")
 	var persuasion_result := LOCAL_DIALOGUE.resolve_choice(persuasion_simulation, {"id":"mirabel_unquiet_concordance_appendix_persuasion"})
 	_check(bool(persuasion_result.get("ok", false)) and persuasion_simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("restricted_appendix"), "The Persuasion shortcut obtains the appendix")
