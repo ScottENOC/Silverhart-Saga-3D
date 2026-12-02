@@ -423,12 +423,11 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
     projected.push(row);
   }
 
-  // Keep only the continuous, actually projected surface interval on each row. This
-  // lets the cup boundary follow shallow/side-facing anatomy without fabricating skin.
-  // An interior hole is not a boundary: reject it rather than stretching cloth across it.
-  const grid: Vec3[][] = [];
-  for (let i = 0; i < rows; i++) {
-    const row = projected[i];
+  // The cup's upper edge may reach beyond the wearer's actual chest surface.
+  // Trim only a terminal upper interval with no usable projection; never bridge an
+  // interior hole or discard a missing base row. This lets the cup finish at the
+  // real upper-chest boundary, with the halter attaching to its last fitted row.
+  const rowInfo = projected.map((row) => {
     const first = row.findIndex((hit) => hit !== null);
     let last = row.length - 1;
     while (last >= 0 && row[last] === null) last--;
@@ -438,18 +437,35 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       if (hit) { if (seenGapAfterHit) gaps++; seenHit = true; }
       else if (seenHit) seenGapAfterHit = true;
     }
-    trace?.rowStats?.push({ side: c.side, row: i, hits, first, last, gaps });
-    if (first < 0 || last - first + 1 < Math.ceil(cols * 0.55)) {
+    return { first, last, hits, gaps, usable: first >= 0 && last - first + 1 >= Math.ceil(cols * 0.55) && gaps === 0 };
+  });
+  trace?.rowStats?.push(...rowInfo.map((info, row) => ({
+    side: c.side, row, hits: info.hits, first: info.first, last: info.last, gaps: info.gaps,
+  })));
+  let usableRows = rows;
+  const firstInvalid = rowInfo.findIndex((info) => !info.usable);
+  if (firstInvalid >= 0) {
+    const laterUsable = rowInfo.slice(firstInvalid + 1).some((info) => info.usable);
+    if (firstInvalid < Math.ceil(rows * 0.5) || laterUsable || firstInvalid < 8) {
       if (trace) {
-        trace.trimmedRows = trimmedRows;
-        trace.minRetainedColumns = Math.min(minRetainedColumns, hits);
+        trace.trimmedRows = 0;
+        trace.minRetainedColumns = Math.min(...rowInfo.map((info) => info.hits));
       }
       return null;
     }
-    for (let j = first; j <= last; j++) {
-      if (!row[j]) {
-        throw new Error(`Bikini cup has an interior projection gap: side=${c.side}, row=${i}, col=${j}, retained=${first}-${last}`);
-      }
+    usableRows = firstInvalid;
+  }
+  if (usableRows < Math.ceil(rows * 0.5)) return null;
+
+  // Keep only the continuous, actually projected surface interval on each retained row.
+  // Interior holes are rejected rather than stretched across.
+  const grid: Vec3[][] = [];
+  trimmedRows = rows - usableRows;
+  for (let i = 0; i < usableRows; i++) {
+    const row = projected[i];
+    const { first, last } = rowInfo[i];
+    if (rowInfo[i].gaps) {
+      throw new Error(`Bikini cup has an interior projection gap: side=${c.side}, row=${i}, retained=${first}-${last}`);
     }
     if (first > 0 || last < cols - 1) trimmedRows++;
     minRetainedColumns = Math.min(minRetainedColumns, last - first + 1);
@@ -472,7 +488,7 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
         }
       }
       // Faces well inside the cup may hide their skin.
-      if (i >= 2 && i < rows - 2 && j >= 2 && j < cols - 2) under.add(t < 0.5 ? a.face : b.face);
+      if (i >= 2 && i < usableRows - 2 && j >= 2 && j < cols - 2) under.add(t < 0.5 ? a.face : b.face);
       fittedRow.push(fittedPoint);
     }
     grid.push(fittedRow);
