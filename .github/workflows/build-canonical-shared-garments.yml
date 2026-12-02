@@ -152,6 +152,9 @@ jobs:
                   gusset = generation.get("diagnostics", {}).get("gussetProjection", {})
                   if projection.get("bottomCut") != "string" or not projection.get("frontPanelBuilt") or not projection.get("backPanelBuilt"):
                       raise SystemExit("Canonical bikini bottom is not the intended string cut or lacks a panel")
+                  side_ties = generation.get("diagnostics", {}).get("stringSideTies", {})
+                  if side_ties.get("count") != 2 or side_ties.get("panelCut") != "separate front/rear panels with tied hip gaps":
+                      raise SystemExit("Canonical bikini bottom lacks the two independent string ties")
                   if gusset.get("rayMisses", 0) != 0 or gusset.get("maxVerticalDeviationCm", 0) > 4 or gusset.get("maxRecoveryCm", 0) > 2.4:
                       raise SystemExit("Canonical bikini gusset has an invalid underside projection")
                   bridge = skinning.get("bridge_weight_transfer", {})
