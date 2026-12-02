@@ -993,7 +993,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       const firstGussetCellRow = front.length - 1;
       const lastGussetCellRow = front.length + gusset.length - 2;
       const openHipCell = (row: number, column: number) =>
-        row >= firstGussetCellRow && row <= lastGussetCellRow
+        row >= firstGussetCellRow && row < lastGussetCellRow
         && (column < 3 || column >= COLS - 4);
       parts.push({ mesh: gridMesh(lifted, 0.12, openHipCell), material: m, hides: fullyCovered(g, inside) });
     } else {
