@@ -147,11 +147,14 @@ static func resolve_siege_outcome(simulation: WorldSimulation, outcome: String) 
 		return {"ok": false, "reason": "unknown_siege_outcome"}
 	var journal := simulation.campaign_journal
 	if bool(journal.world_flags.get("northwatch_siege_resolved", false)):
+		var previous_outcome := String(journal.world_flags.get("northwatch_siege_outcome", ""))
+		if previous_outcome != outcome:
+			return {"ok": false, "reason": "siege_already_resolved", "resolution": previous_outcome}
 		return {
 			"ok": true,
 			"applied": false,
 			"already_resolved": true,
-			"resolution": String(journal.world_flags.get("northwatch_siege_outcome", ""))
+			"resolution": previous_outcome
 		}
 	var quest := journal.quest_state(QUEST_ID)
 	if String(quest.get("status", "")) == "active":
