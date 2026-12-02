@@ -46,7 +46,7 @@ def main():
     fitting_body_report = root / "build/companion-fitting-bodies/companion-fitting-bodies-report.json"
     if fitting_body_report.is_file():
         shutil.copy2(fitting_body_report, out / "companion-fitting-bodies-report.json")
-    results, failures = {}, {}
+    results, failures, skipped = {}, {}, {}
     for key, name, body_rel, profile_rel, profile_id in CASES:
         try:
             body, profile_source = root / body_rel, root / profile_rel
@@ -55,7 +55,10 @@ def main():
             age = float(params.get("age", 0.5))
             age_years = 1 + (age / 0.1875) * 10 if age < 0.1875 else 11 + ((age - 0.1875) / 0.3125) * 14 if age < 0.5 else 25 + ((age - 0.5) / 0.5) * 65
             if age_years < 18:
-                raise RuntimeError(f"accepted profile age maps to {age_years:.1f} years (<18); no bikini/underwear preview generated and age was not changed")
+                reason = f"accepted profile age maps to {age_years:.1f} years (<18); bikini preview not generated and age was not changed"
+                skipped[key] = {"display_name": name, "reason": reason}
+                print("COMPANION_STRING_BOTTOM_SKIPPED", key, reason, flush=True)
+                continue
             if not body.is_file(): raise RuntimeError(f"Accepted body missing: {body}")
             params["name"] = name
             profile = out / "profiles" / f"{key}.json"
@@ -121,10 +124,10 @@ def main():
     manifest = {
         "schema": 1, "kind": "canonical_string_bikini_bottom_companion_adaptation_batch",
         "bottom_cut": "string", "runtime_assets_published": False,
-        "characters": results, "failures": failures,
+        "characters": results, "failures": failures, "skipped": skipped,
     }
     write(out / "companion-bikini-bottom-adaptation-report.json", manifest)
-    print("COMPANION_STRING_BOTTOM_BATCH_SUMMARY", json.dumps({"successes": list(results), "failures": failures}, sort_keys=True))
+    print("COMPANION_STRING_BOTTOM_BATCH_SUMMARY", json.dumps({"successes": list(results), "failures": failures, "skipped": skipped}, sort_keys=True))
     # A nonzero exit is deliberately deferred until after Actions uploads partial successes.
     (out / "COMPANION_BOTTOM_BATCH_HAS_FAILURES").write_text("yes\n" if failures else "no\n")
     return 0
