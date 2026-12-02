@@ -53,8 +53,13 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		if simulation == null or simulation.campaign_journal == null:
 			return _failure(speaker, "The campaign journal is unavailable.")
 		result = MARTA_CONTENT.resolve_choice(simulation.campaign_journal, simulation.get_character(simulation.player_character_id), choice_id)
+		if bool(result.get("quest_started", false)):
+			status_message = "Quest added: Prove Your Worth."
 		if bool(result.get("quest_completed", false)):
-			status_message = "Quest complete: A Missing Locket  ·  +20 gold  ·  +100 XP"
+			if choice_id == "marta_spy_report":
+				status_message = "Quest complete: Prove Your Worth  ·  +150 XP"
+			else:
+				status_message = "Quest complete: A Missing Locket  ·  +20 gold  ·  +100 XP"
 	elif choice_id.begins_with("nella_"):
 		speaker = "Nella Brook"
 		if simulation == null or simulation.campaign_journal == null:
