@@ -379,13 +379,18 @@ function fitCup(cast: Caster, c: Cup): void {
     ? Math.max(innerRise + cm(1), clamp(half * 0.85, cm(4.5), cm(8)))
     : clamp(half * 1.1, cm(4.5), cm(8));
   c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), fittedInnerY];
-  // Use the measured breast half-width for the lateral triangle edge. The
-  // front-only caster stops at the nipple's lateral turn on full breasts and
-  // collapses the cup to a narrow strip. cupGrid then projects each sample
-  // radially onto real chest skin and trims only unsupported terminal rows;
-  // it does not create free-space fabric.
+  // Keep the Wren-validated 6.5 cm minimum lateral coverage. A later
+  // reduction allowed the outer edge to collapse almost onto the nipple when
+  // the front-facing scan turned away at the breast's side. The cup grid still
+  // projects onto measured chest skin and rejects unsupported interior gaps.
   const baseY = ny - baseDrop;
-  c.outer = [nx + half, baseY];
+  let reach = nx;
+  for (let x = nx; x < nx + half; x += cm(0.4)) {
+    const h = cast.hit(s * x, baseY);
+    if (!h || Math.abs(h.n[0]) > 0.92) break;
+    reach = x;
+  }
+  c.outer = [Math.max(nx + cm(6.5), Math.min(nx + half, reach)), baseY];
   c.apex = [nx - half * 0.05, ny + apexRise];
 }
 
