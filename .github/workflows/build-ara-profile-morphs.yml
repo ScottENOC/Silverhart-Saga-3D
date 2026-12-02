@@ -93,7 +93,6 @@ jobs:
                   "--output", str(destination),
                   "--profile", "female",
                   "--adult",
-                  "--preserve-topology",
               ], check=True)
               if not destination.is_file() or destination.stat().st_size < 1000:
                   raise RuntimeError(f"Anatomy pass did not produce {destination}")
