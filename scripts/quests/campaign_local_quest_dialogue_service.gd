@@ -176,6 +176,11 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
 
+## World/battle integration point: call when Northwatch siege resolution is authoritative.
+static func resolve_greenskin_spy_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
+	return GOBLIN_THREAT_CONTENT.resolve_greenskin_spy_siege_outcome(simulation, outcome)
+
+
 static func resolve_lich_chapterhouse_destroyed(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
