@@ -176,7 +176,8 @@ static func resolve_siege_outcome(simulation: WorldSimulation, outcome: String) 
 		"resolution": outcome,
 		"world_effects": {
 			"northwatch_siege_resolved": true,
-			"northwatch_siege_outcome": outcome
+			"northwatch_siege_outcome": outcome,
+			"northwatch_sally_active": false
 		}
 	}
 
