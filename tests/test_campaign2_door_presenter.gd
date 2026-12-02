@@ -98,7 +98,9 @@ func _run() -> void:
 	})
 	_check(mine != null and mine.find_child("DoorPresentation", true, false) != null, "Mine portal must include the shared door presenter")
 	_check(BUILDING_FACTORY.bind_door_presentations(mine_parent, registry) == 1, "Mine portal leaf must bind to the source surface threshold")
-	var mine_presenter := mine.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter if mine != null else null
+	var mine_presenter: Campaign2DoorPresenter = null
+	if mine != null:
+		mine_presenter = mine.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter
 	_check(mine_presenter != null and mine_presenter.is_targeting_open(), "Mine portal must reflect its source-authored open state")
 
 	if failures > 0:
