@@ -216,3 +216,127 @@ func validate_for_mesh(mesh_instance: MeshInstance3D, body_root: Node3D, expecte
 		if not has_weight:
 			return "Region %s contains no weighted vertices" % region_id
 	return ""
+
+
+## Expands authored seed weights over the connected source-surface graph.
+## Distances are measured along mesh edges, never through 3D space. This means
+## nearby but topologically separate skin sheets cannot contaminate one another.
+static func expand_geodesic_weights(
+	vertices: PackedVector3Array,
+	triangle_indices: PackedInt32Array,
+	seed_weights: PackedFloat32Array,
+	max_distance: float
+) -> PackedFloat32Array:
+	var count := vertices.size()
+	var result := PackedFloat32Array()
+	result.resize(count)
+	if count == 0 or seed_weights.size() != count or triangle_indices.size() < 3 or max_distance <= 0.0:
+		return result
+
+	var adjacency: Array = []
+	adjacency.resize(count)
+	for vertex_index in count:
+		adjacency[vertex_index] = []
+	for offset in range(0, triangle_indices.size() - 2, 3):
+		var a := triangle_indices[offset]
+		var b := triangle_indices[offset + 1]
+		var c := triangle_indices[offset + 2]
+		if a < 0 or a >= count or b < 0 or b >= count or c < 0 or c >= count:
+			return PackedFloat32Array()
+		_add_geodesic_edge(adjacency, a, b)
+		_add_geodesic_edge(adjacency, b, a)
+		_add_geodesic_edge(adjacency, b, c)
+		_add_geodesic_edge(adjacency, c, b)
+		_add_geodesic_edge(adjacency, c, a)
+		_add_geodesic_edge(adjacency, a, c)
+
+	var distances := PackedFloat32Array()
+	distances.resize(count)
+	distances.fill(INF)
+	var source_strength := PackedFloat32Array()
+	source_strength.resize(count)
+	var heap_distances: Array[float] = []
+	var heap_vertices: Array[int] = []
+	for vertex_index in count:
+		var seed := seed_weights[vertex_index]
+		if is_finite(seed) and seed > 0.015:
+			distances[vertex_index] = 0.0
+			source_strength[vertex_index] = clampf(seed, 0.0, 1.0)
+			_geodesic_heap_push(heap_distances, heap_vertices, 0.0, vertex_index)
+
+	while not heap_vertices.is_empty():
+		var current := _geodesic_heap_pop(heap_distances, heap_vertices)
+		var current_distance: float = current.distance
+		var current_vertex: int = current.vertex
+		if current_distance > distances[current_vertex] + 0.000001:
+			continue
+		if current_distance > max_distance:
+			continue
+		for neighbour_variant in adjacency[current_vertex]:
+			var neighbour: int = neighbour_variant
+			var edge_length := vertices[current_vertex].distance_to(vertices[neighbour])
+			var candidate_distance := current_distance + edge_length
+			if candidate_distance > max_distance or candidate_distance >= distances[neighbour]:
+				continue
+			distances[neighbour] = candidate_distance
+			source_strength[neighbour] = source_strength[current_vertex]
+			_geodesic_heap_push(heap_distances, heap_vertices, candidate_distance, neighbour)
+
+	for vertex_index in count:
+		if distances[vertex_index] > max_distance:
+			continue
+		var remaining := clampf(1.0 - distances[vertex_index] / max_distance, 0.0, 1.0)
+		var smooth_falloff := remaining * remaining * (3.0 - 2.0 * remaining)
+		result[vertex_index] = source_strength[vertex_index] * smooth_falloff
+	return result
+
+
+static func _add_geodesic_edge(adjacency: Array, from_vertex: int, to_vertex: int) -> void:
+	if not adjacency[from_vertex].has(to_vertex):
+		adjacency[from_vertex].append(to_vertex)
+
+
+static func _geodesic_heap_push(
+	heap_distances: Array[float],
+	heap_vertices: Array[int],
+	distance: float,
+	vertex_index: int
+) -> void:
+	var index := heap_vertices.size()
+	heap_distances.append(distance)
+	heap_vertices.append(vertex_index)
+	while index > 0:
+		var parent := (index - 1) / 2
+		if heap_distances[parent] <= distance:
+			break
+		heap_distances[index] = heap_distances[parent]
+		heap_vertices[index] = heap_vertices[parent]
+		index = parent
+	heap_distances[index] = distance
+	heap_vertices[index] = vertex_index
+
+
+static func _geodesic_heap_pop(heap_distances: Array[float], heap_vertices: Array[int]) -> Dictionary:
+	var result := { "distance": heap_distances[0], "vertex": heap_vertices[0] }
+	var last_distance: float = heap_distances.pop_back()
+	var last_vertex: int = heap_vertices.pop_back()
+	if heap_vertices.is_empty():
+		return result
+	var index := 0
+	var size := heap_vertices.size()
+	while true:
+		var left := index * 2 + 1
+		var right := left + 1
+		if left >= size:
+			break
+		var child := left
+		if right < size and heap_distances[right] < heap_distances[left]:
+			child = right
+		if heap_distances[child] >= last_distance:
+			break
+		heap_distances[index] = heap_distances[child]
+		heap_vertices[index] = heap_vertices[child]
+		index = child
+	heap_distances[index] = last_distance
+	heap_vertices[index] = last_vertex
+	return result
