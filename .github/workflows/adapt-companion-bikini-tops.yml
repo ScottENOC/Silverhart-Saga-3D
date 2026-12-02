@@ -122,6 +122,11 @@ jobs:
                   raise SystemExit(f"Missing accepted female profile: {key}")
           PY
 
+      - name: Restore pinned Ara source and generated anatomy assets
+        uses: actions/cache@v4
+        with:
+          path: /tmp/silverhart-ara3dgen-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          key: ara3dgen-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-assets-v1
       - name: Prepare clean accepted-body fitting GLBs
         run: python3 tools/ara_native/build_companion_fitting_bodies.py --output-dir build/companion-fitting-bodies
 
