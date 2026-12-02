@@ -502,7 +502,6 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
     if (rowInfo[i].gaps) {
       throw new Error(`Bikini cup has an interior projection gap: side=${c.side}, row=${i}, retained=${first}-${last}`);
     }
-    if (first > 0 || last < cols - 1) trimmedRows++;
     minRetainedColumns = Math.min(minRetainedColumns, last - first + 1);
     const fittedRow: Vec3[] = [];
     for (let j = 0; j < cols; j++) {
@@ -523,7 +522,8 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
         }
       }
       // Faces well inside the cup may hide their skin.
-      if (i >= 2 && i < usableRows - 2 && j >= 2 && j < cols - 2) under.add(t < 0.5 ? a.face : b.face);
+      const retainedRow = i - bestStart;
+      if (retainedRow >= 2 && retainedRow < usableRows - 2 && j >= 2 && j < cols - 2) under.add(t < 0.5 ? a.face : b.face);
       fittedRow.push(fittedPoint);
     }
     grid.push(fittedRow);
