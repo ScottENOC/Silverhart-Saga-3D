@@ -1,4 +1,5 @@
 extends SceneTree
+## Focused integration check for the authored barrow placement and shared actor factory.
 
 const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
