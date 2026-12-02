@@ -197,7 +197,7 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 		push_warning("Regional unicorn track presentation failed: %s" % unicorn_track_presentation)
 	if not bool(druid_grove_presentation.get("ok", false)):
 		push_warning("Regional Druid Grove presentation failed: %s" % druid_grove_presentation)
-	var cave_entrance_presentation: Dictionary = CAVE_ENTRANCE_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS)
+	var cave_entrance_presentation: Dictionary = CAVE_ENTRANCE_PRESENTATION.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS, ecology_simulation.building_registry if ecology_simulation != null else null)
 	if not bool(cave_entrance_presentation.get("ok", false)):
 		push_warning("Regional source cave entrance presentation failed: %s" % cave_entrance_presentation)
 	var abandoned_house_approach: Dictionary = ABANDONED_HOUSE_APPROACH.present_chunk(root, terrain_data, chunk_min, CHUNK_SIZE, HEX_RADIUS)
