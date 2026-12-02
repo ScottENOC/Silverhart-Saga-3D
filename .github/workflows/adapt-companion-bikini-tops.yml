@@ -76,6 +76,7 @@ jobs:
           else
             echo "Using previously SHA-256-verified Blender archive from GitHub Actions cache."
           fi
+
           if [[ ! -x "$install_root/blender" ]]; then
             tar -xf "$archive" -C "${RUNNER_TEMP}"
           fi
