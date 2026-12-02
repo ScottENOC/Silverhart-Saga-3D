@@ -678,9 +678,13 @@ func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i
 			if object_type == "secret_door" and not location_state.is_secret_discovered(door_id):
 				continue
 			if simulation != null:
-				PHYSICAL_OBJECT_PRESENTER.present_door(
+				var door_presenter := PHYSICAL_OBJECT_PRESENTER.present_door(
 					group, object_data, anchor, HEX_RADIUS, simulation.building_registry
-				)
+				) as Campaign2DoorPresenter
+				if door_presenter != null:
+					var world_host := get_parent()
+					if world_host != null and world_host.has_method("register_world_door_presenter"):
+						world_host.call("register_world_door_presenter", door_presenter)
 			continue
 		if object_type in PHYSICAL_OBJECT_PRESENTER.SUPPORTED_TYPES:
 			var detailed_object := PHYSICAL_OBJECT_PRESENTER.present(group, object_data, anchor, HEX_RADIUS)
