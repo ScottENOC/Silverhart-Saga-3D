@@ -27,7 +27,7 @@ The first female morph set uses `character-preview/ara-female-neutral.json`, ali
 One neutral base body per body variant, plus one reusable GLB per garment item.
 
 For the female clothing rollout:
-1. Export a neutral Ara female profile with the same seed, detail level, rig and anatomy-processing settings for every variant.
+1. Export a neutral Ara female profile with the same seed, detail level, rig and anatomy-processing settings; exporter pinned to Ara CLI 0.7.4 for every variant.
 2. Export low and high Ara states for each supported body parameter, changing exactly one parameter per export.
 3. Verify mesh inventory, topology or explicit correspondence IDs before creating any relative shape key. Never infer correspondence from unconstrained nearest vertices.
 4. Store those Ara-derived relative morphs on the neutral body.
