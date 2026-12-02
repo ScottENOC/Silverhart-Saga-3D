@@ -75,6 +75,8 @@ func configure(manifest: Dictionary) -> Dictionary:
 			validation_errors.append("%s: invalid transition policy %s." % [location_id, transition_policy])
 		if kind in ["building", "fort_site"] and transition_policy != "physical_continuous_world":
 			validation_errors.append("%s: ordinary buildings and fort keeps must use physical continuous-world entry." % location_id)
+		if status == "site_transition" and transition_policy == "physical_surface_entrance_streamed_deep_floors" and (not building_ids is Array or building_ids.size() != 1):
+			validation_errors.append("%s: streamed physical surface entrances require one stable building ID." % location_id)
 		if transition_policy in ["physical_entrance_continuous_single_floor", "physical_surface_entrance_streamed_deep_floors", "physical_entrance_streamed_dungeon_scene"] and kind not in ["cave_site", "dungeon_site"]:
 			validation_errors.append("%s: streamed/crypt entrance policies are reserved for cave or dungeon sites." % location_id)
 		if transition_policy == "named_secret_tunnel_network_exception" and kind != "special_network":
