@@ -597,6 +597,10 @@ func _build_floor_presentations() -> void:
 			_build_floor_presentation(floor_variant, anchor)
 
 func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -> void:
+	# Tunnel endpoint floor 0 records are host-surface anchors, not duplicate
+	# interior maps. The owning palace/shop runtime presents that surface.
+	if bool(floor_definition.get("host_surface_placeholder", false)):
+		return
 	var floor_number := int(floor_definition.get("floor", 0))
 	var build_result: Dictionary = FLOOR_MAP_BUILDER.build_floor_map(definition, floor_number, location_state)
 	if not bool(build_result.get("ok", false)):
