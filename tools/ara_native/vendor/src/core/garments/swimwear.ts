@@ -779,7 +779,6 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   const parts: GPart[] = [];
   if (front && back) {
     // Gusset: from the front panel's bottom row under to the back's, laid on from below.
-    const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
     const K = 12;
     const gusset: Vec3[][] = [];
     let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetMaxRecoveryCm = 0;
