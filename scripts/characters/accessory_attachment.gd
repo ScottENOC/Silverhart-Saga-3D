@@ -63,8 +63,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	var surface_normal: Vector3 = surface_frame.normal.normalized()
 	var ground_up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
 	var volume_balance := _find_local_cyan_volume_balance(character_root, socket, surface_frame)
-	if volume_balance.is_empty():
-		push_warning("Cannot fit piercing '%s': local cyan breast volume could not be balanced" % accessory_id)
+	if volume_balance.is_empty() or not String(volume_balance.get("error", "")).is_empty():
+		push_warning("Cannot fit piercing '%s': authored breast mask unavailable or unusable: %s" % [accessory_id, String(volume_balance.get("error", "unknown anatomy query failure"))])
 		return null
 	var green_axis: Vector3 = volume_balance["axis"]
 	if green_axis.length_squared() < 0.000001:
@@ -167,7 +167,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		provisional.set_meta("piercing_axis", piercing_axis)
 		provisional.set_meta("green_inward_axis", green_axis)
 		provisional.set_meta("green_axis", green_axis)
-		provisional.set_meta("green_axis_source", "local_signed_tetrahedron_volume_medians")
+		provisional.set_meta("green_axis_source", "topology_validated_authored_breast_mask_triangles")
 		provisional.set_meta("green_volume_balance", volume_balance)
 		provisional.set_meta("local_volume_balance", volume_balance)
 		provisional.set_meta("shaft_exposure_left", -1.0)
@@ -234,7 +234,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
-	assembly.set_meta("piercing_fit_mode", "local_volume_median_orthogonal_axis_translation")
+	assembly.set_meta("piercing_fit_mode", "authored_breast_mask_volume_median_orthogonal_axis_translation")
 	assembly.set_meta("piercing_fit_found", fit_found)
 	assembly.set_meta("piercing_best_guess", not fit_found)
 	assembly.set_meta("piercing_best_guess_score", best_candidate_score)
@@ -389,116 +389,73 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, pro
 ## The two weighted medians (horizontal/lateral and vertical) identify the
 ## equal-volume split coordinates; their intersection is joined to the yellow
 ## socket centre to produce the green inward axis.
+## Uses only topology-validated authored breast triangles; no whole-body or radius fallback.
 static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node3D, surface_frame: Dictionary) -> Dictionary:
+	if not character_root.has_method("get_surface_regions"):
+		return {"error": "Character root does not expose CharacterSurfaceRegions"}
+	var regions = character_root.call("get_surface_regions")
+	if regions == null or not regions.is_configured():
+		return {"error": "Authored surface-region evaluator is unavailable"}
+	var region_id := "breast_left" if String(socket.name).ends_with("_L") else "breast_right"
+	var triangles: Array[Dictionary] = regions.get_authored_region_surface_triangles(region_id, 0.01)
+	if triangles.size() < 8:
+		return {"error": "Authored %s mask is missing or too small" % region_id, "region_id": region_id, "triangle_count": triangles.size(), "body_asset_path": regions.get_body_asset_path()}
 	var anchor := character_root.to_local(socket.global_position)
-	var meshes: Array[MeshInstance3D] = []
-	_collect_mesh_instances(character_root, meshes)
-	var largest_triangle_count := 0
-	for instance in meshes:
-		if instance.mesh != null:
-			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
 	var outward: Vector3 = surface_frame["normal"].normalized()
 	var up := (character_root.global_basis.inverse() * Vector3.UP).normalized()
 	var lateral := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	lateral = (lateral - up * lateral.dot(up)).normalized()
 	if lateral.length_squared() < 0.5:
-		return {}
+		return {"error": "Socket lateral axis is degenerate", "region_id": region_id}
 	var depth_axis := -outward
 	var samples: Array[Dictionary] = []
 	var total_weight := 0.0
-	const LOCAL_RADIUS := 0.065
-	for instance in meshes:
-		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
+	for triangle: Dictionary in triangles:
+		var points: PackedVector3Array = triangle.get("points", PackedVector3Array())
+		if points.size() != 3:
 			continue
-		var fit_mesh := _mesh_for_current_body_pose(instance)
-		if fit_mesh == null:
+		var a: Vector3 = points[0]
+		var b: Vector3 = points[1]
+		var c: Vector3 = points[2]
+		var volume := absf((a - anchor).dot((b - anchor).cross(c - anchor))) / 6.0
+		var weight := volume * float(triangle.get("weight", 0.0))
+		if weight <= 0.00000000001:
 			continue
-		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
-		var normal_to_root := mesh_to_root.basis.inverse().transposed()
-		for surface in range(fit_mesh.get_surface_count()):
-			var arrays := fit_mesh.surface_get_arrays(surface)
-			if arrays.size() <= Mesh.ARRAY_VERTEX:
-				continue
-			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-			var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
-			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
-			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
-			for triangle_index in range(triangle_total):
-				var ia := indices[triangle_index * 3] if not indices.is_empty() else triangle_index * 3
-				var ib := indices[triangle_index * 3 + 1] if not indices.is_empty() else triangle_index * 3 + 1
-				var ic := indices[triangle_index * 3 + 2] if not indices.is_empty() else triangle_index * 3 + 2
-				if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
-					continue
-				var a: Vector3 = mesh_to_root * vertices[ia]
-				var b: Vector3 = mesh_to_root * vertices[ib]
-				var c: Vector3 = mesh_to_root * vertices[ic]
-				var face_normal := (b - a).cross(c - a)
-				var area_twice := face_normal.length()
-				if area_twice < 0.0000001:
-					continue
-				if normals.size() == vertices.size():
-					var authored_normal := (normal_to_root * (normals[ia] + normals[ib] + normals[ic])).normalized()
-					if authored_normal.length_squared() > 0.5 and face_normal.dot(authored_normal) < 0.0:
-						var swap := b
-						b = c
-						c = swap
-						face_normal = (b - a).cross(c - a)
-				# Restrict the volume fan to the same local breast-facing patch
-				# rendered cyan by the diagnostic. The previous 65 mm tetrahedron
-				# centroid filter admitted torso/back geometry from the full body.
-				var triangle_centre := (a + b + c) / 3.0
-				var triangle_delta := triangle_centre - anchor
-				var triangle_normal := face_normal.normalized()
-				if triangle_delta.length() > 0.058 or triangle_normal.dot(outward) < 0.25 or triangle_delta.dot(outward) < -0.008:
-					continue
-				var tetra_volume := absf((a - anchor).dot((b - anchor).cross(c - anchor))) / 6.0
-				if tetra_volume < 0.00000000001:
-					continue
-				var tetra_centre := (anchor + a + b + c) * 0.25
-				var delta := tetra_centre - anchor
-				if delta.length() > LOCAL_RADIUS:
-					continue
-				# Exclude tetrahedra on the far/back side of the body. The
-				# retained signed-volume fan is the local breast-side patch.
-				if delta.dot(depth_axis) <= -0.008:
-					continue
-				var weight := tetra_volume
-				samples.append({
-					"point": tetra_centre,
-					"weight": weight,
-					"lateral": delta.dot(lateral),
-					"vertical": delta.dot(up),
-					"depth": delta.dot(depth_axis)
-				})
-				total_weight += weight
+		var centre := (anchor + a + b + c) * 0.25
+		var delta := centre - anchor
+		samples.append({"weight": weight, "lateral": delta.dot(lateral), "vertical": delta.dot(up), "depth": delta.dot(depth_axis)})
+		total_weight += weight
 	if samples.size() < 8 or total_weight <= 0.000000001:
-		return {}
+		return {"error": "Authored breast mask has insufficient measurable volume", "region_id": region_id, "triangle_count": triangles.size(), "sample_count": samples.size(), "body_asset_path": regions.get_body_asset_path()}
 	var lateral_median := _weighted_local_median(samples, "lateral", total_weight)
 	var vertical_median := _weighted_local_median(samples, "vertical", total_weight)
 	var depth_median := _weighted_local_median(samples, "depth", total_weight)
 	var target := anchor + lateral * lateral_median + up * vertical_median + depth_axis * depth_median
 	var inward := target - anchor
 	if inward.dot(depth_axis) <= 0.0:
-		return {}
+		return {"error": "Authored breast volume median does not point inward", "region_id": region_id}
 	var left_weight := 0.0
 	var right_weight := 0.0
 	var above_weight := 0.0
 	var below_weight := 0.0
 	for sample in samples:
-		var weight := float(sample.weight)
+		var sample_weight := float(sample.weight)
 		if float(sample.lateral) <= lateral_median:
-			left_weight += weight
+			left_weight += sample_weight
 		else:
-			right_weight += weight
+			right_weight += sample_weight
 		if float(sample.vertical) <= vertical_median:
-			below_weight += weight
+			below_weight += sample_weight
 		else:
-			above_weight += weight
+			above_weight += sample_weight
 	return {
 		"axis": inward.normalized(),
 		"target": target,
 		"anchor": anchor,
+		"region_id": region_id,
+		"body_asset_path": regions.get_body_asset_path(),
 		"sample_count": samples.size(),
+		"triangle_count": triangles.size(),
 		"weighted_volume": total_weight,
 		"lateral_median": lateral_median,
 		"vertical_median": vertical_median,
@@ -507,7 +464,7 @@ static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node
 		"right_volume_fraction": right_weight / total_weight,
 		"below_volume_fraction": below_weight / total_weight,
 		"above_volume_fraction": above_weight / total_weight,
-		"local_radius": LOCAL_RADIUS
+		"region_source": "topology_validated_authored_mask_triangles"
 	}
 
 
