@@ -87,5 +87,42 @@ build_one skirt --skirt-length-cm 45
 python3 - "$body_glb" "$neutral_profile" "$output_dir" "$character_key" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
-body, profile, out, key = map(Path, sys.argv[1:4]) + (sys.argv[4],)
+body = Path(sys.argv[1])
+profile = Path(sys.argv[2])
+out = Path(sys.argv[3])
+key = sys.argv[4]
+def sha(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+garments = {}
+for name, folder in (("bikini_top", out / "bikini-top" / "bikini_top"),
+                     ("bikini_briefs", out / "bikini-briefs" / "bikini_bottom"),
+                     ("skirt", out / "skirt" / "skirt")):
+    report = folder / "attachment-report.json"
+    runtime = folder / f"{key}-" + name + "-runtime.glb"
+    runtime_path = folder / f"{key}-" + name + "-runtime.glb"
+    if not report.is_file() or not runtime_path.is_file():
+        raise SystemExit(f"Missing generated garment output for {name}: {folder}")
+    garments[name] = {
+        "runtime_glb": str(runtime_path.relative_to(out)),
+        "runtime_sha256": sha(runtime_path),
+        "attachment_report": str(report.relative_to(out)),
+        "attachment": json.loads(report.read_text()),
+    }
+manifest = {
+    "schema": 1,
+    "kind": "canonical_shared_garment_build",
+    "character_key": key,
+    "body_glb": str(body),
+    "body_sha256": sha(body),
+    "neutral_profile": str(profile.relative_to(out)),
+    "neutral_profile_sha256": sha(profile),
+    "garments": garments,
+    "runtime_assets_published": False,
+}
+(out / "shared-garment-build-report.json").write_text(json.dumps(manifest, indent=2) + "\\n")
+print(json.dumps(manifest, indent=2))
 PY
