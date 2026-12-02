@@ -74,7 +74,7 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               print(f"[{index}/{len(jobs)}] Ara export: {job['name']}", flush=True)
               subprocess.run([
-                  "npx", "--yes", "ara3d@latest", "export",
+                  "npx", "--yes", "ara3d@0.7.4", "export",
                   "--params", str(profile),
                   "--detail", "high",
                   "--no-animations",
