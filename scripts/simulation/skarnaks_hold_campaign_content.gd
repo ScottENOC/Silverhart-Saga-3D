@@ -4,9 +4,10 @@ extends RefCounted
 
 const ENCOUNTER = preload("res://scripts/simulation/prove_your_strength_encounter.gd")
 const MERCHANT_ID := "skarnaks_hold_kesh"
+const TRADER_ID := "kesh_orc_trader"
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
-	if simulation == null or simulation.campaign_journal == null or npc_id not in [ENCOUNTER.TRADER_ID, "kesh"]:
+	if simulation == null or simulation.campaign_journal == null or npc_id not in [TRADER_ID, "kesh"]:
 		return {}
 	var standing := simulation.campaign_journal.faction_standing("orc_raiders")
 	if standing < 20.0:
