@@ -236,6 +236,48 @@ func get_authored_region_surface_samples(
     return _get_surface_samples(region_id, minimum_weight, max_samples, true)
 
 
+## Returns topology-preserving triangles from one authored fine region.
+## Each triangle carries its three deformed character-local vertices and the
+## mean of the three independent mask weights. Broad rig channels are excluded.
+func get_authored_region_surface_triangles(region_id: String, minimum_weight: float = 0.01) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not is_configured() or not CharacterSurfaceRegionMask.REGION_IDS.has(region_id):
+		return result
+	for surface in _surfaces:
+		var weights := _get_authored_region_weights(surface, region_id)
+		if weights.is_empty():
+			continue
+		var mesh_instance: MeshInstance3D = surface["mesh_instance"]
+		var surface_index := int(surface["surface_index"])
+		var arrays := (mesh_instance.mesh as ArrayMesh).surface_get_arrays(surface_index)
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var vertex_count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var triangle_total := indices.size() / 3 if not indices.is_empty() else vertex_count / 3
+		for triangle_index in range(triangle_total):
+			var ia := indices[triangle_index * 3] if not indices.is_empty() else triangle_index * 3
+			var ib := indices[triangle_index * 3 + 1] if not indices.is_empty() else triangle_index * 3 + 1
+			var ic := indices[triangle_index * 3 + 2] if not indices.is_empty() else triangle_index * 3 + 2
+			if ia >= weights.size() or ib >= weights.size() or ic >= weights.size():
+				continue
+			var weight := (weights[ia] + weights[ib] + weights[ic]) / 3.0
+			if weight < minimum_weight:
+				continue
+			var a := _evaluate_vertex(surface, ia)
+			var b := _evaluate_vertex(surface, ib)
+			var c := _evaluate_vertex(surface, ic)
+			if not a.get("valid", false) or not b.get("valid", false) or not c.get("valid", false):
+				continue
+			result.append({
+				"points": PackedVector3Array([a["position"], b["position"], c["position"]]),
+				"vertex_indices": PackedInt32Array([ia, ib, ic]),
+				"weight": weight,
+				"region_id": region_id,
+				"mesh_instance": mesh_instance,
+				"surface_index": surface_index
+			})
+	return result
+
+
 func _get_surface_samples(
     region_id: String,
     minimum_weight: float,
