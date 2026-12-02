@@ -379,6 +379,42 @@ func _run() -> void:
         region_overlay.queue_free()
         await process_frame
 
+    # Export the breast/nipple topology proposal into the canonical mask resource
+    # format, but keep it inside this review artifact (never the production manifest).
+    var mask_export := MASK_SCRIPT.new() as CharacterSurfaceRegionMask
+    mask_export.body_asset_path = MODEL_PATH
+    mask_export.mesh_node_path = body.get_path_to(mesh_instance)
+    mask_export.surface_index = surface_index
+    mask_export.surface_name = mesh_instance.mesh.surface_get_name(surface_index)
+    mask_export.vertex_count = vertices.size()
+    mask_export.surface_signature = MASK_SCRIPT.build_surface_signature(mesh_instance.mesh, surface_index)
+    var export_region_ids := ["breast_left", "breast_right", "nipple_left", "nipple_right"]
+    var exported_region_counts: Dictionary = {}
+    for export_region_id in export_region_ids:
+        var export_weights: PackedFloat32Array = candidate_weights[export_region_id]
+        var weighted_vertices := 0
+        for export_weight in export_weights:
+            if export_weight >= 0.15:
+                weighted_vertices += 1
+        exported_region_counts[export_region_id] = weighted_vertices
+        # Do not save empty nipple channels as if they were valid anatomical data.
+        if weighted_vertices > 0:
+            mask_export.region_weights[export_region_id] = export_weights
+    var mask_export_path := output_directory.path_join("wren_breast_surface_regions.tres")
+    var mask_export_status := "NOT_EXPORTED_EMPTY_BREAST_REGIONS"
+    if mask_export.region_weights.has("breast_left") and mask_export.region_weights.has("breast_right"):
+        var save_error := ResourceSaver.save(mask_export, mask_export_path)
+        if save_error == OK:
+            mask_export_status = "REVIEW_ARTIFACT_EXPORTED_NOT_PRODUCTION_REGISTERED"
+        else:
+            push_error("Failed to export review CharacterSurfaceRegionMask: " + error_string(save_error))
+            quit(1)
+            return
+    var nipple_landmark_diagnostics := _build_nipple_landmark_diagnostics(
+        vertices, candidate_weights.get("nipple_left", PackedFloat32Array()),
+        candidate_weights.get("nipple_right", PackedFloat32Array())
+    )
+
     var report := {
         "status": "DRAFT_TOPOLOGY_PROPOSAL_NOT_APPROVED",
         "character": "Wren",
@@ -414,6 +450,15 @@ func _run() -> void:
             "subregions_deferred": ["clitoral_hood", "clitoral_glans", "labia_majora_left", "labia_majora_right", "labia_minora_left", "labia_minora_right", "urethral_meatus", "vaginal_introitus", "mons_pubis"],
             "note": "Ara already sculpts these external structures into the continuous skin surface. The first semantic mask intentionally groups the external vulva and mons pubis as one region; later subregions can be authored from the same surface-coordinate frame without changing the mask resource model."
         },
+        "surface_region_resource_export": {
+            "status": mask_export_status,
+            "path": "wren_breast_surface_regions.tres",
+            "resource_type": "CharacterSurfaceRegionMask",
+            "region_vertex_counts_at_weight_0_15": exported_region_counts,
+            "production_manifest_modified": false,
+            "nipple_channels_included_only_when_nonempty": true
+        },
+        "nipple_landmark_diagnostics": nipple_landmark_diagnostics,
         "candidate_vertex_counts_at_weight_0_15": counts,
         "filled_surface_triangle_counts_at_weight_0_15": filled_surface_triangle_counts,
         "filled_surface_method": "Existing indexed Skin_Anatomy triangles are selected when the mean of their three candidate vertex weights is at least the configured threshold; vertices remain on the original Wren surface topology.",
@@ -436,6 +481,59 @@ func _run() -> void:
     report_file.close()
     print("WREN_TOPOLOGY_PROPOSAL_OK vertices=%d regions=%d" % [vertices.size(), REGIONS.size()])
     quit(0)
+
+
+func _build_nipple_landmark_diagnostics(
+    vertices: PackedVector3Array,
+    left_weights: PackedFloat32Array,
+    right_weights: PackedFloat32Array
+) -> Dictionary:
+    return {
+        "method": "Robust median of the current seed-region footprint, followed by the most anterior local-surface vertex near that median; diagnostic only, not an approved nipple centre.",
+        "coordinate_space": "Skin_Anatomy local mesh space; +Y is up and +Z is anterior in the current Wren review build.",
+        "left": _nipple_landmark_for_side(vertices, left_weights),
+        "right": _nipple_landmark_for_side(vertices, right_weights),
+        "warning": "A zero/poor seed footprint cannot define a centre. Review the nipple region dots and correct misplaced source landmarks before using any piercing placement."
+    }
+
+
+func _nipple_landmark_for_side(
+    vertices: PackedVector3Array,
+    weights: PackedFloat32Array
+) -> Dictionary:
+    var points: Array[Vector3] = []
+    for index in mini(vertices.size(), weights.size()):
+        if weights[index] >= 0.15:
+            points.append(vertices[index])
+    if points.size() < 3:
+        return {"status": "INSUFFICIENT_SEED_VERTICES", "weighted_vertex_count": points.size()}
+    var xs := PackedFloat32Array()
+    var ys := PackedFloat32Array()
+    for point in points:
+        xs.append(point.x)
+        ys.append(point.y)
+    xs.sort()
+    ys.sort()
+    var median_x := xs[xs.size() / 2]
+    var median_y := ys[ys.size() / 2]
+    var local_candidates: Array[Vector3] = []
+    for point in points:
+        if Vector2(point.x - median_x, point.y - median_y).length() <= 0.025:
+            local_candidates.append(point)
+    if local_candidates.is_empty():
+        return {"status": "NO_LOCAL_APEX_CANDIDATES", "weighted_vertex_count": points.size()}
+    var apex := local_candidates[0]
+    for point in local_candidates:
+        if point.z > apex.z:
+            apex = point
+    return {
+        "status": "PROVISIONAL_APEX_CANDIDATE_REQUIRES_VISUAL_REVIEW",
+        "weighted_vertex_count": points.size(),
+        "local_apex_candidate_count": local_candidates.size(),
+        "robust_footprint_median_local": [median_x, median_y],
+        "apex_candidate_local": [apex.x, apex.y, apex.z],
+        "vertical_offset_from_seed_median": apex.y - median_y
+    }
 
 
 func _build_contact_anchor_report(
