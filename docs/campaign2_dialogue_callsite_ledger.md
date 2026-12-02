@@ -82,7 +82,7 @@ Statuses: `unreconciled`, `mapped_unverified`, `branch_tested`, `runtime_validat
 | 66 | 787 | `window.showDialogue(npc, "My goods! Much obliged, traveler.", [{ label: "Happy to help.", action: () => {} }]);` | — | unreconciled |
 | 67 | 789 | `window.showDialogue(npc, "That goblin scout's still out there with my delivery, far as I know.", [{ label: "I'll deal with it.", action: () => {} }]);` | — | unreconciled |
 | 68 | 793 | `window.showDialogue(npc, "A goblin scout snatched a delivery of mine not far from here — just south and west of the shop. Little thing, shouldn't be h` | — | unreconciled |
-| 69 | 829 | `window.showDialogue(npc, "Everything here came off someone who isn't using it anymore. Coin's coin, and I don't ask questions — you shouldn't either."` | — | unreconciled |
+| 69 | 829 | `window.showDialogue(npc, "Everything here came off someone who isn't using it anymore. Coin's coin, and I don't ask questions — you shouldn't either.", [` | `CampaignLocalQuestDialogueService.dialogue_for_npc(bone_trader)` → `bone_trader_open_shop` → `CampaignMerchantService`; `tests/test_bone_trader_dialogue_route.gd`, `tests/test_campaign_merchant_service.gd`, `tests/test_bone_trader_runtime_spawn.gd` | branch_tested |
 | 70 | 839 | `window.showDialogue(npc, "My boy Tam's always off exploring — never listens. But it's been since yesterday, and he always comes home by dark. He was h` | — | unreconciled |
 | 71 | 860 | `window.showDialogue(npc, "Please, if you find anything out there...", [{ label: "I'm still looking.", action: () => {} }]);` | — | unreconciled |
 | 72 | 864 | `window.showDialogue(npc, "Tam! Oh, thank the gods!", [` | — | unreconciled |
