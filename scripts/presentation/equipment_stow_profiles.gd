@@ -12,8 +12,8 @@ const PROFILES := {
 	# confirm the exact local orientation in-game before adding draw/stow motion.
 	"sword": {
 		"bone_aliases": ["Hips", "Hip", "Pelvis"],
-		"position": Vector3(0.16, -0.10, 0.09),
-		"rotation_degrees": Vector3(-15.0, 0.0, 180.0)
+		"position": Vector3(0.16, -0.10, -0.09),
+		"rotation_degrees": Vector3(15.0, 0.0, 180.0)
 	}
 }
 
