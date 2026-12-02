@@ -94,7 +94,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		depth_candidates.append(float(depth_step) * 0.002)
 	for candidate_depth: float in depth_candidates:
 		var candidate_origin := corrected_anchor + green_axis * candidate_depth
-		var candidate_crossings := _find_body_line_crossings(character_root, candidate_origin, piercing_axis)
+		var candidate_crossings := _find_authored_breast_line_crossings(character_root, socket, candidate_origin, piercing_axis)
 		var negative_crossing := NAN
 		var positive_crossing := NAN
 		for crossing: float in candidate_crossings:
@@ -493,6 +493,44 @@ static func _weighted_local_median(samples: Array[Dictionary], key: String, tota
 		if accumulated >= total_weight * 0.5:
 			return float(sample[key])
 	return float(ordered.back()[key])
+
+
+## Intersections are measured against the same authored breast triangles
+## displayed cyan; torso/back triangles cannot count as piercing entry/exit.
+static func _find_authored_breast_line_crossings(character_root: Node3D, socket: Node3D, line_origin: Vector3, line_direction: Vector3) -> Array[float]:
+	var regions = character_root.get_meta("surface_regions", null)
+	if character_root.has_method("get_surface_regions"):
+		regions = character_root.call("get_surface_regions")
+	if regions == null or not regions.is_configured():
+		return []
+	var region_id := "breast_left" if String(socket.name).ends_with("_L") else "breast_right"
+	var triangles: Array[Dictionary] = regions.get_authored_region_surface_triangles(region_id, 0.01)
+	var direction := line_direction.normalized()
+	var crossings: Array[float] = []
+	for triangle: Dictionary in triangles:
+		var points: PackedVector3Array = triangle.get("points", PackedVector3Array())
+		if points.size() != 3:
+			continue
+		var a: Vector3 = points[0]
+		var b: Vector3 = points[1]
+		var c: Vector3 = points[2]
+		var normal := (b - a).cross(c - a).normalized()
+		var denominator := normal.dot(direction)
+		if absf(denominator) < 0.000001:
+			continue
+		var distance := normal.dot(a - line_origin) / denominator
+		var point := line_origin + direction * distance
+		if not _point_inside_triangle(point, a, b, c):
+			continue
+		var duplicate := false
+		for existing: float in crossings:
+			if absf(existing - distance) < 0.0001:
+				duplicate = true
+				break
+		if not duplicate:
+			crossings.append(distance)
+	crossings.sort()
+	return crossings
 
 
 static func _find_body_line_crossings(character_root: Node3D, line_origin: Vector3, line_direction: Vector3) -> Array[float]:
