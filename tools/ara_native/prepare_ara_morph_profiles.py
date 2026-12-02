@@ -48,6 +48,7 @@ def neutral_profile(source):
         raise ValueError("This first morph set must be generated from a female Ara profile")
     params.update({
         "name": "AraFemale_MorphNeutral",
+        "seed": int(params.get("seed", 1)),
         "gender": 0,
         "muscle": 0.5,
         "weight": 0.5,
