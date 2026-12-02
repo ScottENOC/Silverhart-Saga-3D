@@ -35,6 +35,13 @@ func _on_camp_night_encounter_resolved(result: Dictionary) -> void:
 	_camp_night_events += 1
 
 
+func _has_sleeping_place(arrangements: Array[Dictionary], character_id: String) -> bool:
+	for arrangement in arrangements:
+		if (arrangement.get("character_ids", []) as Array).has(character_id):
+			return true
+	return false
+
+
 func _initialize() -> void:
 	_test_starting_camp_inventory()
 	_test_two_person_canvas_tent_capacity()
@@ -843,8 +850,8 @@ func _test_world_weather_state_and_camp_integration() -> void:
 	_check(bool(started.get("ok", false)), "Camp should start with weather supplied by the world simulation.")
 	_check(world.camp_simulation.party_ids.has("player"), "The controlled player must be included in camp membership and sleeping arrangements.")
 	_check(world.camp_simulation.party_ids.has("wren"), "Recruited companions must remain included in camp membership and sleeping arrangements.")
-	_check(world.camp_simulation.sleeping_arrangements.any(func(arrangement: Dictionary) -> bool: return (arrangement.get("character_ids", []) as Array).has("player")), "The player must receive an actual sleeping place.")
-	_check(world.camp_simulation.sleeping_arrangements.any(func(arrangement: Dictionary) -> bool: return (arrangement.get("character_ids", []) as Array).has("wren")), "Wren must receive an actual sleeping place.")
+	_check(_has_sleeping_place(world.camp_simulation.sleeping_arrangements, "player"), "The player must receive an actual sleeping place.")
+	_check(_has_sleeping_place(world.camp_simulation.sleeping_arrangements, "wren"), "Wren must receive an actual sleeping place.")
 	var expected_start := world.weather_state.conditions_at(world.clock.world_seconds, "forest")
 	_check(String(world.camp_simulation.environment.weather_type) == String(expected_start.weather_type), "Camp should receive the current world weather rather than a hard-coded temperature.")
 	world.advance_real_time(1.0)
