@@ -3,6 +3,7 @@ extends SceneTree
 const CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 const GOBLIN_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
+const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 
 
 func _initialize() -> void:
@@ -41,14 +42,14 @@ func _test_missing_watch_encounter_and_turn_in() -> void:
 	assert(String(offer.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_accept")
 	var accepted := CONTENT.resolve_choice(simulation, "reddale_missing_watch_accept")
 	assert(bool(accepted.get("quest_started", false)))
-	var spawned := CONTENT.register_missing_watch_goblins(simulation, [Vector2i(150, 24), Vector2i(151, 24)])
+	var spawned := LOCAL_DIALOGUE.register_reddale_missing_watch_encounter(simulation, [Vector2i(150, 24), Vector2i(151, 24)])
 	assert(bool(spawned.get("ok", false)))
 	assert(spawned.enemy_ids.size() == 2)
 	var active_greeting := CONTENT.dialogue_for_captain(simulation)
 	assert(String(active_greeting.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_status")
 	for enemy_id in spawned.enemy_ids:
 		simulation.get_character(String(enemy_id)).alive = false
-	var resolved := CONTENT.resolve_encounter(simulation, CONTENT.MISSING_WATCH_ID)
+	var resolved := LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
 	assert(bool(resolved.get("resolved", false)), "The encounter resolves only after all registered goblins are defeated.")
 	var turn_in_offer := CONTENT.dialogue_for_captain(simulation)
 	assert(String(turn_in_offer.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_turn_in")
@@ -69,23 +70,23 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	var initial := CONTENT.dialogue_for_captain(simulation)
 	assert(not _has_choice(initial, "eyes_on_border_accept"), "The border quest is hidden without evidence.")
 	CONTENT.resolve_choice(simulation, "reddale_missing_watch_accept")
-	var goblins := CONTENT.register_missing_watch_goblins(simulation, [Vector2i(150, 24)])
+	var goblins := LOCAL_DIALOGUE.register_reddale_missing_watch_encounter(simulation, [Vector2i(150, 24)])
 	for enemy_id in goblins.enemy_ids:
 		simulation.get_character(String(enemy_id)).alive = false
-	CONTENT.resolve_encounter(simulation, CONTENT.MISSING_WATCH_ID)
+	LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
 	CONTENT.resolve_choice(simulation, "reddale_missing_watch_turn_in")
 	var after_watch := CONTENT.dialogue_for_captain(simulation)
 	assert(not _has_choice(after_watch, "eyes_on_border_accept"), "Completing Missing Watch alone is not enough to unlock Eyes on the Border.")
-	CONTENT.record_goblin_scout_note_read(simulation.campaign_journal)
+	LOCAL_DIALOGUE.record_goblin_scout_note_read(simulation)
 	var border_offer := CONTENT.dialogue_for_captain(simulation)
 	assert(String(border_offer.get("choices", [])[0].get("id", "")) == "eyes_on_border_accept")
 	assert(bool(CONTENT.resolve_choice(simulation, "eyes_on_border_accept").get("quest_started", false)))
-	var scout := CONTENT.register_border_scout(simulation, Vector2i(160, 24))
+	var scout := LOCAL_DIALOGUE.register_reddale_border_scout(simulation, Vector2i(160, 24))
 	assert(bool(scout.get("ok", false)))
 	var scout_actor := simulation.get_character(CONTENT.BORDER_SCOUT_ID)
 	assert(scout_actor.tags.has("silverhart_border_levy"), "The scout carries the source-critical Silverhart border-levy evidence tag.")
 	scout_actor.alive = false
-	assert(bool(CONTENT.resolve_encounter(simulation, CONTENT.EYES_ON_BORDER_ID).get("resolved", false)))
+	assert(bool(LOCAL_DIALOGUE.resolve_reddale_border_scout(simulation).get("resolved", false)))
 	var report := CONTENT.resolve_choice(simulation, "eyes_on_border_turn_in")
 	assert(bool(report.get("quest_completed", false)))
 	assert(player.gold == 170 and player.experience == 150)
@@ -98,7 +99,7 @@ func _test_bram_bribery_con() -> void:
 	var setup := _simulation()
 	var simulation: WorldSimulation = setup.simulation
 	var player: CharacterState = setup.player
-	CONTENT.record_goblin_scout_note_read(simulation.campaign_journal)
+	LOCAL_DIALOGUE.record_goblin_scout_note_read(simulation)
 	CONTENT.resolve_choice(simulation, "eyes_on_border_accept")
 	var guard_dialogue := CONTENT.dialogue_for_guard(simulation)
 	assert(_has_choice(guard_dialogue, "eyes_on_border_bury"))

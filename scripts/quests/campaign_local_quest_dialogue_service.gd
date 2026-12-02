@@ -50,6 +50,28 @@ static func record_missing_child_encounter(simulation: WorldSimulation, encounte
 	return MISSING_CHILD_CONTENT.record_encounter_state(simulation, encounter_state, encounter_resolved)
 
 
+static func record_goblin_scout_note_read(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	return REDDALE_WATCH_CONTENT.record_goblin_scout_note_read(simulation.campaign_journal)
+
+
+static func register_reddale_missing_watch_encounter(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.register_missing_watch_goblins(simulation, spawn_hexes)
+
+
+static func resolve_reddale_missing_watch_encounter(simulation: WorldSimulation) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.resolve_encounter(simulation, REDDALE_WATCH_CONTENT.MISSING_WATCH_ID)
+
+
+static func register_reddale_border_scout(simulation: WorldSimulation, spawn_hex: Vector2i) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.register_border_scout(simulation, spawn_hex)
+
+
+static func resolve_reddale_border_scout(simulation: WorldSimulation) -> Dictionary:
+	return REDDALE_WATCH_CONTENT.resolve_encounter(simulation, REDDALE_WATCH_CONTENT.EYES_ON_BORDER_ID)
+
+
 static func grant_disciple_evidence(simulation: WorldSimulation) -> Dictionary:
 	return DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
 
