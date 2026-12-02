@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: ara-profile-morph-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   prepare-and-build:
