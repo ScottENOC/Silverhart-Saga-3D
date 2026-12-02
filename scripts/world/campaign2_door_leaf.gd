@@ -42,7 +42,7 @@ func _ready() -> void:
 	_area = Area3D.new()
 	_area.name = "ClickArea"
 	_area.input_ray_pickable = true
-	_area.collision_layer = 0
+	_area.collision_layer = 1
 	_area.collision_mask = 0
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
