@@ -405,12 +405,14 @@ static func _build_shell(root: Node3D, config: Dictionary, definition: Dictionar
 
 	var has_door := definition.has("door") and bool(definition.get("door_enabled", true))
 	var door_side := _resolve_door_side(definition) if has_door else ""
-	var door_width := clampf(float(definition.get("door_width", 2.1)), 0.8, minf(width, depth) * 0.45)
+	var wall_span := depth if door_side in ["east", "west"] else width
+	var door_width := clampf(float(definition.get("door_width", 2.1)), 0.8, wall_span * 0.45)
 	var half_width := width * 0.5
 	var half_depth := depth * 0.5
 	var door_local := root.to_local(HexGrid.axial_to_world(_read_hex(definition["door"]), HEX_RADIUS)) if has_door else Vector3.ZERO
-	var north_south_offset := door_local.x
-	var east_west_offset := door_local.z
+	var max_door_offset := maxf(0.0, (wall_span - door_width) * 0.5)
+	var north_south_offset := clampf(door_local.x, -max_door_offset, max_door_offset)
+	var east_west_offset := clampf(door_local.z, -max_door_offset, max_door_offset)
 	_add_side(root, "NorthWall", Vector3(0.0, height * 0.5 + 0.4, -half_depth), width, 0.34, height, door_side == "north", door_width, plaster, timber, false, north_south_offset)
 	_add_side(root, "SouthWall", Vector3(0.0, height * 0.5 + 0.4, half_depth), width, 0.34, height, door_side == "south", door_width, plaster, timber, false, north_south_offset)
 	_add_side(root, "WestWall", Vector3(-half_width, height * 0.5 + 0.4, 0.0), depth, 0.34, height, door_side == "west", door_width, plaster, timber, true, east_west_offset)
@@ -483,6 +485,11 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	var frame_width := clampf(float(definition.get("door_width", 2.1)), 0.8, door_span * 0.45)
 	var door_hex := _read_hex(definition["door"])
 	var door_local := root.to_local(HexGrid.axial_to_world(door_hex, HEX_RADIUS))
+	var max_door_offset := maxf(0.0, (door_span - frame_width) * 0.5)
+	if side in ["east", "west"]:
+		door_local.z = clampf(door_local.z, -max_door_offset, max_door_offset)
+	else:
+		door_local.x = clampf(door_local.x, -max_door_offset, max_door_offset)
 	match side:
 		"east": door_local.x = half_width
 		"west": door_local.x = -half_width
