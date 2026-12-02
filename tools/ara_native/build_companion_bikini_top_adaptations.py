@@ -17,12 +17,12 @@ import subprocess
 from pathlib import Path
 
 CASES = [
-    ("wren", "Wren Talbot", "art/characters/companions/wren.glb", "character-preview/wren-ara.json"),
-    ("reyna-fletcher", "Reyna Fletcher", "art/characters/hollowmere/reyna_fletcher.glb", "character-preview/reyna-ara.json"),
-    ("dagna", "Dagna Stoneward", "art/characters/companions/dagna.glb", "character-preview/dagna-ara.json"),
-    ("mirabel-quill", "Mirabel Quill", "art/characters/hollowmere/mirabel_quill.glb", "character-preview/mirabel-ara.json"),
+    ("wren", "Wren Talbot", "art/characters/companions/wren.glb", "character-preview/wren-ara.json", None),
+    ("reyna-fletcher", "Reyna Fletcher", "art/characters/hollowmere/reyna_fletcher.glb", "art/characters/hollowmere/profiles.json", "reyna_fletcher"),
+    ("dagna", "Dagna Stoneward", "art/characters/companions/dagna.glb", "character-preview/dagna-ara.json", None),
+    ("mirabel-quill", "Mirabel Quill", "art/characters/hollowmere/mirabel_quill.glb", "art/characters/hollowmere/profiles.json", "mirabel_quill"),
 ]
-MACROS = ("muscle", "weight", "height", "proportions", "breastSize", "breastFirmness")
+NORMALISED_CONTROLS = ("muscle", "weight", "height", "proportions", "breastSize", "breastFirmness", "breasts", "legs", "age")
 
 
 def sha256(path: Path) -> str:
@@ -40,6 +40,23 @@ def read_json(path: Path):
 def write_json(path: Path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def load_accepted_params(path: Path, character_id: str | None) -> dict:
+    source = read_json(path)
+    if character_id is None:
+        params = source.get("params")
+    else:
+        matches = [
+            item for item in source.get("characters", [])
+            if isinstance(item, dict) and item.get("id") == character_id
+        ]
+        if len(matches) != 1:
+            raise SystemExit(f"Expected exactly one accepted profile {character_id!r} in {path}; found {len(matches)}")
+        params = matches[0].get("params")
+    if not isinstance(params, dict):
+        raise SystemExit(f"Accepted profile has no params object: {path}")
+    return dict(params)
 
 
 def main():
@@ -65,16 +82,14 @@ def main():
     canonical = read_json(canonical_report)
 
     results = {}
-    for key, display_name, body_rel, profile_rel in CASES:
+    for key, display_name, body_rel, profile_rel, profile_id in CASES:
         body = root / body_rel
         profile_path = root / profile_rel
         if not body.is_file():
             raise SystemExit(f"Accepted body missing for {display_name}: {body}")
-        profile = read_json(profile_path)
-        params = profile.get("params")
-        if not isinstance(params, dict) or int(params.get("gender", 1)) != 0:
-            raise SystemExit(f"Expected accepted female Ara profile for {display_name}: {profile_path}")
-        params = dict(params)
+        params = load_accepted_params(profile_path, profile_id)
+        if int(params.get("gender", 1)) != 0:
+            raise SystemExit(f"Expected accepted female profile for {display_name}: {profile_path}")
         params["name"] = display_name
         profile_for_build = out / "profiles" / f"{key}.json"
         write_json(profile_for_build, {"kind": "ara-character", "params": params})
@@ -135,8 +150,15 @@ def main():
             "body_sha256": sha256(body),
             "profile": profile_rel,
             "profile_sha256": sha256(profile_path),
-            "profile_macro_delta_from_neutral_0_5": {
-                name: round(float(params.get(name, 0.5)) - 0.5, 4) for name in MACROS if name in params
+            "profile_control_delta_from_neutral_0_5": {
+                name: round(float(params[name]) - 0.5, 4)
+                for name in NORMALISED_CONTROLS if name in params
+            },
+            "profile_controls": {
+                name: params[name] for name in (
+                    "ageYears", "age", "muscle", "weight", "height", "proportions",
+                    "breastSize", "breastFirmness", "breasts", "legs",
+                ) if name in params
             },
             "profile_modifiers": params.get("modifiers", {}),
             "body_landmark_delta_from_canonical_cm": landmark_deltas_cm,
@@ -151,7 +173,7 @@ def main():
             "garment_vertex_count": attachment["garment_vertex_count"],
             "garment_face_count": attachment["garment_face_count"],
             "skinning": attachment["skinning"],
-            "fit_method": "canonical Ara bikini-top pattern regenerated against accepted wearer body surface; barycentric skin weights from that body's rig",
+            "fit_method": "same shared Ara bikini-top pattern fitted by body-surface projection to the accepted wearer; no independent redesign or uniform scale",
         }
         print("COMPANION_TOP_GLBS_READY", key, str(preview), str(runtime), flush=True)
 
@@ -162,7 +184,7 @@ def main():
         "canonical_body_sha256": sha256(canonical_body),
         "canonical_body_surface_report": str(canonical_report.relative_to(out)),
         "canonical_pattern": "vendored Ara bikini_top generator",
-        "adaptation_method": "per-wearer body-surface projection and rig skinning; not a guessed uniform scale",
+        "adaptation_method": "same shared Ara bikini-top construction fitted to each accepted body surface; measured chest/joint deltas are reported against the canonical body; not a guessed uniform scale",
         "runtime_assets_published": False,
         "characters": results,
     }
