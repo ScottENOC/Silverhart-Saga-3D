@@ -613,7 +613,7 @@ func _update_northwatch_sally_encounter() -> void:
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null or not player.can_act():
 		return
-	var distance := HexGrid.distance(player.axial, NORTHWATCH_SALLY_CONTENT.ENGINE_HEX)
+	var distance := simulation.hex_distance(player.axial, NORTHWATCH_SALLY_CONTENT.ENGINE_HEX)
 	if bool(journal.world_flags.get("northwatch_sally_retry_blocked", false)):
 		if distance <= 8:
 			return
@@ -661,6 +661,7 @@ func _start_northwatch_sally_encounter(engine_actor: Node3D) -> void:
 			engine_actor.queue_free()
 		actor_by_id.erase(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
 
+	simulation.ensure_exploration_region(NORTHWATCH_SALLY_CONTENT.ENGINE_HEX, 1)
 	var enemy_ids: Array[String] = []
 	if engine_state.can_act():
 		enemy_ids.append(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
@@ -672,7 +673,6 @@ func _start_northwatch_sally_encounter(engine_actor: Node3D) -> void:
 		var state := simulation.get_character(character_id)
 		if state == null:
 			var preferred_hex: Vector2i = NORTHWATCH_SALLY_CONTENT.ENGINE_HEX + spec.get("offset", Vector2i.ZERO)
-			simulation.ensure_exploration_region(preferred_hex, 2)
 			var spawn_hex := _find_valid_spawn_hex(preferred_hex)
 			state = NORTHWATCH_SALLY_CONTENT.create_escort_state(spec, spawn_hex)
 			simulation.register_character(state)
