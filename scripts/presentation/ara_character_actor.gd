@@ -1080,26 +1080,61 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var applied := 0
 	var applied_parameters: Dictionary = {}
 	var height_morph_applied := false
+	var modifier_values: Dictionary = profile.get("modifiers", {})
+	var normalised_modifiers: Dictionary = {}
+	for modifier_key in modifier_values:
+		normalised_modifiers[_normalise_morph_identifier(String(modifier_key))] = clampf(float(modifier_values[modifier_key]), -1.0, 1.0)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
+	# Garment GLBs inherit the same body shape keys in the Blender attach step.
+	# Apply the same profile values to them so clothing follows the wearer.
+	for garment_instances in garment_attachments.values():
+		for garment_instance in garment_instances:
+			if is_instance_valid(garment_instance):
+				_collect_meshes(garment_instance, meshes)
 	for mesh_instance in meshes:
 		if mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
-			var shape_name: String = String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower().replace("_", "").replace("-", "").replace(" ", "")
+			var raw_shape_name := String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower()
+			var shape_name: String = _normalise_morph_identifier(raw_shape_name)
+			var matched := false
 			for parameter in aliases.keys():
 				for alias in aliases[parameter]:
 					if shape_name == alias or shape_name.ends_with(alias):
-						# Body shape keys are authored around the neutral
-						# midpoint (0.5); Godot's relative blend-shape values
-						# therefore run from -0.5 to +0.5.
+						# Legacy blockout keys are authored around neutral 0.5.
 						var shape_value: float = float(values[parameter]) - 0.5 if shape_name.begins_with("body") else float(values[parameter])
 						mesh_instance.set_blend_shape_value(shape_index, shape_value)
 						applied += 1
 						applied_parameters[parameter] = true
 						if parameter == "height":
 							height_morph_applied = true
+						matched = true
 						break
+				if matched:
+					break
+			# Real Ara detail controls are represented by paired shape keys:
+			# ara_modifier__<slider-id>__negative / __positive. The source
+			# slider ID is normalised identically, preserving its signed value.
+			if not matched and shape_name.begins_with("aramodifier"):
+				var modifier_shape := shape_name.trim_prefix("aramodifier")
+				var direction := ""
+				if modifier_shape.ends_with("negative"):
+					direction = "negative"
+					modifier_shape = modifier_shape.trim_suffix("negative")
+				elif modifier_shape.ends_with("positive"):
+					direction = "positive"
+					modifier_shape = modifier_shape.trim_suffix("positive")
+				if not direction.is_empty():
+					var modifier_value := 0.0
+					for modifier_id in normalised_modifiers:
+						if String(modifier_id) == modifier_shape:
+							var raw_value := float(normalised_modifiers[modifier_id])
+							modifier_value = maxf(0.0, -raw_value) if direction == "negative" else maxf(0.0, raw_value)
+							applied_parameters["modifier:" + String(modifier_id)] = true
+							break
+					mesh_instance.set_blend_shape_value(shape_index, modifier_value)
+					applied += 1
 	# Some Ara exports do not expose a stature blend shape. Preserve the
 	# requested height variation with a modest vertical scale in that case.
 	var base_scale: Vector3 = get_meta("ara_base_model_scale", model_root.scale)
@@ -1114,6 +1149,15 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	set_meta("body_parameters", values)
 	set_meta("body_morph_targets_applied", applied)
 	set_meta("body_morph_parameters_applied", applied_parameters)
+
+
+func _normalise_morph_identifier(value: String) -> String:
+	var result := ""
+	for index in range(value.length()):
+		var character := value.substr(index, 1).to_lower()
+		if character >= "a" and character <= "z" or character >= "0" and character <= "9":
+			result += character
+	return result
 
 
 func apply_character_details(details: Dictionary) -> void:
