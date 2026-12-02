@@ -124,7 +124,7 @@ static func enemy_rewards() -> Dictionary:
 		ENGINE_ID: {"experience": 400, "gold": 0}
 	}
 	for spec in escort_specs():
-		rewards[String(spec.character_id)] = {
+		rewards[String(spec.get("character_id", ""))] = {
 			"experience": int(spec.get("experience", 0)),
 			"gold": 0
 		}
