@@ -5,6 +5,7 @@ const MERCHANTS := preload("res://scripts/simulation/campaign_merchant_service.g
 
 func _initialize() -> void:
 	_test_bone_trader_source_stock()
+	_test_player_buyer_selection()
 	_test_purchase_validation_and_transaction()
 	print("Campaign merchant service tests passed.")
 	quit(0)
@@ -28,6 +29,19 @@ func _test_bone_trader_source_stock() -> void:
 		return
 	if not MERCHANTS.stock_for("unknown_merchant").is_empty():
 		push_error("Unknown merchants must not expose stock.")
+		quit(1)
+		return
+
+
+func _test_player_buyer_selection() -> void:
+	var simulation := WorldSimulation.new()
+	root.add_child(simulation)
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO)
+	simulation.register_character(player)
+	simulation.register_character(wren)
+	if MERCHANTS.player_buyer(simulation) != player:
+		push_error("Merchant purchases must use the campaign player, not whichever companion is currently controlled.")
 		quit(1)
 		return
 
