@@ -76,7 +76,8 @@ func _run() -> void:
 		"archetype": "cottage",
 		"center": {"q": 2, "r": 2},
 		"door": {"q": 2, "r": 3},
-		"door_side": "east"
+		"door_side": "east",
+		"dimensions": {"width": 18.0, "depth": 12.0, "wall_height": 3.1}
 	})
 	_check(exterior != null, "Exterior building must construct")
 	_check(BUILDING_FACTORY.bind_door_presentations(exterior_parent, registry) == 1, "Exterior door visual must bind to the same world-grid door")
@@ -87,6 +88,8 @@ func _run() -> void:
 	_check(exterior_presenter != null and exterior_presenter.global_position.distance_to(authored_threshold) < 0.2, "Exterior leaf must be placed on its authoritative world-grid threshold")
 	_check(not (interior_visual as Campaign2DoorPresenter).visible, "The overlapping interior-floor copy must remain hidden")
 	exterior_parent.free()
+	await process_frame
+	_check(registry.is_active_door_presenter("door_visual_test_front", interior_visual), "Interior-floor presenter must become authoritative when the exterior chunk unloads")
 	_check((interior_visual as Campaign2DoorPresenter).visible, "Interior-floor presenter must take over when the exterior chunk unloads")
 
 	_check(registry.register_building({
