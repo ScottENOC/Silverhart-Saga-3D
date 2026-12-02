@@ -634,7 +634,7 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 		wall.position = HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, 1.15)
 		wall.rotation.y = PI / 6.0
 		group.add_child(wall)
-	_present_floor_objects(group, build_result.get("tile_objects", []), anchor)
+	_present_floor_objects(group, build_result.get("tile_objects", []), anchor, floor_number)
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
 	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
 
@@ -665,7 +665,7 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
 
-func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i) -> void:
+func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i, floor_number: int) -> void:
 	for object_variant in tile_objects:
 		if not object_variant is Dictionary:
 			continue
