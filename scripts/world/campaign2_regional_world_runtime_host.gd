@@ -69,9 +69,10 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 		add_child(placeholder)
 		return placeholder
 	var chunk_root := super._build_chunk(chunk)
-	var skarnaks_hold_result := SKARNAKS_HOLD_WORLD_SERVICE.present_chunk(simulation, chunk_root, chunk * CHUNK_SIZE, CHUNK_SIZE, terrain_data)
-	if not bool(skarnaks_hold_result.get("ok", false)):
-		push_warning("Skarnak's Hold actor streaming failed: %s" % skarnaks_hold_result)
+	if simulation != null:
+		var skarnaks_hold_result := SKARNAKS_HOLD_WORLD_SERVICE.present_chunk(simulation, chunk_root, chunk * CHUNK_SIZE, CHUNK_SIZE, terrain_data)
+		if not bool(skarnaks_hold_result.get("ok", false)):
+			push_warning("Skarnak's Hold actor streaming failed: %s" % skarnaks_hold_result)
 	if simulation != null and simulation.campaign_journal != null:
 		if bool(simulation.campaign_journal.world_flags.get("northwatch_siege_engine_destroyed", false)) or bool(simulation.campaign_journal.world_flags.get("northwatch_siege_engine_disabled", false)):
 			var destroyed_engine := chunk_root.find_child("NorthwatchSiegeEngine", true, false)
