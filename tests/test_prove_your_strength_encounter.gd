@@ -57,6 +57,13 @@ func _test_location_actor_state_and_save_records() -> void:
 	var troll := simulation.get_character(ENCOUNTER.TROLL_ID)
 	_check(warlord != null and warlord.axial == ENCOUNTER.WARLORD_HEX)
 	_check(warlord.display_name == "Warlord Grukk Ironhide" and warlord.race == "orc")
+	_check(int(warlord.skills.get("health", 0)) == 4 and int(warlord.skills.get("meleeDamage", 0)) == 3)
+	_check(int(warlord.skills.get("axe_hit", 0)) == 2 and int(warlord.skills.get("axe_dmg", 0)) == 2)
+	_check(int(warlord.skills.get("heavy_armor_training", 0)) == 1)
+	var equipped_ids: Array[String] = []
+	for item in warlord.equipped_item_data.values():
+		equipped_ids.append(String(item.get("id", "")))
+	_check(equipped_ids.has("axe") and equipped_ids.has("heavy_armor") and equipped_ids.has("wooden_shield"))
 	_check(trader != null and trader.axial == ENCOUNTER.TRADER_HEX and trader.display_name == "Kesh")
 	_check(troll != null and troll.axial == ENCOUNTER.TROLL_HEX and troll.race == "troll")
 	_check(troll.alive and troll.side == "neutral" and troll.tags.has("orc_stronghold_troll"))
