@@ -336,7 +336,10 @@ func _plan_tent_layout() -> void:
 
 func _find_tent_sleep_hex_pair(reserved: Dictionary) -> Array[Vector2i]:
 	# Keep the tent two hexes from the fire: the intervening ring stays clear
-	# as a walking lane around the campsite.
+	# as a walking lane around the campsite. Select a pair whose shared axis is
+	# perpendicular to the tent's inward-facing direction. This puts both
+	# bedrolls parallel to the tent ridge, equally spaced on either side of the
+	# centre support, rather than allowing a diagonal/skewed arrangement.
 	var candidates: Array[Vector2i] = []
 	for cell_value in simulation.map_data.cells.keys():
 		if not cell_value is Vector2i:
@@ -344,13 +347,32 @@ func _find_tent_sleep_hex_pair(reserved: Dictionary) -> Array[Vector2i]:
 		var candidate: Vector2i = cell_value
 		if HexGrid.distance(_camp_hex, candidate) == 2 and _is_available_tent_hex(candidate, reserved):
 			candidates.append(candidate)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		if a.x != b.x:
+			return a.x < b.x
+		return a.y < b.y
+	)
+	var camp_world := HexGrid.axial_to_world(_camp_hex, HexGrid.DEFAULT_RADIUS_M)
+	var best_pair: Array[Vector2i] = []
+	var best_alignment := INF
 	for first_index in range(candidates.size()):
 		var first_hex := candidates[first_index]
 		for second_index in range(first_index + 1, candidates.size()):
 			var second_hex := candidates[second_index]
-			if HexGrid.distance(first_hex, second_hex) == 1:
-				return [first_hex, second_hex]
-	return []
+			if HexGrid.distance(first_hex, second_hex) != 1:
+				continue
+			var first_world := HexGrid.axial_to_world(first_hex, HexGrid.DEFAULT_RADIUS_M)
+			var second_world := HexGrid.axial_to_world(second_hex, HexGrid.DEFAULT_RADIUS_M)
+			var centre := (first_world + second_world) * 0.5
+			var inward := camp_world - centre
+			var pair_axis := second_world - first_world
+			if inward.length_squared() <= 0.0001 or pair_axis.length_squared() <= 0.0001:
+				continue
+			var alignment := absf(pair_axis.normalized().dot(inward.normalized()))
+			if alignment < best_alignment:
+				best_alignment = alignment
+				best_pair = [first_hex, second_hex]
+	return best_pair
 
 
 func _is_available_tent_hex(hex: Vector2i, reserved: Dictionary) -> bool:
