@@ -132,16 +132,17 @@ jobs:
             --output-dir build/companion-bikini-top-adaptations
           test -s build/companion-bikini-top-adaptations/companion-bikini-top-adaptation-report.json
 
-      - name: Validate all four combined character GLBs
+      - name: Validate all eligible adult companion GLBs
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
           root = Path("build/companion-bikini-top-adaptations")
           report = json.loads((root / "companion-bikini-top-adaptation-report.json").read_text())
-          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
-          if set(report.get("characters", {})) != expected:
-              raise SystemExit("Adaptation report does not contain exactly the four requested companions")
+          expected = {"wren", "dagna", "mirabel-quill"}
+          skipped = report.get("skipped", {})
+          if set(report.get("characters", {})) != expected or set(skipped) != {"reyna-fletcher"}:
+              raise SystemExit(f"Expected the three adult companions and an explicit Reyna age skip; successes={sorted(report.get('characters', {}))}, skipped={sorted(skipped)}")
           for key, item in report["characters"].items():
               for field in ("preview_character_with_top_glb", "garment_only_runtime_glb"):
                   path = root / item[field]
@@ -152,7 +153,7 @@ jobs:
               generation = json.loads((root / item["generation_report"]).read_text())
               if generation.get("outputKind") != "bikini_top_only":
                   raise SystemExit(f"{key}: output is not bikini-top-only")
-          print("All four companion GLBs, garment-only assets and fit reports validated.")
+          print("All eligible adult companion GLBs and garment-only assets validated; Reyna is explicitly skipped by the age safeguard.")
           PY
 
       - uses: actions/upload-artifact@v6
@@ -163,7 +164,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Require all four companion tops to pass
+      - name: Require all eligible adult companion tops to pass
         if: always()
         run: |
           python3 - <<'PY'
@@ -171,10 +172,11 @@ jobs:
           from pathlib import Path
           root = Path("build/companion-bikini-top-adaptations")
           report = json.loads((root / "companion-bikini-top-adaptation-report.json").read_text())
-          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
+          expected = {"wren", "dagna", "mirabel-quill"}
           successes = set(report.get("characters", {}))
           failures = report.get("failures", {})
-          if successes != expected or failures:
-              raise SystemExit(f"Companion top batch incomplete: successes={sorted(successes)}, failures={failures}")
-          print("All four accepted companions have validated bikini tops.")
+          skipped = report.get("skipped", {})
+          if successes != expected or failures or set(skipped) != {"reyna-fletcher"}:
+              raise SystemExit(f"Adult companion top batch incomplete: successes={sorted(successes)}, failures={failures}, skipped={skipped}")
+          print("All eligible adult companions have validated bikini tops; Reyna remains skipped by the age safeguard.")
           PY
