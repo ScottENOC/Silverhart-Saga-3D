@@ -345,7 +345,7 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 		push_error("No green axis rendered: authored breast mask is unavailable; yellow anchor retained for diagnosis")
 	else:
 		# Render only a measured axis. Never substitute a guessed surface normal.
-				var green_marker := MeshInstance3D.new()
+		var green_marker := MeshInstance3D.new()
 		green_marker.name = "GreenVolumeBalancedInwardAxis"
 		var green_mesh := CylinderMesh.new()
 		green_mesh.top_radius = 0.0009
