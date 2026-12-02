@@ -32,14 +32,23 @@ static func present_door(
 		state = registry.get_door_at(hex)
 	if state == null or state.hex != hex:
 		return null
-	var side := String(object_data.get("side", "")).to_lower()
+	var building_definition := registry.get_building(state.building_id)
+	var side := String(object_data.get("side", building_definition.get("door_side", ""))).to_lower()
 	if side not in ["north", "south", "east", "west"]:
 		for candidate in ["north", "south", "east", "west"]:
 			if door_id.ends_with("_%s_door" % candidate):
 				side = candidate
 				break
 	if side not in ["north", "south", "east", "west"]:
-		side = "east"
+		var centre_data: Variant = building_definition.get("center", hex)
+		var centre := centre_data as Vector2i if centre_data is Vector2i else Vector2i(int(centre_data.get("q", hex.x)), int(centre_data.get("r", hex.y))) if centre_data is Dictionary else hex
+		var delta := hex - centre
+		if absi(delta.x) >= absi(delta.y) and delta.x != 0:
+			side = "east" if delta.x > 0 else "west"
+		elif delta.y != 0:
+			side = "south" if delta.y > 0 else "north"
+		else:
+			side = "east"
 	var root := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 	root.name = door_id + "_Presentation"
 	root.position = HexGrid.axial_to_world(hex - anchor, hex_radius, 0.0)
