@@ -79,8 +79,30 @@ static func goblin_scout_note_read(journal: CampaignJournal) -> bool:
 static func record_goblin_scout_note_read(journal: CampaignJournal) -> Dictionary:
 	if journal == null:
 		return {"ok": false, "reason": "missing_journal"}
+	if goblin_scout_note_read(journal):
+		return {"ok": true, "recorded": false, "already_read": true}
 	journal.world_flags["goblin_scout_note_read"] = true
-	return {"ok": true, "recorded": true}
+	var security_change := journal.adjust_region_stat("hollowmere", "security", -3.0, "Goblin scout note revealed a wider threat")
+	return {"ok": bool(security_change.get("ok", false)), "recorded": true, "security_change": security_change}
+
+
+static func dialogue_for_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	var already_read := goblin_scout_note_read(simulation.campaign_journal)
+	var body := "A scrap of oilcloth lies tucked by the chief's hut. A crude map marks Hollowmere and its roads with months of tallies; a foreign hand orders someone to count the town's walls and swords before the frost."
+	if already_read:
+		body = "The foreign-made oilcloth map and its tally marks are familiar now. Someone has been measuring Hollowmere for months."
+	return _dialogue("Goblin Scout Note", body, [
+		{"id": "goblin_scout_note_read", "label": "Read the note." if not already_read else "Study the markings again."}
+	])
+
+
+static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled": true, "ok": false, "reason": "missing_simulation"}
+	var recorded := record_goblin_scout_note_read(simulation.campaign_journal)
+	return {"handled": true, "ok": bool(recorded.get("ok", false)), "status_message": "You discover that the Skarn-tooth camp has been counting Hollowmere's defences." if bool(recorded.get("recorded", false)) else "You have already studied the scout's note.", "close": true}
 
 
 static func cause_for_border_concern(journal: CampaignJournal) -> bool:

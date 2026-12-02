@@ -167,6 +167,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 
 
 static func dialogue_for_world_object(simulation: WorldSimulation, object_id: String) -> Dictionary:
+	if object_id == "goblin_scout_note":
+		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
@@ -406,6 +408,11 @@ static func resolve_choice(
 			return result
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
+	elif choice_id == "goblin_scout_note_read":
+		result = REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
+		if not bool(result.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(result.get("reason", "note_read_failed"))}
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("reddale_missing_watch_") or choice_id.begins_with("eyes_on_border_"):
 		result = REDDALE_WATCH_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
