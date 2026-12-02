@@ -209,7 +209,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `millbrook_dragon` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `mirabel_borrowed_voice` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `mirabel_place_for_dangerous_books` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `mirabel_unquiet_concordance` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+ | `mirabel_unquiet_concordance` | content_recorded_unverified | not_assessed | PR #627 | Source quest ID, dialogue service and campaign regression suite integrated; awaiting current-head CI. Existing NPCs and placements reused. | 
 | `missing_child` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `necromancer_hunt` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `necromancer_lichdom` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |

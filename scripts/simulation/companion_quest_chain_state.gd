@@ -54,7 +54,7 @@ func register_quest_definitions(journal: CampaignJournal) -> void:
 			"id":prerequisite_id,
 			"title":String(quest.get("title", prerequisite_id)),
 			"description":String(quest.get("description", "")),
-			"objectives":[{"id":"resolution","description":"Investigate the companion’s concern and decide how it should be resolved.","target":1.0,"required":true}]
+			"objectives":[{"id":"resolution","description":String(quest.get("objective_description","Investigate the companion’s concern and decide how it should be resolved.")),"target":1.0,"required":true}]
 		})
 
 

@@ -1,6 +1,6 @@
 {
   "source": "Hex-crpg/fennLivingBoundary.js; Hex-crpg/reynaEmptyBlind.js; Hex-crpg/aldenUncounted.js",
-  "source_build": "20261202-companion-prerequisite-quests-v2",
+  "source_build": "20261202-companion-prerequisite-quests-v3",
   "quests": [
     {
       "id": "fenn_living_boundary",
@@ -588,6 +588,181 @@
           "default": "Reyna shrugs once. “Lists are dull right up until you need to prove someone was there. I would rather have too many names written down than one person vanish because nobody bothered.”"
         }
       }
+    },
+    {
+      "id": "mirabel_unquiet_concordance",
+      "title": "The Unquiet Concordance",
+      "companion": "Mirabel Quill",
+      "companion_id": "mirabel_quill",
+      "chapter": 1,
+      "description": "Trace the damaged magical folio Mirabel recovered from the spider ruin and find the missing Silverhart appendix it references.",
+      "opening": "Mirabel produces the battered book she took from the spider ruin. “I thought this was a reagent catalogue. Better. It is part of the Concordance of Last Echoes — old work on the magical impressions living things leave behind when they die.”\n\nShe taps a run of missing page numbers. “Unfortunately, every interesting argument points to an appendix somebody very deliberately removed from ordinary copies. Silverhart will have one.”",
+      "opening_choices": [
+        {
+          "id": "mirabel_unquiet_concordance_find_appendix",
+          "label": "“Then we find the missing appendix.”"
+        },
+        {
+          "id": "mirabel_unquiet_concordance_soul_binding",
+          "label": "“Anything about trapping souls?”"
+        }
+      ],
+      "initial_relationship": {
+        "familiarity": 14,
+        "trust": 16,
+        "approval": 55
+      },
+      "initial_arc": {
+        "restraint": -20,
+        "rootedness": -25
+      },
+      "xp": 250,
+      "automatic_clue_source": "book recovered from the spider ruin",
+      "clues": {
+        "ruin_folio": {
+          "label": "The spider-ruin folio is part of the Concordance of Last Echoes",
+          "text": "The damaged book Mirabel recovered is a surviving section of the Concordance of Last Echoes, a serious magical study of the impressions people and creatures leave behind after death. Several pages point to a restricted Silverhart appendix that is missing from this copy.",
+          "automatic": true
+        },
+        "dealer_provenance": {
+          "label": "The Concordance was withdrawn from ordinary sale",
+          "text": "Corvin Ashe recognises the title. Silverhart copies were withdrawn from ordinary sale after later scholars used its echo-preservation method as the basis for increasingly dangerous binding experiments.",
+          "actor_id": "corvin_ashe",
+          "speaker": "Corvin Ashe",
+          "dialogue": "Corvin turns the copied title page sideways. “Haven’t seen one of these in years. Concordance of Last Echoes. The crown never banned the harmless chapters; it simply stopped letting ordinary dealers sell the appendix after some bright young magi decided ‘preserve an echo’ sounded like an invitation to see how much of a dead person they could keep.”",
+          "response": "“The royal archive still has it?”"
+        },
+        "court_catalogue": {
+          "label": "The royal archive still holds the restricted appendix",
+          "text": "Court Wizard Thessaly confirms the royal archive keeps the missing appendix under restriction. The original method anchors a fading magical echo into a prepared object; the dangerous later work begins when an echo stops being treated as an echo and starts being treated as a person to be held.",
+          "actor_id": "court_wizard_thessaly",
+          "speaker": "Court Wizard Thessaly",
+          "dialogue": "Thessaly recognises the citation immediately. “The original appendix is restricted, not forbidden. There is a difference. It describes how to anchor a fading magical echo into a prepared vessel. Useful for investigation, memorial magic, sometimes medicine. Dangerous when an idiot decides an echo and a soul are the same thing.”",
+          "response": "“We want to read it.”"
+        },
+        "cult_parallel": {
+          "label": "The theory overlaps with the Vessel-Seeker’s soul-binding work",
+          "text": "Comparing the Concordance with known necromantic signs makes the family resemblance obvious. The book is not itself a necromantic manual, but its anchoring geometry is one of the conceptual building blocks a phylactery-maker could extend into true soul binding.",
+          "optional": true,
+          "actor_id": "mirella_thorn",
+          "speaker": "Mirella Thorn",
+          "dialogue": "Mirella smiles too quickly. “Old preservation work. Harmless.” Mirabel waits until you are outside before murmuring, “She knew which line I was going to point at before I pointed at it. That is not harmless familiarity.”",
+          "response": "“Noted.”"
+        },
+        "restricted_appendix": {
+          "label": "You obtained a transcription of the restricted appendix",
+          "text": "You now have the missing appendix: enough to preserve the scholarship, restrict or destroy the dangerous method, or deliberately test a constrained form of it.",
+          "actor_id": "court_wizard_thessaly",
+          "speaker": "Court Wizard Thessaly",
+          "dialogue": "A supervised transcription takes most of an hour. Mirabel copies the equations twice and the cautions once. When she reaches the final diagram her quill stops. “Oh,” she says softly. “That really is clever.” Then, after another moment: “And I can see exactly why someone locked it up.”",
+          "response": "“We should talk about what we do with it.”"
+        }
+      },
+      "required_clues": [
+        "restricted_appendix"
+      ],
+      "resolutions": {
+        "preserve_open": {
+          "label": "“Keep the whole thing. Knowledge needs scrutiny, not a locked door.”",
+          "relationship": {
+            "approval": 8,
+            "trust": 5,
+            "familiarity": 4
+          },
+          "affinity": {
+            "friendship": 6,
+            "romanticBond": 2,
+            "attraction": 2
+          },
+          "arc": {
+            "restraint": -18,
+            "rootedness": 1
+          },
+          "reason": "trusted Mirabel to preserve dangerous scholarship without restricting access",
+          "line": "Mirabel smiles slowly. “Good. Knowledge is not safer because fewer people can challenge it. We keep the whole thing — warnings, mistakes, brilliance and all.”",
+          "flags": {
+            "appendix_destroyed": false,
+            "archive_policy": "open_copy",
+            "echo_experimented": false
+          },
+          "description": "You preserved the whole Concordance without restricting the recovered appendix."
+        },
+        "preserve_sealed": {
+          "label": "“Preserve it, but keep the dangerous appendix restricted.”",
+          "relationship": {
+            "approval": 6,
+            "trust": 10,
+            "familiarity": 5
+          },
+          "affinity": {
+            "friendship": 7,
+            "romanticBond": 3,
+            "attraction": 1
+          },
+          "arc": {
+            "restraint": 16,
+            "rootedness": 3
+          },
+          "reason": "helped Mirabel preserve the Concordance while accepting responsibility for who can use its dangerous appendix",
+          "line": "Mirabel looks unhappy for perhaps three seconds, then nods. “Keep the work. Control the dangerous copy. Fine. I dislike that this is sensible, which is usually how I recognise good advice.”",
+          "flags": {
+            "appendix_destroyed": false,
+            "archive_policy": "sealed_copy",
+            "echo_experimented": false
+          },
+          "description": "You preserved the whole Concordance, keeping the dangerous appendix under deliberate restriction."
+        },
+        "destroy_appendix": {
+          "label": "“Keep the harmless scholarship. Destroy the binding method.”",
+          "relationship": {
+            "approval": -5,
+            "trust": 4,
+            "familiarity": 5
+          },
+          "affinity": {
+            "friendship": 2,
+            "romanticBond": 1
+          },
+          "arc": {
+            "restraint": 28,
+            "rootedness": 2
+          },
+          "reason": "drew a hard boundary around soul-binding-adjacent magic even though Mirabel wanted the knowledge preserved",
+          "line": "Mirabel watches the dangerous pages burn without pretending she likes it. “I think you are wrong.” She glances at you. “I also know exactly why you did it. Those are not the same thing as not trusting you.”",
+          "flags": {
+            "appendix_destroyed": true,
+            "archive_policy": "",
+            "echo_experimented": false
+          },
+          "description": "The harmless Concordance survives, but you and Mirabel destroyed the restricted echo-anchoring appendix."
+        },
+        "experiment": {
+          "label": "“Before deciding, we test the method under controlled conditions.”",
+          "relationship": {
+            "approval": 10,
+            "trust": 6,
+            "familiarity": 4
+          },
+          "affinity": {
+            "friendship": 5,
+            "romanticBond": 2,
+            "attraction": 4
+          },
+          "arc": {
+            "restraint": -28,
+            "rootedness": 2
+          },
+          "reason": "joined Mirabel in testing a constrained echo-anchoring experiment",
+          "line": "The dead spider’s fading magical trace catches in the prepared shard for less than a heartbeat: movement without thought, memory without a mind. Mirabel is grinning before the light has even gone. “That was either excellent scholarship or the first sentence of a cautionary tale.”",
+          "flags": {
+            "appendix_destroyed": false,
+            "archive_policy": "",
+            "echo_experimented": true
+          },
+          "description": "You preserved the Concordance and successfully tested a constrained form of its echo-anchoring method."
+        }
+      },
+      "objective_description": "Find the restricted appendix and decide how to preserve, restrict, destroy or test its echo-anchoring method."
     }
   ]
 }
