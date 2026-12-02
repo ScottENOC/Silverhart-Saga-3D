@@ -280,13 +280,10 @@ static func donate_ore(simulation: WorldSimulation) -> Dictionary:
 		if not player.remove_inventory_item(instance_id, take):
 			return {"ok": false, "reason": "ore_consumption_failed", "instance_id": instance_id}
 		remaining -= take
-	var prosperity := simulation.campaign_journal.adjust_region_stat("emberlode", "prosperity", 4.0, "Corran Vale ore donation")
-	if not bool(prosperity.get("ok", false)):
-		return {"ok": false, "reason": "prosperity_update_failed", "result": prosperity}
 	return {
 		"ok": true,
 		"donated": 3,
-		"world_effects": {"region_prosperity": {"emberlode": 4}},
+		"world_effects": {"region_stat_deltas": [{"region_id": "emberlode", "stat": "prosperity", "delta": 4.0}]},
 		"status_message": "Emberlode's stockpiles grow. (Prosperity rises.)"
 	}
 
