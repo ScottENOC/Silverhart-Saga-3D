@@ -6,6 +6,7 @@ extends RefCounted
 const HEX_RADIUS := HexGrid.DEFAULT_RADIUS_M
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const FEATURE_COMPOSER = preload("res://scripts/world/world_settlement_feature_composer.gd")
+const BUILDING_FACTORY = preload("res://scripts/world/world_building_factory.gd")
 const VEGETATION_GENERATOR = preload("res://scripts/world/world_vegetation_generator.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
@@ -74,6 +75,8 @@ func add_settlements_in_chunk(parent: Node3D, chunk_min: Vector2i, chunk_size: i
 		if not bool(composition.get("ok", false)):
 			push_warning("Settlement feature composition failed for %s: %s" % [settlement_id, composition])
 		_integrate_continuous_interiors(definition, origin, chunk_min, chunk_size)
+		if simulation != null:
+			BUILDING_FACTORY.bind_door_presentations(parent, simulation.building_registry)
 
 		var vegetation: Dictionary = presentation.get("vegetation", {})
 		var vegetation_result: Dictionary = VEGETATION_GENERATOR.generate_settlement_chunk(
