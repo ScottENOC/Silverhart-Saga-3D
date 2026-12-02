@@ -14,6 +14,7 @@ GROUPS = {
         "test_world_movement.gd",
         "test_world_player_movement_controller.gd",
         "test_building_framework.gd",
+        "test_campaign2_door_presenter.gd",
         "test_world_building_factory.gd",
         "test_campaign2_continuous_interior_integrator.gd",
         "test_campaign2_interior_exterior_links.gd",
