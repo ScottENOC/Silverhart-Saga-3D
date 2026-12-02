@@ -325,7 +325,8 @@ func _run() -> void:
             var region_weights: PackedFloat32Array = candidate_weights[region_id]
             region_patch = _build_region_triangle_patch(mesh_instance, vertices, indices, region_weights, region_id)
             if region_patch != null:
-                stage.add_child(region_patch)
+                # _build_region_triangle_patch parents this in mesh-local space;
+                # do not reparent it to stage or it will lose the source transform.
                 filled_surface_triangle_counts[region_id] = int(region_patch.get_meta("triangle_count", 0))
             else:
                 filled_surface_triangle_counts[region_id] = 0
@@ -372,7 +373,7 @@ func _run() -> void:
                 quit(1)
                 return
         if region_patch != null:
-            stage.remove_child(region_patch)
+            mesh_instance.remove_child(region_patch)
             region_patch.queue_free()
         stage.remove_child(region_overlay)
         region_overlay.queue_free()
