@@ -16,6 +16,37 @@ CASES = [
     ("mirabel-quill", "mirabel_quill", "Mirabel Quill", "art/characters/hollowmere/mirabel_quill.glb"),
 ]
 
+ARA_SOURCE_REPOSITORY = "https://github.com/olatunde85/3d-gen.git"
+ARA_SOURCE_COMMIT = "b60b5bece6d383d2cbb7067fd50e7c8e68b5a395"
+_PINNED_GENERATOR = None
+
+
+def pinned_ara_generator():
+    """Rebuild with the exact Ara source revision recorded by the accepted runtime manifest."""
+    global _PINNED_GENERATOR
+    if _PINNED_GENERATOR is not None:
+        return _PINNED_GENERATOR
+    generator = Path("/tmp") / f"silverhart-ara3dgen-{ARA_SOURCE_COMMIT}"
+    if not (generator / ".git").is_dir():
+        if generator.exists():
+            shutil.rmtree(generator)
+        subprocess.run([
+            "git", "clone", "--filter=blob:none", "--no-checkout",
+            ARA_SOURCE_REPOSITORY, str(generator),
+        ], check=True)
+    subprocess.run([
+        "git", "-C", str(generator), "fetch", "--depth", "1", "origin", ARA_SOURCE_COMMIT,
+    ], check=True)
+    subprocess.run([
+        "git", "-C", str(generator), "checkout", "--detach", ARA_SOURCE_COMMIT,
+    ], check=True)
+    if not (generator / "node_modules").is_dir():
+        subprocess.run(["npm", "install", "--no-audit", "--no-fund"], cwd=generator, check=True)
+    if not all((generator / "public" / "assets" / name).is_file() for name in ("catalog.json", "base.pack", "targets.pack")):
+        subprocess.run(["npm", "run", "setup-assets"], cwd=generator, check=True)
+    _PINNED_GENERATOR = generator
+    return generator
+
 def sha(path):
     h = hashlib.sha256()
     with Path(path).open("rb") as f:
@@ -51,6 +82,11 @@ def run_surface(blender, body, out_dir, key):
     return json.loads(report.read_text(encoding="utf-8"))
 
 def export_naked_profile(root, key, character_id, display_name, source_glb, manifest, out):
+    if manifest.get("generator_commit") != ARA_SOURCE_COMMIT:
+        raise RuntimeError(
+            f"Accepted profile generator commit {manifest.get('generator_commit')} does not match "
+            f"the pinned Ara source {ARA_SOURCE_COMMIT}"
+        )
     matches = [x for x in manifest.get("characters", []) if x.get("id") == character_id]
     if len(matches) != 1:
         raise RuntimeError(f"Expected one accepted profile for {character_id}; found {len(matches)}")
@@ -109,10 +145,9 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
     if detail not in {"low", "medium", "high"}:
         detail = "high"
     params["detail"] = detail
-    # Legacy accepted profiles used 32-bit seeds; the current Ara CLI caps
-    # seeds at 1,000,000,000. Keep the seed deterministic while normalising it.
-    original_seed = int(params.get("seed", 1))
-    params["seed"] = original_seed if 0 <= original_seed <= 1_000_000_000 else original_seed % 1_000_000_001
+    # Preserve the accepted 32-bit seed exactly; the pinned source export CLI
+    # accepts HumanParams directly rather than the newer hosted wrapper schema.
+    params["seed"] = int(params.get("seed", 1))
     profile = out / "profiles" / f"{key}-unclothed.json"
     profile.parent.mkdir(parents=True, exist_ok=True)
     profile.write_text(json.dumps({
@@ -120,14 +155,17 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
         "kind": "ara-character", "version": 1, "preset": "The Adventurer",
         "params": params,
     }, indent=2) + "\n")
+    direct_profile = out / "profiles" / f"{key}-unclothed-humanparams.json"
+    direct_profile.write_text(json.dumps(params, indent=2) + "\n")
+    generator = pinned_ara_generator()
     export_dir = out / "ara-export" / key
     if export_dir.exists(): shutil.rmtree(export_dir)
     export_dir.mkdir(parents=True)
     subprocess.run([
-        "npx", "--yes", "ara3d@latest", "export",
-        "--params", str(profile), "--detail", str(detail),
-        "--no-animations", "--formats", "glb", "--out", str(export_dir),
-    ], cwd=root, check=True)
+        "npm", "run", "export", "--",
+        "--params", str(direct_profile), "--detail", str(detail),
+        "--formats", "glb", "--out", str(export_dir),
+    ], cwd=generator, check=True)
     candidates = sorted(export_dir.glob("*.glb"))
     if len(candidates) != 1 or candidates[0].stat().st_size < 100_000:
         raise RuntimeError(f"{key}: expected one substantial unclothed Ara GLB; found {candidates}")
@@ -237,9 +275,9 @@ def main():
                 "body_glb": str(body.relative_to(out)), "body_sha256": sha(body),
                 "source_glb": body_rel, "source_sha256": sha(source),
                 "profile": str(profile.relative_to(out)), "profile_sha256": sha(profile),
-                "normalised_ara_seed": json.loads(profile.read_text())["params"]["seed"],
+                "accepted_ara_seed": json.loads(profile.read_text())["params"]["seed"],
                 "accepted_profile_generator_commit": manifest.get("generator_commit"),
-                "unclothed_body_generator": "npx ara3d@latest (recorded at workflow execution time)",
+                "unclothed_body_generator": f"olatunde85/3d-gen@{ARA_SOURCE_COMMIT}",
                 "detail": json.loads(profile.read_text())["params"]["detail"],
             "unsupported_legacy_params_dropped": legacy_dropped,
                 "matching_joint_count": len(shared),
