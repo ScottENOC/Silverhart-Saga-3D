@@ -11,9 +11,9 @@ func _run() -> void:
 	var painter_constants: Dictionary = painter_script.get_script_constant_map()
 	var painter_labels: Dictionary = painter_constants.get("REGION_LABELS", {})
 	var body_options: Dictionary = painter_constants.get("BODY_OPTIONS", {})
-	assert(body_options.get("Wren (current native build)", "") == "res://build/wren-native/Wren.glb",
+	assert(body_options.get("Wren (current native build)", "") == "res://art/characters/companions/wren.glb",
 		"Painter must target the current native Wren build")
-	assert(body_options.get("Aldric (current native build)", "") == "res://build/aldric-native/Aldric.glb",
+	assert(body_options.get("Aldric (current native build)", "") == "res://art/characters/companions/aldric.glb",
 		"Painter must target the current native Aldric build")
 	assert(body_options.size() == 2, "Painter must not offer the obsolete generic Ara bodies")
 	# REGION_LABELS is intentionally a partial override map: newly added IDs use
