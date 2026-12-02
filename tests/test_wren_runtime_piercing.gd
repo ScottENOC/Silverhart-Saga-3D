@@ -103,7 +103,7 @@ func _run() -> void:
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "local_volume_median_orthogonal_axis_translation", "Piercing must use fixed perpendicular anatomical axes with endpoint balls")
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "authored_breast_mask_volume_median_orthogonal_axis_translation", "Piercing must use authored breast-mask volume and fixed perpendicular axes")
 	var embed_ratio := float(piercing.get_meta("shaft_buried_length_percent", -1.0))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
 	var fitted_axis := piercing.global_basis.x.normalized()
@@ -112,7 +112,9 @@ func _run() -> void:
 	var surface_normal: Vector3 = model.global_basis * (piercing.get_meta("body_surface_normal") as Vector3)
 	_expect(absf(fitted_axis.dot(surface_normal.normalized())) < 0.95, "Horizontal shaft must not point directly through the breast surface")
 	var local_volume_balance: Dictionary = piercing.get_meta("local_volume_balance", {})
-	_expect(int(local_volume_balance.get("sample_count", 0)) >= 8, "Green axis must be derived from a measured local cyan-volume sample")
+	_expect(String(local_volume_balance.get("region_source", "")) == "topology_validated_authored_mask_triangles", "Green axis must use topology-validated authored breast triangles")
+	_expect(int(local_volume_balance.get("triangle_count", 0)) >= 8, "Green axis must use a measurable authored breast region")
+	_expect(String(local_volume_balance.get("body_asset_path", "")).contains("Wren"), "Wren mask must be bound to Wren's exact body asset")
 	_expect(absf(float(local_volume_balance.get("left_volume_fraction", 0.0)) - float(local_volume_balance.get("right_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced left/right around the green-axis construction")
 	_expect(absf(float(local_volume_balance.get("below_volume_fraction", 0.0)) - float(local_volume_balance.get("above_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced below/above around the green-axis construction")
 	var green_axis: Vector3 = piercing.get_meta("green_axis")
@@ -260,90 +262,52 @@ func _run() -> void:
 
 
 func _add_body_surface_overlay(model: Node3D, socket: Node3D, surface_frame: Dictionary) -> void:
-	# Never recolour a source body mesh. Build a separate diagnostic mesh from
-	# only the local, outward-facing skin triangles around the accepted nipple.
-	var meshes: Array[MeshInstance3D] = []
-	ACCESSORY_ATTACHMENT._collect_mesh_instances(model, meshes)
-	var largest_triangle_count := 0
-	for instance in meshes:
-		if instance.mesh != null:
-			largest_triangle_count = maxi(largest_triangle_count, ACCESSORY_ATTACHMENT._mesh_triangle_count(instance.mesh))
-	var anchor := model.to_local(socket.global_position)
-	var outward: Vector3 = surface_frame.normal.normalized()
-	const BREAST_PATCH_RADIUS := 0.058
-	var overlay_count := 0
-	var selected_triangles := 0
-	for instance in meshes:
-		if instance.mesh == null or not ACCESSORY_ATTACHMENT._is_body_surface_mesh(instance, largest_triangle_count):
+	# Cyan is the exact authored breast mask used by the fitting calculation.
+	if not model.has_method("get_surface_regions"):
+		push_error("Wren actor does not expose its authored anatomy regions")
+		return
+	var regions = model.call("get_surface_regions")
+	if regions == null or not regions.is_configured():
+		push_error("Wren authored anatomy regions are unavailable")
+		return
+	var region_id := "breast_left" if String(socket.name).ends_with("_L") else "breast_right"
+	var triangles: Array[Dictionary] = regions.get_authored_region_surface_triangles(region_id, 0.01)
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for triangle: Dictionary in triangles:
+		var points: PackedVector3Array = triangle.get("points", PackedVector3Array())
+		if points.size() != 3:
 			continue
-		var fit_mesh := ACCESSORY_ATTACHMENT._mesh_for_current_body_pose(instance)
-		if fit_mesh == null:
+		var normal := (points[1] - points[0]).cross(points[2] - points[0]).normalized()
+		if normal.length_squared() < 0.5:
 			continue
-		var mesh_to_root := model.global_transform.affine_inverse() * instance.global_transform
-		var overlay_mesh := ArrayMesh.new()
-		for surface in range(fit_mesh.get_surface_count()):
-			var arrays := fit_mesh.surface_get_arrays(surface)
-			if arrays.size() <= Mesh.ARRAY_VERTEX:
-				continue
-			var source_vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-			var source_normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
-			var normal_to_root := mesh_to_root.basis.inverse().transposed()
-			var source_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
-			var triangle_total := source_indices.size() / 3 if not source_indices.is_empty() else source_vertices.size() / 3
-			var vertices := PackedVector3Array()
-			var indices := PackedInt32Array()
-			for triangle_index in range(triangle_total):
-				var ia := source_indices[triangle_index * 3] if not source_indices.is_empty() else triangle_index * 3
-				var ib := source_indices[triangle_index * 3 + 1] if not source_indices.is_empty() else triangle_index * 3 + 1
-				var ic := source_indices[triangle_index * 3 + 2] if not source_indices.is_empty() else triangle_index * 3 + 2
-				if ia >= source_vertices.size() or ib >= source_vertices.size() or ic >= source_vertices.size():
-					continue
-				var a: Vector3 = mesh_to_root * source_vertices[ia]
-				var b: Vector3 = mesh_to_root * source_vertices[ib]
-				var c: Vector3 = mesh_to_root * source_vertices[ic]
-				var face := (b - a).cross(c - a)
-				if face.length_squared() < 0.0000000001:
-					continue
-				var normal := face.normalized()
-				if source_normals.size() == source_vertices.size():
-					var authored_normal := (normal_to_root * (source_normals[ia] + source_normals[ib] + source_normals[ic])).normalized()
-					if authored_normal.length_squared() > 0.5:
-						normal = authored_normal
-				var centre := (a + b + c) / 3.0
-				var delta := centre - anchor
-				if delta.length() > BREAST_PATCH_RADIUS or normal.dot(outward) < 0.25 or delta.dot(outward) < -0.008:
-					continue
-				var base := vertices.size()
-				vertices.append(a + normal * 0.00025)
-				vertices.append(b + normal * 0.00025)
-				vertices.append(c + normal * 0.00025)
-				indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
-			selected_triangles += 1
-			if indices.is_empty():
-				continue
-			var patch_arrays := []
-			patch_arrays.resize(Mesh.ARRAY_MAX)
-			patch_arrays[Mesh.ARRAY_VERTEX] = vertices
-			patch_arrays[Mesh.ARRAY_INDEX] = indices
-			overlay_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, patch_arrays)
-		if overlay_mesh.get_surface_count() == 0:
-			continue
-		var overlay := MeshInstance3D.new()
-		overlay.name = "CyanLocalBreastSurfacePatch"
-		overlay.mesh = overlay_mesh
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.0, 0.88, 1.0, 1.0)
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.no_depth_test = true
-		material.render_priority = 125
-		overlay.material_override = material
-		overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		model.add_child(overlay)
-		overlay_count += 1
-	print("WREN_PIERCING_BREAST_PATCH: overlay_meshes=%d selected_triangles=%d candidate_meshes=%d radius_mm=%0.1f" % [overlay_count, selected_triangles, meshes.size(), BREAST_PATCH_RADIUS * 1000.0])
-	if overlay_count == 0:
-		push_error("No local breast-surface triangles qualified; refusing to colour the full body cyan")
+		var base := vertices.size()
+		for point in points:
+			vertices.append(point + normal * 0.00025)
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
+	if indices.is_empty():
+		push_error("Authored %s mask produced no cyan triangles; refusing any broad surface fallback" % region_id)
+		return
+	var overlay_mesh := ArrayMesh.new()
+	var patch_arrays := []
+	patch_arrays.resize(Mesh.ARRAY_MAX)
+	patch_arrays[Mesh.ARRAY_VERTEX] = vertices
+	patch_arrays[Mesh.ARRAY_INDEX] = indices
+	overlay_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, patch_arrays)
+	var overlay := MeshInstance3D.new()
+	overlay.name = "CyanAuthoredBreastMask"
+	overlay.mesh = overlay_mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.0, 0.88, 1.0, 1.0)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.no_depth_test = true
+	material.render_priority = 125
+	overlay.material_override = material
+	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(overlay)
+	print("WREN_PIERCING_AUTHORED_BREAST_MASK: region=%s triangles=%d body_asset=%s" % [region_id, indices.size() / 3, regions.get_body_asset_path()])
+
 
 func _add_failed_fit_marker(position: Vector3, colour: Color, radius: float, marker_name: String) -> void:
 	var marker := MeshInstance3D.new()
