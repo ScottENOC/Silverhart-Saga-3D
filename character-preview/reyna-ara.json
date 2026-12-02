@@ -40,7 +40,7 @@
     "expression": "neutral",
     "teeth": "teeth_base",
     "tongue": true,
-    "ageYears": 32,
+    "age": 0.5,
     "seed": 3217,
     "modifiers": {
       "stomach/stomach-tone": 0.72
