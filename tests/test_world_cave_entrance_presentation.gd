@@ -117,12 +117,13 @@ func _test_streamed_surface_entrances_register_as_doors() -> void:
 	var result: Dictionary = DUNGEON_SITE_INTEGRATOR.integrate_loaded_cells(simulation)
 	_check(bool(result.get("ok", false)), "Streamed cave sites should register their physical surface doors")
 	for door_id in expected:
+		var expected_hex: Vector2i = expected[door_id]
 		var door := simulation.building_registry.get_door(door_id)
 		_check(door != null, "%s must have one authoritative BuildingRegistry state" % door_id)
 		if door != null:
-			_check(door.hex == expected[door_id], "%s must remain on its source world hex" % door_id)
+			_check(door.hex == expected_hex, "%s must remain on its source world hex" % door_id)
 			_check(door.is_passable(), "%s is source-authored open and must begin passable" % door_id)
-		_check(simulation.map_data.is_walkable(expected[door_id]), "%s threshold must remain traversable while open" % door_id)
+		_check(simulation.map_data.is_walkable(expected_hex), "%s threshold must remain traversable while open" % door_id)
 	_check(simulation.building_registry.set_door_open("sunken_cave_front_door", false), "Thieves' Cove entrance should close through the shared registry")
 	_check(not simulation.map_data.is_walkable(Vector2i(-277, 40)), "Closing the cave entrance must block its world-grid hex")
 	_check(simulation.building_registry.set_door_open("sunken_cave_front_door", true), "Thieves' Cove entrance should reopen through the shared registry")
