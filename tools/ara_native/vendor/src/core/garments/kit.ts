@@ -227,7 +227,9 @@ export function skirt(
     if (!centre) {
       centre = [0, 0, 0];
       const full = hullRing(src, hplane(b, y), { slab: cm(2.5), samples: 16, offset: 0 })
-        ?? hullRing(src, hplane(b, y), { slab: cm(5), samples: 16, offset: 0 });
+        ?? hullRing(src, hplane(b, y), { slab: cm(5), samples: 16, offset: 0 })
+        // Keep the skirt centre calculation consistent with the adaptive ring sampling above.
+        ?? hullRing(src, hplane(b, y), { slab: cm(7.5), samples: 16, offset: 0 });
       if (!full) return null;
       for (const p of full) centre = v3.add(centre, v3.scale(p, 1 / full.length));
     }
