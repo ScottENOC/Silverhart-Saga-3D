@@ -747,6 +747,31 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   // the gap between the legs.
   const radial = new RadialCaster(b, g.faceVerts, keep, b.faceSizes);
   const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
+  const nearbyUnderHit = (x: number, z: number, expectedY: number) => {
+    // Search only nearby underside triangles and accept only points that remain
+    // within 4 cm of the measured front/back crotch boundary. Return the actual
+    // hit point; never transplant a height onto an unrelated X/Z location.
+    const directions: [number, number][] = [];
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      directions.push([Math.cos(angle), Math.sin(angle)]);
+    }
+    let best: ({ p: Vec3; n: Vec3; face: number; recoveryCm: number; verticalDeviationCm: number }) | null = null;
+    for (const radiusCm of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.5, 1.8, 2.1, 2.4]) {
+      for (const [dx, dz] of directions) {
+        const h = under.hit(x + cm(radiusCm * dx), z + cm(radiusCm * dz));
+        if (!h) continue;
+        const deviationCm = Math.abs(h.p[1] - expectedY) * 10;
+        if (deviationCm > 4) continue;
+        if (!best || deviationCm < best.verticalDeviationCm
+          || (deviationCm === best.verticalDeviationCm && radiusCm < best.recoveryCm)) {
+          best = { ...h, recoveryCm: radiusCm, verticalDeviationCm: deviationCm };
+        }
+      }
+      if (best && best.verticalDeviationCm < 0.5) break;
+    }
+    return best;
+  };
   const panelGrid = (dir: 'front' | 'back'): Vec3[][] | null => {
     const grid: Vec3[][] = Array.from({ length: ROWS }, () => []);
     // Build from the waistband down so row 1 is available as a surface guide
@@ -776,23 +801,25 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const origin: Vec3 = [0, y, b.L.torsoZ];
         const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
         let h = radial.hit(origin, direction);
-        if (!h && i === 0) {
-          const guide = grid[1]?.[j];
-          const underside = guide ? under.hit(guide[0], guide[2]) : null;
-          const verticalDeviation = underside ? Math.abs(underside.p[1] - yLow) : Infinity;
-          // yLow is derived from the measured crotch minimum (+2–3 cm).
-          // Four centimetres allows that designed clearance plus 1 cm tolerance,
-          // while rejecting a thigh/hip surface or an unrelated underside hit.
-          if (underside && verticalDeviation <= cm(4)) {
+        if (!h && i <= 2) {
+          // The accepted Wren body has small radial gaps at the inner-thigh
+          // corners immediately above the crotch. Recover only these first
+          // three boundary rows from a nearby, measured underside triangle.
+          // The guide comes from the already-built row above; the caster must
+          // return a real body hit within 2.4 cm horizontally and 4 cm vertically.
+          const guide = grid[i + 1]?.[j];
+          const underside = guide ? nearbyUnderHit(guide[0], guide[2], y) : null;
+          if (underside) {
             h = underside;
             if (g.diagnostics) {
               const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
               const recoveries = (projection["undersideBoundaryRecoveries"] ??= []) as unknown[];
               recoveries.push({
-                panel: dir, column: j, guidePoint: guide,
+                panel: dir, row: i, column: j, guidePoint: guide,
                 projectedPoint: underside.p,
-                verticalDeviationCm: verticalDeviation * 10,
-                method: "underside caster at row-1 radial surface X/Z",
+                horizontalRecoveryCm: underside.recoveryCm,
+                verticalDeviationCm: underside.verticalDeviationCm,
+                method: "bounded underside neighbourhood from next radial row",
               });
             }
           }
@@ -803,8 +830,8 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
             projection[dir + "FirstMiss"] ??= {
               row: i, column: j, u, v, theta, origin, direction, yLow,
               hipY: hip, torsoZ: b.L.torsoZ,
-              undersideFallbackAttempted: i === 0,
-              undersideGuidePoint: i === 0 ? (grid[1]?.[j] ?? null) : null,
+              undersideFallbackAttempted: i <= 2,
+              undersideGuidePoint: i <= 2 ? (grid[i + 1]?.[j] ?? null) : null,
             };
           }
           return null;
@@ -825,7 +852,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   }
   if (!front || !back) {
     const projection = g.diagnostics?.bikiniBottomProjection ?? {};
-    throw new Error("Bikini bottom could not project both panels onto the canonical body: " + JSON.stringify(projection));
+    throw new Error("Bikini bottom could not project both panels onto the accepted wearer body: " + JSON.stringify(projection));
   }
   const parts: GPart[] = [];
   if (front && back) {
@@ -834,31 +861,6 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     const gusset: Vec3[][] = [];
     let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetRuledBridgeSamples = 0;
     let gussetRejectedVerticalHits = 0, gussetMaxRecoveryCm = 0, gussetMaxVerticalDeviationCm = 0;
-    const nearbyUnderHit = (x: number, z: number, expectedY: number) => {
-      // Search only nearby underside triangles and accept only points that remain
-      // within 4 cm of the measured front/back crotch boundary. Return the actual
-      // hit point; never transplant a height onto an unrelated X/Z location.
-      const directions: [number, number][] = [];
-      for (let i = 0; i < 24; i++) {
-        const angle = (i / 24) * Math.PI * 2;
-        directions.push([Math.cos(angle), Math.sin(angle)]);
-      }
-      let best: ({ p: Vec3; n: Vec3; face: number; recoveryCm: number; verticalDeviationCm: number }) | null = null;
-      for (const radiusCm of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.5, 1.8, 2.1, 2.4]) {
-        for (const [dx, dz] of directions) {
-          const h = under.hit(x + cm(radiusCm * dx), z + cm(radiusCm * dz));
-          if (!h) continue;
-          const deviationCm = Math.abs(h.p[1] - expectedY) * 10;
-          if (deviationCm > 4) continue;
-          if (!best || deviationCm < best.verticalDeviationCm
-            || (deviationCm === best.verticalDeviationCm && radiusCm < best.recoveryCm)) {
-            best = { ...h, recoveryCm: radiusCm, verticalDeviationCm: deviationCm };
-          }
-        }
-        if (best && best.verticalDeviationCm < 0.5) break;
-      }
-      return best;
-    };
     for (let k = 0; k <= K; k++) {
       const t = k / K;
       gusset.push(front[0].map((fp, j) => {
