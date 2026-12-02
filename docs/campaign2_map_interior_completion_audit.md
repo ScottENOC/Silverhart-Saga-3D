@@ -57,7 +57,7 @@ This is evidence that the macro-geography inventory is represented. It does not 
 | Thieves' Cove | Four floor records (surface, den, vault, wilderness junction), six reciprocal transitions, three surface entrances | Topology represented; test every entrance and transition in runtime |
 | Wilderness sites | Dragon Lair, Vampire Grave, Emberwood Grove, Unicorn Vale, wolf den and Mirabel's ruin anchors/dressing | Named spatial features represented; random vegetation is not a port gap |
 | Player cottage and field | Plot/approach and field/fence foundations on dev; richer homestead work is proposed in PR #579 | Partial; cottage upgrades and construction/persistence need validated integration |
-| Meaningful physical objects | Source-to-target crosswalk has 42 source object types | 41 types have a mapped status other than `not_yet_integrated`; `gate_lever` is the remaining explicit object-family gap |
+| Meaningful physical objects | Source-to-target crosswalk has 42 source object types | All 42 types now have a mapped status; `gate_lever` is presentation-implemented, with its gameplay effect still outstanding |
 
 The prior 4,732 target JSON-backed cells versus 16,566 source runtime terrain cells comparison is invalid: the numerator omits regional GDScript features and the denominator includes broad base terrain. Do not use it as a completion percentage.
 
@@ -197,7 +197,7 @@ The crosswalk's door notes should also be kept current. PR #662 merged the share
 | PR #434 Kragmoor mountain relief | Open; not merged | Its recorded terrain test failed the raised-foothill assertion. The mountain silhouette is not accepted; surface work remains |
 | PR #589 map completion audit | This audit PR | Documentation update only; no runtime changes |
 
-PR #579's 155 test failures should not be read as 155 separate lost map features. The failures show that its then-current contract data/tests disagreed on status classifications, deferred tunnel/Kragmoor policy and reciprocal floor return contracts; the same run also caught a pathfinding assertion for locked doors. The branch must be reconciled, not merged on the strength of its added files.
+PR #579's 155 test failures should not be read as 155 separate lost map features. The failures showed that its then-current contract data/tests disagreed on status classifications, deferred tunnel/Kragmoor policy and reciprocal floor return contracts; the same run also caught a pathfinding assertion for locked doors. The branch is now closed as stale. Its homestead work has not been merged and should be reimplemented independently rather than reviving the whole branch.
 
 PR #434's recorded failure is specific: the chosen Kragmoor foothill sample did not retain positive elevation. Its deterministic peak/slope checks are not enough until the failing foothill case passes and the actual silhouette is visually accepted.
 
@@ -210,7 +210,7 @@ PR #434's recorded failure is specific: the chosen Kragmoor foothill sample did 
 5. **Complete the runtime traversal matrix.** Exercise every one of the 32 directed transitions, the six Thieves' Cove transitions, the three streamed site entrances, both secret tunnel discoveries, quest-gated Kragmoor descent, save/load, and party Group Move ON/OFF. Record pass/fail per location.
 6. **Run the current-head geometry audit.** Execute the production floor builder and overlap audit on current dev; validate all 89 floors, all room masks, all object placements and all cross-location overlaps.
 7. **Perform 3D visual fit checks.** Inspect irregular Corstane Manor, Palace and Guild compounds, Northwatch/Ridgehold keeps, Sil'thandriel platforms, Kragmoor relief, cave mouths, door swings, roofs, furniture and chunk seams.
-8. **Finish homestead and object assemblies without duplicating PR #579.** Rebase its branch, retain the source-authored cottage/upgrade/field footprints and persistent state, fix its failed tests, and rerun focused validation.
+8. **Rework the homestead/object assemblies independently of PR #579.** Preserve the source-authored cottage/upgrade/field footprints and persistent state, then add and validate them on a current branch; do not revive the stale PR wholesale.
 9. **Complete the current-head visual and physical traversal acceptance.** After the transition matrix passes, verify streamed site entrances, all party movement modes, 3D stair geometry and surface/terrain joins.
 
 ## 8. Acceptance gates
