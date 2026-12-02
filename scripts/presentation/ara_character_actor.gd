@@ -1200,6 +1200,13 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	set_meta("body_morph_targets_applied", applied)
 	set_meta("body_morph_parameters_applied", applied_parameters)
 	set_meta("garment_fit_warnings", garment_fit_warnings)
+	if garment_fit_warnings.has("breast_size_minimum"):
+		var fit_warning: Dictionary = garment_fit_warnings["breast_size_minimum"]
+		push_warning("%s bikini top fit adjusted: requested breastSize %.2f; garment uses its minimum %.2f. Body proportions are unchanged." % [
+			name,
+			float(fit_warning.get("requested", 0.0)),
+			float(fit_warning.get("garment_applied", 0.2))
+		])
 
 
 func _normalise_morph_identifier(value: String) -> String:
