@@ -41,10 +41,10 @@ jobs:
           ARA_SOURCE="$GITHUB_WORKSPACE/build/ara-profile-morphs/ara-source"
           git clone https://github.com/olatunde85/3d-gen.git "$ARA_SOURCE"
           git -C "$ARA_SOURCE" checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          cd "$ARA_SOURCE"
           corepack pnpm@10.19.0 install --no-frozen-lockfile
           npm run setup-assets
           python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
-        working-directory: build/ara-profile-morphs/ara-source
 
       - name: Test profile preparation
         run: |
