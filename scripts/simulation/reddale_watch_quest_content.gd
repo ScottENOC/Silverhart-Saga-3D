@@ -250,13 +250,18 @@ static func resolve_encounter(simulation: WorldSimulation, quest_id: String) -> 
 	var decisions: Dictionary = state.get("decisions", {})
 	if String(decisions.get("encounter_spawned", "")) != "yes":
 		return {"ok": false, "reason": "encounter_not_spawned"}
+	if String(decisions.get("encounter_result", "")) == "cleared":
+		return {"ok": true, "resolved": true, "already_resolved": true, "remaining": 0}
 	var parsed: Variant = JSON.parse_string(String(decisions.get("encounter_enemy_ids", "[]")))
 	if not parsed is Array or parsed.is_empty():
 		return {"ok": false, "reason": "missing_encounter_enemy_ids"}
+	var remaining := 0
 	for character_id_value in parsed:
 		var enemy := simulation.get_character(String(character_id_value))
 		if enemy == null or enemy.alive:
-			return {"ok": true, "resolved": false, "remaining": 1}
+			remaining += 1
+	if remaining > 0:
+		return {"ok": true, "resolved": false, "remaining": remaining}
 	var recorded := simulation.campaign_journal.record_decision(quest_id, "encounter_result", "cleared")
 	return {"ok": bool(recorded.get("ok", false)), "resolved": bool(recorded.get("ok", false)), "remaining": 0}
 
