@@ -311,11 +311,24 @@ func _run() -> void:
     # views above. This makes boundaries reviewable without colour blending.
     var isolated_root := output_directory.path_join("regions")
     DirAccess.make_dir_recursive_absolute(isolated_root)
+    var filled_surface_triangle_counts: Dictionary = {}
     for region_id in REGIONS:
         var region_directory := isolated_root.path_join(region_id)
         DirAccess.make_dir_recursive_absolute(region_directory)
         var region_overlay := _build_vulva_mask_overlay(skin_surfaces) if region_id == "vulva_external" else _build_overlay(mesh_instance, vertices, candidate_weights, region_id)
         stage.add_child(region_overlay)
+        # For breast proposals, keep the vertex dots but also bridge them into
+        # actual source-topology triangles. This is a review overlay only: it
+        # does not write or register a production anatomy mask.
+        var region_patch: MeshInstance3D = null
+        if region_id == "breast_left" or region_id == "breast_right":
+            var region_weights: PackedFloat32Array = candidate_weights[region_id]
+            region_patch = _build_region_triangle_patch(mesh_instance, vertices, indices, region_weights, region_id)
+            if region_patch != null:
+                stage.add_child(region_patch)
+                filled_surface_triangle_counts[region_id] = int(region_patch.get_meta("triangle_count", 0))
+            else:
+                filled_surface_triangle_counts[region_id] = 0
         var region_views: Dictionary = views.duplicate()
         if region_id.begins_with("thumb_") or region_id.ends_with("_finger_left") or region_id.ends_with("_finger_right") or region_id.begins_with("palm_") or region_id.begins_with("hand_back_"):
             var hand_x := -0.490 if region_id.ends_with("_left") else 0.490
@@ -358,6 +371,9 @@ func _run() -> void:
                 push_error("Failed to save isolated " + region_id + " " + view_name + " render")
                 quit(1)
                 return
+        if region_patch != null:
+            stage.remove_child(region_patch)
+            region_patch.queue_free()
         stage.remove_child(region_overlay)
         region_overlay.queue_free()
         await process_frame
@@ -398,6 +414,8 @@ func _run() -> void:
             "note": "Ara already sculpts these external structures into the continuous skin surface. The first semantic mask intentionally groups the external vulva and mons pubis as one region; later subregions can be authored from the same surface-coordinate frame without changing the mask resource model."
         },
         "candidate_vertex_counts_at_weight_0_15": counts,
+        "filled_surface_triangle_counts_at_weight_0_15": filled_surface_triangle_counts,
+        "filled_surface_method": "Existing indexed Skin_Anatomy triangles are selected when the mean of their three candidate vertex weights is at least the configured threshold; vertices remain on the original Wren surface topology.",
         "ara_mask_import_validation": mask_import_validation,
         "candidate_to_seed_vertex_ratios": _build_candidate_seed_ratios(seeds, counts),
         "method": "Review-only Ara-authored vulva_external weights are read directly from TEXCOORD_1.y and include the mons pubis; remaining geometric hypotheses expand through adjacent source-mesh vertices with decaying weights.",
@@ -741,6 +759,63 @@ func _build_overlay(
     overlay.name = "TopologyAwareCandidateWeights"
     overlay.multimesh = multi
     return overlay
+
+
+func _build_region_triangle_patch(
+    mesh_instance: MeshInstance3D,
+    vertices: PackedVector3Array,
+    triangle_indices: PackedInt32Array,
+    region_weights: PackedFloat32Array,
+    region_id: String
+) -> MeshInstance3D:
+    var patch_vertices := PackedVector3Array()
+    var patch_indices := PackedInt32Array()
+    var threshold := 0.15
+    for offset in range(0, triangle_indices.size(), 3):
+        var a := triangle_indices[offset]
+        var b := triangle_indices[offset + 1]
+        var c := triangle_indices[offset + 2]
+        if a >= region_weights.size() or b >= region_weights.size() or c >= region_weights.size():
+            continue
+        var mean_weight := (region_weights[a] + region_weights[b] + region_weights[c]) / 3.0
+        if mean_weight < threshold:
+            continue
+        var face_normal := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).normalized()
+        if face_normal.length_squared() < 0.5:
+            continue
+        var base := patch_vertices.size()
+        # Offset by a tiny amount along the actual triangle normal to avoid
+        # z-fighting while preserving the source mesh's surface shape.
+        patch_vertices.append(vertices[a] + face_normal * 0.00035)
+        patch_vertices.append(vertices[b] + face_normal * 0.00035)
+        patch_vertices.append(vertices[c] + face_normal * 0.00035)
+        patch_indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
+    if patch_indices.is_empty():
+        push_warning("No source-topology triangles passed the fill threshold for " + region_id)
+        return null
+    var arrays: Array = []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = patch_vertices
+    arrays[Mesh.ARRAY_INDEX] = patch_indices
+    var patch_mesh := ArrayMesh.new()
+    patch_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    var patch := MeshInstance3D.new()
+    patch.name = "FilledSurfaceProposal_" + region_id
+    patch.mesh = patch_mesh
+    patch.set_meta("triangle_count", patch_indices.size() / 3)
+    var material := StandardMaterial3D.new()
+    material.albedo_color = REGIONS[region_id][2]
+    material.albedo_color.a = 0.72
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    material.cull_mode = BaseMaterial3D.CULL_DISABLED
+    material.no_depth_test = false
+    material.render_priority = 3
+    patch.material_override = material
+    # Keep the patch in the exact same local space and transform hierarchy as
+    # the source mesh; it therefore remains conformal to the authored vertices.
+    mesh_instance.add_child(patch)
+    return patch
 
 
 func _build_lighting() -> void:
