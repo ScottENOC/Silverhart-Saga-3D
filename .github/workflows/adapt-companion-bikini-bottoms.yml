@@ -1,28 +1,6 @@
 name: Adapt canonical string bikini bottoms to four companions
 
 on:
-  push:
-    branches: ["world/clothing-morph-pipeline-20261202"]
-    paths:
-      - ".github/workflows/adapt-companion-bikini-bottoms.yml"
-      - "tools/ara_native/build_companion_fitting_bodies.py"
-      - "tools/ara_native/build_companion_bikini_bottom_adaptations.py"
-      - "tools/ara_native/build-character-garments.sh"
-      - "tools/ara_native/generate-ara-garment.ts"
-      - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
-      - "tools/blender/export_ara_character_body_surface.py"
-      - "tools/blender/attach_ara_character_garment.py"
-      - "tools/blender/add_character_details.py"
-      - "art/characters/ara_runtime/ara_player_female_body.glb"
-      - "art/characters/companions/wren.glb"
-      - "art/characters/companions/dagna.glb"
-      - "art/characters/hollowmere/reyna_fletcher.glb"
-      - "art/characters/hollowmere/mirabel_quill.glb"
-      - "character-preview/wren-ara.json"
-      - "art/characters/hollowmere/profiles.json"
-      - "character-preview/dagna-ara.json"
-      - "tools/ara_native/build_companion_fitting_bodies.py"
-      - "tools/blender/add_character_details.py"
   pull_request:
     branches: [dev]
     paths:
