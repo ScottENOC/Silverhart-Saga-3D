@@ -195,10 +195,10 @@ static func register_missing_watch_goblins(simulation: WorldSimulation, spawn_he
 
 
 static func register_border_scout(simulation: WorldSimulation, spawn_hex: Vector2i) -> Dictionary:
-	return _register_encounter(simulation, EYES_ON_BORDER_ID, [spawn_hex], "orc", "Orc Scout", BORDER_SCOUT_ID, 75, 7)
+	return _register_encounter(simulation, EYES_ON_BORDER_ID, [spawn_hex], "orc", "Orc Scout", BORDER_SCOUT_ID)
 
 
-static func _register_encounter(simulation: WorldSimulation, quest_id: String, spawn_hexes: Array[Vector2i], faction_tag: String, display_name: String, id_prefix: String, health: int, damage: int) -> Dictionary:
+static func _register_encounter(simulation: WorldSimulation, quest_id: String, spawn_hexes: Array[Vector2i], faction_tag: String, display_name: String, id_prefix: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_simulation"}
 	if String(simulation.campaign_journal.quest_state(quest_id).get("status", "")) != "active":
@@ -219,11 +219,12 @@ static func _register_encounter(simulation: WorldSimulation, quest_id: String, s
 		var character_id := id_prefix if id_prefix == BORDER_SCOUT_ID else "%s%02d" % [id_prefix, index + 1]
 		var enemy := CharacterState.new(character_id, display_name, spawn_hexes[index])
 		enemy.side = "enemy"
-		enemy.max_health = health
-		enemy.health = health
-		enemy.base_damage = damage
-		enemy.to_hit_melee = 4.0
-		enemy.skills = {"attack_hit": 1, "attack_dmg": 1}
+		enemy.race = "Goblin" if faction_tag == "goblin" else "Orc"
+		# Hex-crpg/monsters.js defines both with 10 base HP. Health ranks add
+		# the source bonus through CharacterState.sync_skill_effects on registration.
+		enemy.max_health = 10
+		enemy.health = 10
+		enemy.skills = {"meleeDamage": 1, "health": 1, "stealth_rogue": 1} if faction_tag == "goblin" else {"health": 3}
 		enemy.tags.append(faction_tag)
 		if quest_id == EYES_ON_BORDER_ID:
 			enemy.tags.append("silverhart_border_levy")

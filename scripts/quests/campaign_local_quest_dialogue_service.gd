@@ -170,7 +170,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 
 
 static func dialogue_for_world_object(simulation: WorldSimulation, object_id: String) -> Dictionary:
-	if object_id == "goblin_scout_note":
+	if object_id in ["goblin_scout_note", "skarn_tooth_goblin_scout_note"]:
 		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
