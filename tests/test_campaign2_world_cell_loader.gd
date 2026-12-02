@@ -82,7 +82,7 @@ func _test_renderer_delegates_gameplay_registration_to_simulation_loader() -> vo
     var provider := CELL_LOADER.new().terrain_data
     stream.terrain_data = provider
     stream.ecology_simulation = simulation
-    var chunk := Vector2i(0, 0)
+    var chunk := Vector2i(0, -2)
     stream._populate_chunk_gameplay_cells(chunk)
     _check(simulation.world_cell_loader.is_chunk_loaded(chunk), "A rendered chunk must be registered through the simulation's world cell loader")
     _check(simulation.world_cell_loader.terrain_data == provider, "The renderer and simulation loader must share the same terrain provider")
