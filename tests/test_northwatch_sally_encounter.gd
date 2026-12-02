@@ -39,7 +39,7 @@ func _simulation() -> WorldSimulation:
 
 func _test_source_escort_roster_and_placeholder_presentation() -> void:
 	var specs := SALLY.escort_specs()
-	_check(specs.size() == 4, "The source sally uses five escorts.")
+	_check(specs.size() == 4, "The source sally uses four escorts.")
 	var counts := {"orc": 0, "goblin": 0}
 	for spec in specs:
 		var kind := String(spec.get("kind", ""))
