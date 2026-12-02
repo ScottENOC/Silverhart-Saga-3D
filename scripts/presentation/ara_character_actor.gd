@@ -1172,6 +1172,12 @@ func _ara_profile_morph_weight(profile: Dictionary, shape_name: String) -> float
 		value = clampf(value, -1.0, 1.0)
 	else:
 		match parameter:
+			"age":
+				if profile.has("age"):
+					value = float(profile.get("age", 0.5))
+				else:
+					var age_years := clampf(float(profile.get("ageYears", 25.0)), 25.0, 90.0)
+					value = 0.5 + ((age_years - 25.0) / 65.0) * 0.5
 			"muscle", "weight", "height", "proportions":
 				value = float(profile.get(parameter, 0.5))
 			"breast_size":
