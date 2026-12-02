@@ -221,11 +221,34 @@ func validate_for_mesh(mesh_instance: MeshInstance3D, body_root: Node3D, expecte
 ## Expands authored seed weights over the connected source-surface graph.
 ## Distances are measured along mesh edges, never through 3D space. This means
 ## nearby but topologically separate skin sheets cannot contaminate one another.
+static func build_geodesic_adjacency(vertex_count: int, triangle_indices: PackedInt32Array) -> Array:
+	if vertex_count <= 0 or triangle_indices.size() < 3:
+		return []
+	var adjacency: Array = []
+	adjacency.resize(vertex_count)
+	for vertex_index in vertex_count:
+		adjacency[vertex_index] = []
+	for offset in range(0, triangle_indices.size() - 2, 3):
+		var a := triangle_indices[offset]
+		var b := triangle_indices[offset + 1]
+		var c := triangle_indices[offset + 2]
+		if a < 0 or a >= vertex_count or b < 0 or b >= vertex_count or c < 0 or c >= vertex_count:
+			return []
+		_add_geodesic_edge(adjacency, a, b)
+		_add_geodesic_edge(adjacency, b, a)
+		_add_geodesic_edge(adjacency, b, c)
+		_add_geodesic_edge(adjacency, c, b)
+		_add_geodesic_edge(adjacency, c, a)
+		_add_geodesic_edge(adjacency, a, c)
+	return adjacency
+
+
 static func expand_geodesic_weights(
 	vertices: PackedVector3Array,
 	triangle_indices: PackedInt32Array,
 	seed_weights: PackedFloat32Array,
-	max_distance: float
+	max_distance: float,
+	prebuilt_adjacency: Array = []
 ) -> PackedFloat32Array:
 	var count := vertices.size()
 	var result := PackedFloat32Array()
@@ -233,22 +256,11 @@ static func expand_geodesic_weights(
 	if count == 0 or seed_weights.size() != count or triangle_indices.size() < 3 or max_distance <= 0.0:
 		return result
 
-	var adjacency: Array = []
-	adjacency.resize(count)
-	for vertex_index in count:
-		adjacency[vertex_index] = []
-	for offset in range(0, triangle_indices.size() - 2, 3):
-		var a := triangle_indices[offset]
-		var b := triangle_indices[offset + 1]
-		var c := triangle_indices[offset + 2]
-		if a < 0 or a >= count or b < 0 or b >= count or c < 0 or c >= count:
-			return PackedFloat32Array()
-		_add_geodesic_edge(adjacency, a, b)
-		_add_geodesic_edge(adjacency, b, a)
-		_add_geodesic_edge(adjacency, b, c)
-		_add_geodesic_edge(adjacency, c, b)
-		_add_geodesic_edge(adjacency, c, a)
-		_add_geodesic_edge(adjacency, a, c)
+	var adjacency := prebuilt_adjacency
+	if adjacency.size() != count:
+		adjacency = build_geodesic_adjacency(count, triangle_indices)
+	if adjacency.size() != count:
+		return PackedFloat32Array()
 
 	var distances := PackedFloat32Array()
 	distances.resize(count)
