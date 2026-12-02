@@ -770,7 +770,7 @@
       "companion": "Wren Talbot",
       "companion_id": "wren_talbot",
       "chapter": 1,
-      "description": "Find out what happened to Wren's parents, Mara and Galen Talbot, after they took work in Millbrook and stopped writing home.",
+      "description": "Find out what happened to Wren’s parents, Mara and Galen Talbot, after they came to Millbrook for work and stopped writing home.",
       "objective_description": "Find at least four clues about what happened to Mara and Galen Talbot in Millbrook, then decide with Wren how to handle the truth.",
       "minimum_clue_count": 4,
       "required_clues": [],
@@ -781,7 +781,7 @@
           "text": "Petra remembers Mara and Galen Talbot taking winter ledger work for foreman Harl Venn. They vanished days after accusing him of shorting Millbrook relief grain."
         },
         "village_gossip": {
-          "label": "The miller saw Venn's wagon",
+          "label": "The miller saw Venn’s wagon",
           "text": "An old miller remembers Venn's wagon heading toward the north switchback after midnight with two passengers. It returned before dawn without them."
         },
         "chapel_register": {
@@ -828,7 +828,8 @@
             "names_restored": false
           }
         }
-      }
+      },
+      "source_build": "20260929-wren-parents-investigation-v2"
     }
   ]
 }
