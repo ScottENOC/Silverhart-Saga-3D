@@ -78,7 +78,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has(MISSING_CHILD.QUEST_ID), "The source Missing Boy quest is separate from the other child quest.")
 	assert(simulation.campaign_journal.quest_definitions.has("deepholds_letter"), "The source A Word to the King quest must be registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
-	assert(result.get("registered_quest_ids", []).size() == 27, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 32, "The central registry should register every campaign quest module.")
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -113,7 +113,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 27, "The service facade should expose the complete registry result.")
+	assert(registration.get("registered_quest_ids", []).size() == 32, "The service facade should expose the complete registry result.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -280,7 +280,8 @@ func _test_necromancer_hunt_source_flow() -> void:
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registration.get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has(NECROMANCER_HUNT_CONTENT.QUEST_ID))
-	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(),
+	var captain_before_disciple_exposed := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(not _has_choice_prefix(captain_before_disciple_exposed.get("choices", []), "necromancer_hunt_accept"),
 		"Captain Ilsa must not offer the crypt before the disciple is exposed.")
 
 	assert(bool(simulation.campaign_journal.start_quest("disciple_exposed").get("ok", false)))
@@ -1155,7 +1156,8 @@ func _test_disciple_exposed_source_flow() -> void:
 	var registration := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registration.get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has("disciple_exposed"))
-	assert(LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick").is_empty(), "The Watch must not offer an accusation without the physical evidence.")
+	var captain_before_evidence := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "captain_ilsa_rennick")
+	assert(not _has_choice_prefix(captain_before_evidence.get("choices", []), "disciple_exposed_report"), "The Watch must not offer an accusation without the physical evidence.")
 
 	var evidence := LOCAL_QUEST_DIALOGUE.grant_disciple_evidence(simulation)
 	assert(bool(evidence.get("ok", false)) and bool(evidence.get("added", false)))
