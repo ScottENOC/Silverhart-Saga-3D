@@ -80,6 +80,8 @@ func _test_shared_path_movement() -> void:
 	controller.set_destination(Vector2i(2, 0))
 	var route: Array[Vector2i] = controller.get_active_path()
 	_check(route.size() == 3, "Shared controller should request a complete path from WorldSimulation")
+	controller.set_active_character_id("player")
+	_check(controller.get_active_path().size() == 3, "Re-selecting the same initiative actor should preserve its planned route")
 	_check(route[0] == Vector2i.ZERO and route[2] == Vector2i(2, 0), "Shared route should preserve origin and destination")
 	controller.process_movement(0.40)
 	_check(player.axial == Vector2i(1, 0), "Shared controller should execute the first legal movement step")
