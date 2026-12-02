@@ -54,6 +54,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "deepholds_letter", "register": Callable(DEEPHOLDS_LETTER, "register_definition")},
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
+	{"id": "buried_road", "register": Callable(ORE_ROAD_REOPENED, "register_buried_road_definition")},
 	{"id": "stolen_delivery", "register": Callable(STOLEN_DELIVERY, "register_definition")},
 	{"id": "ironbond_pitch", "register": Callable(IRONBOND_PITCH, "register_definition")},
 	{"id": "oskars_wager", "register": Callable(OSKARS_WAGER, "register_definition")},
