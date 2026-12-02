@@ -5,6 +5,7 @@ extends RefCounted
 ## remain controlled by the active location/campaign.
 
 const FEATURE_FACTORY = preload("res://scripts/world/world_interior_feature_factory.gd")
+const DOOR_LEAF_SCRIPT = preload("res://scripts/world/campaign2_door_leaf.gd")
 
 static func present(
 	parent: Node3D,
@@ -84,7 +85,7 @@ static func present(
 	var shell := FEATURE_FACTORY.present(parent, building_shell_definition, materials)
 	if shell == null:
 		return {"ok": false, "reason": "building_shell_presentation_failed"}
-	var door_pivot := Campaign2DoorLeaf.new()
+	var door_pivot := DOOR_LEAF_SCRIPT.new() as Campaign2DoorLeaf
 	door_pivot.name = String(door_definition.get("pivot_name", "DoorHinge"))
 	var pivot_position: Vector3 = door_definition.get("pivot_position", Vector3.ZERO)
 	var leaf_position: Vector3 = door_definition.get("leaf_position", Vector3.ZERO)
