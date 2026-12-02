@@ -140,6 +140,13 @@ jobs:
                   trace = generation.get("diagnostics", {}).get("cupProjectionTrace", {})
                   if trace.get("maxNearestFallbackCm", 0) > 2.0 or trace.get("minRetainedColumns", 0) < 9:
                       raise SystemExit("Canonical bikini top exceeds bounded chest-surface fit limits")
+                  lookup = skinning.get("lookup_distance_by_part", {})
+                  for cup_part in ("bikini_top_part_0", "bikini_top_part_1"):
+                      if lookup.get(cup_part, {}).get("max_distance_m", 1.0) > 0.025:
+                          raise SystemExit(f"Canonical bikini cup skin weights are too distant: {cup_part}")
+                  strings = lookup.get("bikini_top_part_2", {})
+                  if strings.get("max_distance_m", 1.0) > 0.15 or strings.get("p95_distance_m", 1.0) > 0.10:
+                      raise SystemExit("Canonical bikini strings have an excessive skin-weight lookup distance")
               if name == "bikini_bottom":
                   projection = generation.get("diagnostics", {}).get("bikiniBottomProjection", {})
                   gusset = generation.get("diagnostics", {}).get("gussetProjection", {})
