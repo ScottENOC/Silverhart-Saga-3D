@@ -36,6 +36,10 @@ func _initialize() -> void:
 			if choice_id == "conversation_end":
 				continue
 			var resolved: Dictionary = DIALOGUE.resolve_choice(simulation, choice)
+			if choice_id == "emberlode_anwen_pray":
+				if String(resolved.get("status_message", "")) != "You stand quietly before the memorial beam." or not bool(resolved.get("close", false)):
+					failures.append("Sister Anwen's memorial action should be a one-shot status message")
+				continue
 			if not bool(resolved.get("handled", false)) or not bool(resolved.get("ok", false)):
 				failures.append("%s choice %s did not resolve" % [npc_id, choice_id])
 				continue
