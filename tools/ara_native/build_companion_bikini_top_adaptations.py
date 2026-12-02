@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import subprocess
+import shutil
 from pathlib import Path
 
 CASES = [
@@ -66,6 +67,9 @@ def main():
     root = Path.cwd()
     out = (root / opt.output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    fitting_body_report = root / "build/companion-fitting-bodies/companion-fitting-bodies-report.json"
+    if fitting_body_report.is_file():
+        shutil.copy2(fitting_body_report, out / "companion-fitting-bodies-report.json")
     blender = "blender"
 
     canonical_body = root / "art/characters/ara_runtime/ara_player_female_body.glb"
