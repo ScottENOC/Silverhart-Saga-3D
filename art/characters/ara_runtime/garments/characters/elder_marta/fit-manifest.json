@@ -3,17 +3,17 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "44519a1291b90e38eae281f50e9db23e9ddb5083701bad3a74cf604c745c3276",
-      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
+      "cache_key": "59852eb8e7f51f463a77a3e18a2a5488e43cc87431404675b1c6afb4cdcbcb73",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
       "output_sha256": "e8a70d4ca5a1dc9b72e89cff77495a919f05a43deb26e42499aec91c812182ce",
       "review_dir": "build/all-npc-garments/elder-marta/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "b0fb56a4dc233e886098f7ddc52ac4690ec97febf29e47a38a9dc32eadfa0a28",
-      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
-      "output_sha256": "b35883cc37b0a59feacb2de5c1771de3e92a5ec75ab77e0d2274117b6266a4fc",
+      "cache_key": "03b5195151c7ea5ef9827cb0ca40e6e9d3ec946465b8cca38093caf5d6a22669",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
+      "output_sha256": "64d581b1176bd8be9031ad39d1e3d661f63a92c1f3eb266f1ba97f38927ec544",
       "review_dir": "build/all-npc-garments/elder-marta/skirt/review",
       "status": "built"
     }

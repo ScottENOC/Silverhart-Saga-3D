@@ -3,17 +3,17 @@
   "garments": {
     "bikini_top": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "a642ad3cccb03f88ceeeff1b406e0a66a78ae401546ce2123b4589b8d2ee17ed",
-      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
+      "cache_key": "c8198ab83ef0a0d79373d3e710d69b614377f45887a36ff635f53eaaed1c2339",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
       "output_sha256": "b7371c9c4989727ea16f3c2ef65a6ff5956f7f1eced7f256dfb25099b07d6315",
       "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "6f3405476e4bcfc076025126bfa63a0489d08c54ef8327d02cc13900836562b3",
-      "generator_sha256": "59f5efe9bde78b979e37d44e7b85d4629822a033eda38b8e8aa9e310cf95ce70",
-      "output_sha256": "be6896a7662c98d858b91cdba738f568e88d39af834072f46d7d1a24f974e2c6",
+      "cache_key": "57b62647aa01b6226443a98126f5e75a4f4d3ca48207c608ee554d5deb6a6c06",
+      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
+      "output_sha256": "1aa26b3c0b44c26b3f58c2a0111043d1d3b9af547f7684a2c2bc75a169a6515a",
       "review_dir": "build/all-npc-garments/mira-ashbrook/skirt/review",
       "status": "built"
     }
