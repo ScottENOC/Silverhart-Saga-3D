@@ -141,6 +141,14 @@ def main():
             raise SystemExit(f"{display_name}: unexpected generator output kind {generation.get('outputKind')}")
         if attachment.get("garment_vertex_count", 0) <= 0 or attachment.get("skinning", {}).get("unweighted_vertex_count", 0) != 0:
             raise SystemExit(f"{display_name}: garment is empty or has unweighted vertices")
+        lookup_by_part = attachment.get("skinning", {}).get("lookup_distance_by_part", {})
+        for cup_part in ("bikini_top_part_0", "bikini_top_part_1"):
+            cup_lookup = lookup_by_part.get(cup_part)
+            if not cup_lookup or cup_lookup.get("max_distance_m", 1.0) > 0.025:
+                raise SystemExit(f"{display_name}: {cup_part} skin weights are more than 2.5 cm from the accepted body")
+        string_lookup = lookup_by_part.get("bikini_top_part_2")
+        if not string_lookup or string_lookup.get("max_distance_m", 1.0) > 0.15 or string_lookup.get("p95_distance_m", 1.0) > 0.10:
+            raise SystemExit(f"{display_name}: bikini strings have an excessive skin-weight lookup distance")
         if generation.get("bodySurfaceSha256") != wearer_surface.get("source_sha256"):
             raise SystemExit(f"{display_name}: generated top does not match the measured accepted body surface")
 
