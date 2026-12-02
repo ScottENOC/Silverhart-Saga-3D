@@ -97,6 +97,7 @@ func _test_runtime_world_and_encounter_wiring() -> void:
 	var fort := FileAccess.get_file_as_string("res://scripts/world/world_border_fort_presentation.gd")
 	var stream := FileAccess.get_file_as_string("res://scripts/world/campaign2_regional_world_runtime_host.gd")
 	_check(hollow.contains("_update_northwatch_sally_encounter()"), "The live campaign world must poll for the active sally.")
+	_check(hollow.contains("_sync_northwatch_siege_engine_presentation()"), "A disabled engine must disappear before the rest of the encounter ends.")
 	_check(hollow.contains("Callable(NORTHWATCH_SALLY_CONTENT, \"resolve_combat\")"), "The existing combat controller must use the Northwatch resolver.")
 	_check(fort.contains("campaign2_northwatch_siege_engine"), "The authored siege engine must expose a stable world actor identity.")
 	_check(stream.contains("northwatch_siege_engine_destroyed") and stream.contains("northwatch_siege_engine_disabled"), "Destroyed or disabled siege engines must stay absent after chunk reload.")
