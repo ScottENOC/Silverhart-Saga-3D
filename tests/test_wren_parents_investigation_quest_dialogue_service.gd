@@ -209,8 +209,11 @@ func _new_simulation() -> WorldSimulation:
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
 	var wren := CharacterState.new(WREN_ID, "Wren Talbot")
+	wren.class_levels["fighter"] = 1
+	wren.skills["sword_hit"] = 1.0
 	simulation.register_character(wren)
-	simulation.recruit_companion(wren.id)
+	var recruited: Dictionary = simulation.recruit_companion(wren.id)
+	_check(bool(recruited.get("ok", false)), "Wren is available as the starting companion in the test simulation")
 	var petra := CharacterState.new("petra_hollis", "Petra Hollis")
 	simulation.register_character(petra)
 	RUNTIME_STORE.register_quest_definitions(simulation)
