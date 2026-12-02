@@ -5,6 +5,7 @@ extends RefCounted
 
 const QUEST_ID := "goblin_threat"
 const MINE_RAID_QUEST_ID := "goblin_mine_raid"
+const GREENSKIN_SPY_QUEST_ID := "greenskin_spy"
 const CHIEF_ID := "chief_skarnub"
 const GIFT_EVENT_KEY := "skarnub:gift:60_gold"
 const GIFT_COST := 60
@@ -198,6 +199,100 @@ func resolve_mine_raid_choice(simulation: WorldSimulation, choice_id: String) ->
 		"skarnub_resolve_mine_raid":
 			var resolved := resolve_mine_raid(simulation)
 			return {"handled": true, "ok": bool(resolved.get("ok", false)), "quest_completed": bool(resolved.get("quest_completed", false)), "status_message": "Quest complete: A Favor for the Tribe." if bool(resolved.get("ok", false)) else "", "world_effects": resolved.get("world_effects", {}), "reason": String(resolved.get("reason", ""))}
+		_:
+			return {"handled": false}
+
+
+static func greenskin_spy_quest_definition() -> Dictionary:
+	return {
+		"id": GREENSKIN_SPY_QUEST_ID,
+		"title": "A Hand on the Inside",
+		"giver": "Chief Skarnub",
+		"description": "Help the greenskin warband take Northwatch Fort.",
+		"objectives": [{"id": "capture_northwatch_fort", "description": "Help the greenskin warband capture Northwatch Fort.", "target": 1.0, "required": true}]
+	}
+
+
+static func register_greenskin_spy_definition(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok": false, "reason": "missing_campaign_journal"}
+	if journal.quest_definitions.has(GREENSKIN_SPY_QUEST_ID):
+		return {"ok": true, "already_registered": true}
+	return journal.register_quest_definition(greenskin_spy_quest_definition())
+
+
+static func begin_greenskin_spy(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var journal := simulation.campaign_journal
+	var threat := journal.quest_state(QUEST_ID)
+	if String(threat.get("status", "")) != "completed" or String(threat.get("decisions", {}).get("resolution", "")) != "goblin_alliance":
+		return {"ok": false, "reason": "goblin_alliance_required"}
+	if not bool(journal.world_flags.get("goblin_scout_note_read", false)):
+		return {"ok": false, "reason": "scout_note_required"}
+	if String(journal.quest_state(MINE_RAID_QUEST_ID).get("status", "")) != "completed":
+		return {"ok": false, "reason": "mine_raid_required"}
+	var current := journal.quest_state(GREENSKIN_SPY_QUEST_ID)
+	if String(current.get("status", "")) == "active":
+		return {"ok": true, "already_started": true, "quest_id": GREENSKIN_SPY_QUEST_ID}
+	if String(current.get("status", "")) == "completed":
+		return {"ok": true, "already_completed": true, "quest_id": GREENSKIN_SPY_QUEST_ID}
+	var registered := register_greenskin_spy_definition(journal)
+	if not bool(registered.get("ok", false)):
+		return registered
+	var started := journal.start_quest(GREENSKIN_SPY_QUEST_ID)
+	if not bool(started.get("ok", false)):
+		return started
+	journal.world_flags["greenskin_spy_started"] = true
+	journal.world_flags["player_aiding_greenskins"] = true
+	return {"ok": true, "quest_started": true, "quest_id": GREENSKIN_SPY_QUEST_ID}
+
+
+## Called by the Northwatch world/battle adapter after the siege resolves.
+## The campaign layer owns quest state and the source's faction/region fallout;
+## the adapter remains responsible for determining the actual battle outcome.
+static func resolve_greenskin_spy_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var journal := simulation.campaign_journal
+	if outcome != "fort_fallen":
+		return {"ok": true, "applied": false, "reason": "greenskins_did_not_capture_fort"}
+	if not bool(journal.world_flags.get("player_aiding_greenskins", false)):
+		return {"ok": false, "reason": "player_not_aiding_greenskins"}
+	var state := journal.quest_state(GREENSKIN_SPY_QUEST_ID)
+	if String(state.get("status", "")) == "completed":
+		return {"ok": true, "applied": false, "already_completed": true}
+	if String(state.get("status", "")) != "active":
+		return {"ok": false, "reason": "greenskin_spy_not_active"}
+	var decision := journal.record_decision(GREENSKIN_SPY_QUEST_ID, "resolution", "fort_fallen")
+	if not bool(decision.get("ok", false)):
+		return decision
+	var progress := journal.set_objective_progress(GREENSKIN_SPY_QUEST_ID, "capture_northwatch_fort", 1.0)
+	if not bool(progress.get("ok", false)):
+		return progress
+	var completed := journal.complete_quest(GREENSKIN_SPY_QUEST_ID)
+	if not bool(completed.get("ok", false)):
+		return completed
+	journal.world_flags["northwatch_taken_by_greenskins"] = true
+	journal.adjust_faction_reputation("orc_raiders", 15.0, 15.0, "Northwatch fell to the greenskin assault")
+	journal.adjust_region_stat("aldervale", "security", -15.0, "Northwatch fell to the greenskin assault")
+	return {
+		"ok": true,
+		"applied": true,
+		"quest_completed": true,
+		"resolution": "fort_fallen",
+		"world_effects": {"northwatch_taken_by_greenskins": true},
+		"status_message": "Northwatch has fallen to the greenskins."
+	}
+
+
+func resolve_greenskin_spy_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	match choice_id:
+		"skarnub_start_spy":
+			var started := begin_greenskin_spy(simulation)
+			return {"handled": true, "ok": bool(started.get("ok", false)), "quest_started": bool(started.get("quest_started", false)), "status_message": "Quest started: A Hand on the Inside." if bool(started.get("ok", false)) else "", "reason": String(started.get("reason", ""))}
+		"skarnub_spy_status":
+			return {"handled": true, "ok": true, "close": true}
 		_:
 			return {"handled": false}
 
