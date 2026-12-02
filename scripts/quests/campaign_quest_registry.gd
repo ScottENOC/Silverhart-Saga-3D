@@ -69,6 +69,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "reddale_missing_watch", "register": Callable(REDDALE_WATCH, "register_missing_watch_definition")},
 	{"id": "eyes_on_border", "register": Callable(REDDALE_WATCH, "register_eyes_on_border_definition")},
 	{"id": "goblin_mine_raid", "register": Callable(GOBLIN_THREAT, "register_mine_raid_definition")},
+	{"id": "greenskin_spy", "register": Callable(GOBLIN_THREAT, "register_greenskin_spy_definition")},
 ]
 
 
