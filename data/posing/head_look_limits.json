@@ -1,0 +1,8 @@
+{
+  "_note": "Game-tuning placeholders, not measured. Angles are the MAXIMUM TURN PER SIDE in degrees; the code doubles them because Godot's LookAtModifier3D limit is the total swing. neck.share is the fraction of a turn the neck takes before the head finishes it.",
+  "neck": {"max_yaw_deg": 35, "max_pitch_deg": 25, "share": 0.4},
+  "head": {"max_yaw_deg": 55, "max_pitch_deg": 35},
+  "eye": {"max_yaw_deg": 25, "max_pitch_deg": 20},
+  "damp_threshold": 0.7,
+  "transition_s": 0.25
+}

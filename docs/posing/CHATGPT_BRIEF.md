@@ -51,3 +51,15 @@ Build `scenes/dev/posing_preview.tscn` plus `scripts/dev/posing_preview.gd`. No 
 
 Procedural deformation, garments, landmarks, IK for legs or fingers, tuning materials or limits. Those are
 designed separately.
+
+## Task 3: head look-at checks (stacked on the posing PR)
+
+Branch from the posing branch. Apply `head-look.patch`.
+
+1. Run `tools/review/ara_head_look_probe/probe.gd` with `--fixed-fps 60` against **every** character GLB under
+   `art/characters/` (pass the paths after `--`). Report which characters build which roles (neck, head, eyes) and any FAIL.
+   Do not change `scripts/posing/` to make a character pass; report it.
+2. In the preview scene from Task 2, draw a debug gaze ray from each eye and the head along the axis the layer chose
+   (`layer.rig["bones"][role]["forward_axis"]`) and add a screenshot. We need to see whether the iris and face point
+   along that ray; on Ara the bone axis is about 3.3 degrees off the body forward.
+3. Do not wire the layer into `AraCharacterActor`. That needs the owner's approval.

@@ -66,7 +66,12 @@ static func make_rig(p: Dictionary, side: StringName = &"right", with_helm: bool
 ## Bone positions are model space; local rests are offsets from the parent.
 ## Pass the scene-tree root as `parent`: in Godot 4.7.2 a Skeleton3D outside the tree keeps stale
 ## global poses after its bones are modified, so tests must use in-tree skeletons.
-static func make_skeleton(p: Dictionary, omit: Array = [], parent: Node = null) -> Skeleton3D:
+## options: {"eyes": true} adds LeftEye/RightEye under Head.
+##          {"splice": ["Neck"]} removes those bones but keeps their children (reparented to the grandparent);
+##          {"rest_basis": {"Head": Basis, ...}} sets a bone's GLOBAL rest orientation (default identity);
+##          children keep their model-space positions. Real rigs have bones whose local axes are not aligned
+##          with the body, so head-look tests use this.
+static func make_skeleton(p: Dictionary, omit: Array = [], parent: Node = null, options: Dictionary = {}) -> Skeleton3D:
 	var s: float = p["scale"]
 	var sx: float = p["shoulder_x"]
 	var sy: float = p["shoulder_y"]
@@ -92,21 +97,35 @@ static func make_skeleton(p: Dictionary, omit: Array = [], parent: Node = null) 
 		bones.append([side + "HandMiddle3", side + "HandMiddle2", Vector3(x, wrist_y - h * 0.78, 0)])
 		bones.append([side + "HandMiddle4", side + "HandMiddle3", Vector3(x, wrist_y - h, 0)])
 
+	if bool(options.get("eyes", false)):
+		bones.append(["LeftEye", "Head", Vector3(-0.032 * s, p["head_y"] + 0.055 * s, -0.085 * s)])
+		bones.append(["RightEye", "Head", Vector3(0.032 * s, p["head_y"] + 0.055 * s, -0.085 * s)])
+	var rest_basis: Dictionary = options.get("rest_basis", {})
+	var global_basis := {}
 	var skeleton := Skeleton3D.new()
 	if parent != null:
 		parent.add_child(skeleton)
 	var positions := {}
 	var skipped: Array = omit.duplicate()   # an omitted bone takes its descendants with it
+	var spliced: Dictionary = {}
 	for entry in bones:
+		if (options.get("splice", []) as Array).has(entry[0]):
+			spliced[entry[0]] = entry[1]
+			continue
+		while spliced.has(entry[1]):
+			entry[1] = spliced[entry[1]]
 		if skipped.has(entry[0]) or skipped.has(entry[1]):
 			skipped.append(entry[0])
 			continue
 		var index := skeleton.add_bone(entry[0])
 		positions[entry[0]] = entry[2]
+		var basis_here: Basis = rest_basis.get(entry[0], Basis.IDENTITY)
+		global_basis[entry[0]] = basis_here
 		if entry[1] != "":
 			skeleton.set_bone_parent(index, skeleton.find_bone(entry[1]))
-			skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, entry[2] - positions[entry[1]]))
+			var parent_inverse: Basis = (global_basis[entry[1]] as Basis).inverse()
+			skeleton.set_bone_rest(index, Transform3D(parent_inverse * basis_here, parent_inverse * (entry[2] - positions[entry[1]])))
 		else:
-			skeleton.set_bone_rest(index, Transform3D(Basis.IDENTITY, entry[2]))
+			skeleton.set_bone_rest(index, Transform3D(basis_here, entry[2]))
 	skeleton.reset_bone_poses()
 	return skeleton
