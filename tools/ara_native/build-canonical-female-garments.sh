@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Build the first shared garment library against the accepted canonical female
+# player body. The source body is never modified; all outputs are staged under
+# build/ and are not copied into runtime assets by this script.
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+body_glb="art/characters/ara_runtime/ara_player_female_body.glb"
+source_profile="character-preview/wren-ara.json"
+output_dir="build/canonical-female-garments"
+character_key="canonical-female"
+display_name="Silverhart Canonical Female"
+
+while (($#)); do
+  case "$1" in
+    --body-glb) body_glb="$2"; shift 2 ;;
+    --profile) source_profile="$2"; shift 2 ;;
+    --output-dir) output_dir="$2"; shift 2 ;;
+    --character-key) character_key="$2"; shift 2 ;;
+    --display-name) display_name="$2"; shift 2 ;;
+    *) echo "Unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+
+[[ -s "$body_glb" ]] || { echo "Canonical body GLB not found: $body_glb" >&2; exit 1; }
+[[ -s "$source_profile" ]] || { echo "Ara source profile not found: $source_profile" >&2; exit 1; }
+[[ "$character_key" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Invalid character key: $character_key" >&2; exit 2; }
+
+mkdir -p "$output_dir"
+body_glb="$(realpath "$body_glb")"
+source_profile="$(realpath "$source_profile")"
+output_dir="$(realpath "$output_dir")"
+neutral_profile="$output_dir/canonical-female-profile.json"
+
+# Derive the neutral garment-generation profile from the existing Ara schema.
+# The fitted surface always comes from ara_player_female_body.glb; this profile
+# only selects the female pattern family and neutral generator options.
+python3 - "$source_profile" "$neutral_profile" "$display_name" <<'PY'
+import copy, json, sys
+from pathlib import Path
+source = json.loads(Path(sys.argv[1]).read_text())
+if source.get("kind") != "ara-character" or not isinstance(source.get("params"), dict):
+    raise SystemExit("Expected an Ara character profile with params")
+profile = copy.deepcopy(source)
+p = profile["params"]
+p.update({
+    "name": sys.argv[3],
+    "gender": 0,
+    "ageYears": 30,
+    "muscle": 0.5,
+    "weight": 0.5,
+    "height": 0.5,
+    "proportions": 0.5,
+    "breastSize": 0.5,
+    "breastFirmness": 0.5,
+    "hair": "none", "facialHair": "none",
+    "outfit": "none", "top": "none", "jacket": "none",
+    "bottom": "none", "underwear": False,
+    "accessories": [], "shoes": "none", "hat": "none",
+    "tattoos": [], "earrings": "none",
+    "modifiers": {},
+})
+profile.pop("character_details", None)
+Path(sys.argv[2]).write_text(json.dumps(profile, indent=2) + "\n")
+PY
+
+build_one() {
+  local name="$1"
+  shift
+  bash tools/ara_native/build-character-garments.sh \
+    --body-glb "$body_glb" \
+    --profile "$neutral_profile" \
+    --character-key "$character_key" \
+    --display-name "$display_name" \
+    --output-dir "$output_dir/$name" "$@"
+}
+
+# Generate each garment independently so a failure in one does not obscure
+# diagnostics from another. The briefs use the Ara brief cut, not string cut.
+build_one bikini-top --bikini-top
+build_one bikini-briefs --bikini-bottom --bottom-cut brief
+build_one skirt --skirt-length-cm 45
+
+python3 - "$body_glb" "$neutral_profile" "$output_dir" "$character_key" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+body, profile, out, key = map(Path, sys.argv[1:4]) + (sys.argv[4],)
+PY
