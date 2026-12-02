@@ -991,12 +991,16 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         parts.push({ mesh: openworkGrid(lifted, st.openwork), material: openworkMaterial(st, st.openwork) });
       }
     } else if (stringCut) {
-      const panels = [
-        gridMesh(frontLift, 0.12),
-        gridMesh(gussetPanel, 0.12),
-        gridMesh(backLift, 0.12),
-      ];
-      parts.push({ mesh: merge(panels)!, material: m, hides: fullyCovered(g, inside) });
+      // Retain the canonical 51 x 25 vertex layout so the established
+      // front-to-rear gusset skin-weight bridge remains valid. Remove only
+      // the side cells across the gusset rows: the hip gaps are real openings,
+      // not fabric joined across the wearer, while the central gusset stays.
+      const firstGussetCellRow = front.length - 1;
+      const lastGussetCellRow = front.length + gusset.length - 2;
+      const openHipCell = (row: number, column: number) =>
+        row >= firstGussetCellRow && row <= lastGussetCellRow
+        && (column < 3 || column >= COLS - 4);
+      parts.push({ mesh: gridMesh(lifted, 0.12, openHipCell), material: m, hides: fullyCovered(g, inside) });
     } else {
       parts.push({ mesh: gridMesh(lifted, 0.12), material: m, hides: fullyCovered(g, inside) });
     }
@@ -1052,8 +1056,9 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         ) * 10;
         g.diagnostics.stringSideTies = {
           count: 2, gapRadiansAtWaist: 0.20,
-          panelCut: "separate front/rear panels with tied hip gaps",
-          panelMeshesSeparate: true,
+          panelCut: "continuous vertex grid with open hip cells and central gusset",
+          panelMeshesSeparate: false,
+          hipGapFacesRemoved: true,
           gussetColumnRange: [3, COLS - 4],
           minHipCornerGapCm: Math.min(leftGapCm, rightGapCm),
           frontHalfWidthAtWaistCm: 8.7, backHalfWidthAtWaistCm: 10.0,
