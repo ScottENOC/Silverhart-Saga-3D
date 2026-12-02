@@ -176,7 +176,7 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 	_check(str(blocked.get("reason", "")) == "goblin_alliance_required")
 
 	var journal := simulation.campaign_journal
-	_check(bool(journal.register_quest_definition(content.quest_definition()).get("ok", false)))
+	_check(journal.quest_definitions.has(GoblinThreatCampaignContent.QUEST_ID), "The central registry already provides the goblin threat quest definition.")
 	_check(bool(journal.start_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
 	_check(bool(journal.record_decision(GoblinThreatCampaignContent.QUEST_ID, "resolution", "goblin_alliance").get("ok", false)))
 	_check(bool(journal.complete_quest(GoblinThreatCampaignContent.QUEST_ID).get("ok", false)))
