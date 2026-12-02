@@ -403,7 +403,7 @@ static func _build_shell(root: Node3D, config: Dictionary, definition: Dictionar
 	_add_box(root, "Foundation", Vector3(0.0, 0.18, 0.0), Vector3(width + 0.2, 0.36, depth + 0.2), foundation)
 	_add_box(root, "Floor", Vector3(0.0, 0.40, 0.0), Vector3(width - 0.6, 0.12, depth - 0.6), floor)
 
-	var door_side := String(definition.get("door_side", "east")).to_lower()
+	var door_side := _resolve_door_side(definition)
 	var door_width := clampf(float(definition.get("door_width", 2.1)), 0.8, minf(width, depth) * 0.45)
 	var half_width := width * 0.5
 	var half_depth := depth * 0.5
@@ -448,7 +448,7 @@ static func _resolve_door_side(definition: Dictionary) -> String:
 
 
 static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
-	var side := String(definition.get("door_side", "east")).to_lower()
+	var side := _resolve_door_side(definition)
 	var width := float(config.width)
 	var depth := float(config.depth)
 	var half_width := width * 0.5
@@ -485,7 +485,7 @@ static func _build_windows(root: Node3D, config: Dictionary, definition: Diction
 	var depth := float(config.depth)
 	var height := float(config.wall_height)
 	for side in ["north", "south", "west", "east"]:
-		if side == String(definition.get("door_side", "east")).to_lower():
+		if side == _resolve_door_side(definition):
 			continue
 		var along_z: bool = side in ["west", "east"]
 		var span := depth if along_z else width
