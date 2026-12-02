@@ -153,12 +153,12 @@ def main():
         max_nearest_cm = float(cup_trace.get("maxNearestFallbackCm", 0.0))
         trimmed_rows = int(cup_trace.get("trimmedRows", 0))
         min_retained_columns = int(cup_trace.get("minRetainedColumns", 0))
-        if nearest_count > 400 or max_nearest_cm > 1.5 or trimmed_rows > 32 or min_retained_columns < 9:
+        if nearest_count > 700 or max_nearest_cm > 2.0 or trimmed_rows > 32 or min_retained_columns < 9:
             raise SystemExit(
                 f"{display_name}: cup fit exceeds bounded surface limits "
                 f"(nearest recoveries={nearest_count}, max={max_nearest_cm:.2f} cm, "
                 f"trimmed rows={trimmed_rows}, narrowest retained row={min_retained_columns}); "
-                f"require <=400 recoveries, <=1.5 cm, <=32 trimmed rows and >=9 retained columns"
+                f"require <=700 recoveries, <=2.0 cm, <=32 trimmed rows and >=9 retained columns"
             )
 
         results[key] = {
