@@ -12,6 +12,10 @@ class CampActivityProbe extends RefCounted:
 	var last_activity: String = ""
 	var activity_count: int = 0
 	var equipment_stowed: Dictionary = {}
+	var last_sleep_yaw: float = 0.0
+
+	func set_camp_sleep_orientation(yaw: float) -> void:
+		last_sleep_yaw = yaw
 
 	func play_camp_activity(activity: String) -> bool:
 		last_activity = activity
