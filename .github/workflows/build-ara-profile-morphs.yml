@@ -80,14 +80,20 @@ jobs:
 
           for index, job in enumerate(jobs, 1):
               profile = root / job["profile"]
+              profile_data = json.loads(profile.read_text(encoding="utf-8"))
+              params = profile_data.get("params", profile_data)
+              if not isinstance(params, dict):
+                  raise RuntimeError(f"Ara profile has no parameter object: {profile}")
               destination = root / job["output"]
               export_dir = root / "build/ara-profile-morphs/raw" / job["name"]
               export_dir.mkdir(parents=True, exist_ok=True)
               destination.parent.mkdir(parents=True, exist_ok=True)
+              export_profile = export_dir / "profile.params.json"
+              export_profile.write_text(json.dumps(params, indent=2) + "\\n", encoding="utf-8")
               print(f"[{index}/{len(jobs)}] Ara export: {job['name']}", flush=True)
               subprocess.run([
                   "npm", "run", "export", "--",
-                  "--params", str(profile),
+                  "--params", str(export_profile),
                   "--detail", "high",
                   "--formats", "glb",
                   "--out", str(export_dir),
