@@ -130,6 +130,9 @@ static func resolve_mine_raid(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_simulation"}
 	var journal := simulation.campaign_journal
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return {"ok": false, "reason": "missing_player"}
 	var state := journal.quest_state(MINE_RAID_QUEST_ID)
 	if String(state.get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
@@ -147,10 +150,8 @@ static func resolve_mine_raid(simulation: WorldSimulation) -> Dictionary:
 	journal.adjust_region_stat("emberlode", "security", -20.0, "Skarn-tooth raid on Emberlode")
 	journal.adjust_region_stat("emberlode", "prosperity", -25.0, "Skarn-tooth raid on Emberlode")
 	journal.world_flags["emberlode_raided"] = true
-	var player := simulation.get_character(simulation.player_character_id)
-	if player != null:
-		player.gold += 60
-		player.experience += 50
+	player.gold += 60
+	player.experience += 50
 	var companion_relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
 	var aldric_change := companion_relationships.record_event(
 		"ser_aldric_thorne",
