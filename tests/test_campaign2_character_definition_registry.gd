@@ -304,6 +304,23 @@ func _initialize() -> void:
 		push_error("Sil'thandriel sentinels must retain their source elven faction and race.")
 		quit(1)
 		return
+	var bone_trader := registry.get_character("bone_trader")
+	if bone_trader.is_empty():
+		push_error("The Bone Trader must resolve as a character-owned identity without a settlement placement.")
+		quit(1)
+		return
+	if String(bone_trader.get("name", "")) != "The Bone Trader" or String(bone_trader.get("title", "")) != "Grave-Goods Merchant" or String(bone_trader.get("dialogue_id", "")) != "bone_trader":
+		push_error("The Bone Trader must preserve the source-authored merchant identity and dialogue ID.")
+		quit(1)
+		return
+	if String(bone_trader.get("race", "")) != "human" or String(bone_trader.get("gender", "")) != "male" or String(bone_trader.get("side", "")) != "neutral" or bone_trader.has("faction_id"):
+		push_error("The Bone Trader must remain a neutral human merchant without a faction.")
+		quit(1)
+		return
+	if bone_trader.has("position"):
+		push_error("The Bone Trader profile must not invent a crypt/barrow placement.")
+		quit(1)
+		return
 	var guild_assassin := registry.get_character("guild_assassin_human_female")
 	if String(guild_assassin.get("faction_id", "")) != "ironbond_company" or not guild_assassin.get("equipment", []).has("bow"):
 		push_error("Guild Assassin must retain the source Ironbond bow-ambush identity.")
