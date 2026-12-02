@@ -112,8 +112,7 @@ func _test_ownership() -> void:
 	_check(bool(d.grip(&"right")["ok"]), "a free hand can grip")
 	_check(d.limb_owners().get(&"hand_right", "") == "grip", "the grip claims its hand")
 	d.release_grip(&"right")
-	d.lean(0.0, 0.0, 0.0)
-	_check(d.limb_owners().is_empty(), "releasing the grip and relaxing the torso frees all claimed limbs")
+	_check(d.limb_owners().is_empty(), "releasing the grip frees the hand")
 
 	_clear()
 

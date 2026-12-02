@@ -30,6 +30,20 @@ Godot scene wiring is deliberately thin and lives in two small modules.
 | `scripts/posing/arm_rig_builder.gd` | `Skeleton3D` to `ArmRig` | done on synthetic skeletons; **not yet run on real Ara** |
 | `scripts/posing/pose_applier.gd` | Solved pose to bone rotations | done on synthetic skeletons; **not yet run on real Ara** |
 
+## Additional animation and posing layers
+
+These layers extend the original contact/IK slice. They are additive animation modifiers; they do not replace the contact solver.
+
+| File | Role | Status |
+|---|---|---|
+| `scripts/posing/head_look_rig_builder.gd` and `head_look_layer.gd` | Derive head/neck/eye axes from the rig and apply weighted target look | implemented; synthetic tests and Ara probe added; real-GLB probe not yet run |
+| `scripts/posing/torso_lean_modifier.gd` | Add torso lean and look-driven follow without disturbing idle animation | implemented; synthetic regression tests added |
+| `scripts/posing/finger_grip_layer.gd` and `finger_grip_modifier.gd` | Close Ara fingers toward the extracted fist pose, with contact stopping | implemented; grip data and tests added |
+| `scripts/posing/arm_reach_layer.gd` and `arm_reach_planner.gd` | Blend an animated arm toward a fingertip target with tracked swivel, wrist direction and bounded turns | implemented; synthetic planner tests and benchmark added |
+| `scripts/posing/pose_director.gd`, `pose_script.gd`, `pose_target_registry.gd`, `pose_anchor_recorder.gd` | Coordinate look, lean, reach and grip actions; validate timelines and share named targets | implemented; fixed-FPS integration tests added |
+
+Two-handed sword actions are deliberately not part of this implementation. The sword reach notes are research only; the two-arm sword solver and continuity tests were excluded.
+
 ## How a touch works
 
 ```gdscript
@@ -65,8 +79,8 @@ PoseApplier.apply_arm(skeleton, &"right", pose)
 
 ## Known limits (be honest about these)
 
-- One arm chain, fingertip effector, straight rigid hand. No finger articulation, no hand roll control, no
-  leg or spine IK, no two-handed or body-on-body contact.
+- One arm chain, fingertip effector, straight rigid hand. Finger grip is implemented as a fist-closing layer, but there is
+  no per-finger timeline control or hand roll control. No leg IK, no full spine IK, no two-handed or body-on-body contact.
 - Collision proxies are coarse capsules. A poke can look right and still clip fine geometry (nose bridge, ear).
 - Planned approaches for the nose poke land at the 60 degree cone limit on both test bodies. The constraints are
   binding, so tuning hand length, limits or proxies will move the result; do not widen the cone to hide a bug.
