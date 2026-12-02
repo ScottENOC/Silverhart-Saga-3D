@@ -87,8 +87,7 @@ var upper_shell_group: Node3D
 var upper_floor_group: Node3D
 var upper_interior_group: Node3D
 var upper_floor_tiles: Node3D
-var tavern_door_pivot: Node3D
-var tavern_door_leaf: MeshInstance3D
+var tavern_door_pivot: Campaign2DoorLeaf
 
 # First authored location: the Hollow Tankard and its immediate approach.
 # Logical movement remains hex-based; this scene only presents that state.
@@ -883,14 +882,12 @@ func _present_interior_layout() -> void:
 		push_error("Could not present Hollow Tankard authored interior: %s" % result)
 		return
 	tile_mesh = result.get("tile_mesh") as ArrayMesh
-	tavern_door_pivot = result.get("door_pivot") as Node3D
-	tavern_door_leaf = result.get("door_leaf") as MeshInstance3D
+	tavern_door_pivot = result.get("door_pivot") as Campaign2DoorLeaf
 	upper_shell_group = result.get("upper_exterior") as Node3D
 	upper_floor_group = result.get("upper_floor") as Node3D
 	upper_floor_tiles = result.get("upper_tiles") as Node3D
 	upper_interior_group = result.get("upper_interior") as Node3D
 	roof_group = result.get("roof") as Node3D
-	_refresh_tavern_door_presentation()
 	_refresh_tavern_floor_presentation()
 
 func _create_characters() -> void:
@@ -3616,15 +3613,6 @@ func _apply_tavern_door_state() -> void:
 	if door == null:
 		return
 	simulation.map_data.set_walkable(door.hex, door.is_passable())
-	_refresh_tavern_door_presentation()
-
-func _refresh_tavern_door_presentation() -> void:
-	if not is_instance_valid(tavern_door_pivot):
-		return
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null:
-		return
-	tavern_door_pivot.rotation.y = deg_to_rad(82.0) if door.is_passable() else 0.0
 
 
 func _create_wilderness_creature_spawn_service() -> void:
