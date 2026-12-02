@@ -58,6 +58,19 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
     params = dict(accepted.get("params", {}))
     if params.get("gender") != 0:
         raise RuntimeError(f"{character_id} is not an accepted female profile")
+    # The current Ara profile's age slider maps to years. Do not override
+    # the under-18 underwear safeguard for a swimwear/underwear preview.
+    age_value = float(params.get("age", 0.5))
+    age_years = (
+        1 + (age_value / 0.1875) * 10 if age_value < 0.1875
+        else 11 + ((age_value - 0.1875) / 0.3125) * 14 if age_value < 0.5
+        else 25 + ((age_value - 0.5) / 0.5) * 65
+    )
+    if age_years < 18:
+        raise RuntimeError(
+            f"{display_name}: accepted profile age maps to {age_years:.1f} years (<18); "
+            "no bikini/underwear preview generated and age was not changed"
+        )
     # Preserve every body/face/hair control; remove only garments and accessories
     # which can cause Ara to delete the underlying skin faces.
     # Map the legacy Hollowmere profile fields into the current Ara HumanParams
