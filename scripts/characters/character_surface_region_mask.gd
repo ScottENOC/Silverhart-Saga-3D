@@ -306,7 +306,7 @@ static func _geodesic_heap_push(
 	heap_distances.append(distance)
 	heap_vertices.append(vertex_index)
 	while index > 0:
-		var parent := (index - 1) / 2
+		var parent: int = floori(float(index - 1) / 2.0)
 		if heap_distances[parent] <= distance:
 			break
 		heap_distances[index] = heap_distances[parent]
