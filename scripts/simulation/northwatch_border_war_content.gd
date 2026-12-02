@@ -115,6 +115,7 @@ static func start_sally(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "missing_simulation"}
 	var journal := simulation.campaign_journal
 	var current := journal.quest_state(QUEST_ID)
+	var quest_started := false
 	if String(current.get("status", "")) == "completed":
 		return {"ok": false, "reason": "quest_already_completed"}
 	if current.is_empty():
@@ -124,18 +125,19 @@ static func start_sally(simulation: WorldSimulation) -> Dictionary:
 		var started := journal.start_quest(QUEST_ID)
 		if not bool(started.get("ok", false)):
 			return started
+		quest_started = true
 		var giver_recorded := journal.record_decision(QUEST_ID, "quest_giver", "Commander Ysolde Hart")
 		if not bool(giver_recorded.get("ok", false)):
 			return giver_recorded
 	elif String(current.get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
 	if bool(journal.world_flags.get("northwatch_sally_active", false)):
-		return {"ok": true, "already_started": true}
+		return {"ok": true, "already_started": true, "quest_started": quest_started}
 	var decision := journal.record_decision(QUEST_ID, "sally_started", "yes")
 	if not bool(decision.get("ok", false)):
 		return decision
 	journal.world_flags["northwatch_sally_active"] = true
-	return {"ok": true, "sally_started": true, "quest_id": QUEST_ID}
+	return {"ok": true, "quest_started": quest_started, "sally_started": true, "quest_id": QUEST_ID}
 
 
 ## Called by the Northwatch world/battle adapter once the siege has resolved.
@@ -207,6 +209,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {
 				"handled": true,
 				"ok": bool(sally.get("ok", false)),
+				"quest_started": bool(sally.get("quest_started", false)),
 				"sally_started": bool(sally.get("sally_started", false)),
 				"status_message": "You break from the fort and sprint for the siege engine." if bool(sally.get("ok", false)) else "",
 				"world_effects": {"northwatch_sally_active": true} if bool(sally.get("sally_started", false)) else {},
