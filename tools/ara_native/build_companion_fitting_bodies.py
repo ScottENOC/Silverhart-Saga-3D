@@ -60,10 +60,34 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
         raise RuntimeError(f"{character_id} is not an accepted female profile")
     # Preserve every body/face/hair control; remove only garments and accessories
     # which can cause Ara to delete the underlying skin faces.
+    # Map the legacy Hollowmere profile fields into the current Ara HumanParams
+    # schema. Clothing-only legacy underTop/underBottom fields are removed;
+    # breasts maps directly to breastSize. The old standalone legs slider has
+    # no current equivalent, so record and drop it rather than guessing a morph.
+    legacy_dropped = {}
+    if "breasts" in params:
+        params["breastSize"] = params.pop("breasts")
+    if "legs" in params:
+        legacy_dropped["legs"] = params.pop("legs")
+    for legacy_key in ("underTop", "underBottom"):
+        if legacy_key in params:
+            legacy_dropped[legacy_key] = params.pop(legacy_key)
+    allowed = {
+        "name", "seed", "gender", "age", "muscle", "weight", "height", "proportions",
+        "african", "asian", "caucasian", "breastSize", "breastFirmness", "modifiers",
+        "skin", "skinTint", "eyes", "eyebrows", "eyelashes", "hair", "hairTint",
+        "hairColor", "facialHair", "beardColor", "tattoos", "tattooInk", "earrings",
+        "earringMetal", "outfit", "top", "jacket", "bottom", "underwear", "accessories",
+        "garmentStyles", "shoes", "hat", "outfitTint", "detail", "rig", "faceBones",
+        "restPose", "animations", "weapon", "carry", "vehicle", "expression",
+        "faceShapes", "speechShapes", "teeth", "tongue",
+    }
+    for key in list(params):
+        if key not in allowed:
+            legacy_dropped[key] = params.pop(key)
     params.update({
         "name": display_name,
-        "outfit": "none", "top": "none", "underTop": "none",
-        "underBottom": "none", "jacket": "none", "bottom": "none",
+        "outfit": "none", "top": "none", "jacket": "none", "bottom": "none",
         "underwear": False, "accessories": [], "shoes": "none", "hat": "none",
         "tattoos": [], "weapon": "none", "carry": "none",
     })
@@ -96,7 +120,7 @@ def export_naked_profile(root, key, character_id, display_name, source_glb, mani
         raise RuntimeError(f"{key}: expected one substantial unclothed Ara GLB; found {candidates}")
     body = out / f"{key}-unclothed.glb"
     shutil.copy2(candidates[0], body)
-    return body, profile, source_glb, accepted
+    return body, profile, source_glb, accepted, legacy_dropped
 
 def main():
     import argparse
@@ -155,7 +179,7 @@ def main():
             source = root / body_rel
             if not source.is_file(): raise RuntimeError(f"Accepted {name} GLB is missing: {source}")
             original_report = run_surface(blender, source, out / "reports" / f"{key}-original", key + "-original")
-            body, profile, _source, accepted = export_naked_profile(root, key, character_id, name, source, manifest, out)
+            body, profile, _source, accepted, legacy_dropped = export_naked_profile(root, key, character_id, name, source, manifest, out)
             naked_report = run_surface(blender, body, out / "reports", key)
             original_joints = original_report.get("jointPositions", {})
             naked_joints = naked_report.get("jointPositions", {})
@@ -197,7 +221,8 @@ def main():
                 "normalised_ara_seed": json.loads(profile.read_text())["params"]["seed"],
                 "accepted_profile_generator_commit": manifest.get("generator_commit"),
                 "unclothed_body_generator": "npx ara3d@latest (recorded at workflow execution time)",
-                "detail": accepted.get("detail", "high"),
+                "detail": json.loads(profile.read_text())["params"]["detail"],
+            "unsupported_legacy_params_dropped": legacy_dropped,
                 "matching_joint_count": len(shared),
             "excluded_surface_derived_landmarks": ["chest.L____tail", "chest.R____tail"],
             "max_joint_delta_cm": round(max_delta_cm, 4),
