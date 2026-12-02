@@ -176,7 +176,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `aldric_weight_of_command` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `balrik_last_hold` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `baron_tribute` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `border_war` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `border_war` | content_recorded_unverified | spatial_dependency_pending | PR #669 / `tests/test_northwatch_border_war_content.gd` | Rurik Voss and Ysolde Hart dialogue, source note gate, quest start, sally intent and both siege outcome consequences are implemented; actual siege-engine combat integration remains |
 | `buried_road` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `corvane_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `crimson_court` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -250,7 +250,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 - `northwatch_siege`
 - `fenn_living_boundary`
 
-`northwatch_siege` remains only a candidate partial mapping to `border_war`; it does not replace the wider source war progression. Other target-only quests remain distinct unless a source-level equivalence is demonstrated.
+`border_war` now has its source-exact quest record and dialogue/outcome contract; the Northwatch siege simulation and later war-mission progression remain separate world/runtime work. Other target-only quests remain distinct unless a source-level equivalence is demonstrated.
 
 ## Dialogue inventory
 
