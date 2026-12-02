@@ -21,7 +21,7 @@ CASES = [
     ("wren", "Wren Talbot", "build/companion-fitting-bodies/wren-with-approved-piercing.glb", "character-preview/wren-ara.json", None),
     ("reyna-fletcher", "Reyna Fletcher", "build/companion-fitting-bodies/reyna-fletcher-unclothed.glb", "art/characters/hollowmere/profiles.json", "reyna_fletcher"),
     ("dagna", "Dagna Stoneward", "build/companion-fitting-bodies/dagna-accepted.glb", "character-preview/dagna-ara.json", None),
-    ("mirabel-quill", "Mirabel Quill", "build/companion-fitting-bodies/mirabel-quill-unclothed.glb", "build/companion-fitting-bodies/profiles/mirabel-quill-unclothed.json", None),
+    ("mirabel-quill", "Mirabel Quill", "build/companion-fitting-bodies/mirabel-quill-unclothed.glb", "art/characters/hollowmere/profiles.json", "mirabel_quill"),
 ]
 NORMALISED_CONTROLS = ("muscle", "weight", "height", "proportions", "breastSize", "breastFirmness", "breasts", "legs", "age")
 
@@ -42,6 +42,38 @@ def write_json(path: Path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
+
+
+def normalise_garment_profile(params: dict, display_name: str) -> dict:
+    """Convert legacy companion profiles to the current Ara HumanParams schema."""
+    params = dict(params)
+    if "breasts" in params:
+        params["breastSize"] = params.pop("breasts")
+    for legacy_key in ("legs", "underTop", "underBottom"):
+        params.pop(legacy_key, None)
+    allowed = {
+        "name", "seed", "gender", "age", "muscle", "weight", "height", "proportions",
+        "african", "asian", "caucasian", "breastSize", "breastFirmness", "modifiers",
+        "skin", "skinTint", "eyes", "eyebrows", "eyelashes", "hair", "hairTint",
+        "hairColor", "facialHair", "beardColor", "tattoos", "tattooInk", "earrings",
+        "earringMetal", "outfit", "top", "jacket", "bottom", "underwear", "accessories",
+        "garmentStyles", "shoes", "hat", "outfitTint", "detail", "rig", "faceBones",
+        "restPose", "animations", "weapon", "carry", "vehicle", "expression",
+        "faceShapes", "speechShapes", "teeth", "tongue",
+    }
+    for key in list(params):
+        if key not in allowed:
+            params.pop(key)
+    params.update({
+        "name": display_name, "outfit": "none", "top": "none", "jacket": "none",
+        "bottom": "none", "underwear": False, "accessories": [], "shoes": "none",
+        "hat": "none", "tattoos": [], "weapon": "none", "carry": "none",
+        "animations": False,
+    })
+    params.pop("garmentStyles", None)
+    if params.get("detail") not in {"low", "medium", "high"}:
+        params["detail"] = "high"
+    return params
 
 def load_accepted_params(path: Path, character_id: str | None) -> dict:
     source = read_json(path)
@@ -104,7 +136,7 @@ def main():
                 continue
             if not body.is_file():
                 raise RuntimeError(f"Accepted body missing for {display_name}: {body}")
-            params["name"] = display_name
+            params = normalise_garment_profile(params, display_name)
             profile_for_build = out / "profiles" / f"{key}.json"
             write_json(profile_for_build, {"kind": "ara-character", "params": params})
     
