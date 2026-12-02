@@ -15,6 +15,7 @@ var _hinge_sign: float = 1.0
 var _area: Area3D
 var _leaf_mesh: MeshInstance3D
 var _tween: Tween
+var _simulation: WorldSimulation
 
 func configure(hex: Vector2i, side: String, width: float, colour: Color) -> void:
 	door_hex = hex
@@ -51,43 +52,47 @@ func _ready() -> void:
 	_area.add_child(collision)
 	add_child(_area)
 	_area.input_event.connect(_on_input_event)
+	get_viewport().physics_object_picking = true
+	var simulations := get_tree().get_nodes_in_group("world_simulations")
+	if not simulations.is_empty():
+		_simulation = simulations[0] as WorldSimulation
+	if _simulation != null:
+		_simulation.building_registry.door_state_changed.connect(_on_door_state_changed)
 	_sync_from_simulation()
 
 func _on_input_event(_camera: Node, event: InputEvent, _event_position: Vector3, _normal: Vector3, _shape_index: int) -> void:
 	if not event is InputEventMouseButton or not event.pressed:
 		return
-	var simulations := get_tree().get_nodes_in_group("world_simulations")
-	if simulations.is_empty():
+	if _simulation == null:
 		return
-	var simulation := simulations[0] as WorldSimulation
-	if simulation == null:
-		return
-	var door := simulation.building_registry.get_door_at(door_hex)
+	var door := _simulation.building_registry.get_door_at(door_hex)
 	if door == null:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
 		if door.is_open():
-			simulation.building_registry.set_door_open(door.id, false)
+			_simulation.building_registry.set_door_open(door.id, false)
 		elif not door.locked:
-			simulation.building_registry.set_door_open(door.id, true)
+			_simulation.building_registry.set_door_open(door.id, true)
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		if door.locked:
-			simulation.building_registry.unlock_door(door.id)
+			_simulation.building_registry.unlock_door(door.id)
 		else:
 			if door.is_open():
-				simulation.building_registry.set_door_open(door.id, false)
-			simulation.building_registry.lock_door(door.id)
-	_sync_from_simulation()
-	_area.accept_event()
+				_simulation.building_registry.set_door_open(door.id, false)
+			_simulation.building_registry.lock_door(door.id)
+	get_viewport().set_input_as_handled()
+
+func _on_door_state_changed(changed_door_id: String) -> void:
+	if _simulation == null:
+		return
+	var door := _simulation.building_registry.get_door_at(door_hex)
+	if door != null and door.id == changed_door_id:
+		_sync_from_simulation()
 
 func _sync_from_simulation() -> void:
-	var simulations := get_tree().get_nodes_in_group("world_simulations")
-	if simulations.is_empty():
+	if _simulation == null:
 		return
-	var simulation := simulations[0] as WorldSimulation
-	if simulation == null:
-		return
-	var door := simulation.building_registry.get_door_at(door_hex)
+	var door := _simulation.building_registry.get_door_at(door_hex)
 	if door == null:
 		return
 	var target_angle := OPEN_ANGLE * _hinge_sign if door.is_open() else 0.0
