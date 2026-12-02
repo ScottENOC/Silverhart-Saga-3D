@@ -384,10 +384,13 @@ function fitCup(cast: Caster, c: Cup): void {
   let reach = nx;
   for (let x = nx; x < nx + half; x += cm(0.4)) {
     const h = cast.hit(s * x, baseY);
-    if (!h || Math.abs(h.n[0]) > 0.8) break;
+    if (!h || Math.abs(h.n[0]) > 0.92) break;
     reach = x;
   }
-  c.outer = [Math.max(nx + cm(0.5), Math.min(outer, nx + half, reach)), baseY];
+  // The front-facing scan often stops at the nipple's lateral turn and makes
+  // the triangle end almost on the nipple itself. Use measured lateral skin
+  // reach as the outer edge instead; the caster still requires real skin.
+  c.outer = [Math.max(nx + cm(0.5), Math.min(nx + half, reach)), baseY];
   c.apex = [nx - half * 0.05, ny + apexRise];
 }
 
