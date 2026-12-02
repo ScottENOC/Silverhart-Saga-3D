@@ -10,6 +10,10 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	var controller := CONTROLLER.new()
 	root.add_child(controller)
 	controller.shakedown_started.connect(_on_shakedown_started)
