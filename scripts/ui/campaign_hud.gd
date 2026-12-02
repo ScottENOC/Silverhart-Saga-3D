@@ -23,6 +23,7 @@ signal nearby_person_selected(character_id: String)
 signal nearby_location_selected(site_id: String)
 signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
+signal merchant_closed
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
@@ -298,6 +299,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	merchant_panel = MERCHANT_PANEL_SCRIPT.new() as CampaignMerchantPanel
 	merchant_panel.name = "CampaignMerchantPanel"
 	merchant_panel.purchase_requested.connect(func(item_id: String): merchant_purchase_requested.emit(item_id))
+	merchant_panel.close_requested.connect(func(): merchant_closed.emit())
 	layer.add_child(merchant_panel)
 
 	world_map_panel = WORLD_MAP_PANEL_SCRIPT.new() as CanvasLayer
@@ -348,4 +350,4 @@ func update_merchant_balance(buyer_gold: int) -> void:
 
 func dismiss_merchant() -> void:
 	if merchant_panel != null:
-		merchant_panel.visible = false
+		merchant_panel.dismiss()
