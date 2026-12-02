@@ -288,7 +288,7 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 				break
 		if not line_crossings.is_empty():
 			break
-	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s selected_inward_depth=%s crossings=%s" % [
+	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s selected_inward_depth=%s selected_yaw=%s crossings=%s" % [
 		socket_frame.get("position", Vector3.ZERO),
 		surface_normal,
 		model.to_local(anchor).distance_to(socket_frame.get("position", model.to_local(anchor))),
@@ -329,7 +329,8 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	line.material_override = line_material
 	root.add_child(line)
 	line.global_position = model.to_global(line_origin)
-	var diagnostic_axis := (model.global_basis * local_axis).normalized()
+	var selected_local_axis := (Basis(local_ground_up.normalized(), deg_to_rad(selected_angle)) * local_axis).normalized()
+	var diagnostic_axis := (model.global_basis * selected_local_axis).normalized()
 	line.look_at(line.global_position + diagnostic_axis, Vector3.UP)
 	line.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 
@@ -340,13 +341,13 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var outward := (model.global_basis * (model.global_basis.inverse() * socket.global_basis.z).normalized()).normalized()
 	if outward.length_squared() < 0.5:
 		outward = Vector3.FORWARD
-	camera.global_position = anchor + outward * 0.13 + Vector3.UP * 0.015
-	camera.look_at(anchor, Vector3.UP)
+	camera.global_position = model.to_global(corrected_anchor) + outward * 0.13 + Vector3.UP * 0.015
+	camera.look_at(model.to_global(corrected_anchor), Vector3.UP)
 	camera.current = true
 	var light := DirectionalLight3D.new()
 	root.add_child(light)
-	light.global_position = anchor + outward * 0.1 + Vector3(0.04, 0.06, 0.08)
-	light.look_at(anchor, Vector3.UP)
+	light.global_position = model.to_global(corrected_anchor) + outward * 0.1 + Vector3(0.04, 0.06, 0.08)
+	light.look_at(model.to_global(corrected_anchor), Vector3.UP)
 	light.light_energy = 1.8
 	await process_frame
 	await process_frame
