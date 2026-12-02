@@ -113,6 +113,8 @@ func _run() -> void:
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
 	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "authored_breast_mask_volume_median_orthogonal_axis_translation", "Piercing must use authored breast-mask volume and fixed perpendicular axes")
+	_expect(String(piercing.get_meta("piercing_crossing_source", "")) == "topology_validated_authored_mask_triangles", "Skin entry and exit must be measured against the same authored cyan triangles")
+	_expect(String(piercing.get_meta("piercing_crossing_region_id", "")) == "breast_left", "Left piercing must use the left breast mask for skin crossings")
 	var embed_ratio := float(piercing.get_meta("shaft_buried_length_percent", -1.0))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
 	var fitted_axis := piercing.global_basis.x.normalized()
@@ -123,7 +125,7 @@ func _run() -> void:
 	var local_volume_balance: Dictionary = piercing.get_meta("local_volume_balance", {})
 	_expect(String(local_volume_balance.get("region_source", "")) == "topology_validated_authored_mask_triangles", "Green axis must use topology-validated authored breast triangles")
 	_expect(int(local_volume_balance.get("triangle_count", 0)) >= 8, "Green axis must use a measurable authored breast region")
-	_expect(String(local_volume_balance.get("body_asset_path", "")).contains("Wren"), "Wren mask must be bound to Wren's exact body asset")
+	_expect(String(local_volume_balance.get("body_asset_path", "")).contains("wren.glb"), "Wren mask must be bound to Wren's exact runtime body asset")
 	_expect(absf(float(local_volume_balance.get("left_volume_fraction", 0.0)) - float(local_volume_balance.get("right_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced left/right around the green-axis construction")
 	_expect(absf(float(local_volume_balance.get("below_volume_fraction", 0.0)) - float(local_volume_balance.get("above_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced below/above around the green-axis construction")
 	var green_axis: Vector3 = piercing.get_meta("green_axis")
