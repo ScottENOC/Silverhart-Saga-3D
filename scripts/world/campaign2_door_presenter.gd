@@ -79,8 +79,12 @@ func configure_visual(
 func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "", presentation_priority: int = 1) -> bool:
 	if registry == null:
 		return false
-	if _registry != null and _registry.door_state_changed.is_connected(_on_door_state_changed):
-		_registry.door_state_changed.disconnect(_on_door_state_changed)
+	if _registry != null:
+		_registry.unregister_door_presenter(door_id, self)
+		if _registry.door_state_changed.is_connected(_on_door_state_changed):
+			_registry.door_state_changed.disconnect(_on_door_state_changed)
+		if _registry.door_presentation_owner_changed.is_connected(_on_door_presentation_owner_changed):
+			_registry.door_presentation_owner_changed.disconnect(_on_door_presentation_owner_changed)
 	_registry = registry
 	var state: BuildingDoorState
 	if not explicit_door_id.is_empty():
