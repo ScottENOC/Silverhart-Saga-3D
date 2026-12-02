@@ -105,9 +105,14 @@ for name, file_kind, folder in (("bikini_top", "bikini_top", out / "bikini-top" 
                                 ("bikini_bottom", "bikini_bottom", out / "bikini-bottom" / "bikini_bottom"),
                                 ("skirt", "skirt", out / "skirt" / "skirt")):
     report = folder / "attachment-report.json"
+    generation_report = folder / "generation-report.json"
     runtime_path = folder / f"{key}-{file_kind}-runtime.glb"
-    if not report.is_file() or not runtime_path.is_file():
+    if not report.is_file() or not generation_report.is_file() or not runtime_path.is_file():
         raise SystemExit(f"Missing generated garment output for {name}: {folder}")
+    if name == "bikini_bottom":
+        generation = json.loads(generation_report.read_text())
+        if generation.get("bottomCut") != "string":
+            raise SystemExit("Canonical bikini bottom must use the string cut, not traditional briefs")
     garments[name] = {
         "runtime_glb": str(runtime_path.relative_to(out)),
         "runtime_sha256": sha(runtime_path),
