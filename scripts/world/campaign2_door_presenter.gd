@@ -14,6 +14,7 @@ var _open_directions: Array[float] = []
 var _closed_rotations: Array[float] = []
 var _active_tween: Tween
 var _target_open := false
+var _presentation_priority := 0
 
 
 func configure_visual(
@@ -87,9 +88,10 @@ func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "",
 	if state == null:
 		return false
 	if _registry == registry and door_id == state.id:
-		if not registry.register_door_presenter(door_id, self, presentation_priority):
-			return false
-		_apply_authoritative_state(true)
+		if presentation_priority > _presentation_priority:
+			if not registry.register_door_presenter(door_id, self, presentation_priority):
+				return false
+			_presentation_priority = presentation_priority
 		return true
 	if _registry != null:
 		_registry.unregister_door_presenter(door_id, self)
@@ -99,12 +101,14 @@ func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "",
 			_registry.door_presentation_owner_changed.disconnect(_on_door_presentation_owner_changed)
 	_registry = registry
 	door_id = state.id
+	_presentation_priority = 0
 	if not registry.door_state_changed.is_connected(_on_door_state_changed):
 		registry.door_state_changed.connect(_on_door_state_changed)
 	if not registry.door_presentation_owner_changed.is_connected(_on_door_presentation_owner_changed):
 		registry.door_presentation_owner_changed.connect(_on_door_presentation_owner_changed)
 	if not registry.register_door_presenter(door_id, self, presentation_priority):
 		return false
+	_presentation_priority = presentation_priority
 	_apply_authoritative_state(true)
 	return true
 
