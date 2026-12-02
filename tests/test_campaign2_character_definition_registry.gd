@@ -327,5 +327,34 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+
+	var millbrook_emberlode_profiles := {"millbrook_edda_crowl":"Edda Crowl","millbrook_bran_tallow":"Bran Tallow","millbrook_brother_cale":"Brother Cale","millbrook_marda_pell":"Marda Pell","millbrook_iven_noll":"Iven Noll","millbrook_rilla_noll":"Rilla Noll","millbrook_tom_ewer":"Tom Ewer","millbrook_mae_ewer":"Mae Ewer","millbrook_elsin_ward":"Elsin Ward","millbrook_pate_durn":"Pate Durn","millbrook_sella_durn":"Sella Durn","millbrook_nim_orrel":"Nim Orrel","emberlode_mara_quill":"Mara Quill","emberlode_hobb_fen":"Hobb Fen","emberlode_dorrin_slate":"Dorrin Slate","emberlode_tansy_pike":"Tansy Pike","emberlode_sister_anwen":"Sister Anwen","emberlode_jory_kest":"Jory Kest","emberlode_elka_marrow":"Elka Marrow","emberlode_perrin_doss":"Perrin Doss","emberlode_nessa_vane":"Nessa Vane","emberlode_cal_wren":"Cal Wren"}
+	var millbrook_emberlode_dialogue_ids := {"millbrook_edda_crowl":"millbrook_innkeeper","millbrook_bran_tallow":"millbrook_smith","millbrook_brother_cale":"millbrook_chapel_keeper","millbrook_marda_pell":"millbrook_storehouse","millbrook_iven_noll":"millbrook_iven","millbrook_rilla_noll":"millbrook_rilla","millbrook_tom_ewer":"millbrook_tom","millbrook_mae_ewer":"millbrook_mae","millbrook_elsin_ward":"millbrook_elsin","millbrook_pate_durn":"millbrook_pate","millbrook_sella_durn":"millbrook_sella","millbrook_nim_orrel":"millbrook_nim","emberlode_mara_quill":"emberlode_assayer","emberlode_hobb_fen":"emberlode_toolsmith","emberlode_dorrin_slate":"emberlode_supply_keeper","emberlode_tansy_pike":"emberlode_alewife","emberlode_sister_anwen":"emberlode_shrine_keeper","emberlode_jory_kest":"emberlode_jory","emberlode_elka_marrow":"emberlode_elka","emberlode_perrin_doss":"emberlode_perrin","emberlode_nessa_vane":"emberlode_nessa","emberlode_cal_wren":"emberlode_cal"}
+	for profile_id in millbrook_emberlode_profiles:
+		var profile := registry.get_character(profile_id)
+		if profile.is_empty() or String(profile.get("name", "")) != String(millbrook_emberlode_profiles[profile_id]):
+			push_error("Missing Millbrook/Emberlode resident identity profile: %s" % profile_id)
+			quit(1)
+			return
+		var female := String(profile.get("gender", "")) == "female"
+		var expected_body := "female" if female else "male"
+		var appearance: Dictionary = profile.get("appearance", {})
+		if String(profile.get("race", "")) != "human" or String(profile.get("body_variant", "")) != expected_body:
+			push_error("Millbrook/Emberlode resident race or body variant mismatch: %s" % profile_id)
+			quit(1)
+			return
+		if String(profile.get("dialogue_id", "")) != String(millbrook_emberlode_dialogue_ids[profile_id]):
+			push_error("Source dialogue ID mismatch for resident: %s" % profile_id)
+			quit(1)
+			return
+		if String(profile.get("faction_id", "")) != "silverhart_kingdom" or String(profile.get("side", "")) != "neutral":
+			push_error("Resident faction/side must match the source settlement builder: %s" % profile_id)
+			quit(1)
+			return
+		if appearance.is_empty() or profile.has("position"):
+			push_error("Resident identity must include presentation but must not invent map placement: %s" % profile_id)
+			quit(1)
+			return
+
 	print("Campaign 2 character definition registry tests passed.")
 	quit(0)
