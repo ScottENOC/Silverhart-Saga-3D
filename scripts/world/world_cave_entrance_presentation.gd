@@ -78,7 +78,8 @@ static func _add_entrance(parent: Node3D, terrain_data: Campaign2WorldTerrainDat
 		door_presenter.position = Vector3(0.0, 0.0, 0.30)
 		root.add_child(door_presenter)
 		door_presenter.configure_visual(hex, "north", 1.05, 1.85, Color("#625f57"), Color("#382f27"))
-		door_presenter.bind_to_registry(registry, String(definition.get("door_id", "")), 2)
+		if not door_presenter.bind_to_registry(registry, String(definition.get("door_id", "")), 2):
+			door_presenter.queue_free()
 
 static func _add_rock(parent: Node3D, node_name: String, offset: Vector3, dimensions: Vector3, material: Material, yaw_degrees: float) -> void:
 	var rock := MeshInstance3D.new()
