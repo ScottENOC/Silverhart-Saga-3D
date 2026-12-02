@@ -52,9 +52,9 @@
     "carry": "none",
     "vehicle": "none",
     "expression": "neutral",
-    "faceShapes": true,
-    "speechShapes": true,
-    "teeth": "teeth_base",
-    "tongue": true
+    "faceShapes": false,
+    "speechShapes": false,
+    "teeth": "none",
+    "tongue": false
   }
 }
