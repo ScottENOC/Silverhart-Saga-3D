@@ -391,9 +391,9 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D, pro
 ## socket centre to produce the green inward axis.
 ## Uses only topology-validated authored breast triangles; no whole-body or radius fallback.
 static func _find_local_cyan_volume_balance(character_root: Node3D, socket: Node3D, surface_frame: Dictionary) -> Dictionary:
-	if not character_root.has_method("get_surface_regions"):
-		return {"error": "Character root does not expose CharacterSurfaceRegions"}
-	var regions = character_root.call("get_surface_regions")
+	var regions = character_root.get_meta("surface_regions", null)
+	if character_root.has_method("get_surface_regions"):
+		regions = character_root.call("get_surface_regions")
 	if regions == null or not regions.is_configured():
 		return {"error": "Authored surface-region evaluator is unavailable"}
 	var region_id := "breast_left" if String(socket.name).ends_with("_L") else "breast_right"
