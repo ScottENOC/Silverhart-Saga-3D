@@ -99,7 +99,7 @@ jobs:
           path: build/companion-bikini-bottom-adaptations/
           if-no-files-found: error
           retention-days: 30
-      - name: Require all four companion bottoms to pass
+      - name: Require all eligible adult companion bottoms to pass
         if: always()
         run: |
           python3 - <<'PY'
@@ -107,10 +107,11 @@ jobs:
           from pathlib import Path
           root = Path("build/companion-bikini-bottom-adaptations")
           report = json.loads((root / "companion-bikini-bottom-adaptation-report.json").read_text())
-          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
+          expected = {"wren", "dagna", "mirabel-quill"}
           successes = set(report.get("characters", {}))
           failures = report.get("failures", {})
-          if successes != expected or failures:
-              raise SystemExit(f"Companion bottom batch incomplete: successes={sorted(successes)}, failures={failures}")
-          print("All four accepted companions have validated string-cut bikini bottoms.")
+          skipped = report.get("skipped", {})
+          if successes != expected or failures or set(skipped) != {"reyna-fletcher"}:
+              raise SystemExit(f"Adult companion bottom batch incomplete: successes={sorted(successes)}, failures={failures}, skipped={skipped}")
+          print("All eligible adult companions have validated string-cut bikini bottoms; Reyna remains skipped by the age safeguard.")
           PY
