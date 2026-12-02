@@ -424,6 +424,13 @@ static func resolve_choice(
 			return _failure("Chief Skarnub", "That arrangement cannot be completed: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
 		status_message = String(result.get("status_message", ""))
 		world_effects = result.get("world_effects", {})
+	elif choice_id in ["skarnub_start_spy", "skarnub_spy_status"]:
+		result = GOBLIN_THREAT_CONTENT.new().resolve_greenskin_spy_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return _failure("Chief Skarnub", "That arrangement cannot be completed: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("reddale_missing_watch_") or choice_id.begins_with("eyes_on_border_"):
 		result = REDDALE_WATCH_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
