@@ -358,7 +358,6 @@
       "body_variant": "male",
       "side": "neutral",
       "color": "#cfcf8a",
-      "model_asset": "res://art/characters/hollowmere/tavern_patron.glb",
       "appearance": {
         "body_variant": "male",
         "gender_presentation": "Masculine",
@@ -374,7 +373,8 @@
         "breasts": 0,
         "legs": 0.75
       },
-      "source": "Hex-crpg/campaign2Content.js:campaign2BackgroundPatrons[2] (legacy key: tavern_patron_human_male)"
+      "source": "Hex-crpg/campaign2Content.js:campaign2BackgroundPatrons[2] (legacy key: tavern_patron_human_male)",
+      "model_path": "res://art/characters/hollowmere/tavern_patron.glb"
     },
     {
       "id": "guild_assassin_human_female",
