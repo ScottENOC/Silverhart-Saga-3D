@@ -28,11 +28,6 @@ BODY_MODIFIERS = (
     "hip/hip-scale-horiz",
     "hip/hip-scale-depth",
     "armslegs/upperarm-shoulder-muscle:decr|incr",
-    "torso/torso-vshape",
-    "torso/torso-muscle-dorsi",
-    "armslegs/upperarm-shoulder-muscle",
-    "armslegs/upperarm-scale-depth",
-    "armslegs/upperarm-scale-vert",
 )
 
 
