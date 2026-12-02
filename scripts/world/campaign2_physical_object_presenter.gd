@@ -40,7 +40,7 @@ static func present_door(
 				break
 	if side not in ["north", "south", "east", "west"]:
 		side = "east"
-	var root := DOOR_PRESENTER_SCRIPT.new() as Node3D
+	var root := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 	root.name = door_id + "_Presentation"
 	root.position = HexGrid.axial_to_world(hex - anchor, hex_radius, 0.0)
 	parent.add_child(root)
