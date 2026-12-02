@@ -5,6 +5,7 @@ extends RefCounted
 
 const COMPANION_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
+const NPC_SKILL_SPENDING = preload("res://scripts/simulation/npc_skill_spending.gd")
 
 const QUEST_ID := "orc_stronghold_trust"
 const OBJECTIVE_ID := "troll_slain"
@@ -43,23 +44,35 @@ static func ensure_warlord(simulation: WorldSimulation) -> Dictionary:
 	if existing != null:
 		return {"ok": true, "created": false, "character": existing}
 	var state := CharacterState.new(WARLORD_ID, "Warlord Grukk Ironhide", WARLORD_HEX)
-	state.race = "orc"
-	state.character_class = "fighter"
-	state.level = 1
-	state.progression_mode = "npc"
-	state.health = 50
-	state.max_health = 50
-	state.base_damage = 1
-	state.to_hit_melee = 0.0
-	state.skills = {"health": 4, "meleeDamage": 3, "axe_hit": 2, "axe_dmg": 2, "heavy_armor_training": 1}
-	state.equipment = {"weapon": "axe", "armour": "heavy_armor", "offhand": "wooden_shield"}
+	var class_sequence: Array[String] = ["fighter", "fighter"]
+	var preferred_skills := {
+		"health": 4,
+		"meleeDamage": 3,
+		"axe_hit": 2,
+		"axe_dmg": 2,
+		"heavy_armor_training": 1
+	}
+	var progression := NPC_SKILL_SPENDING.build_authored(
+		state,
+		"orc",
+		class_sequence,
+		preferred_skills,
+		"hex-crpg:campaign2OrcWarlord"
+	)
+	if not bool(progression.get("ok", false)):
+		return {"ok": false, "reason": "warlord_progression_failed", "detail": progression}
+	for item_id in ["axe", "heavy_armor", "wooden_shield"]:
+		var item := ItemCatalog.create_instance(item_id, "skarnak_grukk_%s" % item_id)
+		if item.is_empty() or not state.add_inventory_item(item):
+			return {"ok": false, "reason": "warlord_equipment_failed", "item_id": item_id}
+		if not state.equip_inventory_item(String(item.get("instance_id", ""))):
+			return {"ok": false, "reason": "warlord_equipment_failed", "item_id": item_id}
 	state.side = "neutral"
 	state.tags.append("orc")
 	state.tags.append("companion")
 	state.time_points = state.max_time_points
 	simulation.register_character(state)
 	return {"ok": simulation.get_character(WARLORD_ID) != null, "created": true, "character": state}
-
 
 static func ensure_trader(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null:
