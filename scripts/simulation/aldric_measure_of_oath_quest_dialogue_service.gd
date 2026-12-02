@@ -9,7 +9,7 @@ const PREVIOUS_ID := "aldric_broken_vigil"
 const COMPANION_ID := "ser_aldric_thorne"
 const COMPANION_NAME := "Ser Aldric Thorne"
 const PRECEPTOR_IDS: Array[String] = ["preceptor_garran_vey", "preceptor_garran_vey_human_male"]
-const ADELRAМ_IDS: Array[String] = ["high_cleric_adelram", "high_cleric_adelram_human_male"]
+const ADEL_RAM_IDS: Array[String] = ["high_cleric_adelram", "high_cleric_adelram_human_male"]
 const REQUIRED_CLUES := 4
 const XP_REWARD := 300
 
@@ -104,10 +104,9 @@ static func can_start(simulation: WorldSimulation) -> bool:
 	return String(simulation.campaign_journal.quest_state(PREVIOUS_ID).get("status", "")) == "completed"
 
 
-static func start_quest(simulation: WorldSimulation) -> Dictionary:
-	if not can_start(simulation):
+static func start_quest(journal: CampaignJournal, aldric_in_party: bool) -> Dictionary:
+	if journal == null or not aldric_in_party or String(journal.quest_state(PREVIOUS_ID).get("status", "")) != "completed":
 		return {"ok": false, "reason": "aldric_or_previous_quest_missing"}
-	var journal := simulation.campaign_journal
 	var registered := register_definition(journal)
 	if not bool(registered.get("ok", false)):
 		return registered
@@ -210,7 +209,7 @@ static func consult_for_actor(simulation: WorldSimulation, actor_id: String, act
 			"prompt": "So this is a choice, not a trap.",
 			"clue_id": "hospice_need"
 		}
-	if actor_key in ADELRAМ_IDS or name_key == "high cleric adelram":
+	if actor_key in ADEL_RAM_IDS or name_key == "high cleric adelram":
 		if not has_clue(journal, "obedience_vow") or has_clue(journal, "adelram_counsel"):
 			return {}
 		var counsel := add_clue(journal, "adelram_counsel", "High Cleric Adelram")
@@ -234,7 +233,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return {"handled": false}
 	var journal := simulation.campaign_journal
 	if choice_id == "aldric_measure_of_oath_start" or choice_id == "aldric_measure_of_oath_start_agency":
-		var started := start_quest(simulation)
+		var started := start_quest(journal, simulation.is_party_member(COMPANION_ID) or simulation.is_party_member("companion_" + COMPANION_ID))
 		if not bool(started.get("ok", false)):
 			return _failure("Aldric's previous chapter must be complete before the summons can be taken up.")
 		var arc := _ensure_arc(journal)
