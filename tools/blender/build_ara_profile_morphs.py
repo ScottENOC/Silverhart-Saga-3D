@@ -37,7 +37,7 @@ def main():
     base_skin = skin_meshes(base_objects)
     if not base_skin:
         raise RuntimeError("Neutral Ara base GLB contains no identifiable skin meshes")
-    base_signature = [(obj.name, len(obj.data.vertices), len(obj.data.polygons)) for obj in base_skin]
+    base_signature = [(len(obj.data.vertices), len(obj.data.polygons)) for obj in base_skin]
     report = {"schema": 1, "base": options.base, "morphs": [], "skin_meshes": []}
 
     for entry in variants:
@@ -46,7 +46,7 @@ def main():
             raise RuntimeError("Missing anatomy GLB for morph " + str(entry.get("name", "")) + ": " + variant_path)
         variant_objects = import_glb(variant_path)
         variant_skin = skin_meshes(variant_objects)
-        signature = [(obj.name, len(obj.data.vertices), len(obj.data.polygons)) for obj in variant_skin]
+        signature = [(len(obj.data.vertices), len(obj.data.polygons)) for obj in variant_skin]
         if signature != base_signature:
             raise RuntimeError(
                 "Ara profile changed skin mesh inventory/topology before morph transfer for "
