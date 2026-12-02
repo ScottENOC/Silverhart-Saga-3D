@@ -891,6 +891,29 @@
         "legs": 0.51
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2ElfArchivist (legacy key: loremaster_faelan_elf_male)"
+    },
+    {
+      "id": "preceptor_garran_vey",
+      "name": "Preceptor Garran Vey",
+      "title": "Preceptor of the Silver Vigil",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "cleric"
+      ],
+      "skill_picks": [],
+      "equipment": [],
+      "dialogue_id": "aldric_silver_vigil_preceptor",
+      "appearance": {
+        "body_variant": "male",
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "source": "Hex-crpg/aldricMeasureOfOath.js:ensurePreceptor",
+      "color": "#646b78"
     }
   ]
 }
