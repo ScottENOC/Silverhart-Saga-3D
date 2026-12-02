@@ -15,6 +15,7 @@ var _closed_rotations: Array[float] = []
 var _active_tween: Tween
 var _target_open := false
 var _presentation_priority := 0
+var _preserve_binding_during_reparent := false
 
 
 func configure_visual(
@@ -112,7 +113,17 @@ func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "",
 	_apply_authoritative_state(true)
 	return true
 
+func begin_world_reparent() -> void:
+	_preserve_binding_during_reparent = true
+
+
+func end_world_reparent() -> void:
+	_preserve_binding_during_reparent = false
+
+
 func _exit_tree() -> void:
+	if _preserve_binding_during_reparent:
+		return
 	if _registry != null:
 		_registry.unregister_door_presenter(door_id, self)
 		if _registry.door_state_changed.is_connected(_on_door_state_changed):
