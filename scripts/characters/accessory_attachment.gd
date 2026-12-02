@@ -535,56 +535,6 @@ static func _find_authored_breast_line_crossings(character_root: Node3D, socket:
 	return crossings
 
 
-static func _find_body_line_crossings(character_root: Node3D, line_origin: Vector3, line_direction: Vector3) -> Array[float]:
-	var meshes: Array[MeshInstance3D] = []
-	_collect_mesh_instances(character_root, meshes)
-	var largest_triangle_count := 0
-	for instance in meshes:
-		if instance.mesh != null:
-			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
-	var direction := line_direction.normalized()
-	var crossings: Array[float] = []
-	for instance in meshes:
-		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
-			continue
-		var fit_mesh := _mesh_for_current_body_pose(instance)
-		if fit_mesh == null:
-			continue
-		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
-		for surface in range(fit_mesh.get_surface_count()):
-			var arrays := fit_mesh.surface_get_arrays(surface)
-			if arrays.size() <= Mesh.ARRAY_VERTEX:
-				continue
-			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
-			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
-			for triangle_index in range(triangle_total):
-				var ia := indices[triangle_index * 3] if not indices.is_empty() else triangle_index * 3
-				var ib := indices[triangle_index * 3 + 1] if not indices.is_empty() else triangle_index * 3 + 1
-				var ic := indices[triangle_index * 3 + 2] if not indices.is_empty() else triangle_index * 3 + 2
-				if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
-					continue
-				var a: Vector3 = mesh_to_root * vertices[ia]
-				var b: Vector3 = mesh_to_root * vertices[ib]
-				var c: Vector3 = mesh_to_root * vertices[ic]
-				var normal := (b - a).cross(c - a).normalized()
-				var denominator := normal.dot(direction)
-				if absf(denominator) < 0.000001:
-					continue
-				var distance := normal.dot(a - line_origin) / denominator
-				var point := line_origin + direction * distance
-				if _point_inside_triangle(point, a, b, c):
-					var duplicate := false
-					for existing: float in crossings:
-						if absf(existing - distance) < 0.0001:
-							duplicate = true
-							break
-					if not duplicate:
-						crossings.append(distance)
-	crossings.sort()
-	return crossings
-
-
 static func _point_inside_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> bool:
 	var v0 := c - a
 	var v1 := b - a
