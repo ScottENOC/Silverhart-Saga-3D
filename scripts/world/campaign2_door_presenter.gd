@@ -3,7 +3,7 @@ extends Node3D
 ## 3D-only presentation for one authoritative BuildingRegistry door.
 ## The world simulation remains responsible for movement and line-of-sight rules.
 
-const OPEN_ANGLE := deg_to_rad(96.0)
+const OPEN_ANGLE := PI * 96.0 / 180.0
 const ANIMATION_SECONDS := 0.24
 
 var door_hex: Vector2i = Vector2i.ZERO
