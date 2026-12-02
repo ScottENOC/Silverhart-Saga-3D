@@ -104,6 +104,37 @@ func _initialize() -> void:
 		push_error("Commander Ysolde Hart must retain her source-authored combat equipment and female Ara body variant.")
 		quit(1)
 		return
+	var merged_commander_position: Dictionary = northwatch_commander.get("position", {})
+	if int(merged_commander_position.get("q", 999999)) != 268 or int(merged_commander_position.get("r", 999999)) != -22:
+		push_error("Merging Commander Hart's character-owned profile must preserve her authored Northwatch placement.")
+		quit(1)
+		return
+	var bowmaster := registry.get_character("sylvan_bowmaster")
+	if bowmaster.is_empty():
+		push_error("Bowmaster Ellandrie must resolve from the supplemental character-owned NPC profiles.")
+		quit(1)
+		return
+	var bowmaster_appearance: Dictionary = bowmaster.get("appearance", {})
+	if String(bowmaster.get("name", "")) != "Bowmaster Ellandrie" or String(bowmaster.get("title", "")) != "Warden of the Silver Bow" or String(bowmaster.get("dialogue_id", "")) != "sylvan_bowmaster":
+		push_error("Bowmaster Ellandrie must preserve the source identity and existing live dialogue-service ID.")
+		quit(1)
+		return
+	if not bowmaster.get("class_levels", []).has("fighter") or not bowmaster.get("skill_picks", []).has("bow_hit"):
+		push_error("Bowmaster Ellandrie must retain her source fighter and bow-skill setup.")
+		quit(1)
+		return
+	if String(bowmaster.get("faction_id", "")) != "elven_realm" or String(bowmaster.get("race", "")) != "elf" or String(bowmaster.get("color", "")) != "#5a7a3a" or not bowmaster.get("equipment", []).has("bow"):
+		push_error("Bowmaster Ellandrie must retain her source-authored Sylvan Court and bow-user identity.")
+		quit(1)
+		return
+	if String(bowmaster_appearance.get("hair_style", "")) != "short02" or String(bowmaster_appearance.get("eye_colour", "")) != "bluegreen" or not is_equal_approx(float(bowmaster_appearance.get("height", 0.0)), 0.48) or not is_equal_approx(float(bowmaster_appearance.get("muscle", 0.0)), 0.37):
+		push_error("Bowmaster Ellandrie's source-authored appearance must be preserved.")
+		quit(1)
+		return
+	if bowmaster.has("position"):
+		push_error("Bowmaster Ellandrie's character profile must not invent a Sil'thandriel world placement.")
+		quit(1)
+		return
 	var elarion := registry.get_character("ambassador_elarion")
 	if elarion.is_empty():
 		push_error("Elarion must resolve from the Silverhart envoy catalogue.")

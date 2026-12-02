@@ -310,6 +310,44 @@
         "pronouns": "she/her"
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2DruidElder"
+    },
+    {
+      "id": "sylvan_bowmaster",
+      "name": "Bowmaster Ellandrie",
+      "title": "Warden of the Silver Bow",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "class_levels": [
+        "fighter"
+      ],
+      "skill_picks": [
+        "bow_hit"
+      ],
+      "equipment": [
+        "bow",
+        "light_armor"
+      ],
+      "dialogue_id": "sylvan_bowmaster",
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her",
+        "skin_colour": "#D0A17D",
+        "eye_colour": "bluegreen",
+        "hair_colour": "#5A3826",
+        "hair_style": "short02",
+        "height": 0.48,
+        "muscle": 0.37,
+        "weight": 0.71,
+        "proportions": 0.42,
+        "breasts": 0.22,
+        "legs": 0.38
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfBowmaster (legacy key bowmaster_ellandrie_elf_female)",
+      "color": "#5a7a3a"
     }
   ]
 }

@@ -8,6 +8,7 @@ const CHARACTER_CATALOGUE_PATH := "res://data/characters/campaign2_characters.js
 const LEGACY_LAYOUT_PATH := "res://data/world/campaign2_settlement_layouts.json"
 
 var _characters: Dictionary = {}
+var _supplemental_profile_ids: Dictionary = {}
 var validation_errors: Array[String] = []
 
 func _init() -> void:
@@ -58,7 +59,34 @@ func _load_supplemental_npc_profiles() -> void:
 		validation_errors.append("Supplemental Campaign 2 named NPC profiles are invalid.")
 		return
 	for character in parsed.get("characters", []):
-		_register_character(character)
+		_merge_supplemental_character_profile(character)
+
+
+func _merge_supplemental_character_profile(value: Variant) -> void:
+	if not value is Dictionary:
+		_register_character(value)
+		return
+	var character_id := String(value.get("id", value.get("character_id", ""))).strip_edges()
+	if character_id.is_empty():
+		_register_character(value)
+		return
+	if _supplemental_profile_ids.has(character_id):
+		validation_errors.append("Duplicate supplemental character profile: %s" % character_id)
+		return
+	_supplemental_profile_ids[character_id] = true
+	if not _characters.has(character_id):
+		_register_character(value)
+		return
+	# The legacy settlement layout owns placement; the supplemental character
+	# profile owns identity and appearance. Merge them instead of treating the
+	# same actor ID as two competing character definitions.
+	var existing: Dictionary = _characters[character_id]
+	var merged: Dictionary = existing.duplicate(true)
+	for key in value:
+		merged[key] = value[key]
+	if existing.has("position"):
+		merged["position"] = existing["position"]
+	_characters[character_id] = merged
 
 
 func _register_character(value: Variant) -> void:
