@@ -70,4 +70,10 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 		placeholder.name = "PreloadedGameplayChunk_%d_%d" % [chunk.x, chunk.y]
 		add_child(placeholder)
 		return placeholder
-	return super._build_chunk(chunk)
+	var chunk_root := super._build_chunk(chunk)
+	if simulation != null and simulation.campaign_journal != null:
+		if bool(simulation.campaign_journal.world_flags.get("northwatch_siege_engine_destroyed", false)):
+			var destroyed_engine := chunk_root.find_child("NorthwatchSiegeEngine", true, false)
+			if destroyed_engine != null:
+				destroyed_engine.queue_free()
+	return chunk_root
