@@ -116,7 +116,7 @@ try {
     bodyVertexCount: surface.totalSurfaceVertexCount,
     diagnostics,
     error: error instanceof Error ? error.message : String(error),
-  }, null, 2) + "\\n");
+  }, null, 2) + "\n");
   throw error;
 }
 if (parts.length < (garmentKind === "skirt" ? 2 : (onlyTop || onlyBottom ? 1 : 3))) throw new Error("Garment builder returned too few parts");
