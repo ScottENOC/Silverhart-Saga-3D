@@ -143,12 +143,9 @@ static func start_encounter(simulation: WorldSimulation, party_ids: Array[String
 			valid_party.append(character_id)
 	if valid_party.is_empty():
 		return {"ok": false, "reason": "no_able_party_members"}
-	troll.side = "enemy"
-	troll.combat_dormant = true
-	var started: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, valid_party, [TROLL_ID])
+	var enemy_ids: Array[String] = [TROLL_ID]
+	var started: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, valid_party, enemy_ids)
 	if not bool(started.get("ok", false)):
-		troll.side = "neutral"
-		troll.combat_dormant = false
 		return started
 	return {
 		"ok": true,
@@ -162,7 +159,9 @@ static func resolve_troll_defeat(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_simulation_or_journal"}
 	var troll := simulation.get_character(TROLL_ID)
-	if troll != null and troll.alive:
+	if troll == null:
+		return {"ok": false, "reason": "troll_not_registered"}
+	if troll.alive:
 		return {"ok": true, "applied": false, "reason": "troll_still_alive"}
 	var journal := simulation.campaign_journal
 	var quest := journal.quest_state(QUEST_ID)
@@ -217,7 +216,9 @@ static func resolve_combat(
 			party_defeated = false
 			break
 	var troll := simulation.get_character(TROLL_ID)
-	var troll_defeated := troll == null or not troll.alive
+	if troll == null:
+		return {"ok": false, "resolved": false, "reason": "troll_not_registered"}
+	var troll_defeated := not troll.alive
 	if not party_defeated and not troll_defeated:
 		return {"ok": true, "resolved": false}
 	COMBAT_ENCOUNTER_SERVICE.finish(simulation, session)
