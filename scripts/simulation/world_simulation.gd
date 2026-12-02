@@ -1786,8 +1786,9 @@ func _submit_move(request: SimulationActionRequest) -> Dictionary:
         cost = MovementRules.step_cost(map_data, movement_state.axial, request.destination, movement_state)
     var destination_door := building_registry.get_door_at(request.destination)
     if destination_door != null and not destination_door.is_passable():
-        if destination_door.locked:
-            return {"ok": false, "reason": "door_locked"}
+        var door_permission := _door_open_permission(destination_door)
+        if not bool(door_permission.get("ok", false)):
+            return {"ok": false, "reason": String(door_permission.get("reason", "door_locked")), "message": String(door_permission.get("message", ""))}
         cost += DOOR_OPEN_TIME_POINT_COST
     if state.has_spell_effect("entangled"):
         cost += 5.0
@@ -2228,7 +2229,7 @@ func find_path(character_id: String, destination: Vector2i) -> Array[Vector2i]:
     if state == null:
         return []
     var movement_state := _movement_state_for(state)
-    return HexPathfinder.find_path(map_data, occupied_hexes, movement_state.axial, destination, movement_state, characters, is_in_combat, building_registry.doors)
+    return HexPathfinder.find_path(map_data, occupied_hexes, movement_state.axial, destination, movement_state, characters, is_in_combat, building_registry.doors, campaign_journal.faction_standings)
 func _is_virtual_building_floor_hex(hex: Vector2i) -> bool:
     for definition_value in building_registry.definitions.values():
         if not definition_value is Dictionary:
@@ -2247,7 +2248,8 @@ func movement_cost(character_id: String, destination: Vector2i) -> float:
     var cost := MovementRules.step_cost(map_data, movement_state.axial, destination, movement_state)
     var door := building_registry.get_door_at(destination)
     if door != null and not door.is_passable():
-        if door.locked or not _door_cell_has_walkable_base(door):
+        var permission := _door_open_permission(door)
+        if not bool(permission.get("ok", false)) or not _door_cell_has_walkable_base(door):
             return INF
         cost += DOOR_OPEN_TIME_POINT_COST
     return cost
@@ -2263,15 +2265,39 @@ func _door_cell_has_walkable_base(door: BuildingDoorState) -> bool:
         return false
     return bool(map_data.cells[door.hex].get("door_base_walkable", false))
 
+## Faction standing is campaign-wide, matching the shared faction ledger.
+## A threshold door remains locked in saved state; standing permits this opening.
+func _door_open_permission(door: BuildingDoorState) -> Dictionary:
+    if door == null:
+        return {"ok": false, "reason": "door_missing"}
+    if not door.access_faction.is_empty():
+        var standing := campaign_journal.faction_standing(door.access_faction)
+        if standing < door.access_threshold:
+            return {
+                "ok": false,
+                "reason": "door_reputation_too_low",
+                "standing": standing,
+                "required": door.access_threshold,
+                "faction": door.access_faction,
+                "message": door.access_denied_message
+            }
+        return {"ok": true, "bypass_lock": true, "standing": standing}
+    if door.locked:
+        return {"ok": false, "reason": "door_locked"}
+    return {"ok": true, "bypass_lock": false}
+
 ## Called only when the movement action is actually committed, never while
 ## planning a route. Door state remains authoritative in BuildingRegistry.
 func _open_door_for_movement(state: CharacterState, destination: Vector2i) -> bool:
     var door := building_registry.get_door_at(destination)
     if door == null or door.is_passable():
         return true
-    if state == null or door.locked or not _door_cell_has_walkable_base(door):
+    if state == null or not _door_cell_has_walkable_base(door):
         return false
-    return building_registry.set_door_open(door.id, true)
+    var permission := _door_open_permission(door)
+    if not bool(permission.get("ok", false)):
+        return false
+    return building_registry.set_door_open(door.id, true, bool(permission.get("bypass_lock", false)))
 
 func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
     if state == null:
@@ -2282,7 +2308,7 @@ func _can_move_to(state: CharacterState, destination: Vector2i) -> bool:
         return false
     if not map_data.is_walkable(destination):
         var door := building_registry.get_door_at(destination)
-        if door == null or door.is_passable() or door.locked or not _door_cell_has_walkable_base(door):
+        if door == null or door.is_passable() or not bool(_door_open_permission(door).get("ok", false)) or not _door_cell_has_walkable_base(door):
             return false
     if occupied_hexes.has(destination):
         var occupant := get_character(String(occupied_hexes[destination]))

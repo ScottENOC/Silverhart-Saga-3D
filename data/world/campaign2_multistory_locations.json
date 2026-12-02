@@ -2121,7 +2121,8 @@
               },
               "locked": true,
               "access_faction": "silverhart_kingdom",
-              "access_threshold": 15
+              "access_threshold": 15,
+              "access_denied_message": "A guard blocks the great hall doors. \"Her Majesty isn't holding audience for the likes of you.\""
             },
             {
               "id": "throne",
@@ -2208,11 +2209,15 @@
             },
             {
               "id": "queen_chambers_rear_door",
-              "type": "door_open",
+              "type": "door_closed",
               "position": {
                 "q": 8,
                 "r": -501
-              }
+              },
+              "locked": true,
+              "access_faction": "silverhart_kingdom",
+              "access_threshold": 40,
+              "access_denied_message": "This leads to the Queen's private chambers. It's locked, and clearly not for you."
             },
             {
               "id": "queen_chambers_bed",
