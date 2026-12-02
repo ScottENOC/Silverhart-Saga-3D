@@ -7,12 +7,13 @@ extends RefCounted
 ## without changing the shared equipment attachment or IK code.
 
 const PROFILES := {
-	# Starting one-handed swords: right hip, blade down, tilted slightly behind
-	# the character. The sword prop's authored long axis is assumed to be +Y;
-	# confirm the exact local orientation in-game before adding draw/stow motion.
+	# Starting one-handed swords are drawn with the right hand, so the scabbard
+	# belongs on the character's left hip for a cross-body draw. The blade points
+	# down and angles slightly behind the character. The prop's authored long
+	# axis is assumed to be +Y; confirm exact local orientation in-game.
 	"sword": {
 		"bone_aliases": ["Hips", "Hip", "Pelvis"],
-		"position": Vector3(0.16, -0.10, 0.09),
+		"position": Vector3(-0.16, -0.10, 0.09),
 		"rotation_degrees": Vector3(15.0, 0.0, 180.0)
 	}
 }
