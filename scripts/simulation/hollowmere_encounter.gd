@@ -74,6 +74,16 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 	var encounter_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, encounter_party_ids, ENEMY_IDS)
 	if not bool(encounter_result.get("ok", false)):
 		return encounter_result
+
+	# The opening dialogue runs in exploration time, so TP can accumulate
+	# before combat. Reset after start_combat as well, because initiative
+	# modifiers are applied by that transition: every participant begins at
+	# exactly 100 TP, including Wren and the protagonist.
+	for character_id in encounter_party_ids + ENEMY_IDS:
+		var combatant := simulation.get_character(character_id)
+		if combatant != null:
+			combatant.time_points = ActionEconomy.COMBAT_TURN_READY_TP
+
 	var session: Dictionary = encounter_result.get("session", {})
 	return {
 		"ok": true,

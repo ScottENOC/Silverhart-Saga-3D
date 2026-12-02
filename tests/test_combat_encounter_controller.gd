@@ -7,6 +7,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_encounter_roster_lifecycle()
+	_test_wait_spends_one_tp_and_ends_turn()
 	if _failures > 0:
 		push_error("%d shared encounter controller assertion(s) failed." % _failures)
 		quit(1)
@@ -20,6 +21,33 @@ func _check(condition: bool, message: String) -> void:
 		_failures += 1
 		push_error(message)
 
+
+
+func _test_wait_spends_one_tp_and_ends_turn() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	player.time_points = 100.0
+	var wren := CharacterState.new("wren", "Wren", Vector2i(1, 0))
+	wren.side = "player"
+	wren.time_points = 100.0
+	simulation.register_character(player)
+	simulation.register_character(wren)
+	simulation.start_combat()
+	var current := simulation.turn_scheduler.select_next_ready(simulation.characters)
+	_check(current != null, "A ready party member should receive the first combat turn.")
+	var controller := COMBAT_ENCOUNTER_CONTROLLER.new() as CombatEncounterController
+	controller.configure(simulation, null)
+	controller.begin_encounter([], ["player", "wren"], ["player", "wren"])
+	var spent_before := current.total_time_points_spent
+	var tp_before := current.time_points
+	controller.request_wait(true, current.id)
+	_check(not simulation.turn_scheduler.has_active_turn(), "Wait should immediately end the active character's turn.")
+	_check(is_equal_approx(current.total_time_points_spent - spent_before, 1.0), "Wait should cost exactly 1 TP.")
+	_check(is_equal_approx(tp_before - current.time_points, tp_before - minf(tp_before - 1.0, float(ActionEconomy.turn_end_threshold()))), "Wait should apply the normal forced turn-end TP threshold after its 1 TP cost.")
+	controller.end_encounter()
+	simulation.end_combat()
+	simulation.free()
 
 func _test_encounter_roster_lifecycle() -> void:
 	var controller := COMBAT_ENCOUNTER_CONTROLLER.new() as CombatEncounterController

@@ -453,16 +453,23 @@ func _test_hollowmere_encounter() -> void:
 	_check(simulation.get_character("dray_coltayne").side == "enemy")
 	_check(not simulation.get_character("dray_coltayne").combat_dormant)
 	_check(simulation.get_character("dray_coltayne").health == 130)
-	_check(is_equal_approx(simulation.get_character("dray_coltayne").time_points, 100.0), "Encounter combatants should begin at 100 TP")
+	_check(is_equal_approx(player.time_points, 100.0), "The protagonist should begin at 100 TP despite exploration-time accumulation")
+	_check(is_equal_approx(wren.time_points, 100.0), "Wren should begin at 100 TP")
+	_check(is_equal_approx(simulation.get_character("dray_coltayne").time_points, 100.0), "Encounter enemies should begin at 100 TP")
 	_check(is_equal_approx(garrick.time_points, 100.0), "Authored allies should begin at 100 TP")
 	_check(garrick.side == "player" and mira.side == "player" and oskar.side == "player", "Garrick, Mira and Oskar should join the player side")
 	_check(not garrick.combat_dormant and not mira.combat_dormant and not oskar.combat_dormant, "Tavern allies should receive AI combat turns")
 	_check(bystander.combat_dormant and bystander.side == "neutral", "Other tavern bystanders must not enter combat initiative")
 	simulation.advance_world_seconds(0.1)
-	_check(simulation.get_current_turn_character() == player, "Highest-TP player should receive the first test turn")
+	# The encounter now intentionally normalises all combatants to 100 TP, so
+	# initiative is no longer won by the player's old 151 TP exploration value.
+	# Select the player explicitly here to keep this test focused on the attack
+	# resolver rather than scheduler tie-breaking.
+	simulation.turn_scheduler.current_character_id = "player"
+	_check(simulation.get_current_turn_character() == player, "The player should be selected for the attack-resolver test turn")
 	var attack := simulation.try_attack_character("player", "hask_greel", {"time_point_cost": 10.0, "weapon_id": "sword"}, 9127)
 	_check(bool(attack.get("ok", false)), "The encounter should use the real WorldSimulation attack resolver")
-	_check(player.time_points == 141.0, "The main attack should consume the source 10 TP cost")
+	_check(is_equal_approx(player.time_points, 90.0), "The main attack should consume the source 10 TP cost from the 100 TP baseline")
 	simulation.turn_scheduler.current_character_id = "garrick_holt"
 	var ally_attack := simulation.try_attack_character("garrick_holt", "hask_greel", {"time_point_cost": 10.0, "weapon_id": "club"}, 9128)
 	_check(bool(ally_attack.get("ok", false)), "Garrick should use the same simulation attack resolver as the player")

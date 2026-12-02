@@ -4,10 +4,12 @@ extends Control
 
 signal attack_requested
 signal end_turn_requested
+signal wait_requested
 signal parley_requested
 
 var attack_button: Button
 var end_turn_button: Button
+var wait_button: Button
 var parley_button: Button
 var status_label: Label
 
@@ -35,6 +37,14 @@ func _create_controls() -> void:
 	end_turn_button.pressed.connect(func(): end_turn_requested.emit())
 	add_child(end_turn_button)
 
+	wait_button = Button.new()
+	wait_button.name = "WaitButton"
+	wait_button.text = "Wait (1 TP)"
+	wait_button.position = Vector2(840.0, 122.0)
+	wait_button.custom_minimum_size = Vector2(145.0, 38.0)
+	wait_button.pressed.connect(func(): wait_requested.emit())
+	add_child(wait_button)
+
 	parley_button = Button.new()
 	parley_button.name = "ParleyButton"
 	parley_button.text = "Parley"
@@ -58,6 +68,7 @@ func present(combat_visible: bool, can_end_turn: bool, can_attack: bool, status_
 	if not combat_visible:
 		return
 	end_turn_button.disabled = not can_end_turn
+	wait_button.disabled = not can_end_turn
 	attack_button.disabled = not can_attack
 	parley_button.visible = can_parley
 	parley_button.disabled = not can_parley

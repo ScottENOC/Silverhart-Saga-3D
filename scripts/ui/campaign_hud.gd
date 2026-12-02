@@ -17,6 +17,7 @@ signal zoom_step_requested(amount: float)
 signal zoom_value_changed(value: float)
 signal combat_attack_requested
 signal combat_end_turn_requested
+signal combat_wait_requested
 signal initiative_character_selected(character_id: String)
 signal character_equipment_changed(character_id: String)
 signal nearby_person_selected(character_id: String)
@@ -130,7 +131,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	controls_dialog = AcceptDialog.new()
 	controls_dialog.name = "ControlsDialog"
 	controls_dialog.title = "Silverhart Saga — Controls"
-	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
+	controls_dialog.dialog_text = "MOVE\nW / A / S / D / Q / E — move one hex\nClick a walkable hex — plot a path\n[ and ] — turn active character 60 degrees\n\nINTERACT\nChoose a specific person from the Nearby panel, or press F for the nearest person\nGroup Move — toggle party following during exploration\nG — gather nearby resource\nTab — switch active party member\nC — character sheet\nI — inventory and equipment\n\nCOMBAT\nSpace — attack\nWait — spend 1 TP and end turn\nEnter — end turn\n\nWORLD\nF5 — quick save\nF9 — quick load\nV — toggle local roof (where available)"
 	controls_dialog.min_size = Vector2i(420, 430)
 	layer.add_child(controls_dialog)
 	game_menu.set_meta("controls_dialog", controls_dialog)
@@ -212,6 +213,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	layer.add_child(combat_hud)
 	combat_hud.attack_requested.connect(func(): combat_attack_requested.emit())
 	combat_hud.end_turn_requested.connect(func(): combat_end_turn_requested.emit())
+	combat_hud.wait_requested.connect(func(): combat_wait_requested.emit())
 
 	var facing_panel := HBoxContainer.new()
 	facing_panel.position = Vector2(22.0, 194.0)

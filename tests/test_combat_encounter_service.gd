@@ -126,9 +126,19 @@ func _test_ironbond_domain_uses_shared_lifecycle() -> void:
 		simulation.register_character(state)
 		index += 1
 
+	var player_before := simulation.get_character("player")
+	var wren_before := simulation.get_character("companion_wren_talbot")
+	player_before.time_points = 150.0
+	wren_before.time_points = 150.0
+	for enemy_id in HOLLOWMERE_ENCOUNTER.ENEMY_IDS:
+		simulation.get_character(enemy_id).time_points = 150.0
 	var started: Dictionary = HOLLOWMERE_ENCOUNTER.start(simulation, ["companion_aldric"])
 	var player := simulation.get_character("player")
 	_check(bool(started.get("ok", false)), "The Ironbond encounter should start through the shared lifecycle.")
+	_check(player.time_points == 100.0, "The protagonist should enter the first combat at exactly 100 TP.")
+	_check(simulation.get_character("companion_wren_talbot").time_points == 100.0, "Wren should enter the first combat at exactly 100 TP.")
+	for enemy_id in HOLLOWMERE_ENCOUNTER.ENEMY_IDS:
+		_check(simulation.get_character(enemy_id).time_points == 100.0, "Every Ironbond soldier should enter at exactly 100 TP.")
 	_check(simulation.is_in_combat, "The Ironbond encounter should activate WorldSimulation combat.")
 	var party_ids: Array = started.get("party_ids", [])
 	var controlled_ids: Array = started.get("controlled_ids", [])

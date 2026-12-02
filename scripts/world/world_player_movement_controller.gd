@@ -35,6 +35,11 @@ func _on_party_relocated(_player_arrival_hex: Vector2i) -> void:
 	_follower_cursor = 0
 
 func set_active_character_id(character_id: String) -> void:
+	# Initiative updates may re-select the same actor at turn start. Preserve
+	# their already-plotted route in that case; only a genuine actor change
+	# invalidates a path belonging to the previous character.
+	if active_character_id == character_id:
+		return
 	clear_path()
 	active_character_id = character_id
 	_follower_cursor = 0
