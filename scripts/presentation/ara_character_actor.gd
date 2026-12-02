@@ -521,20 +521,20 @@ func _resolve_equipment_surface_transform(skeleton: Skeleton3D, bone_index: int,
 		if regions_script == null or mask_library_script == null:
 			return {}
 		regions = regions_script.new()
-		var masks: Array = mask_library_script.load_for_body(loaded_asset_path)
-		if not regions.configure(self, model_root, masks, loaded_asset_path):
-			push_warning("Equipment surface attachment unavailable: " + str(regions.get_configuration_error()))
+		var masks: Array = mask_library_script.call("load_for_body", loaded_asset_path)
+		if not bool(regions.call("configure", self, model_root, masks, loaded_asset_path)):
+			push_warning("Equipment surface attachment unavailable: " + str(regions.call("get_configuration_error")))
 			return {}
 	if regions == null or not regions.has_method("has_authored_region") or not regions.has_method("get_closest_region_sample"):
 		return {}
-	if not regions.has_authored_region(region_id, float(profile.get("surface_min_weight", 0.25))):
+	if not bool(regions.call("has_authored_region", region_id, float(profile.get("surface_min_weight", 0.25)))):
 		if not has_meta("equipment_surface_region_missing_" + region_id):
 			set_meta("equipment_surface_region_missing_" + region_id, true)
 			push_warning("Equipment stow is using its temporary bone fallback: no reviewed %s surface mask for %s" % [region_id, loaded_asset_path])
 		return {}
 	var skeleton_to_actor: Transform3D = global_transform.affine_inverse() * skeleton.global_transform
 	var bone_to_actor: Transform3D = skeleton_to_actor * skeleton.get_bone_global_pose(bone_index)
-	var sample: Dictionary = regions.get_closest_region_sample(
+	var sample: Dictionary = regions.call("get_closest_region_sample",
 		region_id,
 		bone_to_actor.origin,
 		float(profile.get("surface_min_weight", 0.25)),
