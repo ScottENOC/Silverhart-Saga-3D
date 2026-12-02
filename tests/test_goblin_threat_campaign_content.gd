@@ -191,6 +191,7 @@ func _test_allied_mine_raid_quest_lifecycle() -> void:
 
 	var resolved := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_resolve_mine_raid"})
 	_check(bool(resolved.get("quest_completed", false)))
+	_check(bool(resolved.get("world_effects", {}).get("emberlode_raided", false)), "The dialogue service must propagate the Emberlode world effect to the campaign runtime.")
 	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("status", "")) == "completed")
 	_check(str(journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID).get("decisions", {}).get("resolution", "")) == "raid_mine")
 	_check(player.gold == 70 and player.experience == 50)
