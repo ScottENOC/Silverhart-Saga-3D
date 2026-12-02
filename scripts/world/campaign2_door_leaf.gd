@@ -8,6 +8,7 @@ const THICKNESS := 0.12
 const OPEN_ANGLE := PI * 0.5
 
 var door_hex: Vector2i = Vector2i.ZERO
+var door_id: String = ""
 var door_side: String = "east"
 var leaf_width: float = 1.0
 var leaf_material: Material
@@ -17,8 +18,9 @@ var _leaf_mesh: MeshInstance3D
 var _tween: Tween
 var _simulation: WorldSimulation
 
-func configure(hex: Vector2i, side: String, width: float, colour: Color) -> void:
+func configure(hex: Vector2i, side: String, width: float, colour: Color, registry_door_id: String = "") -> void:
 	door_hex = hex
+	door_id = registry_door_id.strip_edges()
 	door_side = side.to_lower()
 	leaf_width = maxf(0.5, width)
 	var material := StandardMaterial3D.new()
@@ -64,7 +66,7 @@ func _on_input_event(_camera: Node, event: InputEvent, _event_position: Vector3,
 		return
 	if _simulation == null:
 		return
-	var door := _simulation.building_registry.get_door_at(door_hex)
+	var door := _get_door()
 	if door == null:
 		return
 	if event.button_index == MOUSE_BUTTON_LEFT:
@@ -87,6 +89,13 @@ func _on_door_state_changed(changed_door_id: String) -> void:
 	var door := _simulation.building_registry.get_door_at(door_hex)
 	if door != null and door.id == changed_door_id:
 		_sync_from_simulation()
+
+func _get_door() -> BuildingDoorState:
+	if _simulation == null:
+		return null
+	if not door_id.is_empty():
+		return _simulation.building_registry.get_door(door_id)
+	return _simulation.building_registry.get_door_at(door_hex)
 
 func _sync_from_simulation() -> void:
 	if _simulation == null:
