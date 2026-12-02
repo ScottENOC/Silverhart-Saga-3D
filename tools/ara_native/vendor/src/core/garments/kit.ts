@@ -197,7 +197,7 @@ export function skirt(
       ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(5) })
       // Some accepted Ara bodies have a sparse waist/upper-thigh vertex band.
       // Extend only as a final fallback; do not loosen the normal fitting path.
-      ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(7.5) });
+      ?? hullRing(src, hplane(b, y), { ...ringOptions, slab: cm(7.5), nearestFallback: true });
     if (!r) {
       const near25 = src.filter((p) => Math.abs(p[1] - y) <= cm(2.5)).length;
       const near50 = src.filter((p) => Math.abs(p[1] - y) <= cm(5)).length;
@@ -229,7 +229,7 @@ export function skirt(
       const full = hullRing(src, hplane(b, y), { slab: cm(2.5), samples: 16, offset: 0 })
         ?? hullRing(src, hplane(b, y), { slab: cm(5), samples: 16, offset: 0 })
         // Keep the skirt centre calculation consistent with the adaptive ring sampling above.
-        ?? hullRing(src, hplane(b, y), { slab: cm(7.5), samples: 16, offset: 0 });
+        ?? hullRing(src, hplane(b, y), { slab: cm(7.5), samples: 16, offset: 0, nearestFallback: true });
       if (!full) return null;
       for (const p of full) centre = v3.add(centre, v3.scale(p, 1 / full.length));
     }
