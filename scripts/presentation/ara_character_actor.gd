@@ -1100,6 +1100,8 @@ func apply_body_parameters(profile: Dictionary) -> void:
 						if parameter == "height":
 							height_morph_applied = true
 						break
+	var ara_height_morph_applied := _apply_ara_profile_morphs_to_meshes(meshes, profile)
+	height_morph_applied = height_morph_applied or ara_height_morph_applied
 	# Some Ara exports do not expose a stature blend shape. Preserve the
 	# requested height variation with a modest vertical scale in that case.
 	var base_scale: Vector3 = get_meta("ara_base_model_scale", model_root.scale)
@@ -1111,8 +1113,6 @@ func apply_body_parameters(profile: Dictionary) -> void:
 		base_scale.y * lerpf(0.90, 1.10, values["height"]),
 		base_scale.z
 	)
-	var ara_height_morph_applied := _apply_ara_profile_morphs_to_meshes(meshes, profile)
-	height_morph_applied = height_morph_applied or ara_height_morph_applied
 	set_meta("body_parameters", profile.duplicate(true))
 	set_meta("body_parameter_values", values)
 	set_meta("body_morph_targets_applied", applied)
