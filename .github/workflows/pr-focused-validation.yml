@@ -125,8 +125,8 @@ jobs:
       - name: Import project and register global script classes
         run: godot --headless --editor --path . --quit
 
-      - name: Verify native Wren anatomy painter loads the runtime asset
-        run: timeout --signal=TERM --kill-after=5s 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_anatomy_surface_painter_load.gd
+      - name: Test topology-aware anatomy mask propagation
+        run: timeout --signal=TERM --kill-after=5s 60s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_geodesic_anatomy_mask.gd
 
       - name: Run focused Wren GLB piercing test with real rendering
         env:
