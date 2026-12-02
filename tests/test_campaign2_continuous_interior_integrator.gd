@@ -6,12 +6,19 @@ const LINK_REGISTRY = preload("res://scripts/world/campaign2_interior_exterior_l
 const LOCATION_STATE = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
 const BUILDINGS = preload("res://data/settlements/hollowmere/buildings.gd")
 const BUILDING_REGISTRY = preload("res://scripts/world/building_registry.gd")
+const TAVERN_LAYOUT = preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
+const INTERIOR_LAYOUT_REGISTRAR = preload("res://scripts/world/world_interior_layout_registrar.gd")
 const SETTLEMENT_LAYOUTS_PATH := "res://data/world/campaign2_settlement_layouts.json"
 
 var failures: int = 0
 
 func _initialize() -> void:
 	var simulation := WorldSimulation.new()
+	var tavern_ground: Dictionary = TAVERN_LAYOUT.LOGICAL_DEFINITION.get("ground_overlay", {})
+	var tavern_wall_regions: Array = tavern_ground.get("wall_blockers", [])
+	_check(INTERIOR_LAYOUT_REGISTRAR._matches_any_region(Vector3(5.2, 0.0, 5.5), tavern_wall_regions), "The tavern's actual front wall segment must remain blocked")
+	_check(not INTERIOR_LAYOUT_REGISTRAR._matches_any_region(Vector3(20.0, 0.0, 5.5), tavern_wall_regions), "The tavern front wall must not extend across the wider Hollowmere world")
+	_check(not INTERIOR_LAYOUT_REGISTRAR._matches_any_region(Vector3(-20.0, 0.0, 5.5), tavern_wall_regions), "The tavern front wall must not extend across the wider Hollowmere world in the opposite direction")
 	var locations := LOCATION_REGISTRY.new()
 	var links := LINK_REGISTRY.new()
 	var location_definition := locations.get_definition("hollowmere_general_store")

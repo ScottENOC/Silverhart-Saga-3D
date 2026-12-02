@@ -38,9 +38,9 @@ const LOGICAL_DEFINITION := {
 		"wall_blockers": [
 			{"x_min": -9.1, "x_max": -6.9, "z_min": -5.5, "z_max": 5.5},
 			{"x_min": 6.9, "x_max": 9.1, "z_min": -5.5, "z_max": 5.5},
-			{"x_min": -INF, "x_max": INF, "z_min": -6.6, "z_max": -4.4},
-			{"x_min": -INF, "x_max": -1.1, "z_min": 4.4, "z_max": 6.6},
-			{"x_min": 1.1, "x_max": INF, "z_min": 4.4, "z_max": 6.6}
+			{"x_min": -9.1, "x_max": 9.1, "z_min": -6.6, "z_max": -4.4},
+			{"x_min": -9.1, "x_max": -1.1, "z_min": 4.4, "z_max": 6.6},
+			{"x_min": 1.1, "x_max": 9.1, "z_min": 4.4, "z_max": 6.6}
 		],
 		"furniture_blockers": [
 			{"x_min": -1.2, "x_max": 6.2, "z_min": -5.5, "z_max": -4.0},

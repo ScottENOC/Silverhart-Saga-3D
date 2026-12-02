@@ -241,18 +241,14 @@ func _wilderness_vegetation_placements_for_chunk(chunk_min: Vector2i, chunk_size
 	return placements
 
 func _populate_chunk_gameplay_cells(chunk: Vector2i) -> void:
-	var chunk_min := chunk * CHUNK_SIZE
-	for q in range(chunk_min.x, chunk_min.x + CHUNK_SIZE):
-		for r in range(chunk_min.y, chunk_min.y + CHUNK_SIZE):
-			var hex := Vector2i(q, r)
-			if ecology_simulation.map_data.has_cell(hex):
-				continue
-			var terrain := terrain_data.terrain_for_hex(hex)
-			if terrain == "void":
-				continue
-			var walkable := terrain_data.is_walkable_for_hex(hex)
-			var movement_multiplier := terrain_data.movement_multiplier_for_hex(hex)
-			ecology_simulation.map_data.add_cell(hex, terrain_data.elevation_for_hex(hex), walkable, terrain, movement_multiplier)
+	if ecology_simulation == null or ecology_simulation.world_cell_loader == null:
+		push_error("Regional terrain stream cannot request gameplay cells without the simulation cell loader.")
+		return
+	# The simulation owns gameplay cells. Share this stream's terrain provider
+	# with that loader so presentation and pathfinding use the same query cache
+	# and the same registration contract, regardless of which requests first.
+	ecology_simulation.world_cell_loader.terrain_data = terrain_data
+	ecology_simulation.world_cell_loader.load_chunk(ecology_simulation.map_data, chunk)
 
 func _world_position_for_hex(hex: Vector2i) -> Vector3:
 	var base_position := HexGrid.axial_to_world(hex, HEX_RADIUS, terrain_data.elevation_for_hex(hex))
