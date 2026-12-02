@@ -178,6 +178,8 @@ var camp_status_label: Label
 var rowan_world_service: RowanFletcherWorldService
 var camp_lifecycle_controller: CampLifecycleController
 var garrick_bar_wipe_controller: GarrickBarWipeController
+var opening_tavern_scene_active: bool = false
+var opening_tavern_saved_transforms: Dictionary = {}
 
 func _save_manager_service() -> Node:
 	return get_node_or_null("/root/SaveManager")
@@ -1792,9 +1794,10 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 			shakedown_resolved = true
 			_record_wren_authored_event(String(shakedown_result.get("event_key", "")))
 			if String(shakedown_result.get("action", "")) == "begin_combat":
-				_begin_shakedown_combat()
+				await _begin_shakedown_combat()
 			else:
 				await _move_shakedown_soldiers_outside()
+				await _finish_opening_tavern_scene()
 				var response := String(shakedown_result.get("response", ""))
 				if response.is_empty():
 					response = "The soldiers take their due and leave the tavern."
@@ -1802,6 +1805,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 			return
 	if choice_id == "conversation_end" or choice_id == "continue":
 		_close_dialogue()
+		await _finish_opening_tavern_scene()
 		return
 
 	var response_text := String(choice.get("text", ""))
@@ -2224,8 +2228,102 @@ func _run_opening_sequence() -> void:
 		Callable(self, "_show_speech_bubble"),
 		Callable(self, "_move_shakedown_soldiers_inside"),
 		Callable(self, "_show_hollowmere_opening_choice"),
-		Callable(self, "_is_shakedown_resolved")
+		Callable(self, "_is_shakedown_resolved"),
+		2.0,
+		6.0,
+		2.25,
+		Callable(self, "_prepare_opening_tavern_scene")
 	)
+
+
+func _prepare_opening_tavern_scene() -> void:
+	# Use the two benches on the left-hand taproom table. The characters face
+	# across the tabletop; their simulation hexes remain authoritative.
+	var player_actor := actor_by_id.get("player") as Node3D
+	var wren_actor := actor_by_id.get("wren_talbot") as Node3D
+	if player_actor == null or wren_actor == null:
+		push_warning("Hollow Tankard opening could not stage the player and Wren at the table.")
+		return
+	opening_tavern_saved_transforms = {
+		"player": player_actor.global_transform,
+		"wren_talbot": wren_actor.global_transform
+	}
+	opening_tavern_scene_active = true
+	dialogue_open = true
+	if movement_controller != null:
+		movement_controller.clear_path()
+	_position_opening_tavern_actor(player_actor, Vector3(-2.65, 0.0, 1.45), 0.0)
+	_position_opening_tavern_actor(wren_actor, Vector3(-2.65, 0.0, -1.45), PI)
+	var player_model := player_actor.get_node_or_null("CharacterModel") as AraCharacterActor
+	var wren_model := wren_actor.get_node_or_null("CharacterModel") as AraCharacterActor
+	var player_sit := player_model.start_interaction_animation(["sit"]) if player_model != null else {"ok": false, "reason": "missing_player_model"}
+	var wren_sit := wren_model.start_interaction_animation(["sit"]) if wren_model != null else {"ok": false, "reason": "missing_wren_model"}
+	if not bool(player_sit.get("ok", false)):
+		push_warning("Player Ara sit animation unavailable: %s" % player_sit)
+	if not bool(wren_sit.get("ok", false)):
+		push_warning("Wren Ara sit animation unavailable: %s" % wren_sit)
+	var duration := maxf(float(player_sit.get("duration", 0.0)), float(wren_sit.get("duration", 0.0)))
+	if duration > 0.0:
+		await get_tree().create_timer(duration).timeout
+	if player_model != null and bool(player_sit.get("ok", false)):
+		player_model.hold_current_animation_at_end(String(player_sit.get("clip", "")))
+	if wren_model != null and bool(wren_sit.get("ok", false)):
+		wren_model.hold_current_animation_at_end(String(wren_sit.get("clip", "")))
+
+
+func _position_opening_tavern_actor(actor: Node3D, local_position: Vector3, facing_yaw: float) -> void:
+	if actor is HexActorPresentation:
+		(actor as HexActorPresentation).stop_moving()
+	actor.global_position = to_global(local_position)
+	actor.global_rotation = Vector3(global_rotation.x, global_rotation.y + facing_yaw, global_rotation.z)
+
+
+func _finish_opening_tavern_scene() -> void:
+	if not opening_tavern_scene_active:
+		return
+	# Keep movement/input locked while both characters stand, then return them
+	# smoothly to their authoritative exploration positions before combat or play.
+	var was_dialogue_open := dialogue_open
+	dialogue_open = true
+	var transition_duration := 0.0
+	for character_id in ["player", "wren_talbot"]:
+		var actor := actor_by_id.get(character_id) as Node3D
+		if actor == null:
+			continue
+		var model := actor.get_node_or_null("CharacterModel") as AraCharacterActor
+		if model == null:
+			continue
+		var stand_result := model.start_interaction_animation(["stand_from_sit", "stand_up", "get_up", "sit_to_stand", "rise_from_sit", "stand"])
+		if bool(stand_result.get("ok", false)):
+			transition_duration = maxf(transition_duration, float(stand_result.get("duration", 0.0)))
+		else:
+			push_warning("%s Ara stand-from-sit animation unavailable: %s" % [character_id, stand_result])
+			model.play_idle()
+	if transition_duration > 0.0:
+		await get_tree().create_timer(transition_duration).timeout
+	for character_id in ["player", "wren_talbot"]:
+		var actor := actor_by_id.get(character_id) as Node3D
+		if actor == null or not opening_tavern_saved_transforms.has(character_id):
+			continue
+		var saved: Transform3D = opening_tavern_saved_transforms[character_id]
+		if actor is HexActorPresentation:
+			(actor as HexActorPresentation).present_move_to(saved.origin, saved.basis.get_euler().y, 0.5)
+		else:
+			var tween := create_tween()
+			tween.tween_property(actor, "global_transform", saved, 0.5)
+	await get_tree().create_timer(0.55).timeout
+	for character_id in ["player", "wren_talbot"]:
+		var actor := actor_by_id.get(character_id) as Node3D
+		if actor is HexActorPresentation:
+			(actor as HexActorPresentation).stop_moving()
+		var model: AraCharacterActor = null
+		if actor != null:
+			model = actor.get_node_or_null("CharacterModel") as AraCharacterActor
+		if model != null:
+			model.play_idle()
+	opening_tavern_saved_transforms.clear()
+	opening_tavern_scene_active = false
+	dialogue_open = was_dialogue_open
 
 
 func _on_opening_shakedown_started() -> void:
@@ -2379,6 +2477,7 @@ func _run_ambient_exchange(first_id: String, second_id: String, exchange: Dictio
 
 func _begin_shakedown_combat() -> void:
 	_close_dialogue()
+	await _finish_opening_tavern_scene()
 	var additional_party_ids: Array[String] = []
 	for party_id_value in simulation.get_party_member_ids():
 		additional_party_ids.append(String(party_id_value))
@@ -3009,7 +3108,7 @@ func _refresh_resource_visuals() -> void:
 			visual.refresh(simulation.ensure_resource_at(hex), month_index)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if stair_traversal_running:
+	if stair_traversal_running or opening_tavern_scene_active:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
