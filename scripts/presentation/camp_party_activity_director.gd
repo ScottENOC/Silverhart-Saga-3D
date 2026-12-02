@@ -527,9 +527,15 @@ func _play_actor_activity(character_id: String, activity: String) -> void:
 	if not _actor_lookup.is_valid():
 		return
 	var actor: Variant = _actor_lookup.call(character_id)
-	if actor == null or not is_instance_valid(actor) or not actor.has_method("play_camp_activity"):
+	if actor == null or not is_instance_valid(actor):
+		push_warning("Camp activity '%s' could not start for '%s': actor lookup returned no live node." % [activity, character_id])
 		return
-	actor.call("play_camp_activity", activity)
+	if not actor.has_method("play_camp_activity"):
+		push_warning("Camp activity '%s' could not start for '%s': actor has no play_camp_activity method (%s)." % [activity, character_id, actor.get_class()])
+		return
+	var started := bool(actor.call("play_camp_activity", activity))
+	if not started:
+		push_warning("Camp activity '%s' was rejected by actor '%s'. Check its animation player and available clips." % [activity, character_id])
 
 
 func _on_activity_assigned(character_id: String, activity: String) -> void:
