@@ -93,6 +93,9 @@ func begin_camp(site: Dictionary) -> void:
 	var profile: Dictionary = site.get("dwelling_profile", {})
 	_layout_id = String(profile.get("layout_id", site.get("layout_id", "")))
 	_layout_station_offsets = (LAYOUT_STATION_OFFSETS.get(_layout_id, {}) as Dictionary).duplicate(true)
+	# Camp activities are non-combat routines. Put supported equipped weapons away
+	# as soon as camp is established; this is independent of the sleep menu.
+	set_party_equipment_stowed(true)
 	_build_companion_destinations()
 	_plan_tent_layout()
 	if simulation.camp_simulation.phase == "morning":
@@ -422,6 +425,23 @@ func complete_camp_setup_activity(character_id: String) -> bool:
 	_activity_by_character[character_id] = "socialise"
 	_play_actor_activity(character_id, "socialise")
 	return true
+
+
+## Stow supported equipped items for camp routines, and restore them when leaving.
+## Item profiles decide which slots can be stowed; unsupported equipment stays held.
+func set_party_equipment_stowed(stowed: bool) -> void:
+	if simulation == null or not _actor_lookup.is_valid():
+		return
+	for character_id_value in simulation.camp_simulation.party_ids:
+		var actor: Variant = _actor_lookup.call(String(character_id_value))
+		if actor == null or not is_instance_valid(actor) or not actor.has_method("set_equipment_stowed"):
+			continue
+		for slot in ["weapon", "offhand"]:
+			if not stowed:
+				var current_stowed: Variant = actor.get("equipment_stowed")
+				if not current_stowed is Dictionary or not bool(current_stowed.get(slot, false)):
+					continue
+			actor.call("set_equipment_stowed", slot, stowed)
 
 
 func play_party_activity(activity: String) -> void:
