@@ -151,6 +151,27 @@ func _run() -> void:
 	await process_frame
 	_expect(_count_piercings(socket) == 1, "Refreshing appearance details must not duplicate the barbell")
 
+	# Show the derived green inward axis from the accepted yellow nipple
+	# centre. The actual red bar is the fitted piercing assembly.
+	var green_marker := MeshInstance3D.new()
+	green_marker.name = "GreenNippleInwardAxis"
+	var green_mesh := CylinderMesh.new()
+	green_mesh.top_radius = 0.0007
+	green_mesh.bottom_radius = 0.0007
+	green_mesh.height = 0.045
+	green_marker.mesh = green_mesh
+	var green_material := StandardMaterial3D.new()
+	green_material.albedo_color = Color(0.1, 1.0, 0.2, 1.0)
+	green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	green_material.no_depth_test = true
+	green_material.render_priority = 126
+	green_marker.material_override = green_material
+	root.add_child(green_marker)
+	var green_world_axis := (model.global_basis * green_axis).normalized()
+	green_marker.global_position = model.to_global(model.to_local(socket.global_position)) + green_world_axis * 0.0225
+	green_marker.look_at(green_marker.global_position + green_world_axis, Vector3.UP)
+	green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
 	# Save a close-up diagnostic render for visual review in CI.
 	var camera := Camera3D.new()
 	camera.name = "PiercingDiagnosticCamera"
