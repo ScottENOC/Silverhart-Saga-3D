@@ -179,7 +179,7 @@ static func bind_door_presentations(parent: Node, registry: BuildingRegistry) ->
 	var bound := 0
 	for node in parent.find_children("*", "Node", true, false):
 		if node.has_method("bind_to_registry") and node is Campaign2DoorPresenter:
-			if node.bind_to_registry(registry):
+			if node.bind_to_registry(registry, "", 2):
 				bound += 1
 	return bound
 
