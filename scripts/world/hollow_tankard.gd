@@ -1910,6 +1910,8 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		var quest_id := choice_id.trim_prefix("start:")
 		var start_result := campaign_quest_service.start(quest_id)
 		if bool(start_result.get("ok", false)):
+			if quest_id == PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.QUEST_ID:
+				PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.resolve_troll_defeat(simulation)
 			_show_companion_dialogue(String(choice.get("companion_id", "")))
 		else:
 			_show_dialogue("Campaign journal", "That quest could not be started: %s." % String(start_result.get("reason", "unknown reason")), [{"id":"continue","label":"Continue","text":""}])
