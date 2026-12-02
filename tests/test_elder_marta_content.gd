@@ -126,6 +126,7 @@ func _test_greenskin_spy_for_humans_live_dialogue() -> void:
 	_check(String(vouched.get("text", "")).contains("you kept your word"))
 	var repeated_report := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"marta_spy_report"})
 	_check(bool(repeated_report.get("ok", false)) and bool(repeated_report.get("already_vouched", false)), "Reporting to Marta must be idempotent.")
+	_check(String(repeated_report.get("status_message", "")).is_empty(), "A repeated report should not display a second completion notice.")
 	_check(goblin_player.experience == 150, "A repeated report cannot award experience twice.")
 	simulation.free()
 
