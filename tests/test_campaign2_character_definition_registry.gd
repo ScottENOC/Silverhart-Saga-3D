@@ -238,5 +238,72 @@ func _initialize() -> void:
 			push_error("Missing shared ambassador quest choice route: %s" % route)
 			quit(1)
 			return
+
+	var newly_profiled_core_npcs := {
+		"tavern_patron_human_male": "Tavern Patron",
+		"guild_assassin_human_female": "Guild Assassin",
+		"tomas_wren_human_male": "Tomas Wren",
+		"del_ashworth_human_male": "Del Ashworth",
+		"the_bone_trader_human_male": "The Bone Trader",
+		"old_hessa_dwarf_female": "Old Hessa",
+		"fort_soldier_halric_human_male": "Fort Soldier Halric",
+		"fort_soldier_wenna_human_female": "Fort Soldier Wenna",
+		"fort_soldier_dunstan_human_male": "Fort Soldier Dunstan",
+		"fort_soldier_ysolt_human_female": "Fort Soldier Ysolt",
+		"fort_soldier_bram_human_male": "Fort Soldier Bram",
+		"fort_soldier_cadha_human_female": "Fort Soldier Cadha",
+		"sentinel_ilyndra_elf_female": "Sentinel Ilyndra",
+		"sentinel_thaeril_elf_male": "Sentinel Thaeril",
+		"loremaster_faelan_elf_male": "Loremaster Faelan"
+	}
+	for profile_id in newly_profiled_core_npcs:
+		var profile := registry.get_character(profile_id)
+		if profile.is_empty() or String(profile.get("name", "")) != String(newly_profiled_core_npcs[profile_id]):
+			push_error("Missing source-backed core NPC identity profile: %s" % profile_id)
+			quit(1)
+			return
+		if profile.get("appearance", {}).is_empty() or profile.has("position"):
+			push_error("Core NPC identity profile must preserve appearance without inventing world placement: %s" % profile_id)
+			quit(1)
+			return
+	var expected_dialogue_routes := {
+		"tomas_wren_human_male": "builder_tomas",
+		"del_ashworth_human_male": "thieves_guild_fence",
+		"the_bone_trader_human_male": "bone_trader",
+		"old_hessa_dwarf_female": "silverhart_retrainer",
+		"loremaster_faelan_elf_male": "elf_archivist"
+	}
+	for profile_id in expected_dialogue_routes:
+		if String(registry.get_character(profile_id).get("dialogue_id", "")) != String(expected_dialogue_routes[profile_id]):
+			push_error("Source dialogue ID mismatch for core NPC: %s" % profile_id)
+			quit(1)
+			return
+	var halric := registry.get_character("fort_soldier_halric_human_male")
+	var wenna := registry.get_character("fort_soldier_wenna_human_female")
+	var dunstan := registry.get_character("fort_soldier_dunstan_human_male")
+	var ysolt := registry.get_character("fort_soldier_ysolt_human_female")
+	var bram := registry.get_character("fort_soldier_bram_human_male")
+	var cadha := registry.get_character("fort_soldier_cadha_human_female")
+	for soldier in [halric, wenna, dunstan, ysolt, bram, cadha]:
+		if String(soldier.get("faction_id", "")) != "silverhart_kingdom" or not soldier.get("class_levels", []).has("fighter"):
+			push_error("Northwatch soldier faction and fighter identity must remain source-authored.")
+			quit(1)
+			return
+	if not halric.get("equipment", []).has("spear") or not wenna.get("equipment", []).has("bow") or not dunstan.get("equipment", []).has("wooden_shield") or not ysolt.get("equipment", []).has("bow") or not bram.get("equipment", []).has("spear") or not cadha.get("equipment", []).has("wooden_shield"):
+		push_error("Northwatch soldier source equipment distinctions must be preserved.")
+		quit(1)
+		return
+	var sentinel := registry.get_character("sentinel_ilyndra_elf_female")
+	var thaeril := registry.get_character("sentinel_thaeril_elf_male")
+	if String(sentinel.get("faction_id", "")) != "elven_realm" or String(thaeril.get("faction_id", "")) != "elven_realm" or String(sentinel.get("race", "")) != "elf" or String(thaeril.get("race", "")) != "elf":
+		push_error("Sil'thandriel sentinels must retain their source elven faction and race.")
+		quit(1)
+		return
+	var guild_assassin := registry.get_character("guild_assassin_human_female")
+	if String(guild_assassin.get("faction_id", "")) != "ironbond_company" or not guild_assassin.get("equipment", []).has("bow"):
+		push_error("Guild Assassin must retain the source Ironbond bow-ambush identity.")
+		quit(1)
+		return
+
 	print("Campaign 2 character definition registry tests passed.")
 	quit(0)
