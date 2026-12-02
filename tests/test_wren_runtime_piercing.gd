@@ -71,7 +71,9 @@ func _run() -> void:
 		_expect(false, "Could not configure Wren's exact-body anatomy evaluator: " + surface_regions.get_configuration_error())
 	else:
 		model.set_meta("surface_regions", surface_regions)
-		print("WREN_AUTHORED_ANATOMY: body=%s masks=%d regions=%s" % [WREN_BODY, authored_masks.size(), surface_regions.available_regions(0.01)])
+		var breast_triangles: Array[Dictionary] = surface_regions.get_authored_region_surface_triangles("breast_left", 0.01)
+		_expect(breast_triangles.size() >= 8, "Wren runtime asset must have an authored left-breast mask with usable surface triangles")
+		print("WREN_AUTHORED_ANATOMY: body=%s masks=%d left_breast_triangles=%d regions=%s" % [WREN_BODY, authored_masks.size(), breast_triangles.size(), surface_regions.available_regions(0.01)])
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		var skin_reference := mesh_instance.get_skin_reference()
