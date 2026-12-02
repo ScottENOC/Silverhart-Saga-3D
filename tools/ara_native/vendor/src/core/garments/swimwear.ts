@@ -928,10 +928,14 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Keep the lifted front, rear and underside gusset as separate surfaces.
     // A string bottom connects only the central gusset strip; the outer hip edges
     // remain open for the side ties instead of becoming a continuous fabric wing.
-    const frontLift = lifted.slice(0, front.length).reverse();
+    // Both panels are oriented waistband-to-crotch. The joined grid stores
+    // the front as waist-to-crotch and the rear as crotch-to-waist, so reverse
+    // only the rear slice. This keeps the side ties between the two waist
+    // corners rather than incorrectly running from the front crotch to rear waist.
+    const frontLift = lifted.slice(0, front.length);
     const gussetLift = lifted.slice(front.length - 1, front.length + gusset.length - 1);
     const backStart = front.length + gusset.length - 2;
-    const backLift = lifted.slice(backStart, backStart + back.length);
+    const backLift = lifted.slice(backStart, backStart + back.length).reverse();
     const inside = (v: VInfo, p: Vec3) => {
       if (!(isTrunk(v) || (v.region === REGION.upperleg && v.t < 0.15))) return false;
       if (p[1] < yLow) return Math.abs(p[0]) < cm(1);
@@ -1025,7 +1029,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       return cord(edge.map((p) => v3.madd(p, radialOutward(p), cm(0.06))), st.openwork === 'lace' ? cm(0.015) : cm(0.1), false, 5);
     };
     parts.push({
-      mesh: merge([edgeLift(frontLift, 0), edgeLift(backLift, backLift.length - 1)])!,
+      mesh: merge([edgeLift(frontLift, 0), edgeLift(backLift, 0)])!,
       material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st),
     });
     if (stringCut) {
@@ -1036,7 +1040,7 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       for (const col of [0, COLS - 1]) {
         const side = col === 0 ? -1 : 1;
         const frontCorner = frontLift[0][col];
-        const backCorner = backLift[backLift.length - 1][col];
+        const backCorner = backLift[0][col];
         const middle = v3.lerp(frontCorner, backCorner, 0.5);
         const line = layOn(sideSkin, spline([frontCorner, middle, backCorner], 8), cm(0.3), 8);
         ties.push(cord(line, cm(0.13), false, 6));
@@ -1045,14 +1049,14 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       parts.push({ mesh: merge(ties)!, material: stringMat(st) });
       if (g.diagnostics) {
         const leftGapCm = Math.hypot(
-          frontLift[0][0][0] - backLift[backLift.length - 1][0][0],
-          frontLift[0][0][1] - backLift[backLift.length - 1][0][1],
-          frontLift[0][0][2] - backLift[backLift.length - 1][0][2],
+          frontLift[0][0][0] - backLift[0][0][0],
+          frontLift[0][0][1] - backLift[0][0][1],
+          frontLift[0][0][2] - backLift[0][0][2],
         ) * 10;
         const rightGapCm = Math.hypot(
-          frontLift[0][COLS - 1][0] - backLift[backLift.length - 1][COLS - 1][0],
-          frontLift[0][COLS - 1][1] - backLift[backLift.length - 1][COLS - 1][1],
-          frontLift[0][COLS - 1][2] - backLift[backLift.length - 1][COLS - 1][2],
+          frontLift[0][COLS - 1][0] - backLift[0][COLS - 1][0],
+          frontLift[0][COLS - 1][1] - backLift[0][COLS - 1][1],
+          frontLift[0][COLS - 1][2] - backLift[0][COLS - 1][2],
         ) * 10;
         g.diagnostics.stringSideTies = {
           count: 2, gapRadiansAtWaist: 0.20,
