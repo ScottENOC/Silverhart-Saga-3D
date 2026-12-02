@@ -398,7 +398,7 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; nearestFallbacks?: number; maxNearestFallbackCm?: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number; rowStats?: { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] }): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; nearestFallbacks?: number; maxNearestFallbackCm?: number; rejectedNearestFallbacks?: number; maxRejectedNearestFallbackCm?: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number; rowStats?: { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] }): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
   const projected: ({ p: Vec3; face: number } | null)[][] = [];
   let minRetainedColumns = cols;
