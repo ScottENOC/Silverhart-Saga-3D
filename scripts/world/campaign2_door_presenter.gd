@@ -79,6 +79,18 @@ func configure_visual(
 func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "", presentation_priority: int = 1) -> bool:
 	if registry == null:
 		return false
+	var state: BuildingDoorState
+	if not explicit_door_id.is_empty():
+		state = registry.get_door(explicit_door_id)
+	else:
+		state = registry.get_door_at(door_hex)
+	if state == null:
+		return false
+	if _registry == registry and door_id == state.id:
+		if not registry.register_door_presenter(door_id, self, presentation_priority):
+			return false
+		_apply_authoritative_state(true)
+		return true
 	if _registry != null:
 		_registry.unregister_door_presenter(door_id, self)
 		if _registry.door_state_changed.is_connected(_on_door_state_changed):
@@ -86,14 +98,6 @@ func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "",
 		if _registry.door_presentation_owner_changed.is_connected(_on_door_presentation_owner_changed):
 			_registry.door_presentation_owner_changed.disconnect(_on_door_presentation_owner_changed)
 	_registry = registry
-	var state: BuildingDoorState
-	if not explicit_door_id.is_empty():
-		state = registry.get_door(explicit_door_id)
-	else:
-		state = registry.get_door_at(door_hex)
-	if state == null:
-		_registry = null
-		return false
 	door_id = state.id
 	if not registry.door_state_changed.is_connected(_on_door_state_changed):
 		registry.door_state_changed.connect(_on_door_state_changed)
@@ -103,7 +107,6 @@ func bind_to_registry(registry: BuildingRegistry, explicit_door_id: String = "",
 		return false
 	_apply_authoritative_state(true)
 	return true
-
 
 func _exit_tree() -> void:
 	if _registry != null:
