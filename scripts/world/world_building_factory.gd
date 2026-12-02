@@ -317,7 +317,8 @@ static func _add_explicit_footprint_door(
 	var leaf_width := 1.25
 	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
 	leaf.configure(door_hex, door_side, leaf_width, Color(config.door_colour))
-	leaf.position = door_centre + outward * 0.12
+	var tangent := Vector3.FORWARD if door_side in ["east", "west"] else Vector3.RIGHT
+	leaf.position = door_centre + outward * 0.12 - tangent * (leaf_width * 0.5)
 	root.add_child(leaf)
 
 static func _add_footprint_wall_face(root: Node3D, node_prefix: String, midpoint: Vector3, normal: Vector3, wall_height: float, plaster: Material, timber: Material) -> void:
@@ -442,7 +443,8 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	var leaf_width := frame_width * (0.96 if _has_feature(definition, "double_door") else 0.82)
 	var leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
 	leaf.configure(_read_hex(definition.get("door", {})), side, leaf_width, Color(config.door_colour))
-	leaf.position = leaf_offset
+	var tangent := Vector3.FORWARD if side in ["east", "west"] else Vector3.RIGHT
+	leaf.position = leaf_offset - tangent * (leaf_width * 0.5)
 	root.add_child(leaf)
 	_add_box(root, "PorchStep", offset + outward * 0.75 + Vector3(0.0, 0.22, 0.0), Vector3(1.5, 0.3, 2.6), _material(Color(config.foundation_colour)))
 
