@@ -90,9 +90,7 @@ static func dialogue_for_goblin_scout_note(simulation: WorldSimulation) -> Dicti
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	var already_read := goblin_scout_note_read(simulation.campaign_journal)
-	var body := "A scrap of oilcloth lies tucked by the chief's hut. A crude map marks Hollowmere and its roads with months of tallies; a foreign hand orders someone to count the town's walls and swords before the frost."
-	if already_read:
-		body = "The foreign-made oilcloth map and its tally marks are familiar now. Someone has been measuring Hollowmere for months."
+	var body := GOBLIN_FOLLOWUP_CONTENT.SCOUT_NOTE_TEXT
 	return _dialogue("Goblin Scout Note", body, [
 		{"id": "goblin_scout_note_read", "label": "Read the note." if not already_read else "Study the markings again."}
 	])
