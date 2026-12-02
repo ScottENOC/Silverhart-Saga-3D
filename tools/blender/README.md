@@ -56,3 +56,22 @@ parameter targets (including age, gender, ethnicity, breast size/firmness,
 muscle, weight, height and proportions) need their own generated target set
 and range validation before the generic shared garment assets can replace
 wearer-specific fits.
+
+### Macro morph targets
+
+The same builder accepts named `--variant KEY=GLB` inputs for Ara macro
+parameters. Use keys `ara_macro__<parameter>__negative` and
+`ara_macro__<parameter>__positive`, for example
+`ara_macro__breast_size__positive`. Generate each variant from the same
+neutral base profile, changing only that one Ara macro parameter. Runtime
+profiles express macro parameters on Ara's 0..1 scale; the actor converts the
+neutral 0.5 midpoint into the corresponding negative/positive blend-shape
+weight. Current wired macro IDs include age, muscle, weight, height,
+proportions, breastSize and breastFirmness. Male and female base meshes need
+separate shape-key libraries; gender is a base selection, not a deformation
+applied across incompatible anatomy.
+
+The profile's original `modifiers` dictionary is passed through unchanged.
+Each modifier is clamped to Ara's documented -1..1 range and drives its
+matching directional key. The six old `body_*` keys remain compatibility
+blockouts and are not the source of truth for detailed character appearance.
