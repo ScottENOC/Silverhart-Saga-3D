@@ -105,7 +105,7 @@ static func ensure_troll(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": true, "created": false, "character": existing}
 	var state := CharacterState.new(TROLL_ID, "Denning Troll", TROLL_HEX)
 	state.race = "troll"
-	state.character_class = "brute"
+	state.character_class = "fighter"
 	state.level = 4
 	state.progression_mode = "npc"
 	state.health = TROLL_HEALTH
