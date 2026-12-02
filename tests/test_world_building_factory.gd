@@ -30,8 +30,7 @@ func _test_supported_archetypes() -> void:
 		assert(node.get_meta("settlement_id") == "factory_test_settlement")
 		assert(node.get_meta("building_id") == definition.id)
 		if definition.id == "barn_01":
-			assert(node.find_child("DoorLeaf_Left", true, false) != null)
-			assert(node.find_child("DoorLeaf_Right", true, false) != null)
+			assert(node.find_child("DoorLeaf", true, false) is Campaign2DoorLeaf, "Even a wide entrance is one simple hinged wood slab.")
 	assert(parent.get_child_count() == definitions.size(), "Each definition should create exactly one building root")
 	parent.free()
 
@@ -113,8 +112,8 @@ func _test_explicit_multi_door_footprint_presentation() -> void:
 	assert(building != null, "Explicit axial footprints should support multiple source doors")
 	assert(building.find_child("FootprintDoorFrame", true, false) != null, "The first authored door should receive its own frame")
 	assert(building.find_child("FootprintDoor_1Frame", true, false) != null, "The second authored door should receive its own frame")
-	assert(building.find_child("FootprintDoorLeaf", true, false) != null, "The first authored door should receive its own leaf")
-	assert(building.find_child("FootprintDoor_1Leaf", true, false) != null, "The second authored door should receive its own leaf")
+	assert(building.find_child("FootprintDoorLeaf", true, false) is Campaign2DoorLeaf, "The first authored door should receive one hinged wood slab")
+	assert(building.find_child("FootprintDoor_1Leaf", true, false) is Campaign2DoorLeaf, "The second authored door should receive one hinged wood slab")
 	parent.free()
 
 

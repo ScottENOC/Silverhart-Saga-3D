@@ -144,6 +144,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	# components are instantiated by the generic data-driven location loader.
 	simulation = WorldSimulation.new()
 	simulation.name = "WorldSimulation"
+	simulation.add_to_group("world_simulations")
 	add_child(simulation)
 	_initialize_campaign_simulation(profile)
 	campaign_hud = CAMPAIGN_HUD_SCRIPT.new() as CampaignHUD
