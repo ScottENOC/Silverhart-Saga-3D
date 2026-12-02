@@ -528,18 +528,19 @@ static func _build_mine_portal(root: Node3D, config: Dictionary, definition: Dic
 	_add_box(root, "MineTimberRight", Vector3(opening_width * 0.5 - 0.16, 2.05, portal_z + 0.22), Vector3(0.28, 3.8, 0.3), timber)
 	_add_box(root, "MineTimberHeader", Vector3(0.0, 3.9, portal_z + 0.22), Vector3(opening_width, 0.3, 0.3), timber)
 	_add_box(root, "MineThreshold", Vector3(0.0, 0.42, portal_z + 0.65), Vector3(opening_width, 0.22, 1.4), foundation)
-	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
-	presenter.name = "DoorPresentation"
-	presenter.position = Vector3(0.0, 0.0, portal_z + 0.22)
-	root.add_child(presenter)
-	presenter.configure_visual(
-		_read_hex(definition["door"]) if definition.has("door") else Vector2i(2147483647, 2147483647),
-		"north",
-		opening_width - 0.3,
-		3.2,
-		Color(config.timber_colour),
-		Color("#302a22")
-	)
+	if definition.has("door"):
+		var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
+		presenter.name = "DoorPresentation"
+		presenter.position = Vector3(0.0, 0.0, portal_z + 0.22)
+		root.add_child(presenter)
+		presenter.configure_visual(
+			_read_hex(definition["door"]),
+			"north",
+			opening_width - 0.3,
+			3.2,
+			Color(config.timber_colour),
+			Color("#302a22")
+		)
 
 static func _build_campfire(root: Node3D, config: Dictionary) -> void:
 	var stone := _material(Color(config.foundation_colour))
