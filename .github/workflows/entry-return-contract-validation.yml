@@ -11,6 +11,8 @@ on:
       - "tests/test_campaign2_multistory_location_runtime.gd"
       - "tests/test_campaign2_tunnel_network.gd"
       - "tests/test_campaign2_tunnel_network_runtime.gd"
+      - "tests/test_campaign2_multistory_geometry_overlap_audit.gd"
+      - "scripts/world/campaign2_multistory_floor_map_builder.gd"
       - "scripts/world/campaign2_tunnel_network.gd"
       - "data/world/campaign2_physical_object_crosswalk.json"
       - "scripts/world/campaign2_physical_object_presenter.gd"
@@ -61,6 +63,8 @@ jobs:
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_tunnel_network_runtime.gd
       - name: Run tunnel network topology tests
         run: timeout 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_tunnel_network.gd
+      - name: Run current-head authored geometry and overlap audit
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_geometry_overlap_audit.gd
       - name: Validate physical-object crosswalk JSON
         run: python -m json.tool data/world/campaign2_physical_object_crosswalk.json > /dev/null
       - name: Run physical-object crosswalk tests
