@@ -256,6 +256,13 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 		var candidate_depth := float(depth_step) * 0.001
 		var candidate_origin := model.to_local(anchor) - surface_normal * candidate_depth
 		var candidate_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, candidate_origin, local_axis)
+		# Preserve the best attempted inward position even when no valid
+		# two-sided intersection exists. If every candidate fails, this leaves
+		# the diagnostic showing the deepest (40 mm) attempted line, never the
+		# original line through the yellow socket.
+		line_origin = candidate_origin
+		selected_depth = candidate_depth
+		line_crossings = candidate_crossings
 		var has_negative := false
 		var has_positive := false
 		for crossing: float in candidate_crossings:
@@ -264,9 +271,6 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 			elif crossing > 0.0001:
 				has_positive = true
 		if has_negative and has_positive:
-			line_origin = candidate_origin
-			selected_depth = candidate_depth
-			line_crossings = candidate_crossings
 			break
 	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s selected_inward_depth=%s crossings=%s" % [
 		socket_frame.get("position", Vector3.ZERO),
@@ -332,6 +336,6 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
 	var image_error := diagnostic_image.save_png(diagnostic_path)
 	if image_error == OK:
-		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = inward-shifted shaft line, yellow = anatomical socket)" % diagnostic_path)
+		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = closest inward-shifted attempt at depth %0.1f mm, yellow = anatomical socket" % (diagnostic_path, selected_depth * 1000.0))" % diagnostic_path)
 	else:
 		push_error("Could not save failed-fit diagnostic image (error %d)" % image_error)
