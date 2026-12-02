@@ -58,7 +58,9 @@ static func _integrate_surface_entrance_sites(
 			pending_sites.append(location_id)
 			continue
 		var building_ids: Array = link.get("building_ids", [])
-		var building_id := String(building_ids[0]) if building_ids.size() == 1 else location_id + "_entrance_site"
+		if building_ids.size() != 1:
+			return {"ok": false, "reason": "surface_entrance_requires_one_stable_building_id", "location_id": location_id}
+		var building_id := String(building_ids[0]).strip_edges()
 		if building_id.is_empty():
 			return {"ok": false, "reason": "surface_entrance_building_id_missing", "location_id": location_id}
 		if not simulation.building_registry.definitions.has(building_id):
