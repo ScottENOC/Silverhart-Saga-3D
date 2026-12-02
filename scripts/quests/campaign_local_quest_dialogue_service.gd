@@ -154,7 +154,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
-	if npc_id in [SKARNAKS_HOLD_CONTENT.ENCOUNTER.TRADER_ID, "kesh"]:
+	if npc_id in [SKARNAKS_HOLD_CONTENT.TRADER_ID, "kesh"]:
 		return SKARNAKS_HOLD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "garrick_holt":
 		return HIDDEN_BODIES_CONTENT.dialogue_for_garrick(simulation)
