@@ -164,7 +164,9 @@ func _test_building_definitions_use_shared_factory() -> void:
 		assert(node.name == String(definition.get("node_name", building_id)), "The authored scene name should be preserved")
 		assert(node.get_meta("source_door_hex") == definition.get("door"), "The logical entrance must match the shared building definition")
 		if building_id == "old_mac_barn":
-			assert(node.find_child("DoorLeaf_Left", true, false) != null and node.find_child("DoorLeaf_Right", true, false) != null, "The barn should use the shared double-door feature")
+			var barn_door := node.find_child("DoorLeaf", true, false)
+			assert(barn_door is Campaign2DoorLeaf, "The barn should use one shared clickable wooden door leaf")
+			assert(node.find_child("DoorLeaf_Left", true, false) == null and node.find_child("DoorLeaf_Right", true, false) == null, "The barn should not create competing door leaves")
 		constructed += 1
 	assert(constructed == 8, "All village and farm buildings should use the shared factory")
 	assert(parent.get_child_count() == constructed, "Each authored definition should create exactly one building root")
