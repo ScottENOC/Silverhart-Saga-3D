@@ -86,8 +86,14 @@ def main():
             projection = generation.get("diagnostics", {}).get("bikiniBottomProjection", {})
             gusset = generation.get("diagnostics", {}).get("gussetProjection", {})
             side_ties = generation.get("diagnostics", {}).get("stringSideTies", {})
-            if side_ties.get("count") != 2 or side_ties.get("panelCut") != "separate front/rear panels with tied hip gaps":
-                raise RuntimeError("String-cut bottom did not generate both independent hip ties")
+            if (
+                side_ties.get("count") != 2
+                or side_ties.get("panelCut") != "separate front/rear panels with tied hip gaps"
+                or side_ties.get("panelMeshesSeparate") is not True
+                or side_ties.get("gussetColumnRange") != [3, 21]
+                or side_ties.get("minHipCornerGapCm", 0) < 2.0
+            ):
+                raise RuntimeError("String-cut bottom did not generate open hip gaps, a central gusset and both independent ties")
             if projection.get("bottomCut") != "string" or not projection.get("frontPanelBuilt") or not projection.get("backPanelBuilt"):
                 raise RuntimeError("String bottom is missing a panel or has the wrong cut")
             if gusset.get("rayMisses", 0) != 0 or gusset.get("maxVerticalDeviationCm", 99) > 4 or gusset.get("maxRecoveryCm", 99) > 2.4:
