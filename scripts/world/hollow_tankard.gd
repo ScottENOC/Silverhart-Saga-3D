@@ -664,7 +664,6 @@ func _start_northwatch_sally_encounter(engine_actor: Node3D) -> void:
 	var enemy_ids: Array[String] = []
 	if engine_state.can_act():
 		enemy_ids.append(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
-	var spawned_actor_ids: Array[String] = []
 	var enemy_specs := NORTHWATCH_SALLY_CONTENT.escort_specs()
 	for spec in enemy_specs:
 		var character_id := String(spec.get("character_id", "")).strip_edges()
@@ -678,7 +677,6 @@ func _start_northwatch_sally_encounter(engine_actor: Node3D) -> void:
 			state = NORTHWATCH_SALLY_CONTENT.create_escort_state(spec, spawn_hex)
 			simulation.register_character(state)
 			NORTHWATCH_SALLY_CONTENT.apply_source_health_rank(state, spec)
-			spawned_actor_ids.append(character_id)
 		if not state.can_act():
 			continue
 		state.side = "enemy"
