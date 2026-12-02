@@ -18,7 +18,7 @@ static func present_chunk(
 		return {"ok": false, "reason": "missing_simulation_or_chunk"}
 	var actor_specs := [
 		{"id": ENCOUNTER.WARLORD_ID, "kind": "orc_warlord"},
-		{"id": ENCOUNTER.TRADER_ID, "kind": "orc"},
+		{"id": ENCOUNTER.TRADER_ID, "kind": "orc_trader"},
 		{"id": ENCOUNTER.TROLL_ID, "kind": "troll"}
 	]
 	var relevant := false
@@ -47,6 +47,7 @@ static func present_chunk(
 		actor.set_meta("character_id", character_id)
 		actor.set_meta("campaign2_npc_id", character_id)
 		actor.set_meta("dialogue_id", "orc_warlord" if character_id == ENCOUNTER.WARLORD_ID else "orc_trader" if character_id == ENCOUNTER.TRADER_ID else "")
+		actor.set_meta("title", "Warlord of Skarnak's Hold" if character_id == ENCOUNTER.WARLORD_ID else "Stronghold Trader" if character_id == ENCOUNTER.TRADER_ID else "Denning Troll")
 		actor.set_meta("ambient_enabled", false)
 		actor.add_to_group("campaign2_npc")
 		var elevation := terrain_data.elevation_for_hex(state.axial) if terrain_data != null else 0.0
