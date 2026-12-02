@@ -195,8 +195,9 @@ static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcom
 		spy_result = GOBLIN_THREAT_CONTENT.resolve_greenskin_spy_siege_outcome(simulation, outcome)
 		if not bool(spy_result.get("ok", false)):
 			return spy_result
-		for effect_key in spy_result.get("world_effects", {}).keys():
-			world_effects[effect_key] = spy_result.world_effects[effect_key]
+		var spy_effects: Dictionary = spy_result.get("world_effects", {})
+		for effect_key in spy_effects.keys():
+			world_effects[effect_key] = spy_effects[effect_key]
 	return {
 		"ok": true,
 		"applied": bool(border_result.get("applied", false)) or bool(spy_result.get("applied", false)),
