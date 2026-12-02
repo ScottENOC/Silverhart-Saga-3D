@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EquipmentStowProfiles = preload("res://scripts/presentation/equipment_stow_profiles.gd")
+
 var _failures := 0
 var _camp_actor_probes: Dictionary = {}
 var _camp_animal_care_events := 0
