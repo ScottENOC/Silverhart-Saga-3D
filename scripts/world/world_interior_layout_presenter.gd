@@ -84,17 +84,21 @@ static func present(
 	var shell := FEATURE_FACTORY.present(parent, building_shell_definition, materials)
 	if shell == null:
 		return {"ok": false, "reason": "building_shell_presentation_failed"}
-	var door_pivot := Node3D.new()
-	door_pivot.name = String(door_definition.get("pivot_name", "DoorHinge"))
-	door_pivot.position = door_definition.get("pivot_position", Vector3.ZERO)
-	shell.add_child(door_pivot)
-	var door_leaf := _add_box(
-		door_pivot,
-		String(door_definition.get("leaf_name", "DoorLeaf")),
-		door_definition.get("leaf_position", Vector3.ZERO),
-		door_definition.get("leaf_size", Vector3.ONE),
-		materials[String(door_definition.get("leaf_material", "dark_wood"))]
+	var door_leaf := preload("res://scripts/world/campaign2_door_leaf.gd").new() as Campaign2DoorLeaf
+	door_leaf.name = String(door_definition.get("leaf_name", "DoorLeaf"))
+	var leaf_size: Vector3 = door_definition.get("leaf_size", Vector3(1.3, 2.5, 0.16))
+	var door_material: Variant = materials[String(door_definition.get("leaf_material", "dark_wood"))]
+	var door_colour := Color(0.20, 0.09, 0.04)
+	if door_material is StandardMaterial3D:
+		door_colour = door_material.albedo_color
+	door_leaf.configure(
+		door_definition.get("door_hex", Vector2i.ZERO),
+		String(door_definition.get("door_side", "south")),
+		leaf_size.x if String(door_definition.get("door_side", "south")) in ["north", "south"] else leaf_size.z,
+		door_colour
 	)
+	door_leaf.position = door_definition.get("pivot_position", Vector3.ZERO)
+	shell.add_child(door_leaf)
 
 	var upper_exterior := FEATURE_FACTORY.present(parent, upper_exterior_definition, materials)
 	var upper_floor := FEATURE_FACTORY.present(parent, upper_floor_definition, materials)
@@ -141,7 +145,7 @@ static func present(
 		"tile_mesh": tile_mesh,
 		"lower_tile_count": lower_tiles,
 		"building": shell,
-		"door_pivot": door_pivot,
+		"door_pivot": door_leaf,
 		"door_leaf": door_leaf,
 		"upper_exterior": upper_exterior,
 		"upper_floor": upper_floor,
