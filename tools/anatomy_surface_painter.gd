@@ -796,10 +796,6 @@ func _paint_at(screen_position: Vector2) -> void:
 	var hit_position: Vector3 = hit["position"]
 	var hit_normal: Vector3 = hit["normal"]
 	var vertices: PackedVector3Array = descriptor["vertices"]
-	var normals: PackedVector3Array = descriptor["normals"]
-	var mesh_instance: MeshInstance3D = descriptor["mesh"]
-	var mesh_transform := mesh_instance.global_transform
-	var normal_transform := mesh_transform.basis.inverse().transposed()
 	if _partition_mode_check.button_pressed:
 		_paint_partition_vertices(descriptor, hit_position, hit_normal, screen_position)
 		return
@@ -808,17 +804,26 @@ func _paint_at(screen_position: Vector2) -> void:
 	var paired_region := _paired_region_id(_selected_region)
 	var paired_weights := _get_or_create_weights(paired_region, vertices.size()) if _mirror_check.button_pressed else PackedFloat32Array()
 	var mirror_map: PackedInt32Array = _get_mirror_map(descriptor_index) if _mirror_check.button_pressed else PackedInt32Array()
+	# The brush is seeded by the exact triangle hit and expands along indexed
+	# mesh edges. It cannot paint through space onto a nearby skin fold.
+	var brush_seeds := PackedFloat32Array()
+	brush_seeds.resize(vertices.size())
+	var triangle_seeds := PackedInt32Array([
+		triangle_ids[triangle_offset], triangle_ids[triangle_offset + 1], triangle_ids[triangle_offset + 2]
+	])
+	for seed_vertex in triangle_seeds:
+		brush_seeds[seed_vertex] = 1.0
+	var brush_influence: PackedFloat32Array = MASK_SCRIPT.expand_geodesic_weights(
+		vertices, triangle_ids, brush_seeds, _brush_radius
+	)
+	if brush_influence.size() != vertices.size():
+		_set_status("Surface brush failed: invalid source mesh topology.")
+		return
 	var touched := 0
 	for vertex_index in range(vertices.size()):
-		var world_position := mesh_transform * vertices[vertex_index]
-		var distance := world_position.distance_to(hit_position)
-		if distance > _brush_radius:
+		var falloff := brush_influence[vertex_index]
+		if falloff <= 0.0:
 			continue
-		var world_normal := (normal_transform * normals[vertex_index]).normalized()
-		if world_normal.dot(hit_normal) < 0.15:
-			continue
-		var falloff := 1.0 - distance / _brush_radius
-		falloff = falloff * falloff * (3.0 - 2.0 * falloff)
 		var amount := _brush_strength * falloff
 		weights[vertex_index] = maxf(0.0, weights[vertex_index] - amount) if erase_mode else minf(1.0, weights[vertex_index] + amount)
 		if _mirror_check.button_pressed and vertex_index < mirror_map.size():
