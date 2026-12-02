@@ -131,7 +131,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wren-piercing-diagnostic
-          path: piercing-diagnostic.png
+          path: |
+            piercing-diagnostic.png
+            wren-piercing-best-guess.glb
           if-no-files-found: warn
           retention-days: 7
 
