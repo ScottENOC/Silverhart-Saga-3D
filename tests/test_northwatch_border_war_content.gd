@@ -108,7 +108,8 @@ func _test_greenskin_spy_capture_outcome() -> void:
 	# Joining Skarnub's assault is mutually exclusive with the human sally.
 	var blocked_sally := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "border_war_start_sally"})
 	_check(not bool(blocked_sally.get("ok", true)))
-	_check(String(blocked_sally.get("reason", "")).contains("player_aiding_greenskins"))
+	var blocked_dialogue: Dictionary = blocked_sally.get("dialogue", {})
+	_check(String(blocked_dialogue.get("text", "")).contains("player aiding greenskins"))
 
 	# The world adapter reports fort capture after the greenskin assault has
 	# actually resolved; campaign code then completes the spy quest.
