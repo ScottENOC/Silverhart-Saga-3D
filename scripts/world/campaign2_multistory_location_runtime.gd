@@ -678,11 +678,10 @@ func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i
 			if object_type == "secret_door" and not location_state.is_secret_discovered(door_id):
 				continue
 			if simulation != null:
-				var door_visual := PHYSICAL_OBJECT_PRESENTER.present_door(
+				PHYSICAL_OBJECT_PRESENTER.present_door(
 					group, object_data, anchor, HEX_RADIUS, simulation.building_registry
 				)
-				if door_visual != null:
-					continue
+			continue
 		if object_type in PHYSICAL_OBJECT_PRESENTER.SUPPORTED_TYPES:
 			var detailed_object := PHYSICAL_OBJECT_PRESENTER.present(group, object_data, anchor, HEX_RADIUS)
 			if detailed_object != null:
