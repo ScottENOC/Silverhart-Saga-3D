@@ -990,9 +990,14 @@ func _test_bedroll_hex_alignment() -> void:
 		{"walkable": true, "hex": Vector2i.ZERO},
 		["player", "wren"], {}, {"tents": 1, "tent_capacity": 2, "tent_max_capacity": 2}
 	)
+	_camp_actor_probes["player"] = CampActivityProbe.new()
+	_camp_actor_probes["wren"] = CampActivityProbe.new()
 	var director := CampPartyActivityDirector.new()
-	director.configure(world)
+	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp({"hex": Vector2i.ZERO})
+	director.play_party_activity("sleep")
+	_check(String((_camp_actor_probes["player"] as CampActivityProbe).last_activity) == "sleep", "The controlled player must receive the lie-down/sleep activity.")
+	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "Wren must receive the lie-down/sleep activity.")
 	var planned_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	_check(planned_offsets.size() == 1, "A two-person sleeping arrangement should produce one tent layout.")
 	if planned_offsets.size() == 1:
@@ -1005,6 +1010,7 @@ func _test_bedroll_hex_alignment() -> void:
 			_check(absf(first_position.z - second_position.z) < 0.01, "The two bedrolls should share the same distance along the tent ridge.")
 	director.stop()
 	director.free()
+	_camp_actor_probes.clear()
 
 
 func _test_ara_camp_animation_mapping() -> void:
