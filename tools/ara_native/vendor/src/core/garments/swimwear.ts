@@ -781,7 +781,10 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
           ? u * seamAngle
           : Math.PI - u * (Math.PI - seamAngle);
         const y = yLow + ((dir === 'front' ? topFront(u) : topBack(u)) - yLow) * v;
-        const origin: Vec3 = [0, y, b.L.torsoZ - cm(5)];
+        // Start radial panel rays at the wearer's measured torso mid-depth.
+        // Subtracting a fixed 5 cm put the side-seam rays behind shallow/depth-shifted
+        // accepted bodies (notably Reyna), so they missed the lateral hip surface.
+        const origin: Vec3 = [0, y, b.L.torsoZ];
         const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
         let h = radial.hit(origin, direction);
         if (!h && i === 0) {
