@@ -81,7 +81,7 @@ func _test_border_evidence_gate_and_scout_turn_in() -> void:
 	CONTENT.resolve_choice(simulation, "reddale_missing_watch_turn_in")
 	var after_watch := CONTENT.dialogue_for_captain(simulation)
 	assert(not _has_choice(after_watch, "eyes_on_border_accept"), "Completing Missing Watch alone is not enough to unlock Eyes on the Border.")
-	var note_dialogue := LOCAL_DIALOGUE.dialogue_for_world_object(simulation, "goblin_scout_note")
+	var note_dialogue := LOCAL_DIALOGUE.dialogue_for_world_object(simulation, "skarn_tooth_goblin_scout_note")
 	assert(_has_choice(note_dialogue, "goblin_scout_note_read"))
 	var security_before := float(simulation.campaign_journal.region_stats.get("hollowmere", {}).get("security", 50.0))
 	LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "goblin_scout_note_read"})
@@ -113,7 +113,7 @@ func _test_bram_bribery_con() -> void:
 	var setup := _simulation()
 	var simulation: WorldSimulation = setup.simulation
 	var player: CharacterState = setup.player
-	var note_dialogue := LOCAL_DIALOGUE.dialogue_for_world_object(simulation, "goblin_scout_note")
+	var note_dialogue := LOCAL_DIALOGUE.dialogue_for_world_object(simulation, "skarn_tooth_goblin_scout_note")
 	assert(_has_choice(note_dialogue, "goblin_scout_note_read"))
 	LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "goblin_scout_note_read"})
 	CONTENT.resolve_choice(simulation, "eyes_on_border_accept")
