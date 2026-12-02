@@ -69,7 +69,7 @@ func _test_equipment_stow_profiles() -> void:
 	var sword_position: Vector3 = sword_profile.get("position", Vector3.ZERO)
 	var sword_rotation: Vector3 = sword_profile.get("rotation_degrees", Vector3.ZERO)
 	_check(sword_position.x > 0.0 and sword_position.y < 0.0, "The starting sword should sit at the character's right hip, below the pelvis origin.")
-	_check(sword_position.z > 0.0, "The starting sword should be offset slightly behind the character.")
+	_check(sword_position.z < 0.0, "The starting sword should be offset slightly behind the character in the Ara model coordinate frame.")
 	_check(absf(sword_rotation.x) > 0.0 and is_equal_approx(absf(sword_rotation.z), 180.0), "The sword profile should rotate the blade down and slightly backwards.")
 	_check(EquipmentStowProfiles.get_profile("round_shield").is_empty(), "Other equipment types should not inherit the sword's stow placement.")
 
