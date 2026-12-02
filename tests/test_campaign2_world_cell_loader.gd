@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_test_generation_is_stable_across_chunk_load_order()
 	_test_negative_chunk_coordinates()
 	_test_renderer_delegates_gameplay_registration_to_simulation_loader()
+	_test_player_can_reach_hollowmere_riverbank()
 	if failures > 0:
 		push_error("%d Campaign 2 world cell loader test(s) failed." % failures)
 		quit(1)
@@ -93,4 +94,25 @@ func _test_renderer_delegates_gameplay_registration_to_simulation_loader() -> vo
 	_check(simulation.map_data.has_cell(Vector2i(8, -25)), "The bridge cell must be materialised by the simulation loader")
 	_check(simulation.map_data.terrain_id_at(Vector2i(8, -25)) == "path" and simulation.map_data.is_walkable(Vector2i(8, -25)), "The bridge must remain traversable when first requested by the renderer")
 	stream.free()
+	simulation.free()
+
+
+func _test_player_can_reach_hollowmere_riverbank() -> void:
+	var simulation := WorldSimulation.new()
+	var player_start := Vector2i(-1, 2)
+	var river_water := Vector2i(7, -25)
+	var riverbank := Vector2i(8, -24)
+	var player := CharacterState.new("player", "Player", player_start)
+	player.side = "player"
+	simulation.register_character(player)
+	# Mirror the opening regional stream's initial 3x3 chunk load.
+	simulation.ensure_exploration_region(player_start, 1)
+	# Ask the normal simulation pathfinding entry point to load the destination
+	# region and route from the actual authored opening-player start.
+	var route: Array[Vector2i] = simulation.find_path("player", riverbank)
+	_check(simulation.map_data.has_cell(river_water), "The opening player's exploration must materialise the Hollowmere river")
+	_check(simulation.map_data.terrain_id_at(river_water) == "water" and not simulation.map_data.is_walkable(river_water), "The river itself must remain impassable")
+	_check(simulation.map_data.has_cell(riverbank), "The riverbank destination must be registered in the gameplay map")
+	_check(simulation.map_data.is_walkable(riverbank), "The authored riverbank hex must be walkable")
+	_check(route.size() >= 2 and route[0] == player_start and route[route.size() - 1] == riverbank, "The player must be able to pathfind from the opening start to the riverbank")
 	simulation.free()
