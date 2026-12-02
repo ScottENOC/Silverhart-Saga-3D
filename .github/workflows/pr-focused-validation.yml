@@ -230,3 +230,6 @@ jobs:
 
       - name: Test party relocation clears stale movement paths
         run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_player_movement_controller.gd
+
+      - name: Test every authored multi-story transition at runtime
+        run: timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_transition_matrix.gd
