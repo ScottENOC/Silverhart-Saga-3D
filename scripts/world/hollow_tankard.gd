@@ -2901,48 +2901,6 @@ func _begin_toll_taker_encounter() -> void:
 	_show_dialogue("Toll-Taker Ogre", "The hulking creature rises from its roadside camp, hefting a crude iron-shod club. It has no intention of letting you pass.", [{"id": "continue", "label": "Stand your ground.", "text": ""}])
 
 
-func _update_skarnaks_hold_runtime() -> void:
-	if simulation == null:
-		return
-	var player := simulation.get_character(simulation.player_character_id)
-	if player == null or simulation.hex_distance(player.axial, PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.STRONGHOLD_CENTRE) > 24:
-		return
-	var ensured := PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.ensure_location_characters(simulation)
-	if not bool(ensured.get("ok", false)):
-		push_warning("Could not initialise Skarnak's Hold campaign actors: %s" % ensured)
-		return
-	_spawn_skarnaks_hold_actor(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.WARLORD_ID, "orc_warlord")
-	_spawn_skarnaks_hold_actor(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TRADER_ID, "orc")
-	if PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.is_troll_alive(simulation):
-		_spawn_skarnaks_hold_actor(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID, "troll")
-	else:
-		var defeated_actor := actor_by_id.get(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID) as Node3D
-		if defeated_actor != null and is_instance_valid(defeated_actor):
-			defeated_actor.queue_free()
-		actor_by_id.erase(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID)
-
-
-func _spawn_skarnaks_hold_actor(character_id: String, monster_kind: String) -> void:
-	var state := simulation.get_character(character_id)
-	if state == null or not state.alive:
-		return
-	var actor := actor_by_id.get(character_id) as Node3D
-	if actor == null or not is_instance_valid(actor):
-		actor = CAMPAIGN_MONSTER_ACTOR_FACTORY.create_actor(state, monster_kind)
-		if actor == null:
-			push_warning("Could not create Skarnak's Hold actor: %s" % character_id)
-			return
-		actor.name = character_id
-		actor.set_meta("character_id", character_id)
-		actor.set_meta("campaign2_npc_id", character_id)
-		actor.set_meta("dialogue_id", "orc_warlord" if character_id == PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.WARLORD_ID else "orc_trader" if character_id == PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TRADER_ID else "")
-		actor.set_meta("ambient_enabled", false)
-		actor.add_to_group("campaign2_npc")
-		add_child(actor)
-		actor_by_id[character_id] = actor
-	actor.position = _hex_world_position(state.axial)
-
-
 func _begin_prove_your_strength_encounter() -> void:
 	_close_dialogue()
 	var active_state := simulation.get_character(active_character_id)
@@ -2950,6 +2908,9 @@ func _begin_prove_your_strength_encounter() -> void:
 	if active_state == null or troll == null or not simulation.are_characters_within_hex_range(active_character_id, PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID, 2):
 		_show_dialogue("Skarnak's Hold", "The troll's den is still some distance east of the stockade.", [{"id": "continue", "label": "Continue", "text": ""}])
 		return
+	var troll_actor := NPC_INTERACTION_SERVICE.actor_for(get_tree(), actor_by_id, PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID)
+	if troll_actor != null:
+		actor_by_id[PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID] = troll_actor
 	var party_ids: Array[String] = []
 	for party_id_value in simulation.get_party_member_ids():
 		party_ids.append(String(party_id_value))
@@ -3352,7 +3313,6 @@ func _process(delta: float) -> void:
 	_update_combat_ui()
 	_sync_northwatch_siege_engine_presentation()
 	_update_northwatch_sally_encounter()
-	_update_skarnaks_hold_runtime()
 	nearby_interaction_refresh += delta
 	if nearby_interaction_refresh >= 0.25:
 		nearby_interaction_refresh = 0.0
