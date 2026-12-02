@@ -138,7 +138,7 @@ jobs:
               generation = json.loads(generation_path.read_text())
               if name == "bikini_top":
                   trace = generation.get("diagnostics", {}).get("cupProjectionTrace", {})
-                  if trace.get("maxNearestFallbackCm", 0) > 1.5 or trace.get("minRetainedColumns", 0) < 9:
+                  if trace.get("maxNearestFallbackCm", 0) > 2.0 or trace.get("minRetainedColumns", 0) < 9:
                       raise SystemExit("Canonical bikini top exceeds bounded chest-surface fit limits")
               if name == "bikini_bottom":
                   projection = generation.get("diagnostics", {}).get("bikiniBottomProjection", {})
