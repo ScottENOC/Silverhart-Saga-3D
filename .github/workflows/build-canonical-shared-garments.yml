@@ -146,8 +146,8 @@ jobs:
                   side_ties = generation.get("diagnostics", {}).get("stringSideTies", {})
                   if (
                       side_ties.get("count") != 2
-                      or side_ties.get("panelCut") != "separate front/rear panels with tied hip gaps"
-                      or side_ties.get("panelMeshesSeparate") is not True
+                      or side_ties.get("panelCut") != "continuous vertex grid with open hip cells and central gusset"
+                      or side_ties.get("hipGapFacesRemoved") is not True
                       or side_ties.get("gussetColumnRange") != [3, 21]
                       or side_ties.get("minHipCornerGapCm", 0) < 2.0
                   ):
