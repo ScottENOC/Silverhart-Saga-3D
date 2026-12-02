@@ -101,6 +101,13 @@ func _initialize() -> void:
 					])
 
 	_check(location_count == registry.location_ids().size(), "Every registered location must be visited")
+	_check(location_count == 71, "Current source catalogue must retain all 71 location identities")
+	_check(built_floor_count == 87, "All 87 authored floors must build, excluding the two host-surface placeholders")
+	_check(room_count == 89, "All 89 authored room definitions must be audited")
+	_check(multi_room_floor_count == 6, "All six multi-room floors must be included in the room-overlap audit")
+	_check(multi_storey_location_count == 9, "All nine multi-storey locations must be included")
+	_check(host_surface_placeholder_count == 2, "Both intentional tunnel host-surface placeholders must remain excluded from floor building")
+	_check(cross_location_overlap_pairs == 0, "No different locations may own overlapping walkable floor masks at the same elevation")
 	_check(multi_storey_location_count >= 5, "Audit must include the known multi-storey sites")
 	_check(multi_room_floor_count > 0, "Audit must include multi-room floors")
 	print("Multi-story geometry audit: %d locations, %d floors, %d rooms, %d multi-room floors, %d multi-storey locations, %d host-surface placeholders, %d cross-location overlap pairs." % [
