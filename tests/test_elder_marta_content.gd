@@ -2,6 +2,7 @@ extends SceneTree
 
 const ELDER_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
 const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const AMBASSADOR_DIALOGUE = preload("res://scripts/quests/campaign_ambassador_dialogue_service.gd")
 const LOCKET_PICKUP_CONTENT = preload("res://scripts/simulation/elder_locket_pickup_content.gd")
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
 
@@ -141,6 +142,18 @@ func _test_greenskin_spy_for_humans_live_dialogue() -> void:
 	_check(is_equal_approx(orc_simulation.campaign_journal.faction_standing("orc_raiders"), -15.0))
 	_check(is_equal_approx(orc_simulation.campaign_journal.faction_standing("goblin_tribe"), 0.0), "An orc PC should lose standing with their own faction, not the goblins.")
 	orc_simulation.free()
+
+	var ambassador_simulation := WorldSimulation.new()
+	var ambassador_player := CharacterState.new("player", "Goblin Envoy")
+	ambassador_player.race = "goblin"
+	ambassador_simulation.register_character(ambassador_player)
+	var ambassador_accept := AMBASSADOR_DIALOGUE.resolve_choice(ambassador_simulation, {"id":"marta_spy_accept"})
+	_check(bool(ambassador_accept.get("handled", false)) and bool(ambassador_accept.get("ok", false)))
+	_check(String(ambassador_accept.get("status_message", "")) == "Quest added: Prove Your Worth.")
+	var ambassador_report := AMBASSADOR_DIALOGUE.resolve_choice(ambassador_simulation, {"id":"marta_spy_report"})
+	_check(bool(ambassador_report.get("handled", false)) and bool(ambassador_report.get("ok", false)))
+	_check(String(ambassador_report.get("status_message", "")).contains("Quest complete: Prove Your Worth"))
+	ambassador_simulation.free()
 
 	var human_journal := CampaignJournal.new()
 	var human_player := CharacterState.new("human_player", "Human")
