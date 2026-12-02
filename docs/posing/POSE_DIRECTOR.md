@@ -116,9 +116,8 @@ reads the pre-modifier pose, which is the bug described above.
 - A rig without a left arm cannot define a body frame, so the head layer does not set up on it (seen in the tests); right-arm
   reach still works there.
 - Two-handed sword support is not implemented. The separate sword research notes describe the outstanding work.
-- The reach layer solves each frame from scratch with a swivel hint, the same greedy approach as the sword's. It has not been
-  stressed with fast target changes through awkward poses, so expect the same kind of glitch there until the planning
-  solver exists (`TWO_HANDED_SWORD.md`, problem 1).
+- The planner is covered by `test_posing_arm_reach_planner` and a synthetic moving-goal benchmark. It has not yet been visually
+  validated on the real Ara GLBs or in fast, awkward in-game interactions.
 
 ## Adding a new capability
 

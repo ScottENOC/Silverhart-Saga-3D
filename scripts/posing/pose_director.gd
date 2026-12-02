@@ -220,7 +220,7 @@ func release_grip(side: StringName) -> Dictionary:
 
 
 
-## Everything back to the animation: look, lean, both reaches, both grips, the sword. Does not stop a running script.
+## Everything back to the animation: look, lean, both reaches and both grips. Does not stop a running script.
 func relax() -> Dictionary:
 	if head_layer != null:
 		stop_looking()

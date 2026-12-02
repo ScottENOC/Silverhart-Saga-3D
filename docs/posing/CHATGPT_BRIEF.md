@@ -54,8 +54,7 @@ designed separately.
 
 ## Task 3: head look, torso lean and follow checks (stacked on the posing PR)
 
-Branch from the posing branch. Apply `head-look-and-torso.patch` (two commits; it replaces the earlier
-`head-look.patch`, which had a defect: an idle layer damped a playing animation).
+The head-look layer, torso lean/follow modifier, idle regression guard and real-rig probe are integrated. Remaining work in this task is the real-Ara validation and preview evidence below.
 
 1. Run `tools/review/ara_head_look_probe/probe.gd` with `--fixed-fps 60` against **every** character GLB under
    `art/characters/` (pass the paths after `--`). It builds the layer on each native skeleton and checks the head and
@@ -70,9 +69,9 @@ Branch from the posing branch. Apply `head-look-and-torso.patch` (two commits; i
    about 3.3 degrees off the body forward), and that the hand holds its goal when the torso moves.
 4. Do not wire the layer into `AraCharacterActor`. That needs the owner's approval.
 
-## Task 4: finger grip and face touch (stacked on Task 3; sword remains research only)
+## Task 4: finger grip and face touch (code integrated; Ara validation remains; sword remains research only)
 
-Apply `finger-grip.patch`. Read `docs/posing/FINGERS_AND_TWO_HANDED_SWORD.md` first.
+The finger-grip layer, extracted Ara grip data, face-touch integration test and grip probe are integrated. Read `docs/posing/FINGERS_AND_TWO_HANDED_SWORD.md` for the measured hand pose and the explicit limits of the sword research.
 
 1. Run `tools/review/ara_grip_probe/probe.gd` (`--fixed-fps 60`) and report. Then extend it to every character GLB: build the layer,
    check `has_hand` for both hands and that G1 (the extracted fist reproduces the sword clip's) holds. Report which characters
