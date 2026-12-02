@@ -3179,6 +3179,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			var quest_prop_id := _quest_prop_id_at_screen_position(mouse_event.position)
+			if not quest_prop_id.is_empty():
+				_interact_with_quest_prop(quest_prop_id)
+				get_viewport().set_input_as_handled()
+				return
 			var clicked_hex: Vector2i = _screen_position_to_hex(mouse_event.position)
 			if clicked_hex != INVALID_HEX:
 				if camp_selection_mode:
@@ -3250,6 +3255,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		if movement_controller != null and movement_controller.handle_directional_key(key_event.keycode):
 			get_viewport().set_input_as_handled()
 			return
+
+func _quest_prop_id_at_screen_position(screen_position: Vector2) -> String:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or get_world_3d() == null:
+		return ""
+	var ray_origin := camera.project_ray_origin(screen_position)
+	var ray_direction := camera.project_ray_normal(screen_position)
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 1000.0)
+	query.collision_mask = 1 << 19
+	query.collide_with_areas = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return ""
+	var collider: Object = hit.get("collider")
+	if collider == null or not collider.has_meta("campaign2_quest_prop_id"):
+		return ""
+	return String(collider.get_meta("campaign2_quest_prop_id"))
+
+
+func _interact_with_quest_prop(prop_id: String) -> void:
+	if prop_id != "goblin_scout_note":
+		return
+	var result: Dictionary = CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.read_goblin_scout_note(simulation)
+	if not bool(result.get("ok", false)):
+		push_warning("Could not read the goblin scout note: %s" % result)
+		return
+	var status_message := String(result.get("status_message", ""))
+	if status_message.is_empty():
+		return
+	_show_dialogue("Goblin Scout Note", status_message, [{"id": "continue", "label": "Continue.", "text": ""}])
+
 
 func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	var camera := get_viewport().get_camera_3d()
