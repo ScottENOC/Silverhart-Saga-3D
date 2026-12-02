@@ -612,6 +612,51 @@ func _build_piercing_axis_diagnostic(
         "burial_measurement": "NOT_YET_IMPLEMENTED"
     }
 
+func _area_weighted_triangle_centroid(
+    vertices: PackedVector3Array,
+    indices: PackedInt32Array,
+    weights: PackedFloat32Array
+) -> Dictionary:
+    var weighted_position := Vector3.ZERO
+    var total_area := 0.0
+    var selected_triangles := 0
+    for offset in range(0, indices.size() - 2, 3):
+        var a := indices[offset]
+        var b := indices[offset + 1]
+        var c := indices[offset + 2]
+        if a >= vertices.size() or b >= vertices.size() or c >= vertices.size():
+            continue
+        if a >= weights.size() or b >= weights.size() or c >= weights.size():
+            continue
+        var mean_weight := (weights[a] + weights[b] + weights[c]) / 3.0
+        if mean_weight < 0.15:
+            continue
+        var va := vertices[a]
+        var vb := vertices[b]
+        var vc := vertices[c]
+        var area := (vb - va).cross(vc - va).length() * 0.5
+        if area <= 0.000000001:
+            continue
+        weighted_position += ((va + vb + vc) / 3.0) * area
+        total_area += area
+        selected_triangles += 1
+    if total_area <= 0.0:
+        return {
+            "valid": false,
+            "status": "NO_SELECTED_NONZERO_AREA_TRIANGLES",
+            "triangle_count": selected_triangles,
+            "surface_area_m2": total_area
+        }
+    var centre := weighted_position / total_area
+    return {
+        "valid": true,
+        "status": "AREA_WEIGHTED_TRIANGLE_CENTROID",
+        "position_local": centre,
+        "triangle_count": selected_triangles,
+        "surface_area_m2": total_area
+    }
+
+
 func _build_contact_anchor_report(
     vertices: PackedVector3Array,
     normals: PackedVector3Array
