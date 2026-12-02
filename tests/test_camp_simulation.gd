@@ -49,6 +49,7 @@ func _initialize() -> void:
 	_test_world_weather_state_and_camp_integration()
 	_test_dwelling_station_presentation()
 	_test_tent_roof_ridge_geometry()
+	_test_bedroll_hex_alignment()
 	_test_ara_camp_animation_mapping()
 	if _failures > 0:
 		push_error("%d camp simulation assertion(s) failed." % _failures)
@@ -900,6 +901,38 @@ func _test_tent_roof_ridge_geometry() -> void:
 		_check(absf(left_ridge_height - ridge.position.y) < 0.03 and absf(right_ridge_height - ridge.position.y) < 0.03, "Both roof panels must meet the ridge pole at the same height.")
 		_check(ridge.position.y > maxf(left_outer_height, right_outer_height), "The ridge pole must sit above the outer tent walls.")
 		_check(is_equal_approx(centre_pole.position.y * 2.0, ridge.position.y), "The single centre support must extend from the tent floor to the ridge.")
+	presenter.queue_free()
+
+
+func _test_bedroll_hex_alignment() -> void:
+	var presenter := CampWorldPresentation.new()
+	get_root().add_child(presenter)
+	var tent_origin := Vector3(2.0, 0.0, 3.0)
+	var rotation_y := PI * 0.5
+	var sleep_positions: Array[Vector3] = [
+		Vector3(-0.9, 0.12, 0.0),
+		Vector3(0.9, 0.12, 0.0)
+	]
+	presenter.present_camp(
+		{
+			"hex": Vector2i.ZERO,
+			"position": Vector3.ZERO,
+			"tent_offsets": [{
+				"position": tent_origin,
+				"rotation_y": rotation_y,
+				"sleep_positions": sleep_positions
+			}]
+		},
+		[{"tent_index": 0, "character_ids": ["player", "wren"]}]
+	)
+	var first_roll := presenter.get_node_or_null("InWorldCampsite/Bedroll_00") as MeshInstance3D
+	var second_roll := presenter.get_node_or_null("InWorldCampsite/Bedroll_01") as MeshInstance3D
+	_check(first_roll != null and second_roll != null, "Each tent occupant should have a visible bedroll.")
+	if first_roll != null and second_roll != null:
+		var expected_first := tent_origin + sleep_positions[0].rotated(Vector3.UP, rotation_y)
+		var expected_second := tent_origin + sleep_positions[1].rotated(Vector3.UP, rotation_y)
+		_check(first_roll.position.distance_to(expected_first) < 0.001, "The first bedroll must align with its assigned world sleep hex.")
+		_check(second_roll.position.distance_to(expected_second) < 0.001, "The second bedroll must align with its assigned world sleep hex.")
 	presenter.queue_free()
 
 

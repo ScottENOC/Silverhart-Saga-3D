@@ -287,20 +287,27 @@ func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array =
 		var tent_index := int(arrangement.get("tent_index", -1))
 		var tent_offset := Vector3(-3.0 + float(maxi(0, tent_index) % 2) * 6.0, 0.0, -3.2 - float(maxi(0, tent_index) / 2) * 4.2)
 		var tent_rotation_y := 0.0
+		var authored_sleep_positions: Array = []
 		if tent_index >= 0 and tent_index < authored_offsets.size() and authored_offsets[tent_index] is Dictionary:
 			var authored: Dictionary = authored_offsets[tent_index]
 			var authored_position: Variant = authored.get("position", tent_offset)
 			if authored_position is Vector3:
 				tent_offset = authored_position
 			tent_rotation_y = float(authored.get("rotation_y", 0.0))
+			authored_sleep_positions = authored.get("sleep_positions", [])
 		# Every tent occupant gets a visible sleeping mat; open-air sleepers only
 		# receive a bedroll prop when they actually own a sleeping bag.
 		var sleeping_ids: Array = arrangement.get("character_ids", []) if tent_index >= 0 else arrangement.get("sleeping_bag_character_ids", [])
+		var tent_bedroll_index := 0
 		for _character_id in sleeping_ids:
 			var offset: Vector3
 			if tent_index >= 0:
-				var local_bedroll_offset := Vector3(-0.62 + float(index % 2) * 1.24, 0.12, -0.15)
-				offset = tent_offset + local_bedroll_offset.rotated(Vector3.UP, tent_rotation_y)
+				if tent_bedroll_index < authored_sleep_positions.size() and authored_sleep_positions[tent_bedroll_index] is Vector3:
+					offset = tent_offset + authored_sleep_positions[tent_bedroll_index].rotated(Vector3.UP, tent_rotation_y)
+				else:
+					var local_bedroll_offset := Vector3(-0.62 + float(tent_bedroll_index) * 1.24, 0.12, -0.15)
+					offset = tent_offset + local_bedroll_offset.rotated(Vector3.UP, tent_rotation_y)
+				tent_bedroll_index += 1
 			else:
 				var angle := TAU * float(index) / 6.0
 				offset = Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)

@@ -277,9 +277,18 @@ func _plan_tent_layout() -> void:
 		var centre := (first_world + second_world) * 0.5
 		var toward_camp := camp_world - centre
 		var rotation_y := atan2(toward_camp.x, toward_camp.z)
+		# Bedrolls must occupy the same local positions as the two world hexes
+		# assigned to the sleepers. Fixed offsets drift away from the authoritative
+		# movement cells when the chosen hex pair has a different orientation.
+		var first_local := (first_world - centre).rotated(Vector3.UP, -rotation_y)
+		var second_local := (second_world - centre).rotated(Vector3.UP, -rotation_y)
 		tent_offsets.append({
 			"position": Vector3(centre.x - camp_world.x, 0.0, centre.z - camp_world.z),
-			"rotation_y": rotation_y
+			"rotation_y": rotation_y,
+			"sleep_positions": [
+				Vector3(first_local.x, 0.12, first_local.z),
+				Vector3(second_local.x, 0.12, second_local.z)
+			]
 		})
 		tent_sleep_hexes.append(pair)
 		# The tent has two open ends along its length. Characters may cross
