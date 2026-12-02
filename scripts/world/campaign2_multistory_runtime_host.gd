@@ -11,6 +11,7 @@ var simulation: WorldSimulation
 var location_registry: Campaign2MultiStoryLocationRegistry
 var runtimes_by_location: Dictionary = {}
 var active_runtime: Campaign2MultiStoryLocationRuntime
+var world_door_presenters_by_id: Dictionary = {}
 
 
 func configure(campaign_simulation: WorldSimulation) -> void:
@@ -18,6 +19,24 @@ func configure(campaign_simulation: WorldSimulation) -> void:
 	location_registry = LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
 	if not location_registry.validation_errors.is_empty():
 		push_error("Campaign multi-story runtime host could not validate the location registry: %s" % location_registry.validation_errors)
+
+
+
+## Interior-floor door visuals are world objects, not floor-scene children.
+## Keep one fallback presenter under the campaign world host so it remains
+## visible while a multi-storey runtime is inactive or an exterior chunk streams out.
+func register_world_door_presenter(presenter: Campaign2DoorPresenter) -> Campaign2DoorPresenter:
+	if presenter == null or not is_instance_valid(presenter) or presenter.door_id.is_empty():
+		return null
+	var door_id := presenter.door_id
+	var existing := world_door_presenters_by_id.get(door_id) as Campaign2DoorPresenter
+	if is_instance_valid(existing):
+		if existing != presenter:
+			presenter.queue_free()
+		return existing
+	presenter.reparent(self, true)
+	world_door_presenters_by_id[door_id] = presenter
+	return presenter
 
 
 func find_nearby_transition(position: Vector2i, floor_number: int = 0, max_distance: int = 1) -> Dictionary:
