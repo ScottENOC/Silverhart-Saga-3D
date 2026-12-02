@@ -478,18 +478,19 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 	var depth := float(config.depth)
 	var half_width := width * 0.5
 	var half_depth := depth * 0.5
-	var offset := Vector3(half_width, 0.0, 0.0)
-	match side:
-		"west": offset = Vector3(-half_width, 0.0, 0.0)
-		"north": offset = Vector3(0.0, 0.0, -half_depth)
-		"south": offset = Vector3(0.0, 0.0, half_depth)
 	var outward := Vector3.RIGHT if side == "east" else (Vector3.LEFT if side == "west" else (Vector3.FORWARD if side == "north" else Vector3.BACK))
 	var door_span := depth if side in ["east", "west"] else width
 	var frame_width := clampf(float(definition.get("door_width", 2.1)), 0.8, door_span * 0.45)
-	var door_hex := _read_hex(definition["door"]) if definition.has("door") else Vector2i(2147483647, 2147483647)
+	var door_hex := _read_hex(definition["door"])
+	var door_local := root.to_local(HexGrid.axial_to_world(door_hex, HEX_RADIUS))
+	match side:
+		"east": door_local.x = half_width
+		"west": door_local.x = -half_width
+		"north": door_local.z = -half_depth
+		"south": door_local.z = half_depth
 	var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 	presenter.name = "DoorPresentation"
-	presenter.position = root.to_local(HexGrid.axial_to_world(door_hex, HEX_RADIUS)) + outward * 0.13
+	presenter.position = door_local + outward * 0.13
 	root.add_child(presenter)
 	presenter.configure_visual(
 		door_hex,
@@ -500,7 +501,8 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 		Color(config.door_colour),
 		_has_feature(definition, "double_door")
 	)
-	_add_box(root, "PorchStep", offset + outward * 0.75 + Vector3(0.0, 0.22, 0.0), Vector3(1.5, 0.3, 2.6), _material(Color(config.foundation_colour)))
+	var step_size := Vector3(1.5, 0.3, 2.6) if side in ["east", "west"] else Vector3(2.6, 0.3, 1.5)
+	_add_box(root, "PorchStep", door_local + outward * 0.75 + Vector3(0.0, 0.22, 0.0), step_size, _material(Color(config.foundation_colour)))
 
 static func _build_windows(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
 	var count := maxi(0, int(definition.get("windows_per_side", 2)))
