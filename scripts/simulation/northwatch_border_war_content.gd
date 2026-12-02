@@ -161,7 +161,9 @@ static func resolve_siege_outcome(simulation: WorldSimulation, outcome: String) 
 	if outcome == SIEGE_BROKEN:
 		journal.adjust_faction_reputation("orc_raiders", -20.0, 15.0, "Northwatch broke the greenskin siege")
 		journal.adjust_region_stat("aldervale", "security", 10.0, "Northwatch held against the greenskin siege")
-	else:
+	elif not bool(journal.world_flags.get("player_aiding_greenskins", false)):
+		# The allied spy quest owns the fort-fallen reputation/security change
+		# on that path; the shared siege outcome must apply it only once.
 		journal.adjust_faction_reputation("orc_raiders", 15.0, 15.0, "Northwatch fell to the greenskin assault")
 		journal.adjust_region_stat("aldervale", "security", -15.0, "Northwatch fell to the greenskin assault")
 	journal.world_flags["northwatch_siege_resolved"] = true
