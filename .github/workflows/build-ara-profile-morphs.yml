@@ -8,7 +8,7 @@ on:
       - "tools/blender/build_ara_profile_morphs.py"
       - "tools/blender/build_ara_body_morphs.py"
       - "tools/blender/add_adult_anatomy.py"
-      - "character-preview/wren-ara.json"
+      - "character-preview/ara-female-neutral.json"
       - ".github/workflows/build-ara-profile-morphs.yml"
   workflow_dispatch:
 
@@ -76,7 +76,7 @@ jobs:
               subprocess.run([
                   "npx", "--yes", "ara3d@latest", "export",
                   "--params", str(profile),
-                  "--detail", "medium",
+                  "--detail", "high",
                   "--no-animations",
                   "--out", str(export_dir),
               ], check=True)
