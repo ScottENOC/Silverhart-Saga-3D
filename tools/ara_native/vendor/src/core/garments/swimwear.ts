@@ -925,13 +925,32 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Preserve coincident side-seam edge samples; smoothing the outer loop independently
     // would pull the two matching panel edges apart.
     const lifted = liftGrid(joined, cm(0.3), (row, col) => joinedOutward(row, col), 0);
+    // Keep the lifted front, rear and underside gusset as separate surfaces.
+    // A string bottom connects only the central gusset strip; the outer hip edges
+    // remain open for the side ties instead of becoming a continuous fabric wing.
+    const frontLift = lifted.slice(0, front.length).reverse();
+    const gussetLift = lifted.slice(front.length - 1, front.length + gusset.length - 1);
+    const backStart = front.length + gusset.length - 2;
+    const backLift = lifted.slice(backStart, backStart + back.length);
     const inside = (v: VInfo, p: Vec3) => {
       if (!(isTrunk(v) || (v.region === REGION.upperleg && v.t < 0.15))) return false;
-      const isBack = p[2] < b.L.torsoZ - cm(1);
       if (p[1] < yLow) return Math.abs(p[0]) < cm(1);
+      const isBack = p[2] < b.L.torsoZ - cm(1);
       const top = isBack ? yBack : yFront;
       const vv = clamp((p[1] - yLow) / (top - yLow), 0, 1);
-      return p[1] < top - cm(1) && Math.abs(p[0]) < (isBack ? hwBack(vv) : hwFront(vv)) - cm(1);
+      if (p[1] >= top - cm(1)) return false;
+      if (stringCut) {
+        // Do not hide skin in the open hip gaps between the two separate panels.
+        const seam = 0.15 + (Math.PI / 2 - 0.15) * Math.pow(vv, 0.82);
+        const tieGap = 0.20 * Math.pow(vv, 1.35);
+        const theta = Math.abs(v.theta);
+        const inFrontPanel = theta <= seam - tieGap;
+        const inBackPanel = theta >= seam + tieGap;
+        if (!inFrontPanel && !inBackPanel) return false;
+        const width = inBackPanel ? hwBack(vv) : hwFront(vv);
+        return Math.abs(p[0]) < width - cm(1);
+      }
+      return Math.abs(p[0]) < (isBack ? hwBack(vv) : hwFront(vv)) - cm(1);
     };
     if (g.diagnostics) g.diagnostics.gussetProjection = {
       raySamples: gussetRaySamples, rayMisses: 0,
@@ -943,27 +962,41 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
       undersideWidthBulgeCm: 0.8,
       smoothingIterations: 2,
     };
+    const gussetPanel = stringCut
+      ? gussetLift.map((row) => row.slice(3, COLS - 3))
+      : gussetLift;
     if (st.openwork) {
       if (st.gussetPattern) {
-        // Lace on front and back; a separate opaque material across the gusset.
-        const frontPanel = lifted.slice(0, front.length);
-        const gussetPanel = lifted.slice(front.length - 1, front.length + gusset.length - 1);
-        const backPanel = lifted.slice(front.length + gusset.length - 2);
+        // Front and rear panels are independent for string cut; only the
+        // central underside gusset bridges them. Brief cut keeps the full join.
         if (st.openwork === 'lace') {
-          parts.push({ mesh: gridMesh(frontPanel, 0.08), material: sheerLaceMaterial(st) });
-          parts.push({ mesh: gridMesh(backPanel, 0.08), material: sheerLaceMaterial(st) });
+          parts.push({ mesh: gridMesh(frontLift, 0.08), material: sheerLaceMaterial(st) });
+          parts.push({ mesh: gridMesh(backLift, 0.08), material: sheerLaceMaterial(st) });
         }
-        parts.push({ mesh: openworkGrid(frontPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
+        parts.push({ mesh: openworkGrid(frontLift, st.openwork), material: openworkMaterial(st, st.openwork) });
         const gussetStyle: GarmentStyle = { pattern: st.gussetPattern, color: st.color, color2: st.color2 };
         parts.push({ mesh: gridMesh(gussetPanel, 0.12), material: { ...swimMat(g, 'Bikini gusset', gussetStyle), doubleSided: true } });
-        parts.push({ mesh: openworkGrid(backPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
+        parts.push({ mesh: openworkGrid(backLift, st.openwork), material: openworkMaterial(st, st.openwork) });
+      } else if (stringCut) {
+        if (st.openwork === 'lace') {
+          parts.push({ mesh: gridMesh(frontLift, 0.08), material: sheerLaceMaterial(st) });
+          parts.push({ mesh: gridMesh(backLift, 0.08), material: sheerLaceMaterial(st) });
+        }
+        parts.push({ mesh: openworkGrid(frontLift, st.openwork), material: openworkMaterial(st, st.openwork) });
+        parts.push({ mesh: gridMesh(gussetPanel, 0.12), material: { ...m, doubleSided: true } });
+        parts.push({ mesh: openworkGrid(backLift, st.openwork), material: openworkMaterial(st, st.openwork) });
       } else {
-        // Full openwork variant, including the gusset. Lace gets a near-transparent voile;
-        // fishnet remains true cords with completely empty cells.
         if (st.openwork === 'lace')
           parts.push({ mesh: gridMesh(lifted, 0.08), material: sheerLaceMaterial(st) });
         parts.push({ mesh: openworkGrid(lifted, st.openwork), material: openworkMaterial(st, st.openwork) });
       }
+    } else if (stringCut) {
+      const panels = [
+        gridMesh(frontLift, 0.12),
+        gridMesh(gussetPanel, 0.12),
+        gridMesh(backLift, 0.12),
+      ];
+      parts.push({ mesh: merge(panels)!, material: m, hides: fullyCovered(g, inside) });
     } else {
       parts.push({ mesh: gridMesh(lifted, 0.12), material: m, hides: fullyCovered(g, inside) });
     }
@@ -977,9 +1010,6 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Reuse the one joined lift for all visible panel edges. Independently lifting
     // front/back grids derives different normals at their shared side seams, even with
     // smoothing disabled, and opens a gap between fabric and seam stitching.
-    const frontLift = lifted.slice(0, front.length).reverse();
-    const backStart = front.length + gusset.length - 1;
-    const backLift = lifted.slice(backStart, backStart + back.length);
     const edgeLift = (gr: Vec3[][]) => {
       const R = gr.length, C = gr[0].length;
       const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
