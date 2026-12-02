@@ -313,13 +313,11 @@ static func _add_explicit_footprint_door(
 	config: Dictionary
 ) -> void:
 	var outward := Vector3.RIGHT
-	var frame_size := Vector3(0.18, 2.75, 1.45)
 	match door_side:
 		"west":
 			outward = Vector3.LEFT
 		"north":
 			outward = Vector3.FORWARD
-			frame_size = Vector3(1.45, 2.75, 0.18)
 		"south":
 			outward = Vector3.BACK
 			frame_size = Vector3(1.45, 2.75, 0.18)
@@ -448,8 +446,6 @@ static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictio
 		"north": offset = Vector3(0.0, 0.0, -half_depth)
 		"south": offset = Vector3(0.0, 0.0, half_depth)
 	var outward := Vector3.RIGHT if side == "east" else (Vector3.LEFT if side == "west" else (Vector3.FORWARD if side == "north" else Vector3.BACK))
-	var timber := _material(Color(config.timber_colour))
-	var door := _material(Color(config.door_colour))
 	var door_span := depth if side in ["east", "west"] else width
 	var frame_width := clampf(float(definition.get("door_width", 2.1)), 0.8, door_span * 0.45)
 	var door_hex := _read_hex(definition.get("door", {}))
