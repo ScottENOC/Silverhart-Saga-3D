@@ -532,21 +532,27 @@ static func _build_mine_portal(root: Node3D, config: Dictionary, definition: Dic
 	var timber := _material(Color(config.timber_colour))
 	var darkness := _material(Color("#101214"), 1.0)
 	_add_box(root, "MineApron", Vector3(0.0, 0.18, 0.0), Vector3(width + 1.0, 0.36, depth + 1.0), foundation)
-	var portal_z := depth * 0.5
+	var portal_local := Vector3(0.0, 0.0, depth * 0.5)
+	var portal_hex := Vector2i.ZERO
+	if definition.has("door"):
+		portal_hex = _read_hex(definition["door"])
+		portal_local = root.to_local(HexGrid.axial_to_world(portal_hex, HEX_RADIUS))
+	var portal_x := portal_local.x
+	var portal_z := portal_local.z
 	var pier_width := 2.2
 	var opening_width := width - pier_width * 2.0
-	_add_box(root, "MineRockLeft", Vector3(-width * 0.5 + pier_width * 0.5, height * 0.5 + 0.35, portal_z), Vector3(pier_width, height, 1.25), stone)
-	_add_box(root, "MineRockRight", Vector3(width * 0.5 - pier_width * 0.5, height * 0.5 + 0.35, portal_z), Vector3(pier_width, height, 1.25), stone)
-	_add_box(root, "MineRockLintel", Vector3(0.0, height + 0.15, portal_z), Vector3(opening_width, 1.0, 1.45), stone)
-	_add_box(root, "MineDarkOpening", Vector3(0.0, 2.0, portal_z + 0.08), Vector3(opening_width - 0.3, 3.2, 0.12), darkness)
-	_add_box(root, "MineTimberLeft", Vector3(-opening_width * 0.5 + 0.16, 2.05, portal_z + 0.22), Vector3(0.28, 3.8, 0.3), timber)
-	_add_box(root, "MineTimberRight", Vector3(opening_width * 0.5 - 0.16, 2.05, portal_z + 0.22), Vector3(0.28, 3.8, 0.3), timber)
-	_add_box(root, "MineTimberHeader", Vector3(0.0, 3.9, portal_z + 0.22), Vector3(opening_width, 0.3, 0.3), timber)
-	_add_box(root, "MineThreshold", Vector3(0.0, 0.42, portal_z + 0.65), Vector3(opening_width, 0.22, 1.4), foundation)
+	_add_box(root, "MineRockLeft", Vector3(portal_x - width * 0.5 + pier_width * 0.5, height * 0.5 + 0.35, portal_z), Vector3(pier_width, height, 1.25), stone)
+	_add_box(root, "MineRockRight", Vector3(portal_x + width * 0.5 - pier_width * 0.5, height * 0.5 + 0.35, portal_z), Vector3(pier_width, height, 1.25), stone)
+	_add_box(root, "MineRockLintel", Vector3(portal_x, height + 0.15, portal_z), Vector3(opening_width, 1.0, 1.45), stone)
+	_add_box(root, "MineDarkOpening", Vector3(portal_x, 2.0, portal_z + 0.08), Vector3(opening_width - 0.3, 3.2, 0.12), darkness)
+	_add_box(root, "MineTimberLeft", Vector3(portal_x - opening_width * 0.5 + 0.16, 2.05, portal_z + 0.22), Vector3(0.28, 3.8, 0.3), timber)
+	_add_box(root, "MineTimberRight", Vector3(portal_x + opening_width * 0.5 - 0.16, 2.05, portal_z + 0.22), Vector3(0.28, 3.8, 0.3), timber)
+	_add_box(root, "MineTimberHeader", Vector3(portal_x, 3.9, portal_z + 0.22), Vector3(opening_width, 0.3, 0.3), timber)
+	_add_box(root, "MineThreshold", Vector3(portal_x, 0.42, portal_z + 0.65), Vector3(opening_width, 0.22, 1.4), foundation)
 	if definition.has("door"):
 		var presenter := DOOR_PRESENTER_SCRIPT.new() as Campaign2DoorPresenter
 		presenter.name = "DoorPresentation"
-		presenter.position = root.to_local(HexGrid.axial_to_world(_read_hex(definition["door"]), HEX_RADIUS)) + Vector3(0.0, 0.0, 0.22)
+		presenter.position = portal_local + Vector3(0.0, 0.0, 0.22)
 		root.add_child(presenter)
 		presenter.configure_visual(
 			_read_hex(definition["door"]),
