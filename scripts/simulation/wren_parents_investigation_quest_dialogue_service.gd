@@ -126,22 +126,40 @@ static func resolve_dialogue_choice(simulation, choice: Dictionary) -> Dictionar
 		"wren_parents_petra_memory":
 			return _clue_result(simulation, "petra_memory", "Petra Hollis", "“Mara and Galen Talbot?” Petra frowns, then nods slowly. “Yes. They took winter ledger work for Harl Venn, the freight foreman. Nice pair. Too honest for that job, maybe. They accused him of relief grain going missing, then they were gone within the week.”")
 		"wren_parents_village_gossip":
+			if not _has_clue(simulation, "petra_memory"):
+				return _failure(PETRA_NAME, "Ask Petra what she remembers before canvassing the older residents.")
 			return _clue_result(simulation, "village_gossip", "Millbrook residents", "You spend an hour asking older Millbrook residents. Most remember nothing useful, but the retired miller does: Venn’s wagon went north after midnight with two people riding in back. It came home before dawn empty.")
 		"wren_parents_chapel_register":
+			if not _has_clue(simulation, "village_gossip"):
+				return _failure(PETRA_NAME, "The miller’s account points you toward the old chapel book.")
 			return _clue_result(simulation, "chapel_register", "Millbrook chapel register", "The chapel’s oldest burial book is badly water-stained. One entry survives clearly enough: “two unknown travelers, man and wife, recovered after thaw; buried together beside the north wall.” The date is only days after the Talbots vanished.")
 		"wren_parents_north_switchback":
+			if not _has_clue(simulation, "chapel_register"):
+				return _failure(PETRA_NAME, "Check the chapel register before following the north-road lead.")
 			return _clue_result(simulation, "north_switchback", "Old north switchback", "At the old north switchback, the place is too weathered to tell a clean story, but the old villagers’ directions lead to a collapsed roadside cairn and the remains of a wagon pull-off. Whatever happened here was hidden away from the main road.")
 		"wren_parents_insight_coverup":
+			if _max_party_skill(simulation, "insight") <= 0.0:
+				return _failure(PETRA_NAME, "No one in the party has the Insight needed to read Petra’s hesitation.")
 			return _clue_result(simulation, "insight_coverup", "Insight", "You let Petra finish, then wait. She looks toward the chapel instead of at Wren. “Fine. There was more. Two bodies came out of the thaw that spring. The old reeve called them strangers and told everyone to leave it alone. Venn had friends with money. People were frightened.”")
 		"wren_parents_council_ledger":
+			if _max_party_skill(simulation, "persuasion") <= 0.0 or not _has_clue(simulation, "petra_memory"):
+				return _failure(PETRA_NAME, "You need both a reason to ask and the Persuasion to earn Petra’s trust.")
 			return _clue_result(simulation, "council_ledger", "Persuasion", "With the Talbots already tied to Venn, you press Petra to trust you with the old council record. She hesitates, then unlocks the chest. The ledger records two unidentified adults recovered at the north switchback in exactly the week Mara and Galen disappeared.")
 		"wren_parents_religion_chapel":
+			if not _has_knowledge_religion(simulation):
+				return _failure(PETRA_NAME, "No one in the party can interpret the chapel’s religious notation.")
 			return _clue_result(simulation, "chapel_register", "Knowledge: Religion", "The burial shorthand means more to you than it would to most. The priest used the old paired-knot notation reserved for spouses whose names were unknown, and noted a mended wedding cord embroidered with a single “T”. This was not a random pair of travelers.")
 		"wren_parents_nature_switchback":
+			if not _has_knowledge_nature(simulation):
+				return _failure(PETRA_NAME, "No one in the party has the Nature knowledge needed to reconstruct the site.")
 			return _clue_result(simulation, "north_switchback", "Knowledge: Nature", "Years have softened the site, but not erased it. The wagon stopped deliberately on level ground; old axe scars mark where someone fought beside it, and the disturbed slope below is consistent with two bodies dragged away after the struggle. This was an ambush, not a crash or animal attack.")
 		"wren_parents_erased_names":
+			if _max_party_skill(simulation, "keen_perception") <= 0.0:
+				return _failure(PETRA_NAME, "No one in the party has the Keen Perception needed to spot the erased names.")
 			return _clue_result(simulation, "erased_names", "Keen Perception", "The council ledger looks ordinary until the light catches shallow scratches in the parchment. Beneath the scraped-out “unknown” entry you can still make out the first strokes of two names: M. Talbot and G. Talbot.")
 		"wren_parents_hidden_freight_tally":
+			if not _has_stealth_training(simulation):
+				return _failure(PETRA_NAME, "No one in the party has the Stealth training needed to enter the sealed records store.")
 			return _clue_result(simulation, "hidden_freight_tally", "Stealth", "After dark you slip into the sealed records store without waking the neighbouring cottages. Behind a false stack of spoiled invoices is Venn’s duplicate freight tally: missing relief grain, false weights, and one final payment to two hired hands marked “two witnesses — silence.”")
 		"wren_parents_leave_investigation":
 			return _dialogue(PETRA_NAME, "Petra nods. “Take your time. There’s no need to force it.”", [
@@ -294,6 +312,12 @@ static func _postquest_petra_dialogue(simulation) -> Dictionary:
 	return _dialogue(PETRA_NAME, text, [
 		{"id":"continue","label":"Thank you."}
 	])
+
+
+static func _has_clue(simulation, clue_id: String) -> bool:
+	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
+	var clues: Dictionary = quest_state.get("clues", {})
+	return clues.has(clue_id)
 
 
 static func _evidence_summary(simulation) -> String:
