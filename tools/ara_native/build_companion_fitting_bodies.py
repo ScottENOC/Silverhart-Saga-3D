@@ -159,7 +159,13 @@ def main():
             naked_report = run_surface(blender, body, out / "reports", key)
             original_joints = original_report.get("jointPositions", {})
             naked_joints = naked_report.get("jointPositions", {})
-            shared = sorted(set(original_joints) & set(naked_joints))
+            # Compare true armature landmarks only. The two chest-tail anchors
+            # are surface-derived nipple estimates and are expected to improve
+            # when Ara restores skin triangles previously hidden by clothing.
+            shared = sorted(
+                j for j in (set(original_joints) & set(naked_joints))
+                if j not in {"chest.L____tail", "chest.R____tail"}
+            )
             if len(shared) < 8:
                 raise RuntimeError(f"{name}: too few matching rig landmarks to verify unclothed body")
             max_delta_cm = max(
@@ -192,7 +198,9 @@ def main():
                 "accepted_profile_generator_commit": manifest.get("generator_commit"),
                 "unclothed_body_generator": "npx ara3d@latest (recorded at workflow execution time)",
                 "detail": accepted.get("detail", "high"),
-                "matching_joint_count": len(shared), "max_joint_delta_cm": round(max_delta_cm, 4),
+                "matching_joint_count": len(shared),
+            "excluded_surface_derived_landmarks": ["chest.L____tail", "chest.R____tail"],
+            "max_joint_delta_cm": round(max_delta_cm, 4),
                 "accepted_skin_vertex_count": original_skin,
                 "unclothed_skin_vertex_count": unclothed_skin,
                 "skin_surface_vertex_gain": unclothed_skin - original_skin,
