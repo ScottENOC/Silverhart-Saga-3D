@@ -212,18 +212,21 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     if fit_data.get("totalGarmentVertices") != len(vertices):
         raise RuntimeError("Garment fit-data vertex count does not match generated OBJ")
     fit_points = [None] * len(vertices)
+    fit_part_labels = [None] * len(vertices)
     for part in fit_data.get("parts", []):
         start, count = int(part.get("vertexStart", -1)), int(part.get("vertexCount", -1))
         coords = part.get("skinAt", [])
         if start < 0 or count < 1 or len(coords) != count * 3 or start + count > len(vertices):
             raise RuntimeError("Invalid per-part skinAt lookup data")
+        label = "%s_part_%s" % (part.get("garment", "garment"), part.get("part", 0))
         for local_index in range(count):
             index = start + local_index
             if fit_points[index] is not None:
                 raise RuntimeError("Overlapping per-part garment skinAt ranges")
             x, y, z = coords[local_index * 3:local_index * 3 + 3]
             fit_points[index] = Vector((float(x) * 0.1, -float(z) * 0.1, float(y) * 0.1))
-    if any(point is None for point in fit_points):
+            fit_part_labels[index] = label
+    if any(point is None for point in fit_points) or any(label is None for label in fit_part_labels):
         raise RuntimeError("Garment fit-data does not cover every generated vertex")
 
     tree, body_vertices, vertex_weights, vertex_shape_deltas, triangles, reference, deform_bones, shape_names = build_skin_weight_source(body_meshes, armature)
@@ -231,6 +234,9 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     assigned = 0
     influence_counts = []
     max_distance = 0.0
+    distance_samples = []
+    part_distance_samples = {}
+    max_lookup_detail = {"vertex_index": -1, "part": None, "query_m": None, "body_point_m": None}
     garment_shape_deltas = {name: [] for name in shape_names}
     for index, query in enumerate(fit_points):
         location, _normal, face_index, distance = tree.find_nearest(query)
@@ -262,7 +268,17 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
             group.add([index], weight / total, "REPLACE")
         assigned += 1
         influence_counts.append(len(strongest))
-        max_distance = max(max_distance, float(distance or 0.0))
+        distance_m = float(distance or 0.0)
+        distance_samples.append(distance_m)
+        part_distance_samples.setdefault(fit_part_labels[index], []).append(distance_m)
+        if distance_m > max_distance:
+            max_distance = distance_m
+            max_lookup_detail = {
+                "vertex_index": index,
+                "part": fit_part_labels[index],
+                "query_m": [round(float(value), 6) for value in query],
+                "body_point_m": [round(float(value), 6) for value in location],
+            }
 
     inverse = reference.matrix_world.inverted()
     for vertex in garment.data.vertices:
@@ -283,6 +299,21 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     garment.matrix_world = reference.matrix_world.copy()
     garment["skinned_to_armature"] = armature.name
     garment["skin_weight_source"] = "barycentric interpolation from nearest accepted anatomical skin triangle"
+    def distance_summary(values):
+        ordered = sorted(values)
+        if not ordered:
+            return {"vertex_count": 0, "max_distance_m": 0.0, "p95_distance_m": 0.0,
+                    "vertices_over_2cm": 0, "vertices_over_5cm": 0, "vertices_over_10cm": 0}
+        p95_index = min(len(ordered) - 1, int((len(ordered) - 1) * 0.95))
+        return {
+            "vertex_count": len(ordered),
+            "max_distance_m": round(ordered[-1], 6),
+            "p95_distance_m": round(ordered[p95_index], 6),
+            "vertices_over_2cm": sum(value > 0.02 for value in ordered),
+            "vertices_over_5cm": sum(value > 0.05 for value in ordered),
+            "vertices_over_10cm": sum(value > 0.10 for value in ordered),
+        }
+
     return {
         "skinned_vertex_count": assigned,
         "unweighted_vertex_count": len(vertices) - assigned,
@@ -290,6 +321,9 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
         "max_influences_per_vertex": max(influence_counts, default=0),
         "average_influences_per_vertex": round(sum(influence_counts) / max(1, len(influence_counts)), 3),
         "max_weight_lookup_distance_m": round(max_distance, 6),
+        "max_weight_lookup_detail": max_lookup_detail,
+        "lookup_distance_by_part": {label: distance_summary(values) for label, values in sorted(part_distance_samples.items())},
+        "lookup_distance_all_vertices": distance_summary(distance_samples),
         "transferred_shape_keys": transferred_shape_names,
         "shape_key_count": len(transferred_shape_names),
         "source_skin_meshes": [obj.name for obj in body_meshes if obj in [reference] or any(slot.material and slot.material.name.lower() in {"skin_anatomy", "skin"} for slot in obj.material_slots)],
