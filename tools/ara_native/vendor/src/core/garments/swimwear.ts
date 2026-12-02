@@ -330,36 +330,47 @@ function fitCup(cast: Caster, c: Cup): void {
     if (!h || h.n[2] < 0.25) break;
     outer = x;
   }
-  let inner = nx, minZ = nip.p[2];
+  // Follow the measured inner chest contour in both X and Y. A fixed-height
+  // horizontal search misses sloped medial chest surfaces (notably Reyna's), which
+  // collapses the cup to a narrow lateral strip.
+  let inner = nx, innerY = ny, minZ = nip.p[2];
   for (let x = nx; x > cm(0.5); x -= cm(0.4)) {
-    const h = cast.hit(s * x, ny);
-    if (!h) break;
-    if (h.p[2] <= minZ) {
-      minZ = h.p[2];
-      inner = x;
+    let bestHit: ReturnType<Caster["hit"]> = null;
+    let bestY = innerY, bestScore = Infinity;
+    for (let dy = -cm(3); dy <= cm(8); dy += cm(0.4)) {
+      const candidateY = innerY + dy;
+      const h = cast.hit(s * x, candidateY);
+      if (!h || h.n[2] < 0.15 || h.p[2] > minZ + cm(1)) continue;
+      const score = Math.abs(dy) + Math.max(0, h.p[2] - minZ) * 0.5;
+      if (score < bestScore) {
+        bestScore = score;
+        bestHit = h;
+        bestY = candidateY;
+      }
     }
+    if (!bestHit) break;
+    inner = x;
+    innerY = bestY;
+    minZ = Math.min(minZ, bestHit.p[2]);
   }
-  // Half-width: the chest's reach from the chest anchor, outward or to the cleavage.
-  // Keep the cup proportional to small/shallow chests. A fixed 6 cm minimum
-  // overbuilds the lower/inner panel on accepted small-bust bodies such as Reyna.
+  // Half-width: the chest's reach from the anchor, outward or medially.
+  // A small bust still needs a visible triangle; the measured inner point controls
+  // the medial edge rather than forcing the whole cup to shrink to one side.
   const half = clamp(Math.max(outer - nx, nx - inner), cm(4), cm(11));
-  // The base runs under the chest from the cleavage to its outer side; the apex sits above the chest anchor.
-  c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), ny - half * 0.75];
-  // The outer corner must still land on the front of the body at the base's height (lower down,
-  // under the breast, the side turns away sooner).
-  const baseY = ny - half * 0.65;
+  const innerRise = innerY - ny;
+  const baseDrop = innerRise > cm(2) ? clamp(half * 0.65, cm(2.5), cm(3.5)) : half * 0.65;
+  const apexRise = innerRise > cm(2) ? clamp(half * 0.9, cm(7), cm(10)) : half * 1.25;
+  c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), innerY];
+  // The outer corner must still land on the front of the body at the base's height.
+  const baseY = ny - baseDrop;
   let reach = nx;
   for (let x = nx; x < nx + half; x += cm(0.4)) {
     const h = cast.hit(s * x, baseY);
-    // Stop where the surface turns sideways (under a full chest it faces down, which is fine).
     if (!h || Math.abs(h.n[0]) > 0.8) break;
     reach = x;
   }
-  // Stay within the last valid front-facing chest sample. Forcing a minimum width here
-  // pushes the cup past the chest's side on broad/side-facing anatomy and causes clipping.
   c.outer = [Math.max(nx + cm(0.5), Math.min(outer, nx + half, reach)), baseY];
-  // Apex straight above the anchor: the outer side then stays well outside it.
-  c.apex = [nx - half * 0.05, ny + half * 1.25];
+  c.apex = [nx - half * 0.05, ny + apexRise];
 }
 
 /**
