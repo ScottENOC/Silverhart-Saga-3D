@@ -205,7 +205,9 @@ func _on_character_created(profile: Dictionary) -> void:
 func _on_dev_teleport_to_reyna() -> void:
 	if not OS.is_debug_build() or simulation == null:
 		return
-	var reyna: CharacterState = simulation.get_character("reyna-fletcher")
+	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
+	if reyna == null:
+		reyna = simulation.get_character("reyna_fletcher")
 	if reyna == null:
 		for value in simulation.characters.values():
 			if value is CharacterState and String(value.display_name).strip_edges().to_lower() == "reyna":
