@@ -18,6 +18,10 @@ Face, head, ear, skin, hair, eye, tattoo and other non-body appearance controls 
 - Approved companion profiles use additional Ara modifiers. Examples include Wren's hip scale and buttock volume, Dagna's hip/buttock modifiers, Reyna's stomach tone, Mirabel's hip/buttock and shoulder modifiers, and Aldric's torso/shoulder modifiers.
 - Companion and Hollowmere body GLBs already contain their approved appearance baked into their geometry. Runtime must not apply the body deformation a second time; it must retain the original profile and apply equivalent morphs to separately attached garments.
 
+## Neutral base profile
+
+The first female morph set uses `character-preview/ara-female-neutral.json`, aligned to the base profile in `tools/build_ara_runtime_local.py`: seed 218, female, age 0.5, neutral muscle/weight/height/proportions/breast size, breast firmness 0.55, and the same ethnicity/detail/rig settings. The profile variants change only one body parameter at a time. This keeps the candidate base aligned with the existing Ara female body rather than using Wren's customised profile as the starting body.
+
 ## Intended asset model
 
 One neutral base body per body variant, plus one reusable GLB per garment item.
@@ -31,7 +35,7 @@ For the female clothing rollout:
 6. Transfer the body's full set of morph deltas to garment vertices using the existing barycentric surface transfer in `attach_ara_character_garment.py`.
 7. At runtime, apply the same profile parameter values to body and garment morph targets. For already-baked companion/NPC bodies, apply the profile only to attached garments.
 
-A low/high pair is used for each parameter around its neutral value. Scalar Ara controls use neutral 0.5 and a 0..1 range. Ara body modifiers use neutral 0 and a -1..1 range. Runtime blends the corresponding low or high key according to the character's authored value.
+A low/high pair is used for each parameter around its neutral value. Scalar Ara controls use neutral 0.5 and a 0..1 range, except breast firmness which uses the canonical base value 0.55. Ara body modifiers use neutral 0 and a -1..1 range. Runtime blends the corresponding low or high key according to the character's authored value.
 
 ## First supported female body parameter set
 
