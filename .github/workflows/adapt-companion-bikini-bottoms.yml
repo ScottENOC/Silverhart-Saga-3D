@@ -41,6 +41,8 @@ on:
       - "character-preview/wren-ara.json"
       - "art/characters/hollowmere/profiles.json"
       - "character-preview/dagna-ara.json"
+      - "tools/ara_native/build_companion_fitting_bodies.py"
+      - "tools/blender/add_character_details.py"
   workflow_dispatch:
 
 permissions:
