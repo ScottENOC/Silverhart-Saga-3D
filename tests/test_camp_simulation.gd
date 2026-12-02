@@ -838,8 +838,13 @@ func _test_world_weather_state_and_camp_integration() -> void:
 	companion.side = "player"
 	world.register_character(player)
 	world.register_character(companion)
+	world.party_member_ids.append("wren")
 	var started := world.begin_camp({"walkable": true, "terrain_id": "forest"}, {}, {"wood": 1, "rations": 2, "water": 2})
 	_check(bool(started.get("ok", false)), "Camp should start with weather supplied by the world simulation.")
+	_check(world.camp_simulation.party_ids.has("player"), "The controlled player must be included in camp membership and sleeping arrangements.")
+	_check(world.camp_simulation.party_ids.has("wren"), "Recruited companions must remain included in camp membership and sleeping arrangements.")
+	_check(world.camp_simulation.sleeping_arrangements.any(func(arrangement: Dictionary) -> bool: return (arrangement.get("character_ids", []) as Array).has("player")), "The player must receive an actual sleeping place.")
+	_check(world.camp_simulation.sleeping_arrangements.any(func(arrangement: Dictionary) -> bool: return (arrangement.get("character_ids", []) as Array).has("wren")), "Wren must receive an actual sleeping place.")
 	var expected_start := world.weather_state.conditions_at(world.clock.world_seconds, "forest")
 	_check(String(world.camp_simulation.environment.weather_type) == String(expected_start.weather_type), "Camp should receive the current world weather rather than a hard-coded temperature.")
 	world.advance_real_time(1.0)
@@ -967,6 +972,39 @@ func _test_bedroll_hex_alignment() -> void:
 		_check(first_roll.position.distance_to(expected_first) < 0.001, "The first bedroll must align with its assigned world sleep hex.")
 		_check(second_roll.position.distance_to(expected_second) < 0.001, "The second bedroll must align with its assigned world sleep hex.")
 	presenter.queue_free()
+
+	# Exercise the actual campsite planner: its two sleeping cells should sit
+	# symmetrically across the tent width, not diagonally beneath the ridge.
+	var world := WorldSimulation.new()
+	for q in range(-3, 4):
+		for r in range(-3, 4):
+			var hex := Vector2i(q, r)
+			if HexGrid.distance(Vector2i.ZERO, hex) <= 3:
+				world.map_data.add_cell(hex, 0.0, true, "grass")
+	world.register_character(CharacterState.new("player", "Player"))
+	var wren := CharacterState.new("wren", "Wren", Vector2i(1, 0))
+	wren.side = "player"
+	world.register_character(wren)
+	world.party_member_ids.append("wren")
+	world.camp_simulation.begin_camp(
+		{"walkable": true, "hex": Vector2i.ZERO},
+		["player", "wren"], {}, {"tents": 1, "tent_capacity": 2, "tent_max_capacity": 2}
+	)
+	var director := CampPartyActivityDirector.new()
+	director.configure(world)
+	director.begin_camp({"hex": Vector2i.ZERO})
+	var planned_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
+	_check(planned_offsets.size() == 1, "A two-person sleeping arrangement should produce one tent layout.")
+	if planned_offsets.size() == 1:
+		var planned_positions: Array = planned_offsets[0].get("sleep_positions", [])
+		_check(planned_positions.size() == 2, "The tent should expose one bedroll position per sleeper.")
+		if planned_positions.size() == 2:
+			var first_position: Vector3 = planned_positions[0]
+			var second_position: Vector3 = planned_positions[1]
+			_check(absf(first_position.x + second_position.x) < 0.01, "The two bedrolls should be mirrored around the tent centreline.")
+			_check(absf(first_position.z - second_position.z) < 0.01, "The two bedrolls should share the same distance along the tent ridge.")
+	director.stop()
+	director.free()
 
 
 func _test_ara_camp_animation_mapping() -> void:
