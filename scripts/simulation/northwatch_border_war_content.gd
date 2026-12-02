@@ -114,6 +114,8 @@ static func start_sally(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_simulation"}
 	var journal := simulation.campaign_journal
+	if bool(journal.world_flags.get("player_aiding_greenskins", false)):
+		return {"ok": false, "reason": "player_aiding_greenskins"}
 	var current := journal.quest_state(QUEST_ID)
 	var quest_started := false
 	if String(current.get("status", "")) == "completed":
