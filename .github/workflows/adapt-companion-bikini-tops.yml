@@ -17,9 +17,27 @@ on:
       - "art/characters/hollowmere/reyna_fletcher.glb"
       - "art/characters/hollowmere/mirabel_quill.glb"
       - "character-preview/wren-ara.json"
-      - "character-preview/reyna-ara.json"
+      - "art/characters/hollowmere/profiles.json"
       - "character-preview/dagna-ara.json"
-      - "character-preview/mirabel-ara.json"
+
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/adapt-companion-bikini-tops.yml"
+      - "tools/ara_native/build_companion_bikini_top_adaptations.py"
+      - "tools/ara_native/build-character-garments.sh"
+      - "tools/ara_native/generate-ara-garment.ts"
+      - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "art/characters/ara_runtime/ara_player_female_body.glb"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/dagna.glb"
+      - "art/characters/hollowmere/reyna_fletcher.glb"
+      - "art/characters/hollowmere/mirabel_quill.glb"
+      - "character-preview/wren-ara.json"
+      - "character-preview/dagna-ara.json"
+      - "art/characters/hollowmere/profiles.json"
   workflow_dispatch:
 
 permissions:
@@ -36,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - uses: actions/setup-node@v6
         with:
@@ -98,9 +116,20 @@ jobs:
             tools/ara_native/build_companion_bikini_top_adaptations.py \
             tools/blender/export_ara_character_body_surface.py \
             tools/blender/attach_ara_character_garment.py
-          for profile in wren reyna dagna mirabel; do
+          for profile in wren dagna; do
             python3 -m json.tool "character-preview/$profile-ara.json" >/dev/null
           done
+          python3 -m json.tool art/characters/hollowmere/profiles.json >/dev/null
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          profiles = json.loads(Path("art/characters/hollowmere/profiles.json").read_text())
+          by_id = {item.get("id"): item for item in profiles.get("characters", [])}
+          for key in ("reyna_fletcher", "mirabel_quill"):
+              item = by_id.get(key)
+              if not item or item.get("params", {}).get("gender") != 0:
+                  raise SystemExit(f"Missing accepted female profile: {key}")
+          PY
 
       - name: Fit canonical bikini-top design to each accepted companion body
         run: |
