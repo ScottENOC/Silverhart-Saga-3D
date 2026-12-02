@@ -190,5 +190,8 @@ func _test_grukk_recruitment_gate() -> void:
 	for choice in ready.get("choices", []):
 		ready_ids.append(String(choice.get("id", "")))
 	_check(ready_ids.has("recruit:" + ENCOUNTER.WARLORD_ID))
-	var recruit_choice := ready.get("choices", []).filter(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "recruit:" + ENCOUNTER.WARLORD_ID)
-	_check(not recruit_choice.is_empty() and String(recruit_choice[0].get("label", "")) == "Come with me.")
+	var recruit_label := ""
+	for choice in ready.get("choices", []):
+		if String(choice.get("id", "")) == "recruit:" + ENCOUNTER.WARLORD_ID:
+			recruit_label = String(choice.get("label", ""))
+	_check(recruit_label == "Come with me.")
