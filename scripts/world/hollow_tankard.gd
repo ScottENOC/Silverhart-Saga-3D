@@ -755,7 +755,7 @@ func _start_northwatch_sally_encounter(engine_actor: Node3D) -> void:
 	_update_combat_ui()
 	_show_dialogue(
 		"Northwatch",
-		"The greenskin siege engine is guarded by orcs, goblins and a wolf rider. Break the ram before it reaches the wall.",
+		"The greenskin siege engine is guarded by two orcs and two goblins. Break the ram before it reaches the wall.",
 		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
 	)
 	if resource_status_label != null:
@@ -920,10 +920,6 @@ func _lich_hunt_npc_profile(spec: Dictionary) -> Dictionary:
 func _cleanup_lich_hunt_spawned_hunters(character_ids: Array[String]) -> void:
 	for character_id in character_ids:
 		var actor := actor_by_id.get(character_id) as Node3D
-	if actor == null and regional_world_runtime_host != null:
-		var streamed_actor := NPC_INTERACTION_SERVICE.actor_for(get_tree(), actor_by_id, character_id)
-		if streamed_actor != null and bool(streamed_actor.get_meta("campaign2_streamed_npc", false)):
-			streamed_actor.global_position = regional_world_runtime_host.world_position_for_hex(to_hex)
 		if is_instance_valid(actor):
 			actor.queue_free()
 		actor_by_id.erase(character_id)
