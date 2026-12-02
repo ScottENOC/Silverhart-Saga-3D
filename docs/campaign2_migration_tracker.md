@@ -177,7 +177,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `balrik_last_hold` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `baron_tribute` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `border_war` | playable_human_sally_partial | spatial_runtime_integrated | PR #677 / `tests/test_northwatch_sally_encounter.gd` | Rurik Voss and Ysolde Hart dialogue, scout-note gate, source four-escort roster, targetable siege engine, combat resolution, 1,000 XP and persistent engine removal are integrated; the greenskin assault route and later war progression remain |
-| `buried_road` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `buried_road` | logic_tested | adapter_pending | PR #677 / `tests/test_campaign_quest_service.gd` | Corran Vale dialogue, persistent prerequisite objective, safe-resolution completion and Ore Road Reopened follow-up are covered; live NPC interaction still needs in-world validation |
 | `corvane_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `crimson_court` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `deepholds_infestation` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
