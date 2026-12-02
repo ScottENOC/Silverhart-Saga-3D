@@ -158,7 +158,7 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 		_build_roof(root, config)
 	else:
 		_build_shell(root, config, definition)
-		if bool(definition.get("door_enabled", true)):
+		if bool(definition.get("door_enabled", true)) and definition.has("door"):
 			_build_entrance(root, config, definition)
 		_build_windows(root, config, definition)
 		_build_roof(root, config)
