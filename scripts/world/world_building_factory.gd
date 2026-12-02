@@ -146,7 +146,7 @@ static func create_building(parent: Node3D, settlement: Dictionary, definition: 
 	var root := Node3D.new()
 	root.name = String(definition.get("node_name", building_id))
 	root.position = HexGrid.axial_to_world(centre, HEX_RADIUS)
-	root.rotation.y = 0.0 if definition.has("footprint_geometry") else deg_to_rad(float(definition.get("rotation_degrees", -30.0)))
+	root.rotation.y = 0.0 if definition.has("footprint_geometry") else deg_to_rad(float(definition.get("rotation_degrees", -30.0 if _resolve_door_side(definition) in ["east", "west"] else 0.0)))
 	parent.add_child(root)
 
 	if archetype == "mine_entrance":
@@ -431,6 +431,21 @@ static func _add_wall_segment(parent: Node3D, label: String, centre: Vector3, si
 	var beam_height := 0.18
 	_add_box(parent, label + "_TopBeam", centre + Vector3(0.0, size.y * 0.5 - beam_height * 0.5, 0.0), Vector3(size.x, beam_height, size.z + 0.04), timber)
 	_add_box(parent, label + "_BottomBeam", centre - Vector3(0.0, size.y * 0.5 - beam_height * 0.5, 0.0), Vector3(size.x, beam_height, size.z + 0.04), timber)
+
+static func _resolve_door_side(definition: Dictionary) -> String:
+	var side := String(definition.get("door_side", "")).to_lower()
+	if side in ["north", "south", "east", "west"]:
+		return side
+	if definition.has("door"):
+		var centre := _read_hex(definition.get("center", Vector2i.ZERO))
+		var door_hex := _read_hex(definition["door"])
+		var delta := door_hex - centre
+		if absi(delta.x) >= absi(delta.y) and delta.x != 0:
+			return "east" if delta.x > 0 else "west"
+		if delta.y != 0:
+			return "south" if delta.y > 0 else "north"
+	return "east"
+
 
 static func _build_entrance(root: Node3D, config: Dictionary, definition: Dictionary) -> void:
 	var side := String(definition.get("door_side", "east")).to_lower()
