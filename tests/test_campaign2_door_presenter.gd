@@ -81,6 +81,10 @@ func _run() -> void:
 	_check(BUILDING_FACTORY.bind_door_presentations(exterior_parent, registry) == 1, "Exterior door visual must bind to the same world-grid door")
 	var exterior_presenter := exterior.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter
 	_check(exterior_presenter != null and exterior_presenter.is_targeting_open(), "Exterior visual must show the authoritative broken/open state")
+	_check(exterior_presenter != null and exterior_presenter.visible, "Exterior presenter must own the one visible door leaf")
+	_check(not (interior_visual as Campaign2DoorPresenter).visible, "The overlapping interior-floor copy must remain hidden")
+	exterior_parent.free()
+	_check((interior_visual as Campaign2DoorPresenter).visible, "Interior-floor presenter must take over when the exterior chunk unloads")
 
 	_check(registry.register_building({
 		"id": "emberlode_mine_entrance",
