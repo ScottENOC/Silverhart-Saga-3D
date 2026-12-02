@@ -63,6 +63,31 @@ func _run() -> void:
 	if not _expect_modifier(garment_instance, 0.0, 0.35, 0.0, 0.6, "garment negative/reset"):
 		quit(1)
 
+	# A tiny requested body breast size remains untouched on the body, while
+	# the bikini top retains its minimum supported 0.2 cup setting.
+	actor.apply_body_parameters({
+		"muscle": 0.5,
+		"weight": 0.5,
+		"height": 0.5,
+		"proportions": 0.5,
+		"breasts": 0.5,
+		"legs": 0.5,
+		"modifiers": {MODIFIER_ID: 0.0},
+		"macro_parameters": {"breastSize": 0.01}
+	})
+	if not _expect_modifier(body_instance, 0.0, 0.0, 0.0, 0.98, "body preserves tiny breast size"):
+		quit(1)
+	if not _expect_modifier(garment_instance, 0.0, 0.0, 0.0, 0.6, "bikini top minimum breast size"):
+		quit(1)
+	var fit_warnings: Dictionary = actor.get_meta("garment_fit_warnings", {})
+	var breast_warning: Dictionary = fit_warnings.get("breast_size_minimum", {})
+	if not is_equal_approx(float(breast_warning.get("requested", -1.0)), 0.01):
+		push_error("Garment fit warning should report the requested 0.01 breast size")
+		quit(1)
+	if not is_equal_approx(float(breast_warning.get("garment_applied", -1.0)), 0.2):
+		push_error("Garment fit warning should report the 0.2 garment minimum")
+		quit(1)
+
 	print("ARA_MODIFIER_MORPH_RUNTIME_PASS")
 	quit(0)
 
