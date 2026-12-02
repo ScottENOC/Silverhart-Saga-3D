@@ -54,6 +54,8 @@ const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interio
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
+const NORTHWATCH_SALLY_CONTENT = preload("res://scripts/simulation/northwatch_sally_encounter_content.gd")
+const CAMPAIGN_MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
 const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
@@ -598,6 +600,152 @@ func _start_lich_hunt_wilderness_encounter(payload: Dictionary) -> void:
 		0,
 		"A Silver Flame patrol emerges from the wilderness. They have recognised what you are."
 	)
+
+
+func _update_northwatch_sally_encounter() -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
+		return
+	var journal := simulation.campaign_journal
+	if journal == null or not bool(journal.world_flags.get("northwatch_sally_active", false)):
+		return
+	if bool(journal.world_flags.get("northwatch_siege_resolved", false)):
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null or not player.can_act():
+		return
+	var distance := HexGrid.distance(player.axial, NORTHWATCH_SALLY_CONTENT.ENGINE_HEX)
+	if bool(journal.world_flags.get("northwatch_sally_retry_blocked", false)):
+		if distance <= 8:
+			return
+		journal.world_flags["northwatch_sally_retry_blocked"] = false
+	if distance > 5:
+		return
+	var engine_state := simulation.get_character(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	var engine_actor := _find_northwatch_siege_engine_actor()
+	if engine_state == null and engine_actor == null:
+		return
+	_start_northwatch_sally_encounter(engine_actor)
+
+
+func _find_northwatch_siege_engine_actor() -> Node3D:
+	for candidate in get_tree().get_nodes_in_group("campaign2_northwatch_siege_engine"):
+		var actor := candidate as Node3D
+		if actor == null or not is_instance_valid(actor):
+			continue
+		if actor.get_meta("campaign2_world_hex", Vector2i.ZERO) == NORTHWATCH_SALLY_CONTENT.ENGINE_HEX:
+			return actor
+	return null
+
+
+func _start_northwatch_sally_encounter(engine_actor: Node3D) -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null or not player.can_act():
+		return
+	var journal := simulation.campaign_journal
+	var engine_state := simulation.get_character(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	if engine_state == null:
+		engine_state = NORTHWATCH_SALLY_CONTENT.create_engine_state()
+		simulation.register_character(engine_state)
+	if engine_state.can_act():
+		if engine_actor == null:
+			return
+		engine_state.side = "enemy"
+		engine_state.combat_dormant = true
+		engine_actor.set_meta("character_id", NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+		actor_by_id[NORTHWATCH_SALLY_CONTENT.ENGINE_ID] = engine_actor
+	else:
+		journal.world_flags["northwatch_siege_engine_disabled"] = true
+		if engine_actor != null:
+			engine_actor.queue_free()
+		actor_by_id.erase(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+
+	var enemy_ids: Array[String] = []
+	if engine_state.can_act():
+		enemy_ids.append(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	var spawned_actor_ids: Array[String] = []
+	var enemy_specs := NORTHWATCH_SALLY_CONTENT.escort_specs()
+	for spec in enemy_specs:
+		var character_id := String(spec.get("character_id", "")).strip_edges()
+		if character_id.is_empty():
+			continue
+		var state := simulation.get_character(character_id)
+		if state == null:
+			var preferred_hex: Vector2i = NORTHWATCH_SALLY_CONTENT.ENGINE_HEX + spec.get("offset", Vector2i.ZERO)
+			simulation.ensure_exploration_region(preferred_hex, 2)
+			var spawn_hex := _find_valid_spawn_hex(preferred_hex)
+			state = NORTHWATCH_SALLY_CONTENT.create_escort_state(spec, spawn_hex)
+			simulation.register_character(state)
+			NORTHWATCH_SALLY_CONTENT.apply_source_health_rank(state, spec)
+			spawned_actor_ids.append(character_id)
+		if not state.can_act():
+			continue
+		state.side = "enemy"
+		state.combat_dormant = true
+		var actor := actor_by_id.get(character_id) as Node3D
+		if actor == null or not is_instance_valid(actor):
+			actor = CAMPAIGN_MONSTER_ACTOR_FACTORY.create_actor(state, String(spec.get("kind", "goblin")))
+			if actor == null:
+				push_warning("Could not create Northwatch monster presentation for %s." % character_id)
+				continue
+			add_child(actor)
+			actor_by_id[character_id] = actor
+		actor.global_position = _hex_world_position(state.axial)
+		enemy_ids.append(character_id)
+
+	var party_ids: Array[String] = []
+	var controlled_ids: Array[String] = []
+	for party_id_value in simulation.get_party_member_ids():
+		var party_id := String(party_id_value)
+		var member := simulation.get_character(party_id)
+		if member == null or not member.can_act():
+			continue
+		party_ids.append(party_id)
+		controlled_ids.append(party_id)
+	if party_ids.is_empty():
+		return
+
+	if enemy_ids.is_empty():
+		var immediate_result: Dictionary = NORTHWATCH_SALLY_CONTENT.resolve_combat(
+			simulation,
+			journal,
+			party_ids,
+			{"enemy_ids": [], "enemy_rewards": NORTHWATCH_SALLY_CONTENT.enemy_rewards()}
+		)
+		if bool(immediate_result.get("resolved", false)):
+			_show_dialogue(
+				String(immediate_result.get("speaker", "Northwatch")),
+				String(immediate_result.get("message", "")),
+				[{"id": "continue", "label": String(immediate_result.get("choice_label", "Continue.")), "text": ""}]
+			)
+			if resource_status_label != null:
+				resource_status_label.text = String(immediate_result.get("status_text", "Northwatch siege resolved"))
+		return
+
+	var begin_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	if not bool(begin_result.get("ok", false)):
+		push_warning("Could not start the Northwatch sally encounter: %s" % begin_result)
+		return
+	active_combat_session = begin_result.get("session", {})
+	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
+	active_combat_session["encounter_type"] = "northwatch_sally"
+	active_combat_session["enemy_rewards"] = NORTHWATCH_SALLY_CONTENT.enemy_rewards()
+	active_encounter_resolver = Callable(NORTHWATCH_SALLY_CONTENT, "resolve_combat")
+	encounter_active = true
+	journal.world_flags["northwatch_sally_encounter_started"] = true
+	journal.world_flags["northwatch_sally_retry_blocked"] = false
+	if not party_ids.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
+	_update_combat_ui()
+	_show_dialogue(
+		"Northwatch",
+		"The greenskin siege engine is guarded by orcs, goblins and a wolf rider. Break the ram before it reaches the wall.",
+		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
+	)
+	if resource_status_label != null:
+		resource_status_label.text = "Northwatch sally · destroy the siege engine"
 
 
 func _start_lich_hunt_encounter(
@@ -3111,6 +3259,7 @@ func _process(delta: float) -> void:
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
 	_update_combat_ui()
+	_update_northwatch_sally_encounter()
 	nearby_interaction_refresh += delta
 	if nearby_interaction_refresh >= 0.25:
 		nearby_interaction_refresh = 0.0
