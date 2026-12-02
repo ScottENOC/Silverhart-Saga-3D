@@ -8,6 +8,10 @@ on:
       - "scripts/world/campaign2_entry_return_contract_registry.gd"
       - "tests/test_campaign2_entry_return_contracts.gd"
       - "tests/test_campaign2_transition_matrix.gd"
+      - "tests/test_campaign2_multistory_location_runtime.gd"
+      - "tests/test_campaign2_tunnel_network.gd"
+      - "tests/test_campaign2_tunnel_network_runtime.gd"
+      - "scripts/world/campaign2_tunnel_network.gd"
       - "data/world/campaign2_physical_object_crosswalk.json"
       - "scripts/world/campaign2_physical_object_presenter.gd"
       - "scripts/world/campaign2_multistory_location_runtime.gd"
@@ -51,6 +55,12 @@ jobs:
         run: timeout 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_entry_return_contracts.gd
       - name: Run all authored multi-story transitions at runtime
         run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_transition_matrix.gd
+      - name: Run multi-story location, party and save regressions
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_runtime.gd
+      - name: Run tunnel network and secret-passage runtime regressions
+        run: timeout 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_tunnel_network_runtime.gd
+      - name: Run tunnel network topology tests
+        run: timeout 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_tunnel_network.gd
       - name: Validate physical-object crosswalk JSON
         run: python -m json.tool data/world/campaign2_physical_object_crosswalk.json > /dev/null
       - name: Run physical-object crosswalk tests
