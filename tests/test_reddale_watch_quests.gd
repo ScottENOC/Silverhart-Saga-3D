@@ -52,13 +52,15 @@ func _test_missing_watch_encounter_and_turn_in() -> void:
 	assert(first_goblin.race == "Goblin" and first_goblin.max_health == 20)
 	assert(int(first_goblin.skills.get("meleeDamage", 0)) == 1 and int(first_goblin.skills.get("stealth_rogue", 0)) == 1)
 	var not_cleared := LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
-	assert(not bool(not_cleared.get("resolved", false)), "The patrol cannot be turned in while either goblin is alive.")
+	assert(not bool(not_cleared.get("resolved", false)) and int(not_cleared.get("remaining", 0)) == 2, "Both living goblins keep the patrol unresolved.")
 	var active_greeting := CONTENT.dialogue_for_captain(simulation)
 	assert(String(active_greeting.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_status")
 	for enemy_id in spawned.enemy_ids:
 		simulation.get_character(String(enemy_id)).alive = false
 	var resolved := LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
 	assert(bool(resolved.get("resolved", false)), "The encounter resolves only after all registered goblins are defeated.")
+	var repeated_resolution := LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
+	assert(bool(repeated_resolution.get("resolved", false)) and bool(repeated_resolution.get("already_resolved", false)), "Encounter resolution is idempotent.")
 	var turn_in_offer := CONTENT.dialogue_for_captain(simulation)
 	assert(String(turn_in_offer.get("choices", [])[0].get("id", "")) == "reddale_missing_watch_turn_in")
 	var turn_in := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "reddale_missing_watch_turn_in"})
