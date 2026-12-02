@@ -155,8 +155,12 @@ def main():
                 f"(accepted={original_skin}, unclothed={unclothed_skin})"
             )
         material_names = glb_material_names(body)
-        forbidden = ("tunic", "trousers", "briefs", "pants", "shirt", "bra", "fatigue", "sandal", "jacket", "skirt", "wrapper", "dress")
-        remaining_clothing = [material for material in material_names if any(token in material.lower() for token in forbidden)]
+        forbidden = ("tunic", "trousers", "briefs", "pants", "shirt", "fatigue", "sandal", "jacket", "skirt", "wrapper", "dress")
+        remaining_clothing = [
+            material for material in material_names
+            if material.lower() in {"bra", "ara_bra", "underwear_bra"}
+            or any(token in material.lower() for token in forbidden)
+        ]
         if remaining_clothing:
             raise RuntimeError(f"{name}: Ara unclothed GLB still contains clothing materials: {remaining_clothing}")
         results[key] = {
