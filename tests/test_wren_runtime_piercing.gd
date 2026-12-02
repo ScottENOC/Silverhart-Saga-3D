@@ -250,36 +250,50 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	# triangle surface being tested, not a marker at the nearest single point.
 	_add_body_surface_overlay(model)
 	# Green markers identify any line/triangle crossings found by the fitter.
-	var socket_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket)
+	var anchor_correction := (model.global_basis.inverse() * Vector3.UP).normalized() * 0.005
+	var corrected_anchor := model.to_local(anchor) + anchor_correction
+	var socket_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket, anchor_correction)
 	var surface_normal: Vector3 = socket_frame.get("normal", Vector3.ZERO)
-	var line_origin := model.to_local(anchor)
+	var line_origin := corrected_anchor
 	var selected_depth := 0.0
+	var selected_angle := 0.0
 	var line_crossings: Array[float] = []
-	for depth_step in range(1, 41):
+	var local_ground_up := model.global_basis.inverse() * Vector3.UP
+	for depth_step in range(0, 41):
 		var candidate_depth := float(depth_step) * 0.001
-		var candidate_origin := model.to_local(anchor) - surface_normal * candidate_depth
-		var candidate_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, candidate_origin, local_axis)
-		# Preserve the best attempted inward position even when no valid
-		# two-sided intersection exists. If every candidate fails, this leaves
-		# the diagnostic showing the deepest (40 mm) attempted line, never the
-		# original line through the yellow socket.
-		line_origin = candidate_origin
-		selected_depth = candidate_depth
-		line_crossings = candidate_crossings
-		var has_negative := false
-		var has_positive := false
-		for crossing: float in candidate_crossings:
-			if crossing < -0.0001:
-				has_negative = true
-			elif crossing > 0.0001:
-				has_positive = true
-		if has_negative and has_positive:
+		var candidate_origin := corrected_anchor - surface_normal * candidate_depth
+		for angle_step in range(-20, 21):
+			var candidate_angle := float(angle_step)
+			var candidate_axis := (Basis(local_ground_up.normalized(), deg_to_rad(candidate_angle)) * local_axis).normalized()
+			var candidate_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, candidate_origin, candidate_axis)
+			# Keep the most recent attempt for the diagnostic if no acceptable
+			# fit is found; show the corrected anchor, never the low raw socket.
+			line_origin = candidate_origin
+			selected_depth = candidate_depth
+			selected_angle = candidate_angle
+			line_crossings = candidate_crossings
+			var negative := NAN
+			var positive := NAN
+			for crossing: float in candidate_crossings:
+				if crossing < -0.0001 and (is_nan(negative) or crossing > negative):
+					negative = crossing
+				elif crossing > 0.0001 and (is_nan(positive) or crossing < positive):
+					positive = crossing
+			if is_nan(negative) or is_nan(positive):
+				continue
+			var length := (positive - negative) / 0.8
+			var left_percent := (length * 0.5 + negative) / length
+			var right_percent := (length * 0.5 - positive) / length
+			if (left_percent < 0.08 and right_percent >= 0.08 and right_percent <= 0.16) or (right_percent < 0.08 and left_percent >= 0.08 and left_percent <= 0.16):
+				break
+		if not line_crossings.is_empty():
 			break
 	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s selected_inward_depth=%s crossings=%s" % [
 		socket_frame.get("position", Vector3.ZERO),
 		surface_normal,
 		model.to_local(anchor).distance_to(socket_frame.get("position", model.to_local(anchor))),
 		selected_depth,
+		selected_angle,
 		line_crossings
 	])
 	for crossing: float in line_crossings:
@@ -297,7 +311,7 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	marker.material_override = marker_material
 	root.add_child(marker)
-	marker.global_position = anchor
+	marker.global_position = model.to_global(corrected_anchor)
 
 	var line := MeshInstance3D.new()
 	var line_mesh := CylinderMesh.new()
@@ -315,7 +329,8 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	line.material_override = line_material
 	root.add_child(line)
 	line.global_position = model.to_global(line_origin)
-	line.look_at(anchor + world_axis, Vector3.UP)
+	var diagnostic_axis := (model.global_basis * local_axis).normalized()
+	line.look_at(line.global_position + diagnostic_axis, Vector3.UP)
 	line.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 
 	var camera := Camera3D.new()
@@ -343,6 +358,6 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
 	var image_error := diagnostic_image.save_png(diagnostic_path)
 	if image_error == OK:
-		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = closest inward-shifted attempt at depth %0.1f mm, yellow = anatomical socket)" % [diagnostic_path, selected_depth * 1000.0])
+		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = corrected-anchor attempt at depth %0.1f mm and yaw %0.1f degrees, yellow = corrected nipple anchor)" % [diagnostic_path, selected_depth * 1000.0, selected_angle])
 	else:
 		push_error("Could not save failed-fit diagnostic image (error %d)" % image_error)
