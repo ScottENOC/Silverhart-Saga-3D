@@ -238,7 +238,17 @@ func _run() -> void:
 	var export_error := export_document.append_from_scene(model, export_state)
 	if export_error == OK:
 		var export_path := ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb")
-		export_error = export_document.save_to_file(export_state, export_path)
+		var export_buffer := export_document.generate_buffer(export_state)
+		if export_buffer.is_empty():
+			export_error = ERR_CANT_CREATE
+		else:
+			var export_file := FileAccess.open(export_path, FileAccess.WRITE)
+			if export_file == null:
+				export_error = FileAccess.get_open_error()
+			else:
+				export_file.store_buffer(export_buffer)
+				export_file.flush()
+				print("WREN_PIERCING_GLB_WRITE: path=%s bytes=%d" % [export_path, export_buffer.size()])
 	if export_error == OK:
 		print("WREN_PIERCING_GLB: %s" % ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
 	else:
@@ -367,7 +377,18 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var export_document := GLTFDocument.new()
 	var export_error := export_document.append_from_scene(model, export_state)
 	if export_error == OK:
-		export_error = export_document.save_to_file(export_state, ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
+		var export_path := ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb")
+		var export_buffer := export_document.generate_buffer(export_state)
+		if export_buffer.is_empty():
+			export_error = ERR_CANT_CREATE
+		else:
+			var export_file := FileAccess.open(export_path, FileAccess.WRITE)
+			if export_file == null:
+				export_error = FileAccess.get_open_error()
+			else:
+				export_file.store_buffer(export_buffer)
+				export_file.flush()
+				print("WREN_PIERCING_GLB_WRITE: path=%s bytes=%d" % [export_path, export_buffer.size()])
 	if export_error == OK:
 		print("WREN_PIERCING_GLB: %s (axis-only fallback; no two-sided shaft crossing)" % ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
 	else:
