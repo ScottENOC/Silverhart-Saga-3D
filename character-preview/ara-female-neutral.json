@@ -45,16 +45,16 @@
     "outfitTint": "#ffffff",
     "detail": "high",
     "rig": "game",
-    "faceBones": false,
+    "faceBones": true,
     "restPose": "A",
     "animations": false,
     "weapon": "none",
     "carry": "none",
     "vehicle": "none",
     "expression": "neutral",
-    "faceShapes": false,
-    "speechShapes": false,
-    "teeth": "none",
-    "tongue": false
+    "faceShapes": true,
+    "speechShapes": true,
+    "teeth": "teeth_base",
+    "tongue": true
   }
 }
