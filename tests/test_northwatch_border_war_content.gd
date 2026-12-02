@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_test_quartermaster_gate_and_dialogue()
 	_test_human_sally_and_siege_broken()
 	_test_commander_entry_and_greenskin_victory()
+	_test_streamed_npc_dialogue_runtime_route()
 	if _failures > 0:
 		push_error("%d Northwatch Border War assertion(s) failed." % _failures)
 		quit(1)
@@ -119,3 +120,15 @@ func _test_commander_entry_and_greenskin_victory() -> void:
 	_check(is_equal_approx(journal.faction_standing("orc_raiders"), 15.0))
 	_check(is_equal_approx(journal.region_stat_value("aldervale", "security"), 35.0))
 	simulation.free()
+
+
+func _test_streamed_npc_dialogue_runtime_route() -> void:
+	var source := FileAccess.open("res://scripts/world/hollow_tankard.gd", FileAccess.READ)
+	_check(source != null, "The active Hollowmere world controller must be available.")
+	if source == null:
+		return
+	var script_text := source.get_as_text()
+	var route_at := script_text.find("CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, dialogue_id)")
+	var fallback_at := script_text.find('if dialogue_id == "northwatch_commander":')
+	_check(route_at >= 0, "Streamed NPC conversations must consult the shared campaign dialogue service.")
+	_check(fallback_at < 0 or route_at < fallback_at, "Shared campaign dialogue must take precedence over the old static Northwatch commander greeting.")
