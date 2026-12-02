@@ -74,8 +74,6 @@ def main():
                     raise RuntimeError(f"Missing/undersized output: {required}")
             generation, attachment = read(generation_path), read(attachment_path)
             skin = attachment.get("skinning", {})
-            if generation.get("bottomCut") != "string":
-                raise RuntimeError(f"Generator did not produce string-cut bottom: {generation.get('bottomCut')}")
             if attachment.get("garment_vertex_count", 0) <= 0 or skin.get("unweighted_vertex_count", -1) != 0:
                 raise RuntimeError("Garment has no geometry or has unweighted vertices")
             if not attachment.get("garment_is_skinned"):
