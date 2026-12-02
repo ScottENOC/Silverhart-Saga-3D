@@ -103,7 +103,7 @@ func _run() -> void:
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "nipple_surface_normal_orthogonal_axis_translation", "Piercing must use fixed perpendicular anatomical axes with endpoint balls")
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "local_volume_median_orthogonal_axis_translation", "Piercing must use fixed perpendicular anatomical axes with endpoint balls")
 	var embed_ratio := float(piercing.get_meta("shaft_buried_length_percent", -1.0))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
 	var fitted_axis := piercing.global_basis.x.normalized()
@@ -258,130 +258,74 @@ func _add_failed_fit_marker(position: Vector3, colour: Color, radius: float, mar
 
 func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 	var anchor := socket.global_position
-	var ground_up := Vector3.UP
-	var authored_axis := (model.global_basis.inverse() * socket.global_basis.x).normalized()
-	var local_up := (model.global_basis.inverse() * ground_up).normalized()
-	var local_axis := authored_axis - local_up * authored_axis.dot(local_up)
-	if local_axis.length_squared() < 0.000001:
-		local_axis = model.global_basis.inverse() * socket.global_basis.y
-		local_axis -= local_up * local_axis.dot(local_up)
-	local_axis = local_axis.normalized()
-	var world_axis := (model.global_basis * local_axis).normalized()
-	print("WREN_PIERCING_FAILED_FIT_DIAGNOSTIC: socket_world=%s socket_local=%s authored_axis=%s horizontal_axis=%s" % [anchor, model.to_local(anchor), authored_axis, local_axis])
-
-	# Tint the complete body mesh used by the fitter cyan. This is the actual
-	# triangle surface being tested, not a marker at the nearest single point.
-	_add_body_surface_overlay(model)
-	# Green markers identify any line/triangle crossings found by the fitter.
-	var anchor_correction := (model.global_basis.inverse() * Vector3.UP).normalized() * 0.005
-	var corrected_anchor := model.to_local(anchor) + anchor_correction
-	var socket_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket, anchor_correction)
-	var surface_normal: Vector3 = socket_frame.get("normal", Vector3.ZERO)
-	var line_origin := corrected_anchor
-	var selected_depth := 0.0
-	var selected_angle := 0.0
-	var line_crossings: Array[float] = []
-	var local_ground_up := model.global_basis.inverse() * Vector3.UP
-	for depth_step in range(0, 41):
-		var candidate_depth := float(depth_step) * 0.001
-		var candidate_origin := corrected_anchor - surface_normal * candidate_depth
-		for angle_step in range(-20, 21):
-			var candidate_angle := float(angle_step)
-			var candidate_axis := (Basis(local_ground_up.normalized(), deg_to_rad(candidate_angle)) * local_axis).normalized()
-			var candidate_crossings := ACCESSORY_ATTACHMENT._find_body_line_crossings(model, candidate_origin, candidate_axis)
-			# Keep the most recent attempt for the diagnostic if no acceptable
-			# fit is found; show the corrected anchor, never the low raw socket.
-			line_origin = candidate_origin
-			selected_depth = candidate_depth
-			selected_angle = candidate_angle
-			line_crossings = candidate_crossings
-			var negative := NAN
-			var positive := NAN
-			for crossing: float in candidate_crossings:
-				if crossing < -0.0001 and (is_nan(negative) or crossing > negative):
-					negative = crossing
-				elif crossing > 0.0001 and (is_nan(positive) or crossing < positive):
-					positive = crossing
-			if is_nan(negative) or is_nan(positive):
-				continue
-			var length := (positive - negative) / 0.8
-			var left_percent := (length * 0.5 + negative) / length
-			var right_percent := (length * 0.5 - positive) / length
-			if (left_percent < 0.08 and right_percent >= 0.08 and right_percent <= 0.16) or (right_percent < 0.08 and left_percent >= 0.08 and left_percent <= 0.16):
-				break
-		if not line_crossings.is_empty():
-			break
-	print("WREN_PIERCING_SURFACE_DIAGNOSTIC: nearest_surface=%s normal=%s socket_to_surface=%s selected_inward_depth=%s selected_yaw=%s crossings=%s" % [
-		socket_frame.get("position", Vector3.ZERO),
-		surface_normal,
-		model.to_local(anchor).distance_to(socket_frame.get("position", model.to_local(anchor))),
-		selected_depth,
-		selected_angle,
-		line_crossings
+	var surface_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket)
+	if surface_frame.is_empty():
+		push_error("Cannot render green-axis diagnostic: local skin surface was not found")
+		return
+	var volume_balance := ACCESSORY_ATTACHMENT._find_local_cyan_volume_balance(model, socket, surface_frame)
+	if volume_balance.is_empty():
+		push_error("Cannot render green-axis diagnostic: local cyan volume could not be balanced")
+		return
+	var green_axis: Vector3 = volume_balance.axis
+	print("WREN_PIERCING_VOLUME_BALANCE: anchor=%s axis=%s target=%s samples=%d weighted_volume=%0.8f lateral_median=%0.5f vertical_median=%0.5f depth_median=%0.5f" % [
+		model.to_local(anchor),
+		green_axis,
+		volume_balance.target,
+		volume_balance.sample_count,
+		volume_balance.weighted_volume,
+		volume_balance.lateral_median,
+		volume_balance.vertical_median,
+		volume_balance.depth_median
 	])
-	for crossing: float in line_crossings:
-		_add_failed_fit_marker(model.to_global(line_origin + local_axis * crossing), Color(0.1, 1.0, 0.2, 1.0), 0.0022, "DetectedSkinCrossing")
+	_add_body_surface_overlay(model)
+	_add_failed_fit_marker(anchor, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
 
-	# Red cylinder: the exact horizontal line the fitter attempted to
-	# intersect. Yellow sphere: authored socket position.
-	var marker := MeshInstance3D.new()
-	var marker_mesh := SphereMesh.new()
-	marker_mesh.radius = 0.0035
-	marker_mesh.height = 0.007
-	marker.mesh = marker_mesh
-	var marker_material := StandardMaterial3D.new()
-	marker_material.albedo_color = Color(1.0, 0.85, 0.05, 1.0)
-	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	marker.material_override = marker_material
-	root.add_child(marker)
-	marker.global_position = model.to_global(corrected_anchor)
-
-	var line := MeshInstance3D.new()
-	var line_mesh := CylinderMesh.new()
-	line_mesh.top_radius = 0.0008
-	line_mesh.bottom_radius = 0.0008
-	line_mesh.height = 0.08
-	line.mesh = line_mesh
-	var line_material := StandardMaterial3D.new()
-	line_material.albedo_color = Color(1.0, 0.05, 0.05, 1.0)
-	line_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# Diagnostic geometry must remain visible through the opaque cyan body.
-	# Disable depth testing for this marker only; do not alter body rendering.
-	line_material.no_depth_test = true
-	line_material.render_priority = 127
-	line.material_override = line_material
-	root.add_child(line)
-	line.global_position = model.to_global(line_origin)
-	var selected_local_axis := (Basis(local_ground_up.normalized(), deg_to_rad(selected_angle)) * local_axis).normalized()
-	var diagnostic_axis := (model.global_basis * selected_local_axis).normalized()
-	line.look_at(line.global_position + diagnostic_axis, Vector3.UP)
-	line.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	# Render the green volume-balanced axis on its own. No red bar, no depth
+	# search and no angle sweep are involved in this first geometry review.
+	var green_marker := MeshInstance3D.new()
+	green_marker.name = "GreenVolumeBalancedInwardAxis"
+	var green_mesh := CylinderMesh.new()
+	green_mesh.top_radius = 0.0009
+	green_mesh.bottom_radius = 0.0009
+	green_mesh.height = 0.065
+	green_mesh.radial_segments = 12
+	green_marker.mesh = green_mesh
+	var green_material := StandardMaterial3D.new()
+	green_material.albedo_color = Color(0.05, 1.0, 0.12, 1.0)
+	green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	green_material.no_depth_test = true
+	green_material.render_priority = 127
+	green_marker.material_override = green_material
+	root.add_child(green_marker)
+	green_marker.global_position = anchor + (model.global_basis * green_axis).normalized() * 0.0325
+	green_marker.look_at(green_marker.global_position + (model.global_basis * green_axis).normalized(), Vector3.UP)
+	green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 
 	var camera := Camera3D.new()
-	camera.name = "FailedFitDiagnosticCamera"
+	camera.name = "GreenAxisOnlyDiagnosticCamera"
 	camera.fov = 48.0
 	root.add_child(camera)
-	var outward := (model.global_basis * (model.global_basis.inverse() * socket.global_basis.z).normalized()).normalized()
+	var outward := (model.global_basis * socket.global_basis.z).normalized()
 	if outward.length_squared() < 0.5:
 		outward = Vector3.FORWARD
-	camera.global_position = model.to_global(corrected_anchor) + outward * 0.13 + Vector3.UP * 0.015
-	camera.look_at(model.to_global(corrected_anchor), Vector3.UP)
+	camera.global_position = anchor + outward * 0.13 + Vector3.UP * 0.015
+	camera.look_at(anchor, Vector3.UP)
 	camera.current = true
 	var light := DirectionalLight3D.new()
 	root.add_child(light)
-	light.global_position = model.to_global(corrected_anchor) + outward * 0.1 + Vector3(0.04, 0.06, 0.08)
-	light.look_at(model.to_global(corrected_anchor), Vector3.UP)
+	light.global_position = anchor + outward * 0.1 + Vector3(0.04, 0.06, 0.08)
+	light.look_at(anchor, Vector3.UP)
 	light.light_energy = 1.8
 	await process_frame
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var diagnostic_image := get_root().get_texture().get_image()
 	if diagnostic_image == null or diagnostic_image.is_empty():
-		push_error("Failed-fit diagnostic viewport returned no image")
+		push_error("Green-axis diagnostic viewport returned no image")
 		return
 	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
 	var image_error := diagnostic_image.save_png(diagnostic_path)
 	if image_error == OK:
-		print("WREN_PIERCING_DIAGNOSTIC: %s (failed fit; red = corrected-anchor attempt at depth %0.1f mm and yaw %0.1f degrees, yellow = corrected nipple anchor)" % [diagnostic_path, selected_depth * 1000.0, selected_angle])
+		print("WREN_PIERCING_DIAGNOSTIC: %s (green = local cyan-volume median axis; yellow = accepted nipple centre; no red bar fitted)" % diagnostic_path)
 	else:
-		push_error("Could not save failed-fit diagnostic image (error %d)" % image_error)
+		push_error("Could not save green-axis diagnostic image (error %d)" % image_error)
