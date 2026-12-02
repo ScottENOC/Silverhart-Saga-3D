@@ -333,7 +333,7 @@ function fitCup(cast: Caster, c: Cup): void {
   // Follow the measured inner chest contour in both X and Y. A fixed-height
   // horizontal search misses sloped medial chest surfaces (notably Reyna's), which
   // collapses the cup to a narrow lateral strip.
-  let inner = nx, innerY = ny, minZ = nip.p[2];
+  let inner = nx, innerY = ny, minZ = nip.p[2], gapSteps = 0;
   for (let x = nx; x > cm(0.5); x -= cm(0.4)) {
     let bestHit: ReturnType<Caster["hit"]> = null;
     let bestY = innerY, bestScore = Infinity;
@@ -348,10 +348,19 @@ function fitCup(cast: Caster, c: Cup): void {
         bestY = candidateY;
       }
     }
-    if (!bestHit) break;
+    if (!bestHit) {
+      gapSteps++;
+      if (gapSteps > 8) break; // at most 3.2 cm of missing medial surface topology
+      continue;
+    }
+    const crossedSurfaceGap = gapSteps > 0;
     inner = x;
     innerY = bestY;
     minZ = Math.min(minZ, bestHit.p[2]);
+    // Some accepted chest meshes have a small medial topology gap between the
+    // breast mound and sternum. Bridge that one gap, then stop at the first
+    // resumed chest surface rather than climbing onto the neck.
+    if (crossedSurfaceGap) break;
   }
   // Half-width: the chest's reach from the anchor, outward or medially.
   // A small bust still needs a visible triangle; the measured inner point controls
@@ -359,7 +368,9 @@ function fitCup(cast: Caster, c: Cup): void {
   const half = clamp(Math.max(outer - nx, nx - inner), cm(4), cm(11));
   const innerRise = innerY - ny;
   const baseDrop = innerRise > cm(2) ? clamp(half * 0.65, cm(2.5), cm(3.5)) : half * 0.65;
-  const apexRise = innerRise > cm(2) ? clamp(half * 0.9, cm(7), cm(10)) : half * 1.25;
+  const apexRise = innerRise > cm(2)
+    ? Math.max(innerRise + cm(1.5), clamp(half * 0.9, cm(7), cm(10)))
+    : half * 1.25;
   c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), innerY];
   // The outer corner must still land on the front of the body at the base's height.
   const baseY = ny - baseDrop;
