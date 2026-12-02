@@ -155,8 +155,10 @@ func _run() -> void:
 	_check(fallback.bind_to_registry(registry, "persistent_world_door", 1), "Interior fallback presenter must bind to the world door")
 	var persistent := host.register_world_door_presenter(fallback)
 	_check(persistent == fallback and fallback.get_parent() == host, "World host must own the persistent fallback presenter")
+	_check(registry.is_active_door_presenter("persistent_world_door", fallback), "Reparenting must preserve authoritative door presentation registration")
 	fallback_parent.free()
 	_check(is_instance_valid(fallback) and fallback.visible, "Fallback door must survive its floor presentation unloading")
+	_check(registry.is_active_door_presenter("persistent_world_door", fallback), "Fallback presenter must remain registered after its former floor unloads")
 	var duplicate_parent := Node3D.new()
 	root.add_child(duplicate_parent)
 	var duplicate := DOOR_PRESENTER.new() as Campaign2DoorPresenter
