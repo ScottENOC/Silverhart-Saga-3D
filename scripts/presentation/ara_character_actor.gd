@@ -894,6 +894,13 @@ func play_camp_activity(activity: String) -> bool:
 	return true
 
 
+## Align the actor's forward axis with the long axis of the assigned bedroll.
+## Ara's model-root forward correction is already applied in configure(), so this
+## rotates the world actor, not the imported mesh independently.
+func set_camp_sleep_orientation(bedroll_yaw: float) -> void:
+	global_rotation.y = bedroll_yaw
+
+
 func is_camp_sleep_transition_pending() -> bool:
 	return _camp_sleep_transition_pending
 
