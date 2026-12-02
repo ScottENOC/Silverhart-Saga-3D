@@ -126,6 +126,9 @@ const DEFINITION := {
 	},
 	"beds": UPPER_ROOMS.BEDS,
 	"door": {
+		"id": FRONT_DOOR_ID,
+		"hex": DOOR_HEX,
+		"side": "south",
 		"parent": "HollowTankardBuilding",
 		"pivot_name": "FrontDoorHinge",
 		"pivot_position": Vector3(-0.8, 0.0, 5.5),

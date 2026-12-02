@@ -3619,12 +3619,10 @@ func _apply_tavern_door_state() -> void:
 	_refresh_tavern_door_presentation()
 
 func _refresh_tavern_door_presentation() -> void:
-	if not is_instance_valid(tavern_door_pivot):
-		return
-	var door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
-	if door == null:
-		return
-	tavern_door_pivot.rotation.y = deg_to_rad(82.0) if door.is_passable() else 0.0
+	# The shared Campaign2DoorLeaf listens to BuildingRegistry and animates
+	# itself. This hook remains for explicit resynchronisation after layout setup.
+	if is_instance_valid(tavern_door_pivot) and tavern_door_pivot.has_method("_sync_from_simulation"):
+		tavern_door_pivot.call("_sync_from_simulation")
 
 
 func _create_wilderness_creature_spawn_service() -> void:
