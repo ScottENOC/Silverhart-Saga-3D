@@ -227,12 +227,16 @@ func _test_greenskin_spy_quest_lifecycle() -> void:
 
 	journal.world_flags["goblin_scout_note_read"] = true
 	var mine_gate := content.begin_greenskin_spy(simulation)
+	push_warning("Greenskin spy mine gate diagnostic: %s; mine state: %s" % [mine_gate, journal.quest_state(GoblinThreatCampaignContent.MINE_RAID_QUEST_ID)])
 	_check(not bool(mine_gate.get("ok", true)) and String(mine_gate.get("reason", "")) == "mine_raid_required")
 	var mine_started := content.begin_mine_raid(simulation)
+	push_warning("Goblin mine raid start diagnostic: %s" % mine_started)
 	_check(bool(mine_started.get("quest_started", false)))
 	var mine_resolved := content.resolve_mine_raid(simulation)
+	push_warning("Goblin mine raid resolve diagnostic: %s" % mine_resolved)
 	_check(bool(mine_resolved.get("quest_completed", false)))
 	var spy_offer := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	push_warning("Chief Skarnub spy offer diagnostic: %s" % spy_offer)
 	_check(str(spy_offer.get("choices", [])[0].get("id", "")) == "skarnub_start_spy")
 
 	var spy_started := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_start_spy"})
