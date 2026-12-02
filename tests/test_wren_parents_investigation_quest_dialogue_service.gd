@@ -177,7 +177,7 @@ func _test_skill_shortcuts_and_guards() -> void:
 	LOCAL_DIALOGUE.resolve_choice(unskilled, {"id":"wren_parents_open_investigation"})
 	var blocked := LOCAL_DIALOGUE.resolve_choice(unskilled, {"id":"wren_parents_insight_coverup"})
 	_check(not bool(blocked.get("ok", false)), "The Insight shortcut cannot be invoked without the required skill")
-	_check(not simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("insight_coverup"), "A blocked skill shortcut does not record evidence")
+	_check(not unskilled.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("insight_coverup"), "A blocked skill shortcut does not record evidence")
 	unskilled.free()
 
 
