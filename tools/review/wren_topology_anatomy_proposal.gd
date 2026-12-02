@@ -555,7 +555,7 @@ func _find_nipple_surface_candidate(
         # Front-facing normals reject the rear torso surface.
         if absf(point.x - target_x) > 0.045 or absf(point.y - 1.190) > 0.055:
             continue
-        if normals[index].dot(Vector3.FORWARD) < 0.25:
+        if normals[index].dot(Vector3(0.0, 0.0, 1.0)) < 0.25:
             continue
         candidate_indices.append(index)
         if point.z > best_z:
