@@ -120,6 +120,12 @@ func _test_troll_victory_rewards_are_persistent_and_idempotent() -> void:
 	var victory := ENCOUNTER.resolve_combat(simulation, simulation.campaign_journal, ["player"], started.get("session", {}))
 	_check(bool(victory.get("ok", false)) and bool(victory.get("resolved", false)))
 	_check(String(victory.get("outcome", "")) == "victory" and not simulation.is_in_combat)
+	_check(String(simulation.campaign_journal.quest_state(ENCOUNTER.QUEST_ID).get("status", "")) == "active", "The source quest remains active until the player reports back to Grukk.")
+	_check(bool(simulation.campaign_journal.world_flags.get("orc_stronghold_trust_troll_defeated", false)))
+	_check(player.gold == 0 and player.experience == 0)
+	_check(is_equal_approx(simulation.campaign_journal.faction_standing("orc_raiders"), 0.0))
+	var turn_in := ENCOUNTER.resolve_troll_defeat(simulation)
+	_check(bool(turn_in.get("ok", false)) and bool(turn_in.get("quest_completed", false)))
 	_check(String(simulation.campaign_journal.quest_state(ENCOUNTER.QUEST_ID).get("status", "")) == "completed")
 	_check(player.gold == ENCOUNTER.REWARD_GOLD)
 	_check(player.experience == ENCOUNTER.REWARD_EXPERIENCE)
@@ -172,14 +178,17 @@ func _test_grukk_recruitment_gate() -> void:
 	troll.alive = false
 	troll.health = 0
 	ENCOUNTER.resolve_troll_defeat(simulation)
-	var not_ready := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
-	var not_ready_ids: Array = []
-	for choice in not_ready.get("choices", []):
-		not_ready_ids.append(String(choice.get("id", "")))
-	_check(not_ready_ids.has("continue") and not not_ready_ids.has("recruit:" + ENCOUNTER.WARLORD_ID))
+	var turn_in_dialogue := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
+	var turn_in_ids: Array = []
+	for choice in turn_in_dialogue.get("choices", []):
+		turn_in_ids.append(String(choice.get("id", "")))
+	_check(String(turn_in_dialogue.get("text", "")) == "The denning troll stops taking our scouts, and a stranger's the one who stopped it. Good work. You've earned a proper welcome here.")
+	_check(turn_in_ids.has("continue") and not turn_in_ids.has("recruit:" + ENCOUNTER.WARLORD_ID))
 	journal.adjust_faction_reputation("orc_raiders", 20.0, 0.0, "Test Grukk recruitment threshold")
 	var ready := COMPANION_CONTENT.conversation(ENCOUNTER.WARLORD_ID, journal, player.inventory, simulation.get_party_member_ids())
 	var ready_ids: Array = []
 	for choice in ready.get("choices", []):
 		ready_ids.append(String(choice.get("id", "")))
 	_check(ready_ids.has("recruit:" + ENCOUNTER.WARLORD_ID))
+	var recruit_choice := ready.get("choices", []).filter(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "recruit:" + ENCOUNTER.WARLORD_ID)
+	_check(not recruit_choice.is_empty() and String(recruit_choice[0].get("label", "")) == "Come with me.")
