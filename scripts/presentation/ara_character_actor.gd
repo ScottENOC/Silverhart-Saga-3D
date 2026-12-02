@@ -20,6 +20,9 @@ var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
 var equipment_attachments: Dictionary = {}
+var equipment_prop_ids: Dictionary = {}
+var equipment_socket_names: Dictionary = {}
+var equipment_stowed: Dictionary = {}
 var body_variant: String = "female"
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
@@ -350,11 +353,32 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 					_set_modular_surface_visible(mesh_instance, surface, false)
 					mesh_instance.set_meta(hidden_key, true)
 
-	_set_equipment_prop("weapon", _weapon_prop_id(weapon_id), "WeaponR")
-	var shield_prop := "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else "")
-	_set_equipment_prop("offhand", shield_prop, "WeaponL")
-	_set_equipment_prop("helmet", _helmet_prop_id(helmet_id), "Head")
+	equipment_prop_ids = {
+		"weapon": _weapon_prop_id(weapon_id),
+		"offhand": "round_shield" if offhand_id == "wooden_shield" else ("kite_shield" if offhand_id == "bulwark_shield" else ""),
+		"helmet": _helmet_prop_id(helmet_id)
+	}
+	equipment_socket_names = {"weapon": "WeaponR", "offhand": "WeaponL", "helmet": "Head"}
+	equipment_stowed.clear()
+	for slot in equipment_prop_ids:
+		_set_equipment_prop(String(slot), String(equipment_prop_ids[slot]), String(equipment_socket_names[slot]))
 	refresh_portrait()
+
+
+## Move an already-equipped visual to its item's stow profile (or back to its
+## normal hand/head socket). This is a presentation-only attachment change:
+## inventory and equipped-item state are untouched.
+func set_equipment_stowed(slot: String, stowed: bool) -> bool:
+	if not equipment_prop_ids.has(slot) or not equipment_socket_names.has(slot):
+		return false
+	var prop_id := String(equipment_prop_ids[slot])
+	if prop_id.is_empty():
+		return false
+	if stowed and EQUIPMENT_STOW_PROFILES.get_profile(prop_id).is_empty():
+		return false
+	equipment_stowed[slot] = stowed
+	_set_equipment_prop(slot, prop_id, String(equipment_socket_names[slot]), stowed)
+	return true
 
 
 func _garment_asset_id(value: String) -> String:
@@ -418,7 +442,7 @@ func _helmet_prop_id(item_id: String) -> String:
 		_: return ""
 
 
-func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> void:
+func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, stowed: bool = false) -> void:
 	if equipment_attachments.has(slot):
 		var previous: Node = equipment_attachments[slot]
 		if is_instance_valid(previous):
@@ -433,7 +457,7 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String) -> 
 	var skeleton := _find_skeleton(model_root) if model_root != null else null
 	if skeleton == null:
 		return
-	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id)
+	var stow_profile: Dictionary = EQUIPMENT_STOW_PROFILES.get_profile(prop_id) if stowed else {}
 	var candidates: Array = stow_profile.get("bone_aliases", [])
 	if candidates.is_empty():
 		match socket_name:
