@@ -4,6 +4,8 @@ extends RefCounted
 ## The quest uses the existing Elder Marta actor; the chapel pickup remains a separate world-content dependency.
 
 const QUEST_ID := "elder_locket"
+const GREENSKIN_SPY_QUEST_ID := "goblin_spy_for_humans"
+const GREENSKIN_SPY_OBJECTIVE_ID := "report_to_marta"
 const OBJECTIVE_ID := "recover_mothers_locket"
 const NPC_ID := "elder_marta"
 const LOCKET_ITEM_ID := "elder_locket"
@@ -32,9 +34,124 @@ static func register_definition(journal: CampaignJournal) -> Dictionary:
 	return journal.register_quest_definition(definition())
 
 
+static func greenskin_spy_definition() -> Dictionary:
+	return {
+		"id": GREENSKIN_SPY_QUEST_ID,
+		"title": "Prove Your Worth",
+		"giver": "Elder Marta Wynfield",
+		"description": "Learn what your own faction intends and report back to Elder Marta.",
+		"objectives": [
+			{"id": GREENSKIN_SPY_OBJECTIVE_ID, "description": "Report your faction's intentions to Elder Marta.", "target": 1.0, "required": true}
+		]
+	}
+
+
+static func register_spy_definition(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok": false, "reason": "missing_journal"}
+	if journal.quest_definitions.has(GREENSKIN_SPY_QUEST_ID):
+		return {"ok": true, "already_registered": true}
+	return journal.register_quest_definition(greenskin_spy_definition())
+
+
+static func _is_greenskin(player: CharacterState) -> bool:
+	return player != null and String(player.race).to_lower() in ["goblin", "orc"]
+
+
+static func _greenskin_spy_greeting(journal: CampaignJournal, player: CharacterState) -> Dictionary:
+	var is_orc := String(player.race).to_lower() == "orc"
+	var leader_noun := "warlord" if is_orc else "chief"
+	var faction_noun := "the orc raiders pressing the border" if is_orc else "the Skarn-tooth tribe"
+	if bool(journal.world_flags.get("goblin_vouched_by_marta", false)):
+		return {
+			"ok": true,
+			"speaker": "Elder Marta Wynfield",
+			"text": "I still don't sleep easy seeing you on this street, but you kept your word to us. That's more than most of your lot manage — or most of ours, some days.",
+			"choices": [{"id": "marta_spy_acknowledge", "label": "...", "available": true}]
+		}
+	var state := journal.quest_state(GREENSKIN_SPY_QUEST_ID)
+	if String(state.get("status", "")) == "active":
+		return {
+			"ok": true,
+			"speaker": "Elder Marta Wynfield",
+			"text": "Well? What word do you bring of your %s's true plans?" % leader_noun,
+			"choices": [
+				{"id": "marta_spy_report", "label": "They mean Hollowmere no harm, so far as I've seen.", "available": true},
+				{"id": "marta_spy_wait", "label": "Not yet — give me more time.", "available": true}
+			]
+		}
+	return {
+		"ok": true,
+		"speaker": "Elder Marta Wynfield",
+		"text": "A greenskin, bold as you like, walking Hollowmere's own streets? Give me one reason the Watch shouldn't drag you out right now.",
+		"choices": [
+			{"id": "marta_spy_accept", "label": "I'll bring you word of my own %s's plans, if that buys me anything." % leader_noun, "available": true},
+			{"id": "marta_leave", "label": "...", "available": true}
+		],
+		"faction_description": faction_noun
+	}
+
+
+static func accept_greenskin_spy(journal: CampaignJournal, player: CharacterState) -> Dictionary:
+	if journal == null or player == null:
+		return {"ok": false, "reason": "missing_journal_or_player"}
+	if not _is_greenskin(player):
+		return {"ok": false, "reason": "greenskin_player_required"}
+	if bool(journal.world_flags.get("goblin_vouched_by_marta", false)):
+		return {"ok": false, "reason": "already_vouched"}
+	var current := journal.quest_state(GREENSKIN_SPY_QUEST_ID)
+	if String(current.get("status", "")) == "active":
+		return {"ok": true, "already_started": true}
+	if String(current.get("status", "")) == "completed":
+		return {"ok": false, "reason": "quest_already_completed"}
+	var registered := register_spy_definition(journal)
+	if not bool(registered.get("ok", false)):
+		return registered
+	var started := journal.start_quest(GREENSKIN_SPY_QUEST_ID)
+	if not bool(started.get("ok", false)):
+		return started
+	journal.record_decision(GREENSKIN_SPY_QUEST_ID, "accepted", "yes")
+	return {"ok": true, "quest_started": true, "quest_id": GREENSKIN_SPY_QUEST_ID}
+
+
+static func resolve_greenskin_spy_report(journal: CampaignJournal, player: CharacterState) -> Dictionary:
+	if journal == null or player == null:
+		return {"ok": false, "reason": "missing_journal_or_player"}
+	if not _is_greenskin(player):
+		return {"ok": false, "reason": "greenskin_player_required"}
+	if bool(journal.world_flags.get("goblin_vouched_by_marta", false)):
+		return {"ok": true, "applied": false, "already_vouched": true}
+	var state := journal.quest_state(GREENSKIN_SPY_QUEST_ID)
+	if String(state.get("status", "")) != "active":
+		return {"ok": false, "reason": "quest_not_active"}
+	var recorded := journal.record_decision(GREENSKIN_SPY_QUEST_ID, "report", "marta_vouched")
+	if not bool(recorded.get("ok", false)):
+		return recorded
+	var progress := journal.set_objective_progress(GREENSKIN_SPY_QUEST_ID, GREENSKIN_SPY_OBJECTIVE_ID, 1.0)
+	if not bool(progress.get("ok", false)):
+		return progress
+	var completed := journal.complete_quest(GREENSKIN_SPY_QUEST_ID)
+	if not bool(completed.get("ok", false)):
+		return completed
+	journal.world_flags["goblin_vouched_by_marta"] = true
+	var kingdom_reputation := journal.adjust_faction_reputation("silverhart_kingdom", 20.0, 20.0, "Elder Marta vouched for a greenskin envoy")
+	var own_faction := "orc_raiders" if String(player.race).to_lower() == "orc" else "goblin_tribe"
+	var own_reputation := journal.adjust_faction_reputation(own_faction, -15.0, 15.0, "Reported own faction's plans to Elder Marta")
+	player.experience += 150
+	return {
+		"ok": true,
+		"quest_completed": true,
+		"experience_awarded": 150,
+		"reputation": {"silverhart_kingdom": kingdom_reputation, own_faction: own_reputation},
+		"world_effects": {"goblin_vouched_by_marta": true}
+	}
+
+
 static func greeting(journal: CampaignJournal, player: CharacterState) -> Dictionary:
 	if journal == null or player == null:
 		return {"ok": false, "reason": "missing_journal_or_player"}
+	if _is_greenskin(player):
+		return _greenskin_spy_greeting(journal, player)
 	var status := String(journal.quest_state(QUEST_ID).get("status", ""))
 	if status == "active":
 		if _locket_instance_id(player).is_empty():
@@ -151,6 +268,24 @@ static func resolve_choice(
 	choice_id: String
 ) -> Dictionary:
 	match choice_id:
+		"marta_spy_accept":
+			var spy_started := accept_greenskin_spy(journal, player)
+			if not bool(spy_started.get("ok", false)):
+				return spy_started
+			return {"ok": true, "quest_started": bool(spy_started.get("quest_started", false)), "status_message": "Quest added: Prove Your Worth."}
+		"marta_spy_report":
+			var spy_result := resolve_greenskin_spy_report(journal, player)
+			if not bool(spy_result.get("ok", false)):
+				return spy_result
+			return {
+				"ok": true,
+				"quest_completed": bool(spy_result.get("quest_completed", false)),
+				"reward": spy_result,
+				"status_message": "Elder Marta nods slowly. “Begrudgingly... you've earned a little trust. Don't make me regret it.” Quest complete: Prove Your Worth.",
+				"dialogue": {"speaker": "Elder Marta Wynfield", "text": "I still don't sleep easy seeing you on this street, but you kept your word to us.", "choices": [{"id": "marta_spy_acknowledge", "label": "...", "available": true}]}
+			}
+		"marta_spy_wait", "marta_spy_acknowledge":
+			return {"ok": true, "handled": true}
 		"marta_offer_help":
 			return offer_locket(journal, player)
 		"marta_accept_locket":
