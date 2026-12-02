@@ -420,10 +420,10 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       const frontHit = radialHit ? null : frontProjection?.hit(x, y) ?? null;
       if (!radialHit && trace) trace.radialMisses++;
       if (frontHit && trace) trace.frontFallbacks++;
-      // Nearest-triangle recovery is only for small tessellation gaps. An unrestricted
+      // Nearest-triangle recovery is only for small tessellation gaps and measured fabric ease (maximum 2 cm). An unrestricted
       // nearest hit can silently pull a cup across the torso or onto the shoulder.
       const nearestCandidate = !radialHit && !frontHit ? cast.nearest([x, y, anchorZ]) : null;
-      const nearestLimit = cm(1.5);
+      const nearestLimit = cm(2.0);
       const nearestHit = nearestCandidate && nearestCandidate.distance <= nearestLimit ? nearestCandidate : null;
       if (nearestHit && trace) {
         trace.nearestFallbacks = (trace.nearestFallbacks ?? 0) + 1;
