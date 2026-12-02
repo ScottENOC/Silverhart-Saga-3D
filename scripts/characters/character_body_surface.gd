@@ -9,40 +9,40 @@ extends RefCounted
 
 
 func is_configured() -> bool:
-    return false
+	return false
 
 
 func get_configuration_error() -> String:
-    return "Body surface adapter is not configured"
+	return "Body surface adapter is not configured"
 
 
 func get_body_asset_path() -> String:
-    return ""
+	return ""
 
 
 func get_body_root() -> Node3D:
-    return null
+	return null
 
 
 func get_surface_mesh_instance(_mesh_node_path: NodePath, _surface_index: int) -> MeshInstance3D:
-    return null
+	return null
 
 
 func get_surface_vertex_sample(
-    _mesh_node_path: NodePath,
-    _surface_index: int,
-    _vertex_index: int
+	_mesh_node_path: NodePath,
+	_surface_index: int,
+	_vertex_index: int
 ) -> Dictionary:
-    return {}
+	return {}
 
 
 func has_authored_region(_region_id: String, _minimum_weight: float = 0.25) -> bool:
-    return false
+	return false
 
 
 func get_authored_region_union_samples(
-    _region_ids: PackedStringArray,
-    _minimum_weight: float = 0.25,
-    _max_samples: int = 0
+	_region_ids: PackedStringArray,
+	_minimum_weight: float = 0.25,
+	_max_samples: int = 0
 ) -> Array[Dictionary]:
-    return []
+	return []
