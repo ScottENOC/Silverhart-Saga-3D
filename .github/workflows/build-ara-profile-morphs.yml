@@ -42,7 +42,7 @@ jobs:
       - name: Prepare neutral and body-parameter Ara profiles
         run: |
           python tools/ara_native/prepare_ara_morph_profiles.py \
-            --source-profile character-preview/wren-ara.json \
+            --source-profile character-preview/ara-female-neutral.json \
             --output-dir build/ara-profile-morphs
 
       - name: Export and anatomically process every Ara profile
