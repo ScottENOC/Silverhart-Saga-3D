@@ -142,7 +142,7 @@ func _test_aggressive_goblin_resolution_unlocks_border_quest() -> void:
 	var simulation: WorldSimulation = setup.simulation
 	var journal := simulation.campaign_journal
 	var goblin := GOBLIN_CONTENT.new()
-	assert(bool(journal.register_quest_definition(goblin.quest_definition()).get("ok", false)))
+	assert(journal.quest_definitions.has(GOBLIN_CONTENT.QUEST_ID), "The central registry already provides the goblin threat quest definition.")
 	assert(bool(journal.start_quest(GOBLIN_CONTENT.QUEST_ID).get("ok", false)))
 	assert(bool(journal.record_decision(GOBLIN_CONTENT.QUEST_ID, "resolution", "assault").get("ok", false)))
 	assert(bool(journal.complete_quest(GOBLIN_CONTENT.QUEST_ID).get("ok", false)))
