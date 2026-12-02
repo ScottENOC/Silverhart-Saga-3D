@@ -30,10 +30,21 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install Blender
+      - name: Install Blender and Git
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri git
+
+      - name: Checkout and install the exact Ara generator used by Silverhart
+        run: |
+          set -euo pipefail
+          ARA_SOURCE="$GITHUB_WORKSPACE/build/ara-profile-morphs/ara-source"
+          git clone https://github.com/olatunde85/3d-gen.git "$ARA_SOURCE"
+          git -C "$ARA_SOURCE" checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          corepack pnpm@10.19.0 install --no-frozen-lockfile
+          npm run setup-assets
+          python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
+        working-directory: build/ara-profile-morphs/ara-source
 
       - name: Test profile preparation
         run: |
@@ -74,12 +85,12 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               print(f"[{index}/{len(jobs)}] Ara export: {job['name']}", flush=True)
               subprocess.run([
-                  "npx", "--yes", "ara3d@0.7.4", "export",
+                  "npm", "run", "export", "--",
                   "--params", str(profile),
                   "--detail", "high",
-                  "--no-animations",
+                  "--formats", "glb",
                   "--out", str(export_dir),
-              ], check=True)
+              ], cwd=root / "build/ara-profile-morphs/ara-source", check=True)
               candidates = sorted(export_dir.glob("*.glb"))
               if len(candidates) != 1 or candidates[0].stat().st_size < 1000:
                   raise RuntimeError(
