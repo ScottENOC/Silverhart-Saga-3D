@@ -402,7 +402,9 @@ static func resolve_choice(
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
 		if not bool(result.get("ok", false)):
-			return _failure("Corran Vale", "That cannot be done just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+			var failure := _failure("Corran Vale", "That cannot be done just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
+			failure["reason"] = String(result.get("reason", ""))
+			return failure
 		spawn_goblins = bool(result.get("spawn_goblins", false))
 		world_effects = result.get("world_effects", {})
 		if bool(result.get("quest_started", false)):
