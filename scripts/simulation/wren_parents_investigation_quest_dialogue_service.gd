@@ -100,10 +100,12 @@ static func resolve_dialogue_choice(simulation, choice: Dictionary) -> Dictionar
 			if String(journal.quest_state(QUEST_ID).get("status", "")) != "active":
 				return _failure(COMPANION_NAME, "We need to speak to Petra in Millbrook before we can continue the search.")
 			if simulation.get_character(PETRA_ID) != null:
-				return _investigation_dialogue(simulation)
-			return _dialogue(COMPANION_NAME, "Have you found anything about my parents?", [
-				{"id":"wren_parents_hub","label":"Review the clues."},
-				{"id":"continue","label":"Not yet."}
+				return _dialogue(COMPANION_NAME, "Have you found anything about my parents?", [
+					{"id":"wren_parents_hub","label":"Review the clues."},
+					{"id":"continue","label":"Not yet."}
+				])
+			return _dialogue(COMPANION_NAME, "We should ask Petra when we are back in Millbrook.", [
+				{"id":"continue","label":"Right."}
 			])
 		"wren_parents_open_investigation":
 			var started := _start_quest(simulation)
