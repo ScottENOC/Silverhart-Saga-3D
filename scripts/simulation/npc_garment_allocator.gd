@@ -11,7 +11,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
 		return false
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
+		CAMPAIGN_CHARACTER_FACTORY.ensure_wren_bikini_loadout(state)
 		return false
 	if state.tags.has("clothing_loadout_locked"):
 		return false
