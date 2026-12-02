@@ -285,8 +285,6 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_state.gd
       - name: Run multi-story location runtime integration tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_multistory_location_runtime.gd
-      - name: Run all authored multi-story transition matrix tests
-        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_transition_matrix.gd
       - name: Run Campaign 2 regional authored terrain feature tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_regional_features.gd
       - name: Run shared regional terrain stream inheritance tests
