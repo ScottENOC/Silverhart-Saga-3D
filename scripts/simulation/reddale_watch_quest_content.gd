@@ -39,6 +39,22 @@ static func eyes_on_border_definition() -> Dictionary:
 	}
 
 
+static func register_missing_watch_definition(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok": false, "reason": "missing_journal"}
+	if journal.quest_definitions.has(MISSING_WATCH_ID):
+		return {"ok": true, "already_registered": true}
+	return journal.register_quest_definition(missing_watch_definition())
+
+
+static func register_eyes_on_border_definition(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok": false, "reason": "missing_journal"}
+	if journal.quest_definitions.has(EYES_ON_BORDER_ID):
+		return {"ok": true, "already_registered": true}
+	return journal.register_quest_definition(eyes_on_border_definition())
+
+
 static func register_definitions(journal: CampaignJournal) -> Dictionary:
 	if journal == null:
 		return {"ok": false, "reason": "missing_journal"}
