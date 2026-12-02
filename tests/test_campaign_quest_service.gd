@@ -107,7 +107,6 @@ func _test_campaign_coordinator_initialization() -> void:
 	var repeated: Dictionary = coordinator.quest_service.register_definitions()
 	assert(bool(repeated.get("ok", false)), "Campaign registration should be safe to repeat.")
 	coordinator.free()
-	simulation.free()
 
 
 func _test_service_journal_facade() -> void:
@@ -245,11 +244,9 @@ func _test_ore_road_reopened_source_flow() -> void:
 	var donation_effects: Dictionary = donation.get("world_effects", {})
 	assert(bool(donation.get("ok", false)) and donation_effects.get("region_stat_deltas", []).size() == 1)
 	assert(peaceful_player.inventory.is_empty(), "The donation consumes three ore across any supported ore types.")
-	assert(bool(peaceful_simulation.campaign_journal.apply_world_effects(donation_effects, "Corran Vale ore donation").get("ok", false)))
-	assert(is_equal_approx(peaceful_simulation.campaign_journal.region_stat_value("emberlode", "prosperity"), 54.0), "The source donation adds four Emberlode prosperity.")
+	assert(is_equal_approx(peaceful_simulation.campaign_journal.region_stat_value("emberlode", "prosperity"), 54.0), "The dialogue adapter applies the source donation's four Emberlode prosperity once.")
 	var repeated_departure := LOCAL_QUEST_DIALOGUE.resolve_choice(peaceful_simulation, {"id":"ore_road_depart"})
 	assert(not bool(repeated_departure.get("ok", false)), "The wagon cannot depart and pay twice.")
-	peaceful_simulation.free()
 
 	var ambush_simulation := WorldSimulation.new()
 	var ambush_player := CharacterState.new("player", "Player")
@@ -846,7 +843,6 @@ func _test_buried_road_corran_dialogue_flow() -> void:
 	var alliance_dialogue := ORE_ROAD.greeting(alliance_journal)
 	assert(String(alliance_journal.quest_state(ORE_ROAD.BURIED_ROAD_QUEST_ID).get("status", "")) == "active", "A goblin alliance does not clear the road in the source quest.")
 	assert(String(alliance_dialogue.get("choices", [])[0].get("id", "")) == "continue")
-	alliance_journal.free()
 
 
 func _test_stolen_delivery_source_flow() -> void:
