@@ -34,7 +34,9 @@ func register_world_door_presenter(presenter: Campaign2DoorPresenter) -> Campaig
 		if existing != presenter:
 			presenter.queue_free()
 		return existing
+	presenter.begin_world_reparent()
 	presenter.reparent(self, true)
+	presenter.end_world_reparent()
 	world_door_presenters_by_id[door_id] = presenter
 	return presenter
 
