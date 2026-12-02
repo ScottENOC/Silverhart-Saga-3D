@@ -68,6 +68,7 @@ func _test_northwatch_gate_lever() -> void:
 	root.add_child(parent)
 	var result := _present_at(data, parent, hex)
 	_check(int(result.get("props", 0)) >= 1, "Northwatch gate-lever chunk should include its source-authored lever")
+	_check(hex == Vector2i(268, -3), "Gate lever must remain at the source-authored hex one north of the Northwatch gate")
 	var lever := parent.get_node_or_null("NorthwatchGateLever")
 	_check(lever != null, "Northwatch should visibly retain the source gate lever")
 	if lever != null:
