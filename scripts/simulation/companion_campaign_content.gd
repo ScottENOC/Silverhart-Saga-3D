@@ -133,6 +133,7 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 			recruit_ready = _completed(journal, quest_id) and reputation >= 40.0
 			var completion_dialogue_pending := journal != null and bool(journal.world_flags.get("orc_stronghold_trust_completion_dialogue_pending", false))
 			if _completed(journal, quest_id) and completion_dialogue_pending:
+				recruit_ready = false
 				body = "The denning troll stops taking our scouts, and a stranger's the one who stopped it. Good work. You've earned a proper welcome here."
 				choices.append(_choice("continue","Glad to help."))
 				journal.world_flags["orc_stronghold_trust_completion_dialogue_pending"] = false
