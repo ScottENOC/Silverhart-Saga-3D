@@ -1010,12 +1010,20 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Reuse the one joined lift for all visible panel edges. Independently lifting
     // front/back grids derives different normals at their shared side seams, even with
     // smoothing disabled, and opens a gap between fabric and seam stitching.
-    const edgeLift = (gr: Vec3[][]) => {
+    const edgeLift = (gr: Vec3[][], topRow: number) => {
       const R = gr.length, C = gr[0].length;
-      const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
+      const middleRows = gr.slice(1, R - 1);
+      const rightSide = topRow === 0 ? middleRows : middleRows.slice().reverse();
+      const leftSide = topRow === 0 ? middleRows.slice().reverse() : middleRows;
+      // Outline the waistband and leg openings only. Do not pipe the narrow
+      // crotch boundary: that collapsed edge caused the black spikes in preview.
+      const edge = [...gr[topRow], ...rightSide.map((row) => row[C - 1]), ...leftSide.map((row) => row[0])];
       return cord(edge.map((p) => v3.madd(p, radialOutward(p), cm(0.06))), st.openwork === 'lace' ? cm(0.015) : cm(0.1), false, 5);
     };
-    parts.push({ mesh: merge([edgeLift(frontLift), edgeLift(backLift)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
+    parts.push({
+      mesh: merge([edgeLift(frontLift, 0), edgeLift(backLift, backLift.length - 1)])!,
+      material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st),
+    });
     if (stringCut) {
       // Separate the front and rear hip corners with thin cords laid over the
       // actual side skin. This is the defining string-bikini construction.
