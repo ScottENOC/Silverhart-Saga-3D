@@ -45,12 +45,12 @@ static func ensure_warlord(simulation: WorldSimulation) -> Dictionary:
 	var state := CharacterState.new(WARLORD_ID, "Warlord Grukk Ironhide", WARLORD_HEX)
 	state.race = "orc"
 	state.character_class = "fighter"
-	state.level = 4
+	state.level = 1
 	state.progression_mode = "npc"
-	state.health = 160
-	state.max_health = 160
-	state.base_damage = 10
-	state.to_hit_melee = 6.0
+	state.health = 50
+	state.max_health = 50
+	state.base_damage = 1
+	state.to_hit_melee = 0.0
 	state.skills = {"health": 4, "meleeDamage": 3, "axe_hit": 2, "axe_dmg": 2, "heavy_armor_training": 1}
 	state.equipment = {"weapon": "axe", "armour": "heavy_armor", "offhand": "wooden_shield"}
 	state.side = "neutral"
@@ -72,10 +72,10 @@ static func ensure_trader(simulation: WorldSimulation) -> Dictionary:
 	state.character_class = "fighter"
 	state.level = 1
 	state.progression_mode = "npc"
-	state.health = 100
-	state.max_health = 100
-	state.base_damage = 5
-	state.to_hit_melee = 3.0
+	state.health = 10
+	state.max_health = 10
+	state.base_damage = 1
+	state.to_hit_melee = 0.0
 	state.side = "neutral"
 	state.tags.append("orc")
 	state.tags.append("merchant")
