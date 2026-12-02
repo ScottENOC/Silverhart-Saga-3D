@@ -52,14 +52,20 @@ Build `scenes/dev/posing_preview.tscn` plus `scripts/dev/posing_preview.gd`. No 
 Procedural deformation, garments, landmarks, IK for legs or fingers, tuning materials or limits. Those are
 designed separately.
 
-## Task 3: head look-at checks (stacked on the posing PR)
+## Task 3: head look, torso lean and follow checks (stacked on the posing PR)
 
-Branch from the posing branch. Apply `head-look.patch`.
+Branch from the posing branch. Apply `head-look-and-torso.patch` (two commits; it replaces the earlier
+`head-look.patch`, which had a defect: an idle layer damped a playing animation).
 
 1. Run `tools/review/ara_head_look_probe/probe.gd` with `--fixed-fps 60` against **every** character GLB under
-   `art/characters/` (pass the paths after `--`). Report which characters build which roles (neck, head, eyes) and any FAIL.
-   Do not change `scripts/posing/` to make a character pass; report it.
-2. In the preview scene from Task 2, draw a debug gaze ray from each eye and the head along the axis the layer chose
-   (`layer.rig["bones"][role]["forward_axis"]`) and add a screenshot. We need to see whether the iris and face point
-   along that ray; on Ara the bone axis is about 3.3 degrees off the body forward.
-3. Do not wire the layer into `AraCharacterActor`. That needs the owner's approval.
+   `art/characters/` (pass the paths after `--`). It builds the layer on each native skeleton and checks the head and
+   eyes hit a target. Report which characters get which roles and any FAIL.
+2. Extend the probe so that for every character with an animation source (everything retargets onto the carrier) it also
+   runs the R9 idle check (an idle layer leaves a playing `Walk` untouched) and R12 (look and release cycles return to the
+   animation). Report numbers. Do not change `scripts/posing/` to make a character pass; report it.
+3. In the preview scene from Task 2, draw a debug gaze ray from each eye and the head along the axis the layer chose
+   (`layer.rig["bones"][role]["forward_axis"]`), and add controls for lean (forward, side, twist), weight, and a look target
+   you can drag. Capture screenshots: neutral, lean 20, look 130 degrees to one side (the chest should follow), and the
+   nose-poke reach while the torso leans. We need to see whether the iris and face point along the ray (on Ara the bone axis is
+   about 3.3 degrees off the body forward), and that the hand holds its goal when the torso moves.
+4. Do not wire the layer into `AraCharacterActor`. That needs the owner's approval.

@@ -14,7 +14,8 @@ const RETARGETER := preload("res://scripts/presentation/ara_skeleton_retargeter.
 const HEAD_LOOK_LAYER := preload("res://scripts/posing/head_look_layer.gd")
 const RECORDER := preload("res://tools/review/ara_head_look_probe/recorder_modifier.gd")
 const CARRIER_PATH := "res://art/characters/ara_runtime/ara_person_benchmark.glb"
-const BONES := ["Spine2", "Neck", "Head", "LeftEye", "RightEye"]
+const BONES := ["Spine", "Spine1", "Spine2", "Neck", "Head", "LeftEye", "RightEye"]
+const INSTANT := {"transition_s": 0.0, "lean": {"speed_deg_s": 0.0}, "torso": {"speed_deg_s": 0.0}}
 
 var _failures := 0
 var _actor: Node3D
@@ -49,7 +50,7 @@ func _frames(count: int) -> void:
 		await process_frame
 
 
-func _build(glb_path: String, retarget: bool, clip: String, play: bool, overrides: Dictionary) -> void:
+func _build(glb_path: String, retarget: bool, clip: String, play: bool, overrides: Dictionary, use_layer: bool = true) -> void:
 	for node in [_actor, _source]:
 		if node != null:
 			node.free()
@@ -74,9 +75,11 @@ func _build(glb_path: String, retarget: bool, clip: String, play: bool, override
 		_player.seek(0.5, true)
 		if not play:
 			_player.pause()
-	_layer = HEAD_LOOK_LAYER.new()
-	_actor.add_child(_layer)
-	_expect(_layer.setup(_skeleton, overrides), "layer sets up on %s" % glb_path.get_file())
+	_layer = null
+	if use_layer:
+		_layer = HEAD_LOOK_LAYER.new()
+		_actor.add_child(_layer)
+		_expect(_layer.setup(_skeleton, overrides), "layer sets up on %s" % glb_path.get_file())
 	_recorder = RECORDER.new()
 	_recorder.bones = PackedStringArray(BONES)
 	_skeleton.add_child(_recorder)
@@ -130,6 +133,22 @@ func _yaw_relative(bone: String, parent: String) -> float:
 	return rad_to_deg(p.normalized().signed_angle_to(b.normalized(), up))
 
 
+func _walk_samples(use_layer: bool, weight: float) -> Array:
+	await _build(CARRIER_PATH, true, "Walk", false, {"transition_s": 0.25}, use_layer)
+	if use_layer:
+		_layer.set_weight(weight)
+	var out: Array = []
+	for k in range(36):
+		_player.seek(0.05 + 0.025 * k, true)
+		await process_frame
+		if k >= 6:
+			var sample := {}
+			for bone in ["Spine1", "Spine2", "Neck", "Head"]:
+				sample[bone] = (_recorder.poses[bone] as Transform3D).basis.get_rotation_quaternion()
+			out.append(sample)
+	return out
+
+
 func _run() -> void:
 	await process_frame
 	var extra: PackedStringArray = []
@@ -137,7 +156,7 @@ func _run() -> void:
 		extra.append(argument)
 
 	# R1: the axes derived for the real rig match what was measured by hand (orient probe)
-	await _build(CARRIER_PATH, true, "Idle", false, {"transition_s": 0.0})
+	await _build(CARRIER_PATH, true, "Idle", false, INSTANT)
 	var bones: Dictionary = _layer.rig["bones"]
 	_expect((_layer.rig["frame"]["forward"] as Vector3).dot(Vector3(0, 0, 1)) > 0.99, "R1 Ara character frame: forward is +Z in model space (within %.1f deg; the rest pose leans slightly)" % rad_to_deg((_layer.rig["frame"]["forward"] as Vector3).angle_to(Vector3(0, 0, 1))))
 	_expect(int(bones["head"]["forward_axis"]) == 4 and int(bones["head"]["rotation_axis"]) == 1, "R1 head: forward +Z, yaw about Y (got forward %d, rotation %d)" % [bones["head"]["forward_axis"], bones["head"]["rotation_axis"]])
@@ -162,7 +181,7 @@ func _run() -> void:
 	_expect(absf(_yaw_relative("Head", "Neck")) <= 55.5 and absf(_yaw_relative("Head", "Spine2")) <= 91.0, "R6 limits hold for an out-of-reach target (head %.1f, total %.1f)" % [absf(_yaw_relative("Head", "Neck")), absf(_yaw_relative("Head", "Spine2"))])
 
 	# R3: stays on target while Walk plays
-	await _build(CARRIER_PATH, true, "Walk", true, {"transition_s": 0.0})
+	await _build(CARRIER_PATH, true, "Walk", true, INSTANT)
 	_look(35.0, 8.0)
 	await _frames(3)
 	var worst := 0.0
@@ -197,7 +216,7 @@ func _run() -> void:
 	_expect(releasing and release[release.size() - 1] < 0.5 and locked_yaw > 10.0, "R7 releasing eases back to the animation (%.1f -> %.2f deg away from the animation\'s own yaw over 0.75 s)" % [locked_yaw, release[release.size() - 1]])
 
 	# R8: weight fades the look out and back
-	await _build(CARRIER_PATH, true, "Idle", false, {"transition_s": 0.0})
+	await _build(CARRIER_PATH, true, "Idle", false, INSTANT)
 	var animation_yaw := _yaw_relative("Head", "Spine2")
 	_look(40.0)
 	await _frames(4)
@@ -207,9 +226,60 @@ func _run() -> void:
 	var none := absf(_yaw_relative("Head", "Spine2") - animation_yaw)
 	_expect(full > 10.0 and none < 1.5, "R8 weight 0 hands the head back to the animation (%.1f -> %.2f deg)" % [full, none])
 
+	# R9: an IDLE layer must leave a playing animation alone. Found the hard way: a LookAtModifier3D with no
+	# target and influence below 1 damped Walk by up to ~13 degrees on the chest and ~11 on the neck and head.
+	var plain := await _walk_samples(false, 1.0)
+	for weight in [1.0, 0.5]:
+		var layered := await _walk_samples(true, weight)
+		var worst_idle := 0.0
+		for i in range(plain.size()):
+			for bone in ["Spine1", "Spine2", "Neck", "Head"]:
+				worst_idle = maxf(worst_idle, rad_to_deg((plain[i][bone] as Quaternion).angle_to(layered[i][bone])))
+		_expect(worst_idle < 0.15, "R9 idle layer at weight %.1f leaves a playing Walk untouched (worst %.3f deg)" % [weight, worst_idle])
+
+	# R10: lean on the real rig (Walk playing), and the head stays on target while leaning
+	await _build(CARRIER_PATH, true, "Walk", true, INSTANT)
+	_layer.set_lean(20.0)
+	await _frames(3)
+	var frame: Dictionary = _layer.rig["frame"]
+	var spine2_rest := _skeleton.get_bone_global_rest(_skeleton.find_bone("Spine2")).basis
+	var tilt_axis_now: Vector3 = (_recorder.poses["Spine2"] as Transform3D).basis * spine2_rest.inverse() * (frame["up"] as Vector3)
+	_expect(tilt_axis_now.dot(frame["forward"]) > 0.2, "R10 a forward lean tips the chest forward on the real rig")
+	_look(35.0, 8.0)
+	await _frames(3)
+	worst = 0.0
+	for i in range(60):
+		await process_frame
+		worst = maxf(worst, _error("Head"))
+	_expect(worst < 0.5, "R10 head stays on target for 1 s of Walk while the torso leans 20 degrees (worst %.2f deg)" % worst)
+
+	# R11: torso follow on a far target, Walk playing, versus following switched off
+	await _build(CARRIER_PATH, true, "Walk", true, {"transition_s": 0.0, "torso": {"enabled": false, "speed_deg_s": 0.0}, "lean": {"speed_deg_s": 0.0}})
+	_look(130.0)
+	await _frames(4)
+	var without_follow := _error("Head")
+	await _build(CARRIER_PATH, true, "Walk", true, INSTANT)
+	_look(130.0)
+	await _frames(4)
+	_expect(absf(_layer.torso_follow_twist() - 40.0) < 1.0, "R11 the chest twists 40 degrees for a target 130 degrees away (%.1f)" % _layer.torso_follow_twist())
+	_expect(without_follow - _error("Head") > 8.0, "R11 and that brings the head closer to the target (%.1f deg short without, %.1f with)" % [without_follow, _error("Head")])
+
+	# R12: repeated look and release cycles return to the animation each time, with no residue or pop
+	await _build(CARRIER_PATH, true, "Idle", false, INSTANT)
+	var cycle_baseline := _yaw_relative("Head", "Spine2")
+	var cycles_ok := true
+	for round in range(4):
+		_look(40.0 + 10.0 * round)
+		await _frames(4)
+		cycles_ok = cycles_ok and _error("Head") < 0.5
+		_layer.clear_target()
+		await _frames(4)
+		cycles_ok = cycles_ok and absf(_yaw_relative("Head", "Spine2") - cycle_baseline) < 0.3 and not _layer.is_look_active()
+	_expect(cycles_ok, "R12 four look and release cycles each reach the target and return exactly to the animation")
+
 	# Other characters: static check on each native skeleton
 	for path in extra:
-		await _build(path, false, "", false, {"transition_s": 0.0})
+		await _build(path, false, "", false, INSTANT)
 		if not _layer.is_ready():
 			continue
 		var roles: Array = _layer.roles()

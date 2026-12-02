@@ -1,27 +1,26 @@
-# Head look-at
+# Head look-at, torso lean and torso follow
 
-Makes a character's neck, head and eyes follow a target, layered on top of whatever animation is playing.
-This is **configuration of Godot's built-in `LookAtModifier3D`**, not a new solver. The new code works out the
-per-bone settings from the skeleton, splits the turn between neck, head and eyes, and gives a small API.
+Makes a character's neck, head and eyes follow a target, lets the chest help with far targets, and lets the torso
+lean, all layered on top of whatever animation is playing. The look is **configuration of Godot's built-in
+`LookAtModifier3D`**, not a new solver. The torso is a small additive modifier (about 100 lines, no IK).
 
-Files: `scripts/posing/head_look_rig_builder.gd`, `scripts/posing/head_look_layer.gd`,
-`data/posing/head_look_limits.json`, tests `tests/test_posing_head_look_*.gd`,
-real-rig probe `tools/review/ara_head_look_probe/`.
+Files: `scripts/posing/head_look_rig_builder.gd`, `head_look_layer.gd`, `torso_lean_modifier.gd`,
+`data/posing/head_look_limits.json`; tests `tests/test_posing_head_look_*.gd`, `test_posing_look_idle.gd`,
+`test_posing_torso.gd`, `test_posing_torso_arm_order.gd`; real-rig probe `tools/review/ara_head_look_probe/`.
 
 ## Use
 
 ```gdscript
 var layer = preload("res://scripts/posing/head_look_layer.gd").new()
 actor.add_child(layer)
-layer.setup(body_skeleton)          # after the retargeter has been added to the skeleton
+layer.setup(body_skeleton)                    # after the retargeter has been added to the skeleton
 layer.look_at_node(other_actor_head_marker)   # followed every frame
 layer.look_at_position(Vector3(2, 1.6, 4))    # or a fixed world point
-layer.set_weight(0.0)               # fade out, e.g. while sleeping; 1.0 = full
-layer.clear_target()                # eases back to the animation
-layer.ensure_last()                 # call if anything else is added to the skeleton afterwards
+layer.set_lean(forward, side, twist)          # degrees; + is forward, to the character's right, turn right
+layer.set_weight(0.0)                         # fade everything out, e.g. while sleeping; 1.0 = full
+layer.clear_target(); layer.clear_lean()      # ease back to the animation
+layer.ensure_last()                           # call if anything else is added to the skeleton afterwards
 ```
-
-## How it works
 
 - **Order matters.** The layer adds one `LookAtModifier3D` per bone (neck, head, left eye, right eye) to the
   skeleton **after** the retargeter. A modifier later in the child order wins; an earlier one is overwritten

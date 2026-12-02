@@ -108,7 +108,7 @@ func _yaw_relative(bone: String, parent: String) -> float:
 
 func _test_aims_within_reach(label: String, rest_basis: Dictionary) -> void:
 	_check(await _build(rest_basis), "%s: layer sets up" % label)
-	_check(_layer.roles() == ["neck", "head", "left_eye", "right_eye"], "%s: neck, head and both eyes are driven (got %s)" % [label, _layer.roles()])
+	_check(_layer.roles() == ["neck", "head", "left_eye", "right_eye"], "%s: neck, head and both eyes are the look roles (got %s)" % [label, _layer.roles()])
 	_look(40.0, 12.0)
 	await _frames(4)
 	_check(_error_deg("Head") < 0.5, "%s: head looks at a target inside its reach (error %.2f deg)" % [label, _error_deg("Head")])
@@ -198,6 +198,11 @@ func _test_ensure_last() -> void:
 	var children := _skeleton.get_children()
 	var order := ["neck", "head", "left_eye", "right_eye"].map(func(role): return children.find(_layer.modifier(role)))
 	_check(order[0] < order[1] and order[1] < order[2] and order[2] < order[3], "ensure_last keeps neck, head, eyes in that order")
+	order = _layer.chain_nodes().map(func(node): return children.find(node))
+	var increasing := true
+	for i in range(1, order.size()):
+		increasing = increasing and order[i] > order[i - 1]
+	_check(increasing, "the whole chain (lean, engagement, spine, neck, head, eyes) stays in order")
 	_check(order[0] > children.find(late), "ensure_last puts the whole layer after everything else")
 	_release()
 

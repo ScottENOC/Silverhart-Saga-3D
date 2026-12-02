@@ -11,6 +11,9 @@ const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
 const MIN_ALIGNMENT := 0.7   # a bone whose axes are further than ~45 degrees from the frame is rejected
 
 const ROLES := {
+	"spine": ["Spine"],
+	"spine1": ["Spine1"],
+	"spine2": ["Spine2", "Chest"],
 	"neck": ["Neck", "Neck1"],
 	"head": ["Head"],
 	"left_eye": ["LeftEye", "LeftEyeball"],
@@ -68,7 +71,20 @@ static func pick_axes(rest_basis: Basis, frame_forward: Vector3, frame_up: Vecto
 	}
 
 
-## Returns {frame, bones: {role: {bone_name, forward_axis, rotation_axis, forward_alignment, up_alignment}}}.
+## The character's right, forward and up directions expressed in a bone's LOCAL frame at rest.
+## Rotating a bone about one of these (post-multiplied onto its local pose) bends it about the body's
+## own axis even when the bone itself is tilted, which Ara's spine is (its lowest spine bone sits
+## about 20 degrees off the body). Exact, so there is no snapping to the nearest bone axis.
+static func local_body_axes(rest_basis: Basis, frame: Dictionary) -> Dictionary:
+	var inverse := rest_basis.orthonormalized().inverse()
+	return {
+		"right": (inverse * (frame["right"] as Vector3)).normalized(),
+		"forward": (inverse * (frame["forward"] as Vector3)).normalized(),
+		"up": (inverse * (frame["up"] as Vector3)).normalized(),
+	}
+
+
+## Returns {frame, bones: {role: {bone_name, forward_axis, rotation_axis, forward_alignment, up_alignment, local_axes}}}.
 ## `head` is required; neck and eyes are included only when present and unambiguous. Returns {} without a head.
 static func build(skeleton: Skeleton3D) -> Dictionary:
 	var frame := character_frame(skeleton)
@@ -85,6 +101,7 @@ static func build(skeleton: Skeleton3D) -> Dictionary:
 			push_warning("HeadLookRigBuilder: bone '%s' has ambiguous axes (forward %.2f, up %.2f); skipped." % [skeleton.get_bone_name(index), axes["forward_alignment"], axes["up_alignment"]])
 			continue
 		axes["bone_name"] = skeleton.get_bone_name(index)
+		axes["local_axes"] = local_body_axes(skeleton.get_bone_global_rest(index).basis, frame)
 		bones[role] = axes
 	if not bones.has("head"):
 		push_warning("HeadLookRigBuilder: no usable head bone.")
