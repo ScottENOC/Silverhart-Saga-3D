@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Attach locally generated Silverhart garment geometry to any immutable accepted character GLB.
+"""Attach locally generated Silverhart garment geometry to any immutable accepted character GLB.\n\nThis is the wearer-specific diagnostic fitting path. Production shared garments\nare built against the canonical neutral body and receive reusable morph keys.
 
 The garment OBJ is in Ara's +Y-up/+Z-front coordinates and metres. Blender's
 glTF importer maps that frame to Z-up/-Y-front, so the OBJ vertices receive the
