@@ -483,20 +483,73 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, sto
 	# retain their authored hand socket transform until the draw/stow animation
 	# system transfers them between sockets.
 	if not stow_profile.is_empty():
-		var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
-		var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
-		attachment.transform = Transform3D(
-			Basis.from_euler(Vector3(
-				deg_to_rad(local_rotation_degrees.x),
-				deg_to_rad(local_rotation_degrees.y),
-				deg_to_rad(local_rotation_degrees.z)
-			)),
-			local_position
-		)
+		var surface_transform := _resolve_equipment_surface_transform(skeleton, bone_index, stow_profile)
+		if not surface_transform.is_empty():
+			attachment.transform = surface_transform["bone_local_transform"]
+		else:
+			# Keep the known pelvis-bone fallback until this body has a reviewed,
+			# topology-validated hip_left mask in the shared anatomy manifest.
+			var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+			var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
+			attachment.transform = Transform3D(
+				Basis.from_euler(Vector3(
+					deg_to_rad(local_rotation_degrees.x),
+					deg_to_rad(local_rotation_degrees.y),
+					deg_to_rad(local_rotation_degrees.z)
+				)),
+				local_position
+			)
 	var prop := packed.instantiate()
 	prop.name = prop_id
 	attachment.add_child(prop)
 	equipment_attachments[slot] = attachment
+
+
+## Resolve an item stow transform from a reviewed, deformation-aware anatomical region.
+## Fine masks are optional at runtime; without an authored hip mask the caller retains
+## the conservative bone-profile fallback and emits one diagnostic.
+func _resolve_equipment_surface_transform(skeleton: Skeleton3D, bone_index: int, profile: Dictionary) -> Dictionary:
+	var region_id := String(profile.get("surface_region", ""))
+	if region_id.is_empty():
+		return {}
+	var regions: Object
+	if has_method("get_surface_regions"):
+		regions = call("get_surface_regions")
+	elif ResourceLoader.exists("res://scripts/characters/character_surface_regions.gd"):
+		var regions_script: Script = load("res://scripts/characters/character_surface_regions.gd")
+		var mask_library_script: Script = load("res://scripts/characters/character_surface_region_mask_library.gd")
+		if regions_script == null or mask_library_script == null:
+			return {}
+		regions = regions_script.new()
+		var masks: Array = mask_library_script.load_for_body(loaded_asset_path)
+		if not regions.configure(self, model_root, masks, loaded_asset_path):
+			push_warning("Equipment surface attachment unavailable: " + str(regions.get_configuration_error()))
+			return {}
+	if regions == null or not regions.has_method("has_authored_region") or not regions.has_method("get_closest_region_sample"):
+		return {}
+	if not regions.has_authored_region(region_id, float(profile.get("surface_min_weight", 0.25))):
+		return {}
+	var skeleton_to_actor: Transform3D = global_transform.affine_inverse() * skeleton.global_transform
+	var bone_to_actor: Transform3D = skeleton_to_actor * skeleton.get_bone_global_pose(bone_index)
+	var sample: Dictionary = regions.get_closest_region_sample(
+		region_id,
+		bone_to_actor.origin,
+		float(profile.get("surface_min_weight", 0.25)),
+		int(profile.get("surface_max_samples", 0))
+	)
+	if sample.is_empty():
+		return {}
+	var actor_to_skeleton := skeleton_to_actor.affine_inverse()
+	var position_skeleton: Vector3 = actor_to_skeleton * sample["position"]
+	var normal_skeleton: Vector3 = (actor_to_skeleton.basis * sample["normal"]).normalized()
+	var blade_axis: Vector3 = profile.get("blade_axis", Vector3(0.0, -0.88, -0.47)).normalized()
+	var surface_frame := AnatomicalEquipmentAttachmentResolver.make_surface_frame(
+		position_skeleton, normal_skeleton, blade_axis, float(profile.get("surface_offset", 0.018))
+	)
+	if surface_frame == Transform3D.IDENTITY:
+		return {}
+	var bone_local_transform := skeleton.get_bone_global_pose(bone_index).affine_inverse() * surface_frame
+	return {"bone_local_transform": bone_local_transform, "region_id": region_id, "sample": sample}
 
 
 func apply_player_profile(profile: Dictionary) -> void:
