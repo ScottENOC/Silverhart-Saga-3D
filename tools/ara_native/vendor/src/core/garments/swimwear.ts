@@ -713,14 +713,24 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const u = (j / (COLS - 1)) * 2 - 1;
         // Front spans the anterior arc; back spans the posterior arc. Both share
         // the same left/right angular endpoints at every height.
+        // Both panels share the same left/right side-seam angles. The back
+        // traverses the posterior arc (around PI), not the anterior arc
+        // (around zero); using PI - u * (PI - seamAngle) accidentally
+        // wrapped the back panel over the front of the body.
         const theta = dir === 'front'
           ? u * seamAngle
-          : Math.PI - u * (Math.PI - seamAngle);
+          : Math.PI - u * seamAngle;
         const y = yLow + ((dir === 'front' ? topFront(u) : topBack(u)) - yLow) * v;
         const origin: Vec3 = [0, y, b.L.torsoZ - cm(5)];
         const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
         const h = radial.hit(origin, direction);
-        if (!h) return null;
+        if (!h) {
+          if (g.diagnostics) {
+            const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
+            projection[dir + "FirstMiss"] ??= { row: i, column: j, u, v, theta, origin, direction, yLow, hipY: hip, torsoZ: b.L.torsoZ };
+          }
+          return null;
+        }
         row.push(h.p);
       }
       grid.push(row);
@@ -728,6 +738,17 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     return grid;
   };
   const front = panelGrid('front'), back = panelGrid('back');
+  if (g.diagnostics) {
+    const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
+    projection.frontPanelBuilt = front !== null;
+    projection.backPanelBuilt = back !== null;
+    projection.bodyVariant = g.bodyVariant;
+    projection.bottomCut = st.bottomCut ?? "string";
+  }
+  if (!front || !back) {
+    const projection = g.diagnostics?.bikiniBottomProjection ?? {};
+    throw new Error("Bikini bottom could not project both panels onto the canonical body: " + JSON.stringify(projection));
+  }
   const parts: GPart[] = [];
   if (front && back) {
     // Gusset: from the front panel's bottom row under to the back's, laid on from below.
