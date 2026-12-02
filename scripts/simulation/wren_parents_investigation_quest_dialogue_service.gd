@@ -40,12 +40,7 @@ static func dialogue_for_npc(simulation, npc_id: String) -> Dictionary:
 		return {}
 	if status.is_empty() and promised and not reached:
 		journal.set_world_flag("wren_parents_reached_millbrook", true)
-		_record_story_event(
-			simulation,
-			"parents_search_reached_millbrook",
-			{"approval":5.0,"trust":10.0},
-			"kept the promise to bring Wren to Millbrook and ask about her parents"
-		)
+		_record_story_event(simulation, "parents_search_reached_millbrook")
 		reached = true
 		reached_message = true
 	if status.is_empty() and reached:
@@ -87,12 +82,7 @@ static func resolve_dialogue_choice(simulation, choice: Dictionary) -> Dictionar
 			if not bool(journal.world_flag("wren_parents_search_promised", false)):
 				journal.set_world_flag("wren_parents_shared", true)
 				journal.set_world_flag("wren_parents_search_promised", true)
-				_record_story_event(
-					simulation,
-					"parents_search_promise",
-					{"approval":2.0,"trust":1.0},
-					"promised to help look for Wren’s parents in Millbrook"
-				)
+				_record_story_event(simulation, "parents_search_promise")
 			return _dialogue(COMPANION_NAME, "Thanks. I know it might be nothing by now. I just… don’t want to keep wondering forever.", [
 				{"id":"continue","label":"We’ll ask around when we get there."}
 			])
@@ -291,7 +281,8 @@ static func _complete_quest(simulation, resolution_id: String) -> Dictionary:
 			reason = "helped Wren learn what happened to her parents"
 			closing_line = "Wren lets out a breath she seems to have been holding for years. “Knowing hurts. Not knowing was worse.”"
 	var event_key := "parents_investigation:" + resolution_id
-	relationships.record_event(COMPANION_ID, event_key, relationship_delta, reason)
+	relationships.apply_wren_authored_event(event_key)
+	relationships.record_event(COMPANION_ID, event_key + ":disposition", relationship_delta, reason)
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
 	arc.sync_story_events(relationships)
 	var xp_reward := 300 if full_truth else 200
@@ -342,9 +333,9 @@ static func _evidence_summary(simulation) -> String:
 	return "\n".join(lines)
 
 
-static func _record_story_event(simulation, event_key: String, delta: Dictionary, reason: String) -> void:
+static func _record_story_event(simulation, event_key: String) -> void:
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
-	relationships.record_event(COMPANION_ID, event_key, delta, reason)
+	relationships.apply_wren_authored_event(event_key)
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
 	arc.sync_story_events(relationships)
 
