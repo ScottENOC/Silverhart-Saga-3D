@@ -87,6 +87,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	var left_exposure := -1.0
 	var right_exposure := -1.0
 	var fit_found := false
+	var best_candidate_found := false
+	var best_candidate_score := INF
 	var depth_candidates: Array[float] = []
 	for depth_step in range(0, 21):
 		depth_candidates.append(float(depth_step) * 0.002)
@@ -110,21 +112,39 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 		var candidate_right_exposure := (candidate_length * 0.5 - positive_crossing) / candidate_length
 		var left_in_band := candidate_left_exposure < 0.08 and candidate_right_exposure >= 0.08 and candidate_right_exposure <= 0.16
 		var right_in_band := candidate_right_exposure < 0.08 and candidate_left_exposure >= 0.08 and candidate_left_exposure <= 0.16
-		if not left_in_band and not right_in_band:
-			continue
-		inward_offset = candidate_depth
-		line_origin = candidate_origin
-		crossings = candidate_crossings
-		left_offset = negative_crossing
-		right_offset = positive_crossing
-		total_shaft_length = candidate_length
-		left_exposure = candidate_left_exposure
-		right_exposure = candidate_right_exposure
-		fit_found = true
-		break
-	if not fit_found:
-		push_warning("Cannot fit piercing '%s': fixed perpendicular axes could not achieve the required 8-16%% end exposure within 40 mm" % accessory_id)
+		# Keep the closest measurable candidate even when the requested exposure
+		# band is unreachable. This is diagnostic geometry, not a passing fit.
+		var left_short_score := maxf(0.0, candidate_left_exposure - 0.08) + maxf(0.0, 0.08 - candidate_right_exposure) + maxf(0.0, candidate_right_exposure - 0.16)
+		var right_short_score := maxf(0.0, candidate_right_exposure - 0.08) + maxf(0.0, 0.08 - candidate_left_exposure) + maxf(0.0, candidate_left_exposure - 0.16)
+		var candidate_score := minf(left_short_score, right_short_score)
+		if not best_candidate_found or candidate_score < best_candidate_score:
+			best_candidate_found = true
+			best_candidate_score = candidate_score
+			inward_offset = candidate_depth
+			line_origin = candidate_origin
+			crossings = candidate_crossings
+			left_offset = negative_crossing
+			right_offset = positive_crossing
+			total_shaft_length = candidate_length
+			left_exposure = candidate_left_exposure
+			right_exposure = candidate_right_exposure
+		if left_in_band or right_in_band:
+			fit_found = true
+			# Prefer the first candidate that actually satisfies the target.
+			inward_offset = candidate_depth
+			line_origin = candidate_origin
+			crossings = candidate_crossings
+			left_offset = negative_crossing
+			right_offset = positive_crossing
+			total_shaft_length = candidate_length
+			left_exposure = candidate_left_exposure
+			right_exposure = candidate_right_exposure
+			break
+	if not best_candidate_found:
+		push_warning("Cannot create piercing '%s': no two-sided skin crossing was measurable within 40 mm; preserving axis-only diagnostic" % accessory_id)
 		return null
+	if not fit_found:
+		push_warning("Piercing '%s' has no ideal 8-16%% exposure fit within 40 mm; creating best-guess diagnostic geometry (score=%0.5f, depth=%0.1f mm, left=%0.1f%%, right=%0.1f%%)" % [accessory_id, best_candidate_score, inward_offset * 1000.0, left_exposure * 100.0, right_exposure * 100.0])
 	var buried_span := right_offset - left_offset
 	var vertical_correction := 0.0
 	var assembly_centre := line_origin
@@ -143,6 +163,9 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, buried
 	assembly.transform = Transform3D.IDENTITY
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, assembly_centre)
 	assembly.set_meta("piercing_fit_mode", "local_volume_median_orthogonal_axis_translation")
+	assembly.set_meta("piercing_fit_found", fit_found)
+	assembly.set_meta("piercing_best_guess", not fit_found)
+	assembly.set_meta("piercing_best_guess_score", best_candidate_score)
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", total_shaft_length)
 	assembly.set_meta("shaft_inward_offset", inward_offset)
