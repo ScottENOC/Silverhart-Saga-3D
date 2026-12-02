@@ -1,0 +1,96 @@
+extends SceneTree
+
+const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
+const DOOR_PRESENTER = preload("res://scripts/world/campaign2_door_presenter.gd")
+const PHYSICAL_OBJECT_PRESENTER = preload("res://scripts/world/campaign2_physical_object_presenter.gd")
+const BUILDING_FACTORY = preload("res://scripts/world/world_building_factory.gd")
+
+var failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var simulation := SIMULATION.new() as WorldSimulation
+	root.add_child(simulation)
+	var registry := simulation.building_registry
+	_check(registry.register_building({
+		"id": "door_visual_test_house",
+		"name": "Door Visual Test House",
+		"entrance_hex": Vector2i(2, 3)
+	}), "Test building must register")
+	_check(registry.register_door("door_visual_test_front", "door_visual_test_house", Vector2i(2, 3), false, true), "Test door must register")
+
+	var parent := Node3D.new()
+	root.add_child(parent)
+	var presenter := DOOR_PRESENTER.new() as Campaign2DoorPresenter
+	parent.add_child(presenter)
+	presenter.configure_visual(Vector2i(2, 3), "east", 1.4, 2.5, Color("#59432f"), Color("#382719"))
+	_check(presenter.bind_to_registry(registry), "Presenter must bind to the door at its authored world hex")
+	_check(not presenter.is_targeting_open(), "A locked closed door must present closed")
+	_check(not registry.set_door_open("door_visual_test_front", true), "A locked door must remain closed")
+	_check(registry.unlock_door("door_visual_test_front"), "Test door must unlock")
+	_check(registry.set_door_open("door_visual_test_front", true), "Unlocked door must open")
+	_check(presenter.is_targeting_open(), "Registry open signal must target the open visual")
+	await create_timer(DOOR_PRESENTER.ANIMATION_SECONDS + 0.08).timeout
+	var pivot := presenter.get_node("DoorLeafPivot_0") as Node3D
+	_check(pivot != null and absf(pivot.rotation.y) > 1.4, "Door leaf must animate away from the closed frame")
+	_check(registry.set_door_open("door_visual_test_front", false), "Open door must close")
+	_check(not presenter.is_targeting_open(), "Registry close signal must target the closed visual")
+	await create_timer(DOOR_PRESENTER.ANIMATION_SECONDS + 0.08).timeout
+	_check(pivot != null and absf(pivot.rotation.y) < 0.02, "Door leaf must animate back into its closed frame")
+	_check(registry.damage_door("door_visual_test_front", 20), "Door must break at zero health")
+	_check(presenter.is_targeting_open(), "Broken door must present as passable/open")
+
+	_check(registry.register_building({
+		"id": "door_visual_test_double",
+		"name": "Double Door Test",
+		"entrance_hex": Vector2i(5, 3)
+	}), "Double-door building must register")
+	_check(registry.register_door("door_visual_test_double_front", "door_visual_test_double", Vector2i(5, 3), false, false), "Double door state must register")
+	var double_presenter := DOOR_PRESENTER.new() as Campaign2DoorPresenter
+	parent.add_child(double_presenter)
+	double_presenter.configure_visual(Vector2i(5, 3), "north", 2.0, 2.6, Color("#59432f"), Color("#382719"), true)
+	_check(double_presenter.bind_to_registry(registry), "Double-door presenter must bind to its one shared door state")
+	_check(double_presenter.get_leaf_count() == 2, "One double door must present two leaves")
+	_check(registry.set_door_open("door_visual_test_double_front", true), "Double door state must open")
+	_check(double_presenter.is_targeting_open(), "Both leaves must respond to the same door state")
+
+	var interior_visual := PHYSICAL_OBJECT_PRESENTER.present_door(
+		parent,
+		{"id": "door_visual_test_front", "type": "door_closed", "position": {"q": 2, "r": 3}},
+		Vector2i.ZERO,
+		HexGrid.DEFAULT_RADIUS_M,
+		registry
+	)
+	_check(interior_visual != null, "Interior tile door must create a state-driven visual")
+	_check(interior_visual is Campaign2DoorPresenter and (interior_visual as Campaign2DoorPresenter).is_targeting_open(), "Interior door visual must reflect the same authoritative state")
+
+	var exterior_parent := Node3D.new()
+	root.add_child(exterior_parent)
+	var exterior := BUILDING_FACTORY.create_building(exterior_parent, {"id": "test_settlement"}, {
+		"id": "door_visual_test_house",
+		"archetype": "cottage",
+		"center": {"q": 2, "r": 2},
+		"door": {"q": 2, "r": 3},
+		"door_side": "east"
+	})
+	_check(exterior != null, "Exterior building must construct")
+	_check(BUILDING_FACTORY.bind_door_presentations(exterior_parent, registry) == 1, "Exterior door visual must bind to the same world-grid door")
+	var exterior_presenter := exterior.find_child("DoorPresentation", true, false) as Campaign2DoorPresenter
+	_check(exterior_presenter != null and exterior_presenter.is_targeting_open(), "Exterior visual must show the authoritative broken/open state")
+
+	if failures > 0:
+		push_error("%d shared door presentation test(s) failed." % failures)
+		quit(1)
+		return
+	print("Shared door presentation tests passed.")
+	quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
