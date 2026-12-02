@@ -49,11 +49,6 @@ Body modifiers present in the approved companion profiles:
 - `hip/hip-scale-horiz`
 - `hip/hip-scale-depth`
 - `armslegs/upperarm-shoulder-muscle:decr|incr`
-- `torso/torso-vshape`
-- `torso/torso-muscle-dorsi`
-- `armslegs/upperarm-shoulder-muscle`
-- `armslegs/upperarm-scale-depth`
-- `armslegs/upperarm-scale-vert`
 
 The initial set is deliberately driven by actual body parameters used in the approved profiles. It can be extended as more customised characters or player controls are added.
 
