@@ -247,6 +247,11 @@ def main():
                 "body_surface_report": f"reports/{key}-body-surface-report.json",
             }
         except Exception as exc:
+            # Never leave a rejected clothed/underwear body at the expected
+            # path: downstream garment jobs must see it as unavailable.
+            rejected_body = out / f"{key}-unclothed.glb"
+            if rejected_body.exists():
+                rejected_body.unlink()
             failures[key] = str(exc)
             print("FITTING_BODY_FAILED", key, str(exc), flush=True)
 
