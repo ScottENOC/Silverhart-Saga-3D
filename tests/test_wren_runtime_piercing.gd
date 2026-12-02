@@ -165,7 +165,7 @@ func _run() -> void:
 
 	# Make the review artefacts useful for both ideal fits and best guesses:
 	# cyan body surface, yellow accepted anchor, green inward axis and red bar.
-	_add_body_surface_overlay(model)
+	_add_body_surface_overlay(model, socket, ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket))
 	_add_failed_fit_marker(socket.global_position, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
 
 	# Show the derived green inward axis from the accepted yellow nipple
@@ -259,29 +259,85 @@ func _run() -> void:
 
 
 
-func _add_body_surface_overlay(model: Node3D) -> void:
+func _add_body_surface_overlay(model: Node3D, socket: Node3D, surface_frame: Dictionary) -> void:
+	# Never recolour a source body mesh. Build a separate diagnostic mesh from
+	# only the local, outward-facing skin triangles around the accepted nipple.
 	var meshes: Array[MeshInstance3D] = []
 	ACCESSORY_ATTACHMENT._collect_mesh_instances(model, meshes)
 	var largest_triangle_count := 0
 	for instance in meshes:
 		if instance.mesh != null:
 			largest_triangle_count = maxi(largest_triangle_count, ACCESSORY_ATTACHMENT._mesh_triangle_count(instance.mesh))
+	var anchor := model.to_local(socket.global_position)
+	var outward: Vector3 = surface_frame.normal.normalized()
+	const BREAST_PATCH_RADIUS := 0.058
 	var overlay_count := 0
+	var selected_triangles := 0
 	for instance in meshes:
 		if instance.mesh == null or not ACCESSORY_ATTACHMENT._is_body_surface_mesh(instance, largest_triangle_count):
 			continue
-		# Tint the actual selected mesh, rather than drawing a coincident
-		# transparent duplicate that can z-fight with the original surface.
+		var fit_mesh := ACCESSORY_ATTACHMENT._mesh_for_current_body_pose(instance)
+		if fit_mesh == null:
+			continue
+		var mesh_to_root := model.global_transform.affine_inverse() * instance.global_transform
+		var overlay_mesh := ArrayMesh.new()
+		for surface in range(fit_mesh.get_surface_count()):
+			var arrays := fit_mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_VERTEX:
+				continue
+			var source_vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var source_indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+			var triangle_total := source_indices.size() / 3 if not source_indices.is_empty() else source_vertices.size() / 3
+			var vertices := PackedVector3Array()
+			var indices := PackedInt32Array()
+			for triangle_index in range(triangle_total):
+				var ia := source_indices[triangle_index * 3] if not source_indices.is_empty() else triangle_index * 3
+				var ib := source_indices[triangle_index * 3 + 1] if not source_indices.is_empty() else triangle_index * 3 + 1
+				var ic := source_indices[triangle_index * 3 + 2] if not source_indices.is_empty() else triangle_index * 3 + 2
+				if ia >= source_vertices.size() or ib >= source_vertices.size() or ic >= source_vertices.size():
+					continue
+				var a: Vector3 = mesh_to_root * source_vertices[ia]
+				var b: Vector3 = mesh_to_root * source_vertices[ib]
+				var c: Vector3 = mesh_to_root * source_vertices[ic]
+				var face := (b - a).cross(c - a)
+				if face.length_squared() < 0.0000000001:
+					continue
+				var normal := face.normalized()
+				var centre := (a + b + c) / 3.0
+				var delta := centre - anchor
+				if delta.length() > BREAST_PATCH_RADIUS or normal.dot(outward) < 0.25 or delta.dot(outward) < -0.008:
+					continue
+				var base := vertices.size()
+				vertices.append(a + normal * 0.00025)
+				vertices.append(b + normal * 0.00025)
+				vertices.append(c + normal * 0.00025)
+				indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
+			selected_triangles += 1
+			if indices.is_empty():
+				continue
+			var patch_arrays := []
+			patch_arrays.resize(Mesh.ARRAY_MAX)
+			patch_arrays[Mesh.ARRAY_VERTEX] = vertices
+			patch_arrays[Mesh.ARRAY_INDEX] = indices
+			overlay_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, patch_arrays)
+		if overlay_mesh.get_surface_count() == 0:
+			continue
+		var overlay := MeshInstance3D.new()
+		overlay.name = "CyanLocalBreastSurfacePatch"
+		overlay.mesh = overlay_mesh
 		var material := StandardMaterial3D.new()
 		material.albedo_color = Color(0.0, 0.88, 1.0, 1.0)
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		instance.material_override = material
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		material.no_depth_test = true
+		material.render_priority = 125
+		overlay.material_override = material
+		overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		model.add_child(overlay)
 		overlay_count += 1
-	print("WREN_PIERCING_BODY_OVERLAY: cyan_tinted_meshes=%d candidate_meshes=%d largest_triangle_count=%d" % [overlay_count, meshes.size(), largest_triangle_count])
+	print("WREN_PIERCING_BREAST_PATCH: overlay_meshes=%d selected_triangles=%d candidate_meshes=%d radius_mm=%0.1f" % [overlay_count, selected_triangles, meshes.size(), BREAST_PATCH_RADIUS * 1000.0])
 	if overlay_count == 0:
-		push_error("No body mesh qualified for the cyan diagnostic surface overlay")
+		push_error("No local breast-surface triangles qualified; refusing to colour the full body cyan")
 
 func _add_failed_fit_marker(position: Vector3, colour: Color, radius: float, marker_name: String) -> void:
 	var marker := MeshInstance3D.new()
@@ -318,7 +374,7 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 		volume_balance["vertical_median"],
 		volume_balance["depth_median"]
 	])
-	_add_body_surface_overlay(model)
+	_add_body_surface_overlay(model, socket, surface_frame)
 	_add_failed_fit_marker(anchor, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
 
 	# Render the green volume-balanced axis on its own. No red bar, no depth
