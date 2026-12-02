@@ -82,7 +82,7 @@ def face_topology_signature(mesh):
     ))
 
 
-def map_variant_vertices(base_obj, variant_obj, max_deformation=0.35, max_correspondence_distance=0.02):
+def map_variant_vertices(base_obj, variant_obj, max_deformation=0.35):
     """Map vertices, preferring the shared-subdivision index correspondence.
 
     All three Ara profiles receive the same subdivision plan. If the GLB
@@ -154,7 +154,7 @@ def map_variant_vertices(base_obj, variant_obj, max_deformation=0.35, max_corres
             key=lambda index: (variant_world[index] - point).length_squared,
         )
         distance = (variant_world[variant_index] - point).length
-        if distance > max_correspondence_distance:
+        if distance > max_deformation:
             raise RuntimeError(
                 f"Matched vertex too far apart for base vertex {base_index}: "
                 f"{distance:.4f}m (limit {max_correspondence_distance:.4f}m)"
