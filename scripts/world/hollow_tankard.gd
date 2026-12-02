@@ -2408,16 +2408,8 @@ func _recruit_staged_companion(character_id: String) -> void:
 		return
 	if state == null:
 		return
-	var actor := NPC_INTERACTION_SERVICE.actor_for(get_tree(), actor_by_id, character_id)
+	var actor := NPC_INTERACTION_SERVICE.transfer_actor_to_persistent_parent(get_tree(), actor_by_id, character_id, self)
 	if actor != null:
-		var actor_world_position := actor.global_position
-		var actor_parent := actor.get_parent()
-		if actor_parent != self:
-			if actor_parent != null:
-				actor_parent.remove_child(actor)
-			add_child(actor)
-			actor.global_position = actor_world_position
-		actor_by_id[character_id] = actor
 		actor.set_meta("ambient_enabled", false)
 	if party_switch_button != null and active_character_id == character_id:
 		party_switch_button.text = "Active: %s  [Tab] Switch" % state.display_name
