@@ -3442,7 +3442,18 @@
               "light_radius": 0
             }
           ],
-          "actors": [],
+          "actors": [
+            {
+              "id": "bone_trader",
+              "name": "The Bone Trader",
+              "role": "merchant",
+              "dialogue_id": "bone_trader",
+              "position": {
+                "q": 64,
+                "r": -158
+              }
+            }
+          ],
           "creatures": []
         }
       ],
