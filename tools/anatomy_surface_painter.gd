@@ -511,7 +511,7 @@ func _collect_surface_descriptors(node: Node) -> void:
 					"vertices": vertices,
 					"normals": normals,
 					"triangle_ids": triangle_ids,
-					"geodesic_adjacency": MASK_SCRIPT.build_geodesic_adjacency(vertices.size(), triangle_ids),
+					"geodesic_adjacency": [],
 					"weights": {}
 				}
 				_descriptors.append(descriptor)
@@ -681,6 +681,15 @@ func _on_viewport_gui_input(event: InputEvent) -> void:
 					_paint_at(drag.position)
 		_viewport.set_input_as_handled()
 
+func _get_geodesic_adjacency(descriptor: Dictionary) -> Array:
+	var vertices: PackedVector3Array = descriptor["vertices"]
+	var adjacency: Array = descriptor.get("geodesic_adjacency", [])
+	if adjacency.size() != vertices.size():
+		adjacency = MASK_SCRIPT.build_geodesic_adjacency(vertices.size(), descriptor["triangle_ids"])
+		descriptor["geodesic_adjacency"] = adjacency
+	return adjacency
+
+
 ## Inspect a point on the selected native mesh and report all authored
 ## semantic memberships using barycentric interpolation across its hit triangle.
 func _inspect_at(screen_position: Vector2) -> void:
@@ -815,7 +824,7 @@ func _paint_at(screen_position: Vector2) -> void:
 	for seed_vertex in triangle_seeds:
 		brush_seeds[seed_vertex] = 1.0
 	var brush_influence: PackedFloat32Array = MASK_SCRIPT.expand_geodesic_weights(
-		vertices, triangle_ids, brush_seeds, _brush_radius, descriptor["geodesic_adjacency"]
+		vertices, triangle_ids, brush_seeds, _brush_radius, _get_geodesic_adjacency(descriptor)
 	)
 	if brush_influence.size() != vertices.size():
 		_set_status("Surface brush failed: invalid source mesh topology.")
@@ -864,7 +873,7 @@ func _grow_selected_region_geodesic() -> void:
 		_set_status("Paint a few anatomical reference points first; no seed weights exist for %s." % _selected_region)
 		return
 	var expanded: PackedFloat32Array = MASK_SCRIPT.expand_geodesic_weights(
-		vertices, triangle_ids, seeds, _brush_radius, descriptor["geodesic_adjacency"]
+		vertices, triangle_ids, seeds, _brush_radius, _get_geodesic_adjacency(descriptor)
 	)
 	if expanded.size() != vertices.size():
 		_set_status("Geodesic growth failed: source topology or seed array was invalid.")
