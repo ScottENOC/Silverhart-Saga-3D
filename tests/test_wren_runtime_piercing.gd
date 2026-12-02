@@ -352,3 +352,15 @@ func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
 		print("WREN_PIERCING_DIAGNOSTIC: %s (green = local cyan-volume median axis; yellow = accepted nipple centre; no red bar fitted)" % diagnostic_path)
 	else:
 		push_error("Could not save green-axis diagnostic image (error %d)" % image_error)
+
+	# Even when no two-sided shaft candidate exists, preserve the character and
+	# the diagnostic axis in a GLB rather than discarding the attempted result.
+	var export_state := GLTFState.new()
+	var export_document := GLTFDocument.new()
+	var export_error := export_document.append_from_scene(model, export_state)
+	if export_error == OK:
+		export_error = export_document.save_to_file(export_state, ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
+	if export_error == OK:
+		print("WREN_PIERCING_GLB: %s (axis-only fallback; no two-sided shaft crossing)" % ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
+	else:
+		push_error("Could not export axis-only Wren diagnostic GLB (error %d)" % export_error)
