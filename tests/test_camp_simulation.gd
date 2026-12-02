@@ -64,6 +64,7 @@ func _initialize() -> void:
 	_test_dwelling_station_presentation()
 	_test_tent_roof_ridge_geometry()
 	_test_bedroll_hex_alignment()
+	_test_two_person_bedrolls_use_distinct_aligned_positions()
 	_test_ara_camp_animation_mapping()
 	_test_equipment_stow_profiles()
 	if _failures > 0:
@@ -1018,6 +1019,33 @@ func _test_bedroll_hex_alignment() -> void:
 	director.stop()
 	director.free()
 	_camp_actor_probes.clear()
+
+
+func _test_two_person_bedrolls_use_distinct_aligned_positions() -> void:
+	var presenter := CampWorldPresentation.new()
+	add_child(presenter)
+	presenter.present_camp(
+		{"tent_offsets": [{
+			"position": Vector3.ZERO,
+			"rotation_y": 0.0,
+			"sleep_positions": [Vector3(-0.62, 0.12, 0.0), Vector3(0.62, 0.12, 0.0)]
+		}]},
+		[{"tent_index": 0, "character_ids": ["player", "wren"]}],
+		{}
+	)
+	var root: Node3D = presenter.get_node_or_null("InWorldCampsite")
+	_check(root != null, "The campsite presenter should create its root for the two-person layout.")
+	if root != null:
+		var first := root.get_node_or_null("Bedroll_00") as Node3D
+		var second := root.get_node_or_null("Bedroll_01") as Node3D
+		_check(first != null and second != null, "A two-person tent must create two bedrolls.")
+		if first != null and second != null:
+			_check(first.position.distance_to(second.position) > 0.5, "Each sleeper must receive a distinct mat position.")
+			_check(absf(wrapf(first.rotation.y - second.rotation.y, -PI, PI)) < 0.001, "Both mats must be parallel.")
+			var short_edge_axis := first.global_basis.x.normalized()
+			var centre_delta := second.global_position - first.global_position
+			_check(absf(short_edge_axis.dot(centre_delta.normalized())) > 0.95, "The mats' short-edge axes must align across a shared line.")
+	presenter.queue_free()
 
 
 func _test_ara_camp_animation_mapping() -> void:
