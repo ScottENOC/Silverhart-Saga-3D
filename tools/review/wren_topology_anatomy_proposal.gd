@@ -379,7 +379,7 @@ func _run() -> void:
             var side_key := "left" if region_id == "nipple_left" else "right"
             var joint_info: Dictionary = ara_breast_joint_diagnostics.get(side_key, {})
             if joint_info.get("status", "") == "FOUND_BREAST_BONE_REST_TAIL":
-                var joint_world: Vector3 = joint_info["tail_world"]
+                var joint_world := Vector3(joint_info["tail_world_array"][0], joint_info["tail_world_array"][1], joint_info["tail_world_array"][2])
                 var side_sign := -1.0 if side_key == "left" else 1.0
                 region_views["nipple_detail_front"] = [joint_world + Vector3(0.0, 0.0, 1.8), joint_world, 0.24]
                 region_views["nipple_detail_side"] = [joint_world + Vector3(side_sign * 1.25, 0.0, 1.25), joint_world, 0.24]
@@ -1164,7 +1164,6 @@ func _find_ara_breast_joint_landmarks(node: Node) -> Dictionary:
                 "bone_index": bone_index,
                 "bone_length_m": bone_length,
                 "head_world": [head_world.x, head_world.y, head_world.z],
-                "tail_world": tail_world,
                 "tail_world_array": [tail_world.x, tail_world.y, tail_world.z],
                 "source_equivalence": "Approximation from exported GLB breast bone rest tail; Ara source computes breast.L/R____tail by averaging the corresponding MakeHuman joint vertex group."
             }
@@ -1195,7 +1194,7 @@ func _add_ara_breast_joint_markers(landmarks: Dictionary) -> void:
         var marker := MeshInstance3D.new()
         marker.name = "AraBreastBoneTail_" + side_key
         marker.mesh = marker_mesh
-        marker.global_position = info["tail_world"]
+        marker.global_position = Vector3(info["tail_world_array"][0], info["tail_world_array"][1], info["tail_world_array"][2])
         stage.add_child(marker)
 
 func _build_lighting() -> void:
