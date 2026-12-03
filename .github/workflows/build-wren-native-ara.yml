@@ -158,11 +158,13 @@ jobs:
             --rendering-method gl_compatibility \
             --rendering-driver opengl3 \
             --script res://tools/review/wren_native_preview.gd
-          for view in front side threequarter face pelvis; do
+          for view in piercing_front piercing_oblique piercing_side front side threequarter face pelvis; do
             test -s "build/wren-native-preview-project/build/wren-native/preview/$view.png"
           done
           test -s build/wren-native-preview-project/build/wren-native/preview/render-report.json
+          test -s build/wren-native-preview-project/build/wren-native/Wren_with_piercing.glb
           cp -R build/wren-native-preview-project/build/wren-native/preview build/wren-native/preview
+          cp build/wren-native-preview-project/build/wren-native/Wren_with_piercing.glb build/wren-native/Wren_with_piercing.glb
       - name: Package the final rigged GLB and its reproducible profile
         run: |
           python - <<'PY'
@@ -182,6 +184,7 @@ jobs:
           """
           with zipfile.ZipFile(root / "Wren_native_Ara_bundle.zip", "w", zipfile.ZIP_DEFLATED) as archive:
               archive.write(root / "Wren.glb", "Wren.glb")
+              archive.write(root / "Wren_with_piercing.glb", "Wren_with_piercing.glb")
               archive.write(root / "character-details-build.log", "character-details-build.log")
               archive.write(Path("character-preview/wren-ara.json"), "wren-ara.json")
               archive.write(root / "preview/render-report.json", "preview/render-report.json")
@@ -197,6 +200,7 @@ jobs:
           name: wren-native-ara-${{ github.run_number }}
           path: |
             build/wren-native/Wren.glb
+            build/wren-native/Wren_with_piercing.glb
             build/wren-native/Wren_native_Ara_bundle.zip
             build/wren-native/preview/
             build/wren-native/anatomy-build.log
