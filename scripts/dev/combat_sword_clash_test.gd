@@ -236,6 +236,10 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		capture, output_absolute, frame_offset + APPROACH_FRAMES + CONTACT_HOLD_FRAMES
 	)
 
+	# Bring the original lead feet back underneath the returned pelvis. This
+	# completes the retreat instead of leaving both actors in a long lunge.
+	_step_foot(aldric, aldric_skeleton, aldric_director, &"right", 0.16, false)
+	_step_foot(wren, wren_skeleton, wren_director, &"left", 0.12, false)
 	aldric_director.lean(0.0)
 	wren_director.lean(0.0)
 	aldric_director.stop_looking()
