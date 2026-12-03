@@ -28,15 +28,19 @@ func configure(source_simulation: WorldSimulation, source_gate: Dictionary, hex_
 	var iron := _material(Color("#45494b"), 0.58, 0.72)
 	var stone := _material(Color("#555653"))
 	var width := hex_radius * (2.3 if style in ["palace", "city"] else 1.48)
+	var gate_assembly := Node3D.new()
+	gate_assembly.name = "GateAssembly"
+	gate_assembly.rotation.y = deg_to_rad(float(source_gate.get("rotation_degrees", 0.0)))
+	add_child(gate_assembly)
 	# Silverhart already has source-authored gate arches. Border forts need the
 	# frame supplied here; do not stack a second arch over the authored ones.
 	if style == "fort":
-		_add_box(self, "GatePostLeft", Vector3(-width * 0.56, 1.55, 0.0), Vector3(0.34, 3.1, 0.46), stone)
-		_add_box(self, "GatePostRight", Vector3(width * 0.56, 1.55, 0.0), Vector3(0.34, 3.1, 0.46), stone)
-		_add_box(self, "GateLintel", Vector3(0.0, 3.0, 0.0), Vector3(width * 1.35, 0.32, 0.5), timber)
+		_add_box(gate_assembly, "GatePostLeft", Vector3(-width * 0.56, 1.55, 0.0), Vector3(0.34, 3.1, 0.46), stone)
+		_add_box(gate_assembly, "GatePostRight", Vector3(width * 0.56, 1.55, 0.0), Vector3(0.34, 3.1, 0.46), stone)
+		_add_box(gate_assembly, "GateLintel", Vector3(0.0, 3.0, 0.0), Vector3(width * 1.35, 0.32, 0.5), timber)
 	_gate_leaf = Node3D.new()
 	_gate_leaf.name = "RaisingPortcullis"
-	add_child(_gate_leaf)
+	gate_assembly.add_child(_gate_leaf)
 	_add_box(_gate_leaf, "TopRail", Vector3(0.0, 2.48, 0.0), Vector3(width * 1.02, 0.18, 0.18), timber)
 	_add_box(_gate_leaf, "BottomRail", Vector3(0.0, 0.24, 0.0), Vector3(width * 1.02, 0.18, 0.18), timber)
 	for index in range(7):
