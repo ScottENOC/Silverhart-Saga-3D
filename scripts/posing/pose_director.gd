@@ -444,8 +444,9 @@ func _build_capabilities() -> Dictionary:
 
 
 func _register_anchors() -> void:
-	if id.is_empty() or registry == null:
-		return
+	# Record final bone poses even for directors without a public registry ID.
+	# The recorder is also the supported way for tests and local presentation code
+	# to inspect positions after SkeletonModifier3D processing.
 	_anchor("head", ArmRigBuilder.find_bone(skeleton, ArmRigBuilder.ALIASES["head"]))
 	_anchor("chest", ArmRigBuilder.find_bone(skeleton, ArmRigBuilder.ALIASES["spine_top"]))
 	for side in SIDES:
@@ -461,8 +462,10 @@ func _register_anchors() -> void:
 func _anchor(short_name: String, bone: int) -> void:
 	if bone < 0:
 		return
-	var full := "%s.%s" % [id, short_name]
 	anchor_recorder.track(bone)
+	if id.is_empty() or registry == null:
+		return
+	var full := "%s.%s" % [id, short_name]
 	var recorder := anchor_recorder
 	registry.set_getter(full, func() -> Vector3: return recorder.world_position(bone))
 	_registered.append(full)
