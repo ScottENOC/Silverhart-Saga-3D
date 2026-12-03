@@ -2304,7 +2304,7 @@
     },
     {
       "id": "hall_guard_dwarf_male",
-      "display_name": "Hall Guard",
+      "display_name": "Dorrik Flintward",
       "race": "dwarf",
       "gender": "male",
       "visual_archetype": "ara_dwarf",
@@ -2332,7 +2332,7 @@
     },
     {
       "id": "hall_guard_dwarf_female",
-      "display_name": "Hall Guard",
+      "display_name": "Sella Stonebrook",
       "race": "dwarf",
       "gender": "female",
       "visual_archetype": "ara_dwarf",
