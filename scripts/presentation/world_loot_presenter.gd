@@ -29,15 +29,23 @@ func sync_ground_items() -> void:
 	if simulation == null or not hex_world_position.is_valid():
 		return
 	var live_ids: Dictionary = {}
+	var offsets_by_hex: Dictionary = {}
 	for ground_id_value in simulation.world_loot.ground_items.keys():
 		var ground_id := String(ground_id_value)
 		live_ids[ground_id] = true
 		var entry: Dictionary = simulation.world_loot.ground_items[ground_id]
 		var item: Dictionary = entry.get("item", {})
+		var hex := Vector2i(int(entry.get("axial_q", 0)), int(entry.get("axial_r", 0)))
+		var offset_index := int(offsets_by_hex.get(hex, 0))
+		offsets_by_hex[hex] = offset_index + 1
+		var angle := TAU * float(offset_index) / 6.0
+		var offset := Vector3(cos(angle) * 0.28, 0.08, sin(angle) * 0.28)
 		if not _visuals.has(ground_id) or not is_instance_valid(_visuals[ground_id]):
-			_visuals[ground_id] = _create_visual(ground_id, entry, item)
+			_visuals[ground_id] = _create_visual(ground_id, entry, item, offset)
 		else:
-			_update_visual_label(_visuals[ground_id], item)
+			var existing := _visuals[ground_id] as Node3D
+			existing.position = hex_world_position.call(hex) + offset
+			_update_visual_label(existing, item)
 	for ground_id_value in _visuals.keys():
 		var ground_id := String(ground_id_value)
 		if live_ids.has(ground_id):
@@ -48,11 +56,11 @@ func sync_ground_items() -> void:
 		_visuals.erase(ground_id)
 
 
-func _create_visual(ground_id: String, entry: Dictionary, item: Dictionary) -> Node3D:
+func _create_visual(ground_id: String, entry: Dictionary, item: Dictionary, offset: Vector3) -> Node3D:
 	var visual := Node3D.new()
 	visual.name = "GroundLoot_%s" % ground_id
 	var hex := Vector2i(int(entry.get("axial_q", 0)), int(entry.get("axial_r", 0)))
-	visual.position = hex_world_position.call(hex) + Vector3(0.0, 0.08, 0.0)
+	visual.position = hex_world_position.call(hex) + offset
 	visual.add_to_group("world_pickups")
 	visual.set_meta("ground_loot_id", ground_id)
 
