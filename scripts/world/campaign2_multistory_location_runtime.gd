@@ -60,6 +60,8 @@ func _ready() -> void:
 	simulation.multistory_transition_unlocked.connect(_on_transition_unlocked)
 	if not simulation.building_registry.door_state_changed.is_connected(_on_registered_door_state_changed):
 		simulation.building_registry.door_state_changed.connect(_on_registered_door_state_changed)
+	if not simulation.action_committed.is_connected(_on_simulation_action_committed):
+		simulation.action_committed.connect(_on_simulation_action_committed)
 	_activate_floor(location_state.current_floor)
 
 func _exit_tree() -> void:
@@ -68,6 +70,8 @@ func _exit_tree() -> void:
 		simulation.multistory_transition_unlocked.disconnect(_on_transition_unlocked)
 	if simulation != null and simulation.building_registry.door_state_changed.is_connected(_on_registered_door_state_changed):
 		simulation.building_registry.door_state_changed.disconnect(_on_registered_door_state_changed)
+	if simulation != null and simulation.action_committed.is_connected(_on_simulation_action_committed):
+		simulation.action_committed.disconnect(_on_simulation_action_committed)
 	if location_state != null and location_state.floor_changed.is_connected(_on_state_floor_changed):
 		location_state.floor_changed.disconnect(_on_state_floor_changed)
 
@@ -797,6 +801,19 @@ func _activate_floor(floor_number: int) -> void:
 		_active_floor_cells.append(hex)
 	_sync_registered_floor_doors(floor_number)
 	_persist_discovered_secret_floors(floor_number)
+	_sync_chapterhouse_defender_hostility()
+
+
+func _on_simulation_action_committed(_event: SimulationEvent) -> void:
+	_sync_chapterhouse_defender_hostility()
+
+
+func _sync_chapterhouse_defender_hostility() -> void:
+	if simulation == null or String(definition.get("id", "")) != "lich_chapterhouse":
+		return
+	var result := simulation.activate_lich_chapterhouse_defenders()
+	if not bool(result.get("ok", false)) and String(result.get("reason", "")) != "chapterhouse_defenders_not_fully_registered":
+		push_warning("Chapterhouse defender hostility could not be synchronised: %s" % String(result.get("reason", "unknown")))
 
 
 ## The floor builder supplies authored door tiles, while BuildingRegistry owns
