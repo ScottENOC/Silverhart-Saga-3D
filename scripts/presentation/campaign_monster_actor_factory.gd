@@ -15,6 +15,8 @@ static func create_actor(state: CharacterState, monster_kind: String) -> Node3D:
 	root.set_meta("presentation_status", "placeholder_nonhuman")
 	if monster_kind == "wolf_rider_goblin":
 		_build_wolf_rider(root)
+	elif monster_kind == "troll":
+		_build_troll(root)
 	else:
 		_build_humanoid(root, monster_kind)
 	return root
@@ -65,7 +67,9 @@ static func _add_box(parent: Node3D, name: String, position: Vector3, size: Vect
 
 static func _build_humanoid(root: Node3D, monster_kind: String) -> void:
 	var goblin := monster_kind == "goblin"
-	var skin := _material(Color("#557d36") if goblin else Color("#455a32"))
+	var warlord := monster_kind == "orc_warlord"
+	var trader := monster_kind == "orc_trader"
+	var skin := _material(Color("#557d36") if goblin else Color("#7a3a1f") if warlord else Color("#6a4a2a") if trader else Color("#455a32"))
 	var leather := _material(Color("#4b3828") if goblin else Color("#493a2d"))
 	var iron := _material(Color("#565b5d"))
 	var height := 1.35 if goblin else 1.8
@@ -102,3 +106,17 @@ static func _build_wolf_rider(root: Node3D) -> void:
 	_add_capsule(root, "RiderTorso", Vector3(0.0, 1.37, 0.0), 0.22, 0.82, leather)
 	_add_sphere(root, "RiderHead", Vector3(0.0, 1.98, 0.0), 0.22, goblin_skin)
 	_add_box(root, "RiderWeapon", Vector3(0.36, 1.48, -0.04), Vector3(0.1, 0.72, 0.12), iron, Vector3(0.0, 0.0, -0.25))
+
+
+static func _build_troll(root: Node3D) -> void:
+	var skin := _material(Color("#66765a"))
+	var hide := _material(Color("#4b5140"))
+	var stone := _material(Color("#51483c"))
+	_add_capsule(root, "TrollTorso", Vector3(0.0, 1.42, 0.0), 0.62, 2.25, hide)
+	_add_sphere(root, "TrollHead", Vector3(0.0, 2.72, 0.0), 0.43, skin)
+	_add_sphere(root, "TrollJaw", Vector3(0.0, 2.48, -0.12), 0.3, skin)
+	_add_box(root, "TrollLeftArm", Vector3(-0.76, 1.55, 0.0), Vector3(0.34, 1.55, 0.38), skin, Vector3(0.0, 0.0, -0.12))
+	_add_box(root, "TrollRightArm", Vector3(0.76, 1.55, 0.0), Vector3(0.34, 1.55, 0.38), skin, Vector3(0.0, 0.0, 0.12))
+	_add_box(root, "TrollLeftLeg", Vector3(-0.28, 0.42, 0.0), Vector3(0.42, 0.9, 0.48), hide)
+	_add_box(root, "TrollRightLeg", Vector3(0.28, 0.42, 0.0), Vector3(0.42, 0.9, 0.48), hide)
+	_add_box(root, "TrollClub", Vector3(1.02, 1.18, -0.08), Vector3(0.28, 1.25, 0.34), stone, Vector3(0.0, 0.0, -0.22))
