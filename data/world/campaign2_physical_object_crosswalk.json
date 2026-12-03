@@ -277,8 +277,8 @@
       "source_type": "gate_lever",
       "category": "fortification_interaction",
       "target_system": "Northwatch fort presentation: source-positioned physical lever assembly",
-      "status": "presentation_implemented",
-      "notes": "Source gate_lever is retained as a five-part physical presentation assembly at the source-authored position one hex north of the Northwatch gate. No lever interaction or gate-opening mechanic is claimed; gameplay gate state remains separate."
+      "status": "implemented",
+      "notes": "Northwatch, Ridgehold, Silverhart palace-compound and Silverhart outer-city gates share persistent BuildingRegistry state, player-operated levers, animated portcullis presentation and the same movement/pathfinding contract used by NPCs."
     },
     {
       "source_type": "signpost",
