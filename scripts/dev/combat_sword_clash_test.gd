@@ -215,8 +215,12 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		capture, output_absolute, frame_offset
 	)
 
-	# Hold the clash pose long enough to read. Do not start the retreat until
-	# after this contact beat has visibly settled.
+	# Freeze the authored slash/block at the end of the approach so the
+	# weapon pose is genuinely held instead of continuing through the clash.
+	if aldric.animation_player != null:
+		aldric.animation_player.pause()
+	if wren.animation_player != null:
+		wren.animation_player.pause()
 	for index in range(CONTACT_HOLD_FRAMES):
 		await get_tree().process_frame
 		if capture:
@@ -225,6 +229,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	# Unload the forward stance, move the opposite feet back, and carry the
 	# pelvis, chest and head with the retreat. The original lead feet remain
 	# planted while the trailing feet are repositioned.
+	_play_clip(aldric, "Sword idle (guard)")
+	_play_clip(wren, "Sword idle (guard)")
 	aldric_director.lean(-4.0)
 	wren_director.lean(-3.0)
 	_step_foot(aldric, aldric_skeleton, aldric_director, &"left", 0.13, false)
