@@ -27,7 +27,7 @@ Current animation mapping:
 | Gather wood | `pick_up` → `carry_idle` | Generic ground pickup followed by a two-hand carry pose; no dedicated chopping clip is documented |
 | Set up tents | `pick_up` → `use_press` | Generic lifting and interaction gestures; tent assembly itself is not animated yet |
 | Fetch water | `pick_up` → `carry_idle` | Generic two-hand carry pose; no water container prop is attached yet |
-| Start fire | `crouch_idle` | Holds a fire steel and dagger at the hand bones; a repeated dagger tap plays while crouched. The simulation commits ignition only after the task completes. |
+| Start fire | `crouch_idle` | Holds a fire steel and dagger on hand-bone attachments; PoseDirector reaches and grips both props, while a repeated dagger tap plays over the crouch. The simulation commits ignition only after the task completes. |
 | Cook | `use_press` | Initial pan/ingredient staging appears over the lit fire; backpack retrieval, carrying and serving remain follow-up choreography |
 | Repair gear | `use_press` | Generic interaction gesture |
 | Study map | `use_press` | Standing interaction gesture avoids sitting without a chair; no map prop is attached yet |
