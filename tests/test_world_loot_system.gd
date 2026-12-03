@@ -11,6 +11,7 @@ func _run() -> void:
 	_test_character_death_drops_inventory_and_equipment()
 	_test_ground_pickup_and_partial_stack()
 	_test_world_save_restores_ground_loot()
+	_test_ground_loot_garbage_collection()
 	_test_animal_harvest_policy()
 	_test_food_person_days_and_camp_meal()
 	_test_partial_food_allocation()
@@ -113,6 +114,41 @@ func _test_world_save_restores_ground_loot() -> void:
 		var entry: Dictionary = restored.world_loot.ground_items[ground_id]
 		_check(Vector2i(int(entry.axial_q), int(entry.axial_r)) == Vector2i(8, -3), "Restored ground loot should preserve its world position")
 		_check(String(entry.item.instance_id) == "saved_ground_provisions", "Restored ground loot should preserve the original item instance")
+
+
+func _test_ground_loot_garbage_collection() -> void:
+	var loot := WorldLootSystem.new()
+	var food := ItemCatalog.create_instance("provisions", "expiring_ground_food")
+	var food_drop := loot.add_ground_item(food, Vector2i.ZERO, "test", "food")
+	var sword := ItemCatalog.create_instance("sword", "ordinary_ground_sword")
+	var sword_drop := loot.add_ground_item(sword, Vector2i.ZERO, "test", "gear")
+	var quest_item := ItemCatalog.create_instance("sword", "quest_ground_sword")
+	quest_item["quest_critical"] = true
+	var quest_drop := loot.add_ground_item(quest_item, Vector2i.ZERO, "test", "quest")
+	var food_id := String(food_drop.item.ground_id)
+	var sword_id := String(sword_drop.item.ground_id)
+	var quest_id := String(quest_drop.item.ground_id)
+
+	# Saving is observational: it must never trigger cleanup.
+	var before_save_count := loot.ground_items.size()
+	loot.to_dict()
+	_check(loot.ground_items.size() == before_save_count, "Saving must not mutate or collect ground loot")
+
+	var food_cleanup := loot.advance_world_time(3.0 * 24.0 * 60.0 * 60.0)
+	_check(int(food_cleanup.get("removed", 0)) == 1, "Perishable food should expire after three in-game days")
+	_check(not loot.ground_items.has(food_id), "Expired food should be removed from the ground registry")
+	_check(loot.ground_items.has(sword_id), "Ordinary equipment should remain for its longer recovery window")
+	_check(loot.ground_items.has(quest_id), "Quest-critical loot must never be automatically collected")
+
+	var gear_cleanup := loot.advance_world_time(14.0 * 24.0 * 60.0 * 60.0)
+	_check(int(gear_cleanup.get("removed", 0)) == 1, "Ordinary ground equipment should expire after fourteen in-game days")
+	_check(not loot.ground_items.has(sword_id), "Expired ordinary equipment should be removed")
+	_check(loot.ground_items.has(quest_id), "Quest-critical loot must remain after ordinary loot expiry")
+
+	var saved := loot.to_dict()
+	var restored := WorldLootSystem.new()
+	_check(restored.from_dict(saved, 14.0 * 24.0 * 60.0 * 60.0), "Loot expiry metadata should survive save/load")
+	_check(restored.ground_items.has(quest_id), "Persistent quest loot should survive save/load and cleanup")
 
 
 func _test_animal_harvest_policy() -> void:
