@@ -101,6 +101,8 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 	var canonical_id := String(CANONICAL_IDS.get(character_id, character_id))
 	var reyna_is_in_party := canonical_id == "reyna_fletcher" and (party_ids.has(character_id) or party_ids.has(canonical_id))
 	if (party_ids.has(character_id) or party_ids.has(canonical_id)) and not reyna_is_in_party:
+		if canonical_id == "warlord_grukk_ironhide":
+			return {"speaker":name,"text":"Hold's still standing. What is it?","choices":[_choice("continue","Nothing, carry on.")]}
 		return {"speaker":name,"text":"Good to have you with us. What do you need?","choices":[_choice("continue","Carry on.")]}
 	var state := _state(journal, quest_id)
 	var choices: Array[Dictionary] = []
@@ -129,15 +131,24 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 		"warlord_grukk_ironhide":
 			var reputation := journal.faction_standing("orc_raiders") if journal != null else 0.0
 			recruit_ready = _completed(journal, quest_id) and reputation >= 40.0
-			if recruit_ready:
+			var completion_dialogue_pending := journal != null and bool(journal.world_flags.get("orc_stronghold_trust_completion_dialogue_pending", false))
+			if _completed(journal, quest_id) and completion_dialogue_pending:
+				recruit_ready = false
+				body = "The denning troll stops taking our scouts, and a stranger's the one who stopped it. Good work. You've earned a proper welcome here."
+				choices.append(_choice("continue","Glad to help."))
+				journal.world_flags["orc_stronghold_trust_completion_dialogue_pending"] = false
+			elif recruit_ready:
 				body = "Skarnak's Hold remembers who dealt with the troll, and Kesh trades with you properly now — but I've had my fill of sitting behind a stockade counting raids. There's more out there worth breaking than trolls. Room for a warlord at your back?"
 			elif _completed(journal, quest_id):
-				body = "The troll is dealt with. Skarnak's Hold remembers it, and Kesh trades with you properly now. Earn the hold's deeper trust before asking me to leave it."
+				body = "Skarnak's Hold remembers who dealt with the troll. Kesh will trade with you properly now."
+				choices.append(_choice("continue","Good to know."))
 			elif _started(journal, quest_id):
-				body = "That troll still denning east of Skarnak's Hold? Deal with it and we'll talk properly."
+				body = "That troll still denning east of here? Deal with it and we'll talk properly."
+				choices.append(_choice("continue","Working on it."))
 			else:
 				body = "Humans don't usually walk in here and expect to walk out. Something's been picking off our scouts and cattle east of the stockade — a troll, denned in the rocks. Kill it, and maybe you're worth talking to."
-				choices.append(_choice("start:"+quest_id,"I'll deal with the troll."))
+				choices.append(_choice("start:"+quest_id,"I'll deal with it."))
+				choices.append(_choice("continue","Not interested."))
 		"reyna_fletcher":
 			recruit_ready = _completed(journal, quest_id)
 			if reyna_is_in_party:
@@ -212,8 +223,13 @@ static func conversation(character_id: String, journal: CampaignJournal, invento
 				if not _started(journal, quest_id):
 					choices.append(_choice("start:"+quest_id,"I'll remember that when we reach Star Fort."))
 	if recruit_ready and character_id != "fenn_oakheart":
-		choices.append(_choice("recruit:"+character_id,"Join us."))
-		choices.append(_choice("continue","Not right now."))
+		var recruit_label := "Join us."
+		var decline_label := "Not right now."
+		if canonical_id == "warlord_grukk_ironhide":
+			recruit_label = "Come with me."
+			decline_label = "Not yet."
+		choices.append(_choice("recruit:"+character_id,recruit_label))
+		choices.append(_choice("continue",decline_label))
 	if choices.is_empty():
 		choices.append(_choice("continue","Understood."))
 	return {"speaker":name,"text":body,"choices":choices}

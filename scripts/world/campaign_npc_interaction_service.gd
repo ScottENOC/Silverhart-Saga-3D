@@ -19,7 +19,12 @@ static func nearby_entries(
 		return result
 	var visible_actor_ids: Dictionary = {}
 	for actor_id_value in local_actor_by_id.keys():
-		visible_actor_ids[String(actor_id_value)] = true
+		var actor_id := String(actor_id_value)
+		var local_actor_value = local_actor_by_id.get(actor_id)
+		if not is_instance_valid(local_actor_value) or not (local_actor_value is Node3D):
+			local_actor_by_id.erase(actor_id)
+			continue
+		visible_actor_ids[actor_id] = true
 	for actor in scene_tree.get_nodes_in_group("campaign2_npc"):
 		var actor_id := String(actor.get_meta("campaign2_npc_id", ""))
 		if not actor_id.is_empty():
@@ -50,10 +55,34 @@ static func nearby_entries(
 
 static func actor_for(scene_tree: SceneTree, local_actor_by_id: Dictionary, character_id: String) -> Node3D:
 	if local_actor_by_id.has(character_id):
-		return local_actor_by_id[character_id] as Node3D
+		var local_actor := local_actor_by_id[character_id] as Node3D
+		if local_actor != null and is_instance_valid(local_actor):
+			return local_actor
+		local_actor_by_id.erase(character_id)
 	if scene_tree == null:
 		return null
 	for actor in scene_tree.get_nodes_in_group("campaign2_npc"):
 		if String(actor.get_meta("campaign2_npc_id", "")) == character_id:
 			return actor as Node3D
 	return null
+
+static func transfer_actor_to_persistent_parent(
+	scene_tree: SceneTree,
+	local_actor_by_id: Dictionary,
+	character_id: String,
+	persistent_parent: Node3D
+) -> Node3D:
+	if persistent_parent == null:
+		return null
+	var actor := actor_for(scene_tree, local_actor_by_id, character_id)
+	if actor == null:
+		return null
+	var actor_world_position := actor.global_position
+	var actor_parent := actor.get_parent()
+	if actor_parent != persistent_parent:
+		if actor_parent != null:
+			actor_parent.remove_child(actor)
+		persistent_parent.add_child(actor)
+		actor.global_position = actor_world_position
+	local_actor_by_id[character_id] = actor
+	return actor

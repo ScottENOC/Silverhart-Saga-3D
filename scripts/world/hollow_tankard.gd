@@ -56,6 +56,7 @@ const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/c
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 const NORTHWATCH_SALLY_CONTENT = preload("res://scripts/simulation/northwatch_sally_encounter_content.gd")
 const CAMPAIGN_MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
+const PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/prove_your_strength_encounter.gd")
 const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
 const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
@@ -1909,6 +1910,8 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		var quest_id := choice_id.trim_prefix("start:")
 		var start_result := campaign_quest_service.start(quest_id)
 		if bool(start_result.get("ok", false)):
+			if quest_id == PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.QUEST_ID:
+				PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.resolve_troll_defeat(simulation)
 			_show_companion_dialogue(String(choice.get("companion_id", "")))
 		else:
 			_show_dialogue("Campaign journal", "That quest could not be started: %s." % String(start_result.get("reason", "unknown reason")), [{"id":"continue","label":"Continue","text":""}])
@@ -2148,6 +2151,13 @@ func _interact_with_character(character_id: String) -> void:
 		return
 	if character_id == TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_ID:
 		_begin_toll_taker_encounter()
+		return
+	if character_id == PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID:
+		_begin_prove_your_strength_encounter()
+		return
+	if character_id == PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.WARLORD_ID:
+		PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.resolve_troll_defeat(simulation)
+		_show_companion_dialogue(character_id)
 		return
 	if character_id in [FARMSTEAD_DIRE_WOLF_SCRIPT.DIRE_WOLF_ID, REYNA_RESCUE_SERVICE.CHILD_ID]:
 		var interaction: Dictionary = REYNA_RESCUE_SERVICE.interaction_for_character(simulation, character_id)
@@ -2398,7 +2408,7 @@ func _recruit_staged_companion(character_id: String) -> void:
 		return
 	if state == null:
 		return
-	var actor := actor_by_id.get(character_id) as Node3D
+	var actor := NPC_INTERACTION_SERVICE.transfer_actor_to_persistent_parent(get_tree(), actor_by_id, character_id, self)
 	if actor != null:
 		actor.set_meta("ambient_enabled", false)
 	if party_switch_button != null and active_character_id == character_id:
@@ -2821,6 +2831,7 @@ func _restore_farm_wolf_actor_presentations() -> void:
 func _dynamic_campaign_character_records() -> Dictionary:
 	var records := ABANDONED_HOUSE_QUEST_SCRIPT.dynamic_character_records(simulation)
 	records.merge(TOLL_TAKER_ENCOUNTER_SCRIPT.dynamic_character_records(simulation), true)
+	records.merge(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.dynamic_character_records(simulation), true)
 	return records
 
 
@@ -2890,6 +2901,39 @@ func _begin_toll_taker_encounter() -> void:
 	_activate_combat_controller([TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_ID], party_ids_active, controlled_ids)
 	_update_combat_ui()
 	_show_dialogue("Toll-Taker Ogre", "The hulking creature rises from its roadside camp, hefting a crude iron-shod club. It has no intention of letting you pass.", [{"id": "continue", "label": "Stand your ground.", "text": ""}])
+
+
+func _begin_prove_your_strength_encounter() -> void:
+	_close_dialogue()
+	var active_state := simulation.get_character(active_character_id)
+	var troll := simulation.get_character(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID)
+	if active_state == null or troll == null or not simulation.are_characters_within_hex_range(active_character_id, PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID, 2):
+		_show_dialogue("Skarnak's Hold", "The troll's den is still some distance east of the stockade.", [{"id": "continue", "label": "Continue", "text": ""}])
+		return
+	var troll_actor := NPC_INTERACTION_SERVICE.actor_for(get_tree(), actor_by_id, PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID)
+	if troll_actor != null:
+		actor_by_id[PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID] = troll_actor
+	var party_ids: Array[String] = []
+	for party_id_value in simulation.get_party_member_ids():
+		party_ids.append(String(party_id_value))
+	var started := PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.start_encounter(simulation, party_ids)
+	if not bool(started.get("ok", false)):
+		_show_dialogue("Skarnak's Hold", "You cannot face the troll just now: %s." % String(started.get("reason", "unknown error")).replace("_", " "), [{"id": "continue", "label": "Continue", "text": ""}])
+		return
+	active_combat_session = started.get("session", {})
+	active_encounter_resolver = Callable(PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT, "resolve_combat")
+	var party_ids_active: Array[String] = []
+	var controlled_ids: Array[String] = []
+	for party_id_value in started.get("party_ids", []):
+		var party_id := String(party_id_value)
+		party_ids_active.append(party_id)
+		controlled_ids.append(party_id)
+	encounter_active = true
+	if not party_ids_active.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller([PROVE_YOUR_STRENGTH_ENCOUNTER_SCRIPT.TROLL_ID], party_ids_active, controlled_ids)
+	_update_combat_ui()
+	_show_dialogue("Denning Troll", "The huge troll hauls itself from the rocks, snarling as it raises a crude stone-headed club.", [{"id": "continue", "label": "Stand your ground.", "text": ""}])
 
 
 func _restore_abandoned_house_guardian_actors() -> void:
