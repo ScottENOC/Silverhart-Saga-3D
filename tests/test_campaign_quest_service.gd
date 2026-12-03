@@ -59,6 +59,7 @@ func _initialize() -> void:
 	_test_elven_gift_source_flow()
 	_test_sylvan_bowmaster_source_flow()
 	_test_silver_accord_source_flow()
+	_test_elf_archivist_source_dialogue()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1851,3 +1852,28 @@ func _test_sylvan_bowmaster_source_flow() -> void:
 	human_simulation.free()
 
 
+
+
+func _test_elf_archivist_source_dialogue() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "loremaster_faelan_elf_male")
+	assert(String(opening.get("speaker", "")) == "Loremaster Faelan")
+	assert(String(opening.get("text", "")).contains("Silverleaf Archive"))
+	assert(_has_choice_prefix(opening.get("choices", []), "elf_archivist_deepholds"))
+
+	var discussion := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "elf_archivist_deepholds"})
+	assert(bool(discussion.get("handled", false)))
+	var follow_up: Dictionary = discussion.get("dialogue", {})
+	assert(String(follow_up.get("text", "")).contains("Old rivals turned older friends"))
+	assert(_has_choice_prefix(follow_up.get("choices", []), "elf_archivist_thanks"))
+
+	var thanks := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "elf_archivist_thanks"})
+	assert(bool(thanks.get("handled", false)) and bool(thanks.get("close", false)))
+	var leave := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "elf_archivist_leave"})
+	assert(bool(leave.get("handled", false)) and bool(leave.get("close", false)))
+	simulation.free()
