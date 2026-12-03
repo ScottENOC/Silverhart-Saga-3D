@@ -4,6 +4,7 @@ extends SceneTree
 
 const MODEL_PATH := "res://build/wren-native/Wren.glb"
 const OUTPUT_DIR := "res://build/wren-native/preview"
+const PIERCING_EXPORT_PATH := "res://build/wren-native/Wren_with_piercing.glb"
 const VIEW_SIZE := Vector2i(720, 960)
 
 var camera: Camera3D
@@ -36,8 +37,53 @@ func _run() -> void:
 
 	var details := AraCharacterDetails.new()
 	details.name = "AppearanceDetails"
-	stage.add_child(details)
+	character.add_child(details)
 	details.configure(character, {"piercings": ["nipple_left"], "tattoos": [], "tattoo_ink": "#28252D"})
+	await process_frame
+
+	# Export the runtime-fitted accessory into a standalone GLB, then re-import
+	# that GLB and use the round-tripped model for all review renders.
+	var export_absolute := ProjectSettings.globalize_path(PIERCING_EXPORT_PATH)
+	var export_document := GLTFDocument.new()
+	var export_state := GLTFState.new()
+	var export_error := export_document.append_from_scene(character, export_state)
+	if export_error != OK:
+		push_error("Could not assemble Wren-with-piercing GLB: %d" % export_error)
+		quit(1)
+		return
+	export_error = export_document.write_to_filesystem(export_state, export_absolute)
+	if export_error != OK or not FileAccess.file_exists(PIERCING_EXPORT_PATH):
+		push_error("Could not write Wren-with-piercing GLB: %d" % export_error)
+		quit(1)
+		return
+
+	var verify_document := GLTFDocument.new()
+	var verify_state := GLTFState.new()
+	var verify_error := verify_document.append_from_file(export_absolute, verify_state)
+	if verify_error != OK:
+		push_error("Could not re-import Wren-with-piercing GLB: %d" % verify_error)
+		quit(1)
+		return
+	var roundtrip_character := verify_document.generate_scene(verify_state) as Node3D
+	if roundtrip_character == null:
+		push_error("Wren-with-piercing GLB did not generate a Node3D scene")
+		quit(1)
+		return
+	var roundtrip_assembly := roundtrip_character.find_child("Accessory_nipple_piercing_left", true, false)
+	if roundtrip_assembly == null:
+		push_error("Exported GLB is missing the fitted left nipple piercing assembly")
+		quit(1)
+		return
+	var roundtrip_shaft := roundtrip_assembly.find_child("BarbellShaft", true, false)
+	var roundtrip_beads := _count_named_nodes(roundtrip_assembly, "BarbellEnd")
+	if roundtrip_shaft == null or roundtrip_beads != 2:
+		push_error("Exported piercing assembly is incomplete: shaft=%s beads=%d" % [str(roundtrip_shaft != null), roundtrip_beads])
+		quit(1)
+		return
+	stage.remove_child(character)
+	character.queue_free()
+	character = roundtrip_character
+	stage.add_child(character)
 
 	_collect_meshes(character)
 	if mesh_instances.is_empty():
@@ -60,6 +106,9 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 
 	var views := {
+		"piercing_front": {"target": Vector3(-0.12, 1.20, 0.19), "offset": Vector3(0.0, 0.0, 0.38), "size": 0.22},
+		"piercing_oblique": {"target": Vector3(-0.12, 1.20, 0.19), "offset": Vector3(0.24, 0.07, 0.32), "size": 0.22},
+		"piercing_side": {"target": Vector3(-0.12, 1.20, 0.19), "offset": Vector3(0.38, 0.0, 0.0), "size": 0.22},
 		"front": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(0.0, 0.0, 4.2), "size": 1.95},
 		"side": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(4.2, 0.0, 0.0), "size": 1.95},
 		"threequarter": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(3.2, 0.0, 3.2), "size": 1.95},
@@ -93,11 +142,18 @@ func _run() -> void:
 		push_error("Could not write Wren render report")
 		quit(1)
 		return
-	report["views"] = ["front", "side", "threequarter", "face", "pelvis"]
+	report["views"] = ["piercing_front", "piercing_oblique", "piercing_side", "front", "side", "threequarter", "face", "pelvis"]
+	report["piercing_export"] = {
+		"status": "ROUNDTRIP_OK",
+		"file": PIERCING_EXPORT_PATH,
+		"shaft_mesh_present": true,
+		"end_bead_mesh_count": roundtrip_beads,
+		"method": "AraCharacterDetails + AccessoryAttachment surface-frame fit; exported and re-imported before review renders."
+	}
 	report_file.store_string(JSON.stringify(report, "\t") + "\n")
 	report_file.close()
 
-	print("WREN_GODOT_PREVIEW_OK meshes=%d blend_shapes=%d renders=4" % [
+	print("WREN_GODOT_PREVIEW_OK meshes=%d blend_shapes=%d renders=8 piercing_export=ROUNDTRIP_OK" % [
 		mesh_instances.size(), int(report.get("max_blend_shape_count", 0))
 	])
 	quit(0)
@@ -178,3 +234,10 @@ func _create_camera(stage: Node3D) -> void:
 	camera.size = 1.95
 	camera.current = true
 	stage.add_child(camera)
+
+
+func _count_named_nodes(node: Node, wanted_name: String) -> int:
+	var count := 1 if node.name == wanted_name else 0
+	for child in node.get_children():
+		count += _count_named_nodes(child, wanted_name)
+	return count
