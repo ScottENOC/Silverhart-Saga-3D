@@ -2064,6 +2064,9 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
                 carried_tent_count += maxi(1, int(item_value.get("quantity", 1)))
     resolved_environment["camp_inventory"] = carried_camp_items
     var resolved_resources := resource_data.duplicate(true)
+    # Food inventory is authoritative; the camp ration field is a temporary
+    # projection used by the existing activity and overnight comfort model.
+    resolved_resources["rations"] = world_loot.party_food_units(self, camp_member_ids)
     if not resolved_resources.has("tents"):
         resolved_resources["tents"] = carried_tent_count
     if carried_tent_count > 0:
