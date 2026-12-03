@@ -251,10 +251,16 @@ func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 		if String(camp.assignments[character_id].get("activity", "")) == "start_fire":
 			assigned_start_fire = true
 	_check(assigned_start_fire, "A companion should receive the fire-starting chore when firewood is available.")
+	camp.routine_stage = 1
+	camp._complete_evening_preparations()
+	_check(int(camp.resources.get("rations", 0)) == 2, "Food should remain in inventory while a viable campfire is still being lit.")
 	var ignition := camp.ignite_campfire()
 	_check(bool(ignition.get("ok", false)), "The fire-starting chore should ignite the campfire when fuel is available.")
 	_check(bool(camp.environment.get("fire_lit", false)), "Ignition should update authoritative camp fire state.")
 	_check(int(camp.resources.get("wood", 0)) == 1, "Lighting the fire should consume one unit of camp firewood.")
+	camp.assign_activity("wren", "cook", false)
+	camp.complete_meal_preparation_if_due()
+	_check(bool(camp.environment.get("meal_is_cooked", false)), "The meal should resolve as cooked only after the fire is lit and cooking is assigned.")
 
 
 func _test_tent_capacity_and_relationship_matching() -> void:
