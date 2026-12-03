@@ -649,6 +649,7 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 	_present_floor_objects(group, build_result.get("tile_objects", []), anchor)
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
 	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
+	_present_floor_combatants(group, floor_definition.get("combatants", []), anchor, floor_number)
 
 func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor_number: int) -> void:
 	if character_registry == null:
@@ -676,6 +677,56 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
+
+func _present_floor_combatants(group: Node3D, combatants: Array, anchor: Vector2i, floor_number: int) -> void:
+	if simulation == null or character_registry == null:
+		return
+	for combatant_variant in combatants:
+		if not combatant_variant is Dictionary:
+			continue
+		var profile: Dictionary = combatant_variant.duplicate(true)
+		var combatant_id := String(profile.get("id", "")).strip_edges()
+		var monster_type := String(profile.get("monster_type", "")).strip_edges()
+		if combatant_id.is_empty() or monster_type.is_empty():
+			push_warning("Multi-story location %s has a combatant without stable id or monster_type." % String(definition.get("id", "")))
+			continue
+		profile["profile_kind"] = "monster_npc"
+		profile["monster_template"] = character_registry.get_monster_template(monster_type)
+		if (profile.get("monster_template", {}) as Dictionary).is_empty():
+			push_warning("Multi-story combatant %s references missing monster template %s." % [combatant_id, monster_type])
+			continue
+		var position_data: Dictionary = profile.get("position", {})
+		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
+		var state: CharacterState = simulation.get_character(combatant_id)
+		if state != null and not state.tags.has("monster_type:" + monster_type):
+			push_error("Multi-story combatant %s conflicts with its saved monster type." % combatant_id)
+			continue
+		if state == null:
+			state = MONSTER_STATE_FACTORY.create_state(profile, hex)
+			if state == null:
+				continue
+			var registration := simulation.register_character(state)
+			if not bool(registration.get("ok", false)):
+				push_error("Could not register multi-story combatant %s: %s" % [combatant_id, registration])
+				continue
+			state = simulation.get_character(combatant_id)
+		if state == null or not state.alive:
+			continue
+		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
+			profile,
+			HexGrid.axial_to_world(state.axial - anchor, HEX_RADIUS, 0.1),
+			state
+		)
+		if actor == null:
+			continue
+		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
+		actor.set_meta("multistory_floor", floor_number)
+		actor.set_meta("campaign2_combatant_id", combatant_id)
+		actor.set_meta("campaign2_combatant", true)
+		actor.set_meta("monster_type", monster_type)
+		actor.add_to_group("campaign2_combatant")
+		group.add_child(actor)
+
 
 func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i) -> void:
 	for object_variant in tile_objects:
