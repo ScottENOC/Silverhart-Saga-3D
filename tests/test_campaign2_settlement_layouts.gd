@@ -8,7 +8,7 @@ var failures: int = 0
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
 	var entries: Array = terrain.settlement_layouts
-	_check(entries.size() == 11, "Canonical registry should expose the seven original settlements plus Abandoned House, Silver Flame Chapterhouse, Northwatch Keep and Ridgehold Keep")
+	_check(entries.size() == 13, "Canonical registry should expose Hollowmere, the seven original settlements, four authored keep/house/chapterhouse sites and Emberwood Grove")
 	var millbrook_entry := _entry_by_id(entries, "millbrook")
 	_check(not millbrook_entry.is_empty(), "Canonical Millbrook definition must be available")
 	if millbrook_entry.is_empty():
