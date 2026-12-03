@@ -121,7 +121,7 @@ func _merge_authored_identity_profile(value: Variant, source_label: String) -> v
 	if character_id.is_empty():
 		validation_errors.append("%s entry is missing its stable ID." % source_label)
 		return
-	var existing_id := character_id if _characters.has(character_id) else _find_character_id_by_name(display_name)
+	var existing_id := character_id if _characters.has(character_id) else _find_character_id_by_name(display_name, String(value.get("race", "")), String(value.get("gender", "")))
 	if existing_id.is_empty():
 		_register_character(value)
 		return
@@ -144,15 +144,29 @@ func _merge_authored_identity_profile(value: Variant, source_label: String) -> v
 	if existing_id != character_id:
 		_character_id_aliases[character_id] = existing_id
 
-func _find_character_id_by_name(display_name: String) -> String:
+func _find_character_id_by_name(display_name: String, race: String, gender: String) -> String:
 	var wanted := _normalise_identity(display_name)
 	if wanted.is_empty():
 		return ""
+	var name_matches: Array[String] = []
+	var identity_matches: Array[String] = []
 	for character_id in _characters:
 		var character: Dictionary = _characters[character_id]
 		var candidate := String(character.get("name", character.get("display_name", "")))
-		if _normalise_identity(candidate) == wanted:
-			return String(character_id)
+		if _normalise_identity(candidate) != wanted:
+			continue
+		name_matches.append(String(character_id))
+		if not race.is_empty() and not gender.is_empty() and String(character.get("race", "")) == race and String(character.get("gender", "")) == gender:
+			identity_matches.append(String(character_id))
+	# Names are not unique in the source campaign (for example, the two
+	# Corvin Ashe and Hall Guard records). Prefer the authored race/gender
+	# identity, and only use a name-only fallback when it is unambiguous.
+	if identity_matches.size() == 1:
+		return identity_matches[0]
+	if identity_matches.size() > 1:
+		return ""
+	if name_matches.size() == 1:
+		return name_matches[0]
 	return ""
 
 func _normalise_identity(value: String) -> String:
