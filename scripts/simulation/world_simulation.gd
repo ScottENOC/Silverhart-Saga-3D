@@ -2153,6 +2153,64 @@ func acknowledge_lich_hunt_wave_spawned(hunter_ids: Array[String]) -> Dictionary
 
 ## Called by the chapterhouse's world/presentation component after its defenders fall.
 ## The campaign module owns the permanent consequence and one-time reward.
+## Activate the Chapterhouse order only after the player is a known lich
+## and the source lich-hunt pressure has revealed the order's location. The
+## location runtime calls this on entry and after campaign events while inside.
+func activate_lich_chapterhouse_defenders() -> Dictionary:
+    if campaign_journal == null:
+        return {"ok": false, "reason": "missing_campaign"}
+    if not bool(campaign_journal.world_flag("player_is_lich", false)):
+        return {"ok": true, "activated": 0, "reason": "player_not_lich"}
+    if bool(campaign_journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_DESTROYED_FLAG, false)):
+        return {"ok": true, "activated": 0, "reason": "chapterhouse_destroyed"}
+    if not bool(campaign_journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, false)):
+        return {"ok": true, "activated": 0, "reason": "chapterhouse_not_revealed"}
+    var defenders: Array[CharacterState] = []
+    for defender_value in character_states():
+        var defender := defender_value as CharacterState
+        if defender != null and defender.tags.has(LICH_HUNT_CONTENT.CHAPTERHOUSE_DEFENDER_TAG):
+            defenders.append(defender)
+    if defenders.size() < LICH_HUNT_CONTENT.CHAPTERHOUSE_REQUIRED_DEFENDER_COUNT:
+        return {
+            "ok": false,
+            "reason": "chapterhouse_defenders_not_fully_registered",
+            "expected": LICH_HUNT_CONTENT.CHAPTERHOUSE_REQUIRED_DEFENDER_COUNT,
+            "registered": defenders.size()
+        }
+    var alive_count := 0
+    for defender in defenders:
+        if defender.alive:
+            alive_count += 1
+    if alive_count == 0:
+        var destroyed := resolve_lich_hunt_chapterhouse_destroyed()
+        return {"ok": bool(destroyed.get("ok", false)), "activated": 0, "chapterhouse_resolution": destroyed}
+    var activated_ids: Array[String] = []
+    for defender in defenders:
+        if not defender.alive:
+            continue
+        var changed := defender.side != "enemy" or defender.combat_dormant
+        defender.side = "enemy"
+        defender.combat_dormant = false
+        if not defender.tags.has("lich_chapterhouse_hostile"):
+            defender.tags.append("lich_chapterhouse_hostile")
+            changed = true
+        if changed:
+            activated_ids.append(defender.id)
+    campaign_journal.set_world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_HOSTILE_FLAG, true)
+    if not activated_ids.is_empty():
+        var event_data := {
+            "character_ids": activated_ids.duplicate(),
+            "status_message": "The Silver Flame's defenders recognise what you have become and draw their weapons."
+        }
+        action_committed.emit(SimulationEvent.new("lich_chapterhouse_defenders_activated", "", player_character_id, event_data))
+    return {
+        "ok": true,
+        "activated": activated_ids.size(),
+        "character_ids": activated_ids,
+        "already_hostile": activated_ids.is_empty()
+    }
+
+
 func resolve_lich_hunt_chapterhouse_destroyed() -> Dictionary:
     var result := LICH_HUNT_CONTENT.resolve_chapterhouse_destroyed(self)
     if bool(result.get("ok", false)) and not bool(result.get("already_destroyed", false)):
