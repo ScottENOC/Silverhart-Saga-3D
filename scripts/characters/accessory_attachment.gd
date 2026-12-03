@@ -105,7 +105,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	# and the lateral bead inward. The additional 6 degrees corrects the
 	# opposing bead depths without changing the body-surface anchor.
 	if is_nipple_piercing:
-		local_basis = local_basis * Basis(Vector3.UP, deg_to_rad(18.0))
+		local_basis = local_basis * Basis(Vector3.UP, deg_to_rad(6.0))
 	var local_centre := surface_point - surface_normal * shaft_embed_depth
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
 	assembly.set_meta("piercing_fit_mode", "body_surface_proportional")
