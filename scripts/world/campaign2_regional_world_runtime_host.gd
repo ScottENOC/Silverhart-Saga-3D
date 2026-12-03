@@ -5,6 +5,7 @@ extends "res://scripts/world/campaign2_regional_world_stream.gd"
 ## host streams all other world chunks into the same authoritative simulation.
 
 const PRELOADED_CHUNK_RADIUS := 4
+const FORTIFICATION_GATE_PRESENTATION = preload("res://scripts/world/campaign2_fortification_gate_presentation.gd")
 
 var simulation: WorldSimulation
 var player_character_id := "player"
@@ -68,6 +69,9 @@ func _build_chunk(chunk: Vector2i) -> Node3D:
 		add_child(placeholder)
 		return placeholder
 	var chunk_root := super._build_chunk(chunk)
+	var gate_result: Dictionary = FORTIFICATION_GATE_PRESENTATION.present_chunk(chunk_root, terrain_data, simulation, chunk * CHUNK_SIZE, CHUNK_SIZE, HEX_RADIUS)
+	if not bool(gate_result.get("ok", false)):
+		push_warning("Fortification gate presentation failed: %s" % gate_result)
 	if simulation != null and simulation.campaign_journal != null:
 		if bool(simulation.campaign_journal.world_flags.get("northwatch_siege_engine_destroyed", false)) or bool(simulation.campaign_journal.world_flags.get("northwatch_siege_engine_disabled", false)):
 			var destroyed_engine := chunk_root.find_child("NorthwatchSiegeEngine", true, false)
