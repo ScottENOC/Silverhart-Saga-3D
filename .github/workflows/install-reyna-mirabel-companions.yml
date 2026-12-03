@@ -113,6 +113,14 @@ jobs:
             art/characters/companions/manifest.json
           git commit -m "Install accepted Reyna and Mirabel companion models"
           for attempt in 1 2 3; do
+            # Godot's headless editor can leave unrelated tracked or untracked
+            # import/cache changes in the checkout. The GLBs, their .import
+            # sidecars and manifest have already been committed above, so keep
+            # the remaining workspace changes out of the rebase.
+            if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+              git stash push --include-untracked -m "Godot import workspace changes"
+            fi
+
             git fetch origin dev
             git rebase origin/dev
             if git push origin HEAD:dev; then
