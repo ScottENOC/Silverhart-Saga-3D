@@ -3,6 +3,13 @@ extends SceneTree
 const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 const DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 
+func _has_choice(choices: Array, choice_id: String) -> bool:
+	for choice_value in choices:
+		if choice_value is Dictionary and String(choice_value.get("id", "")) == choice_id:
+			return true
+	return false
+
+
 func _initialize() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
@@ -17,14 +24,14 @@ func _initialize() -> void:
 	simulation.campaign_journal.adjust_faction_standing("thieves_guild", -1, "test hostility")
 	var rejected := DIALOGUE.dialogue_for_npc(simulation, "corvin_ashe_guildmaster")
 	assert(String(rejected.get("text", "")).contains("Walk away while you still can"))
-	assert(not rejected.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "thieves_guild_initiation_accept"))
+	assert(not _has_choice(rejected.get("choices", []), "thieves_guild_initiation_accept"))
 	simulation.campaign_journal.adjust_faction_standing("thieves_guild", 1, "restore test standing")
 
 	var corvin := DIALOGUE.dialogue_for_npc(simulation, "corvin_ashe_guildmaster")
 	assert(String(corvin.get("speaker", "")) == "Corvin Ashe")
 	assert(String(corvin.get("text", "")).contains("Perrin Vance"))
 	assert(String(corvin.get("text", "")).contains("most of them don't move like you do"))
-	assert(corvin.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "thieves_guild_initiation_accept"))
+	assert(_has_choice(corvin.get("choices", []), "thieves_guild_initiation_accept"))
 
 	var result := DIALOGUE.resolve_choice(simulation, {"id": "thieves_guild_initiation_accept"})
 	assert(bool(result.get("handled", false)) and bool(result.get("ok", false)))
