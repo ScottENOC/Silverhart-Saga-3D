@@ -46,6 +46,16 @@ func _initialize() -> void:
 					push_error("Monster-backed NPC %s lost source template skill %s." % [character_id, skill_id])
 					quit(1)
 					return
+		elif not profile.get("progression", {}).is_empty():
+			if not state.skill_progression_initialized:
+				push_error("Recruitable monster-backed NPC %s did not initialise its authored progression." % character_id)
+				quit(1)
+				return
+			for skill_id in profile.get("custom_skills", {}):
+				if int(state.skills.get(skill_id, 0)) < int(profile.custom_skills[skill_id]):
+					push_error("Recruitable monster-backed NPC %s lost source-authored skill %s." % [character_id, skill_id])
+					quit(1)
+					return
 		elif state.skills != profile.get("custom_skills", {}):
 			push_error("Monster-backed NPC %s lost source-authored custom combat skills." % character_id)
 			quit(1)
