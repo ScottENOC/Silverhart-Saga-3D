@@ -7,7 +7,7 @@ const ARA_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const POSE_DIRECTOR = preload("res://scripts/posing/pose_director.gd")
 const PATRON_GLB := "res://art/characters/hollowmere/tavern_patron.glb"
 const FRAME_COUNT := 96
-const OUTPUT_DIR := "user://tavern_patron_dance_frames"
+const OUTPUT_DIR := "res://artifacts/tavern_patron_dance_frames"
 
 var _failures := 0
 
@@ -48,7 +48,7 @@ func _run() -> void:
 	var capabilities: Dictionary = director.setup(skeleton, {"id": "tavern_patron_dance"})
 	print("POSE CAPABILITIES: ", capabilities)
 	_check(bool(capabilities.get("look", false)), "head-look layer is available on the real patron rig")
-	_check(bool(capabilities.get("torso", false)), "torso control is available on the real patron rig")
+	_check(bool(capabilities.get("lean", false)), "torso control is available on the real patron rig")
 	_check(bool(capabilities.get("reach_right", false)) and bool(capabilities.get("reach_left", false)), "both arm-reach layers are available on the real patron rig")
 	_check(bool(capabilities.get("fingers_right", false)) and bool(capabilities.get("fingers_left", false)), "finger-grip layers are available on the real patron rig")
 	if _failures > 0:
