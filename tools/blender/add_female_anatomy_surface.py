@@ -278,17 +278,58 @@ def _female_displacement(t, x, P):
 
 
 
+def _boundary_topology_metrics(bm):
+    """Describe boundary shape without treating edge subdivision as new holes."""
+    boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
+    adjacency = {}
+    for edge in boundary_edges:
+        a, b = edge.verts
+        adjacency.setdefault(a, set()).add(b)
+        adjacency.setdefault(b, set()).add(a)
+
+    unseen = set(adjacency)
+    components = 0
+    loops = 0
+    irregular_degrees = []
+    while unseen:
+        components += 1
+        stack = [unseen.pop()]
+        component = []
+        while stack:
+            vertex = stack.pop()
+            component.append(vertex)
+            for neighbour in adjacency[vertex]:
+                if neighbour in unseen:
+                    unseen.remove(neighbour)
+                    stack.append(neighbour)
+        degrees = [len(adjacency[vertex]) for vertex in component]
+        if all(degree == 2 for degree in degrees):
+            loops += 1
+        else:
+            irregular_degrees.extend(degree for degree in degrees if degree != 2)
+
+    return {
+        "boundary_edges": len(boundary_edges),
+        "boundary_vertices": len(adjacency),
+        "boundary_components": components,
+        "boundary_loops": loops,
+        # Subdividing a boundary edge inserts a degree-2 vertex; the existing
+        # endpoints and any malformed boundary junctions remain unchanged.
+        "boundary_irregular_degrees": sorted(irregular_degrees),
+    }
+
+
 def mesh_integrity_snapshot(mesh):
     """Return topology and geometric-health metrics for a skin mesh."""
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bm.normal_update()
-    boundary_edges = sum(1 for edge in bm.edges if edge.is_boundary)
-    non_manifold_edges = sum(1 for edge in bm.edges if not edge.is_manifold)
+    boundary = _boundary_topology_metrics(bm)
+    non_manifold_interior = sum(
+        1 for edge in bm.edges if not edge.is_manifold and not edge.is_boundary
+    )
     degenerate_faces = sum(1 for face in bm.faces if face.calc_area() <= 1e-12)
-    # Count face-connected islands. A single intended skin shell should remain
-    # connected; compare against the source rather than assuming the source is perfect.
     unseen = set(bm.faces)
     components = 0
     while unseen:
@@ -305,8 +346,9 @@ def mesh_integrity_snapshot(mesh):
         "vertices": len(bm.verts),
         "edges": len(bm.edges),
         "faces": len(bm.faces),
-        "boundary_edges": boundary_edges,
-        "non_manifold_edges": non_manifold_edges,
+        **boundary,
+        "non_manifold_edges": sum(1 for edge in bm.edges if not edge.is_manifold),
+        "non_manifold_interior_edges": non_manifold_interior,
         "degenerate_faces": degenerate_faces,
         "connected_face_components": components,
     }
@@ -317,12 +359,16 @@ def mesh_integrity_snapshot(mesh):
 def bmesh_integrity_snapshot(bm):
     """Snapshot topology plus face normals while a sculpt is in progress."""
     bm.normal_update()
+    boundary = _boundary_topology_metrics(bm)
     metrics = {
         "vertices": len(bm.verts),
         "edges": len(bm.edges),
         "faces": len(bm.faces),
-        "boundary_edges": sum(1 for edge in bm.edges if edge.is_boundary),
+        **boundary,
         "non_manifold_edges": sum(1 for edge in bm.edges if not edge.is_manifold),
+        "non_manifold_interior_edges": sum(
+            1 for edge in bm.edges if not edge.is_manifold and not edge.is_boundary
+        ),
         "degenerate_faces": sum(1 for face in bm.faces if face.calc_area() <= 1e-12),
         "connected_face_components": 0,
         "face_normals": [face.normal.copy() for face in bm.faces],
@@ -342,8 +388,9 @@ def bmesh_integrity_snapshot(bm):
 
 
 def validate_subdivision_integrity(before, after):
-    """Subdivision may add vertices/faces, but must not open or split the source shell."""
-    keys = ("boundary_edges", "non_manifold_edges", "connected_face_components",
+    """Subdivision may split boundary edges, but must preserve boundary topology."""
+    keys = ("boundary_components", "boundary_loops", "boundary_irregular_degrees",
+            "non_manifold_interior_edges", "connected_face_components",
             "degenerate_faces")
     changed = {key: (before[key], after[key]) for key in keys if before[key] != after[key]}
     if changed:
