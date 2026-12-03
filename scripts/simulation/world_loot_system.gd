@@ -14,13 +14,33 @@ func drop_character_possessions(state: CharacterState, source: String = "charact
 		return dropped
 	var origin := state.axial
 	var possessions: Array[Dictionary] = []
+	var seen_instances: Dictionary = {}
 	for item in state.inventory:
 		if item is Dictionary and not item.is_empty():
-			possessions.append(item.duplicate(true))
+			var instance_id := String(item.get("instance_id", ""))
+			if not instance_id.is_empty() and not seen_instances.has(instance_id):
+				possessions.append(item.duplicate(true))
+				seen_instances[instance_id] = true
 	for slot_value in state.equipped_item_data.keys():
 		var item: Variant = state.equipped_item_data[slot_value]
 		if item is Dictionary and not item.is_empty():
-			possessions.append(item.duplicate(true))
+			var instance_id := String(item.get("instance_id", ""))
+			if not instance_id.is_empty() and not seen_instances.has(instance_id):
+				possessions.append(item.duplicate(true))
+				seen_instances[instance_id] = true
+	# Legacy saves can contain an equipped item ID without its instance record.
+	# Reconstruct the catalogue definition rather than silently deleting it.
+	for slot_value in state.equipment.keys():
+		var slot := String(slot_value)
+		var item_id := String(state.equipment[slot_value])
+		var has_slot_record := state.equipped_item_data.has(slot)
+		if has_slot_record or item_id.is_empty():
+			continue
+		var fallback_id := "legacy_equipped_%s_%s_%s" % [state.id, slot, item_id]
+		var fallback := ItemCatalog.create_instance(item_id, fallback_id)
+		if not fallback.is_empty() and not seen_instances.has(fallback_id):
+			possessions.append(fallback)
+			seen_instances[fallback_id] = true
 	# Clear both ownership locations only after all item instances have been copied.
 	state.inventory.clear()
 	state.equipment.clear()
