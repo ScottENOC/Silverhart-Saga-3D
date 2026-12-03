@@ -35,6 +35,22 @@ func _run() -> void:
 	_check(corvin != null and corvin.tags.has("corvin_ashgrave_lich"), "Corvin must retain the lifecycle tag used by the lich-hunt defeat/parley system")
 	_check(corvin != null and corvin.equipped_item_data.has("weapon") and corvin.equipped_item_data.has("armour"), "Corvin must spawn with his source sword and heavy armour equipped")
 
+	var chapterhouse_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "lich_chapterhouse", simulation)
+	_check(bool(chapterhouse_load.get("ok", false)), "Silver Flame Chapterhouse must load through the shared multi-story runtime")
+	var chapterhouse_runtime = chapterhouse_load.get("runtime")
+	for npc_id in ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]:
+		_check(chapterhouse_runtime != null and chapterhouse_runtime.has_floor_actor(0, npc_id), "Source chapterhouse defender must spawn: " + npc_id)
+		var defender: CharacterState = simulation.get_character(npc_id)
+		_check(defender != null and defender.tags.has("lich_chapterhouse_defender"), "Chapterhouse defender lifecycle tag must survive NPC state creation: " + npc_id)
+		_check(defender != null and defender.tags.has("faction:silverhart_kingdom"), "Chapterhouse defender faction must survive NPC state creation: " + npc_id)
+		_check(defender != null and defender.side == "neutral", "Chapterhouse defenders must remain neutral until lich-hunt hostility activates: " + npc_id)
+	var halden: CharacterState = simulation.get_character("inquisitor_halden_voss")
+	_check(halden != null and halden.equipped_item_data.has("weapon") and halden.equipped_item_data.has("armour") and halden.equipped_item_data.has("helmet"), "Halden must retain his source sword, heavy armour and nasal helm")
+	var perren: CharacterState = simulation.get_character("witch_hunter_perren")
+	var oswin: CharacterState = simulation.get_character("witch_hunter_oswin")
+	_check(perren != null and perren.gender_presentation == "Feminine" and perren.equipped_item_data.has("weapon"), "Perren must retain her source female presentation and sword")
+	_check(oswin != null and oswin.gender_presentation == "Masculine" and oswin.equipped_item_data.has("weapon"), "Oswin must retain his source male presentation and sword")
+
 	var corvin_actor: Node3D = null
 	if barrow_runtime != null:
 		var floor_group := barrow_runtime.floor_groups.get(0) as Node3D
