@@ -520,7 +520,7 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     _FRAME.clear()
     _FRAME.update(line=line, arc=arc, sA=sA, k=k, P=P, hipline_z=hipline_z)
     print(f"Female anatomy v2: {moved} skin vertices displaced")
-    return skin
+    return integrity_report
 
 
 def _pigment_weights(t, x, P):
@@ -847,6 +847,14 @@ def main():
     )
     if exported_skin is None:
         raise RuntimeError("Exported GLB re-import contains no identifiable skin mesh")
+    exported_integrity = mesh_integrity_snapshot(exported_skin.data)
+    for metric in ("boundary_edges", "non_manifold_edges",
+                   "connected_face_components", "degenerate_faces"):
+        if exported_integrity[metric] != integrity_report[metric]:
+            raise RuntimeError(
+                "Exported GLB changed skin mesh integrity during round-trip: "
+                f"{metric} was {integrity_report[metric]}, now {exported_integrity[metric]}"
+            )
     exported_colour = next(
         (attribute for attribute in exported_skin.data.color_attributes
          if len(attribute.data) in (len(exported_skin.data.vertices), len(exported_skin.data.loops))),
@@ -881,6 +889,7 @@ def main():
         "anatomy_profile": original_anatomy_profile,
         "anatomy_method": original_anatomy_method,
         "skin_mesh_integrity": integrity_report,
+        "exported_skin_mesh_integrity": exported_integrity,
         "anatomy_pigmented_vertex_count": original_pigmented_vertices,
         "clothing_operations": "not run",
     }
