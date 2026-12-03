@@ -209,7 +209,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		var started := journal.start_quest("guild_favor")
 		if not bool(started.get("ok", false)):
 			return _failure(String(started.get("reason", "quest_start_failed")))
-		var result := _success(simulation, "Quest added: A Favor for the Guild.")
+		var result := _success(simulation, "Quest added: A Favor for the Guild.", false)
 		result["quest_started"] = true
 		return result
 	if choice_id == "thieves_guild_marsh_demand":
@@ -249,7 +249,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		var started := journal.start_quest("guild_blood_price")
 		if not bool(started.get("ok", false)):
 			return _failure(String(started.get("reason", "quest_start_failed")))
-		var result := _success(simulation, "Quest added: Blood Price.")
+		var result := _success(simulation, "Quest added: Blood Price.", false)
 		result["quest_started"] = true
 		return result
 	if choice_id == "thieves_guild_blood_price_turn_in":
