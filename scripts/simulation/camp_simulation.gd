@@ -560,7 +560,7 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "gather_wood", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
-	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false))):
+	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false)) or bool(environment.get("fire_lit", false))):
 		_assign_from_pool(available, "cook", 1)
 	if resources.repair_kits > 0:
 		_assign_from_pool(available, "repair_gear", 1)
