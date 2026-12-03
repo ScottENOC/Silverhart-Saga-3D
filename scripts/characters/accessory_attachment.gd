@@ -267,7 +267,7 @@ static func _find_nipple_surface_frame(character_root: Node3D, socket: Node3D, s
 		frame.normal = apex.normal
 		frame["reference_normal"] = apex.normal
 	var breast_centre: Vector3 = landmark.get("head_local", anchor_point - normal * 0.04)
-	var nipple_to_breast := (breast_centre - frame.position).normalized()
+	var nipple_to_breast: Vector3 = (breast_centre - frame.position).normalized()
 	var tangent := Vector3.UP.cross(nipple_to_breast)
 	if tangent.length_squared() < 0.000001:
 		var tangent_hint := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
@@ -295,7 +295,7 @@ static func _find_breast_bone_landmark(character_root: Node3D, side: String) -> 
 		if bone_index < 0:
 			continue
 		var rest := skeleton.get_bone_global_rest(bone_index)
-		var bone_length := skeleton.get_bone_length(bone_index)
+		var bone_length: float = skeleton.get_bone_length(bone_index)
 		var head_world := skeleton.global_transform * rest.origin
 		var tail_world := skeleton.global_transform * (rest * Vector3(0.0, bone_length, 0.0))
 		return {
