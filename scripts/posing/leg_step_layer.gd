@@ -104,7 +104,9 @@ func _solve_and_apply(delta: float) -> void:
 		var start: Vector3 = state["start"]
 		var target: Vector3 = state["target"]
 		var world_point := start.lerp(target, eased)
-		world_point.y += float(state["lift_m"]) * 4.0 * t * (1.0 - t)
+		var frame: Dictionary = LegRigBuilder.from_skeleton(skeleton, side)
+		var world_up := (skeleton.global_transform.basis * frame.get("frame_up", Vector3.UP)).normalized()
+		world_point += world_up * float(state["lift_m"]) * 4.0 * t * (1.0 - t)
 		_apply_foot_target(side, world_point, blend * _weight)
 
 func _apply_foot_target(side: StringName, target_world: Vector3, amount: float) -> void:
