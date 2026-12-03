@@ -276,7 +276,7 @@
     {
       "source_type": "gate_lever",
       "category": "fortification_interaction",
-      "target_system": "Northwatch fort presentation: source-positioned physical lever assembly",
+      "target_system": "Shared fortification gate service + interactive lever/portcullis presentation for Northwatch, Ridgehold and Silverhart",
       "status": "implemented",
       "notes": "Northwatch, Ridgehold, Silverhart palace-compound and Silverhart outer-city gates share persistent BuildingRegistry state, player-operated levers, animated portcullis presentation and the same movement/pathfinding contract used by NPCs."
     },
