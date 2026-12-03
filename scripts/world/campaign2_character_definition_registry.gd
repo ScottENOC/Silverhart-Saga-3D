@@ -27,6 +27,19 @@ func get_monster_profile(monster_id: String) -> Dictionary:
 	return (_monster_profiles.get(monster_id, {}) as Dictionary).duplicate(true)
 
 
+## Unified lookup for an authored world actor. Human/Ara character definitions
+## take precedence; monster-backed NPC identities remain in their own registry.
+func get_npc_definition(character_id: String) -> Dictionary:
+	var character := get_character(character_id)
+	if not character.is_empty():
+		character["profile_kind"] = "character"
+		return character
+	var monster := get_monster_profile(character_id)
+	if not monster.is_empty():
+		monster["profile_kind"] = "monster_npc"
+	return monster
+
+
 func monster_profile_ids() -> Array[String]:
 	var result: Array[String] = []
 	for monster_id in _monster_profiles:
