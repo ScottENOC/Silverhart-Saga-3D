@@ -365,7 +365,8 @@ func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, dire
 	var desired_axis := to_contact / distance
 	var bone_world_basis := skeleton.global_transform.basis * hand_pose.basis
 	var current_world_basis := bone_world_basis * attachment.transform.basis
-	var current_axis := (current_world_basis * Vector3.UP).normalized()
+	var prop_axis_local := _weapon_axis_in_attachment(attachment)
+	var current_axis := (current_world_basis * prop_axis_local).normalized()
 	if current_axis.length_squared() < 1e-8:
 		return false
 	var turn := Quaternion(current_axis, desired_axis)
@@ -384,11 +385,20 @@ func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, direc
 		return false
 	var hand_pose: Transform3D = _right_hand_pose(skeleton, director)
 	var hand_world := skeleton.global_transform * hand_pose.origin
-	var blade_axis := (skeleton.global_transform.basis * hand_pose.basis * attachment.transform.basis * Vector3.UP).normalized()
+	var blade_axis := (skeleton.global_transform.basis * hand_pose.basis * attachment.transform.basis * _weapon_axis_in_attachment(attachment)).normalized()
 	var to_contact := contact_world - hand_world
 	var along_blade := to_contact.dot(blade_axis)
 	var lateral_error := (to_contact - blade_axis * along_blade).length()
 	return along_blade >= 0.085 and along_blade <= 0.86 and lateral_error <= 0.01
+
+
+func _weapon_axis_in_attachment(attachment: Node3D) -> Vector3:
+	# The generated Ara prop is authored along +Y; include any import-root
+	# transform so the calculation matches the rendered GLB rather than assuming
+	# the PackedScene root is perfectly identity-aligned.
+	if attachment.get_child_count() > 0 and attachment.get_child(0) is Node3D:
+		return ((attachment.get_child(0) as Node3D).transform.basis * Vector3.UP).normalized()
+	return Vector3.UP
 
 
 func _sword_blade_axis(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> Vector3:
