@@ -19,7 +19,7 @@ static func attach(character_root: Node3D, socket_name: String, accessory_scene:
 	instance.transform = Transform3D.IDENTITY
 	return instance
 
-static func attach_piercing(character_root: Node3D, accessory_id: String, embed_percent: float = 0.8) -> Node3D:
+static func attach_piercing(character_root: Node3D, accessory_id: String, embed_percent: float = 0.8, allow_best_effort: bool = false) -> Node3D:
 	if character_root == null or accessory_id.is_empty():
 		return null
 	var socket_name := ""
@@ -88,9 +88,17 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 			shaft_radius, shaft_length_scale, resolved_embed_percent
 		)
 		if embed_report.get("status", "") != "MEASURED":
-			push_warning("Cannot verify nipple-piercing embed depth for '%s': %s" % [accessory_id, str(embed_report.get("status", "measurement failed"))])
-			return null
-		shaft_embed_depth = float(embed_report.get("shaft_embed_depth_m", shaft_embed_depth))
+			if not allow_best_effort:
+				push_warning("Cannot verify nipple-piercing embed depth for '%s': %s" % [accessory_id, str(embed_report.get("status", "measurement failed"))])
+				return null
+			shaft_embed_depth = float(embed_report.get("best_effort_shaft_embed_depth_m", shaft_embed_depth))
+			push_warning("Using diagnostic best-effort fit for '%s': %s; measured burial %.1f%%" % [
+				accessory_id,
+				str(embed_report.get("status", "measurement failed")),
+				float(embed_report.get("best_effort_buried_fraction", 0.0)) * 100.0
+			])
+		else:
+			shaft_embed_depth = float(embed_report.get("shaft_embed_depth_m", shaft_embed_depth))
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
 	var local_centre := surface_point - surface_normal * shaft_embed_depth
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
@@ -102,8 +110,10 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.set_meta("breast_centre", surface_frame.get("breast_centre", Vector3.ZERO))
 	assembly.set_meta("nipple_to_breast_direction", surface_frame.get("nipple_to_breast_direction", Vector3.ZERO))
 	assembly.set_meta("bar_axis_dot_nipple_line", float(surface_frame.get("bar_axis_dot_nipple_line", 0.0)))
-	assembly.set_meta("shaft_buried_fraction", float(embed_report.get("measured_buried_fraction", 0.0)))
+	assembly.set_meta("shaft_buried_fraction", float(embed_report.get("measured_buried_fraction", embed_report.get("best_effort_buried_fraction", 0.0))))
 	assembly.set_meta("shaft_embed_measurement", str(embed_report.get("measurement_method", "radius_proportional_fallback")))
+	assembly.set_meta("shaft_fit_status", str(embed_report.get("status", "NOT_MEASURED")))
+	assembly.set_meta("shaft_fit_diagnostic", embed_report)
 	assembly.set_meta("body_surface_point", surface_point)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
@@ -229,11 +239,37 @@ static func _measure_bar_embed_depth(
 		if is_finite(depth):
 			intersecting_count += 1
 	if not is_finite(required_surface_depth):
+		# Diagnostic mode still needs a visible candidate. Choose the requested
+		# quantile among the samples that did intersect the body, then report the
+		# actual fraction across ALL samples. This is deliberately not a pass:
+		# missing intersections remain visible in the report and strict callers
+		# continue to reject this result.
+		var finite_depths: Array[float] = []
+		for depth in surface_depths:
+			if is_finite(depth):
+				finite_depths.append(depth)
+		finite_depths.sort()
+		var best_effort_embed_depth := shaft_radius
+		var best_effort_buried_fraction := 0.0
+		if not finite_depths.is_empty():
+			var finite_quantile_index := clampi(
+				int(ceil(target_buried_fraction * float(finite_depths.size()))) - 1,
+				0, finite_depths.size() - 1
+			)
+			best_effort_embed_depth = finite_depths[finite_quantile_index] + shaft_radius
+			var best_effort_buried_count := 0
+			for depth in surface_depths:
+				if is_finite(depth) and best_effort_embed_depth - shaft_radius >= depth:
+					best_effort_buried_count += 1
+			best_effort_buried_fraction = float(best_effort_buried_count) / float(sample_count)
 		return {
 			"status": "INSUFFICIENT_BODY_INTERSECTION_FOR_TARGET_BURIAL",
 			"sample_count": sample_count,
 			"intersecting_sample_count": intersecting_count,
-			"target_buried_fraction": target_buried_fraction
+			"target_buried_fraction": target_buried_fraction,
+			"best_effort_shaft_embed_depth_m": best_effort_embed_depth,
+			"best_effort_buried_fraction": best_effort_buried_fraction,
+			"measurement_method": "diagnostic best-effort quantile of finite body-surface intersections; missing samples counted as not buried"
 		}
 	var embed_depth := required_surface_depth + shaft_radius
 	var buried_count := 0
