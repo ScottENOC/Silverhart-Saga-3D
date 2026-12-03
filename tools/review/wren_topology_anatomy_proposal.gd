@@ -323,6 +323,14 @@ func _run() -> void:
         "arms_front": [Vector3(0.0, 1.08, 4.2), Vector3(0.0, 1.08, 0.0), 1.30],
         "arms_side": [Vector3(4.2, 1.08, 0.0), Vector3(0.0, 1.08, 0.0), 1.30]
     }
+    for side_key in ["left", "right"]:
+        var landmark: Dictionary = projected_left if side_key == "left" else projected_right
+        var point_value: Variant = landmark.get("position_local", [])
+        if point_value is Array and point_value.size() == 3:
+            var target := Vector3(float(point_value[0]), float(point_value[1]), float(point_value[2]))
+            views["piercing_" + side_key + "_front"] = [target + Vector3(0.0, 0.0, 0.42), target, 0.085]
+            views["piercing_" + side_key + "_oblique"] = [target + Vector3(0.28, 0.12, 0.32), target, 0.085]
+            views["piercing_" + side_key + "_side"] = [target + Vector3(0.48, 0.0, 0.0), target, 0.085]
     for view_name in views:
         var view: Array = views[view_name]
         camera.position = view[0]
@@ -508,6 +516,7 @@ func _run() -> void:
         },
         "nipple_landmark_diagnostics": nipple_landmark_diagnostics,
         "nipple_texture_landmarks": texture_landmarks,
+        "nipple_piercing_prototypes": piercing_review,
         "ara_breast_joint_landmarks": ara_breast_joint_diagnostics,
         "candidate_vertex_counts_at_weight_0_15": counts,
         "filled_surface_triangle_counts_at_weight_0_15": filled_surface_triangle_counts,
