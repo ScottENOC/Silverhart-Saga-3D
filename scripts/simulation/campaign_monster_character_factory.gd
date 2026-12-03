@@ -105,8 +105,9 @@ static func _apply_template_equipment(state: CharacterState, template: Dictionar
 		if not helmet_id.is_empty():
 			item_specs.append({"id":helmet_id})
 		_equip_source_items(state, item_specs)
-		for index in range(mini(3, (archetype.get("skills", []) as Array).size())):
-			var skill_id := String(archetype["skills"][index])
+		var skill_priority: Array = archetype.get("skills", [])
+		for index in range(mini(3, skill_priority.size())):
+			var skill_id := String(skill_priority[index])
 			state.skills[skill_id] = int(state.skills.get(skill_id, 0)) + 1
 		state.sync_skill_effects()
 		_append_tag(state, "combat_archetype:" + String(archetype.get("id", "")))
