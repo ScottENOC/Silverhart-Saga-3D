@@ -813,7 +813,6 @@ func _advance_companion_fatigue(world_delta: float) -> void:
 func _advance_evening_routines(stage: int) -> void:
 	if stage == 1 and not _preparations_completed:
 		_complete_evening_preparations()
-		_preparations_completed = true
 	for character_id in party_ids:
 		var current: Dictionary = assignments.get(character_id, {})
 		if bool(current.get("animal_care_task", false)):
