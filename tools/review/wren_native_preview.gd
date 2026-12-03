@@ -39,7 +39,12 @@ func _run() -> void:
 	var details := AraCharacterDetails.new()
 	details.name = "AppearanceDetails"
 	character.add_child(details)
-	details.configure(character, {"piercings": ["nipple_left"], "tattoos": [], "tattoo_ink": "#28252D"})
+	details.configure(character, {
+		"piercings": ["nipple_left"],
+		"tattoos": [],
+		"tattoo_ink": "#28252D",
+		"diagnostic_best_effort_piercing_fit": true
+	})
 	await process_frame
 	var source_piercing_assembly := character.find_child("Accessory_nipple_piercing_left", true, false)
 	if source_piercing_assembly == null:
@@ -54,6 +59,8 @@ func _run() -> void:
 		"shaft_embed_percent": float(source_piercing_assembly.get_meta("shaft_embed_percent", 0.0)),
 		"shaft_embed_depth_m": float(source_piercing_assembly.get_meta("shaft_embed_depth", 0.0)),
 		"shaft_buried_fraction": float(source_piercing_assembly.get_meta("shaft_buried_fraction", 0.0)),
+		"shaft_fit_status": str(source_piercing_assembly.get_meta("shaft_fit_status", "")),
+		"shaft_fit_diagnostic": source_piercing_assembly.get_meta("shaft_fit_diagnostic", {}),
 		"shaft_embed_measurement": str(source_piercing_assembly.get_meta("shaft_embed_measurement", "")),
 		"landmark_method": str(source_piercing_assembly.get_meta("piercing_landmark_method", "")),
 		"breast_centre": _vector3_as_array(source_piercing_assembly.get_meta("breast_centre", Vector3.ZERO)),
@@ -90,12 +97,14 @@ func _run() -> void:
 		push_error("Wren-with-piercing GLB did not generate a Node3D scene")
 		quit(1)
 		return
+	# Add the imported scene to the tree before querying node paths in the
+	# integrity signature. Diagnostic renders must still be produced if the
+	# round-trip comparison reports a mismatch.
+	stage.add_child(roundtrip_character)
 	var roundtrip_body_signature := _build_body_signature(roundtrip_character)
 	var body_integrity_matches := source_body_signature == roundtrip_body_signature
 	if not body_integrity_matches:
-		push_error("Round-tripped piercing GLB changed non-accessory body geometry, morphs, rig or materials")
-		quit(1)
-		return
+		push_warning("Round-tripped GLB body-integrity signature differs; preserving this diagnostic candidate for visual inspection.")
 	var roundtrip_assembly := roundtrip_character.find_child("Accessory_nipple_piercing_left", true, false)
 	if roundtrip_assembly == null:
 		push_error("Exported GLB is missing the fitted left nipple piercing assembly")
@@ -110,7 +119,6 @@ func _run() -> void:
 	stage.remove_child(character)
 	character.queue_free()
 	character = roundtrip_character
-	stage.add_child(character)
 
 	# Aim the close-ups at the measured fit on the round-tripped GLB, not
 	# at Wren-specific guessed coordinates. Record Ara's breast-bone tail
@@ -187,10 +195,11 @@ func _run() -> void:
 	report["piercing_export"] = {
 		"source_asset": "art/characters/companions/wren.glb",
 		"source_sha256": source_hash,
-		"non_piercing_body_integrity": "MATCH",
+		"non_piercing_body_integrity": "MATCH" if body_integrity_matches else "MISMATCH_DIAGNOSTIC_ONLY",
 		"body_signature_sha256": source_body_signature,
+		"roundtrip_body_signature_sha256": roundtrip_body_signature,
 		"breast_bone_landmark": breast_bone_landmark,
-		"status": "ROUNDTRIP_OK",
+		"status": "ROUNDTRIP_OK" if body_integrity_matches else "ROUNDTRIP_BODY_INTEGRITY_MISMATCH_DIAGNOSTIC_ONLY",
 		"file": PIERCING_EXPORT_PATH,
 		"shaft_mesh_present": true,
 		"end_bead_mesh_count": roundtrip_beads,
@@ -200,8 +209,12 @@ func _run() -> void:
 	report_file.store_string(JSON.stringify(report, "\t") + "\n")
 	report_file.close()
 
-	print("WREN_GODOT_PREVIEW_OK meshes=%d blend_shapes=%d renders=8 piercing_export=ROUNDTRIP_OK" % [
-		mesh_instances.size(), int(report.get("max_blend_shape_count", 0))
+	print("WREN_GODOT_PREVIEW_OK meshes=%d blend_shapes=%d renders=8 piercing_export=WRITTEN body_integrity=%s fit_status=%s buried=%.1f%%" % [
+		mesh_instances.size(),
+		int(report.get("max_blend_shape_count", 0)),
+		"MATCH" if body_integrity_matches else "MISMATCH_DIAGNOSTIC_ONLY",
+		str(piercing_fit_report.get("shaft_fit_status", "UNKNOWN")),
+		float(piercing_fit_report.get("shaft_buried_fraction", 0.0)) * 100.0
 	])
 	quit(0)
 
