@@ -177,6 +177,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			return DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
 		var king_dialogue := DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
 		var infestation_offer := DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
+		if king_dialogue.is_empty():
+			return infestation_offer
 		if not infestation_offer.is_empty():
 			var combined_choices: Array = king_dialogue.get("choices", []).duplicate(true)
 			for offer_choice in infestation_offer.get("choices", []):
