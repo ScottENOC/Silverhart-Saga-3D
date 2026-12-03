@@ -24,6 +24,7 @@ on:
       - "tools/blender/add_character_details.py"
   workflow_dispatch:
 
+# Re-run companion fitting after the Ara material-name normalisation fix.
 permissions:
   contents: read
 
