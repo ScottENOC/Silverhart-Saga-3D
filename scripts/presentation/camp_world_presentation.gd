@@ -258,6 +258,22 @@ func set_fire_lit(is_lit: bool) -> void:
 
 ## First-pass cookware staging prop. Replace these meshes with the selected CC0
 ## cookware/food GLBs once their imported origins and scales are verified.
+func _find_camp_cookware_scene() -> PackedScene:
+	const cookware_directory := "res://art/environment/camp/cookware"
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(cookware_directory)):
+		return null
+	var filenames := DirAccess.get_files_at(cookware_directory)
+	filenames.sort()
+	for filename in filenames:
+		var lower_name := filename.to_lower()
+		if not lower_name.ends_with(".glb") or (not lower_name.contains("skillet") and not lower_name.contains("frying")):
+			continue
+		var scene := load(cookware_directory.path_join(filename)) as PackedScene
+		if scene != null:
+			return scene
+	return null
+
+
 func set_cooking_setup_visible(is_visible: bool) -> void:
 	if _camp_root == null or not is_instance_valid(_camp_root):
 		return
@@ -266,22 +282,30 @@ func set_cooking_setup_visible(is_visible: bool) -> void:
 		_cooking_visual_root.name = "CampCookingSetup"
 		_cooking_visual_root.position = Vector3(0.0, 0.55, 0.0)
 		_camp_root.add_child(_cooking_visual_root)
-		var iron := _material(Color("#3d4244"), 0.45)
-		var handle_material := _material(Color("#59402b"))
 		var food_red := _material(Color("#a64b36"))
 		var food_green := _material(Color("#6f8244"))
-		var pan := MeshInstance3D.new()
-		pan.name = "CookingPan"
-		var pan_mesh := CylinderMesh.new()
-		pan_mesh.top_radius = 0.34
-		pan_mesh.bottom_radius = 0.30
-		pan_mesh.height = 0.10
-		pan_mesh.radial_segments = 12
-		pan.mesh = pan_mesh
-		pan.position = Vector3(0.0, 0.28, 0.0)
-		pan.material_override = iron
-		_cooking_visual_root.add_child(pan)
-		_mesh_box(_cooking_visual_root, "PanHandle", Vector3(0.48, 0.30, 0.0), Vector3(0.52, 0.07, 0.10), handle_material)
+		var cookware_scene := _find_camp_cookware_scene()
+		if cookware_scene != null:
+			var cookware_mount := Node3D.new()
+			cookware_mount.name = "CookingPanAsset"
+			cookware_mount.position = Vector3(0.0, 0.28, 0.0)
+			_cooking_visual_root.add_child(cookware_mount)
+			cookware_mount.add_child(cookware_scene.instantiate())
+		else:
+			var iron := _material(Color("#3d4244"), 0.45)
+			var handle_material := _material(Color("#59402b"))
+			var pan := MeshInstance3D.new()
+			pan.name = "CookingPan"
+			var pan_mesh := CylinderMesh.new()
+			pan_mesh.top_radius = 0.34
+			pan_mesh.bottom_radius = 0.30
+			pan_mesh.height = 0.10
+			pan_mesh.radial_segments = 12
+			pan.mesh = pan_mesh
+			pan.position = Vector3(0.0, 0.28, 0.0)
+			pan.material_override = iron
+			_cooking_visual_root.add_child(pan)
+			_mesh_box(_cooking_visual_root, "PanHandle", Vector3(0.48, 0.30, 0.0), Vector3(0.52, 0.07, 0.10), handle_material)
 		for index in range(4):
 			var ingredient := MeshInstance3D.new()
 			ingredient.name = "Ingredient_%02d" % index
@@ -375,9 +399,7 @@ func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array =
 
 
 func _create_rucksacks(camp_inventory: Array) -> void:
-	var canvas := _material(Color("#66724a"))
-	var leather := _material(Color("#59402b"))
-	var brass := _material(Color("#b18a45"), 0.45)
+	var backpack_scene := load("res://art/environment/camp/canvas_backpack_bedroll.glb") as PackedScene
 	var index := 0
 	for item in camp_inventory:
 		if not item is Dictionary or String(item.get("id", "")) != "rucksack":
@@ -390,13 +412,23 @@ func _create_rucksacks(camp_inventory: Array) -> void:
 		if _defer_gear_setup:
 			pack.visible = false
 			_pending_gear_nodes.append(pack)
-		_mesh_box(pack, "CanvasBody", Vector3(0.0, 0.34, 0.0), Vector3(0.42, 0.52, 0.25), canvas)
-		_mesh_box(pack, "LeatherFlap", Vector3(0.0, 0.62, 0.04), Vector3(0.46, 0.12, 0.28), leather)
-		_mesh_box(pack, "FrontPocket", Vector3(0.0, 0.27, 0.145), Vector3(0.25, 0.20, 0.06), leather)
-		_mesh_box(pack, "PocketBuckle", Vector3(0.0, 0.34, 0.18), Vector3(0.06, 0.055, 0.025), brass)
-		for strap_x in [-0.13, 0.13]:
-			_mesh_box(pack, "Strap_%s" % strap_x, Vector3(strap_x, 0.40, 0.17), Vector3(0.035, 0.43, 0.025), leather)
-		_mesh_cylinder(pack, "RolledBedroll", Vector3(0.0, 0.70, -0.02), 0.09, 0.48, leather, Vector3(0.0, 0.0, deg_to_rad(90.0)))
+		if backpack_scene != null:
+			var backpack := backpack_scene.instantiate()
+			backpack.name = "CanvasBackpackWithBedroll"
+			pack.add_child(backpack)
+		else:
+			# Keep camps functional before the optional CC0 download has been
+			# installed locally; the importer replaces this simple fallback.
+			var canvas := _material(Color("#66724a"))
+			var leather := _material(Color("#59402b"))
+			var brass := _material(Color("#b18a45"), 0.45)
+			_mesh_box(pack, "CanvasBody", Vector3(0.0, 0.34, 0.0), Vector3(0.42, 0.52, 0.25), canvas)
+			_mesh_box(pack, "LeatherFlap", Vector3(0.0, 0.62, 0.04), Vector3(0.46, 0.12, 0.28), leather)
+			_mesh_box(pack, "FrontPocket", Vector3(0.0, 0.27, 0.145), Vector3(0.25, 0.20, 0.06), leather)
+			_mesh_box(pack, "PocketBuckle", Vector3(0.0, 0.34, 0.18), Vector3(0.06, 0.055, 0.025), brass)
+			for strap_x in [-0.13, 0.13]:
+				_mesh_box(pack, "Strap_%s" % strap_x, Vector3(strap_x, 0.40, 0.17), Vector3(0.035, 0.43, 0.025), leather)
+			_mesh_cylinder(pack, "RolledBedroll", Vector3(0.0, 0.70, -0.02), 0.09, 0.48, leather, Vector3(0.0, 0.0, deg_to_rad(90.0)))
 		index += 1
 
 
