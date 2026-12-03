@@ -27,7 +27,8 @@ Current animation mapping:
 | Gather wood | `pick_up` → `carry_idle` | Generic ground pickup followed by a two-hand carry pose; no dedicated chopping clip is documented |
 | Set up tents | `pick_up` → `use_press` | Generic lifting and interaction gestures; tent assembly itself is not animated yet |
 | Fetch water | `pick_up` → `carry_idle` | Generic two-hand carry pose; no water container prop is attached yet |
-| Cook | `use_press` | Generic interaction gesture; no dedicated cooking clip is documented |
+| Start fire | `crouch_idle` | Holds a fire steel and dagger at the hand bones; a repeated dagger tap plays while crouched. The simulation commits ignition only after the task completes. |
+| Cook | `use_press` | Initial pan/ingredient staging appears over the lit fire; backpack retrieval, carrying and serving remain follow-up choreography |
 | Repair gear | `use_press` | Generic interaction gesture |
 | Study map | `use_press` | Standing interaction gesture avoids sitting without a chair; no map prop is attached yet |
 | Train | `squat`, `push_up` | Fitness clips are loops |
@@ -58,7 +59,9 @@ Ara GLBs use metres, +Y up, and face +Z. The current gameplay actor wrapper alre
 - Ara's published clip list does not include dedicated chopping, cooking, map-reading, tent-pitching or equipment-repair performances. Current mappings are visual approximations, not claims that those tasks have bespoke animation.
 - Ara's two-person Handshake is documented for two characters of similar height at a precise relative position. It should not be treated as a general-purpose hug, romance or contact animation.
 - Character-specific height, body proportions and rig differences should be respected by the Ara animation carrier and any future interaction placement. Paired contact scenes need their own contact validation before being considered complete.
-- The current camp director moves companions to a station and keeps them there. Resource gathering, carried prop state, inventory consumption and chore outcomes still need simulation integration.
+- The first fire-starting visual slice now starts wilderness fires unlit, assigns a companion to light them, attaches a fire steel and dagger to the actual hand bones, and lights the fire only after the task completes. The simulation consumes one unit of camp wood when ignition succeeds. The cookware/food meshes currently used for cook staging are procedural placeholders, not final art.
+- Open-source art candidates for the next import pass: [Kenney Food Kit](https://kenney.nl/assets/food-kit) (CC0; food/kitchen models and glTF), [Polytus Cookware](https://polytus.itch.io/cookware) (CC0; GLB pans and pots), [Quaternius Fantasy Props MegaKit](https://quaternius.com/packs/fantasypropsmegakit.html) (CC0; medieval tools/weapons/food and glTF), and [Codels Adventurer Backpack](https://codels.download/models/backpack) (CC0; GLB). A flint-and-steel striker should be made as a small original prop if the Quaternius pack does not contain a suitable steel. Keep the licence text with every imported asset.
+- Still to implement: backpack retrieval and visible carrying of cookware/ingredients, placing and stirring the cookware, clock-driven return to a ready meal, and individual serving/eating choreography. The current cook presentation is only the first staging-prop pass.
 
 ## Companion-to-companion camp dialogue
 
