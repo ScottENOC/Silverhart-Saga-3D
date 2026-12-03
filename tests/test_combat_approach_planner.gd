@@ -15,6 +15,20 @@ func _initialize() -> void:
 	_check(point.distance_to(Vector3(0.60, 0.0, 0.0)) < 0.001, "sword interception defaults to two-thirds of usable blade length")
 	_check(Planner.facing_hex_edge(PI / 3.0), "a hex-edge facing is accepted")
 	_check(not Planner.facing_hex_edge(PI / 6.0), "a direction between hex edges is rejected")
+	var stance := Planner.validate_front_forward_boundary(
+		Vector3.ZERO, Vector3.ZERO, 0.0,
+		Vector3(-0.12, 0.0, -0.20), Vector3(0.12, 0.0, 0.20),
+		Vector3(0.0, 0.0, -1.0), Vector3(0.30, 0.0, -0.95),
+		Vector3.ZERO, &"left"
+	)
+	_check(bool(stance.get("ok", false)), "front-forward stance accepts centred balance, hex-edge facing and outward rear foot")
+	var off_hex := Planner.validate_front_forward_boundary(
+		Vector3(0.2, 0.0, 0.0), Vector3.ZERO, 0.0,
+		Vector3(-0.12, 0.0, -0.20), Vector3(0.12, 0.0, 0.20),
+		Vector3(0.0, 0.0, -1.0), Vector3(0.30, 0.0, -0.95),
+		Vector3.ZERO, &"left"
+	)
+	_check(not bool(off_hex.get("ok", false)), "combat boundary rejects a character root outside the hex centre tolerance")
 	print("TEST_COMBAT_APPROACH_PLANNER: %s (%d checks, %d failures)" % ["PASS" if failures == 0 else "FAIL", checks, failures])
 	quit(0 if failures == 0 else 1)
 
