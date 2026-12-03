@@ -10,6 +10,15 @@ on:
       - "scripts/presentation/ara_character_actor.gd"
       - "art/characters/hollowmere/tavern_patron.glb"
       - "art/characters/ara_runtime/ara_person_benchmark.glb"
+  push:
+    branches: ["test/**"]
+    paths:
+      - "tests/capture_tavern_patron_dance.gd"
+      - ".github/workflows/tavern-patron-dance-preview.yml"
+      - "scripts/posing/**"
+      - "scripts/presentation/ara_character_actor.gd"
+      - "art/characters/hollowmere/tavern_patron.glb"
+      - "art/characters/ara_runtime/ara_person_benchmark.glb"
   workflow_dispatch:
 
 permissions:
