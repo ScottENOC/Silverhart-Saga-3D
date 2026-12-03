@@ -94,7 +94,7 @@ func _test_ground_pickup_and_partial_stack() -> void:
 	coins["quantity"] = 7
 	var coin_drop := loot.add_ground_item(coins, Vector2i.ZERO, "test", "test_source")
 	var coin_pickup := loot.pickup(String(coin_drop.item.ground_id), recipient)
-	_check(bool(coin_pickup.get("ok", false)) and recipient.gold == 7, "Picking up ground currency should restore carried gold");
+	_check(bool(coin_pickup.get("ok", false)) and recipient.gold == 7, "Picking up ground currency should restore carried gold")
 
 
 func _test_animal_harvest_policy() -> void:
@@ -119,9 +119,9 @@ func _test_food_person_days_and_camp_meal() -> void:
 	_check(simulation.world_loot.party_food_units(simulation) == 2, "Party food should total two person-days")
 	var camp_result := simulation.begin_camp(
 		{"walkable": true},
-		["player", "camp_companion"],
 		{"fire_lit": true, "danger": 0.0},
-		{"wood": 1}
+		{"wood": 1},
+		"player"
 	)
 	_check(bool(camp_result.get("ok", false)), "Camp should start with food drawn from party inventory")
 	_check(simulation.camp_simulation.resources.rations == 2, "Camp should receive two person-days of food")
@@ -142,9 +142,9 @@ func _test_partial_food_allocation() -> void:
 	_check(simulation.add_food_to_character("player", "provisions", 1, "single_day_provision"), "Single person-day supply should be carried")
 	var camp_result := simulation.begin_camp(
 		{"walkable": true},
-		["player", "hungry_companion"],
 		{"fire_lit": true, "danger": 0.0},
-		{"wood": 1}
+		{"wood": 1},
+		"player"
 	)
 	_check(bool(camp_result.get("ok", false)), "Camp should start with a partial food supply")
 	simulation.camp_simulation.begin_night()
