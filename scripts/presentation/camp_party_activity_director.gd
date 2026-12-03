@@ -45,7 +45,7 @@ const LAYOUT_STATION_OFFSETS := {
 }
 
 const ACTIVITY_STATION_ROLES := {
-	"cook": "hearth", "repair_gear": "workshop", "study_map": "study",
+	"cook": "hearth", "start_fire": "hearth", "repair_gear": "workshop", "study_map": "study",
 	"socialise": "common", "watch": "threshold", "sleep": "bedroom",
 	"gather_wood": "yard", "set_up_tents": "yard", "fetch_water": "yard", "train": "yard",
 	"care_horse_water": "yard", "care_horse_feed": "yard",
@@ -268,6 +268,7 @@ func _complete_fire_starting_task(character_id: String) -> void:
 		camp_presentation.set_fire_lit(true)
 	var next_activity := "cook" if int(simulation.camp_simulation.resources.get("rations", 0)) > 0 else "socialise"
 	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
+	simulation.camp_simulation.complete_meal_preparation_if_due()
 
 
 func _adjacent_to_terrain(hex: Vector2i, terrain_id: String) -> bool:
