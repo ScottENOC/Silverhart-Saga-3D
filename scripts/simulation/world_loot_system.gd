@@ -15,18 +15,27 @@ func drop_character_possessions(state: CharacterState, source: String = "charact
 	var origin := state.axial
 	var possessions: Array[Dictionary] = []
 	var seen_instances: Dictionary = {}
-	for item in state.inventory:
-		if item is Dictionary and not item.is_empty():
-			var instance_id := String(item.get("instance_id", ""))
-			if not instance_id.is_empty() and not seen_instances.has(instance_id):
-				possessions.append(item.duplicate(true))
+	for inventory_index in range(state.inventory.size()):
+		var item: Dictionary = state.inventory[inventory_index]
+		if not item.is_empty():
+			var carried := item.duplicate(true)
+			var instance_id := String(carried.get("instance_id", ""))
+			if instance_id.is_empty():
+				instance_id = "legacy_inventory_%s_%d_%s" % [state.id, inventory_index, String(carried.get("id", "item"))]
+				carried["instance_id"] = instance_id
+			if not seen_instances.has(instance_id):
+				possessions.append(carried)
 				seen_instances[instance_id] = true
 	for slot_value in state.equipped_item_data.keys():
 		var item: Variant = state.equipped_item_data[slot_value]
 		if item is Dictionary and not item.is_empty():
-			var instance_id := String(item.get("instance_id", ""))
-			if not instance_id.is_empty() and not seen_instances.has(instance_id):
-				possessions.append(item.duplicate(true))
+			var equipped := item.duplicate(true)
+			var instance_id := String(equipped.get("instance_id", ""))
+			if instance_id.is_empty():
+				instance_id = "legacy_equipped_%s_%s_%s" % [state.id, String(slot_value), String(equipped.get("id", "item"))]
+				equipped["instance_id"] = instance_id
+			if not seen_instances.has(instance_id):
+				possessions.append(equipped)
 				seen_instances[instance_id] = true
 	# Legacy saves can contain an equipped item ID without its instance record.
 	# Reconstruct the catalogue definition rather than silently deleting it.
@@ -85,7 +94,7 @@ func pickup(ground_id: String, recipient: CharacterState, quantity: int = -1) ->
 	var picked := item.duplicate(true)
 	picked["quantity"] = amount
 	if amount < available:
-		picked["instance_id"] = "%s_pickup_%s" % [ground_id, recipient.id]
+		picked["instance_id"] = "%s_pickup_%s_%d" % [ground_id, recipient.id, available]
 	if bool(picked.get("stackable", false)):
 		var merged := false
 		for index in range(recipient.inventory.size()):
