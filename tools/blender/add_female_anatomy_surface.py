@@ -351,7 +351,17 @@ def mesh_integrity_snapshot(mesh, weld_vertices=False, triangulate_faces=False):
         }
         for edge in non_manifold_interior_edges[:20]
     ]
-    degenerate_faces = sum(1 for face in bm.faces if face.calc_area() <= 1e-12)
+    degenerate_face_list = [face for face in bm.faces if face.calc_area() <= 1e-12]
+    degenerate_faces = len(degenerate_face_list)
+    degenerate_face_samples = [
+        {
+            "center": [round(float(c), 7) for c in face.calc_center_median()],
+            "area": round(float(face.calc_area()), 14),
+            "vertices": [[round(float(c), 7) for c in vertex.co] for vertex in face.verts],
+            "material": int(face.material_index),
+        }
+        for face in degenerate_face_list[:20]
+    ]
     unseen = set(bm.faces)
     components = 0
     while unseen:
@@ -373,10 +383,68 @@ def mesh_integrity_snapshot(mesh, weld_vertices=False, triangulate_faces=False):
         "non_manifold_interior_edges": non_manifold_interior,
         "non_manifold_interior_edge_samples": non_manifold_interior_samples,
         "degenerate_faces": degenerate_faces,
+        "degenerate_face_samples": degenerate_face_samples,
         "connected_face_components": components,
     }
     bm.free()
     return result
+
+
+def boundary_component_spatial_report(bm, matrix_world, region):
+    """Locate existing open skin boundaries in a world-space region without editing them."""
+    boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
+    adjacency = {}
+    for edge in boundary_edges:
+        a, b = edge.verts
+        adjacency.setdefault(a, set()).add(b)
+        adjacency.setdefault(b, set()).add(a)
+    unseen = set(adjacency)
+    components = []
+    region_edge_count = 0
+    for edge in boundary_edges:
+        a, b = (matrix_world @ vertex.co for vertex in edge.verts)
+        if all(region["z_min"] <= p.z <= region["z_max"]
+               and abs(p.x) <= region["x_abs"]
+               and region["y_min"] <= p.y <= region["y_max"] for p in (a, b)):
+            region_edge_count += 1
+    while unseen:
+        seed = unseen.pop()
+        stack = [seed]
+        vertices = [seed]
+        while stack:
+            vertex = stack.pop()
+            for neighbour in adjacency[vertex]:
+                if neighbour in unseen:
+                    unseen.remove(neighbour)
+                    stack.append(neighbour)
+                    vertices.append(neighbour)
+        points = [matrix_world @ vertex.co for vertex in vertices]
+        local = [p for p in points if (
+            region["z_min"] <= p.z <= region["z_max"]
+            and abs(p.x) <= region["x_abs"]
+            and region["y_min"] <= p.y <= region["y_max"]
+        )]
+        if not local:
+            continue
+        components.append({
+            "component_vertices": len(vertices),
+            "vertices_in_region": len(local),
+            "bounds_world": [
+                [round(min(p[i] for p in local), 5) for i in range(3)],
+                [round(max(p[i] for p in local), 5) for i in range(3)],
+            ],
+            "nearest_to_midline": round(min(math.hypot(p.x, p.z - region["z_center"])
+                                               for p in local), 5),
+        })
+    components.sort(key=lambda item: (item["nearest_to_midline"], -item["vertices_in_region"]))
+    report = {
+        "region": {key: round(value, 5) for key, value in region.items()},
+        "boundary_edges_wholly_in_region": region_edge_count,
+        "intersecting_boundary_components": len(components),
+        "components_nearest_first": components[:30],
+    }
+    print("Pelvis boundary spatial diagnostics: " + json.dumps(report, sort_keys=True))
+    return report
 
 
 def bmesh_integrity_snapshot(bm):
@@ -472,6 +540,15 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     source_integrity = bmesh_integrity_snapshot(bm)
     mw, inv, rot = skin.matrix_world, skin.matrix_world.inverted(), skin.matrix_world.to_3x3()
     z_lo, z_hi = hipline_z - 0.15 * k, hipline_z + 0.10 * k
+    pelvis_region = {
+        "x_abs": 0.12 * k,
+        "y_min": -0.25 * k,
+        "y_max": 0.05 * k,
+        "z_min": hipline_z - 0.18 * k,
+        "z_max": hipline_z + 0.12 * k,
+        "z_center": hipline_z - 0.03 * k,
+    }
+    boundary_component_spatial_report(bm, mw, pelvis_region)
     t_lo = P["t_fourchette"] - 0.025
     t_ref_hi = P["t_hood"] + 0.030        # refine only the vulva zone; the broad mons needs no extra vertices
     t_top = P["t_mons"] + 0.055           # the mons fades to exactly zero here
@@ -530,6 +607,7 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
         )
     subdivision_integrity = bmesh_integrity_snapshot(bm)
     validate_subdivision_integrity(source_integrity, subdivision_integrity)
+    boundary_component_spatial_report(bm, mw, pelvis_region)
     print(
         "Applied shared subdivision plan: "
         f"{len(subdivision_plan['passes'])} passes, "
@@ -571,6 +649,7 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
                               use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
     integrity_after = bmesh_integrity_snapshot(bm)
+    boundary_component_spatial_report(bm, mw, pelvis_region)
     integrity_report = validate_sculpt_integrity(integrity_before, integrity_after)
     integrity_report["sculpt_scale_factor"] = 1.0
     integrity_report["requested_deformation_scale"] = float(deformation_scale)
@@ -950,7 +1029,8 @@ def main():
                 "Exported GLB introduced skin mesh damage during round-trip: "
                 f"{metric} was {roundtrip_source_integrity[metric]}, "
                 f"now {exported_integrity[metric]}; "
-                f"imported edge samples: {exported_integrity.get('non_manifold_interior_edge_samples', [])}"
+                f"imported edge samples: {exported_integrity.get('non_manifold_interior_edge_samples', [])}; "
+                f"degenerate face samples: {exported_integrity.get('degenerate_face_samples', [])}"
             )
     roundtrip_boundary_diagnostics = {
         metric: {
