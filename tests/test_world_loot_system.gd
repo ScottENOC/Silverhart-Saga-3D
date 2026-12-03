@@ -128,6 +128,9 @@ func _test_food_person_days_and_camp_meal() -> void:
 	simulation.camp_simulation.begin_night()
 	_check(simulation.world_loot.party_food_units(simulation) == 0, "Prepared camp meal should consume two person-days from inventory")
 	_check(bool(simulation.camp_simulation.environment.get("meal_prepared", false)), "A supplied meal should improve the camp's overnight nutrition and comfort calculation")
+	simulation.camp_simulation._begin_morning_stage(2)
+	_check(int(simulation.camp_simulation.morning_summary.get("breakfast_servings", 0)) == 2, "The same person-day allocation should cover breakfast")
+	_check(simulation.world_loot.party_food_units(simulation) == 0, "Breakfast must not consume a second person-day")
 
 
 func _test_partial_food_allocation() -> void:
@@ -151,6 +154,8 @@ func _test_partial_food_allocation() -> void:
 	var recipients: Array = simulation.camp_simulation.environment.get("meal_recipient_ids", [])
 	_check(recipients == ["player"], "A scarce meal portion should go to the hungriest camper")
 	_check(int(simulation.camp_simulation.environment.get("meal_servings", 0)) == 1, "One person-day should prepare one meal portion")
+	simulation.camp_simulation._begin_morning_stage(2)
+	_check(int(simulation.camp_simulation.morning_summary.get("breakfast_servings", 0)) == 1, "The camper who received dinner should receive breakfast from the same person-day")
 	_check(simulation.world_loot.party_food_units(simulation) == 0, "Partial meal should consume exactly one person-day")
 
 
