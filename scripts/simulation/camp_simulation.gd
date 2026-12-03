@@ -8,6 +8,7 @@ signal activity_assigned(character_id: String, activity: String)
 signal night_resolved(summary: Dictionary)
 signal morning_routine_completed(summary: Dictionary)
 signal animal_care_completed(animal_id: String, action: String, handler_id: String, care: Dictionary)
+signal food_consumed(person_days: int)
 
 const EXPLORATION_SECONDS_PER_REAL_SECOND := 5.0
 const DEFAULT_NIGHT_HOURS := 8.0
@@ -559,7 +560,7 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "gather_wood", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
-	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false))):
+	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false)) or bool(environment.get("fire_lit", false))):
 		_assign_from_pool(available, "cook", 1)
 	if resources.repair_kits > 0:
 		_assign_from_pool(available, "repair_gear", 1)
@@ -1155,9 +1156,32 @@ func _complete_evening_preparations() -> void:
 	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)):
 		resources["wood"] = maxi(0, int(resources.wood) - 1)
 		environment["fire_lit"] = true
-	if bool(environment.get("fire_lit", false)) and int(resources.rations) >= party_ids.size() and _has_activity("cook"):
-		resources["rations"] = int(resources.rations) - party_ids.size()
-		environment["meal_prepared"] = true
+	if not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0:
+		var servings := mini(int(resources.rations), party_ids.size())
+		resources["rations"] = int(resources.rations) - servings
+		food_consumed.emit(servings)
+		var recipients: Array[String] = []
+		var remaining_ids := party_ids.duplicate()
+		# Allocate scarce portions to the hungriest campers first.
+		for _serving in range(servings):
+			if remaining_ids.is_empty():
+				break
+			var hungriest_id := String(remaining_ids[0])
+			var highest_hunger := -INF
+			for candidate_id_value in remaining_ids:
+				var candidate_id := String(candidate_id_value)
+				var candidate_condition: Dictionary = condition_for(candidate_id)
+				var hunger := float(candidate_condition.get("hunger", 0.0))
+				if hunger > highest_hunger:
+					highest_hunger = hunger
+					hungriest_id = candidate_id
+			recipients.append(hungriest_id)
+			remaining_ids.erase(hungriest_id)
+		environment["meal_recipient_ids"] = recipients
+		environment["meal_servings"] = servings
+		var cooked := bool(environment.get("fire_lit", false)) and _has_activity("cook")
+		environment["meal_is_cooked"] = cooked
+		environment["meal_prepared"] = cooked and servings >= party_ids.size()
 	_preparations_completed = true
 
 
@@ -1244,7 +1268,9 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 		var has_sleeping_bag := bool(bagged_characters.get(character_id, false))
 		var dwelling_warmth := float(lodging_profile.get("warmth_bonus", 0.0)) if in_dwelling else 0.0
 		var warmth := clampf(45.0 + (15.0 if in_tent else 0.0) + (20.0 if has_sleeping_bag else 0.0) + (10.0 if has_fire else 0.0) + dwelling_warmth - cold_penalty, 0.0, 100.0)
-		var nutrition := 90.0 if has_meal else (55.0 if int(resources.rations) > 0 else 35.0)
+		var has_meal_for_character := has_meal or (environment.get("meal_recipient_ids", []) as Array).has(character_id)
+		var has_cooked_meal_for_character := has_meal or (bool(environment.get("meal_is_cooked", false)) and has_meal_for_character)
+		var nutrition := 90.0 if has_cooked_meal_for_character else (65.0 if has_meal_for_character else 35.0)
 		var hydration := 90.0 if has_water else 35.0
 		var dwelling_security := float(lodging_profile.get("security_bonus", 0.0)) if in_dwelling else 0.0
 		var security := clampf(55.0 + float(watchers) * 15.0 - danger * 30.0 + dwelling_security, 0.0, 100.0)
@@ -1258,14 +1284,14 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 		var watch_penalty := clampf(watched_hours / maxf(1.0, night_planned_hours) * 10.0, 0.0, 10.0)
 		var fatigue_recovered := minf(float(condition.fatigue), maxf(0.0, (20.0 + comfort * 0.35 - watch_penalty) * sleep_fraction))
 		condition["fatigue"] = maxf(0.0, float(condition.fatigue) - fatigue_recovered)
-		condition["hunger"] = clampf(float(condition.hunger) + segment_hours * 2.0 - (25.0 if has_meal else 0.0) * sleep_fraction, 0.0, 100.0)
+		condition["hunger"] = clampf(float(condition.hunger) + segment_hours * 2.0 - (25.0 if has_cooked_meal_for_character else (15.0 if has_meal_for_character else 0.0)) * sleep_fraction, 0.0, 100.0)
 		condition["thirst"] = clampf(float(condition.thirst) + segment_hours * 2.5 - (30.0 if has_water else 0.0) * sleep_fraction, 0.0, 100.0)
 		condition["warmth"] = warmth
 		condition["comfort"] = comfort
 		conditions[character_id] = condition
 		total_comfort += comfort
 		results[character_id] = {
-			"comfort": comfort, "warmth": warmth, "nutrition": nutrition,
+			"comfort": comfort, "warmth": warmth, "nutrition": nutrition, "meal_received": has_meal_for_character, "meal_cooked": has_cooked_meal_for_character,
 			"hydration": hydration, "security": security, "social": social,
 			"fatigue_recovered": fatigue_recovered,
 			"sleeping_surface": sleeping_surface,
@@ -1344,12 +1370,16 @@ func _begin_morning_stage(stage: int) -> void:
 			activity = "dress"
 		2:
 			activity = "breakfast"
-			var breakfast_count := mini(party_ids.size(), int(resources.get("rations", 0)))
-			resources["rations"] = maxi(0, int(resources.get("rations", 0)) - breakfast_count)
-			for index in range(party_ids.size()):
-				var character_id := party_ids[index]
+			# One food unit is one person-day, covering both the evening meal and
+			# breakfast. Reuse the evening's allocated recipients; do not charge a
+			# second ration for the morning meal.
+			var breakfast_recipients: Array = environment.get("meal_recipient_ids", [])
+			var breakfast_covers_party := bool(environment.get("meal_prepared", false)) and breakfast_recipients.is_empty()
+			var breakfast_count := party_ids.size() if breakfast_covers_party else mini(party_ids.size(), breakfast_recipients.size())
+			for character_id_value in party_ids:
+				var character_id := String(character_id_value)
 				var condition: Dictionary = conditions.get(character_id, {}).duplicate(true)
-				if index < breakfast_count:
+				if breakfast_covers_party or breakfast_recipients.has(character_id):
 					condition["hunger"] = maxf(0.0, float(condition.get("hunger", 0.0)) - 25.0)
 					condition["breakfast_eaten"] = true
 				else:

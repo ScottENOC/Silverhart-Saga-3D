@@ -75,6 +75,13 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 			push_warning("Saved world weather seed was invalid; a new weather sequence was generated.")
 	simulation.weather_state.update_to(simulation.clock.world_seconds)
 
+	simulation.world_loot = WorldLootSystem.new()
+	var saved_loot: Variant = data.get("world_loot", {})
+	if saved_loot is Dictionary and not saved_loot.is_empty():
+		if not simulation.world_loot.from_dict(saved_loot):
+			push_warning("Saved ground loot was invalid and has been reset.")
+			simulation.world_loot = WorldLootSystem.new()
+
 	var saved_camp: Variant = data.get("camp_simulation", {})
 	if saved_camp is Dictionary and not saved_camp.is_empty():
 		if not simulation.camp_simulation.from_dict(saved_camp):

@@ -6,6 +6,7 @@ const MERCHANTS := preload("res://scripts/simulation/campaign_merchant_service.g
 func _initialize() -> void:
 	_test_bone_trader_source_stock()
 	_test_del_ashworth_source_stock()
+	_test_food_stock_and_stacking()
 	_test_purchase_validation_and_transaction()
 	print("Campaign merchant service tests passed.")
 	quit(0)
@@ -101,5 +102,31 @@ func _test_del_ashworth_source_stock() -> void:
 		return
 	if MERCHANTS.stock_for("del_ashworth_member").size() != expected_member.size():
 		push_error("Every trusted-member fence item must resolve through ItemCatalog.")
+		quit(1)
+		return
+
+
+func _test_food_stock_and_stacking() -> void:
+	for merchant_id in ["wick_hallow", "reddale_innkeeper", "silverhart_general_goods", "silverhart_innkeeper"]:
+		var stock := MERCHANTS.stock_for(merchant_id)
+		var sells_provisions := false
+		for item in stock:
+			if String(item.get("item_id", "")) == "provisions":
+				sells_provisions = true
+				break
+		if not sells_provisions:
+			push_error("%s should sell person-day provisions." % merchant_id)
+			quit(1)
+			return
+	var buyer := CharacterState.new("food_buyer", "Food Buyer", Vector2i.ZERO)
+	buyer.gold = 4
+	var first := MERCHANTS.purchase("wick_hallow", buyer, "provisions", "food_purchase_001")
+	var second := MERCHANTS.purchase("wick_hallow", buyer, "provisions", "food_purchase_002")
+	if not bool(first.get("ok", false)) or not bool(second.get("ok", false)):
+		push_error("A buyer should be able to purchase provisions from the general store.")
+		quit(1)
+		return
+	if buyer.gold != 0 or buyer.inventory.size() != 1 or int(buyer.inventory[0].get("quantity", 0)) != 2:
+		push_error("Purchased provisions should stack while charging one gold price per person-day.")
 		quit(1)
 		return
