@@ -183,8 +183,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
-	if npc_id == "chief_skarnub":
-		return GOBLIN_THREAT_CONTENT.new().dialogue_for_allied_chief(simulation)
+	if npc_id in ["chief_skarnub", "chief_skarnub_goblin_male"]:
+		return GOBLIN_THREAT_CONTENT.new().dialogue_for_chief(simulation)
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		return _captain_dialogue_with_counsel(simulation)
 	if npc_id in ["reddale_guard", "watchman_bram_oswick"]:
@@ -493,6 +493,20 @@ static func resolve_choice(
 		if not bool(result.get("ok", false)):
 			return {"handled": true, "ok": false, "reason": String(result.get("reason", "note_read_failed"))}
 		status_message = String(result.get("status_message", ""))
+	elif choice_id in [
+		"skarnub_offer_favour", "skarnub_offer_favours", "skarnub_gift_60_gold",
+		"skarnub_read_chief", "skarnub_threaten", "skarnub_offer_alliance",
+		"skarnub_offer_diplomacy", "skarnub_favour_scout", "skarnub_favour_steal",
+		"skarnub_favour_raid_mine", "skarnub_favour_raid", "skarnub_leave"
+	]:
+		result = GOBLIN_THREAT_CONTENT.new().resolve_chief_dialogue_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			var failure_message := "You don't have enough gold." if String(result.get("reason", "")) == "insufficient_gold" else "That arrangement cannot be completed: %s." % String(result.get("reason", "unknown error")).replace("_", " ")
+			return _failure("Chief Skarnub", failure_message)
+		status_message = String(result.get("status_message", ""))
+		world_effects = result.get("world_effects", {})
 	elif choice_id in ["skarnub_start_mine_raid", "skarnub_resolve_mine_raid"]:
 		result = GOBLIN_THREAT_CONTENT.new().resolve_mine_raid_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
@@ -578,6 +592,23 @@ static func resolve_choice(
 
 	if not world_effects.is_empty():
 		simulation.campaign_journal.apply_world_effects(world_effects, choice_id)
+	var campaign_effects: Dictionary = result.get("campaign_effects", {})
+	if not campaign_effects.is_empty():
+		if player != null:
+			player.experience += int(campaign_effects.get("experience", 0))
+			player.gold += int(campaign_effects.get("player_gold", 0))
+		if bool(campaign_effects.get("rescue_aldric", false)):
+			simulation.campaign_journal.world_flags["ser_aldric_rescued"] = true
+		if campaign_effects.has("aldric_attitude"):
+			var companion_relationships := COMPANION_MAJOR_REACTIVITY.relationship_state_for(simulation)
+			if companion_relationships != null and companion_relationships.has_profile("ser_aldric_thorne"):
+				companion_relationships.adjust(
+					"ser_aldric_thorne",
+					{"approval": float(campaign_effects.get("aldric_attitude", 0))},
+					"Chief Skarnub campaign consequence: %s" % choice_id
+				)
+		if bool(campaign_effects.get("aldric_leaves_if_recruited", false)):
+			simulation.campaign_journal.world_flags["ser_aldric_departure_pending"] = true
 	if bool(result.get("companion_fallout", false)):
 		simulation.action_committed.emit(SimulationEvent.new("lich_companion_fallout_applied", player.id, "", {
 			"source": "corvin_ashgrave",
@@ -619,6 +650,7 @@ static func resolve_choice(
 		"loose_item_specs": loose_item_specs,
 		"wake_first_enemy_id": wake_first_enemy_id,
 		"world_effects": world_effects,
+		"campaign_effects": campaign_effects,
 		"companion_fallout": bool(result.get("companion_fallout", false)),
 		"departed_companions": result.get("departed_companions", []),
 		"wren_transformed": bool(result.get("wren_transformed", false)),
