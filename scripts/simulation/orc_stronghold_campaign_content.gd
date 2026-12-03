@@ -9,7 +9,6 @@ const WARLORD_ID := "warlord_grukk_ironhide"
 const TRADER_ID := "kesh"
 const ORC_FACTION_ID := "orc_raiders"
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
-const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 
 
 static func quest_definition() -> Dictionary:
@@ -141,7 +140,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 				"handled": true,
 				"ok": true,
 				"status_message": "Warlord Grukk Ironhide joins your party.",
-				"dialogue": COMPANION_DIALOGUE_SERVICE.conversation_for_companion(simulation, WARLORD_ID)
+				"dialogue": dialogue_for_warlord(simulation)
 			}
 	return {"handled": false}
 
