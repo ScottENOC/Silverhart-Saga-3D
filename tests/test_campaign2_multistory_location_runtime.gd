@@ -307,26 +307,26 @@ func _run() -> void:
 	var chapterhouse_runtime = chapterhouse_load.get("runtime")
 	if chapterhouse_runtime != null:
 		for defender_id in ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]:
-			var defender := chapterhouse_simulation.get_character(defender_id)
-			_check(defender != null, "Chapterhouse defender %s must have an authoritative CharacterState" % defender_id)
-			if defender != null:
-				_check(defender.side == "neutral", "Chapterhouse defenders must remain neutral before the lich hunt reveals them")
+			var initial_defender := chapterhouse_simulation.get_character(defender_id)
+			_check(initial_defender != null, "Chapterhouse defender %s must have an authoritative CharacterState" % defender_id)
+			if initial_defender != null:
+				_check(initial_defender.side == "neutral", "Chapterhouse defenders must remain neutral before the lich hunt reveals them")
 		chapterhouse_simulation.campaign_journal.set_world_flag("player_is_lich", true)
 		chapterhouse_simulation.campaign_journal.set_world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, true)
 		chapterhouse_simulation.action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_revealed", "", "player", {}))
 		for defender_id in ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]:
-			var defender := chapterhouse_simulation.get_character(defender_id)
-			if defender != null:
-				_check(defender.side == "enemy", "Revealed Chapterhouse defenders must become hostile to the lich")
-				_check(not defender.combat_dormant, "Activated Chapterhouse defenders must wake for combat")
-				_check(defender.tags.has("lich_chapterhouse_hostile"), "Hostility must be explicitly tagged for save/load and combat rules")
+			var hostile_defender := chapterhouse_simulation.get_character(defender_id)
+			if hostile_defender != null:
+				_check(hostile_defender.side == "enemy", "Revealed Chapterhouse defenders must become hostile to the lich")
+				_check(not hostile_defender.combat_dormant, "Activated Chapterhouse defenders must wake for combat")
+				_check(hostile_defender.tags.has("lich_chapterhouse_hostile"), "Hostility must be explicitly tagged for save/load and combat rules")
 		_check(bool(chapterhouse_simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_HOSTILE_FLAG, false)), "The hostility lifecycle must persist in campaign state")
 		var second_activation := chapterhouse_simulation.activate_lich_chapterhouse_defenders()
 		_check(int(second_activation.get("activated", -1)) == 0, "Chapterhouse hostility activation must be idempotent")
 		for defender_id in ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]:
-			var defender := chapterhouse_simulation.get_character(defender_id)
-			if defender != null:
-				defender.alive = false
+			var defeated_defender := chapterhouse_simulation.get_character(defender_id)
+			if defeated_defender != null:
+				defeated_defender.alive = false
 		var destroyed := chapterhouse_simulation.resolve_lich_hunt_chapterhouse_destroyed()
 		_check(bool(destroyed.get("ok", false)), "Defeating all three revealed defenders must resolve the Chapterhouse")
 		_check(chapterhouse_player.gold == 200, "The permanent Chapterhouse resolution must award the source 200 gold once")
