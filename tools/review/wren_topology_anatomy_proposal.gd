@@ -307,6 +307,9 @@ func _run() -> void:
     var overlay := _build_overlay(mesh_instance, vertices, candidate_weights)
     stage.add_child(overlay)
     _add_nipple_texture_centre_markers(mesh_instance, vertices, texture_landmarks)
+    var piercing_review := _add_nipple_piercing_prototypes(
+        mesh_instance, vertices, normals, projected_left, projected_right
+    )
     var vulva_mask_overlay := _build_vulva_mask_overlay(skin_surfaces)
     stage.add_child(vulva_mask_overlay)
     await process_frame
@@ -1399,7 +1402,7 @@ func _add_nipple_texture_centre_markers(
 ) -> void:
     for side_key in ["left", "right"]:
         var info: Dictionary = landmarks.get(side_key, {})
-        if info.get("status", "") != "FOUND_TEXTURE_CENTRE":
+        if info.get("status", "") != "FOUND_TEXTURE_REFINED_CENTRE":
             continue
         var point_array: Array = info.get("position_local", [])
         if point_array.size() != 3:
@@ -1420,6 +1423,75 @@ func _add_nipple_texture_centre_markers(
         marker.mesh = marker_mesh
         marker.position = Vector3(point_array[0], point_array[1], point_array[2])
         mesh_instance.add_child(marker)
+
+
+func _add_nipple_piercing_prototypes(
+    mesh_instance: MeshInstance3D,
+    vertices: PackedVector3Array,
+    normals: PackedVector3Array,
+    left_landmark: Dictionary,
+    right_landmark: Dictionary
+) -> Dictionary:
+    # Review-only barbell prototypes. The rod follows the local tangent plane,
+    # perpendicular to the breast-centre radial direction. Its centreline is
+    # shifted inward in a small depth sweep; end beads remain externally visible.
+    var report := {"status": "REVIEW_ONLY_GEOMETRY", "sides": {}}
+    var depths := [0.0005, 0.0015, 0.0025]
+    for side_key in ["left", "right"]:
+        var landmark: Dictionary = left_landmark if side_key == "left" else right_landmark
+        var vertex_index := int(landmark.get("vertex_index", -1))
+        var point_value: Variant = landmark.get("position_local", [])
+        if vertex_index < 0 or vertex_index >= vertices.size() or vertex_index >= normals.size() or not (point_value is Array) or point_value.size() != 3:
+            report["sides"][side_key] = {"status": "SKIPPED_NO_VALID_NIPPLE_LANDMARK"}
+            continue
+        var centre := Vector3(float(point_value[0]), float(point_value[1]), float(point_value[2]))
+        var surface_normal := normals[vertex_index].normalized()
+        if surface_normal.length_squared() < 0.5:
+            report["sides"][side_key] = {"status": "SKIPPED_INVALID_SURFACE_NORMAL"}
+            continue
+        # +Y is body-up. Project it into the local tangent plane to get a
+        # horizontal piercing axis that is perpendicular to the radial direction.
+        var axis := Vector3.UP.cross(surface_normal).normalized()
+        if axis.length_squared() < 0.5:
+            report["sides"][side_key] = {"status": "SKIPPED_DEGENERATE_TANGENT"}
+            continue
+        var bead_colour := Color("#d8dce2")
+        var side_report := {"status": "PROTOTYPES_ADDED", "vertex_index": vertex_index, "centre_local": [centre.x, centre.y, centre.z], "surface_normal_local": [surface_normal.x, surface_normal.y, surface_normal.z], "bar_axis_local": [axis.x, axis.y, axis.z], "depth_sweep_m": depths, "rod_length_m": 0.036, "rod_radius_m": 0.0016, "end_bead_radius_m": 0.004}
+        for depth_index in depths.size():
+            var depth: float = depths[depth_index]
+            var assembly := Node3D.new()
+            assembly.name = "NipplePiercing_" + side_key + "_depth_" + str(depth_index)
+            mesh_instance.add_child(assembly)
+            var rod_mesh := CylinderMesh.new()
+            rod_mesh.top_radius = 0.0016
+            rod_mesh.bottom_radius = 0.0016
+            rod_mesh.height = 0.036
+            rod_mesh.radial_segments = 12
+            var metal := StandardMaterial3D.new()
+            metal.metallic = 0.88
+            metal.roughness = 0.22
+            metal.albedo_color = bead_colour
+            rod_mesh.material = metal
+            var rod := MeshInstance3D.new()
+            rod.name = "EmbeddedBar"
+            rod.mesh = rod_mesh
+            var x_axis := axis.cross(surface_normal).normalized()
+            rod.transform = Transform3D(Basis(x_axis, axis, surface_normal), centre - surface_normal * depth)
+            assembly.add_child(rod)
+            for end_sign in [-1.0, 1.0]:
+                var bead_mesh := SphereMesh.new()
+                bead_mesh.radius = 0.004
+                bead_mesh.height = 0.008
+                bead_mesh.radial_segments = 12
+                bead_mesh.rings = 6
+                bead_mesh.material = metal
+                var bead := MeshInstance3D.new()
+                bead.name = "VisibleEndBead"
+                bead.mesh = bead_mesh
+                bead.position = centre + axis * (0.018 * end_sign) + surface_normal * 0.0006
+                assembly.add_child(bead)
+        report["sides"][side_key] = side_report
+    return report
 
 
 func _build_lighting() -> void:
