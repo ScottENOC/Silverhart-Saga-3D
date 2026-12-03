@@ -43,11 +43,13 @@ func _test_encounter_completion_requires_all_three_vermin() -> void:
 		character.tags.append(CONTENT.VERMIN_TAG)
 		simulation.register_character(character)
 		vermin.append(character)
-	var premature := LOCAL_DIALOGUE.resolve_deepholds_infestation_encounter(simulation)
+	var premature := CONTENT.resolve_encounter(simulation)
 	assert(not bool(premature.get("ok", false)) and String(premature.get("reason", "")) == "vermin_remaining", "A live spider must prevent completion.")
 	for character in vermin:
 		character.alive = false
-	var resolved := LOCAL_DIALOGUE.resolve_deepholds_infestation_encounter(simulation)
+	var king_return := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	assert(_has_choice(king_return, "deepholds_infestation_report"), "The King only offers the turn-in after all three vermin are dead.")
+	var resolved := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "deepholds_infestation_report"})
 	assert(bool(resolved.get("ok", false)) and bool(resolved.get("quest_completed", false)))
 	assert(int(resolved.get("experience_awarded", 0)) == CONTENT.REWARD_EXPERIENCE)
 	assert(String(simulation.campaign_journal.quest_state(CONTENT.QUEST_ID).get("status", "")) == "completed")
