@@ -56,7 +56,7 @@ var _log: Array = []
 
 
 ## `options`: id (String, enables the "<id>.…" registry names), registry (a shared PoseTargetRegistry; one is made if
-## absent), and per-layer overrides "head", "reach", "fingers" passed to that layer's setup().
+## absent), and per-layer overrides "head", "reach", "fingers", "legs" passed to those layers' setup().
 ## Returns capabilities(), with "ok" true if at least one layer could be set up.
 func setup(p_skeleton: Skeleton3D, options: Dictionary = {}) -> Dictionary:
 	teardown()
