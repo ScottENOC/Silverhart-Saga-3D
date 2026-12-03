@@ -49,7 +49,8 @@ static func dialogue_for_king(simulation: WorldSimulation) -> Dictionary:
 	var state := journal.quest_state(QUEST_ID)
 	var status := String(state.get("status", ""))
 	if status == "active":
-		if _living_vermin(simulation).size() > 0:
+		var vermin := _all_vermin(simulation)
+		if vermin.size() < ENCOUNTER_SPECS.size() or _living_vermin(simulation).size() > 0:
 			return _dialogue("King Balrik Deepholm", "Whatever's nesting in the lower tunnels is still down there, near as the foreman can tell. Mind yourself.", [{"id": "deepholds_infestation_continue", "label": "I'll deal with it."}])
 		return _dialogue("King Balrik Deepholm", "The lower tunnels have gone quiet. Return to me when the gallery is clear.", [{"id": "deepholds_infestation_report", "label": "The tunnels are clear."}])
 	if status == "completed":
@@ -114,7 +115,7 @@ static func resolve_encounter(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "encounter_not_fully_registered", "registered": vermin.size(), "required": ENCOUNTER_SPECS.size()}
 	for character in vermin:
 		if character.alive:
-			return {"ok": false, "reason": "vermin_remaining", "character_id": character.character_id}
+			return {"ok": false, "reason": "vermin_remaining", "character_id": ""}
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"ok": false, "reason": "missing_player"}
