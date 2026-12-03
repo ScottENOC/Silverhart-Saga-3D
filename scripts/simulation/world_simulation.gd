@@ -6,6 +6,7 @@ const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allo
 var _spell_effect_rules = load("res://scripts/simulation/spell_effect_rules.gd").new()
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
+const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 var _active_damage_source_id: String = ""
 
 const DOOR_OPEN_TIME_POINT_COST: float = MovementRules.DOOR_OPEN_TIME_POINT_COST
@@ -957,6 +958,9 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             "status_message": String(necromancer_result.get("status_message", ""))
         }))
         return
+    var thieves_guild_result: Dictionary = THIEVES_GUILD_CONTENT.handle_character_lifecycle(self, state, transition)
+    if bool(thieves_guild_result.get("handled", false)):
+        action_committed.emit(SimulationEvent.new("thieves_guild_target_killed", character_id, player_character_id, thieves_guild_result))
     if transition in ["died", "died_from_poison"]:
         var lich_kill_source_id := _active_damage_source_id
         if lich_kill_source_id.is_empty():
