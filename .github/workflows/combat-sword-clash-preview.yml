@@ -62,10 +62,10 @@ jobs:
           version: 4.7.2
           use-dotnet: false
 
-      - name: Install FFmpeg
+      - name: Install display and rendering dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg xvfb libgl1-mesa-dri
 
       - name: Import project assets
         run: godot --headless --editor --path . --quit
@@ -76,7 +76,7 @@ jobs:
       - name: Render sequence frames
         run: |
           set -euo pipefail
-          godot --headless --fixed-fps 24 --path . --script res://tools/review/capture_combat_sword_clash.gd
+          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_sword_clash.gd
 
       - name: Assemble GIF
         run: |
