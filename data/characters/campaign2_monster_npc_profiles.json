@@ -156,7 +156,8 @@
         "isNecromancerBoss"
       ],
       "runtime_tags": [
-        "necromancer_boss"
+        "necromancer_boss",
+        "crypt_minion"
       ],
       "source": "Hex-crpg/campaign2World.js:buildNecromancerCrypt"
     },
@@ -189,7 +190,8 @@
         "isLichBoss"
       ],
       "runtime_tags": [
-        "corvin_ashgrave_lich"
+        "corvin_ashgrave_lich",
+        "barrow_minion"
       ],
       "dialogue_id": "corvin_ashgrave_lich",
       "source": "Hex-crpg/campaign2World.js:buildLichBarrow"
