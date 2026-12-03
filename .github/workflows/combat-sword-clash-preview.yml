@@ -95,6 +95,17 @@ jobs:
           name: wren-aldric-sword-clash-preview
           path: |
             build/combat-sword-clash/wren-aldric-sword-clash.gif
+            build/combat-sword-clash/validation.txt
             build/combat-sword-clash/frames/*.png
           if-no-files-found: error
           retention-days: 30
+
+      - name: Validate sword contact geometry (after preserving diagnostics)
+        if: always()
+        run: |
+          set -euo pipefail
+          REPORT="build/combat-sword-clash/validation.txt"
+          test -f "$REPORT"
+          cat "$REPORT"
+          grep -q '^COMBAT_SWORD_CLASH_VALIDATION=passed
+ "$REPORT"
