@@ -249,11 +249,7 @@ func _lifetime_for_item(item: Dictionary) -> float:
 
 func _is_persistent_ground_item(entry: Dictionary) -> bool:
 	var item: Dictionary = entry.get("item", {})
-	return bool(entry.get("persistent", false)) \
-		or bool(item.get("persistent_ground_loot", false)) \
-		or bool(item.get("quest_critical", false)) \
-		or bool(item.get("unique", false)) \
-		or String(item.get("type", "")).to_lower() == "quest_item"
+	return bool(entry.get("persistent", false)) or bool(item.get("persistent_ground_loot", false)) or bool(item.get("quest_critical", false)) or bool(item.get("unique", false)) or String(item.get("type", "")).to_lower() == "quest_item"
 
 
 ## Called by WorldSimulation as world time advances. Cleanup is deliberately
@@ -274,7 +270,8 @@ func collect_expired_ground_loot(world_seconds: float) -> Dictionary:
 		if _is_persistent_ground_item(entry):
 			continue
 		var created := float(entry.get("created_world_seconds", current_world_seconds))
-		var lifetime := maxf(0.0, float(entry.get("lifetime_world_seconds", _lifetime_for_item(entry.get("item", {})))))
+		var item: Dictionary = entry.get("item", {})
+		var lifetime := maxf(0.0, float(entry.get("lifetime_world_seconds", _lifetime_for_item(item))))
 		if current_world_seconds - created >= lifetime:
 			expired_ids.append(String(key))
 	for ground_id in expired_ids:
