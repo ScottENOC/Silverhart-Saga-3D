@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 87,
+  "item_count": 88,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -1012,6 +1012,14 @@
       "weight": 0.5,
       "icon_key": "fruit",
       "icon_index": 13
+    },
+    "gold_coins": {
+      "id": "gold_coins",
+      "name": "Gold Coins",
+      "type": "currency",
+      "stackable": true,
+      "description": "Gold carried by the fallen.",
+      "weight": 0.01
     }
   }
 }
