@@ -77,6 +77,8 @@ func _test_npc_movement_uses_shared_gate_door_contract() -> void:
 	_check(moved, "NPC movement should open and pass through the closed gate using the shared door contract")
 	_check(state.axial == gate_hex, "NPC should finish the movement step on the gate threshold")
 	_check(simulation.building_registry.get_door("gate_northwatch_outer_gate").is_open(), "NPC traversal should leave the gate open")
+	var close_result := SERVICE.operate_gate(simulation, state.id, String(gate.id))
+	_check(not bool(close_result.get("ok", false)) and String(close_result.get("reason", "")) == "gate_threshold_occupied", "A character standing in the threshold must prevent the gate from closing on them")
 	simulation.free()
 
 func _test_gate_state_save_restore() -> void:
