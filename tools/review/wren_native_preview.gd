@@ -370,7 +370,7 @@ func _build_body_signature(root_node: Node) -> String:
 			context.update(String(mesh.surface_get_name(surface)).to_utf8_buffer())
 			var material := mesh.surface_get_material(surface)
 			if material != null:
-				context.update(material.get_class().to_utf8_buffer())
+				context.update(String(material.get_class()).to_utf8_buffer())
 				if material is StandardMaterial3D:
 					var standard := material as StandardMaterial3D
 					context.update(PackedFloat32Array([
@@ -383,7 +383,7 @@ func _build_body_signature(root_node: Node) -> String:
 						standard.ao_texture, standard.emission_texture
 					]:
 						if texture != null:
-							context.update(texture.get_class().to_utf8_buffer())
+							context.update(String(texture.get_class()).to_utf8_buffer())
 							var texture_image := texture.get_image()
 							if texture_image != null:
 								context.update(texture_image.get_data())
