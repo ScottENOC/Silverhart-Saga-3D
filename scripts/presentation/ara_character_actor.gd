@@ -297,12 +297,12 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	var offhand_id := ""
 	var helmet_id := ""
 	for slot_variant in equipped_item_data:
-		var slot := String(slot_variant)
+		var slot := _safe_text(slot_variant)
 		var item: Variant = equipped_item_data[slot_variant]
 		if not item is Dictionary:
 			continue
-		var item_id := String(item.get("id", ""))
-		var garment_visual := String(item.get("garment_visual", ""))
+		var item_id := _safe_text(item.get("id", ""))
+		var garment_visual := _safe_text(item.get("garment_visual", ""))
 		if not garment_visual.is_empty():
 			var garment_id := _garment_asset_id(garment_visual)
 			if not visible_garments.has(garment_id):
@@ -323,7 +323,7 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# Reset previous attachments first. A failed/missing replacement must never
 	# hide the source garment and leave a character naked.
 	for garment_id in garment_attachments.keys():
-		_set_garment_attachment_visible(String(garment_id), false)
+		_set_garment_attachment_visible(_safe_text(garment_id), false)
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		_set_garment_attachment_visible(garment_id, true)
@@ -376,8 +376,16 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	equipment_socket_names = {"weapon": "WeaponR", "offhand": "WeaponL", "helmet": "Head"}
 	equipment_stowed.clear()
 	for slot in equipment_prop_ids:
-		_set_equipment_prop(String(slot), String(equipment_prop_ids[slot]), String(equipment_socket_names[slot]))
+		_set_equipment_prop(_safe_text(slot), _safe_text(equipment_prop_ids[slot]), _safe_text(equipment_socket_names[slot]))
 	refresh_portrait()
+
+
+static func _safe_text(value: Variant, fallback: String = "") -> String:
+	if value == null:
+		return fallback
+	if value is String or value is StringName:
+		return String(value)
+	return str(value)
 
 
 ## Move an already-equipped visual to its item's stow profile (or back to its
