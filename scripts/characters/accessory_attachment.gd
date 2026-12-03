@@ -52,7 +52,13 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	var resolved_embed_percent := clampf(embed_percent, 0.0, 1.0)
 	if not is_finite(resolved_embed_percent):
 		resolved_embed_percent = default_embed_percent
-	var surface_frame := _find_body_surface_frame(character_root, socket)
+	var is_nipple_piercing := accessory_id.begins_with("nipple_piercing_")
+	var side := "left" if accessory_id.ends_with("_left") else "right"
+	var surface_frame := (
+		_find_nipple_surface_frame(character_root, socket, side)
+		if is_nipple_piercing
+		else _find_body_surface_frame(character_root, socket)
+	)
 	if surface_frame.is_empty():
 		push_warning("Cannot fit piercing '%s': body surface could not be measured near %s" % [accessory_id, socket_name])
 		return null
@@ -71,13 +77,21 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	var surface_point: Vector3 = surface_frame.position
 	var surface_normal: Vector3 = surface_frame.normal
 	var tangent: Vector3 = surface_frame.tangent
+	# Embed the full shaft radius plus the requested additional proportion.
+	# This hides the shaft through the nipple tissue while leaving the two
+	# larger end beads at the entry/exit points.
+	var shaft_embed_depth := shaft_radius * (1.0 + resolved_embed_percent)
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
-	var local_centre := surface_point - surface_normal * shaft_radius * resolved_embed_percent
+	var local_centre := surface_point - surface_normal * shaft_embed_depth
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
 	assembly.set_meta("piercing_fit_mode", "body_surface_proportional")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
-	assembly.set_meta("shaft_embed_depth", shaft_radius * resolved_embed_percent)
+	assembly.set_meta("shaft_embed_depth", shaft_embed_depth)
+	assembly.set_meta("piercing_landmark_method", str(surface_frame.get("landmark_method", "socket_surface_projection")))
+	assembly.set_meta("breast_centre", surface_frame.get("breast_centre", Vector3.ZERO))
+	assembly.set_meta("nipple_to_breast_direction", surface_frame.get("nipple_to_breast_direction", Vector3.ZERO))
+	assembly.set_meta("bar_axis_dot_nipple_line", float(surface_frame.get("bar_axis_dot_nipple_line", 0.0)))
 	assembly.set_meta("body_surface_point", surface_point)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
@@ -108,14 +122,123 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 
 
 
-static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> Dictionary:
+static func _find_nipple_surface_frame(character_root: Node3D, socket: Node3D, side: String) -> Dictionary:
+	var landmark := _find_breast_bone_landmark(character_root, side)
+	var anchor_point: Vector3 = landmark.get("tail_local", character_root.to_local(socket.global_position))
+	var frame := _find_body_surface_frame(character_root, socket, anchor_point, true)
+	if frame.is_empty():
+		return {}
+	var normal: Vector3 = frame.normal
+	var bone_length := float(landmark.get("bone_length_m", 0.0))
+	var search_radius := clampf(bone_length * 0.45, 0.010, 0.025)
+	var apex := _find_front_surface_apex(character_root, frame.position, normal, search_radius)
+	if not apex.is_empty():
+		frame.position = apex.position
+		frame.normal = apex.normal
+	var breast_centre: Vector3 = landmark.get("head_local", anchor_point - normal * 0.04)
+	var nipple_to_breast := (breast_centre - frame.position).normalized()
+	var tangent := Vector3.UP.cross(nipple_to_breast)
+	if tangent.length_squared() < 0.000001:
+		var tangent_hint := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
+		tangent = tangent_hint - frame.normal * tangent_hint.dot(frame.normal)
+	tangent = tangent.normalized()
+	if tangent.length_squared() < 0.5:
+		return {}
+	frame.tangent = tangent
+	frame["breast_centre"] = breast_centre
+	frame["nipple_to_breast_direction"] = nipple_to_breast
+	frame["bar_axis_dot_nipple_line"] = tangent.dot(nipple_to_breast)
+	frame["landmark_method"] = (
+		"breast_bone_rest_tail_plus_local_front_surface_apex"
+		if landmark.get("status", "") == "FOUND_BREAST_BONE_REST_TAIL"
+		else "socket_anchor_plus_local_front_surface_apex"
+	)
+	return frame
+
+
+static func _find_breast_bone_landmark(character_root: Node3D, side: String) -> Dictionary:
+	var bone_name := "breast.L" if side == "left" else "breast.R"
+	for node in character_root.find_children("*", "Skeleton3D", true, false):
+		var skeleton := node as Skeleton3D
+		var bone_index := skeleton.find_bone(bone_name)
+		if bone_index < 0:
+			continue
+		var rest := skeleton.get_bone_global_rest(bone_index)
+		var bone_length := skeleton.get_bone_length(bone_index)
+		var head_world := skeleton.global_transform * rest.origin
+		var tail_world := skeleton.global_transform * (rest * Vector3(0.0, bone_length, 0.0))
+		return {
+			"status": "FOUND_BREAST_BONE_REST_TAIL",
+			"bone_length_m": bone_length,
+			"head_local": character_root.to_local(head_world),
+			"tail_local": character_root.to_local(tail_world)
+		}
+	return {"status": "BREAST_BONE_NOT_FOUND"}
+
+
+static func _find_front_surface_apex(
+	character_root: Node3D,
+	seed_point: Vector3,
+	outward_hint: Vector3,
+	search_radius: float
+) -> Dictionary:
 	var meshes: Array[MeshInstance3D] = []
 	_collect_mesh_instances(character_root, meshes)
 	var largest_triangle_count := 0
 	for instance in meshes:
 		if instance.mesh != null:
 			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
-	var socket_point := character_root.to_local(socket.global_position)
+	var best_score := -INF
+	var best_point := Vector3.ZERO
+	var best_normal := Vector3.ZERO
+	for instance in meshes:
+		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
+			continue
+		var fit_mesh := _mesh_for_current_body_pose(instance)
+		if fit_mesh == null:
+			continue
+		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
+		var normal_to_root := mesh_to_root.basis.inverse().transposed()
+		for surface in range(fit_mesh.get_surface_count()):
+			var arrays := fit_mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_NORMAL:
+				continue
+			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+			if vertices.is_empty() or normals.size() != vertices.size():
+				continue
+			for index in range(vertices.size()):
+				var candidate_normal := (normal_to_root * normals[index]).normalized()
+				if candidate_normal.dot(outward_hint) < 0.20:
+					continue
+				var candidate_point := mesh_to_root * vertices[index]
+				var delta := candidate_point - seed_point
+				var tangent_delta := delta - outward_hint * delta.dot(outward_hint)
+				if tangent_delta.length_squared() > search_radius * search_radius:
+					continue
+				var score := delta.dot(outward_hint) - tangent_delta.length_squared() / maxf(search_radius, 0.001)
+				if score > best_score:
+					best_score = score
+					best_point = candidate_point
+					best_normal = candidate_normal
+	if best_score == -INF:
+		return {}
+	return {"position": best_point, "normal": best_normal}
+
+
+static func _find_body_surface_frame(
+	character_root: Node3D,
+	socket: Node3D,
+	anchor_point: Vector3 = Vector3.ZERO,
+	use_anchor_point: bool = false
+) -> Dictionary:
+	var meshes: Array[MeshInstance3D] = []
+	_collect_mesh_instances(character_root, meshes)
+	var largest_triangle_count := 0
+	for instance in meshes:
+		if instance.mesh != null:
+			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
+	var socket_point := anchor_point if use_anchor_point else character_root.to_local(socket.global_position)
 	var outward_hint := (character_root.global_basis.inverse() * socket.global_basis.z).normalized()
 	var tangent_hint := (character_root.global_basis.inverse() * socket.global_basis.x).normalized()
 	var best_distance := INF
