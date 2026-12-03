@@ -89,7 +89,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var roundtrip_shaft := roundtrip_assembly.find_child("BarbellShaft", true, false)
-	var roundtrip_beads := _count_named_nodes(roundtrip_assembly, "BarbellEnd")
+	var roundtrip_beads := _count_bead_meshes(roundtrip_assembly, roundtrip_shaft)
 	if roundtrip_shaft == null or roundtrip_beads != 2:
 		push_error("Exported piercing assembly is incomplete: shaft=%s beads=%d" % [str(roundtrip_shaft != null), roundtrip_beads])
 		quit(1)
@@ -251,12 +251,12 @@ func _create_camera(stage: Node3D) -> void:
 	stage.add_child(camera)
 
 
-func _count_named_nodes(node: Node, wanted_name: String) -> int:
-	# Godot enforces unique sibling names by suffixing later duplicates (e.g.
-	# BarbellEnd2), so count the exact name and its generated suffix variants.
-	var count := 1 if (node.name == wanted_name or node.name.begins_with(wanted_name + "@") or node.name.begins_with(wanted_name + "2")) else 0
+func _count_bead_meshes(node: Node, shaft: Node) -> int:
+	# GLTF importers may normalise or suffix duplicate sibling names. Verify
+	# the two actual exported bead mesh nodes by structure, not their names.
+	var count := 1 if node is MeshInstance3D and node != shaft else 0
 	for child in node.get_children():
-		count += _count_named_nodes(child, wanted_name)
+		count += _count_bead_meshes(child, shaft)
 	return count
 
 
