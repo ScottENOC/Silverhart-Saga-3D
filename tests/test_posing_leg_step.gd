@@ -32,7 +32,7 @@ func _run() -> void:
 	_check(director.limb_owners().get(&"leg_right", "") == "step", "the stepping leg is claimed by the coordinator")
 	for i in range(30):
 		await process_frame
-	var planted: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(foot_bone).origin
+	var planted: Vector3 = director.anchor_recorder.world_position(foot_bone)
 	_check(planted.distance_to(target) < 0.015, "the foot reaches and holds the requested target (%.4f m)" % planted.distance_to(target))
 	_check(director.status()["legs"]["right"], "status reports the active step")
 	var stopped: Dictionary = director.stop_step(&"right")
@@ -80,7 +80,7 @@ func _test_real_ara_rig() -> void:
 	_check(bool(result.get("ok", false)), "the real Ara patron accepts a short local step")
 	for i in range(30):
 		await process_frame
-	var planted: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(foot).origin
+	var planted: Vector3 = director.anchor_recorder.world_position(foot)
 	_check(planted.distance_to(target) < 0.025, "the real Ara foot reaches the step target (%.4f m)" % planted.distance_to(target))
 	actor.free()
 
