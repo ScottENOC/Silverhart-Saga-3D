@@ -288,6 +288,16 @@ func _run() -> void:
     var projected_right := _find_nipple_surface_candidate(
         vertices, normals, candidate_weights["breast_right"], 0.120
     )
+    var texture_landmarks := _find_nipple_texture_centres(
+        mesh_instance, surface_index, arrays, vertices, normals, indices, adjacency,
+        candidate_weights["breast_left"], candidate_weights["breast_right"]
+    )
+    var texture_left: Dictionary = texture_landmarks.get("left", {})
+    var texture_right: Dictionary = texture_landmarks.get("right", {})
+    if texture_left.get("status", "") == "FOUND_TEXTURE_CENTRE":
+        projected_left = texture_left
+    if texture_right.get("status", "") == "FOUND_TEXTURE_CENTRE":
+        projected_right = texture_right
     candidate_weights["nipple_left"] = _single_vertex_review_weight(vertices.size(), projected_left)
     candidate_weights["nipple_right"] = _single_vertex_review_weight(vertices.size(), projected_right)
     counts["nipple_left"] = 1 if int(projected_left.get("vertex_index", -1)) >= 0 else 0
@@ -295,6 +305,7 @@ func _run() -> void:
 
     var overlay := _build_overlay(mesh_instance, vertices, candidate_weights)
     stage.add_child(overlay)
+    _add_nipple_texture_centre_markers(mesh_instance, vertices, texture_landmarks)
     var vulva_mask_overlay := _build_vulva_mask_overlay(skin_surfaces)
     stage.add_child(vulva_mask_overlay)
     await process_frame
@@ -1196,6 +1207,167 @@ func _add_ara_breast_joint_markers(landmarks: Dictionary) -> void:
         marker.mesh = marker_mesh
         marker.global_position = Vector3(info["tail_world_array"][0], info["tail_world_array"][1], info["tail_world_array"][2])
         stage.add_child(marker)
+
+func _find_nipple_texture_centres(
+    mesh_instance: MeshInstance3D,
+    surface_index: int,
+    arrays: Array,
+    vertices: PackedVector3Array,
+    normals: PackedVector3Array,
+    indices: PackedInt32Array,
+    adjacency: Array[PackedInt32Array],
+    left_breast_weights: PackedFloat32Array,
+    right_breast_weights: PackedFloat32Array
+) -> Dictionary:
+    var result := {"left": {"status": "TEXTURE_UNAVAILABLE"}, "right": {"status": "TEXTURE_UNAVAILABLE"}}
+    var uv_value: Variant = arrays[Mesh.ARRAY_TEX_UV]
+    if not (uv_value is PackedVector2Array) or uv_value.size() != vertices.size():
+        result["left"]["status"] = "UV1_MISSING_OR_MISMATCHED"
+        result["right"]["status"] = "UV1_MISSING_OR_MISMATCHED"
+        return result
+    var material := mesh_instance.mesh.surface_get_material(surface_index) as StandardMaterial3D
+    if material == null or material.albedo_texture == null:
+        result["left"]["status"] = "ALBEDO_TEXTURE_NOT_FOUND"
+        result["right"]["status"] = "ALBEDO_TEXTURE_NOT_FOUND"
+        return result
+    var texture_image := material.albedo_texture.get_image()
+    if texture_image == null or texture_image.is_empty():
+        result["left"]["status"] = "ALBEDO_TEXTURE_IMAGE_UNAVAILABLE"
+        result["right"]["status"] = "ALBEDO_TEXTURE_IMAGE_UNAVAILABLE"
+        return result
+    var uvs: PackedVector2Array = uv_value
+    for side_key in ["left", "right"]:
+        var breast_weights: PackedFloat32Array = left_breast_weights if side_key == "left" else right_breast_weights
+        var side_sign := -1.0 if side_key == "left" else 1.0
+        var coloured := PackedByteArray()
+        coloured.resize(vertices.size())
+        var colour_count := 0
+        for vertex_index in vertices.size():
+            if vertex_index >= breast_weights.size() or breast_weights[vertex_index] < 0.15 or vertex_index >= normals.size():
+                continue
+            var point := vertices[vertex_index]
+            if point.x * side_sign <= PAIRED_REGION_MIDLINE_GAP or absf(point.x) < 0.025:
+                continue
+            if normals[vertex_index].dot(Vector3(0.0, 0.0, 1.0)) < 0.25:
+                continue
+            var uv := uvs[vertex_index]
+            var px := clampi(int(round(uv.x * float(texture_image.get_width() - 1))), 0, texture_image.get_width() - 1)
+            var py := clampi(int(round((1.0 - uv.y) * float(texture_image.get_height() - 1)), 0, texture_image.get_height() - 1)
+            var texel := texture_image.get_pixel(px, py)
+            # Areola/nipple texels are expected to be distinctly redder or more
+            # saturated than the surrounding skin. Keep this permissive in the
+            # first diagnostic pass and report the raw candidate population.
+            var red_hue := texel.h < 0.075 or texel.h > 0.925
+            if red_hue and texel.s > 0.16 and texel.v > 0.12 and texel.r > texel.g * 1.06:
+                coloured[vertex_index] = 1
+                colour_count += 1
+        if colour_count == 0:
+            result[side_key] = {
+                "status": "NO_RED_OR_PINK_TEXTURE_VERTICES_IN_BREAST_PATCH",
+                "texture_size": [texture_image.get_width(), texture_image.get_height()],
+                "candidate_vertex_count": 0
+            }
+            continue
+        # Select the largest connected component on the actual skin topology.
+        var visited := PackedByteArray()
+        visited.resize(vertices.size())
+        var best_component := PackedInt32Array()
+        for start_index in vertices.size():
+            if coloured[start_index] == 0 or visited[start_index] != 0:
+                continue
+            var component := PackedInt32Array()
+            var queue := PackedInt32Array([start_index])
+            visited[start_index] = 1
+            var queue_pos := 0
+            while queue_pos < queue.size():
+                var current := queue[queue_pos]
+                queue_pos += 1
+                component.append(current)
+                for neighbour in adjacency[current]:
+                    if coloured[neighbour] != 0 and visited[neighbour] == 0:
+                        visited[neighbour] = 1
+                        queue.append(neighbour)
+            if component.size() > best_component.size():
+                best_component = component
+        var selected := {}
+        for vertex_index in best_component:
+            selected[vertex_index] = true
+        var area_by_vertex := PackedFloat32Array()
+        area_by_vertex.resize(vertices.size())
+        for offset in range(0, indices.size(), 3):
+            var a := indices[offset]
+            var b := indices[offset + 1]
+            var c := indices[offset + 2]
+            if selected.has(a) and selected.has(b) and selected.has(c):
+                var area := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).length() / 6.0
+                area_by_vertex[a] += area
+                area_by_vertex[b] += area
+                area_by_vertex[c] += area
+        var weighted_centre := Vector3.ZERO
+        var total_area := 0.0
+        for vertex_index in best_component:
+            var vertex_area := area_by_vertex[vertex_index]
+            if vertex_area <= 0.0:
+                continue
+            weighted_centre += vertices[vertex_index] * vertex_area
+            total_area += vertex_area
+        if total_area <= 0.0:
+            result[side_key] = {
+                "status": "TEXTURE_COMPONENT_HAS_NO_COMPLETE_TRIANGLES",
+                "candidate_vertex_count": colour_count,
+                "largest_component_vertex_count": best_component.size()
+            }
+            continue
+        weighted_centre /= total_area
+        var nearest_index := -1
+        var nearest_distance := INF
+        for vertex_index in best_component:
+            var distance := vertices[vertex_index].distance_squared_to(weighted_centre)
+            if distance < nearest_distance:
+                nearest_distance = distance
+                nearest_index = vertex_index
+        result[side_key] = {
+            "status": "FOUND_TEXTURE_CENTRE",
+            "method": "Largest connected red/pink albedo-texture component within the corresponding front breast patch; surface-area-weighted centroid of fully selected source triangles.",
+            "texture_size": [texture_image.get_width(), texture_image.get_height()],
+            "candidate_vertex_count": colour_count,
+            "largest_component_vertex_count": best_component.size(),
+            "vertex_index": nearest_index,
+            "position_local": [weighted_centre.x, weighted_centre.y, weighted_centre.z],
+            "nearest_mesh_vertex_distance_m": sqrt(nearest_distance)
+        }
+    return result
+
+
+func _add_nipple_texture_centre_markers(
+    mesh_instance: MeshInstance3D,
+    vertices: PackedVector3Array,
+    landmarks: Dictionary
+) -> void:
+    for side_key in ["left", "right"]:
+        var info: Dictionary = landmarks.get(side_key, {})
+        if info.get("status", "") != "FOUND_TEXTURE_CENTRE":
+            continue
+        var point_array: Array = info.get("position_local", [])
+        if point_array.size() != 3:
+            continue
+        var marker_mesh := SphereMesh.new()
+        marker_mesh.radius = 0.008
+        marker_mesh.height = 0.016
+        marker_mesh.radial_segments = 12
+        marker_mesh.rings = 6
+        var marker_material := StandardMaterial3D.new()
+        marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        marker_material.albedo_color = Color("#ffffff")
+        marker_material.emission_enabled = true
+        marker_material.emission = Color("#ffffff")
+        marker_mesh.material = marker_material
+        var marker := MeshInstance3D.new()
+        marker.name = "NippleTextureCentre_" + side_key
+        marker.mesh = marker_mesh
+        marker.position = Vector3(point_array[0], point_array[1], point_array[2])
+        mesh_instance.add_child(marker)
+
 
 func _build_lighting() -> void:
     var environment := Environment.new()
