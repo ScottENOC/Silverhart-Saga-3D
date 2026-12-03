@@ -77,10 +77,20 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	var surface_point: Vector3 = surface_frame.position
 	var surface_normal: Vector3 = surface_frame.normal
 	var tangent: Vector3 = surface_frame.tangent
-	# Embed the full shaft radius plus the requested additional proportion.
-	# This hides the shaft through the nipple tissue while leaving the two
-	# larger end beads at the entry/exit points.
-	var shaft_embed_depth := shaft_radius * (1.0 + resolved_embed_percent)
+	# For nipple barbells, measure the actual front-surface profile along the
+	# bar axis and translate the shaft until at least the requested proportion
+	# of its length has its full cross-section inside the body mesh.
+	var shaft_embed_depth := shaft_radius * resolved_embed_percent
+	var embed_report: Dictionary = {}
+	if is_nipple_piercing:
+		embed_report = _measure_bar_embed_depth(
+			character_root, surface_point, tangent, surface_normal,
+			shaft_radius, shaft_length_scale, resolved_embed_percent
+		)
+		if embed_report.get("status", "") != "MEASURED":
+			push_warning("Cannot verify nipple-piercing embed depth for '%s': %s" % [accessory_id, str(embed_report.get("status", "measurement failed"))])
+			return null
+		shaft_embed_depth = float(embed_report.get("shaft_embed_depth_m", shaft_embed_depth))
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
 	var local_centre := surface_point - surface_normal * shaft_embed_depth
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
@@ -92,6 +102,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.set_meta("breast_centre", surface_frame.get("breast_centre", Vector3.ZERO))
 	assembly.set_meta("nipple_to_breast_direction", surface_frame.get("nipple_to_breast_direction", Vector3.ZERO))
 	assembly.set_meta("bar_axis_dot_nipple_line", float(surface_frame.get("bar_axis_dot_nipple_line", 0.0)))
+	assembly.set_meta("shaft_buried_fraction", float(embed_report.get("measured_buried_fraction", 0.0)))
+	assembly.set_meta("shaft_embed_measurement", str(embed_report.get("measurement_method", "radius_proportional_fallback")))
 	assembly.set_meta("body_surface_point", surface_point)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
@@ -120,6 +132,118 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		assembly.add_child(bead)
 	return assembly
 
+
+
+static func _measure_bar_embed_depth(
+	character_root: Node3D,
+	surface_point: Vector3,
+	bar_axis: Vector3,
+	surface_normal: Vector3,
+	shaft_radius: float,
+	shaft_length_scale: float,
+	target_buried_fraction: float
+) -> Dictionary:
+	var meshes: Array[MeshInstance3D] = []
+	_collect_mesh_instances(character_root, meshes)
+	var largest_triangle_count := 0
+	for instance in meshes:
+		if instance.mesh != null:
+			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
+
+	# Cache front-facing body triangles once. Each later ray is cast along the
+	# measured surface normal at a point on the proposed bar centreline.
+	var triangle_vertices := PackedVector3Array()
+	for instance in meshes:
+		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
+			continue
+		var fit_mesh := _mesh_for_current_body_pose(instance)
+		if fit_mesh == null:
+			continue
+		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
+		var normal_to_root := mesh_to_root.basis.inverse().transposed()
+		for surface in range(fit_mesh.get_surface_count()):
+			var arrays := fit_mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_VERTEX:
+				continue
+			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
+			for triangle_index in range(triangle_total):
+				var ia := indices[triangle_index * 3] if not indices.is_empty() else triangle_index * 3
+				var ib := indices[triangle_index * 3 + 1] if not indices.is_empty() else triangle_index * 3 + 1
+				var ic := indices[triangle_index * 3 + 2] if not indices.is_empty() else triangle_index * 3 + 2
+				if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
+					continue
+				var a: Vector3 = mesh_to_root * vertices[ia]
+				var b: Vector3 = mesh_to_root * vertices[ib]
+				var c: Vector3 = mesh_to_root * vertices[ic]
+				var triangle_normal := (b - a).cross(c - a).normalized()
+				if triangle_normal.length_squared() < 0.5:
+					continue
+				if normals.size() == vertices.size():
+					var reference_normal := (normal_to_root * (normals[ia] + normals[ib] + normals[ic])).normalized()
+					if reference_normal.length_squared() > 0.5 and triangle_normal.dot(reference_normal) < 0.0:
+						triangle_normal = -triangle_normal
+				if triangle_normal.dot(surface_normal) < 0.15:
+					continue
+				triangle_vertices.append_array(PackedVector3Array([a, b, c]))
+
+	if triangle_vertices.is_empty():
+		return {"status": "NO_FRONT_FACING_BODY_TRIANGLES"}
+
+	var half_span := shaft_radius * shaft_length_scale
+	var sample_count := 41
+	var surface_depths: Array[float] = []
+	for sample_index in range(sample_count):
+		var t := lerpf(-1.0, 1.0, float(sample_index) / float(sample_count - 1))
+		var sample_point := surface_point + bar_axis * half_span * t
+		var ray_origin := sample_point + surface_normal * 0.05
+		var best_distance := INF
+		var best_hit := Vector3.ZERO
+		for triangle_offset in range(0, triangle_vertices.size() - 2, 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(
+				ray_origin, -surface_normal,
+				triangle_vertices[triangle_offset],
+				triangle_vertices[triangle_offset + 1],
+				triangle_vertices[triangle_offset + 2]
+			)
+			if hit is Vector3:
+				var distance := ray_origin.distance_to(hit)
+				if distance < best_distance:
+					best_distance = distance
+					best_hit = hit
+		if best_distance == INF:
+			surface_depths.append(INF)
+		else:
+			surface_depths.append((surface_point - best_hit).dot(surface_normal))
+
+	var sorted_depths := surface_depths.duplicate()
+	sorted_depths.sort()
+	var quantile_index := clampi(int(ceil(target_buried_fraction * float(sample_count))) - 1, 0, sample_count - 1)
+	var required_surface_depth: float = sorted_depths[quantile_index]
+	if not is_finite(required_surface_depth):
+		return {
+			"status": "INSUFFICIENT_BODY_INTERSECTION_FOR_TARGET_BURIAL",
+			"sample_count": sample_count,
+			"intersecting_sample_count": surface_depths.filter(func(depth: float) -> bool: return is_finite(depth)).size(),
+			"target_buried_fraction": target_buried_fraction
+		}
+	var embed_depth := required_surface_depth + shaft_radius
+	var buried_count := 0
+	for depth in surface_depths:
+		if is_finite(depth) and embed_depth - shaft_radius >= depth:
+			buried_count += 1
+	return {
+		"status": "MEASURED",
+		"shaft_embed_depth_m": embed_depth,
+		"required_surface_depth_q_m": required_surface_depth,
+		"measured_buried_fraction": float(buried_count) / float(sample_count),
+		"target_buried_fraction": target_buried_fraction,
+		"sample_count": sample_count,
+		"intersecting_sample_count": surface_depths.filter(func(depth: float) -> bool: return is_finite(depth)).size(),
+		"measurement_method": "41 ray samples along the bar centreline; full shaft cross-section counted buried only when its outer surface is behind the front body surface"
+	}
 
 
 static func _find_nipple_surface_frame(character_root: Node3D, socket: Node3D, side: String) -> Dictionary:
