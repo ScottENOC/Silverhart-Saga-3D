@@ -1374,6 +1374,29 @@
         "pronouns": "he/him"
       },
       "source": "Hex-crpg/emberlodeExpansion.js:home-5 resident (dialogue ID: emberlode_cal)"
+    },
+    {
+      "id": "queen_aelwen_silthandriel",
+      "name": "Queen Aelwen Sil'thandriel",
+      "title": "Queen of the Silver Leaf",
+      "race": "elf",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "wizard",
+        "wizard"
+      ],
+      "skill_picks": [],
+      "equipment": [],
+      "side": "neutral",
+      "faction_id": "elven_realm",
+      "dialogue_id": "elf_queen",
+      "color": "#2e7d4f",
+      "appearance": {
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2ElfQueen"
     }
   ]
 }
