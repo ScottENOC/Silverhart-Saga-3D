@@ -41,6 +41,37 @@
         "shadowcloak"
       ],
       "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceMemberItems"
+    },
+    "goblin_trader": {
+      "name": "Grondle",
+      "title": "Goblin Trader",
+      "dialogue_id": "goblin_trader",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "club",
+        "axe",
+        "spear",
+        "light_armor",
+        "wooden_shield",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinTraderItems"
+    },
+    "orc_trader": {
+      "name": "Kesh",
+      "title": "Orc Trader",
+      "dialogue_id": "orc_trader",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "axe",
+        "spear",
+        "club",
+        "medium_armor",
+        "wooden_shield",
+        "torch",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2OrcTraderItems"
     }
   }
 }

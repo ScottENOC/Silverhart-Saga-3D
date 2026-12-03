@@ -20,6 +20,7 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
+const GOBLIN_THREAT_FOLLOWUP_CONTENT = preload("res://scripts/simulation/goblin_threat_followup_content.gd")
 const NORTHWATCH_BORDER_WAR_CONTENT = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
@@ -185,6 +186,27 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "chief_skarnub":
 		return GOBLIN_THREAT_CONTENT.new().dialogue_for_allied_chief(simulation)
+	if npc_id in ["grondle", "goblin_trader"]:
+		var threat_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID)
+		var context := {
+			"quest_resolution": String(threat_state.get("decisions", {}).get("resolution", ""))
+		}
+		return GOBLIN_THREAT_FOLLOWUP_CONTENT.new().grondle_greeting(context)
+	if npc_id in ["kesh", "orc_trader"]:
+		var trusted := simulation.campaign_journal.faction_standing("orc_raiders") >= 20.0
+		var choices: Array[Dictionary] = []
+		if trusted:
+			choices = [
+				{"id": "kesh_open_shop", "label": "Let me see your wares.", "text": ""},
+				{"id": "kesh_leave", "label": "Just looking.", "text": ""}
+			]
+		else:
+			choices = [{"id": "kesh_leave", "label": "...", "text": ""}]
+		return {
+			"speaker": "Kesh",
+			"text": "Coin's coin. What do you need?" if trusted else "Nothing for you here, human.",
+			"choices": choices
+		}
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		return _captain_dialogue_with_counsel(simulation)
 	if npc_id in ["reddale_guard", "watchman_bram_oswick"]:
@@ -323,6 +345,12 @@ static func resolve_choice(
 		}
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
+	if choice_id == "grondle_trade":
+		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "goblin_trader"}
+	if choice_id == "kesh_open_shop":
+		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "orc_trader"}
+	if choice_id in ["grondle_leave", "kesh_leave"]:
+		return {"handled": true, "ok": true, "close": true}
 	if choice_id.begins_with("elf_archivist_"):
 		result = ELF_ARCHIVIST_CONTENT.resolve_choice(choice_id)
 		if not bool(result.get("handled", false)):
