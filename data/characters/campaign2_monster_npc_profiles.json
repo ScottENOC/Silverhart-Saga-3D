@@ -66,7 +66,20 @@
       "faction_id": "goblin_tribe",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinLieutenant",
       "base_hp": 20,
-      "exp_value": 300
+      "exp_value": 300,
+      "progression": {
+        "race": "goblin",
+        "class_levels": [
+          "rogue"
+        ],
+        "skill_picks": [
+          "dagger_hit",
+          "dagger_dmg",
+          "stealth_rogue",
+          "stealth_agility"
+        ],
+        "seed": "campaign2:nix_sharpear"
+      }
     },
     {
       "id": "warlord_grukk_ironhide",
@@ -91,7 +104,19 @@
       "color": "#7a3a1f",
       "source": "Hex-crpg/campaign2Content.js:campaign2OrcWarlord",
       "base_hp": 10,
-      "exp_value": 200
+      "exp_value": 200,
+      "progression": {
+        "race": "orc",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "axe_hit",
+          "axe_dmg",
+          "heavy_armor_training"
+        ],
+        "seed": "campaign2:warlord_grukk_ironhide"
+      }
     },
     {
       "id": "grondle",
