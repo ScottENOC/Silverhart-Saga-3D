@@ -265,6 +265,7 @@ static func _find_nipple_surface_frame(character_root: Node3D, socket: Node3D, s
 	if not apex.is_empty():
 		frame.position = apex.position
 		frame.normal = apex.normal
+		frame["reference_normal"] = apex.normal
 	var breast_centre: Vector3 = landmark.get("head_local", anchor_point - normal * 0.04)
 	var nipple_to_breast := (breast_centre - frame.position).normalized()
 	var tangent := Vector3.UP.cross(nipple_to_breast)
