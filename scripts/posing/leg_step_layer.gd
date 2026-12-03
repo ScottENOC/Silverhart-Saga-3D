@@ -57,7 +57,11 @@ func step(side: StringName, target_world: Vector3, options: Dictionary = {}) -> 
 	if rig.is_empty():
 		return false
 	var state: Dictionary = _legs[side]
-	state["start"] = skeleton.global_transform * rig["ankle"]
+	var baseline_world: Vector3 = skeleton.global_transform * rig["ankle"]
+	var start_world: Vector3 = baseline_world
+	if bool(state.get("active", false)) and state.get("current_world") is Vector3:
+		start_world = state["current_world"]
+	state["start"] = start_world
 	state["target"] = target_world
 	state["lift_m"] = maxf(0.0, float(options.get("lift_m", default_lift_m)))
 	state["duration_s"] = maxf(0.01, float(options.get("duration_s", default_duration_s)))
@@ -108,6 +112,7 @@ func _solve_and_apply(delta: float) -> void:
 		var frame_up: Vector3 = frame.get("frame_up", Vector3.UP)
 		var world_up: Vector3 = (skeleton.global_transform.basis * frame_up).normalized()
 		world_point += world_up * float(state["lift_m"]) * 4.0 * t * (1.0 - t)
+		state["current_world"] = world_point
 		_apply_foot_target(side, world_point, blend * _weight)
 
 func _apply_foot_target(side: StringName, target_world: Vector3, amount: float) -> void:
