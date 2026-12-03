@@ -100,13 +100,17 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		else:
 			shaft_embed_depth = float(embed_report.get("shaft_embed_depth_m", shaft_embed_depth))
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
-	# Fine-tuned roll about the piercing centre, preserving the fitted centre point.
-	# On Wren's left side this tips the medial/sternum-facing bead outward
-	# and the lateral bead inward. The additional 6 degrees corrects the
-	# opposing bead depths without changing the body-surface anchor.
-	if is_nipple_piercing:
-		local_basis = local_basis * Basis(Vector3.UP, deg_to_rad(6.0))
 	var local_centre := surface_point - surface_normal * shaft_embed_depth
+	var bead_balance_report: Dictionary = {}
+	if is_nipple_piercing:
+		bead_balance_report = _balance_nipple_bead_clearance(
+			character_root, local_centre, local_basis, surface_point,
+			surface_normal, bead_offset, bead_radius
+		)
+		if bead_balance_report.get("status", "") == "MEASURED":
+			local_basis = local_basis * Basis(Vector3.UP, deg_to_rad(float(bead_balance_report.get("roll_degrees", 0.0))))
+		else:
+			push_warning("Could not balance nipple barbell end clearances: %s" % str(bead_balance_report.get("status", "unknown")))
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
 	assembly.set_meta("piercing_fit_mode", "body_surface_proportional")
 	assembly.set_meta("shaft_radius", shaft_radius)
@@ -120,6 +124,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	assembly.set_meta("shaft_embed_measurement", str(embed_report.get("measurement_method", "radius_proportional_fallback")))
 	assembly.set_meta("shaft_fit_status", str(embed_report.get("status", "NOT_MEASURED")))
 	assembly.set_meta("shaft_fit_diagnostic", embed_report)
+	assembly.set_meta("bead_clearance_balance", bead_balance_report)
 	assembly.set_meta("body_surface_point", surface_point)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
@@ -292,6 +297,120 @@ static func _measure_bar_embed_depth(
 		"intersecting_sample_count": intersecting_count,
 		"measurement_method": "41 ray samples along the bar centreline; full shaft cross-section counted buried only when its outer surface is behind the front body surface"
 	}
+
+
+## Balance the two bead centres against the actual local body surface. The
+## selected roll is the angle that minimises the difference between their
+## nearest front-surface clearances, not a hand-authored direction/angle.
+static func _balance_nipple_bead_clearance(
+	character_root: Node3D,
+	local_centre: Vector3,
+	base_basis: Basis,
+	surface_point: Vector3,
+	surface_normal: Vector3,
+	bead_offset: float,
+	bead_radius: float
+) -> Dictionary:
+	var meshes: Array[MeshInstance3D] = []
+	_collect_mesh_instances(character_root, meshes)
+	var largest_triangle_count := 0
+	for instance in meshes:
+		if instance.mesh != null:
+			largest_triangle_count = maxi(largest_triangle_count, _mesh_triangle_count(instance.mesh))
+	var triangles := PackedVector3Array()
+	for instance in meshes:
+		if instance.mesh == null or not _is_body_surface_mesh(instance, largest_triangle_count):
+			continue
+		var fit_mesh := _mesh_for_current_body_pose(instance)
+		if fit_mesh == null:
+			continue
+		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
+		var normal_to_root := mesh_to_root.basis.inverse().transposed()
+		for surface in range(fit_mesh.get_surface_count()):
+			var arrays := fit_mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_VERTEX:
+				continue
+			var vertices := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+			var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+			var indices := arrays[Mesh.ARRAY_INDEX] as PackedInt32Array
+			var triangle_total := indices.size() / 3 if not indices.is_empty() else vertices.size() / 3
+			for triangle_index in range(triangle_total):
+				var ia := indices[triangle_index * 3] if not indices.is_empty() else triangle_index * 3
+				var ib := indices[triangle_index * 3 + 1] if not indices.is_empty() else triangle_index * 3 + 1
+				var ic := indices[triangle_index * 3 + 2] if not indices.is_empty() else triangle_index * 3 + 2
+				if ia >= vertices.size() or ib >= vertices.size() or ic >= vertices.size():
+					continue
+				var a: Vector3 = mesh_to_root * vertices[ia]
+				var b: Vector3 = mesh_to_root * vertices[ib]
+				var c: Vector3 = mesh_to_root * vertices[ic]
+				var triangle_normal := (b - a).cross(c - a).normalized()
+				if triangle_normal.length_squared() < 0.5:
+					continue
+				if normals.size() == vertices.size():
+					var authored_normal := (normal_to_root * (normals[ia] + normals[ib] + normals[ic])).normalized()
+					if authored_normal.length_squared() > 0.5 and triangle_normal.dot(authored_normal) < 0.0:
+						triangle_normal = -triangle_normal
+				if triangle_normal.dot(surface_normal) < 0.15:
+					continue
+				var centroid := (a + b + c) / 3.0
+				if centroid.distance_squared_to(surface_point) > 0.04 * 0.04:
+					continue
+				triangles.append(a)
+				triangles.append(b)
+				triangles.append(c)
+	if triangles.is_empty():
+		return {"status": "NO_LOCAL_FRONT_SURFACE_TRIANGLES"}
+
+	var best_roll := 0.0
+	var best_left := INF
+	var best_right := INF
+	var best_difference := INF
+	for step in range(-35, 36):
+		var roll := float(step)
+		var candidate_basis := base_basis * Basis(Vector3.UP, deg_to_rad(roll))
+		var left_point := local_centre - candidate_basis.x * bead_offset
+		var right_point := local_centre + candidate_basis.x * bead_offset
+		var left_distance := _nearest_front_surface_distance(left_point, surface_normal, triangles)
+		var right_distance := _nearest_front_surface_distance(right_point, surface_normal, triangles)
+		if not is_finite(left_distance) or not is_finite(right_distance):
+			continue
+		var difference := absf(left_distance - right_distance)
+		if difference < best_difference - 0.000001 or (absf(difference - best_difference) <= 0.000001 and absf(roll) < absf(best_roll)):
+			best_difference = difference
+			best_roll = roll
+			best_left = left_distance
+			best_right = right_distance
+	if not is_finite(best_difference):
+		return {"status": "NO_BEAD_SURFACE_MATCH"}
+	return {
+		"status": "MEASURED",
+		"roll_degrees": best_roll,
+		"left_bead_surface_distance_m": best_left,
+		"right_bead_surface_distance_m": best_right,
+		"clearance_difference_m": best_difference,
+		"bead_radius_m": bead_radius,
+		"method": "minimise absolute difference between each bead centre's nearest front-facing body-triangle distance"
+	}
+
+
+static func _nearest_front_surface_distance(point: Vector3, surface_normal: Vector3, triangles: PackedVector3Array) -> float:
+	var best_distance_squared := INF
+	for triangle_offset in range(0, triangles.size() - 2, 3):
+		var a: Vector3 = triangles[triangle_offset]
+		var b: Vector3 = triangles[triangle_offset + 1]
+		var c: Vector3 = triangles[triangle_offset + 2]
+		var normal := (b - a).cross(c - a).normalized()
+		if normal.length_squared() < 0.5:
+			continue
+		if normal.dot(surface_normal) < 0.15:
+			normal = -normal
+			if normal.dot(surface_normal) < 0.15:
+				continue
+		var closest := _closest_point_on_triangle(point, a, b, c)
+		var distance_squared := point.distance_squared_to(closest)
+		if distance_squared < best_distance_squared:
+			best_distance_squared = distance_squared
+	return sqrt(best_distance_squared) if is_finite(best_distance_squared) else INF
 
 
 static func _find_nipple_surface_frame(character_root: Node3D, socket: Node3D, side: String) -> Dictionary:
