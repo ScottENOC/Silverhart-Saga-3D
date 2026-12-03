@@ -229,9 +229,10 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		initial_target_distance, 0.80, MAX_APPROACH_STRIDE_M
 	)
 	var approach_distance := maxf(0.0, initial_target_distance - 0.80)
-	var approach_frames := maxi(1, ceili(approach_distance / APPROACH_SPEED_MPS * float(CAPTURE_FPS)))
+	var approach_frames := APPROACH_FRAMES
+	var planned_approach_speed := approach_distance / (float(approach_frames) / float(CAPTURE_FPS)) if approach_distance > 0.001 else APPROACH_SPEED_MPS
 	var weapon_start_delay := COMBAT_PLANNER.arm_start_delay_s(
-		approach_distance, APPROACH_SPEED_MPS, SWORD_TRAVEL_TIME_S
+		approach_distance, planned_approach_speed, SWORD_TRAVEL_TIME_S
 	)
 	var attack_start_frame := clampi(roundi(weapon_start_delay * CAPTURE_FPS), 0, approach_frames - 1)
 	# Wren reacts only as the incoming blade enters the final interception window.
@@ -247,7 +248,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			continue
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
 		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
-		var stride_frames := maxi(1, ceili(stride / APPROACH_SPEED_MPS * float(CAPTURE_FPS)))
+		var stride_frames := maxi(1, approach_frames / maxi(1, required_steps) + (1 if step_index < approach_frames % maxi(1, required_steps) else 0))
 		var stride_origin := aldric.position
 		for local_frame in range(stride_frames):
 			if approach_elapsed == attack_start_frame:
