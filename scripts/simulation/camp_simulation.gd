@@ -8,6 +8,7 @@ signal activity_assigned(character_id: String, activity: String)
 signal night_resolved(summary: Dictionary)
 signal morning_routine_completed(summary: Dictionary)
 signal animal_care_completed(animal_id: String, action: String, handler_id: String, care: Dictionary)
+signal food_consumed(person_days: int)
 
 const EXPLORATION_SECONDS_PER_REAL_SECOND := 5.0
 const DEFAULT_NIGHT_HOURS := 8.0
