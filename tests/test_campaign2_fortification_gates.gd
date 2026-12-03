@@ -101,6 +101,9 @@ func _test_gate_presentation() -> void:
 	for gate in SERVICE.definitions():
 		var simulation := _new_simulation_with_gate(gate, "player")
 		var gate_hex: Vector2i = gate.hex
+		var lever_hex: Vector2i = gate.lever_hex
+		_check(terrain.is_walkable_for_hex(gate_hex), "%s threshold must have a walkable ground base beneath its gate" % gate.id)
+		_check(terrain.is_walkable_for_hex(lever_hex), "%s lever must be placed on reachable ground" % gate.id)
 		var chunk_min := Vector2i(floori(float(gate_hex.x) / 24.0) * 24, floori(float(gate_hex.y) / 24.0) * 24)
 		var parent := Node3D.new()
 		root.add_child(parent)
