@@ -1,0 +1,119 @@
+extends SceneTree
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_test_character_death_drops_inventory_and_equipment()
+	_test_ground_pickup_and_partial_stack()
+	_test_animal_harvest_policy()
+	_test_food_person_days_and_camp_meal()
+	if _failures > 0:
+		push_error("World loot tests failed: %d" % _failures)
+		quit(1)
+	else:
+		print("World loot tests passed")
+		quit(0)
+
+
+func _test_character_death_drops_inventory_and_equipment() -> void:
+	var simulation := WorldSimulation.new()
+	var npc := CharacterState.new("loot_npc", "Loot NPC", Vector2i(4, 7))
+	var carried := ItemCatalog.create_instance("sword", "loot_npc_sword")
+	_check(npc.add_inventory_item(carried), "NPC should accept carried item")
+	var garment := {
+		"instance_id": "loot_npc_tunic",
+		"id": "tunic",
+		"name": "Tunic",
+		"type": "clothing",
+		"equipment_slot": "shirt",
+		"quantity": 1,
+		"garment_visual": "tunic",
+		"garment_appearance": {"material_id": "denim", "colour": "#345678", "opacity": 0.75}
+	}
+	npc.equipped_item_data["shirt"] = garment.duplicate(true)
+	npc.equipment["shirt"] = "tunic"
+	simulation.register_character(npc)
+	npc.apply_damage(151)
+	_check(not npc.alive, "Lethal damage should mark the NPC dead")
+	_check(npc.inventory.is_empty() and npc.equipped_item_data.is_empty() and npc.equipment.is_empty(), "Death should transfer all carried and equipped items")
+	_check(simulation.world_loot.ground_items.size() == 2, "Inventory and equipped clothing should both become ground loot")
+	var found_garment := false
+	for entry in simulation.world_loot.ground_items.values():
+		var item: Dictionary = entry.get("item", {})
+		if String(item.get("instance_id", "")) == "loot_npc_tunic":
+			found_garment = true
+			_check(item.get("garment_appearance", {}) == garment.garment_appearance, "Dropped clothing must preserve appearance and material metadata")
+			_check(Vector2i(int(entry.axial_q), int(entry.axial_r)) == Vector2i(4, 7), "Loot should appear at the death hex")
+	_check(found_garment, "Equipped garment instance should be present exactly once")
+	var previous_count := simulation.world_loot.ground_items.size()
+	npc.lifecycle_changed.emit(npc.id, "died")
+	_check(simulation.world_loot.ground_items.size() == previous_count, "Repeated death notifications must not duplicate loot")
+
+
+func _test_ground_pickup_and_partial_stack() -> void:
+	var loot := WorldLootSystem.new()
+	var recipient := CharacterState.new("picker", "Picker")
+	var food := ItemCatalog.create_instance("game_meat", "test_meat_stack")
+	food["quantity"] = 5
+	food["stackable"] = true
+	food["food_person_days_per_unit"] = 1
+	var added := loot.add_ground_item(food, Vector2i(2, 3), "animal_harvest", "deer_1")
+	_check(bool(added.get("ok", false)), "Ground loot should accept valid item stacks")
+	var ground_id := String(added.item.ground_id)
+	var partial := loot.pickup(ground_id, recipient, 2)
+	_check(bool(partial.get("ok", false)), "A partial stack should be collectable")
+	_check(int(recipient.inventory[0].quantity) == 2, "Partial pickup should transfer requested quantity")
+	_check(String(recipient.inventory[0].instance_id) != "test_meat_stack", "Partial pickup should receive a distinct instance ID")
+	_check(int(loot.ground_items[ground_id].item.quantity) == 3, "Uncollected quantity should remain on the ground")
+	var saved := loot.to_dict()
+	var restored := WorldLootSystem.new()
+	_check(restored.from_dict(saved), "Ground loot should restore from a save snapshot")
+	_check(int(restored.ground_items[ground_id].item.quantity) == 3, "Restored ground stack should preserve remaining quantity")
+	var final_pickup := restored.pickup(ground_id, recipient)
+	_check(bool(final_pickup.get("ok", false)) and not restored.ground_items.has(ground_id), "Final pickup should remove exhausted ground stack")
+	_check(int(recipient.inventory[0].quantity) == 5, "Stackable food should merge into one inventory stack")
+
+
+func _test_animal_harvest_policy() -> void:
+	var loot := WorldLootSystem.new()
+	var deer := AnimalCatalog.create_state("deer", "harvest_deer", "Deer", Vector2i(1, 1))
+	var deer_drops := loot.drop_animal_harvest(deer)
+	_check(deer_drops.size() == 2, "Deer should yield meat and hide")
+	_check(int(deer_drops[0].item.quantity) == 3, "Deer meat should be measured in person-day units")
+	var horse := AnimalCatalog.create_state("horse", "harvest_horse", "Horse", Vector2i(2, 2))
+	_check(loot.drop_animal_harvest(horse).is_empty(), "Working mounts should not become automatic meat drops")
+
+
+func _test_food_person_days_and_camp_meal() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	var companion := CharacterState.new("camp_companion", "Camp Companion", Vector2i(1, 0))
+	simulation.register_character(player)
+	simulation.register_character(companion)
+	simulation.restore_party_members(["player", "camp_companion"])
+	_check(simulation.add_food_to_character("player", "provisions", 1, "player_rations"), "Provisions should be added as person-day units")
+	_check(simulation.add_food_to_character("camp_companion", "game_meat", 1, "companion_meat"), "Game meat should be added as person-day units")
+	_check(simulation.world_loot.party_food_units(simulation) == 2, "Party food should total two person-days")
+	var camp_result := simulation.begin_camp_with_party_supplies(
+		{"walkable": true},
+		["player", "camp_companion"],
+		{"fire_lit": true, "danger": 0.0},
+		{"wood": 1}
+	)
+	_check(bool(camp_result.get("ok", false)), "Camp should start with food drawn from party inventory")
+	_check(simulation.camp_simulation.resources.rations == 2, "Camp should receive two person-days of food")
+	simulation.camp_simulation.begin_night()
+	_check(simulation.world_loot.party_food_units(simulation) == 0, "Prepared camp meal should consume two person-days from inventory")
+	_check(bool(simulation.camp_simulation.environment.get("meal_prepared", false)), "A supplied meal should improve the camp's overnight nutrition and comfort calculation")
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	_failures += 1
+	push_error(message)
