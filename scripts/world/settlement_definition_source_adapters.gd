@@ -55,7 +55,7 @@ func adapt_hollowmere() -> Dictionary:
 			"fields": fields,
 			"props": props
 		},
-		"placements": {"characters": characters, "creatures": creatures},
+		"placements": {"characters": characters, "creatures": creatures, "combatants": combatants},
 		"presentation": {
 			"mode": "location_presenter",
 			"hex_radius": source.get("hex_radius", HexGrid.DEFAULT_RADIUS_M),
@@ -110,6 +110,14 @@ func adapt_campaign2_layout(layout: Dictionary) -> Dictionary:
 		creature["position"] = _read_axial(creature.get("position", creature.get("hex", {})))
 		creature.erase("hex")
 		creatures.append(creature)
+	var combatants: Array = []
+	for source_combatant in layout.get("combatants", []):
+		if not source_combatant is Dictionary:
+			continue
+		var combatant: Dictionary = source_combatant.duplicate(true)
+		combatant["position"] = _read_axial(combatant.get("position", combatant.get("hex", {})))
+		combatant.erase("hex")
+		combatants.append(combatant)
 	var interiors: Array = []
 	for source_interior in layout.get("interiors", []):
 		if not source_interior is Dictionary:
@@ -162,6 +170,12 @@ func adapt_campaign2_layout(layout: Dictionary) -> Dictionary:
 		max_r = maxi(max_r, int(point.get("r", 0)))
 	for creature in creatures:
 		var point: Dictionary = creature.get("position", {})
+		min_q = mini(min_q, int(point.get("q", 0)))
+		max_q = maxi(max_q, int(point.get("q", 0)))
+		min_r = mini(min_r, int(point.get("r", 0)))
+		max_r = maxi(max_r, int(point.get("r", 0)))
+	for combatant in combatants:
+		var point: Dictionary = combatant.get("position", {})
 		min_q = mini(min_q, int(point.get("q", 0)))
 		max_q = maxi(max_q, int(point.get("q", 0)))
 		min_r = mini(min_r, int(point.get("r", 0)))
