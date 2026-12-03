@@ -186,13 +186,13 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "chief_skarnub":
 		return GOBLIN_THREAT_CONTENT.new().dialogue_for_allied_chief(simulation)
-	if npc_id == "grondle":
+	if npc_id in ["grondle", "goblin_trader"]:
 		var threat_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID)
 		var context := {
 			"quest_resolution": String(threat_state.get("decisions", {}).get("resolution", ""))
 		}
 		return GOBLIN_THREAT_FOLLOWUP_CONTENT.new().grondle_greeting(context)
-	if npc_id == "kesh":
+	if npc_id in ["kesh", "orc_trader"]:
 		var trusted := simulation.campaign_journal.faction_standing("orc_raiders") >= 20.0
 		var choices: Array[Dictionary] = []
 		if trusted:
