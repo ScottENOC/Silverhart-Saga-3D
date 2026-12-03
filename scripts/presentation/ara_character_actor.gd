@@ -5,6 +5,7 @@ const ARA_CHARACTER_DETAILS = preload("res://scripts/presentation/ara_character_
 const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person_benchmark.glb"
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
 const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
+const POSE_DIRECTOR_SCRIPT = preload("res://scripts/posing/pose_director.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
@@ -32,6 +33,9 @@ var current_hair_colour: Color = Color("#49372a")
 var _camp_sleep_transition_pending: bool = false
 var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
 var _camp_fire_strike_tween: Tween
+var _camp_fire_pose_director: Node
+var _camp_fire_left_target: Node3D
+var _camp_fire_right_target: Node3D
 
 func configure(glb_path: String) -> bool:
 	if model_root != null and is_instance_valid(model_root):
@@ -814,6 +818,16 @@ func refresh_portrait() -> void:
 
 
 func _clear_camp_fire_props() -> void:
+	if _camp_fire_pose_director != null and is_instance_valid(_camp_fire_pose_director):
+		_camp_fire_pose_director.call("relax")
+		_camp_fire_pose_director.call("teardown")
+		_camp_fire_pose_director.queue_free()
+	_camp_fire_pose_director = null
+	for target in [_camp_fire_left_target, _camp_fire_right_target]:
+		if target != null and is_instance_valid(target):
+			target.queue_free()
+	_camp_fire_left_target = null
+	_camp_fire_right_target = null
 	if _camp_fire_strike_tween != null and _camp_fire_strike_tween.is_running():
 		_camp_fire_strike_tween.kill()
 	_camp_fire_strike_tween = null
@@ -876,6 +890,27 @@ func _set_camp_fire_props() -> void:
 	blade.material_override = steel_material
 	dagger_attachment.add_child(blade)
 	_camp_fire_prop_attachments = [striker_attachment, dagger_attachment]
+	# Use the shared runtime pose system to bring both hands together in front
+	# of the crouched character, then close the fingers around the props.
+	_camp_fire_pose_director = POSE_DIRECTOR_SCRIPT.new() as Node
+	_camp_fire_pose_director.name = "CampFirePoseDirector"
+	add_child(_camp_fire_pose_director)
+	var pose_setup: Dictionary = _camp_fire_pose_director.call("setup", skeleton, {"id": "camp_fire_" + str(get_instance_id())})
+	if bool(pose_setup.get("ok", false)):
+		_camp_fire_left_target = Node3D.new()
+		_camp_fire_left_target.name = "CampFireLeftHandTarget"
+		_camp_fire_left_target.position = Vector3(-0.18, 0.72, -0.34)
+		add_child(_camp_fire_left_target)
+		_camp_fire_right_target = Node3D.new()
+		_camp_fire_right_target.name = "CampFireRightHandTarget"
+		_camp_fire_right_target.position = Vector3(0.18, 0.72, -0.34)
+		add_child(_camp_fire_right_target)
+		_camp_fire_pose_director.call("reach", &"left", _camp_fire_left_target)
+		_camp_fire_pose_director.call("reach", &"right", _camp_fire_right_target)
+		_camp_fire_pose_director.call("grip", &"left", 0.9)
+		_camp_fire_pose_director.call("grip", &"right", 1.0)
+	else:
+		push_warning("Camp fire pose setup failed; retaining authored arm pose: " + str(pose_setup.get("errors", [])))
 	# The crouch pose supplies body posture; this repeated tap animates the
 	# dagger relative to its hand bone for the visible striking motion.
 	var base_position := dagger_attachment.position
