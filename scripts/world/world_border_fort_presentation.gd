@@ -11,8 +11,6 @@ const NORTHWATCH_OIL_BARRELS: Array[Vector2i] = [
 	Vector2i(267, -6),
 	Vector2i(269, -6)
 ]
-## Source buildNorthwatchFort places the physical gate lever one hex north of the gate.
-const NORTHWATCH_GATE_LEVER := FEATURES.NORTHWATCH_GATE + Vector2i(0, -1)
 const KEEP_HEARTHS: Array[Vector2i] = [
 	FEATURES.NORTHWATCH_CENTRE,
 	FEATURES.RIDGEHOLD_CENTRE
@@ -41,9 +39,6 @@ static func present_chunk(
 		if _contains(barrel_hex, chunk_min, chunk_size):
 			_add_oil_barrel(parent, terrain_data, barrel_hex, hex_radius)
 			count += 1
-	if _contains(NORTHWATCH_GATE_LEVER, chunk_min, chunk_size):
-		_add_gate_lever(parent, terrain_data, NORTHWATCH_GATE_LEVER, hex_radius)
-		count += 1
 	for hearth_hex in KEEP_HEARTHS:
 		if _contains(hearth_hex, chunk_min, chunk_size):
 			_add_keep_hearth(parent, terrain_data, hearth_hex, hex_radius)
@@ -130,17 +125,6 @@ static func _add_ladder(parent: Node3D, terrain_data: Campaign2WorldTerrainData,
 	for rung in range(7):
 		var y := 0.25 + float(rung) * 0.43
 		_add_box(root, "Rung_%d" % rung, Vector3(0.0, y, 0.0), Vector3(1.2, 0.12, 0.14), wood)
-
-static func _add_gate_lever(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, radius: float) -> void:
-	var root := _prop_root(parent, terrain_data, "NorthwatchGateLever", hex, radius)
-	var timber := _material(Color("#65452c"))
-	var iron := _material(Color("#4b5052"), 0.58, 0.62)
-	var stone := _material(Color("#555653"))
-	_add_cylinder(root, "LeverStoneFooting", Vector3(0.0, 0.18, 0.0), 0.62, 0.36, stone)
-	_add_cylinder(root, "LeverPivotPost", Vector3(0.0, 1.05, 0.0), 0.14, 1.55, iron)
-	_add_beam(root, "LeverHandle", Vector3(0.0, 1.55, 0.0), Vector3(0.0, 2.15, -0.85), 0.16, timber)
-	_add_box(root, "LeverGrip", Vector3(0.0, 2.15, -0.85), Vector3(0.5, 0.18, 0.22), timber)
-	_add_torus(root, "PivotCollar", Vector3(0.0, 1.55, 0.0), 0.22, 0.055, iron)
 
 static func _add_keep_hearth(parent: Node3D, terrain_data: Campaign2WorldTerrainData, hex: Vector2i, radius: float) -> void:
 	var root := _prop_root(parent, terrain_data, "BorderFortHearth_%d_%d" % [hex.x, hex.y], hex, radius)
