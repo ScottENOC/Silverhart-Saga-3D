@@ -1,10 +1,14 @@
 extends SceneTree
 
+const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+
 var _failures: int = 0
 
 
 func _initialize() -> void:
 	_test_nix_dialogue_and_succession()
+	_test_live_nix_dialogue_route()
 	_test_nix_recruitment()
 	_test_aldric_rescue_content()
 	_test_grondle_trade_gate()
@@ -46,6 +50,42 @@ func _test_nix_dialogue_and_succession() -> void:
 	_check(str(recruited.choices[0].get("id", "")) == "nix_leave")
 	var departed := content.nix_greeting({"quest_resolution":"goblin_diplomacy"})
 	_check(str(departed.get("text", "")).contains("already gone"))
+
+
+func _test_live_nix_dialogue_route() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i(0, 0))
+	var nix := CharacterState.new("nix_sharpear", "Nix Sharpear", Vector2i(1, 0))
+	nix.progression_mode = "npc"
+	nix.side = "neutral"
+	simulation.register_character(player)
+	simulation.register_character(nix)
+	_check(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+
+	var opening := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "nix_sharpear")
+	_check(str(opening.get("choices", [])[0].get("id", "")) == "nix_ask_why")
+	var explanation := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "nix_ask_why"})
+	_check(str(explanation.get("dialogue", {}).get("text", "")).contains("Somebody's paying close attention"))
+	var identity := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "nix_ask_who"})
+	_check(str(identity.get("dialogue", {}).get("text", "")).contains("a lot more banners"))
+
+	var blocked_succession := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "nix_resolve_succession"})
+	_check(not bool(blocked_succession.get("ok", true)), "Nix cannot resolve the succession while Skarnub is alive")
+
+	var journal := simulation.campaign_journal
+	_check(bool(journal.start_quest("goblin_threat").get("ok", false)))
+	_check(bool(journal.record_decision("goblin_threat", "resolution", "goblin_alliance").get("ok", false)))
+	_check(bool(journal.set_objective_progress("goblin_threat", "resolved", 1.0).get("ok", false)))
+	_check(bool(journal.complete_quest("goblin_threat").get("ok", false)))
+	var alliance_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "nix_sharpear")
+	_check(str(alliance_dialogue.get("choices", [])[0].get("id", "")) == "nix_recruit")
+	var recruited := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "nix_recruit"})
+	_check(bool(recruited.get("ok", false)), "Nix's alliance recruitment uses the shared companion recruitment path")
+	_check(simulation.is_party_member("nix_sharpear"))
+	_check(str(recruited.get("dialogue", {}).get("text", "")).contains("Good to have you with us"))
+	var companion_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "nix_sharpear")
+	_check(str(companion_dialogue.get("text", "")).contains("Good to have you with us"))
+	simulation.free()
 
 
 func _test_nix_recruitment() -> void:

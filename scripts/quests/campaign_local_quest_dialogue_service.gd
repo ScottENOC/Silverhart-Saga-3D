@@ -20,6 +20,9 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
+const GOBLIN_THREAT_FOLLOWUP_CONTENT = preload("res://scripts/simulation/goblin_threat_followup_content.gd")
+const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const COMPANION_CAMPAIGN_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const NORTHWATCH_BORDER_WAR_CONTENT = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
@@ -186,6 +189,17 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["chief_skarnub", "chief_skarnub_goblin_male"]:
 		return GOBLIN_THREAT_CONTENT.new().dialogue_for_chief(simulation)
+	if npc_id in ["nix_sharpear", "nix_sharpear_goblin_male"]:
+		var goblin_threat := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID)
+		var resolution := String(goblin_threat.get("decisions", {}).get("resolution", ""))
+		var nix_recruited := simulation.is_party_member("nix_sharpear") or simulation.is_party_member("companion_nix_sharpear")
+		if nix_recruited:
+			return COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, npc_id)
+		return GOBLIN_THREAT_FOLLOWUP_CONTENT.new().nix_greeting({
+			"quest_resolution": resolution,
+			"chief_assassinated": bool(simulation.campaign_journal.world_flags.get("chief_skarnub_assassinated", false)),
+			"nix_recruited": false
+		})
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		return _captain_dialogue_with_counsel(simulation)
 	if npc_id in ["reddale_guard", "watchman_bram_oswick"]:
@@ -493,6 +507,39 @@ static func resolve_choice(
 		result = REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
 		if not bool(result.get("ok", false)):
 			return {"handled": true, "ok": false, "reason": String(result.get("reason", "note_read_failed"))}
+		status_message = String(result.get("status_message", ""))
+	elif choice_id in ["nix_ask_why", "nix_ask_who", "nix_leave", "nix_resolve_succession", "nix_recruit"]:
+		var nix_content := GOBLIN_THREAT_FOLLOWUP_CONTENT.new()
+		match choice_id:
+			"nix_ask_why":
+				result = {"handled": true, "ok": true, "dialogue": nix_content.nix_patron_response()}
+			"nix_ask_who":
+				result = {"handled": true, "ok": true, "dialogue": nix_content.nix_patron_response("who")}
+			"nix_leave":
+				result = {"handled": true, "ok": true, "close": true}
+			"nix_resolve_succession":
+				if not bool(simulation.campaign_journal.world_flags.get("chief_skarnub_assassinated", false)):
+					return _failure("Nix Sharpear", "Skarnub is still alive. There is no succession to resolve.")
+				var succession := nix_content.resolve_stealth_succession(simulation.campaign_journal)
+				if not bool(succession.get("ok", false)):
+					return _failure("Nix Sharpear", "The tribe cannot leave just yet.")
+				var succession_effects: Dictionary = succession.get("effects", {})
+				result = {
+					"handled": true, "ok": true, "quest_completed": true,
+					"campaign_effects": succession_effects,
+					"world_effects": {"region_security": succession_effects.get("region_security", {})},
+					"status_message": "Under Nix's lead, the tribe leaves the area peacefully."
+				}
+			"nix_recruit":
+				var recruitment_context := {"quest_resolution": String(simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID).get("decisions", {}).get("resolution", "")), "nix_recruited": simulation.is_party_member("nix_sharpear")}
+				var recruitment_gate := nix_content.nix_recruitment(recruitment_context)
+				if not bool(recruitment_gate.get("ok", false)):
+					return _failure("Nix Sharpear", "I can't join you under the tribe's current circumstances.")
+				var recruited := COMPANION_CAMPAIGN_CONTENT.recruit_staged_companion(simulation, "nix_sharpear")
+				if not bool(recruited.get("ok", false)):
+					return _failure("Nix Sharpear", "I can't travel with you just yet: %s." % String(recruited.get("reason", "recruitment_failed")).replace("_", " "))
+				result = {"handled": true, "ok": true, "status_message": "Nix Sharpear joins your party."}
+				result["dialogue"] = COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "nix_sharpear")
 		status_message = String(result.get("status_message", ""))
 	elif choice_id in [
 		"skarnub_offer_favour", "skarnub_offer_favours", "skarnub_gift_60_gold",
