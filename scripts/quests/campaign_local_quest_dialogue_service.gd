@@ -240,12 +240,6 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
 
-## Called by Kragmoor floor/combat integration after the lower-tunnel
-## infestation actors have been defeated.
-static func resolve_deepholds_infestation_encounter(simulation: WorldSimulation) -> Dictionary:
-	return DEEPHOLDS_INFESTATION_CONTENT.resolve_encounter(simulation)
-
-
 ## Single world/battle integration point for both sides of the Northwatch siege.
 static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
