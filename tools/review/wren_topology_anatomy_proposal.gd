@@ -1151,7 +1151,7 @@ func _find_ara_breast_joint_landmarks(node: Node) -> Dictionary:
             if bone_index < 0:
                 continue
             var rest := skeleton.get_bone_global_rest(bone_index)
-            var bone_length := skeleton.get_bone_length(bone_index)
+            var bone_length: float = float(skeleton.get_bone_length(bone_index))
             # MakeHuman breast bones run from the breast root toward their tail.
             # This is a diagnostic approximation of Ara's tail joint group;
             # compare it visually before treating it as the nipple centre.
