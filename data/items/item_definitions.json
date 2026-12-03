@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 85,
+  "item_count": 87,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -257,7 +257,9 @@
       "description": "Foraged from a fruiting tree.",
       "weight": 0.5,
       "icon_key": "fruit",
-      "icon_index": 13
+      "icon_index": 13,
+      "stackable": true,
+      "food_person_days_per_unit": 1
     },
     "fish": {
       "id": "fish",
@@ -267,7 +269,9 @@
       "description": "Caught from a quiet stretch of water.",
       "weight": 0.5,
       "icon_key": "fish",
-      "icon_index": 14
+      "icon_index": 14,
+      "stackable": true,
+      "food_person_days_per_unit": 1
     },
     "herbs": {
       "id": "herbs",
@@ -287,7 +291,9 @@
       "description": "Harvested from an animal's corpse.",
       "weight": 0.5,
       "icon_key": "game_meat",
-      "icon_index": 16
+      "icon_index": 16,
+      "stackable": true,
+      "food_person_days_per_unit": 1
     },
     "hide": {
       "id": "hide",
@@ -993,6 +999,19 @@
       "npc_wear_category": "female",
       "weight": 1.2,
       "description": "A fitted Silverhart skirt."
+    },
+    "provisions": {
+      "id": "provisions",
+      "name": "Provisions",
+      "type": "food",
+      "stackable": true,
+      "food_person_days_per_unit": 1,
+      "buyPrice": 2,
+      "sellPrice": 1,
+      "description": "Packed food for one person's day of travel.",
+      "weight": 0.5,
+      "icon_key": "fruit",
+      "icon_index": 13
     }
   }
 }
