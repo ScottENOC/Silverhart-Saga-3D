@@ -54,8 +54,8 @@ func _test_nix_dialogue_and_succession() -> void:
 
 func _test_live_nix_dialogue_route() -> void:
 	var simulation := WorldSimulation.new()
-	var player := CharacterState.new("player", "Player")
-	var nix := CharacterState.new("nix_sharpear", "Nix Sharpear")
+	var player := CharacterState.new("player", "Player", Vector2i(0, 0))
+	var nix := CharacterState.new("nix_sharpear", "Nix Sharpear", Vector2i(1, 0))
 	nix.progression_mode = "npc"
 	nix.side = "neutral"
 	simulation.register_character(player)
