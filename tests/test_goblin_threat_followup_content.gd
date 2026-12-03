@@ -114,7 +114,7 @@ func _test_aldric_rescue_content() -> void:
 	var rescued := content.aldric_captive_greeting({"aldric_recruited":true})
 	_check(bool(rescued.get("already_rescued", false)))
 	var profile := content.aldric_recruitment_profile()
-	_check(str(profile.get("id", "")) == "ser_aldric_thorne")
+	_check(str(profile.get("id", "")) == "companion_ser_aldric_thorne")
 	_check(profile.get("progression", {}).get("class_levels", []) == ["fighter", "cleric"])
 	_check(profile.get("progression", {}).get("skill_picks", []).has("learn_heal"))
 	_check(profile.get("extra_inventory", []).has("wooden_shield"))
@@ -133,7 +133,7 @@ func _test_grondle_trade_gate() -> void:
 func _test_live_aldric_captive_route() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player", Vector2i(0, 0))
-	var aldric := CharacterState.new("ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(204, 22))
+	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne", Vector2i(204, 22))
 	aldric.race = "human"
 	aldric.side = "neutral"
 	aldric.progression_mode = "npc"
@@ -147,7 +147,7 @@ func _test_live_aldric_captive_route() -> void:
 	_check(bool(freed.get("ok", false)), "Freeing Aldric must complete the rescue and recruit him through the shared party path")
 	_check(bool(freed.get("quest_completed", false)))
 	_check(str(simulation.campaign_journal.quest_state("aldric_rescue").get("status", "")) == "completed")
-	_check(simulation.is_party_member("ser_aldric_thorne"))
+	_check(simulation.is_party_member("companion_ser_aldric_thorne"))
 	var companion_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "ser_aldric_captive")
 	_check(str(companion_dialogue.get("text", "")).contains("Good to have you with us"))
 	simulation.free()
