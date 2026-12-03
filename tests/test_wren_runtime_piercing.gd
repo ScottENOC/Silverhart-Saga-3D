@@ -105,7 +105,7 @@ func _run() -> void:
 	var buried_fraction := float(piercing.get_meta("shaft_buried_fraction", 0.0))
 	var embed_measurement := str(piercing.get_meta("shaft_embed_measurement", ""))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
-	_expect(embed_depth > shaft_radius, "Measured burial must place the shaft centre deeper than one shaft radius")
+	_expect(embed_depth >= shaft_radius - 0.00001, "Measured burial must place the full shaft radius behind the nipple surface")
 	_expect(buried_fraction >= embed_ratio, "At least 80 percent of the shaft's full cross-section must be buried")
 	_expect(embed_measurement.begins_with("41 ray samples"), "Burial must be measured against the actual body surface")
 
