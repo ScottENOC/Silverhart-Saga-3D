@@ -966,6 +966,7 @@ func _get_or_create_settlement_character_state(
 		return null
 	state.gender_presentation = "Feminine" if body_variant == "female" else "Masculine"
 	state.side = String(npc_profile.get("side", "neutral"))
+	state.combat_dormant = state.side == "neutral"
 	simulation.register_character(state)
 	var registered := simulation.get_character(character_id)
 	if registered != state:
