@@ -100,6 +100,11 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		else:
 			shaft_embed_depth = float(embed_report.get("shaft_embed_depth_m", shaft_embed_depth))
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
+	# Small roll about the piercing centreline frame's local vertical axis.
+	# On Wren's left side this tips the medial/sternum-facing bead outward
+	# and the lateral bead inward, without translating the assembly centre.
+	if is_nipple_piercing:
+		local_basis = local_basis * Basis(Vector3.UP, deg_to_rad(12.0))
 	var local_centre := surface_point - surface_normal * shaft_embed_depth
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
 	assembly.set_meta("piercing_fit_mode", "body_surface_proportional")
