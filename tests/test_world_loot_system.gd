@@ -113,7 +113,7 @@ func _test_food_person_days_and_camp_meal() -> void:
 	var companion := CharacterState.new("camp_companion", "Camp Companion", Vector2i(1, 0))
 	simulation.register_character(player)
 	simulation.register_character(companion)
-	simulation.restore_party_members(["player", "camp_companion"])
+	simulation.restore_party_members(["camp_companion"])
 	_check(simulation.add_food_to_character("player", "provisions", 1, "player_rations"), "Provisions should be added as person-day units")
 	_check(simulation.add_food_to_character("camp_companion", "game_meat", 1, "companion_meat"), "Game meat should be added as person-day units")
 	_check(simulation.world_loot.party_food_units(simulation) == 2, "Party food should total two person-days")
@@ -136,7 +136,7 @@ func _test_partial_food_allocation() -> void:
 	var companion := CharacterState.new("hungry_companion", "Hungry Companion", Vector2i(1, 0))
 	simulation.register_character(player)
 	simulation.register_character(companion)
-	simulation.restore_party_members(["player", "hungry_companion"])
+	simulation.restore_party_members(["hungry_companion"])
 	simulation.camp_simulation.conditions["player"] = {"fatigue": 40.0, "hunger": 85.0, "thirst": 25.0, "warmth": 50.0, "comfort": 50.0}
 	simulation.camp_simulation.conditions["hungry_companion"] = {"fatigue": 40.0, "hunger": 25.0, "thirst": 25.0, "warmth": 50.0, "comfort": 50.0}
 	_check(simulation.add_food_to_character("player", "provisions", 1, "single_day_provision"), "Single person-day supply should be carried")
