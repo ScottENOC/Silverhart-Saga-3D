@@ -42,7 +42,7 @@ func _test_player_and_npc_gate_operation() -> void:
 		_check(simulation.map_data.is_walkable(gate_hex) == initially_open, "%s must preserve its authored initial access state" % gate.id)
 		var toggled := SERVICE.operate_gate(simulation, "player", String(gate.id))
 		_check(bool(toggled.get("ok", false)) and bool(toggled.get("open", true)) != initially_open, "%s must toggle from a player interaction" % gate.id)
-		_check(simulation.map_data.is_walkable(gate_hex) == not initially_open, "%s threshold walkability must follow gate state" % gate.id)
+		_check(simulation.map_data.is_walkable(gate_hex) == (not initially_open), "%s threshold walkability must follow gate state" % gate.id)
 		var toggled_back := SERVICE.operate_gate(simulation, "player", String(gate.id))
 		_check(bool(toggled_back.get("ok", false)) and bool(toggled_back.get("open", false)) == initially_open, "%s must toggle back from a player interaction" % gate.id)
 		_check(simulation.map_data.is_walkable(gate_hex) == initially_open, "%s threshold must restore its initial access state" % gate.id)
