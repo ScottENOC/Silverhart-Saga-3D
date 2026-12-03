@@ -34,6 +34,14 @@ func _run() -> void:
 		await process_frame
 	var planted: Vector3 = director.anchor_recorder.world_position(foot_bone)
 	_check(planted.distance_to(target) < 0.015, "the foot reaches and holds the requested target (%.4f m)" % planted.distance_to(target))
+	var retarget_offset := Vector3(0.0, 0.0, -0.18)
+	var retarget_world := start + skeleton.global_transform.basis * retarget_offset
+	var retarget_result: Dictionary = director.step_local(&"right", retarget_offset, {"lift_m": 0.06, "duration_s": 0.30})
+	_check(bool(retarget_result.get("ok", false)), "an active planted foot accepts a new target")
+	for i in range(30):
+		await process_frame
+	var retargeted: Vector3 = director.anchor_recorder.world_position(foot_bone)
+	_check(retargeted.distance_to(retarget_world) < 0.015, "retargeting starts from the previous planted position and reaches the new target (%.4f m)" % retargeted.distance_to(retarget_world))
 	_check(director.status()["legs"]["right"], "status reports the active step")
 	var stopped: Dictionary = director.stop_step(&"right")
 	_check(bool(stopped.get("ok", false)), "the step can be released")
