@@ -29,7 +29,7 @@ func drop_character_possessions(state: CharacterState, source: String = "charact
 	for slot_value in state.equipped_item_data.keys():
 		var item: Variant = state.equipped_item_data[slot_value]
 		if item is Dictionary and not item.is_empty():
-			var equipped := item.duplicate(true)
+			var equipped: Dictionary = item.duplicate(true)
 			var instance_id := String(equipped.get("instance_id", ""))
 			if instance_id.is_empty():
 				instance_id = "legacy_equipped_%s_%s_%s" % [state.id, String(slot_value), String(equipped.get("id", "item"))]
