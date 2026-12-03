@@ -69,7 +69,7 @@ func _test_capabilities_and_partial_rig() -> void:
 	var caps: Dictionary = full["caps"]
 	for key in ["ok", "look", "lean", "reach_right", "reach_left", "fingers_right", "fingers_left"]:
 		_check(bool(caps[key]), "a full character can: %s" % key)
-	_check(caps["legs"] == false and caps["feet"] == false, "legs and feet are reported as not implemented")
+	_check(caps["legs"] == true and caps["feet"] == true and caps["leg_right"] and caps["leg_left"], "both legs and feet are reported when the rig contains both chains")
 	var partial := _make({}, ["LeftArm", "LeftForeArm", "LeftHand", "LeftHandMiddle1", "LeftHandMiddle2", "LeftHandMiddle3", "LeftHandMiddle4"])
 	_check(partial["caps"]["reach_right"] == true and partial["caps"]["reach_left"] == false, "a character without a left arm can reach with the right only")
 	var refused: Dictionary = partial["director"].reach(&"left", Vector3(0, 1, -0.4))
