@@ -129,7 +129,7 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
 
-### Semantic review of the nine target-only IDs
+### Semantic review of the eight target-only IDs
 
 I compared each target definition and its stated objective against the source quest definitions and the source's non-quest encounter/recruitment scripts. **None of the eight is a defensible one-to-one replacement for a source quest ID.** One has meaningful overlap with a source quest arc, but only at sub-plot/encounter level.
 
@@ -181,7 +181,7 @@ I compared each target definition and its stated objective against the source qu
 
 **Reconciliation notes (2026-12-04):** PRs #556 and #558 were closed as superseded because their content modules, registry/service routing, persistent campaign state and runtime integration were already present on `dev`; `disciple_exposed`, `necromancer_hunt` and `necromancer_lichdom` are therefore exact matches. PR #698 added the four source quest IDs `guild_initiation`, `guild_favor`, `guild_blood_price` and `guild_big_score`. The three companion prerequisite quests `fenn_living_boundary`, `reyna_empty_blind` and `alden_uncounted` are also registered on `dev`; they are exact matches, not target-only or missing arcs.
 
-The Thieves' Guild initiation's stealth resolution remains an explicitly documented auto-success placeholder. Do not implement a false stealth check before vision can account for appearance, camouflage, equipment and noise; the remaining equipment/clothing systems are not mature enough for source-faithful stealth.
+Two Thieves' Guild missions are explicitly documented auto-success placeholders: `guild_initiation` and `guild_big_score`. `A Favor for the Guild` and `Blood Price` are not marked as stealth placeholders. Do not implement false stealth checks for the two deferred missions before vision can account for appearance, camouflage, equipment and noise; the remaining equipment/clothing systems are not mature enough for source-faithful stealth.
 
 ### Exact ID matches already present — 50
 
