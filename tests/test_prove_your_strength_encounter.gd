@@ -22,6 +22,7 @@ func _initialize() -> void:
 func _run_tests() -> void:
 	await process_frame
 	_test_source_derived_locations()
+	_test_ordinary_population_npc_progression_is_automatic()
 	_test_location_actor_state_and_save_records()
 	_test_world_service_streams_actors_with_chunks()
 	_test_streamed_companion_actor_survives_chunk_unload()
@@ -272,3 +273,20 @@ func _test_grukk_recruitment_gate() -> void:
 	_check(bool(recruitment.get("ok", false)), "Grukk must enter the ordinary companion progression path when recruited.")
 	_check(warlord.companion_recruitment_initialized and warlord.progression_mode == "companion")
 	_check(int(recruitment.get("spent_at_recruitment", 0)) > 0, "Recruitment should allocate his retained class points through normal progression.")
+
+func _test_ordinary_population_npc_progression_is_automatic() -> void:
+	var npc := CharacterState.new("ordinary_progression_regression", "Ordinary NPC")
+	var built := NPC_SKILL_SPENDING.build_population(
+		npc,
+		"human",
+		2,
+		"regression:ordinary-population-progression",
+		{"innate_skills": {"quickRecovery": 1}}
+	)
+	_check(bool(built.get("ok", false)), "An ordinary population NPC should build through the normal automatic progression path.")
+	_check(npc.progression_mode == "population" and npc.skill_progression_initialized)
+	_check(not npc.skill_spent_by_id.is_empty(), "Ordinary NPCs should continue spending their initial skill points automatically.")
+	_check(int(npc.free_skill_ranks.get("quickRecovery", 0)) == 1)
+	_check(npc.quick_recovery_rank == 1, "Derived skill effects must be synchronised after NPC progression is built.")
+
+
