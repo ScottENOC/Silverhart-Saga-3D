@@ -207,6 +207,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	# feet, forward weight transfer, a held contact beat, then a real retreat.
 	var wren_start := wren.position
 	var aldric_start := aldric.position
+	var wren_lead_foot_start := _foot_world_position(wren_skeleton, &"left")
+	var aldric_lead_foot_start := _foot_world_position(aldric_skeleton, &"right")
 	var wren_forward := (wren.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
 	var aldric_forward := (aldric.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
 
@@ -275,8 +277,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 
 	# Bring the original lead feet back underneath the returned pelvis. This
 	# completes the retreat instead of leaving both actors in a long lunge.
-	_step_foot(aldric, aldric_skeleton, aldric_director, &"right", 0.16, false)
-	_step_foot(wren, wren_skeleton, wren_director, &"left", 0.12, false)
+	_step_foot_to(aldric, aldric_director, &"right", aldric_lead_foot_start)
+	_step_foot_to(wren, wren_director, &"left", wren_lead_foot_start)
 	aldric_director.lean(0.0)
 	wren_director.lean(0.0)
 	aldric_director.stop_looking()
@@ -330,6 +332,17 @@ func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Variant, side: St
 	var result: Dictionary = director.step(side, target, {"lift_m": 0.095, "duration_s": 0.46})
 	if not bool(result.get("ok", false)):
 		_fail("%s step failed: %s" % [actor.name, str(result.get("reason", "unknown"))])
+
+
+func _foot_world_position(skeleton: Skeleton3D, side: StringName) -> Vector3:
+	var rig := LEG_RIG_BUILDER.from_skeleton(skeleton, side)
+	return skeleton.global_transform * rig["ankle"] if not rig.is_empty() else skeleton.global_position
+
+
+func _step_foot_to(actor: Node3D, director: Variant, side: StringName, target_world: Vector3) -> void:
+	var result: Dictionary = director.step(side, target_world, {"lift_m": 0.06, "duration_s": 0.36})
+	if not bool(result.get("ok", false)):
+		_fail("%s recovery step failed: %s" % [actor.name, str(result.get("reason", "unknown"))])
 
 
 func _track_weapon_socket(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> void:
