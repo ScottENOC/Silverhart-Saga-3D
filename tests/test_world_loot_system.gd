@@ -100,7 +100,7 @@ func _test_food_person_days_and_camp_meal() -> void:
 	_check(simulation.add_food_to_character("player", "provisions", 1, "player_rations"), "Provisions should be added as person-day units")
 	_check(simulation.add_food_to_character("camp_companion", "game_meat", 1, "companion_meat"), "Game meat should be added as person-day units")
 	_check(simulation.world_loot.party_food_units(simulation) == 2, "Party food should total two person-days")
-	var camp_result := simulation.begin_camp_with_party_supplies(
+	var camp_result := simulation.begin_camp(
 		{"walkable": true},
 		["player", "camp_companion"],
 		{"fire_lit": true, "danger": 0.0},
@@ -123,7 +123,7 @@ func _test_partial_food_allocation() -> void:
 	simulation.camp_simulation.conditions["player"] = {"fatigue": 40.0, "hunger": 85.0, "thirst": 25.0, "warmth": 50.0, "comfort": 50.0}
 	simulation.camp_simulation.conditions["hungry_companion"] = {"fatigue": 40.0, "hunger": 25.0, "thirst": 25.0, "warmth": 50.0, "comfort": 50.0}
 	_check(simulation.add_food_to_character("player", "provisions", 1, "single_day_provision"), "Single person-day supply should be carried")
-	var camp_result := simulation.begin_camp_with_party_supplies(
+	var camp_result := simulation.begin_camp(
 		{"walkable": true},
 		["player", "hungry_companion"],
 		{"fire_lit": true, "danger": 0.0},
