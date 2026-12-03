@@ -44,6 +44,15 @@ static func ensure_warlord(simulation: WorldSimulation) -> Dictionary:
 	if existing != null:
 		return {"ok": true, "created": false, "character": existing}
 	var state := CharacterState.new(WARLORD_ID, "Warlord Grukk Ironhide", WARLORD_HEX)
+	# Equipment must be present before authored skill spending: weapon skills and
+	# armour training are context-sensitive and are rejected when no matching
+	# weapon/armour is equipped. This keeps Grukk's source-authored build intact.
+	for item_id in ["axe", "heavy_armor", "wooden_shield"]:
+		var item := ItemCatalog.create_instance(item_id, "skarnak_grukk_%s" % item_id)
+		if item.is_empty() or not state.add_inventory_item(item):
+			return {"ok": false, "reason": "warlord_equipment_failed", "item_id": item_id}
+		if not state.equip_inventory_item(String(item.get("instance_id", ""))):
+			return {"ok": false, "reason": "warlord_equipment_failed", "item_id": item_id}
 	var class_sequence: Array[String] = ["fighter", "fighter"]
 	var preferred_skills := {
 		"health": 4,
@@ -61,12 +70,6 @@ static func ensure_warlord(simulation: WorldSimulation) -> Dictionary:
 	)
 	if not bool(progression.get("ok", false)):
 		return {"ok": false, "reason": "warlord_progression_failed", "detail": progression}
-	for item_id in ["axe", "heavy_armor", "wooden_shield"]:
-		var item := ItemCatalog.create_instance(item_id, "skarnak_grukk_%s" % item_id)
-		if item.is_empty() or not state.add_inventory_item(item):
-			return {"ok": false, "reason": "warlord_equipment_failed", "item_id": item_id}
-		if not state.equip_inventory_item(String(item.get("instance_id", ""))):
-			return {"ok": false, "reason": "warlord_equipment_failed", "item_id": item_id}
 	state.side = "neutral"
 	state.tags.append("orc")
 	state.tags.append("companion")
