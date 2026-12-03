@@ -1156,7 +1156,7 @@ func _complete_evening_preparations() -> void:
 	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)):
 		resources["wood"] = maxi(0, int(resources.wood) - 1)
 		environment["fire_lit"] = true
-	if bool(environment.get("fire_lit", false)) and int(resources.rations) > 0 and _has_activity("cook"):
+	if bool(environment.get("fire_lit", false)) and not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0 and _has_activity("cook"):
 		var servings := mini(int(resources.rations), party_ids.size())
 		resources["rations"] = int(resources.rations) - servings
 		food_consumed.emit(servings)
