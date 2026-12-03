@@ -65,7 +65,8 @@ func _run() -> void:
 		"landmark_method": str(source_piercing_assembly.get_meta("piercing_landmark_method", "")),
 		"breast_centre": _vector3_as_array(source_piercing_assembly.get_meta("breast_centre", Vector3.ZERO)),
 		"nipple_to_breast_direction": _vector3_as_array(source_piercing_assembly.get_meta("nipple_to_breast_direction", Vector3.ZERO)),
-		"bar_axis_dot_nipple_line": float(source_piercing_assembly.get_meta("bar_axis_dot_nipple_line", 0.0))
+		"bar_axis_dot_nipple_line": float(source_piercing_assembly.get_meta("bar_axis_dot_nipple_line", 0.0)),
+		"bead_clearance_balance": source_piercing_assembly.get_meta("bead_clearance_balance", {})
 	}
 
 	# Export the runtime-fitted accessory into a standalone GLB, then re-import
@@ -127,7 +128,7 @@ func _run() -> void:
 	var fitted_surface_point: Vector3 = fitted_assembly.get_meta("body_surface_point", Vector3.ZERO)
 	var fitted_surface_normal := fitted_assembly.global_basis.z.normalized()
 	var fitted_bar_axis := fitted_assembly.global_basis.x.normalized()
-	var piercing_target := character.global_transform * fitted_surface_point
+	var piercing_target := fitted_assembly.global_position
 	var breast_bone_landmark := _find_breast_bone_landmark(character, "left")
 
 	_collect_meshes(character)
@@ -151,9 +152,9 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 
 	var views := {
-		"piercing_front": {"target": piercing_target, "offset": fitted_surface_normal * 0.38, "size": 0.075},
-		"piercing_oblique": {"target": piercing_target, "offset": fitted_surface_normal * 0.32 + fitted_bar_axis * 0.24 + Vector3.UP * 0.07, "size": 0.085},
-		"piercing_side": {"target": piercing_target, "offset": fitted_bar_axis * 0.38, "size": 0.075},
+		"piercing_front": {"target": piercing_target, "offset": fitted_surface_normal * 0.12, "size": 0.045},
+		"piercing_oblique": {"target": piercing_target, "offset": fitted_surface_normal * 0.12 + fitted_bar_axis * 0.055 + Vector3.UP * 0.02, "size": 0.05},
+		"piercing_side": {"target": piercing_target, "offset": fitted_bar_axis * 0.12 + fitted_surface_normal * 0.025, "size": 0.045},
 		"front": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(0.0, 0.0, 4.2), "size": 1.95},
 		"side": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(4.2, 0.0, 0.0), "size": 1.95},
 		"threequarter": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(3.2, 0.0, 3.2), "size": 1.95},
