@@ -8,7 +8,7 @@ var failures: int = 0
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
 	var entries: Array = terrain.settlement_layouts
-	_check(entries.size() == 12, "Canonical registry should expose the eight original settlements plus Abandoned House, Silver Flame Chapterhouse, Northwatch Keep and Ridgehold Keep")
+	_check(entries.size() == 11, "Canonical registry should expose the seven original settlements plus Abandoned House, Silver Flame Chapterhouse, Northwatch Keep and Ridgehold Keep")
 	var millbrook_entry := _entry_by_id(entries, "millbrook")
 	_check(not millbrook_entry.is_empty(), "Canonical Millbrook definition must be available")
 	if millbrook_entry.is_empty():
@@ -150,7 +150,7 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 	var props: Array = layout.get("props", [])
 	_check(String(definition.get("presentation", {}).get("mode", "")) == "chunked", "Silverhart must be owned by the streamed chunk presenter")
 	var placements: Array = definition.get("placements", {}).get("characters", [])
-	_check(placements.size() == 38, "Silverhart must retain its 38 named palace, guard, merchant, diplomatic, residential and guild NPCs")
+	_check(placements.size() == 39, "Silverhart must retain its 39 named palace, guard, merchant, diplomatic, residential and guild NPCs")
 	var character_registry = CHARACTER_REGISTRY.new()
 	var placement_ids: Dictionary = {}
 	for placement in placements:
@@ -269,11 +269,11 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 		_check(terrain.terrain_for_hex(gate_cell) == "path", "Every source outer gate cell must be traversable path: " + str(gate_cell))
 	for warrens_node in [Vector2i(2, -430), Vector2i(5, -430), Vector2i(11, -430)]:
 		_check(terrain.terrain_for_hex(warrens_node) == "path", "Source Warrens road node must remain paved at " + str(warrens_node))
-	_check(terrain.settlement_wall_cells.size() == 495, "Both Silverhart palisade rings must be indexed for gameplay traversal")
+	_check(terrain.settlement_wall_cells.size() == 494, "Both Silverhart palisade rings must be indexed, excluding the dynamic inner gate opening")
 	_check(terrain.settlement_ladder_cells.size() == 2, "The two inner-wall ladders must be registered as climbable crossings")
-	_check(terrain.terrain_for_hex(Vector2i(8, -473)) == "palisade_wall", "Inner curtain wall must be exposed as palisade terrain")
+	_check(terrain.terrain_for_hex(Vector2i(8, -473)) != "palisade_wall", "Dynamic inner gate opening must not retain static palisade terrain")
 	_check(terrain.is_walkable_for_hex(Vector2i(8, -473)), "Palisade walls must remain traversable at a high movement cost, as in the source game")
-	_check(terrain.movement_multiplier_for_hex(Vector2i(8, -473)) == 15.0, "Unassisted palisade crossing must carry the source high movement cost")
+	_check(terrain.movement_multiplier_for_hex(Vector2i(8, -473)) < 0.0, "Dynamic inner gate opening must not retain the static palisade crossing cost")
 	_check(terrain.is_walkable_for_hex(Vector2i(20, -519)), "Authored ladder cells must allow wall crossing")
 	_check(terrain.movement_multiplier_for_hex(Vector2i(20, -519)) == 2.0, "A ladder must reduce its palisade crossing to the source low movement cost")
 	_check(terrain.terrain_for_hex(Vector2i(68, -496)) == "palisade_wall", "Outer city wall must be exposed as palisade terrain")
