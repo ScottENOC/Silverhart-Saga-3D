@@ -1,4 +1,6 @@
 extends SkeletonModifier3D
+
+const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
 ## Adds a fixed axial wrist roll after the base Ara sword-block clip.
 ## The roll axis is derived from the live forearm-to-hand direction, not a guessed bone axis.
 
