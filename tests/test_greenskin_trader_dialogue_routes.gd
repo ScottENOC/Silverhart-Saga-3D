@@ -10,6 +10,8 @@ func _initialize() -> void:
 
 	var blocked_grondle := DIALOGUE.dialogue_for_npc(simulation, "grondle")
 	_check(String(blocked_grondle.get("speaker", "")) == "Grondle", "Grondle must have a shared local NPC dialogue route")
+	var blocked_grondle_dialogue_id := DIALOGUE.dialogue_for_npc(simulation, "goblin_trader")
+	_check(String(blocked_grondle_dialogue_id.get("speaker", "")) == "Grondle", "Grondle's source dialogue ID must reach the same trader route")
 	_check(blocked_grondle.get("choices", []).size() == 1 and String(blocked_grondle.get("choices", [])[0].get("id", "")) == "grondle_leave", "Grondle must refuse trade before the goblin alliance")
 
 	var registered := journal.register_quest_definition(GOBLIN_CONTENT.quest_definition())
@@ -33,6 +35,8 @@ func _initialize() -> void:
 
 	var blocked_kesh := DIALOGUE.dialogue_for_npc(simulation, "kesh")
 	_check(String(blocked_kesh.get("text", "")) == "Nothing for you here, human.", "Kesh must reject untrusted visitors")
+	var blocked_kesh_dialogue_id := DIALOGUE.dialogue_for_npc(simulation, "orc_trader")
+	_check(String(blocked_kesh_dialogue_id.get("text", "")) == "Nothing for you here, human.", "Kesh's source dialogue ID must reach the reputation-gated trader route")
 	_check(blocked_kesh.get("choices", []).size() == 1 and String(blocked_kesh.get("choices", [])[0].get("id", "")) == "kesh_leave", "Untrusted Kesh must not expose the shop choice")
 
 	journal.adjust_faction_reputation("orc_raiders", 20.0, 0.0, "test_orc_trader_access")
