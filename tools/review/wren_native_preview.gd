@@ -365,14 +365,12 @@ func _build_body_signature(root_node: Node) -> String:
 		context.update(str(mesh.get_surface_count()).to_utf8_buffer())
 		context.update(str(mesh.get_blend_shape_count()).to_utf8_buffer())
 		for blend_index in range(mesh.get_blend_shape_count()):
-			context.update(mesh.get_blend_shape_name(blend_index).to_utf8_buffer())
+			context.update(String(mesh.get_blend_shape_name(blend_index)).to_utf8_buffer())
 		for surface in range(mesh.get_surface_count()):
 			context.update(String(mesh.surface_get_name(surface)).to_utf8_buffer())
 			var material := mesh.surface_get_material(surface)
 			if material != null:
 				context.update(material.get_class().to_utf8_buffer())
-				context.update(material.resource_name.to_utf8_buffer())
-				context.update(material.resource_path.to_utf8_buffer())
 				if material is StandardMaterial3D:
 					var standard := material as StandardMaterial3D
 					context.update(PackedFloat32Array([
@@ -385,7 +383,7 @@ func _build_body_signature(root_node: Node) -> String:
 						standard.ao_texture, standard.emission_texture
 					]:
 						if texture != null:
-							context.update(texture.resource_path.to_utf8_buffer())
+							context.update(texture.get_class().to_utf8_buffer())
 							var texture_image := texture.get_image()
 							if texture_image != null:
 								context.update(texture_image.get_data())
@@ -402,7 +400,7 @@ func _build_body_signature(root_node: Node) -> String:
 		context.update(String(skeleton.get_path()).to_utf8_buffer())
 		context.update(str(skeleton.get_bone_count()).to_utf8_buffer())
 		for bone_index in range(skeleton.get_bone_count()):
-			context.update(skeleton.get_bone_name(bone_index).to_utf8_buffer())
+			context.update(String(skeleton.get_bone_name(bone_index)).to_utf8_buffer())
 			context.update(PackedInt32Array([skeleton.get_bone_parent(bone_index)]).to_byte_array())
 			var rest := skeleton.get_bone_rest(bone_index)
 			context.update(PackedFloat32Array([
