@@ -448,6 +448,41 @@ def boundary_component_spatial_report(bm, matrix_world, region):
                 ),
                 "adjacent_face_area": round(float(linked.calc_area()), 10) if linked else None,
             })
+    # Detect coincident boundary edges on the sagittal seam. A pair of
+    # geometrically coincident edges with opposing face normals is evidence
+    # of a split skin seam, not a missing patch of surface. Keep this
+    # diagnostic-only: do not weld or fill anything here.
+    paired_edges = {}
+    for edge in boundary_edges:
+        a, b = (matrix_world @ vertex.co for vertex in edge.verts)
+        if not all(region["z_min"] <= p.z <= region["z_max"]
+                   and abs(p.x) <= region["x_abs"]
+                   and region["y_min"] <= p.y <= region["y_max"] for p in (a, b)):
+            continue
+        qa = tuple(round(float(value), 6) for value in a)
+        qb = tuple(round(float(value), 6) for value in b)
+        signature = tuple(sorted((qa, qb)))
+        paired_edges.setdefault(signature, []).append((a.copy(), b.copy(), edge))
+    coincident_boundary_pairs = []
+    for signature, group in paired_edges.items():
+        if len(group) < 2:
+            continue
+        for left_index in range(len(group)):
+            for right_index in range(left_index + 1, len(group)):
+                a0, b0, e0 = group[left_index]
+                a1, b1, e1 = group[right_index]
+                direct = max((a0-a1).length, (b0-b1).length)
+                reverse = max((a0-b1).length, (b0-a1).length)
+                delta = min(direct, reverse)
+                n0 = (matrix_world.to_3x3() @ e0.link_faces[0].normal).normalized() if e0.link_faces else Vector()
+                n1 = (matrix_world.to_3x3() @ e1.link_faces[0].normal).normalized() if e1.link_faces else Vector()
+                coincident_boundary_pairs.append({
+                    "endpoint_delta": round(float(delta), 10),
+                    "normal_dot": round(float(n0.dot(n1)), 6),
+                    "edge_a": [[round(float(v), 9) for v in p] for p in (a0, b0)],
+                    "edge_b": [[round(float(v), 9) for v in p] for p in (a1, b1)],
+                })
+    coincident_boundary_pairs.sort(key=lambda item: (item["endpoint_delta"], item["normal_dot"]))
     while unseen:
         seed = unseen.pop()
         stack = [seed]
@@ -481,6 +516,8 @@ def boundary_component_spatial_report(bm, matrix_world, region):
     report = {
         "region": {key: round(value, 5) for key, value in region.items()},
         "boundary_edges_wholly_in_region": region_edge_count,
+        "coincident_boundary_pair_count": len(coincident_boundary_pairs),
+        "coincident_boundary_pairs_nearest_first": coincident_boundary_pairs[:60],
         "boundary_edge_samples_nearest_midline": sorted(
             region_edge_samples, key=lambda item: item["distance_to_midline"]
         )[:100],
@@ -1026,6 +1063,13 @@ def main():
     # geometric topology on both sides of the round-trip.
     roundtrip_source_integrity = mesh_integrity_snapshot(
         skin.data, weld_vertices=True, triangulate_faces=True
+    )
+    print(
+        "Pre-export near-degenerate triangle diagnostics: "
+        + json.dumps({
+            "count": roundtrip_source_integrity["near_degenerate_face_count"],
+            "samples": roundtrip_source_integrity["near_degenerate_face_samples"][:30],
+        }, sort_keys=True)
     )
     bpy.ops.export_scene.gltf(
         filepath=output_path,
