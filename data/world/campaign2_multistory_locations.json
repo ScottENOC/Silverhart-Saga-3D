@@ -808,35 +808,37 @@
             }
           ],
           "actors": [],
-          "creatures": [
+          "combatants": [
             {
               "id": "deepholds_spider_01",
               "name": "Cave Spider",
-              "kind": "spider",
+              "monster_type": "spider",
               "position": {
                 "q": 889,
                 "r": -606
               },
               "custom_skills": {
                 "health": 2
-              }
+              },
+              "runtime_tags": ["deepholds_vermin"]
             },
             {
               "id": "deepholds_spider_02",
               "name": "Cave Spider",
-              "kind": "spider",
+              "monster_type": "spider",
               "position": {
                 "q": 890,
                 "r": -606
               },
               "custom_skills": {
                 "health": 2
-              }
+              },
+              "runtime_tags": ["deepholds_vermin"]
             },
             {
               "id": "deepholds_broodmother",
               "name": "Broodmother",
-              "kind": "spider",
+              "monster_type": "spider",
               "position": {
                 "q": 891,
                 "r": -606
@@ -844,7 +846,8 @@
               "custom_skills": {
                 "health": 6,
                 "meleeDamage": 4
-              }
+              },
+              "runtime_tags": ["deepholds_vermin"]
             }
           ]
         },
