@@ -66,7 +66,8 @@ func setup(p_skeleton: Skeleton3D, options: Dictionary = {}) -> Dictionary:
 		return capabilities()
 	head_layer = _make_layer(HeadLookLayer, options.get("head", {}))
 	reach_layer = _make_layer(ArmReachLayer, options.get("reach", {}))
-	finger_layer = _make_layer(FingerGripLayer, options.get("fingers", {}))	_look_proxy = Node3D.new()
+	finger_layer = _make_layer(FingerGripLayer, options.get("fingers", {}))
+	_look_proxy = Node3D.new()
 	_look_proxy.name = "LookTarget"
 	add_child(_look_proxy)
 	anchor_recorder = AnchorRecorder.new()
