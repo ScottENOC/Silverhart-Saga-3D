@@ -208,9 +208,20 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
 		combined_innate[skill_id] = maxi(int(combined_innate.get(skill_id, 0)), int(options.innate_skills[skill_id]))
 	_apply_innate_skills(character, combined_innate)
 	var archetype: Array = options.get("archetype_skills", [])
-	var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed)
+	var result: Dictionary
+	if bool(options.get("defer_initial_spending", false)):
+		result = {"spent": 0, "remaining": SkillProgression.available_points(character), "priority_count": 0}
+	else:
+		result = _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed)
 	_check_equipment_legality(character)
+	character.sync_skill_effects()
 	character.npc_unspent_skill_points = SkillProgression.available_points(character)
+	if bool(options.get("defer_initial_spending", false)) and character.npc_unspent_skill_points > 0:
+		character.npc_progression_warnings.append({
+			"type": "unspent_skill_points",
+			"points": character.npc_unspent_skill_points,
+			"pools": _remaining_pools(character)
+		})
 	return {"ok": true, "reason": "npc_built", "level": character.level, "budget": character.npc_skill_point_budget, "remaining": character.npc_unspent_skill_points, "spending": result, "warnings": character.npc_progression_warnings.duplicate(true)}
 
 static func build_civilian(character: CharacterState, race: String = "human") -> Dictionary:
