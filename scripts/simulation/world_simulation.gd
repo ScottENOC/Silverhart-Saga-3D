@@ -46,6 +46,7 @@ var pending_spell_context: Dictionary = {}
 var multistory_location_states: Dictionary = {}
 var pending_multistory_location_saves: Dictionary = {}
 var camp_simulation: CampSimulation = CampSimulation.new()
+var world_loot: WorldLootSystem = WorldLootSystem.new()
 var companion_bonds: CompanionBondState = CompanionBondState.new()
 var campaign_dwellings: CampaignDwellingState = CampaignDwellingState.new()
 
@@ -82,9 +83,38 @@ func _connect_camp_simulation_signals() -> void:
     var callback := Callable(self, "_on_camp_animal_care_completed")
     if not camp_simulation.animal_care_completed.is_connected(callback):
         camp_simulation.animal_care_completed.connect(callback)
+    var food_callback := Callable(self, "_on_camp_food_consumed")
+    if not camp_simulation.food_consumed.is_connected(food_callback):
+        camp_simulation.food_consumed.connect(food_callback)
     var night_callback := Callable(self, "_on_camp_night_resolved")
     if not camp_simulation.night_resolved.is_connected(night_callback):
         camp_simulation.night_resolved.connect(night_callback)
+
+
+func _on_camp_food_consumed(units: int) -> void:
+    var result := world_loot.consume_party_food_units(self, units)
+    if not bool(result.get("ok", false)):
+        push_warning("Camp meal requested %d person-days but party inventory supplied %d." % [units, int(result.get("consumed", 0))])
+    action_committed.emit(SimulationEvent.new("camp_food_consumed", player_character_id, "", result))
+
+
+func begin_camp_with_party_supplies(site_data: Dictionary, member_ids: Array, environment_data: Dictionary = {}, resource_data: Dictionary = {}) -> Dictionary:
+    var supplied := resource_data.duplicate(true)
+    supplied["rations"] = world_loot.party_food_units(self, member_ids)
+    return camp_simulation.begin_camp(site_data, member_ids, environment_data, supplied)
+
+
+func add_food_to_character(character_id: String, item_id: String, person_days: int, instance_id: String) -> bool:
+    var state := get_character(character_id)
+    return world_loot.add_food_units(state, item_id, person_days, instance_id)
+
+
+func pickup_ground_loot(ground_id: String, character_id: String, quantity: int = -1) -> Dictionary:
+    var recipient := get_character(character_id)
+    var result := world_loot.pickup(ground_id, recipient, quantity)
+    if bool(result.get("ok", false)):
+        action_committed.emit(SimulationEvent.new("world_loot_picked_up", character_id, ground_id, result))
+    return result
 
 
 func _on_camp_night_resolved(summary: Dictionary) -> void:
@@ -958,6 +988,13 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
             "status_message": String(necromancer_result.get("status_message", ""))
         }))
         return
+    if transition in ["died", "died_from_poison"] and not state.tags.has("world_loot_claimed"):
+        state.tags.append("world_loot_claimed")
+        var dropped := world_loot.drop_character_possessions(state)
+        if not dropped.is_empty():
+            action_committed.emit(SimulationEvent.new("character_loot_dropped", character_id, "", {
+                "axial_q": state.axial.x, "axial_r": state.axial.y, "items": dropped
+            }))
     var thieves_guild_result: Dictionary = THIEVES_GUILD_CONTENT.handle_character_lifecycle(self, state, transition)
     if bool(thieves_guild_result.get("handled", false)):
         action_committed.emit(SimulationEvent.new("thieves_guild_target_killed", character_id, player_character_id, thieves_guild_result))
@@ -2406,6 +2443,7 @@ func to_dict() -> Dictionary:
         "wilderness_resources": wilderness_resources.to_dict(),
         "buildings": building_registry.to_dict(),
         "camp_simulation": camp_simulation.to_dict(),
+        "world_loot": world_loot.to_dict(),
         "companion_bonds": companion_bonds.to_dict(),
         "campaign_dwellings": campaign_dwellings.to_dict(),
     }
