@@ -554,14 +554,14 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
                 continue
             w_t = _ss(t_lo, t_lo + 0.025, t) * (1.0 - _ss(t_top - 0.045, t_top, t))
             fine = _female_displacement(t, p.x / k, P) * (1.0 - _ss(0.006, 0.016, dist))
-            mons = _female_mons(t, p.x / k, P) * (1.0 - _ss(0.032, 0.060, abs(p.x) / k)) \\
+            mons = _female_mons(t, p.x / k, P) * (1.0 - _ss(0.032, 0.060, abs(p.x) / k)) \
                 * (1.0 - _ss(0.010, 0.030, dist))
             d = (fine + mons) * w_t * k * amp
             if abs(d) < 1e-7:
                 continue
             n = (rot @ v.normal).normalized()
             if d > 0:
-                d *= (P["posterior_floor"] + (1.0 - P["posterior_floor"]) * _ss(-0.006, 0.020, t)) \\
+                d *= (P["posterior_floor"] + (1.0 - P["posterior_floor"]) * _ss(-0.006, 0.020, t)) \
                     * (1.0 - P["underside_ease"] * _ss(0.55, 0.95, -n.z))
             v.co = inv @ (p + n * d)
             touched.append(v)
@@ -573,21 +573,6 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     integrity_after = bmesh_integrity_snapshot(bm)
     integrity_report = validate_sculpt_integrity(integrity_before, integrity_after)
     integrity_report["sculpt_scale_factor"] = 1.0
-    integrity_report["requested_deformation_scale"] = float(deformation_scale)
-    bm.to_mesh(skin.data)
-                bm.free()
-                skin.data.update()
-                raise
-            print(
-                "Female anatomy sculpt amplitude reduced after geometric fold check: "
-                f"attempt={attempt + 1}, scale={applied_sculpt_scale:.4f}, "
-                f"metrics={error.changed}"
-            )
-            applied_sculpt_scale *= 0.80
-
-    if integrity_report is None:
-        raise RuntimeError("Female anatomy sculpt did not produce a validated result")
-    integrity_report["sculpt_scale_factor"] = applied_sculpt_scale
     integrity_report["requested_deformation_scale"] = float(deformation_scale)
     bm.to_mesh(skin.data)
     bm.free()
