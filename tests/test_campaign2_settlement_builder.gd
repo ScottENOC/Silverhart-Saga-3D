@@ -112,7 +112,7 @@ func _initialize() -> void:
 		"gralk_bonecaster": "",
 		"grondle": "goblin_trader"
 	}
-	for npc_id in ["chief_skarnub", "nix_sharpear", "gralk_bonecaster", "grondle", "ser_aldric_thorne"]:
+	for npc_id in ["chief_skarnub", "nix_sharpear", "gralk_bonecaster", "grondle", "companion_ser_aldric_thorne"]:
 		var goblin_actor := goblin_camp_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
 		var goblin_state := test_simulation.get_character(npc_id) as CharacterState
 		if goblin_actor == null or goblin_state == null:
@@ -128,14 +128,14 @@ func _initialize() -> void:
 			quit(1)
 			return
 
-	var aldric_state := test_simulation.get_character("ser_aldric_thorne") as CharacterState
+	var aldric_state := test_simulation.get_character("companion_ser_aldric_thorne") as CharacterState
 	if aldric_state == null or aldric_state.race != "human" or not aldric_state.skill_progression_initialized:
 		push_error("Ser Aldric must stream as the accepted human companion with authored progression.")
 		quit(1)
 		return
 	var aldric_actor_found := false
 	for actor in goblin_camp_chunk.get_tree().get_nodes_in_group("campaign2_npc"):
-		if String(actor.get_meta("campaign2_npc_id", "")) == "ser_aldric_thorne":
+		if String(actor.get_meta("campaign2_npc_id", "")) == "companion_ser_aldric_thorne":
 			aldric_actor_found = true
 			if String(actor.get_meta("dialogue_id", "")) != "ser_aldric_captive":
 				push_error("Ser Aldric must route to his captive dialogue.")
@@ -145,15 +145,15 @@ func _initialize() -> void:
 		push_error("Ser Aldric must have a visible captive actor in the goblin camp.")
 		quit(1)
 		return
-	var aldric_recruitment := test_simulation.recruit_companion("ser_aldric_thorne")
-	if not bool(aldric_recruitment.get("ok", false)) or not test_simulation.is_party_member("ser_aldric_thorne"):
+	var aldric_recruitment := test_simulation.recruit_companion("companion_ser_aldric_thorne")
+	if not bool(aldric_recruitment.get("ok", false)) or not test_simulation.is_party_member("companion_ser_aldric_thorne"):
 		push_error("The captive Aldric state must be recruitable through the shared party system.")
 		quit(1)
 		return
 	var post_rescue_chunk := Node3D.new()
 	root.add_child(post_rescue_chunk)
 	builder.add_settlements_in_chunk(post_rescue_chunk, Vector2i(192, 0), 26)
-	if post_rescue_chunk.get_node_or_null("NPC_ser_aldric_thorne") != null:
+	if post_rescue_chunk.get_node_or_null("NPC_companion_ser_aldric_thorne") != null:
 		push_error("Aldric must not respawn as a duplicate captive after joining the party.")
 		quit(1)
 		return
