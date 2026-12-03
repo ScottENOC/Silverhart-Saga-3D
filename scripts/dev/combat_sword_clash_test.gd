@@ -26,9 +26,9 @@ var wren: AraCharacterActor
 var aldric: AraCharacterActor
 var wren_skeleton: Skeleton3D
 var aldric_skeleton: Skeleton3D
-var wren_director: Node
-var aldric_director: Node
-var _wren_wrist_modifier: SkeletonModifier3D
+var wren_director: Variant
+var aldric_director: Variant
+var _wren_wrist_modifier: Variant
 
 
 func _ready() -> void:
@@ -207,7 +207,7 @@ func _play_clip(actor: AraCharacterActor, clip: String) -> void:
 	actor.animation_player.play(clip)
 
 
-func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Node, side: StringName, distance: float, forward: bool) -> void:
+func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Variant, side: StringName, distance: float, forward: bool) -> void:
 	var rig := LEG_RIG_BUILDER.from_skeleton(skeleton, side)
 	if rig.is_empty():
 		_fail("%s has no usable %s leg chain" % [actor.name, side])
