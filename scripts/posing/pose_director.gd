@@ -13,7 +13,7 @@ extends Node
 ##
 ## Limb ownership. An action that needs a limb claims it; if another action holds it, the call fails and says who:
 ##   reach(side)      -> arm_<side>          lean()        -> torso
-##   grip(side)       -> hand_<side>
+##   grip(side)       -> hand_<side>          step(side)       -> leg_<side>
 ## Free a limb with the matching stop_/release_ call, or relax() for everything.
 ##
 ## Chain order inside the skeleton's modifiers (a later one wins): torso/look, arm reach, leg steps, fingers.
@@ -109,7 +109,7 @@ func _exit_tree() -> void:
 ## What this character can do, based on the bones actually present on this skeleton.
 func capabilities() -> Dictionary:
 	var out := _caps.duplicate(true)
-	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("legs", false))
+	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("leg_right", false)) or bool(out.get("leg_left", false))
 	out["legs"] = bool(out.get("leg_right", false)) or bool(out.get("leg_left", false))
 	out["feet"] = out["legs"]
 	return out
@@ -382,7 +382,7 @@ func _run_step(index: int, step: Dictionary) -> void:
 		"release_grip":
 			outcome = release_grip(StringName(step["side"]))
 		"step":
-			outcome = step(StringName(step["side"]), step["target"], _step_options(step))
+			outcome = self.step(StringName(step["side"]), step["target"], _step_options(step))
 		"stop_step":
 			outcome = stop_step(StringName(step["side"]))
 		"relax":
