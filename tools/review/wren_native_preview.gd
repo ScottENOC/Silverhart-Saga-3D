@@ -40,6 +40,19 @@ func _run() -> void:
 	character.add_child(details)
 	details.configure(character, {"piercings": ["nipple_left"], "tattoos": [], "tattoo_ink": "#28252D"})
 	await process_frame
+	var source_piercing_assembly := character.find_child("Accessory_nipple_piercing_left", true, false)
+	if source_piercing_assembly == null:
+		push_error("Runtime surface fitting did not create Wren's left nipple piercing")
+		quit(1)
+		return
+	var piercing_fit_report := {
+		"mode": str(source_piercing_assembly.get_meta("piercing_fit_mode", "")),
+		"surface_point": _vector3_as_array(source_piercing_assembly.get_meta("body_surface_point", Vector3.ZERO)),
+		"surface_normal": _vector3_as_array(source_piercing_assembly.get_meta("body_surface_normal", Vector3.ZERO)),
+		"shaft_radius_m": float(source_piercing_assembly.get_meta("shaft_radius", 0.0)),
+		"shaft_embed_percent": float(source_piercing_assembly.get_meta("shaft_embed_percent", 0.0)),
+		"shaft_embed_depth_m": float(source_piercing_assembly.get_meta("shaft_embed_depth", 0.0))
+	}
 
 	# Export the runtime-fitted accessory into a standalone GLB, then re-import
 	# that GLB and use the round-tripped model for all review renders.
@@ -149,7 +162,8 @@ func _run() -> void:
 		"file": PIERCING_EXPORT_PATH,
 		"shaft_mesh_present": true,
 		"end_bead_mesh_count": roundtrip_beads,
-		"method": "AraCharacterDetails + AccessoryAttachment surface-frame fit; exported and re-imported before review renders."
+		"method": "AraCharacterDetails + AccessoryAttachment surface-frame fit; exported and re-imported before review renders.",
+		"fit": piercing_fit_report
 	}
 	report_file.store_string(JSON.stringify(report, "\t") + "\n")
 	report_file.close()
@@ -248,3 +262,9 @@ func _assign_export_ownership(node: Node, scene_root: Node) -> void:
 	for child in node.get_children():
 		child.owner = scene_root
 		_assign_export_ownership(child, scene_root)
+
+
+func _vector3_as_array(value: Variant) -> Array:
+	if value is Vector3:
+		return [value.x, value.y, value.z]
+	return []
