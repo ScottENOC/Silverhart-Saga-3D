@@ -69,6 +69,8 @@ static func _validate_section_records(source: Variant, collection_names: Array, 
 		if not _validate_record_array(records, "%s.%s" % [section_name, collection_name], errors):
 			continue
 		for record in records:
+			if collection_name == "combatants" and String(record.get("monster_type", "")).strip_edges().is_empty():
+				errors.append("combatants record %s requires monster_type." % String(record.get("id", "")))
 			for position_key in POSITION_KEYS:
 				if not record.has(position_key):
 					continue
