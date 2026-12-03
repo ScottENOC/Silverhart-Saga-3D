@@ -14,6 +14,12 @@ func _initialize() -> void:
 	for quest_id in ["guild_initiation", "guild_favor", "guild_blood_price", "guild_big_score"]:
 		assert(simulation.campaign_journal.quest_definitions.has(quest_id), "Missing source quest definition: %s" % quest_id)
 
+	simulation.campaign_journal.adjust_faction_standing("thieves_guild", -1, "test hostility")
+	var rejected := DIALOGUE.dialogue_for_npc(simulation, "corvin_ashe_guildmaster")
+	assert(String(rejected.get("text", "")).contains("Walk away while you still can"))
+	assert(not rejected.get("choices", []).any(func(choice: Dictionary) -> bool: return String(choice.get("id", "")) == "thieves_guild_initiation_accept"))
+	simulation.campaign_journal.adjust_faction_standing("thieves_guild", 1, "restore test standing")
+
 	var corvin := DIALOGUE.dialogue_for_npc(simulation, "corvin_ashe_guildmaster")
 	assert(String(corvin.get("speaker", "")) == "Corvin Ashe")
 	assert(String(corvin.get("text", "")).contains("Perrin Vance"))
