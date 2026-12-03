@@ -33,6 +33,7 @@ const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_
 const EMBERLODE_RESIDENT_DIALOGUE = preload("res://scripts/simulation/emberlode_resident_dialogue_content.gd")
 const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dialogue_content.gd")
 const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
+const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -100,6 +101,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return {}
 	if npc_id in [DEL_ASHWORTH_DIALOGUE.NPC_ID, "del_ashworth", "thieves_guild_fence"]:
 		return DEL_ASHWORTH_DIALOGUE.dialogue_for_npc(simulation)
+	if npc_id in [THIEVES_GUILD_CONTENT.CORVIN_ID, "corvin_ashe", "thieves_guildmaster"]:
+		return THIEVES_GUILD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [TOMAS_WREN_DIALOGUE.NPC_ID, "tomas_wren", "builder_tomas"]:
 		return TOMAS_WREN_DIALOGUE.dialogue_for_npc(simulation)
 	if npc_id in [ELF_ARCHIVIST_CONTENT.NPC_ID, ELF_ARCHIVIST_CONTENT.DIALOGUE_ID, "loremaster_faelan"]:
@@ -260,6 +263,8 @@ static func resolve_choice(
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id.begins_with("del_ashworth_"):
 		return DEL_ASHWORTH_DIALOGUE.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("thieves_guild_"):
+		return THIEVES_GUILD_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("tomas_"):
 		return TOMAS_WREN_DIALOGUE.resolve_choice(simulation, choice_id)
 	var player := simulation.get_character(simulation.player_character_id)
