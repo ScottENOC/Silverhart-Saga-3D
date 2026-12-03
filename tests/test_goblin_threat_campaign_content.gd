@@ -75,6 +75,9 @@ func _test_orc_stronghold_troll_quest() -> void:
 	simulation.campaign_journal.adjust_faction_reputation("orc_raiders", 15.0, 15.0, "test_warlord_recruitment_gate")
 	var recruitment_offer := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "orc_warlord")
 	_check(str(recruitment_offer.get("choices", [])[0].get("id", "")) == "orc_warlord_recruit", "Forty standing must unlock Grukk's optional recruitment")
+	var recruited_warlord := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "orc_warlord_recruit"})
+	_check(bool(recruited_warlord.get("ok", false)), "The unlocked Warlord recruitment choice must use the shared party recruitment path")
+	_check(simulation.is_party_member("warlord_grukk_ironhide"))
 	simulation.free()
 
 
