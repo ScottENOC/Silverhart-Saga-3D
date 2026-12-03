@@ -92,13 +92,15 @@ static func dialogue_for_trader(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	if simulation.campaign_journal.faction_standing(ORC_FACTION_ID) < 20.0:
-		return _conversation("Nothing for you here, human.", [{"id": "orc_warlord_leave", "label": "..."}], "")
+		return _conversation("Nothing for you here, human.", [{"id": "orc_warlord_leave", "label": "..."}], "", "Kesh")
 	return _conversation(
 		"Coin's coin. What do you need?",
 		[
 			{"id": "kesh_open_shop", "label": "Let me see your wares."},
 			{"id": "orc_warlord_leave", "label": "Just looking."}
-		]
+		],
+		"",
+		"Kesh"
 	)
 
 
@@ -172,8 +174,8 @@ static func _complete_if_troll_defeated(simulation: WorldSimulation) -> Dictiona
 	return {"ok": true, "completed": true, "status_message": "Quest complete: Prove Your Strength. (+40 gold)"}
 
 
-static func _conversation(text: String, choices: Array, status_message: String = "") -> Dictionary:
-	var result := {"speaker": "Warlord Grukk Ironhide", "text": text, "choices": choices}
+static func _conversation(text: String, choices: Array, status_message: String = "", speaker: String = "Warlord Grukk Ironhide") -> Dictionary:
+	var result := {"speaker": speaker, "text": text, "choices": choices}
 	if not status_message.is_empty():
 		result["status_message"] = status_message
 	return result
