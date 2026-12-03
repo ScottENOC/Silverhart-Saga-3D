@@ -341,6 +341,7 @@ func _run() -> void:
 	root.add_child(crypt_simulation)
 	crypt_simulation.register_character(CharacterState.new("player", "Crypt Test Player"))
 	var crypt_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "vessel_seekers_crypt", crypt_simulation)
+	var crypt_runtime = crypt_load.get("runtime")
 	_check(bool(crypt_load.get("ok", false)), "The Vessel-Seeker crypt must load through the shared multi-story runtime")
 	for combatant_id in ["crypt_ossuary_zombie_west", "crypt_ossuary_zombie_east", "crypt_ossuary_wraith", "crypt_ritual_wraith_escort"]:
 		var crypt_combatant := crypt_simulation.get_character(combatant_id)
@@ -350,14 +351,16 @@ func _run() -> void:
 			_check(crypt_combatant.tags.has("crypt_minion"), "Crypt escorts must retain the source crypt-minion tag")
 			_check(crypt_combatant.tags.has("monster_type:" + ("zombie" if combatant_id.contains("zombie") else "wraith")), "Crypt escort must retain its monster template identity")
 			var crypt_actor_found := false
-			for actor in crypt_load.get("runtime").get_tree().get_nodes_in_group("campaign2_combatant"):
-				if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
-					crypt_actor_found = true
+			if crypt_runtime != null:
+				for actor in crypt_runtime.get_tree().get_nodes_in_group("campaign2_combatant"):
+					if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
+						crypt_actor_found = true
 			_check(crypt_actor_found, "Crypt combatant %s must have a visible 3D actor presentation" % combatant_id)
 	var barrow_simulation = SIMULATION.new()
 	root.add_child(barrow_simulation)
 	barrow_simulation.register_character(CharacterState.new("player", "Barrow Test Player"))
 	var barrow_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "corvin_ashgrave_barrow", barrow_simulation)
+	var barrow_runtime = barrow_load.get("runtime")
 	_check(bool(barrow_load.get("ok", false)), "Corvin's barrow must load through the shared multi-story runtime")
 	for combatant_id in ["barrow_antechamber_wraith_west", "barrow_antechamber_wraith_east", "barrow_antechamber_zombie", "barrow_sanctum_wraith_escort"]:
 		var barrow_combatant := barrow_simulation.get_character(combatant_id)
@@ -367,9 +370,10 @@ func _run() -> void:
 			_check(barrow_combatant.tags.has("barrow_minion"), "Barrow escorts must retain the source barrow-minion tag")
 			_check(barrow_combatant.tags.has("monster_type:" + ("zombie" if combatant_id.contains("zombie") else "wraith")), "Barrow escort must retain its monster template identity")
 			var barrow_actor_found := false
-			for actor in barrow_load.get("runtime").get_tree().get_nodes_in_group("campaign2_combatant"):
-				if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
-					barrow_actor_found = true
+			if barrow_runtime != null:
+				for actor in barrow_runtime.get_tree().get_nodes_in_group("campaign2_combatant"):
+					if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
+						barrow_actor_found = true
 			_check(barrow_actor_found, "Barrow combatant %s must have a visible 3D actor presentation" % combatant_id)
 
 
