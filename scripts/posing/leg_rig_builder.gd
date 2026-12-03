@@ -54,7 +54,11 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> Dictionary:
 	var hips := find_bone(skeleton, ALIASES["hips"])
 	var spine := find_bone(skeleton, ["Spine2", "Spine1", "Spine", "Chest"])
 	var frame_right := (right_hip - left_hip).normalized()
+	if frame_right.length_squared() < 1e-8:
+		frame_right = Vector3.RIGHT
 	var frame_up := (skeleton.get_bone_global_pose(spine).origin - skeleton.get_bone_global_pose(hips).origin).normalized() if spine >= 0 and hips >= 0 else Vector3.UP
+	if frame_up.length_squared() < 1e-8:
+		frame_up = Vector3.UP
 	var frame_forward := frame_up.cross(frame_right).normalized()
 	var upper_len := hip.distance_to(knee)
 	var lower_len := knee.distance_to(ankle)
