@@ -319,16 +319,20 @@ def _boundary_topology_metrics(bm):
     }
 
 
-def mesh_integrity_snapshot(mesh, weld_vertices=False):
+def mesh_integrity_snapshot(mesh, weld_vertices=False, triangulate_faces=False):
     """Return topology and geometric-health metrics for a skin mesh.
 
-    GLB splits vertices at UV/normal/material seams. For export round-trip
-    checks only, weld coincident positions on a temporary BMesh so those
-    attribute seams are not mistaken for physical holes.
+    GLB splits vertices at UV/normal/material seams and triangulates polygons.
+    Optional temporary triangulation lets the source be compared at the same
+    face granularity as the imported GLB without changing the actual mesh.
     """
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(mesh)
+    if triangulate_faces and bm.faces:
+        bmesh.ops.triangulate(
+            bm, faces=list(bm.faces), quad_method="BEAUTY", ngon_method="BEAUTY"
+        )
     if weld_vertices and bm.verts:
         bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-7)
     bm.normal_update()
@@ -954,7 +958,7 @@ def main():
     # duplicate vertices at UV/material/normal seams, so compare welded
     # geometric topology on both sides of the round-trip.
     roundtrip_source_integrity = mesh_integrity_snapshot(
-        skin.data, weld_vertices=True
+        skin.data, weld_vertices=True, triangulate_faces=True
     )
     bpy.ops.export_scene.gltf(
         filepath=output_path,
@@ -989,7 +993,7 @@ def main():
     if exported_skin is None:
         raise RuntimeError("Exported GLB re-import contains no identifiable skin mesh")
     exported_integrity = mesh_integrity_snapshot(
-        exported_skin.data, weld_vertices=True
+        exported_skin.data, weld_vertices=True, triangulate_faces=True
     )
     # The in-memory skin has already passed strict boundary/component
     # comparisons before export. GLB import can partition a single skin into
