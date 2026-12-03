@@ -18,7 +18,11 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 	state.race = _race_for_monster_type(monster_type)
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
-	state.skills = (profile.get("custom_skills", {}) as Dictionary).duplicate(true)
+	var skills_value: Variant = profile.get("custom_skills", {})
+	if not skills_value is Dictionary:
+		push_error("Monster NPC %s has invalid source combat skills." % character_id)
+		return null
+	state.skills = skills_value.duplicate(true)
 	state.sync_skill_effects()
 
 	# Some source bosses have authored absolute health in addition to their
