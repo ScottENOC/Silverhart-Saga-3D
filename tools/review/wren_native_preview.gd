@@ -252,7 +252,9 @@ func _create_camera(stage: Node3D) -> void:
 
 
 func _count_named_nodes(node: Node, wanted_name: String) -> int:
-	var count := 1 if node.name == wanted_name else 0
+	# Godot enforces unique sibling names by suffixing later duplicates (e.g.
+	# BarbellEnd2), so count the exact name and its generated suffix variants.
+	var count := 1 if (node.name == wanted_name or node.name.begins_with(wanted_name + "@") or node.name.begins_with(wanted_name + "2")) else 0
 	for child in node.get_children():
 		count += _count_named_nodes(child, wanted_name)
 	return count
