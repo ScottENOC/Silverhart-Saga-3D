@@ -1156,7 +1156,7 @@ func _complete_evening_preparations() -> void:
 	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)):
 		resources["wood"] = maxi(0, int(resources.wood) - 1)
 		environment["fire_lit"] = true
-	if bool(environment.get("fire_lit", false)) and not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0 and _has_activity("cook"):
+	if not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0:
 		var servings := mini(int(resources.rations), party_ids.size())
 		resources["rations"] = int(resources.rations) - servings
 		food_consumed.emit(servings)
@@ -1179,7 +1179,9 @@ func _complete_evening_preparations() -> void:
 			remaining_ids.erase(hungriest_id)
 		environment["meal_recipient_ids"] = recipients
 		environment["meal_servings"] = servings
-		environment["meal_prepared"] = servings >= party_ids.size()
+		var cooked := bool(environment.get("fire_lit", false)) and _has_activity("cook")
+		environment["meal_is_cooked"] = cooked
+		environment["meal_prepared"] = cooked and servings >= party_ids.size()
 	_preparations_completed = true
 
 
@@ -1267,7 +1269,8 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 		var dwelling_warmth := float(lodging_profile.get("warmth_bonus", 0.0)) if in_dwelling else 0.0
 		var warmth := clampf(45.0 + (15.0 if in_tent else 0.0) + (20.0 if has_sleeping_bag else 0.0) + (10.0 if has_fire else 0.0) + dwelling_warmth - cold_penalty, 0.0, 100.0)
 		var has_meal_for_character := has_meal or (environment.get("meal_recipient_ids", []) as Array).has(character_id)
-		var nutrition := 90.0 if has_meal_for_character else 35.0
+		var has_cooked_meal_for_character := has_meal or (bool(environment.get("meal_is_cooked", false)) and has_meal_for_character)
+		var nutrition := 90.0 if has_cooked_meal_for_character else (65.0 if has_meal_for_character else 35.0)
 		var hydration := 90.0 if has_water else 35.0
 		var dwelling_security := float(lodging_profile.get("security_bonus", 0.0)) if in_dwelling else 0.0
 		var security := clampf(55.0 + float(watchers) * 15.0 - danger * 30.0 + dwelling_security, 0.0, 100.0)
@@ -1281,14 +1284,14 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 		var watch_penalty := clampf(watched_hours / maxf(1.0, night_planned_hours) * 10.0, 0.0, 10.0)
 		var fatigue_recovered := minf(float(condition.fatigue), maxf(0.0, (20.0 + comfort * 0.35 - watch_penalty) * sleep_fraction))
 		condition["fatigue"] = maxf(0.0, float(condition.fatigue) - fatigue_recovered)
-		condition["hunger"] = clampf(float(condition.hunger) + segment_hours * 2.0 - (25.0 if has_meal_for_character else 0.0) * sleep_fraction, 0.0, 100.0)
+		condition["hunger"] = clampf(float(condition.hunger) + segment_hours * 2.0 - (25.0 if has_cooked_meal_for_character else (15.0 if has_meal_for_character else 0.0)) * sleep_fraction, 0.0, 100.0)
 		condition["thirst"] = clampf(float(condition.thirst) + segment_hours * 2.5 - (30.0 if has_water else 0.0) * sleep_fraction, 0.0, 100.0)
 		condition["warmth"] = warmth
 		condition["comfort"] = comfort
 		conditions[character_id] = condition
 		total_comfort += comfort
 		results[character_id] = {
-			"comfort": comfort, "warmth": warmth, "nutrition": nutrition, "meal_received": has_meal_for_character,
+			"comfort": comfort, "warmth": warmth, "nutrition": nutrition, "meal_received": has_meal_for_character, "meal_cooked": has_cooked_meal_for_character,
 			"hydration": hydration, "security": security, "social": social,
 			"fatigue_recovered": fatigue_recovered,
 			"sleeping_surface": sleeping_surface,
