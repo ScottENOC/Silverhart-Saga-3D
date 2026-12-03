@@ -11,6 +11,7 @@ const GIFT_EVENT_KEY := "skarnub:gift:60_gold"
 const GIFT_COST := 60
 const FACTION_SIMULATION_SCRIPT = preload("res://scripts/simulation/campaign_faction_simulation.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const PERSISTENT_RELATIONSHIP_STORE = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 
 const OPENING_GREETING := "Another human, come to gawk or to fight? Speak quick."
 const GIFT_RESPONSE := "Huh. Didn't expect that. Maybe you're not just another human come to run us off."
@@ -38,6 +39,8 @@ func chief_greeting(relationships: PersistentCharacterRelationshipState, context
 	var options: Array[Dictionary] = []
 	if relationships.has_recorded_event(CHIEF_ID, GIFT_EVENT_KEY):
 		options.append({"id":"skarnub_offer_alliance","label":"You don't have to leave. Stay.","kind":"goblin_alliance_offer"})
+	else:
+		options.append({"id":"skarnub_gift_60_gold","label":"Offer him a 60-gold gift.","kind":"goblin_chief_gift"})
 	options.append({"id":"skarnub_offer_favour","label":"I could help you, for the right price.","kind":"goblin_favour_offer"})
 	options.append({"id":"skarnub_read_chief","label":"Try to read him.","kind":"relationship_read"})
 	options.append({"id":"skarnub_threaten","label":"Leave this land, or face us.","kind":"threat"})
@@ -189,6 +192,127 @@ func dialogue_for_allied_chief(simulation: WorldSimulation) -> Dictionary:
 		"greenskin_spy_completed": String(spy.get("status", "")) == "completed"
 	}
 	return chief_greeting(PersistentCharacterRelationshipState.new(), context)
+
+
+## Build the live chief conversation from authoritative campaign and relationship state.
+## The same persistent relationship store is used by the save/load bridge.
+func dialogue_for_chief(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	var journal := simulation.campaign_journal
+	var threat := journal.quest_state(QUEST_ID)
+	var resolution := str(threat.get("decisions", {}).get("resolution", ""))
+	if resolution == "goblin_alliance":
+		return dialogue_for_allied_chief(simulation)
+	var relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
+	var dialogue := chief_greeting(relationships, {
+		"quest_resolution": resolution,
+		"goblin_standing": journal.faction_standing("goblin_tribe")
+	})
+	if bool(dialogue.get("ok", false)):
+		dialogue["handled"] = true
+	return dialogue
+
+
+## Resolve every non-allied Chief Skarnub dialogue branch. Resource mutation is
+## limited to authoritative simulation/journal state; scene presentation is
+## returned as dialogue, status and effect descriptors.
+func resolve_chief_dialogue_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled": true, "ok": false, "reason": "missing_campaign"}
+	var journal := simulation.campaign_journal
+	var relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
+	match choice_id:
+		"skarnub_leave":
+			return {"handled": true, "ok": true, "close": true}
+		"skarnub_offer_favour":
+			var negotiation := begin_favour_negotiation(journal)
+			if not bool(negotiation.get("ok", false)):
+				return {"handled": true, "ok": false, "reason": str(negotiation.get("reason", "negotiation_failed"))}
+			return {"handled": true, "ok": true, "dialogue": {
+				"speaker": "Chief Skarnub",
+				"text": str(negotiation.get("text", "")),
+				"choices": negotiation.get("choices", [])
+			}, "quest_started": true}
+		"skarnub_offer_favours":
+			return {"handled": true, "ok": true, "dialogue": {
+				"speaker": "Chief Skarnub",
+				"text": "Plenty a human could do for us, if they've the stomach for it.",
+				"choices": favour_options(journal.faction_standing("goblin_tribe"))
+			}}
+		"skarnub_gift_60_gold":
+			var player := simulation.get_character(simulation.player_character_id)
+			if player == null:
+				return {"handled": true, "ok": false, "reason": "missing_player"}
+			var gift := give_chief_gift(relationships, player.gold)
+			if not bool(gift.get("ok", false)):
+				var failure_text := "You don't have the 60 gold Skarnub expects." if str(gift.get("reason", "")) == "insufficient_gold" else "Skarnub has already accepted your gift."
+				return {"handled": true, "ok": false, "reason": str(gift.get("reason", "gift_failed")), "dialogue": {
+					"speaker": "Chief Skarnub", "text": failure_text,
+					"choices": [{"id": "skarnub_leave", "label": "Understood."}]
+				}}
+			player.gold = int(gift.get("gold_remaining", player.gold))
+			simulation.action_committed.emit(SimulationEvent.new("npc_gift_given", player.id, CHIEF_ID, {"gold_spent": GIFT_COST, "event_key": GIFT_EVENT_KEY}))
+			return {"handled": true, "ok": true, "gold_spent": GIFT_COST, "status_message": "You give Chief Skarnub 60 gold.", "dialogue": dialogue_for_chief(simulation)}
+		"skarnub_read_chief":
+			var read := read_chief(relationships)
+			if not bool(read.get("ok", false)):
+				return {"handled": true, "ok": false, "reason": str(read.get("reason", "relationship_unavailable"))}
+			return {"handled": true, "ok": true, "dialogue": {
+				"speaker": "Chief Skarnub", "text": str(read.get("text", "")),
+				"choices": [{"id": "skarnub_leave", "label": "Walk away."}]
+			}}
+		"skarnub_threaten":
+			return {"handled": true, "ok": true, "status_message": "Chief Skarnub bares his teeth. \"Face us, then — see how far that gets you.\""}
+		"skarnub_offer_alliance":
+			var alliance := resolve_threat(journal, "goblin_alliance", relationships)
+			return _chief_resolution_result(simulation, alliance, "The Skarn-tooth tribe stays, with your blessing.")
+		"skarnub_offer_diplomacy":
+			var diplomacy := resolve_threat(journal, "goblin_diplomacy", relationships)
+			return _chief_resolution_result(simulation, diplomacy, "The Skarn-tooth tribe breaks camp and moves on.")
+		_:
+			if choice_id.begins_with("skarnub_favour_"):
+				var favour := choice_id.trim_prefix("skarnub_favour_")
+				var favour_result := resolve_favour(journal, favour)
+				if not bool(favour_result.get("ok", false)):
+					return {"handled": true, "ok": false, "reason": str(favour_result.get("reason", "favour_failed"))}
+				var effects: Dictionary = favour_result.get("effects", {})
+				var message := str(effects.get("message", "You complete the favour for Chief Skarnub."))
+				return {
+					"handled": true, "ok": true,
+					"quest_completed": str(favour_result.get("resolution", "")) == "betrayal",
+					"status_message": message,
+				"world_effects": _world_effects_from_campaign_effects(effects),
+				"campaign_effects": effects.duplicate(true),
+				"resolution": str(favour_result.get("resolution", ""))
+				}
+	return {"handled": false}
+
+
+func _chief_resolution_result(simulation: WorldSimulation, resolution_result: Dictionary, message: String) -> Dictionary:
+	if not bool(resolution_result.get("ok", false)):
+		return {"handled": true, "ok": false, "reason": str(resolution_result.get("reason", "resolution_failed"))}
+	if not bool(resolution_result.get("applied", false)):
+		return {"handled": true, "ok": true, "quest_completed": false, "status_message": "The tribe's fate has already been decided."}
+	var effects: Dictionary = resolution_result.get("effects", {})
+	var world_effects := _world_effects_from_campaign_effects(effects)
+	return {
+		"handled": true, "ok": true, "quest_completed": true,
+		"status_message": str(effects.get("message", message)),
+		"world_effects": world_effects,
+		"campaign_effects": effects.duplicate(true),
+		"resolution": str(resolution_result.get("resolution", ""))
+	}
+
+
+static func _world_effects_from_campaign_effects(effects: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key in ["region_security", "region_prosperity"]:
+		if effects.has(key):
+			result[key] = effects[key].duplicate(true)
+	if effects.has("emberlode_raided"):
+		result["emberlode_raided"] = bool(effects.get("emberlode_raided", false))
+	return result
 
 
 func resolve_mine_raid_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
