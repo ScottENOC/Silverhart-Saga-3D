@@ -151,7 +151,7 @@ func party_food_units(simulation: WorldSimulation, member_ids: Array = []) -> in
 		return 0
 	var ids := member_ids
 	if ids.is_empty():
-		ids = simulation.get_party_member_ids()
+		ids = simulation._camp_party_member_ids()
 	var total := 0
 	for value in ids:
 		var state := simulation.get_character(String(value))
