@@ -25,6 +25,9 @@ const SAVAGE_ARCHETYPES := [
 ]
 
 
+const NPC_SKILL_SPENDING = preload("res://scripts/simulation/npc_skill_spending.gd")
+
+
 static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterState:
 	var character_id := String(profile.get("id", "")).strip_edges()
 	if character_id.is_empty():
@@ -53,6 +56,27 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		push_error("Monster NPC %s has invalid source combat skills." % character_id)
 		return null
 	state.skills = skills_value.duplicate(true)
+	var progression: Dictionary = profile.get("progression", {})
+	if not progression.is_empty():
+		var class_sequence: Array[String] = []
+		for class_id in progression.get("class_levels", []):
+			class_sequence.append(String(class_id))
+		var preferred_skills: Dictionary = {}
+		for skill_id in progression.get("skill_picks", []):
+			var key := String(skill_id)
+			preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
+		var authored_skills := state.skills.duplicate(true)
+		var build_result := NPC_SKILL_SPENDING.build_authored(
+			state,
+			String(progression.get("race", state.race)),
+			class_sequence,
+			preferred_skills,
+			String(progression.get("seed", "monster-npc:" + character_id))
+		)
+		if not bool(build_result.get("ok", false)):
+			push_error("Could not initialise recruitable monster NPC %s: %s" % [character_id, build_result])
+		for skill_id in authored_skills:
+			state.skills[String(skill_id)] = maxi(int(state.skills.get(String(skill_id), 0)), int(authored_skills[skill_id]))
 	state.sync_skill_effects()
 
 	# Source defaultEquipment:'random'/'savage' rolls an archetype and spends
