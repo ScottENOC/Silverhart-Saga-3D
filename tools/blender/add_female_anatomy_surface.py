@@ -341,6 +341,18 @@ def bmesh_integrity_snapshot(bm):
     return metrics
 
 
+def validate_subdivision_integrity(before, after):
+    """Subdivision may add vertices/faces, but must not open or split the source shell."""
+    keys = ("boundary_edges", "non_manifold_edges", "connected_face_components",
+            "degenerate_faces")
+    changed = {key: (before[key], after[key]) for key in keys if before[key] != after[key]}
+    if changed:
+        raise RuntimeError(
+            "Female anatomy subdivision damaged the canonical Ara skin mesh; "
+            f"refusing to continue: {changed}"
+        )
+
+
 def validate_sculpt_integrity(before, after):
     """Reject new holes, non-manifold edges, islands, degeneracy or flipped faces."""
     keys = ("vertices", "edges", "faces", "boundary_edges",
@@ -379,6 +391,7 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     bm = bmesh.new()
     bm.from_mesh(skin.data)
     bm.normal_update()
+    source_integrity = bmesh_integrity_snapshot(bm)
     mw, inv, rot = skin.matrix_world, skin.matrix_world.inverted(), skin.matrix_world.to_3x3()
     z_lo, z_hi = hipline_z - 0.15 * k, hipline_z + 0.10 * k
     t_lo = P["t_fourchette"] - 0.025
@@ -437,13 +450,16 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
             "Shared subdivision did not reproduce the neutral topology exactly; "
             "refusing to sculpt a morph-incompatible mesh"
         )
+    subdivision_integrity = bmesh_integrity_snapshot(bm)
+    validate_subdivision_integrity(source_integrity, subdivision_integrity)
     print(
         "Applied shared subdivision plan: "
         f"{len(subdivision_plan['passes'])} passes, "
-        f"{len(bm.verts)} vertices, {len(bm.faces)} faces"
+        f"{len(bm.verts)} vertices, {len(bm.faces)} faces; "
+        "source boundary/non-manifold/component counts preserved"
     )
 
-    integrity_before = bmesh_integrity_snapshot(bm)
+    integrity_before = subdivision_integrity
     # Keep a rollback copy of every subdivided vertex. If displacement or
     # smoothing folds the shell, restore the untouched subdivided Ara surface.
     original_coordinates = {v: v.co.copy() for v in bm.verts}
