@@ -145,6 +145,18 @@ func _initialize() -> void:
 		push_error("Ser Aldric must have a visible captive actor in the goblin camp.")
 		quit(1)
 		return
+	var aldric_recruitment := test_simulation.recruit_companion("ser_aldric_thorne")
+	if not bool(aldric_recruitment.get("ok", false)) or not test_simulation.is_party_member("ser_aldric_thorne"):
+		push_error("The captive Aldric state must be recruitable through the shared party system.")
+		quit(1)
+		return
+	var post_rescue_chunk := Node3D.new()
+	root.add_child(post_rescue_chunk)
+	builder.add_settlements_in_chunk(post_rescue_chunk, Vector2i(192, 0), 26)
+	if post_rescue_chunk.get_node_or_null("NPC_ser_aldric_thorne") != null:
+		push_error("Aldric must not respawn as a duplicate captive after joining the party.")
+		quit(1)
+		return
 
 	var orc_hold_chunk := Node3D.new()
 	root.add_child(orc_hold_chunk)
