@@ -141,7 +141,7 @@ FEMALE_ANATOMY = {
     # local mesh density target (faces with longer edges are split)
     "target_edge": 0.0013,
     "posterior_floor": 0.03, "underside_ease": 0.0,   # keep relief out of the thigh gap
-    "smooth_passes": 3, "smooth_factor": 0.35,   # post-sculpt softening of the folds
+    "smooth_passes": 1, "smooth_factor": 0.15,   # conservative smoothing; avoid shrinking/folding the shell
 }
 
 
@@ -277,6 +277,91 @@ def _female_displacement(t, x, P):
     return d
 
 
+
+def mesh_integrity_snapshot(mesh):
+    """Return topology and geometric-health metrics for a skin mesh."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.normal_update()
+    boundary_edges = sum(1 for edge in bm.edges if edge.is_boundary)
+    non_manifold_edges = sum(1 for edge in bm.edges if not edge.is_manifold)
+    degenerate_faces = sum(1 for face in bm.faces if face.calc_area() <= 1e-12)
+    # Count face-connected islands. A single intended skin shell should remain
+    # connected; compare against the source rather than assuming the source is perfect.
+    unseen = set(bm.faces)
+    components = 0
+    while unseen:
+        components += 1
+        stack = [unseen.pop()]
+        while stack:
+            face = stack.pop()
+            for edge in face.edges:
+                for linked in edge.link_faces:
+                    if linked in unseen:
+                        unseen.remove(linked)
+                        stack.append(linked)
+    result = {
+        "vertices": len(bm.verts),
+        "edges": len(bm.edges),
+        "faces": len(bm.faces),
+        "boundary_edges": boundary_edges,
+        "non_manifold_edges": non_manifold_edges,
+        "degenerate_faces": degenerate_faces,
+        "connected_face_components": components,
+    }
+    bm.free()
+    return result
+
+
+def bmesh_integrity_snapshot(bm):
+    """Snapshot topology plus face normals while a sculpt is in progress."""
+    bm.normal_update()
+    metrics = {
+        "vertices": len(bm.verts),
+        "edges": len(bm.edges),
+        "faces": len(bm.faces),
+        "boundary_edges": sum(1 for edge in bm.edges if edge.is_boundary),
+        "non_manifold_edges": sum(1 for edge in bm.edges if not edge.is_manifold),
+        "degenerate_faces": sum(1 for face in bm.faces if face.calc_area() <= 1e-12),
+        "connected_face_components": 0,
+        "face_normals": [face.normal.copy() for face in bm.faces],
+    }
+    unseen = set(bm.faces)
+    while unseen:
+        metrics["connected_face_components"] += 1
+        stack = [unseen.pop()]
+        while stack:
+            face = stack.pop()
+            for edge in face.edges:
+                for linked in edge.link_faces:
+                    if linked in unseen:
+                        unseen.remove(linked)
+                        stack.append(linked)
+    return metrics
+
+
+def validate_sculpt_integrity(before, after):
+    """Reject new holes, non-manifold edges, islands, degeneracy or flipped faces."""
+    keys = ("vertices", "edges", "faces", "boundary_edges",
+            "non_manifold_edges", "connected_face_components")
+    changed = {key: (before[key], after[key]) for key in keys if before[key] != after[key]}
+    new_degenerate = after["degenerate_faces"] - before["degenerate_faces"]
+    flipped = 0
+    if len(before["face_normals"]) == len(after["face_normals"]):
+        flipped = sum(1 for old, new in zip(before["face_normals"], after["face_normals"])
+                      if old.dot(new) <= 0.05)
+    else:
+        changed["face_normal_count"] = (len(before["face_normals"]), len(after["face_normals"]))
+    if new_degenerate > 0:
+        changed["new_degenerate_faces"] = (0, new_degenerate)
+    if flipped:
+        changed["flipped_or_collapsed_faces"] = (0, flipped)
+    if changed:
+        raise RuntimeError("Female anatomy sculpt damaged the Ara skin mesh; "
+                           f"sculpt rolled back and export stopped: {changed}")
+    return {key: after[key] for key in keys + ("degenerate_faces",)}
+
 def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scale=1.65, hipline_z=None, subdivision_plan_path=None):
     """Sculpt the existing skin mesh in place (UVs, material, weights and rig are kept)."""
     import bmesh
@@ -358,6 +443,11 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
         f"{len(bm.verts)} vertices, {len(bm.faces)} faces"
     )
 
+    integrity_before = bmesh_integrity_snapshot(bm)
+    # Keep a rollback copy of every subdivided vertex. If displacement or
+    # smoothing folds the shell, restore the untouched subdivided Ara surface.
+    original_coordinates = {v: v.co.copy() for v in bm.verts}
+
     sel = []
     for v in bm.verts:
         p = mw @ v.co
@@ -390,12 +480,23 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     for _ in range(int(P["smooth_passes"])):
         bmesh.ops.smooth_vert(bm, verts=touched, factor=P["smooth_factor"],
                               use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    bm.normal_update()
+    integrity_after = bmesh_integrity_snapshot(bm)
+    try:
+        integrity_report = validate_sculpt_integrity(integrity_before, integrity_after)
+    except RuntimeError:
+        for vertex, coordinate in original_coordinates.items():
+            vertex.co = coordinate
+        bm.normal_update()
+        bm.to_mesh(skin.data)
+        bm.free()
+        skin.data.update()
+        raise
     bm.to_mesh(skin.data)
     bm.free()
     skin.data.update()
     for poly in skin.data.polygons:
         poly.use_smooth = True
+    print("Female anatomy mesh integrity: " + json.dumps(integrity_report, sort_keys=True))
 
     def anchor(t_land):
         s = sA - t_land * k
@@ -411,6 +512,7 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     skin["anatomy_profile"] = "adult_female_integrated_skin"
     skin["review_status"] = "integrated_mesh_blockout_for_art_review"
     skin["anatomy_method"] = "surface_following_displacement_v2"
+    skin["anatomy_mesh_integrity"] = json.dumps(integrity_report, sort_keys=True)
     skin["anatomy_parts"] = ("mons,labia_majora,labia_minora,clitoral_hood,clitoral_glans,"
                              "urethral_meatus,vaginal_introitus,posterior_fourchette")
     skin["anatomy_hood_anchor"] = anchor(P["t_hood"] - 0.004)
@@ -682,7 +784,7 @@ def main():
     hipline_z = pelvis_landmark_from_leg_roots(armature, height)
     anatomy_z = hipline_z - height * 0.035
 
-    integrate_anatomy_into_skin(
+    integrity_report = integrate_anatomy_into_skin(
         skin, anatomy_z, width, height, args.deformation_scale,
         hipline_z=hipline_z, subdivision_plan_path=args.subdivision_plan
     )
@@ -778,6 +880,7 @@ def main():
         "vertex_colour_export_mode": "ACTIVE",
         "anatomy_profile": original_anatomy_profile,
         "anatomy_method": original_anatomy_method,
+        "skin_mesh_integrity": integrity_report,
         "anatomy_pigmented_vertex_count": original_pigmented_vertices,
         "clothing_operations": "not run",
     }
