@@ -44,6 +44,7 @@ func _run() -> void:
 	# Export the runtime-fitted accessory into a standalone GLB, then re-import
 	# that GLB and use the round-tripped model for all review renders.
 	var export_absolute := ProjectSettings.globalize_path(PIERCING_EXPORT_PATH)
+	_assign_export_ownership(character, character)
 	var export_document := GLTFDocument.new()
 	var export_state := GLTFState.new()
 	var export_error := export_document.append_from_scene(character, export_state)
@@ -241,3 +242,9 @@ func _count_named_nodes(node: Node, wanted_name: String) -> int:
 	for child in node.get_children():
 		count += _count_named_nodes(child, wanted_name)
 	return count
+
+
+func _assign_export_ownership(node: Node, scene_root: Node) -> void:
+	for child in node.get_children():
+		child.owner = scene_root
+		_assign_export_ownership(child, scene_root)
