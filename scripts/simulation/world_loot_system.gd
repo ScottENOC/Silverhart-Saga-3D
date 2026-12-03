@@ -168,7 +168,7 @@ func consume_party_food_units(simulation: WorldSimulation, units: int, member_id
 		return {"ok": false, "reason": "invalid_food_request"}
 	var ids := member_ids
 	if ids.is_empty():
-		ids = simulation.get_party_member_ids()
+		ids = simulation._camp_party_member_ids()
 	var remaining := units
 	for value in ids:
 		var state := simulation.get_character(String(value))
