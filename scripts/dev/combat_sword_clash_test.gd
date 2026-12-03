@@ -1,0 +1,250 @@
+extends Node3D
+## Isolated two-character combat-animation test. Run through
+## tools/review/capture_combat_sword_clash.gd to capture the sequence as PNG frames.
+
+signal sequence_finished
+
+const ACTOR_SCRIPT := preload("res://scripts/presentation/ara_character_actor.gd")
+const POSE_DIRECTOR := preload("res://scripts/posing/pose_director.gd")
+const LEG_RIG_BUILDER := preload("res://scripts/posing/leg_rig_builder.gd")
+const WRIST_ROLL_MODIFIER := preload("res://scripts/posing/wrist_roll_modifier.gd")
+
+const WREN_MODEL := "res://art/characters/companions/wren.glb"
+const ALDRIC_MODEL := "res://art/characters/companions/aldric.glb"
+const SWORD_PROP := "res://art/characters/ara_runtime/props/sword.glb"
+const OUTPUT_DIR := "res://build/combat-sword-clash/frames"
+
+const VIEW_SIZE := Vector2i(1280, 720)
+const CAPTURE_FPS := 24
+const READY_FRAMES := 10
+const ACTION_FRAMES := 56
+
+var capture_frames := false
+var failures: Array[String] = []
+var camera: Camera3D
+var wren: AraCharacterActor
+var aldric: AraCharacterActor
+var wren_skeleton: Skeleton3D
+var aldric_skeleton: Skeleton3D
+var wren_director: Node
+var aldric_director: Node
+var _wren_wrist_modifier: SkeletonModifier3D
+
+
+func _ready() -> void:
+	get_viewport().size = VIEW_SIZE
+	_build_stage()
+	if not _build_characters():
+		sequence_finished.emit()
+		return
+	await get_tree().process_frame
+	_play_ready_poses()
+	if capture_frames:
+		await _capture_sequence()
+	else:
+		await _play_sequence(false)
+	sequence_finished.emit()
+
+
+func _build_stage() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#202831")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#b9c5d2")
+	environment.ambient_light_energy = 0.52
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
+
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-34.0, -24.0, 0.0)
+	key.light_energy = 1.25
+	key.shadow_enabled = true
+	add_child(key)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(0.0, 3.2, 3.5)
+	fill.light_energy = 1.3
+	fill.omni_range = 8.0
+	fill.shadow_enabled = false
+	add_child(fill)
+
+	var ground := MeshInstance3D.new()
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(12.0, 8.0)
+	ground.mesh = ground_mesh
+	ground.position.y = -0.09
+	var ground_material := StandardMaterial3D.new()
+	ground_material.albedo_color = Color("#343d43")
+	ground_material.roughness = 0.92
+	ground.material_override = ground_material
+	add_child(ground)
+
+	_add_hex(Vector3(-0.76, -0.035, 0.0), Color("#53666a"))
+	_add_hex(Vector3(0.76, -0.035, 0.0), Color("#6b5d50"))
+
+	camera = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 3.65
+	camera.position = Vector3(0.0, 2.15, 6.7)
+	camera.look_at(Vector3(0.0, 0.95, 0.0), Vector3.UP)
+	camera.current = true
+	add_child(camera)
+
+
+func _add_hex(position: Vector3, colour: Color) -> void:
+	var platform := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.87
+	mesh.bottom_radius = 0.87
+	mesh.height = 0.075
+	mesh.radial_segments = 6
+	platform.mesh = mesh
+	platform.position = position
+	platform.rotation.y = PI / 6.0
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.roughness = 0.88
+	platform.material_override = material
+	add_child(platform)
+
+
+func _build_characters() -> bool:
+	if not ResourceLoader.exists(WREN_MODEL):
+		return _fail("Missing Wren companion GLB: " + WREN_MODEL)
+	if not ResourceLoader.exists(ALDRIC_MODEL):
+		return _fail("Missing Aldric companion GLB: " + ALDRIC_MODEL)
+	if not ResourceLoader.exists(SWORD_PROP):
+		return _fail("Missing generated Ara sword prop: " + SWORD_PROP)
+
+	wren = ACTOR_SCRIPT.new() as AraCharacterActor
+	wren.name = "Wren"
+	wren.position = Vector3(-0.76, 0.0, 0.0)
+	wren.rotation.y = -PI / 2.0
+	add_child(wren)
+	if not wren.configure(WREN_MODEL):
+		return _fail("Could not configure Wren's accepted companion GLB")
+
+	aldric = ACTOR_SCRIPT.new() as AraCharacterActor
+	aldric.name = "Aldric"
+	aldric.position = Vector3(0.76, 0.0, 0.0)
+	aldric.rotation.y = PI / 2.0
+	add_child(aldric)
+	if not aldric.configure(ALDRIC_MODEL):
+		return _fail("Could not configure Aldric's accepted companion GLB")
+
+	wren.apply_equipment_visuals({"weapon": {"id": "sword"}})
+	aldric.apply_equipment_visuals({"weapon": {"id": "sword"}})
+	await get_tree().process_frame
+	if not wren.equipment_attachments.has("weapon") or not aldric.equipment_attachments.has("weapon"):
+		return _fail("The existing Ara one-handed sword did not attach to both WeaponR sockets")
+
+	wren_skeleton = _find_skeleton(wren.model_root)
+	aldric_skeleton = _find_skeleton(aldric.model_root)
+	if wren_skeleton == null or aldric_skeleton == null:
+		return _fail("A companion model did not expose a Skeleton3D")
+
+	wren_director = POSE_DIRECTOR.new()
+	wren_director.name = "PoseDirector"
+	wren.add_child(wren_director)
+	var wren_caps: Dictionary = wren_director.setup(wren_skeleton, {"id": "wren", "legs": {"blend_seconds": 0.08}})
+	if not bool(wren_caps.get("leg_left", false)):
+		return _fail("Wren's real rig did not expose a controllable left leg")
+
+	aldric_director = POSE_DIRECTOR.new()
+	aldric_director.name = "PoseDirector"
+	aldric.add_child(aldric_director)
+	var aldric_caps: Dictionary = aldric_director.setup(aldric_skeleton, {"id": "aldric", "legs": {"blend_seconds": 0.08}})
+	if not bool(aldric_caps.get("leg_right", false)):
+		return _fail("Aldric's real rig did not expose a controllable right leg")
+
+	_wren_wrist_modifier = WRIST_ROLL_MODIFIER.new()
+	_wren_wrist_modifier.name = "WrenSwordBlockWristRoll"
+	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 45.0):
+		return _fail("Could not configure Wren's 45-degree sword-block wrist roll")
+	wren_skeleton.add_child(_wren_wrist_modifier)
+
+	return true
+
+
+func _play_ready_poses() -> void:
+	_play_clip(wren, "Sword idle (guard)")
+	_play_clip(aldric, "Sword idle (guard)")
+
+
+func _capture_sequence() -> void:
+	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
+	DirAccess.make_dir_recursive_absolute(output_absolute)
+	for index in range(READY_FRAMES):
+		await get_tree().process_frame
+		_save_frame(output_absolute, index)
+	await _play_sequence(true, output_absolute, READY_FRAMES)
+
+
+func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
+	# Both characters begin from Ara's one-handed sword guard. Aldric attacks
+	# with the native sword slash while Wren uses Ara's sword block clip.
+	_play_clip(aldric, "Sword slash")
+	_play_clip(wren, "Sword block")
+	_step_foot(aldric, aldric_skeleton, aldric_director, &"right", 0.16, true)
+	_step_foot(wren, wren_skeleton, wren_director, &"left", 0.15, false)
+
+	for index in range(ACTION_FRAMES):
+		await get_tree().process_frame
+		if capture:
+			_save_frame(output_absolute, frame_offset + index)
+
+
+func _play_clip(actor: AraCharacterActor, clip: String) -> void:
+	if actor == null or actor.animation_player == null:
+		_fail("Character has no Ara AnimationPlayer for clip: " + clip)
+		return
+	if not actor.animation_player.has_animation(clip):
+		_fail("Ara animation carrier is missing expected clip: " + clip)
+		return
+	actor.animation_player.speed_scale = 0.82
+	actor.animation_player.play(clip)
+
+
+func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Node, side: StringName, distance: float, forward: bool) -> void:
+	var rig := LEG_RIG_BUILDER.from_skeleton(skeleton, side)
+	if rig.is_empty():
+		_fail("%s has no usable %s leg chain" % [actor.name, side])
+		return
+	var ankle_world: Vector3 = skeleton.global_transform * rig["ankle"]
+	var actor_forward := (actor.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
+	var direction := actor_forward if forward else -actor_forward
+	var target := ankle_world + direction * distance
+	var result: Dictionary = director.step(side, target, {"lift_m": 0.095, "duration_s": 0.46})
+	if not bool(result.get("ok", false)):
+		_fail("%s step failed: %s" % [actor.name, str(result.get("reason", "unknown"))])
+
+
+func _save_frame(output_absolute: String, index: int) -> void:
+	var image := get_viewport().get_texture().get_image()
+	if image == null or image.is_empty():
+		_fail("Godot returned an empty viewport image at frame %d" % index)
+		return
+	var path := output_absolute.path_join("frame_%03d.png" % index)
+	var error := image.save_png(path)
+	if error != OK:
+		_fail("Could not save frame %d (error %d)" % [index, error])
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node == null:
+		return null
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
+
+func _fail(message: String) -> bool:
+	failures.append(message)
+	push_error("COMBAT_SWORD_CLASH: " + message)
+	return false
