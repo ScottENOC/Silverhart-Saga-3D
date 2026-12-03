@@ -13,6 +13,13 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	# SceneTree._initialize runs before the root viewport is fully in-tree.
+	# Defer node-reparenting coverage until the scene tree has entered its loop.
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	_test_source_derived_locations()
 	_test_location_actor_state_and_save_records()
 	_test_world_service_streams_actors_with_chunks()
