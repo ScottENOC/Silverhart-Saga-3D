@@ -118,7 +118,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	shaft.scale = Vector3(shaft_length_scale, 1.0, 1.0)
 	shaft.material_override = material
 	assembly.add_child(shaft)
-	for side in [-1.0, 1.0]:
+	for side_sign in [-1.0, 1.0]:
 		var bead := MeshInstance3D.new()
 		bead.name = "BarbellEnd"
 		var bead_mesh := SphereMesh.new()
@@ -128,7 +128,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		bead_mesh.rings = 10
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		bead.position.x = side * bead_offset
+		bead.position.x = side_sign * bead_offset
 		assembly.add_child(bead)
 	return assembly
 
