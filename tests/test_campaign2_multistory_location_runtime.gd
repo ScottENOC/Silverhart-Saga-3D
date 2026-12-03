@@ -4,6 +4,7 @@ const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
+const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 
 var failures: int = 0
 
@@ -294,6 +295,46 @@ func _run() -> void:
 		_check(mine_runtime.is_floor_visible(-2) and not mine_runtime.is_floor_visible(-1), "Only the active Emberlode mine floor may be visible")
 
 	
+	# The Chapterhouse stays neutral until the source lich-hunt has both
+	# identified the player as a lich and revealed the order's location.
+	var chapterhouse_simulation = SIMULATION.new()
+	root.add_child(chapterhouse_simulation)
+	var chapterhouse_player := CharacterState.new("player", "Chapterhouse Test Player")
+	chapterhouse_player.side = "player"
+	chapterhouse_simulation.register_character(chapterhouse_player)
+	var chapterhouse_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "lich_chapterhouse", chapterhouse_simulation)
+	_check(bool(chapterhouse_load.get("ok", false)), "Shared location loader must instantiate the Silver Flame Chapterhouse")
+	var chapterhouse_runtime = chapterhouse_load.get("runtime")
+	if chapterhouse_runtime != null:
+		for defender_id in ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]:
+			var defender := chapterhouse_simulation.get_character(defender_id)
+			_check(defender != null, "Chapterhouse defender %s must have an authoritative CharacterState" % defender_id)
+			if defender != null:
+				_check(defender.side == "neutral", "Chapterhouse defenders must remain neutral before the lich hunt reveals them")
+		chapterhouse_simulation.campaign_journal.set_world_flag("player_is_lich", true)
+		chapterhouse_simulation.campaign_journal.set_world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_REVEALED_FLAG, true)
+		chapterhouse_simulation.action_committed.emit(SimulationEvent.new("lich_hunt_chapterhouse_revealed", "", "player", {}))
+		for defender_id in ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]:
+			var defender := chapterhouse_simulation.get_character(defender_id)
+			if defender != null:
+				_check(defender.side == "enemy", "Revealed Chapterhouse defenders must become hostile to the lich")
+				_check(not defender.combat_dormant, "Activated Chapterhouse defenders must wake for combat")
+				_check(defender.tags.has("lich_chapterhouse_hostile"), "Hostility must be explicitly tagged for save/load and combat rules")
+		_check(bool(chapterhouse_simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_HOSTILE_FLAG, false)), "The hostility lifecycle must persist in campaign state")
+		var second_activation := chapterhouse_simulation.activate_lich_chapterhouse_defenders()
+		_check(int(second_activation.get("activated", -1)) == 0, "Chapterhouse hostility activation must be idempotent")
+		for defender_id in ["inquisitor_halden_voss", "witch_hunter_perren", "witch_hunter_oswin"]:
+			var defender := chapterhouse_simulation.get_character(defender_id)
+			if defender != null:
+				defender.alive = false
+		var destroyed := chapterhouse_simulation.resolve_lich_hunt_chapterhouse_destroyed()
+		_check(bool(destroyed.get("ok", false)), "Defeating all three revealed defenders must resolve the Chapterhouse")
+		_check(chapterhouse_player.gold == 200, "The permanent Chapterhouse resolution must award the source 200 gold once")
+		_check(bool(chapterhouse_simulation.campaign_journal.world_flag(LICH_HUNT_CONTENT.CHAPTERHOUSE_DESTROYED_FLAG, false)), "The destroyed state must persist and end future hunts")
+		var after_destroyed := chapterhouse_simulation.activate_lich_chapterhouse_defenders()
+		_check(int(after_destroyed.get("activated", -1)) == 0, "Destroyed Chapterhouse defenders must never reactivate")
+
+
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
 		quit(1)
