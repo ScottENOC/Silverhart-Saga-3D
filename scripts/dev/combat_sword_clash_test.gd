@@ -320,6 +320,9 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			_fail("Wren's right arm rejected the sword-interception IK target")
 		for _ik_frame in range(8):
 			await get_tree().process_frame
+		var ik_result: Dictionary = wren_director.reach_layer.result(&"right")
+		if not bool(ik_result.get("valid", false)) or float(ik_result.get("shortfall_m", 999.0)) > 0.035:
+			_fail("Wren could not reach the sword interception grip with her right-arm IK (shortfall %.3f m)" % float(ik_result.get("shortfall_m", 999.0)))
 	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, attack_point):
 		_fail("Wren's sword cannot reach the two-thirds point on Aldric's incoming blade (%.3f m)" % _weapon_grip_world_position(wren, wren_skeleton, wren_director).distance_to(attack_point))
 	await get_tree().process_frame
