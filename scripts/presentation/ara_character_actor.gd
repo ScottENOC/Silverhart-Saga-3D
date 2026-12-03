@@ -30,6 +30,8 @@ const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
 const GARMENT_VISUALS := ["bra", "briefs", "bikini_top", "bikini_bottom", "lace_briefs", "fishnet_briefs", "halter_bra_lace", "halter_bra_fishnet", "long_tunic", "trousers", "tunic", "wrapper_long", "uniform_shirt", "fatigue_pants", "wrapper_knee", "tattered_shirt", "fatigue_shirt", "sandals", "combat_boots", "leather armor", "jacket", "coat", "robe", "dress", "skirt", "shorts", "hat", "hood", "cloak", "shirt", "pants", "shoes"]
 var current_hair_colour: Color = Color("#49372a")
 var _camp_sleep_transition_pending: bool = false
+var _camp_fire_prop_attachments: Array[BoneAttachment3D] = []
+var _camp_fire_strike_tween: Tween
 
 func configure(glb_path: String) -> bool:
 	if model_root != null and is_instance_valid(model_root):
@@ -811,6 +813,77 @@ func refresh_portrait() -> void:
 		portrait_renderer.refresh_source(model_root)
 
 
+func _clear_camp_fire_props() -> void:
+	if _camp_fire_strike_tween != null and _camp_fire_strike_tween.is_running():
+		_camp_fire_strike_tween.kill()
+	_camp_fire_strike_tween = null
+	for attachment in _camp_fire_prop_attachments:
+		if is_instance_valid(attachment):
+			attachment.queue_free()
+	_camp_fire_prop_attachments.clear()
+
+
+func _set_camp_fire_props() -> void:
+	if not _camp_fire_prop_attachments.is_empty():
+		return
+	var skeleton := _find_skeleton(model_root) if model_root != null else null
+	if skeleton == null:
+		return
+	var left_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"])
+	var right_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"])
+	if left_bone < 0 or right_bone < 0:
+		push_warning("Ara actor has no compatible hand bones for fire-starting props: " + loaded_asset_path)
+		return
+	var striker_attachment := BoneAttachment3D.new()
+	striker_attachment.name = "CampFireSteelAttachment"
+	striker_attachment.bone_name = String(skeleton.get_bone_name(left_bone))
+	skeleton.add_child(striker_attachment)
+	striker_attachment.position = Vector3(0.015, 0.0, 0.055)
+	var steel := MeshInstance3D.new()
+	steel.name = "FireSteel"
+	var steel_mesh := BoxMesh.new()
+	steel_mesh.size = Vector3(0.12, 0.025, 0.07)
+	steel.mesh = steel_mesh
+	var steel_material := StandardMaterial3D.new()
+	steel_material.albedo_color = Color("#777d80")
+	steel_material.metallic = 0.8
+	steel_material.roughness = 0.32
+	steel.material_override = steel_material
+	striker_attachment.add_child(steel)
+	var dagger_attachment := BoneAttachment3D.new()
+	dagger_attachment.name = "CampFireDaggerAttachment"
+	dagger_attachment.bone_name = String(skeleton.get_bone_name(right_bone))
+	skeleton.add_child(dagger_attachment)
+	dagger_attachment.position = Vector3(0.0, 0.0, 0.065)
+	var handle := MeshInstance3D.new()
+	handle.name = "DaggerHandle"
+	var handle_mesh := CylinderMesh.new()
+	handle_mesh.top_radius = 0.018
+	handle_mesh.bottom_radius = 0.022
+	handle_mesh.height = 0.12
+	handle.mesh = handle_mesh
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = Color("#59402b")
+	handle.material_override = leather
+	handle.position = Vector3(0.0, 0.0, -0.055)
+	dagger_attachment.add_child(handle)
+	var blade := MeshInstance3D.new()
+	blade.name = "DaggerBlade"
+	var blade_mesh := BoxMesh.new()
+	blade_mesh.size = Vector3(0.035, 0.018, 0.20)
+	blade.mesh = blade_mesh
+	blade.position = Vector3(0.0, 0.0, 0.10)
+	blade.material_override = steel_material
+	dagger_attachment.add_child(blade)
+	_camp_fire_prop_attachments = [striker_attachment, dagger_attachment]
+	# The crouch pose supplies body posture; this repeated tap animates the
+	# dagger relative to its hand bone for the visible striking motion.
+	var base_position := dagger_attachment.position
+	_camp_fire_strike_tween = create_tween().set_loops()
+	_camp_fire_strike_tween.tween_property(dagger_attachment, "position", base_position + Vector3(0.0, -0.025, -0.025), 0.16)
+	_camp_fire_strike_tween.tween_property(dagger_attachment, "position", base_position, 0.18)
+
+
 ## Play the closest shipped Ara clip for a camp job. Looping clips stay active;
 ## one-shot interactions are replayed after they finish by the camp director.
 static func camp_activity_animation_hints(activity: String) -> PackedStringArray:
@@ -823,6 +896,8 @@ static func camp_activity_animation_hints(activity: String) -> PackedStringArray
 			return PackedStringArray(["pick_up", "carry_idle"])
 		"care_horse_feed", "care_horse_groom", "care_horse_tether":
 			return PackedStringArray(["use_press"])
+		"start_fire":
+			return PackedStringArray(["crouch_idle", "pick_up"])
 		"cook":
 			return PackedStringArray(["use_press"])
 		"repair_gear":
@@ -857,6 +932,10 @@ static func camp_activity_animation_hints(activity: String) -> PackedStringArray
 func play_camp_activity(activity: String) -> bool:
 	if animation_player == null or not is_instance_valid(animation_player):
 		return false
+	if activity == "start_fire":
+		_set_camp_fire_props()
+	else:
+		_clear_camp_fire_props()
 	var current := String(animation_player.current_animation).to_lower()
 	var current_playing := animation_player.is_playing()
 	var preferred: Array[String] = []
@@ -876,7 +955,7 @@ func play_camp_activity(activity: String) -> bool:
 			clip = follow_up
 		else:
 			clip = pickup
-	elif activity == "extinguish_fire":
+	elif activity == "start_fire" or activity == "extinguish_fire":
 		var crouch := _find_animation_clip(["crouch_idle"])
 		if not crouch.is_empty() and current == crouch.to_lower() and current_playing:
 			return true
