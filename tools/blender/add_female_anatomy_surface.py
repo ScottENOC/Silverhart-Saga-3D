@@ -400,6 +400,16 @@ def validate_subdivision_integrity(before, after):
         )
 
 
+class SculptIntegrityError(RuntimeError):
+    """Validation failure with machine-readable metrics for safe adaptive retries."""
+    def __init__(self, changed):
+        self.changed = changed
+        super().__init__(
+            "Female anatomy sculpt damaged the Ara skin mesh; "
+            f"sculpt rolled back and export stopped: {changed}"
+        )
+
+
 def validate_sculpt_integrity(before, after):
     """Reject new holes, non-manifold edges, islands, degeneracy or flipped faces."""
     keys = ("vertices", "edges", "faces", "boundary_edges",
@@ -417,8 +427,7 @@ def validate_sculpt_integrity(before, after):
     if flipped:
         changed["flipped_or_collapsed_faces"] = (0, flipped)
     if changed:
-        raise RuntimeError("Female anatomy sculpt damaged the Ara skin mesh; "
-                           f"sculpt rolled back and export stopped: {changed}")
+        raise SculptIntegrityError(changed)
     return {key: after[key] for key in keys + ("degenerate_faces",)}
 
 def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scale=1.65, hipline_z=None, subdivision_plan_path=None):
@@ -517,40 +526,68 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
         if abs(p.x) <= 0.065 * k and z_lo <= p.z <= z_hi and p.y < 0.02:
             sel.append((v, p))
     moved = 0
-    touched = []
-    if sel:
-        ts, ds = coords_for([p for _v, p in sel])
-        for (v, p), t, dist in zip(sel, ts, ds):
-            if not (t_lo <= t <= t_top) or dist > 0.035:
-                continue
-            w_t = _ss(t_lo, t_lo + 0.025, t) * (1.0 - _ss(t_top - 0.045, t_top, t))     # smooth window ends
-            fine = _female_displacement(t, p.x / k, P) * (1.0 - _ss(0.006, 0.016, dist))   # stay off the inner thighs
-            mons = _female_mons(t, p.x / k, P) * (1.0 - _ss(0.032, 0.060, abs(p.x) / k)) \
-                * (1.0 - _ss(0.010, 0.030, dist))
-            d = (fine + mons) * w_t * k * amp
-            if abs(d) < 1e-7:
-                continue
-            n = (rot @ v.normal).normalized()
-            if d > 0:
-                # The folds merge into the perineum rather than hanging below the pelvis:
-                # taper raised relief toward the posterior, and ease it on downward-facing skin
-                # so nothing protrudes into the gap between the thighs (visible from behind).
-                d *= (P["posterior_floor"] + (1.0 - P["posterior_floor"]) * _ss(-0.006, 0.020, t)) \
-                    * (1.0 - P["underside_ease"] * _ss(0.55, 0.95, -n.z))
-            v.co = inv @ (p + n * d)
-            touched.append(v)
-            moved += 1
-    for _ in range(int(P["smooth_passes"])):
-        bmesh.ops.smooth_vert(bm, verts=touched, factor=P["smooth_factor"],
-                              use_axis_x=True, use_axis_y=True, use_axis_z=True)
-    integrity_after = bmesh_integrity_snapshot(bm)
-    try:
-        integrity_report = validate_sculpt_integrity(integrity_before, integrity_after)
-    except RuntimeError:
+    integrity_report = None
+    applied_sculpt_scale = 1.0
+    # The anatomy relief is a displacement field over a curved, shared skin
+    # shell. If the requested amplitude rotates any local face past the safe
+    # normal threshold, retry from the untouched subdivided surface at a lower
+    # amplitude. This preserves topology and avoids exporting folded geometry.
+    for attempt in range(8):
         for vertex, coordinate in original_coordinates.items():
             vertex.co = coordinate
         bm.normal_update()
-        bm.to_mesh(skin.data)
+        touched = []
+        moved = 0
+        if sel:
+            ts, ds = coords_for([p for _v, p in sel])
+            for (v, p), t, dist in zip(sel, ts, ds):
+                if not (t_lo <= t <= t_top) or dist > 0.035:
+                    continue
+                w_t = _ss(t_lo, t_lo + 0.025, t) * (1.0 - _ss(t_top - 0.045, t_top, t))
+                fine = _female_displacement(t, p.x / k, P) * (1.0 - _ss(0.006, 0.016, dist))
+                mons = _female_mons(t, p.x / k, P) * (1.0 - _ss(0.032, 0.060, abs(p.x) / k)) \\
+                    * (1.0 - _ss(0.010, 0.030, dist))
+                d = (fine + mons) * w_t * k * amp * applied_sculpt_scale
+                if abs(d) < 1e-7:
+                    continue
+                n = (rot @ v.normal).normalized()
+                if d > 0:
+                    d *= (P["posterior_floor"] + (1.0 - P["posterior_floor"]) * _ss(-0.006, 0.020, t)) \\
+                        * (1.0 - P["underside_ease"] * _ss(0.55, 0.95, -n.z))
+                v.co = inv @ (p + n * d)
+                touched.append(v)
+                moved += 1
+        for _ in range(int(P["smooth_passes"])):
+            bmesh.ops.smooth_vert(bm, verts=touched, factor=P["smooth_factor"],
+                                  use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        integrity_after = bmesh_integrity_snapshot(bm)
+        try:
+            integrity_report = validate_sculpt_integrity(integrity_before, integrity_after)
+            break
+        except SculptIntegrityError as error:
+            retryable = set(error.changed).issubset({
+                "flipped_or_collapsed_faces", "new_degenerate_faces"
+            })
+            if not retryable or attempt == 7:
+                for vertex, coordinate in original_coordinates.items():
+                    vertex.co = coordinate
+                bm.normal_update()
+                bm.to_mesh(skin.data)
+                bm.free()
+                skin.data.update()
+                raise
+            print(
+                "Female anatomy sculpt amplitude reduced after geometric fold check: "
+                f"attempt={attempt + 1}, scale={applied_sculpt_scale:.4f}, "
+                f"metrics={error.changed}"
+            )
+            applied_sculpt_scale *= 0.80
+
+    if integrity_report is None:
+        raise RuntimeError("Female anatomy sculpt did not produce a validated result")
+    integrity_report["sculpt_scale_factor"] = applied_sculpt_scale
+    integrity_report["requested_deformation_scale"] = float(deformation_scale)
+    bm.to_mesh(skin.data)
         bm.free()
         skin.data.update()
         raise
