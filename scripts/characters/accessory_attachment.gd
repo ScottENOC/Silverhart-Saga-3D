@@ -187,7 +187,9 @@ static func _measure_bar_embed_depth(
 						triangle_normal = -triangle_normal
 				if triangle_normal.dot(surface_normal) < 0.15:
 					continue
-				triangle_vertices.append_array(PackedVector3Array([a, b, c]))
+				triangle_vertices.append(a)
+				triangle_vertices.append(b)
+				triangle_vertices.append(c)
 
 	if triangle_vertices.is_empty():
 		return {"status": "NO_FRONT_FACING_BODY_TRIANGLES"}
@@ -222,11 +224,15 @@ static func _measure_bar_embed_depth(
 	sorted_depths.sort()
 	var quantile_index := clampi(int(ceil(target_buried_fraction * float(sample_count))) - 1, 0, sample_count - 1)
 	var required_surface_depth: float = sorted_depths[quantile_index]
+	var intersecting_count := 0
+	for depth in surface_depths:
+		if is_finite(depth):
+			intersecting_count += 1
 	if not is_finite(required_surface_depth):
 		return {
 			"status": "INSUFFICIENT_BODY_INTERSECTION_FOR_TARGET_BURIAL",
 			"sample_count": sample_count,
-			"intersecting_sample_count": surface_depths.filter(func(depth: float) -> bool: return is_finite(depth)).size(),
+			"intersecting_sample_count": intersecting_count,
 			"target_buried_fraction": target_buried_fraction
 		}
 	var embed_depth := required_surface_depth + shaft_radius
@@ -241,7 +247,7 @@ static func _measure_bar_embed_depth(
 		"measured_buried_fraction": float(buried_count) / float(sample_count),
 		"target_buried_fraction": target_buried_fraction,
 		"sample_count": sample_count,
-		"intersecting_sample_count": surface_depths.filter(func(depth: float) -> bool: return is_finite(depth)).size(),
+		"intersecting_sample_count": intersecting_count,
 		"measurement_method": "41 ray samples along the bar centreline; full shaft cross-section counted buried only when its outer surface is behind the front body surface"
 	}
 
@@ -410,6 +416,8 @@ static func _find_body_surface_frame(
 				else:
 					if triangle_normal.dot(outward_hint) < 0.0:
 						triangle_normal = -triangle_normal
+				if use_anchor_point and triangle_normal.dot(outward_hint) < 0.15:
+					continue
 				var closest := _closest_point_on_triangle(socket_point, a, b, c)
 				var distance := socket_point.distance_squared_to(closest)
 				if distance < best_distance:
