@@ -3736,7 +3736,38 @@
               "light_radius": 6
             }
           ],
-          "actors": [],
+          "actors": [
+            {
+              "id": "inquisitor_halden_voss",
+              "character_id": "inquisitor_halden_voss",
+              "name": "Inquisitor Halden Voss",
+              "role": "defender",
+              "position": {
+                "q": -40,
+                "r": -346
+              }
+            },
+            {
+              "id": "witch_hunter_perren",
+              "character_id": "witch_hunter_perren",
+              "name": "Witch Hunter Perren",
+              "role": "defender",
+              "position": {
+                "q": -41,
+                "r": -345
+              }
+            },
+            {
+              "id": "witch_hunter_oswin",
+              "character_id": "witch_hunter_oswin",
+              "name": "Witch Hunter Oswin",
+              "role": "defender",
+              "position": {
+                "q": -37,
+                "r": -345
+              }
+            }
+          ],
           "creatures": []
         }
       ],
@@ -3745,7 +3776,8 @@
       "source_notes": [
         "The source Millbrook waypoint is the north road's 390th step from the crossroads. Applying buildMillbrook's (-6,0) offset gives Millbrook centre (1,-366); buildLichChapterhouse then applies (-40,+20), giving (-39,-346).",
         "The source uses carveFlatRoom with half-width 4 and half-height 3, a Keep Wall ring, an east door at centre + (3,0), and a fireplace at the room centre.",
-        "The inquisitor and two witch hunters are campaign actors and are intentionally excluded from this map-only definition."
+        "The inquisitor and two witch hunters are campaign actors and are intentionally excluded from this map-only definition.",
+        "The three source campaign defenders are now placed at their exact buildLichChapterhouse offsets: Halden (-1,0), Perren (-2,+1), and Oswin (+2,+1). Their source defender marker is preserved as `lich_chapterhouse_defender` state tags; the lich-hunt hostility/activation lifecycle remains separate."
       ]
     },
     {
