@@ -16735,9 +16735,42 @@
         }
       ],
       "paths": [],
-      "npcs": [],
+      "npcs": [
+        {
+          "id": "chief_skarnub",
+          "position": {
+            "q": 203,
+            "r": 22
+          },
+          "source": "campaign2World.js:buildGoblinCamp chief"
+        },
+        {
+          "id": "nix_sharpear",
+          "position": {
+            "q": 201,
+            "r": 23
+          },
+          "source": "campaign2World.js:buildGoblinCamp lieutenant"
+        },
+        {
+          "id": "gralk_bonecaster",
+          "position": {
+            "q": 205,
+            "r": 23
+          },
+          "source": "campaign2World.js:buildGoblinCamp shaman"
+        },
+        {
+          "id": "grondle",
+          "position": {
+            "q": 202,
+            "r": 25
+          },
+          "source": "campaign2World.js:buildGoblinCamp trader"
+        }
+      ],
       "creatures": [],
-      "source_note": "Map-only exterior pass. The source goblin scout journal now has a physical parchment prop; its readable text/interaction, named goblin actors, trader and faction/quest behaviours remain campaign-owned.",
+      "source_note": "Source-authored named goblin actors are placed through the shared settlement streamer. Finite guard patrols, captive Ser Aldric's separate captive/recruitment lifecycle, faction/quest behaviour and dialogue routing still require their own runtime integration.",
       "presentation": {
         "palette": {
           "parchment": "#d8c49a",
@@ -17015,9 +17048,26 @@
         }
       ],
       "paths": [],
-      "npcs": [],
+      "npcs": [
+        {
+          "id": "warlord_grukk_ironhide",
+          "position": {
+            "q": 428,
+            "r": 15
+          },
+          "source": "campaign2World.js:buildOrcStronghold warlord"
+        },
+        {
+          "id": "kesh",
+          "position": {
+            "q": 427,
+            "r": 19
+          },
+          "source": "campaign2World.js:buildOrcStronghold trader"
+        }
+      ],
       "creatures": [],
-      "source_note": "Map-only exterior pass. Warlord, Kesh the trader, orc guards, troll, faction relations and trust quest remain campaign-owned."
+      "source_note": "Source-authored Warlord Grukk and Kesh are placed through the shared settlement streamer. Finite orc guard patrols, the denning troll encounter, faction/quest behaviour and dialogue routing still require their own runtime integration."
     },
     {
       "id": "abandoned_house_site",
