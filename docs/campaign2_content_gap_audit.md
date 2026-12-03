@@ -1,8 +1,8 @@
 # Campaign 2 content gap audit — NPCs, dialogue and quests
 
 **Source:** [Hex-crpg](https://github.com/ScottENOC/Hex-crpg), `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
-**Target snapshot:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `6076e3d76bca48444169b5fa762ecf8522621f47` (after PR #534 merged)  
-**Audit date:** 2026-12-01 (row-level tracking introduced; static inventory counts below retain their source snapshot caveats)  
+**Target snapshot:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `c05f613487c1875f1d75bafa672b2f67ada2b55b` (2026-12-04 audit reconciliation)  
+**Audit date:** 2026-12-04  
 **Scope:** Named NPC roster, authored dialogue volume/coverage, explicit quest IDs and campaign-content migration status.
 
 This is the campaign-content companion to [the map-only gap audit](campaign2_gap_audit.md). The map audit owns *where* locations, actors and physical objects are placed and how the world is traversed. This document owns *who* the characters are, what they say and do, quest branches, relationship consequences, schedules, encounter behaviour and campaign-state changes. Do not copy these content gaps into the map audit.
@@ -11,7 +11,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 
 | Content area | Source baseline | Target `dev` evidence | Gap reading |
 |---|---:|---:|---|
-| Named NPC roster | 120 named NPCs across three explicit rosters | 74 of those names appear in target character profiles or settlement placements | **46 lack an active profile/placement record** |
+| Named NPC roster | 120 named NPCs across three explicit rosters | All 120 stable tracker identities match current target profile or placement data | **No static identity-record gap; runtime integration remains unverified** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
 | Quests | 72 explicit source quest IDs | 37 explicit target quest IDs; 28 exact ID matches | **44 enumerated source IDs have no exact target ID** |
 
@@ -38,68 +38,26 @@ The explicit named-roster baseline is:
 - `emberlodeExpansion.js`: 10 named residents.
 - **Total: 120.**
 
-The target comparison checks the union of `data/characters/hollowmere_npcs.json`, `data/characters/campaign2_named_npc_profiles.json`, and NPC entries in `data/world/campaign2_settlement_layouts.json`. After PR #532 added Tam Wells and PR #546 added Renn Ashby as placement-free supplemental identities, this gives 79 unique target names, 74 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters; the supplemental quest-spawned profile file contains Hendra Wells, Tam Wells and Renn Ashby.
+The current comparison checks the union of `data/characters/hollowmere_npcs.json`, `data/characters/campaign2_named_npc_profiles.json`, and NPC entries in `data/world/campaign2_settlement_layouts.json` against the 120 stable source identities in the migration tracker. All 120 source identities have a matching target profile or placement record. The current files contain 53 supplemental profile entries (51 distinct display names), 59 settlement placement entries (58 distinct display names) and 22 Hollowmere profile entries. Duplicate display names are retained as separate source records where applicable; do not deduplicate identities by display name alone.
 
-The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 46 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data. Renn Ashby's profile is merged in PR #546; her delayed spawn/dialogue trigger remains separate runtime work.
+The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The historical 46-name gap list is now reconciled below; do not treat it as a list of actors that are absent from the target. Renn Ashby's profile is merged in PR #546; her delayed spawn/dialogue trigger remains separate runtime work.
 
-### Missing from active profile/placement coverage
+### Reconciled named-roster identity coverage
 
-**Core Campaign 2 roster — 24**
+The old 46-name “missing” checklist mixed two categories: **44 named-roster identities** that now have supplemental identity records in `data/characters/campaign2_named_npc_profiles.json`, and **two monster-template actors** (Chief Skarnub and Gralk the Bonecaster) that are not part of the 120-name named-NPC census. Queen Aelwen is recorded under her full target display name, **Queen Aelwen Sil'thandriel**, corresponding to the source roster's “Queen Aelwen Sil”.
 
-- [ ] Chief Skarnub
-- [ ] Gralk the Bonecaster
-- [ ] Tomas Wren
-- [ ] Del Ashworth
-- [ ] The Bone Trader
-- [ ] Old Hessa
-- [ ] Elder Nessa Wren
-- [ ] Fort Soldier Halric
-- [ ] Fort Soldier Wenna
-- [ ] Fort Soldier Dunstan
-- [ ] Fort Soldier Ysolt
-- [ ] Fort Soldier Bram
-- [ ] Fort Soldier Cadha
-- [ ] Commander Ysolde Hart
-- [ ] King Balrik Deepholm
-- [ ] Foreman Dornik Coalbeard
-- [ ] Ingra Silvertongue
-- [ ] Thrain Emberhand
-- [ ] Queen Aelwen Sil
-- [ ] Sentinel Ilyndra
-- [ ] Sentinel Thaeril
-- [ ] Loremaster Faelan
-- [ ] Healer Sylwen
-- [ ] Bowmaster Ellandrie
+A fresh name-level comparison against the 120 stable NPC keys in `docs/campaign2_migration_tracker.md` confirms **120/120 source identities have a matching target profile or settlement-placement record** across the current Hollowmere, supplemental-profile and settlement-layout files. This is static identity/placement evidence only; it does not prove actor spawning, persistence, interaction routing, visual acceptance, dialogue reachability or end-to-end playability.
 
-**Millbrook expansion — 12**
+| Historical gap-list group | Entries in old list | Current named-roster identity records | Separate monster-template actors |
+|---|---:|---:|---:|
+| Core Campaign 2 | 24 | 22 | Chief Skarnub; Gralk the Bonecaster |
+| Millbrook expansion | 12 | 12 | — |
+| Emberlode expansion | 10 | 10 | — |
+| **Total** | **46** | **44** | **2** |
 
-- [ ] Edda Crowl
-- [ ] Bran Tallow
-- [ ] Brother Cale
-- [ ] Marda Pell
-- [ ] Iven Noll
-- [ ] Rilla Noll
-- [ ] Tom Ewer
-- [ ] Mae Ewer
-- [ ] Elsin Ward
-- [ ] Pate Durn
-- [ ] Sella Durn
-- [ ] Nim Orrel
+The two monster-template actors are proposed in [PR #700](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/700), which is still under validation. Their records belong in the separate monster-profile registry, not the ordinary named/playable-race profile registry. They are additional named actors outside the 120-person roster baseline and should not be used to inflate or reduce that census.
 
-**Emberlode expansion — 10**
-
-- [ ] Mara Quill
-- [ ] Hobb Fen
-- [ ] Dorrin Slate
-- [ ] Tansy Pike
-- [ ] Sister Anwen
-- [ ] Jory Kest
-- [ ] Elka Marrow
-- [ ] Perrin Doss
-- [ ] Nessa Vane
-- [ ] Cal Wren
-
-**Status for the other 72 source names:** at least one target profile or settlement placement exists. This is only a static-data match; actor-factory compatibility, spawn conditions, persistence, interaction routing and visual acceptance still need to be verified per character.
+The previous 74/46 split and the statement that the “other 72” names were covered were internally inconsistent. The current 120/120 comparison above supersedes those stale figures. Continue to use the row-level migration tracker for separate campaign-content and world/runtime status; a static record must never be marked as a placed or playable actor without the corresponding runtime evidence.
 
 ### Additional named actors to reconcile
 
