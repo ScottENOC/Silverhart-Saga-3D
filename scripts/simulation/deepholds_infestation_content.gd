@@ -15,10 +15,12 @@ const REWARD_CRYSTAL_INSTANCE_ID := "deepholds_infestation_deep_crystal"
 const PASSAGE_FLAG := "deepholds_sunken_deep_passage_revealed"
 const VERMIN_TAG := "deepholds_vermin"
 
-const ENCOUNTER_SPECS: Array[Dictionary] = [
-	{"id": "deepholds_cave_spider_west", "name": "Cave Spider", "monster_type": "spider", "custom_skills": {"health": 2}, "runtime_tags": [VERMIN_TAG]},
-	{"id": "deepholds_cave_spider_east", "name": "Cave Spider", "monster_type": "spider", "custom_skills": {"health": 2}, "runtime_tags": [VERMIN_TAG]},
-	{"id": "deepholds_broodmother", "name": "Broodmother", "monster_type": "spider", "custom_skills": {"health": 6, "meleeDamage": 4}, "runtime_tags": [VERMIN_TAG]}
+## Stable IDs are authored in Kragmoor's floor -4 combatant data. The streamed
+## multi-story runtime creates their CharacterStates and actors from that data.
+const ENCOUNTER_IDS: Array[String] = [
+	"deepholds_spider_01",
+	"deepholds_spider_02",
+	"deepholds_broodmother"
 ]
 
 
@@ -50,7 +52,7 @@ static func dialogue_for_king(simulation: WorldSimulation) -> Dictionary:
 	var status := String(state.get("status", ""))
 	if status == "active":
 		var vermin := _all_vermin(simulation)
-		if vermin.size() < ENCOUNTER_SPECS.size() or _living_vermin(simulation).size() > 0:
+		if vermin.size() < ENCOUNTER_IDS.size() or _living_vermin(simulation).size() > 0:
 			return _dialogue("King Balrik Deepholm", "Whatever's nesting in the lower tunnels is still down there, near as the foreman can tell. Mind yourself.", [{"id": "deepholds_infestation_continue", "label": "I'll deal with it."}])
 		return _dialogue("King Balrik Deepholm", "The lower tunnels have gone quiet. Return to me when the gallery is clear.", [{"id": "deepholds_infestation_report", "label": "The tunnels are clear."}])
 	if status == "completed":
@@ -98,7 +100,7 @@ static func start(simulation: WorldSimulation) -> Dictionary:
 		"quest_id": QUEST_ID,
 		"encounter_id": "deepholds_lower_tunnels_infestation",
 		"floor": -4,
-		"spawn_specs": ENCOUNTER_SPECS.duplicate(true)
+		"encounter_character_ids": ENCOUNTER_IDS.duplicate()
 	}
 
 
@@ -111,8 +113,8 @@ static func resolve_encounter(simulation: WorldSimulation) -> Dictionary:
 	if String(journal.quest_state(QUEST_ID).get("status", "")) != "active":
 		return {"ok": false, "reason": "quest_not_active"}
 	var vermin := _all_vermin(simulation)
-	if vermin.size() < ENCOUNTER_SPECS.size():
-		return {"ok": false, "reason": "encounter_not_fully_registered", "registered": vermin.size(), "required": ENCOUNTER_SPECS.size()}
+	if vermin.size() < ENCOUNTER_IDS.size():
+		return {"ok": false, "reason": "encounter_not_fully_registered", "registered": vermin.size(), "required": ENCOUNTER_IDS.size()}
 	for character in vermin:
 		if character.alive:
 			return {"ok": false, "reason": "vermin_remaining"}
@@ -181,8 +183,8 @@ static func _living_vermin(simulation: WorldSimulation) -> Array[CharacterState]
 
 static func _all_vermin(simulation: WorldSimulation) -> Array[CharacterState]:
 	var result: Array[CharacterState] = []
-	for character_value in simulation.characters.values():
-		var character := character_value as CharacterState
+	for character_id in ENCOUNTER_IDS:
+		var character := simulation.get_character(character_id)
 		if character != null and character.tags.has(VERMIN_TAG):
 			result.append(character)
 	return result
