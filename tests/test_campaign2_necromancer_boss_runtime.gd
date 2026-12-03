@@ -20,6 +20,7 @@ func _run() -> void:
 	var malachar: CharacterState = simulation.get_character("malachar_vessel_seeker")
 	_check(malachar != null and malachar.health == 90 and malachar.max_health == 90, "Malachar must retain his source-authored 90 HP boss state")
 	_check(malachar != null and malachar.side == "enemy" and malachar.skills.get("life_drain", 0) == 2, "Malachar must retain his enemy side and revenant combat skills")
+	_check(malachar != null and malachar.tags.has("necromancer_boss"), "Malachar must retain the lifecycle tag used by his one-time revenant revival")
 	_check(malachar != null and malachar.equipped_item_data.has("weapon") and malachar.equipped_item_data.has("armour"), "Malachar must spawn with his source sword and heavy armour equipped")
 
 	var barrow_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "corvin_ashgrave_barrow", simulation)
@@ -31,6 +32,7 @@ func _run() -> void:
 	var corvin: CharacterState = simulation.get_character("corvin_ashgrave_lich")
 	_check(corvin != null and corvin.health == 130 and corvin.max_health == 130, "Corvin must retain his source-authored 130 HP boss state")
 	_check(corvin != null and corvin.side == "enemy" and corvin.skills.get("spectral_form", 0) == 2, "Corvin must retain his enemy side and lich combat skills")
+	_check(corvin != null and corvin.tags.has("corvin_ashgrave_lich"), "Corvin must retain the lifecycle tag used by the lich-hunt defeat/parley system")
 	_check(corvin != null and corvin.equipped_item_data.has("weapon") and corvin.equipped_item_data.has("armour"), "Corvin must spawn with his source sword and heavy armour equipped")
 
 	var corvin_actor: Node3D = null
