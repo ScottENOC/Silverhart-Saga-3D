@@ -19,6 +19,8 @@ const VERBS := {
 	"stop_reach": {"required": ["side"], "optional": []},
 	"grip": {"required": ["side"], "optional": ["amount"]},
 	"release_grip": {"required": ["side"], "optional": []},
+	"step": {"required": ["side", "target"], "optional": ["lift_m", "duration_s"]},
+	"stop_step": {"required": ["side"], "optional": []},
 	"relax": {"required": [], "optional": []},
 }
 const SIDES := ["right", "left"]
@@ -77,7 +79,7 @@ static func validate(script: Variant, known_targets: Variant = null) -> Dictiona
 				warnings.append("%s: %s" % [where, problem.trim_prefix("warning:")])
 			elif problem != "":
 				errors.append("%s: %s" % [where, problem])
-		for key in ["amount", "speed", "forward_deg", "side_deg", "twist_deg"]:
+		for key in ["amount", "speed", "forward_deg", "side_deg", "twist_deg", "lift_m", "duration_s"]:
 			if s.has(key) and not (s[key] is float or s[key] is int):
 				errors.append("%s: '%s' must be a number" % [where, key])
 	if data.has("duration") and (not (data["duration"] is float or data["duration"] is int) or float(data["duration"]) < latest):
