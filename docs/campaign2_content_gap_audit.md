@@ -46,8 +46,8 @@ The separate `data/characters/legacy_named_npcs.json` is a migration/appearance 
 
 **Core Campaign 2 roster — 24**
 
-- [ ] Chief Skarnub
-- [ ] Gralk the Bonecaster
+- [x] Chief Skarnub — source-backed monster NPC profile and registry test; camp actor/runtime wiring remains open.
+- [x] Gralk the Bonecaster — source-backed monster NPC profile and registry test; camp actor/runtime wiring remains open.
 - [ ] Tomas Wren
 - [ ] Del Ashworth
 - [ ] The Bone Trader
