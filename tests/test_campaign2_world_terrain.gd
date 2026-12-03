@@ -344,8 +344,8 @@ func _test_border_fort_gate_approaches(terrain) -> void:
 	# the immediately adjacent outside hex without overwriting the gate itself.
 	var northwatch_gate := Vector2i(268, -2)
 	var northwatch_fort_tip := Vector2i(268, -3)
-	_check(terrain.terrain_for_hex(northwatch_gate) == "climbable_wall", "Northwatch's gate must retain its closed-wall terrain")
-	_check(not terrain.is_walkable_for_hex(northwatch_gate), "Northwatch's closed gate must block movement until opened")
+	_check(terrain.terrain_for_hex(northwatch_gate) == "path", "Northwatch's gate threshold must be a state-driven path cell")
+	_check(terrain.is_walkable_for_hex(northwatch_gate), "Northwatch's underlying gate threshold must be walkable for the gate-state overlay")
 	_check(terrain.terrain_for_hex(northwatch_fort_tip) == "dirt", "Northwatch's source star-fort tip must remain a fort floor")
 	_check(terrain.is_walkable_for_hex(northwatch_fort_tip), "Northwatch's star-fort tip must remain traversable")
 	var northwatch_path_count := 0
