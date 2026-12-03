@@ -282,9 +282,10 @@ func resolve_chief_dialogue_choice(simulation: WorldSimulation, choice_id: Strin
 					"handled": true, "ok": true,
 					"quest_completed": str(favour_result.get("resolution", "")) == "betrayal",
 					"status_message": message,
-				"world_effects": _world_effects_from_campaign_effects(effects),
-				"campaign_effects": effects.duplicate(true),
-				"resolution": str(favour_result.get("resolution", ""))
+					"world_effects": _world_effects_from_campaign_effects(effects),
+					"campaign_effects": effects.duplicate(true),
+					"resolution": str(favour_result.get("resolution", "")),
+					"dialogue": dialogue_for_chief(simulation) if str(favour_result.get("resolution", "")) == "betrayal" else {}
 				}
 	return {"handled": false}
 
@@ -301,7 +302,8 @@ func _chief_resolution_result(simulation: WorldSimulation, resolution_result: Di
 		"status_message": str(effects.get("message", message)),
 		"world_effects": world_effects,
 		"campaign_effects": effects.duplicate(true),
-		"resolution": str(resolution_result.get("resolution", ""))
+		"resolution": str(resolution_result.get("resolution", "")),
+		"dialogue": dialogue_for_chief(simulation)
 	}
 
 
