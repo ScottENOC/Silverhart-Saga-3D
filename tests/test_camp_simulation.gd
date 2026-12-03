@@ -51,6 +51,7 @@ func _initialize() -> void:
 	_test_two_person_canvas_tent_capacity()
 	_test_site_validation()
 	_test_activity_planning_and_player_override()
+	_test_new_wilderness_camp_starts_unlit_and_lights_from_task()
 	_test_tent_capacity_and_relationship_matching()
 	_test_indoor_floor_sleeping_and_security()
 	_test_general_camp_occupant_registry()
@@ -239,6 +240,21 @@ func _test_two_person_canvas_tent_capacity() -> void:
 		else:
 			open_air_occupants += (arrangement.get("character_ids", []) as Array).size()
 	_check(tent_occupants == 2 and open_air_occupants == 1, "The starting two-person tent should not silently allocate three or more sleepers inside it.")
+
+
+func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
+	var camp := CampSimulation.new()
+	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2, "tents": 1})
+	_check(not bool(camp.environment.get("fire_lit", false)), "A newly established wilderness camp must start with an unlit fire.")
+	var assigned_start_fire := false
+	for character_id in camp.assignments:
+		if String(camp.assignments[character_id].get("activity", "")) == "start_fire":
+			assigned_start_fire = true
+	_check(assigned_start_fire, "A companion should receive the fire-starting chore when firewood is available.")
+	var ignition := camp.ignite_campfire()
+	_check(bool(ignition.get("ok", false)), "The fire-starting chore should ignite the campfire when fuel is available.")
+	_check(bool(camp.environment.get("fire_lit", false)), "Ignition should update authoritative camp fire state.")
+	_check(int(camp.resources.get("wood", 0)) == 1, "Lighting the fire should consume one unit of camp firewood.")
 
 
 func _test_tent_capacity_and_relationship_matching() -> void:
@@ -522,6 +538,8 @@ func _test_night_resolution_and_save_load() -> void:
 		{"night_temperature_c": 2.0, "danger": 0.0, "fire_lit": true},
 		{"wood": 2, "rations": 5, "water": 3, "tents": 1, "sleeping_bags": 3}
 	)
+	_check(not bool(camp.environment.get("fire_lit", false)), "A new wilderness camp must begin unlit even when the caller supplied an old fire flag.")
+	_check(bool(camp.ignite_campfire().get("ok", false)), "The test camp should light its fire through the explicit ignition action.")
 	camp.plan_sleeping_arrangements(1)
 	camp.assign_activity("wren", "cook", false)
 	var saved := camp.to_dict()
@@ -919,7 +937,11 @@ func _test_dwelling_station_presentation() -> void:
 	get_root().add_child(wilderness_presenter)
 	wilderness_presenter.present_camp({"hex": Vector2i.ZERO, "position": Vector3(20.0, 0.0, 0.0)}, [], {"fire_lit": true})
 	_check(wilderness_presenter.has_node("InWorldCampsite/FireRingStone_00"), "A wilderness camp should retain its exposed fire ring.")
-	_check(wilderness_presenter.has_node("InWorldCampsite/CampfireLight"), "A lit wilderness camp should show its campfire light.")
+	_check(not wilderness_presenter.has_node("InWorldCampsite/CampfireVisuals/CampfireLight"), "A newly presented wilderness camp without a lit-fire state should stay dark.")
+	wilderness_presenter.set_fire_lit(true)
+	_check(wilderness_presenter.has_node("InWorldCampsite/CampfireVisuals/CampfireLight"), "Ignition should add the campfire light.")
+	wilderness_presenter.set_cooking_setup_visible(true)
+	_check(wilderness_presenter.has_node("InWorldCampsite/CampCookingSetup/CookingPan"), "The cook assignment should show cookware and food at the fire.")
 	_check(not wilderness_presenter.has_node("InWorldCampsite/DwellingStations"), "A wilderness camp should not receive permanent dwelling furniture.")
 
 
