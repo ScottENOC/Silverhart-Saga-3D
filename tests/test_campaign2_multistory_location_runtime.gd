@@ -348,7 +348,12 @@ func _run() -> void:
 		if crypt_combatant != null:
 			_check(crypt_combatant.side == "enemy" and crypt_combatant.alive, "Crypt escorts must spawn alive and hostile")
 			_check(crypt_combatant.tags.has("crypt_minion"), "Crypt escorts must retain the source crypt-minion tag")
-			_check(crypt_combatant.tags.has("monster_type:" + ("zombie" if "zombie" in combatant_id else "wraith")), "Crypt escort must retain its monster template identity")
+			_check(crypt_combatant.tags.has("monster_type:" + ("zombie" if combatant_id.contains("zombie") else "wraith")), "Crypt escort must retain its monster template identity")
+			var crypt_actor_found := false
+			for actor in crypt_load.get("runtime").get_tree().get_nodes_in_group("campaign2_combatant"):
+				if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
+					crypt_actor_found = true
+			_check(crypt_actor_found, "Crypt combatant %s must have a visible 3D actor presentation" % combatant_id)
 	var barrow_simulation = SIMULATION.new()
 	root.add_child(barrow_simulation)
 	barrow_simulation.register_character(CharacterState.new("player", "Barrow Test Player"))
@@ -360,7 +365,12 @@ func _run() -> void:
 		if barrow_combatant != null:
 			_check(barrow_combatant.side == "enemy" and barrow_combatant.alive, "Barrow escorts must spawn alive and hostile")
 			_check(barrow_combatant.tags.has("barrow_minion"), "Barrow escorts must retain the source barrow-minion tag")
-			_check(barrow_combatant.tags.has("monster_type:" + ("zombie" if "zombie" in combatant_id else "wraith")), "Barrow escort must retain its monster template identity")
+			_check(barrow_combatant.tags.has("monster_type:" + ("zombie" if combatant_id.contains("zombie") else "wraith")), "Barrow escort must retain its monster template identity")
+			var barrow_actor_found := false
+			for actor in barrow_load.get("runtime").get_tree().get_nodes_in_group("campaign2_combatant"):
+				if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
+					barrow_actor_found = true
+			_check(barrow_actor_found, "Barrow combatant %s must have a visible 3D actor presentation" % combatant_id)
 
 
 	if failures > 0:
