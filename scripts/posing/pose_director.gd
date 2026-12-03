@@ -255,7 +255,10 @@ func step(side: StringName, target: Variant, options: Dictionary = {}) -> Dictio
 func step_local(side: StringName, offset: Vector3, options: Dictionary = {}) -> Dictionary:
 	if skeleton == null:
 		return _fail("this character has no skeleton")
-	return step(side, skeleton.global_transform * offset, options)
+	var rig := LegRigBuilder.from_skeleton(skeleton, side)
+	if rig.is_empty():
+		return _fail("this character has no %s leg to step with" % side)
+	return step(side, skeleton.global_transform * (rig.ankle + offset), options)
 
 
 func stop_step(side: StringName) -> Dictionary:
