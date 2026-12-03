@@ -236,7 +236,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	)
 	var attack_start_frame := clampi(roundi(weapon_start_delay * CAPTURE_FPS), 0, approach_frames - 1)
 	# Wren reacts only as the incoming blade enters the final interception window.
-	var defence_start_frame := maxi(0, approach_frames - ceili(0.16 * CAPTURE_FPS))
+	var defence_start_frame := clampi(attack_start_frame + roundi((SWORD_TRAVEL_TIME_S - 0.12) * CAPTURE_FPS), 0, approach_frames - 1)
 	var frame_cursor := frame_offset
 	var approach_remaining := approach_distance
 	var approach_origin := aldric.position
