@@ -61,7 +61,11 @@ The previous 74/46 split and the statement that the “other 72” names were co
 
 ### Additional named actors to reconcile
 
-The explicit 120-name roster does not include every named actor created by world/encounter builders. At minimum, reconcile **Kesh, Inquisitor Halden Voss, Corvin Ashgrave and Grondle** against the runtime actor registry and this roster. They are deliberately not included in the 120-name roster baseline. Grondle has dialogue logic in the target but lacks a static actor placement/profile in the audited records.
+The explicit 120-name roster does not include every named actor created by world/encounter builders. Reconcile **Nix Sharpear, Warlord Grukk Ironhide, Grondle, Kesh, Inquisitor Halden Voss and Corvin Ashgrave** separately; none is part of the 120-name roster baseline.
+
+The monster-backed identity registry is being extended independently of actor placement: PR #702 adds Chief Skarnub and Gralk the Bonecaster, and stacked PR #703 adds Nix, Grukk, Grondle and Kesh with source monster templates, faction IDs, dialogue IDs and combat overrides where the source defines them. These are identity/configuration records only; they do not spawn actors, assign coordinates or prove interaction reachability.
+
+Content status differs by actor. Nix's goblin-threat dialogue and recruitment logic and Grondle's alliance-gated shop logic exist in `GoblinThreatFollowupContent`, but no live actor spawn/interaction route has been established. Nix's recruitable-companion payload now retains the source goblin race and goblin racial progression. Its current presentation still uses the shared male Ara body rather than a dedicated goblin companion model, so visual parity remains open. The source dialogue IDs `orc_warlord` and `orc_trader` exist for Grukk and Kesh, but target live dialogue routing and actor creation remain unverified. Halden is source-built as a human fighter/cleric chapterhouse defender; his target identity/placement/runtime integration remains to be reconciled. Corvin's lich-hunt/lichdom quest logic and parley consequences exist in target content, but the source boss actor's target spawn and persistent runtime integration must be verified separately.
 
 ## 2. Dialogue coverage
 
