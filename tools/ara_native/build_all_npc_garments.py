@@ -98,15 +98,17 @@ def main():
             "skirt_length_cm": str(fit.get("skirt_length_cm", entry.get("skirt_length_cm", params.get("skirt_length_cm", opt.skirt_length_cm)))),
         })
 
+    # Wren is the accepted reference fit. Never regenerate her clothing in
+    # the experimental per-character batch; she uses the established shared
+    # bikini top and briefs until a separately reviewed skirt is implemented.
     for profile_name, body_name, key in [
-        ("wren-ara.json", "wren.glb", "wren"),
         ("dagna-ara.json", "dagna.glb", "dagna"),
     ]:
         profile = load_json(companion_profiles / profile_name)
         entries.append({
             "key": key, "body": companions_dir / body_name, "params": profile.get("params", {}),
             "name": str(profile.get("params", {}).get("name", key)),
-            "skirt_length_cm": {"wren": "45", "aldric": "70", "dagna": "55"}[key],
+            "skirt_length_cm": "55",
         })
 
     seen, completed, skipped, failed, attempted = set(), [], [], [], 0

@@ -160,6 +160,8 @@ func _character_garment_asset_path(garment_id: String) -> String:
 			character_key = "wren"
 		"ser_aldric_thorne":
 			character_key = "aldric"
+	if character_key == "wren":
+		return ""
 	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
 	return candidate if ResourceLoader.exists(candidate) else ""
 
