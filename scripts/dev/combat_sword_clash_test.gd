@@ -179,6 +179,8 @@ func _build_characters() -> bool:
 	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 45.0):
 		return _fail("Could not configure Wren's 45-degree sword-block wrist roll")
 	wren_skeleton.add_child(_wren_wrist_modifier)
+	# Keep the final-pose recorder after every modifier, including the wrist roll.
+	wren_director.ensure_chain()
 
 	return true
 
@@ -231,15 +233,15 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	if wren.animation_player != null:
 		wren.animation_player.pause()
 	await get_tree().process_frame
-	var wren_hand := _right_hand_world_position(wren_skeleton)
-	var aldric_hand := _right_hand_world_position(aldric_skeleton)
+	var wren_hand := _right_hand_world_position(wren_skeleton, wren_director)
+	var aldric_hand := _right_hand_world_position(aldric_skeleton, aldric_director)
 	var contact_world := (wren_hand + aldric_hand) * 0.5 + Vector3.UP * 0.12
-	if not _aim_weapon_at_contact(wren, wren_skeleton, contact_world):
+	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, contact_world):
 		_fail("Wren's sword blade could not reach the shared contact point")
-	if not _aim_weapon_at_contact(aldric, aldric_skeleton, contact_world):
+	if not _aim_weapon_at_contact(aldric, aldric_skeleton, aldric_director, contact_world):
 		_fail("Aldric's sword blade could not reach the shared contact point")
 	await get_tree().process_frame
-	if not _verify_sword_contact(wren, wren_skeleton, contact_world) or not _verify_sword_contact(aldric, aldric_skeleton, contact_world):
+	if not _verify_sword_contact(wren, wren_skeleton, wren_director, contact_world) or not _verify_sword_contact(aldric, aldric_skeleton, aldric_director, contact_world):
 		_fail("The two sword blades did not meet at the held contact point")
 	for index in range(CONTACT_HOLD_FRAMES):
 		await get_tree().process_frame
@@ -323,23 +325,31 @@ func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Variant, side: St
 		_fail("%s step failed: %s" % [actor.name, str(result.get("reason", "unknown"))])
 
 
-func _right_hand_world_position(skeleton: Skeleton3D) -> Vector3:
+func _right_hand_pose(skeleton: Skeleton3D, director: Variant) -> Transform3D:
+	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
+	if bones.is_empty():
+		return Transform3D.IDENTITY
+	var hand_bone := int(bones["hand"])
+	return director.anchor_recorder.poses.get(hand_bone, skeleton.get_bone_global_pose(hand_bone))
+
+
+func _right_hand_world_position(skeleton: Skeleton3D, director: Variant) -> Vector3:
 	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
 	if bones.is_empty():
 		return Vector3.ZERO
-	return skeleton.global_transform * skeleton.get_bone_global_pose(int(bones["hand"])).origin
+	return skeleton.global_transform * _right_hand_pose(skeleton, director).origin
 
 
 ## Ara's generated blade props use a grip-origin frame with +Y running from the hand into the blade.
 ## Rotate the attachment about the hand so both blades converge on the same interior contact point.
-func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, contact_world: Vector3) -> bool:
+func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
 	if not actor.equipment_attachments.has("weapon"):
 		return false
 	var attachment := actor.equipment_attachments["weapon"] as Node3D
 	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
 	if attachment == null or bones.is_empty():
 		return false
-	var hand_pose: Transform3D = skeleton.get_bone_global_pose(int(bones["hand"]))
+	var hand_pose: Transform3D = _right_hand_pose(skeleton, director)
 	var hand_world := skeleton.global_transform * hand_pose.origin
 	var to_contact := contact_world - hand_world
 	var distance := to_contact.length()
@@ -360,14 +370,14 @@ func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, cont
 	return true
 
 
-func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, contact_world: Vector3) -> bool:
+func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
 	if not actor.equipment_attachments.has("weapon"):
 		return false
 	var attachment := actor.equipment_attachments["weapon"] as Node3D
 	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
 	if attachment == null or bones.is_empty():
 		return false
-	var hand_pose: Transform3D = skeleton.get_bone_global_pose(int(bones["hand"]))
+	var hand_pose: Transform3D = _right_hand_pose(skeleton, director)
 	var hand_world := skeleton.global_transform * hand_pose.origin
 	var blade_axis := (skeleton.global_transform.basis * hand_pose.basis * attachment.transform.basis * Vector3.UP).normalized()
 	var to_contact := contact_world - hand_world
