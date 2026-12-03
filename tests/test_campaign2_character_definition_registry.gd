@@ -403,6 +403,61 @@ func _initialize() -> void:
 		push_error("Gralk's source shaman skills and equipment must remain intact. Actual skills: %s; equipment: %s" % [str(gralk.get("custom_skills", {})), str(gralk.get("custom_equipment", []))])
 		quit(1)
 		return
+	var nix := registry.get_monster_profile("nix_sharpear")
+	var grukk := registry.get_monster_profile("warlord_grukk_ironhide")
+	var grondle := registry.get_monster_profile("grondle")
+	var kesh := registry.get_monster_profile("kesh")
+	for profile in [nix, grukk, grondle, kesh]:
+		if profile.is_empty():
+			push_error("Nix, Grukk, Grondle and Kesh must resolve through the monster-backed NPC profile registry.")
+			quit(1)
+			return
+	if String(nix.get("name", "")) != "Nix Sharpear" or String(nix.get("monster_type", "")) != "elite_goblin" or String(nix.get("dialogue_id", "")) != "nix_sharpear" or String(nix.get("faction_id", "")) != "goblin_tribe":
+		push_error("Nix must retain his source goblin lieutenant identity, template, faction and dialogue ID.")
+		quit(1)
+		return
+	var nix_expected_skills := {"health": 1, "dagger_hit": 2, "stealth_rogue": 2, "stealth_agility": 1}
+	if not _monster_skills_match(nix.get("custom_skills", {}), nix_expected_skills) or nix.get("custom_equipment", []) != ["dagger", "light_armor"]:
+		push_error("Nix's source combat skills and equipment must remain intact.")
+		quit(1)
+		return
+	if String(grukk.get("name", "")) != "Warlord Grukk Ironhide" or String(grukk.get("monster_type", "")) != "orc" or String(grukk.get("dialogue_id", "")) != "orc_warlord" or String(grukk.get("faction_id", "")) != "orc_raiders":
+		push_error("Grukk must retain his source orc warlord identity, template, faction and dialogue ID.")
+		quit(1)
+		return
+	var grukk_expected_skills := {"health": 4, "meleeDamage": 3, "axe_hit": 2, "axe_dmg": 2, "heavy_armor_training": 1}
+	if not _monster_skills_match(grukk.get("custom_skills", {}), grukk_expected_skills) or grukk.get("custom_equipment", []) != ["axe", "heavy_armor", "wooden_shield"]:
+		push_error("Grukk's source combat skills and equipment must remain intact.")
+		quit(1)
+		return
+	if String(grondle.get("name", "")) != "Grondle" or String(grondle.get("monster_type", "")) != "goblin" or String(grondle.get("dialogue_id", "")) != "goblin_trader" or String(grondle.get("faction_id", "")) != "goblin_tribe":
+		push_error("Grondle must retain his source goblin trader identity and faction/dialogue IDs.")
+		quit(1)
+		return
+	if String(kesh.get("name", "")) != "Kesh" or String(kesh.get("monster_type", "")) != "orc" or String(kesh.get("dialogue_id", "")) != "orc_trader" or String(kesh.get("faction_id", "")) != "orc_raiders":
+		push_error("Kesh must retain his source orc trader identity and faction/dialogue IDs.")
+		quit(1)
+		return
+	if nix.has("position") or grukk.has("position") or grondle.has("position") or kesh.has("position"):
+		push_error("Monster-backed actor identity profiles must not invent settlement placements.")
+		quit(1)
+		return
+	var malachar := registry.get_monster_profile("malachar_vessel_seeker")
+	var corvin := registry.get_monster_profile("corvin_ashgrave_lich")
+	if malachar.is_empty() or corvin.is_empty():
+		push_error("Malachar and Corvin must resolve through the monster-backed NPC profile registry.")
+		quit(1)
+		return
+	var malachar_expected_skills := {"health": 8, "meleeDamage": 6, "sword_hit": 3, "sword_dmg": 3, "life_drain": 2, "spectral_form": 1, "heavy_armor_training": 1}
+	if String(malachar.get("monster_type", "")) != "revenant" or int(malachar.get("health", 0)) != 90 or int(malachar.get("max_health", 0)) != 90 or not _monster_skills_match(malachar.get("custom_skills", {}), malachar_expected_skills) or malachar.get("custom_equipment", []) != ["sword", "heavy_armor"] or not malachar.get("runtime_tags", []).has("necromancer_boss"):
+		push_error("Malachar must retain his source revenant build, explicit 90 HP and necromancer lifecycle tag.")
+		quit(1)
+		return
+	var corvin_expected_skills := {"health": 12, "meleeDamage": 8, "sword_hit": 4, "sword_dmg": 4, "life_drain": 3, "spectral_form": 2, "heavy_armor_training": 2}
+	if String(corvin.get("monster_type", "")) != "revenant" or int(corvin.get("health", 0)) != 130 or int(corvin.get("max_health", 0)) != 130 or String(corvin.get("dialogue_id", "")) != "corvin_ashgrave_lich" or not _monster_skills_match(corvin.get("custom_skills", {}), corvin_expected_skills) or corvin.get("custom_equipment", []) != ["sword", "heavy_armor"] or not corvin.get("runtime_tags", []).has("corvin_ashgrave_lich"):
+		push_error("Corvin must retain his source revenant build, explicit 130 HP, dialogue route and lich lifecycle tag.")
+		quit(1)
+		return
 	if skarnub.has("position") or gralk.has("position") or registry.get_character("chief_skarnub").size() > 0:
 		push_error("Monster-backed NPC identities must remain separate from Ara character profiles and must not invent placement.")
 		quit(1)

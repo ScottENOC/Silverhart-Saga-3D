@@ -61,7 +61,18 @@ The previous 74/46 split and the statement that the “other 72” names were co
 
 ### Additional named actors to reconcile
 
-The explicit 120-name roster does not include every named actor created by world/encounter builders. At minimum, reconcile **Kesh, Inquisitor Halden Voss, Corvin Ashgrave and Grondle** against the runtime actor registry and this roster. They are deliberately not included in the 120-name roster baseline. Grondle has dialogue logic in the target but lacks a static actor placement/profile in the audited records.
+The explicit 120-name roster does not include every named actor created by world/encounter builders. Reconcile **Nix Sharpear, Warlord Grukk Ironhide, Grondle, Kesh, Malachar the Vessel-Seeker, Corvin Ashgrave and Inquisitor Halden Voss** separately; none is part of the 120-name roster baseline.
+
+The monster-backed identity registry is being extended independently of actor placement: PR #702 adds Chief Skarnub and Gralk the Bonecaster, and PR #705 adds Nix, Grukk, Grondle, Kesh, Malachar and Corvin with source monster templates, dialogue IDs, combat overrides, equipment and explicit boss health where the source defines them. These are identity/configuration records only; they do not spawn actors, assign coordinates or prove interaction reachability.
+
+The runtime gap is now concrete. `Campaign2SettlementBuilder._add_character()` resolves only `get_character()` profiles and creates Ara actors; it does not consume `get_monster_profile()`. `CampaignMonsterActorFactory` can present a supplied `CharacterState` as a temporary non-human placeholder, but there is not yet a source-backed monster-profile-to-`CharacterState` creation/registration path. Therefore the new monster profiles cannot become live camp actors by themselves.
+
+- **Skarn-tooth camp:** the target settlement record is centred at `(203, 23)` but still has `npcs: []`. Source offsets are Chief Skarnub `(0,-1)`, Nix Sharpear `(-2,0)`, Gralk `(2,0)`, Grondle `(-1,+2)` and captive Ser Aldric `(+1,-1)`. Nix's companion recruitment dialogue and quest gate exist in `CompanionCampaignContent`/`CompanionCampaignDialogueService`; the goblin-threat follow-up logic and Grondle's alliance-gated shop data exist in `GoblinThreatFollowupContent`. However, `CampaignLocalQuestDialogueService.dialogue_for_npc()` currently routes Chief Skarnub but not Nix or Grondle, and the camp still has no live actor spawn/interaction route. Nix's recruitable companion payload now preserves the source goblin race and racial progression, but still uses the shared male Ara body rather than a dedicated goblin companion model.
+- **Skarnak's Hold:** the target settlement record is centred at `(428, 17)` but still has `npcs: []`. Source offsets are Warlord Grukk `(0,-2)` and Kesh `(-1,+2)`. The source dialogue IDs `orc_warlord` and `orc_trader` exist, but target live routing and actor creation remain outstanding.
+- **Silver Flame Chapterhouse:** the multi-story floor currently has `actors: []`. Source actors are Inquisitor Halden Voss at `(-1,0)` relative to the chapterhouse centre, Witch Hunter Perren at `(-2,+1)` and Witch Hunter Oswin at `(+2,+1)`. Their omission is explicitly noted as campaign actor work in the map definition; identity profiles, actor registration and any interaction routes still need to be added.
+- **Vessel-Seeker's Crypt and Corvin Ashgrave's Barrow:** the Vessel-Seeker's Crypt floor currently has `actors: []` and `creatures: []`; source Malachar the Vessel-Seeker and his wraith escort are absent even though the target quest module contains Malachar's one-time revenant lifecycle. Corvin's Barrow currently lists only The Bone Trader as an actor and its tile objects contain only the two doors; Corvin, his wraith escort and the source phylactery-core journal/interactable are absent. The target lich-hunt/lichdom quest logic and parley consequences exist, but neither location is an end-to-end playable encounter.
+
+The next runtime implementation should add a separate monster-state/actor creation path, then wire these source-authored placements and stable IDs into their owning settlement/multi-story definitions. Keep the actor factory's current placeholder presentation clearly labelled until authored goblin/orc assets are available; do not disguise that visual limitation as completed character art.
 
 ## 2. Dialogue coverage
 
@@ -89,9 +100,9 @@ This is a lower-bound source count. It does not include the optional-call syntax
 
 ### Target volume and status
 
-The target scan found approximately **209 direct static utterances**, comprising 125 direct string properties/assignments, 15 goblin conversation calls, 60 camp-companion profile lines and 9 campaign-memory openers.
+The previous target scan found approximately **209 direct static utterances**, comprising 125 direct string properties/assignments, 15 goblin conversation calls, 60 camp-companion profile lines and 9 campaign-memory openers. This count predates the now-present PR #556/#558 content and PR #698's Thieves' Guild dialogue; rerun the target utterance census before treating 209 as a current total.
 
-The target also contains the nine later companion quest chapters and their authored text/resolution data. Their 144 text-bearing fields, and the 25 text strings in the Fenn prerequisite quest, are not counted in the 209 direct-utterance figure; they are data/narration fields and are already represented in both source and target.
+The target also contains the nine later companion quest chapters and their authored text/resolution data. Their 144 text-bearing fields, and the 25 text strings in the Fenn prerequisite quest, are not counted in the historical 209 direct-utterance figure; they are data/narration fields and are represented in both source and target.
 
 **Current status: Partial.** Hollowmere opening dialogue, companion first-contact content, selected persistent-character dialogue, goblin/Skarnub content and several companion quest conversations are represented. There is not yet a line-by-line source-to-target dialogue map proving all original speakers, conditions, choices, follow-ups and effects are present. Do not interpret 209 versus 416 as a precise 50% completion result.
 
@@ -111,16 +122,16 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **37 explicit quest IDs** on `dev` after PR #550 merged.
-- Exact ID overlap: **28**.
-- Source IDs without an exact target ID: **44 enumerated IDs**.
-- Target-only IDs: **9**.
+- Target: **58 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
+- Exact ID overlap: **50**.
+- Source IDs without an exact target ID: **22**.
+- Target-only IDs: **8**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
 
-### Semantic review of the nine target-only IDs
+### Semantic review of the eight target-only IDs
 
-I compared each target definition and its stated objective against the source quest definitions and the source's non-quest encounter/recruitment scripts. **None of the nine is a defensible one-to-one replacement for a source quest ID.** One has meaningful overlap with a source quest arc, but only at sub-plot/encounter level.
+I compared each target definition and its stated objective against the source quest definitions and the source's non-quest encounter/recruitment scripts. **None of the eight is a defensible one-to-one replacement for a source quest ID.** One has meaningful overlap with a source quest arc, but only at sub-plot/encounter level.
 
 | Target-only ID | Closest source material | Assessment | Migration decision |
 |---|---|---|---|
@@ -133,56 +144,31 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** eight source quest IDs (`missing_child`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`, `hidden_bodies`, `reddale_cut`) now have exact target definitions and content-state ports on `dev`; 44 source IDs remain without an exact target ID. One target quest has a plausible partial mapping (`northwatch_siege`); three formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The 72-ID source census now reconciles: 28 exact matches plus 44 unmatched IDs.
+**Net result:** the current target registry contains 58 unique quest definitions. **50 match source IDs exactly**, **22 source IDs remain unmatched**, and **8 target IDs are additions/adaptations**. `northwatch_siege` remains a partial-mapping candidate for `border_war`, not an accepted equivalence. Three target-only quests formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The source census reconciles: 50 exact matches plus 22 unmatched IDs.
 
-### Source IDs without an exact target ID — 44
+### Source IDs without an exact target ID — 22
 
-**Campaign 2 dialogue/index IDs — 37**
-- [ ] `border_war`
-- [ ] `buried_road`
+**Campaign 2 dialogue/index IDs — 11**
+
 - [ ] `crimson_court`
 - [ ] `deepholds_infestation`
-- [ ] `deepholds_letter`
-- [ ] `disciple_exposed` (content port in PR #556; pending validation/merge)
 - [ ] `druid_grove`
-- [ ] `elven_gift`
-- [ ] `eyes_on_border`
-- [ ] `goblin_mine_raid`
-- [ ] `goblin_spy_for_humans`
-- [ ] `greenskin_spy`
-- [ ] `guild_big_score`
-- [ ] `guild_blood_price`
-- [ ] `guild_favor`
-- [ ] `guild_initiation`
 - [ ] `guild_sunken_cache`
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
-- [ ] `necromancer_hunt` (content port in stacked PR #558; pending validation/merge)
-- [ ] `necromancer_lichdom` (content port in stacked PR #558; pending validation/merge)
-- [ ] `reddale_missing_watch`
-- [ ] `silver_accord`
-- [ ] `silverleaf_tonic`
 - [ ] `spy_on_baron`
 - [ ] `spy_on_guild`
-- [ ] `sylvan_bowmaster_teach`
 - [ ] `unicorn_tracking`
 - [ ] `wizard_vendetta`
 
-**Current campaign-port branch note (2026-11-30):** stacked PR #558 adds the `necromancer_hunt` and `necromancer_lichdom` content modules, the three-day Corvin escalation, Captain Ilsa's gated follow-up dialogue, Malachar's revenant lifecycle, the phylactery destroy/bind choices, and Corvin's alliance outcome. The lichdom branch also applies the source companion fallout: party members other than Wren depart, Wren remains and becomes a vampire with strengthened melee life drain, and character-specific events are emitted. Persistent state and regression coverage are included. These IDs remain counted as unmatched on `dev` until PR #556 and the stacked PR #558 are validated and merged; do not change the `dev` census early.
-
-**Silver Flame hunt port (stacked follow-up branch `campaign/silver-flame-hunt-20261130`):** the campaign module now owns persisted crown awareness, source drift (0.5/hour, halved on easy), +4 awareness for player kills of humans, the 60-point hunter-wave trigger, wave-size escalation (2 to 5), the partial reset to 20 after a wave, one-time chapterhouse reveal, and the permanent +200 gold chapterhouse resolution. It emits simulation events for hunter-wave and wilderness-encounter requests; the world/presentation adapter still needs to instantiate and start those encounters and route the chapterhouse's physical destruction interaction. The source wilderness check is also represented with its 200-second cadence and militia/knight/paladin tiers (0/3/10 days; 6/10/16% chance). Regression tests cover awareness, kill pressure, escalating waves, respite, one-shot reward and save/restore. Awareness writes are coalesced to one in-game-minute intervals so the persistent journal does not emit a flag event every 0.4-second simulation tick.
-
-**Additional named character arcs — 11**
+**Additional named character arcs — 8**
 
 - [ ] `aelwen_living_accord`
-- [ ] `alden_uncounted`
-- [ ] `fenn_living_boundary`
 - [ ] `aldric_broken_vigil`
 - [ ] `aldric_measure_of_oath`
 - [ ] `balrik_last_hold`
 - [ ] `mirabel_unquiet_concordance`
-- [ ] `reyna_empty_blind`
 - [ ] `wren_parents`
 - [ ] `wren_price_of_silence`
 - [ ] `wren_crown_quiet_hand`
@@ -193,18 +179,19 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `seraphine_border_decree`
 - [ ] `seraphine_what_crown_may_hide`
 
-### Exact ID matches already present — 28
+**Reconciliation notes (2026-12-04):** PRs #556 and #558 were closed as superseded because their content modules, registry/service routing, persistent campaign state and runtime integration were already present on `dev`; `disciple_exposed`, `necromancer_hunt` and `necromancer_lichdom` are therefore exact matches. PR #698 added the four source quest IDs `guild_initiation`, `guild_favor`, `guild_blood_price` and `guild_big_score`. The three companion prerequisite quests `fenn_living_boundary`, `reyna_empty_blind` and `alden_uncounted` are also registered on `dev`; they are exact matches, not target-only or missing arcs.
 
-`a_stone_for_nella`, `baron_tribute`, `aldenreach_message`, `elder_locket`, `corvane_watch`, `dwarven_toll`, `farm_wolves`, `missing_child`, `toll_ogre`, `goblin_threat`, `orc_stronghold_trust`, `aldric_weight_of_command`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `fenn_fire_in_understory`, `fenn_groves_answer`, `reyna_shared_watch`, `reyna_rangers_writ`, `alden_missing_sixth`, `alden_rule_for_living`, `ironbond_missing_courier`, `ore_road_reopened`, `stolen_delivery`, `ironbond_pitch`, `oskars_wager`, `tavern_brawl`, `hidden_bodies`, `reddale_cut`.
+Two Thieves' Guild missions are explicitly documented auto-success placeholders: `guild_initiation` and `guild_big_score`. `A Favor for the Guild` and `Blood Price` are not marked as stealth placeholders. Do not implement false stealth checks for the two deferred missions before vision can account for appearance, camouflage, equipment and noise; the remaining equipment/clothing systems are not mature enough for source-faithful stealth.
 
-These are exact-ID matches only. Their runtime triggers, all choices, completion conditions, rewards and consequences still need to pass their own parity checks.
+### Exact ID matches already present — 50
 
-### Target-only quest IDs — 9
+`a_stone_for_nella`, `alden_missing_sixth`, `alden_rule_for_living`, `alden_uncounted`, `aldenreach_message`, `aldric_weight_of_command`, `baron_tribute`, `border_war`, `buried_road`, `corvane_watch`, `deepholds_letter`, `disciple_exposed`, `dwarven_toll`, `elder_locket`, `elven_gift`, `eyes_on_border`, `farm_wolves`, `fenn_fire_in_understory`, `fenn_groves_answer`, `fenn_living_boundary`, `goblin_mine_raid`, `goblin_spy_for_humans`, `goblin_threat`, `greenskin_spy`, `guild_big_score`, `guild_blood_price`, `guild_favor`, `guild_initiation`, `hidden_bodies`, `ironbond_missing_courier`, `ironbond_pitch`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `missing_child`, `necromancer_hunt`, `necromancer_lichdom`, `orc_stronghold_trust`, `ore_road_reopened`, `oskars_wager`, `reddale_cut`, `reddale_missing_watch`, `reyna_empty_blind`, `reyna_rangers_writ`, `reyna_shared_watch`, `silver_accord`, `silverleaf_tonic`, `stolen_delivery`, `sylvan_bowmaster_teach`, `tavern_brawl`, `toll_ogre`
 
-`abandoned_house_cleared`, `hollowmere_ironbond_shakedown`, `star_fort_companion`, `aldric_rescue`, `reyna_dire_wolf_hunt`, `mirabel_spider_ruin`, `fenn_herb_gathering`, `northwatch_siege`, `fenn_living_boundary`.
+### Target-only quest IDs — 8
+
+`abandoned_house_cleared`, `hollowmere_ironbond_shakedown`, `star_fort_companion`, `aldric_rescue`, `reyna_dire_wolf_hunt`, `mirabel_spider_ruin`, `fenn_herb_gathering`, `northwatch_siege`
 
 The remaining semantic relationship to investigate is `northwatch_siege` versus `border_war`. This is a **partial mapping candidate**, not an accepted equivalence.
-
 ### Quest IDs with partial content implementation
 
 **The Missing Courier — `ironbond_missing_courier`**
