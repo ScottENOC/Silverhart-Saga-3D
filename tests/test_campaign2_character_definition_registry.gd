@@ -439,6 +439,27 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	var corvin_elf := registry.get_character("corvin_ashe_elf_male")
+	var corvin_human := registry.get_character("corvin_ashe_human_male")
+	if String(corvin_elf.get("id", "")) != "corvin_ashe" or String(corvin_elf.get("race", "")) != "elf" or String(corvin_elf.get("gender", "")) != "male":
+		push_error("The elf Corvin Ashe must resolve to his own canonical actor, not the human guildmaster with the same name.")
+		quit(1)
+		return
+	if String(corvin_human.get("id", "")) != "corvin_ashe_guildmaster" or String(corvin_human.get("race", "")) != "human" or String(corvin_human.get("gender", "")) != "male":
+		push_error("The human Corvin Ashe guildmaster must remain distinct from the elf rare-goods dealer.")
+		quit(1)
+		return
+	var hall_guard_male := registry.get_character("hall_guard_dwarf_male")
+	var hall_guard_female := registry.get_character("hall_guard_dwarf_female")
+	if String(hall_guard_male.get("id", "")) != "hall_guard_01" or String(hall_guard_male.get("gender", "")) != "male":
+		push_error("The male dwarf Hall Guard alias must resolve to the male actor.")
+		quit(1)
+		return
+	if String(hall_guard_female.get("id", "")) != "hall_guard_02" or String(hall_guard_female.get("gender", "")) != "female":
+		push_error("The female dwarf Hall Guard alias must resolve to the female actor.")
+		quit(1)
+		return
+
 	var garrick_legacy_alias := registry.get_character("garrick_holt_human_male")
 	if String(garrick_legacy_alias.get("id", "")) != "garrick_holt":
 		push_error("Legacy roster IDs must resolve to the existing canonical Hollowmere actor ID.")
