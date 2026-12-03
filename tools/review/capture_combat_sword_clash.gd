@@ -25,24 +25,38 @@ func _run() -> void:
 
 func _on_sequence_finished(scene: Node) -> void:
 	var failures: Array = scene.get("failures")
-	if not failures.is_empty():
-		for message in failures:
-			push_error("COMBAT_SWORD_CLASH_CAPTURE_FAILED: " + str(message))
+	var directory := DirAccess.open(OUTPUT_DIR)
+	var frame_count := 0
+	if directory != null:
+		for filename in directory.get_files():
+			if filename.begins_with("frame_") and filename.ends_with(".png"):
+				frame_count += 1
+
+	var report_path := ProjectSettings.globalize_path("res://build/combat-sword-clash/validation.txt")
+	var report := FileAccess.open(report_path, FileAccess.WRITE)
+	if report == null:
+		push_error("COMBAT_SWORD_CLASH_CAPTURE_FAILED: could not write validation report")
 		quit(1)
 		return
 
-	var directory := DirAccess.open(OUTPUT_DIR)
-	if directory == null:
-		push_error("COMBAT_SWORD_CLASH_CAPTURE_FAILED: frame output directory was not created")
-		quit(1)
-		return
-	var frame_count := 0
-	for filename in directory.get_files():
-		if filename.begins_with("frame_") and filename.ends_with(".png"):
-			frame_count += 1
-	if frame_count != EXPECTED_FRAMES:
+	var frames_complete := frame_count == EXPECTED_FRAMES
+	report.store_line("COMBAT_SWORD_CLASH_VALIDATION=%s" % ("passed" if failures.is_empty() and frames_complete else "failed"))
+	report.store_line("frames=%d expected=%d" % [frame_count, EXPECTED_FRAMES])
+	for message in failures:
+		report.store_line("failure=" + str(message))
+	if not frames_complete:
+		report.store_line("failure=expected %d PNG frames, found %d" % [EXPECTED_FRAMES, frame_count])
+	report.close()
+
+	if not failures.is_empty():
+		for message in failures:
+			push_error("COMBAT_SWORD_CLASH_VALIDATION_FAILED: " + str(message))
+	if not frames_complete:
 		push_error("COMBAT_SWORD_CLASH_CAPTURE_FAILED: expected %d PNG frames, found %d" % [EXPECTED_FRAMES, frame_count])
 		quit(1)
 		return
-	print("COMBAT_SWORD_CLASH_CAPTURE_OK frames=%d" % frame_count)
+
+	print("COMBAT_SWORD_CLASH_CAPTURE_OK frames=%d; validation_failures=%d" % [frame_count, failures.size()])
+	# Keep the capture process successful when all frames exist. The workflow
+	# uploads the GIF and report first, then fails the check on validation.txt.
 	quit(0)
