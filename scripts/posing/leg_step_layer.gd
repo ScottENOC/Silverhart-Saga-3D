@@ -118,9 +118,19 @@ func _apply_foot_target(side: StringName, target_world: Vector3, amount: float) 
 		return
 	var bones: Dictionary = rig["bones"]
 	var model_target := skeleton.global_transform.affine_inverse() * target_world
+	# If the support target is outside the current leg reach, transfer the pelvis
+	# toward it. The hips bone carries the torso, head and shoulders with the shift.
 	var pose := TwoBoneIK.solve(rig["hip"], model_target, float(rig["upper_len"]), float(rig["lower_len"]), rig["pole"])
 	if not bool(pose["reached"]):
-		return
+		if not _shift_pelvis_for_reach(model_target, rig):
+			return
+		rig = LegRigBuilder.from_skeleton(skeleton, side)
+		if rig.is_empty():
+			return
+		bones = rig["bones"]
+		pose = TwoBoneIK.solve(rig["hip"], model_target, float(rig["upper_len"]), float(rig["lower_len"]), rig["pole"])
+		if not bool(pose["reached"]):
+			return
 	var chain := [int(bones["upper"]), int(bones["lower"])]
 	var before: Array = []
 	for bone in chain:
@@ -131,3 +141,22 @@ func _apply_foot_target(side: StringName, target_world: Vector3, amount: float) 
 		for i in range(chain.size()):
 			var after: Quaternion = skeleton.get_bone_pose_rotation(chain[i])
 			skeleton.set_bone_pose_rotation(chain[i], (before[i] as Quaternion).slerp(after, amount))
+
+
+## Move the pelvis toward an unreachable support target, within a conservative limit.
+## This is applied in skeleton model space so the upper body follows the weight transfer.
+func _shift_pelvis_for_reach(target_model: Vector3, rig: Dictionary) -> bool:
+	var hips_bone := LegRigBuilder.find_bone(skeleton, LegRigBuilder.ALIASES["hips"])
+	if hips_bone < 0:
+		return false
+	var hip: Vector3 = rig["hip"]
+	var max_reach := float(rig["upper_len"]) + float(rig["lower_len"]) - 0.015
+	var to_target := target_model - hip
+	var distance := to_target.length()
+	if distance <= max_reach or distance < 1e-6:
+		return true
+	var correction := minf(distance - max_reach, 0.16)
+	var hips_pose := skeleton.get_bone_global_pose(hips_bone)
+	hips_pose.origin += to_target / distance * correction
+	skeleton.set_bone_global_pose(hips_bone, hips_pose)
+	return true
