@@ -277,14 +277,20 @@ static func handle_character_lifecycle(simulation: WorldSimulation, state: Chara
 	if simulation == null or simulation.campaign_journal == null or state == null or transition not in ["died", "died_from_poison"]:
 		return {}
 	var journal := simulation.campaign_journal
-	if state.id == MARSH_ID and String(journal.quest_state("guild_favor").get("status", "")) == "active":
-		var progress := _mark_target_dead(journal, "guild_favor", "debt_collected")
-		if bool(progress.get("ok", false)):
-			return {"handled": true, "quest_id": "guild_favor", "target_id": MARSH_ID}
-	if state.id == SILAS_ID and String(journal.quest_state("guild_blood_price").get("status", "")) == "active":
-		var progress := _mark_target_dead(journal, "guild_blood_price", "silas_crane_killed")
-		if bool(progress.get("ok", false)):
-			return {"handled": true, "quest_id": "guild_blood_price", "target_id": SILAS_ID}
+	if state.id == MARSH_ID:
+		journal.set_world_flag("campaign_character_dead:%s" % MARSH_ID, true)
+		if String(journal.quest_state("guild_favor").get("status", "")) == "active":
+			var progress := _mark_target_dead(journal, "guild_favor", "debt_collected")
+			if bool(progress.get("ok", false)):
+				return {"handled": true, "quest_id": "guild_favor", "target_id": MARSH_ID}
+		return {"handled": true, "quest_id": "", "target_id": MARSH_ID}
+	if state.id == SILAS_ID:
+		journal.set_world_flag("campaign_character_dead:%s" % SILAS_ID, true)
+		if String(journal.quest_state("guild_blood_price").get("status", "")) == "active":
+			var progress := _mark_target_dead(journal, "guild_blood_price", "silas_crane_killed")
+			if bool(progress.get("ok", false)):
+				return {"handled": true, "quest_id": "guild_blood_price", "target_id": SILAS_ID}
+		return {"handled": true, "quest_id": "", "target_id": SILAS_ID}
 	return {}
 
 
@@ -343,6 +349,8 @@ static func _complete_blood_price_turn_in(simulation: WorldSimulation) -> Dictio
 
 
 static func _target_is_dead(simulation: WorldSimulation, character_id: String) -> bool:
+	if bool(simulation.campaign_journal.world_flag("campaign_character_dead:%s" % character_id, false)):
+		return true
 	var state := simulation.get_character(character_id)
 	return state != null and not state.alive
 
