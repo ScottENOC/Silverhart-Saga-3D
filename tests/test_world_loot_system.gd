@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_animal_harvest_policy()
 	_test_food_person_days_and_camp_meal()
 	_test_partial_food_allocation()
+	_test_world_pickup_presentation()
 	if _failures > 0:
 		push_error("World loot tests failed: %d" % _failures)
 		quit(1)
@@ -135,6 +136,32 @@ func _test_partial_food_allocation() -> void:
 	_check(recipients == ["player"], "A scarce meal portion should go to the hungriest camper")
 	_check(int(simulation.camp_simulation.environment.get("meal_servings", 0)) == 1, "One person-day should prepare one meal portion")
 	_check(simulation.world_loot.party_food_units(simulation) == 0, "Partial meal should consume exactly one person-day")
+
+
+func _test_world_pickup_presentation() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	simulation.register_character(player)
+	var item := ItemCatalog.create_instance("provisions", "visible_provisions")
+	var added := simulation.world_loot.add_ground_item(item, Vector2i(2, 1), "test", "test_source")
+	var ground_id := String(added.item.ground_id)
+	var presenter := WorldLootPresenter.new()
+	root.add_child(presenter)
+	presenter.configure(simulation, Callable(self, "_test_hex_world_position"))
+	var visual := presenter.get_node_or_null("GroundLoot_%s" % ground_id) as Node3D
+	_check(visual != null, "Persistent ground loot should create a visible world pickup")
+	if visual != null:
+		var body := visual.get_node_or_null("PickupCollider") as StaticBody3D
+		_check(body != null and body.collision_layer == (1 << 19), "Ground pickup should expose the shared world-interaction collision layer")
+		_check(body != null and String(body.get_meta("campaign2_quest_prop_id", "")) == ground_id, "Ground pickup collider should identify its simulation item")
+	var pickup := simulation.pickup_ground_loot(ground_id, player.id)
+	_check(bool(pickup.get("ok", false)), "Visible world pickup should use the shared inventory transfer path")
+	_check(not presenter._visuals.has(ground_id), "Collected ground loot should remove its world presentation")
+	presenter.queue_free()
+
+
+func _test_hex_world_position(hex: Vector2i) -> Vector3:
+	return Vector3(float(hex.x), 0.0, float(hex.y))
 
 
 func _check(condition: bool, message: String) -> void:
