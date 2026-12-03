@@ -16856,6 +16856,140 @@
           "source": "campaign2World.js:buildGoblinCamp tileObjects[center.q + 1, center.r - 2] journal (goblin_scout_note)",
           "interaction_id": "goblin_scout_note"
         }
+      ],
+      "combatants": [
+        {
+          "id": "skarn_tooth_guard_warrior_01",
+          "name": "Goblin Warrior",
+          "title": "Goblin Warrior",
+          "monster_type": "goblin",
+          "position": {
+            "q": 200,
+            "r": 24
+          },
+          "home_position": {
+            "q": 200,
+            "r": 24
+          },
+          "camp_spots": [
+            {
+              "q": 203,
+              "r": 23
+            },
+            {
+              "q": 200,
+              "r": 22
+            },
+            {
+              "q": 206,
+              "r": 22
+            }
+          ],
+          "behaviour": "camp_routine",
+          "side": "neutral",
+          "faction_id": "goblin_tribe",
+          "custom_skills": {
+            "health": 1,
+            "sword_hit": 1,
+            "sword_dmg": 1
+          },
+          "custom_equipment": [
+            "sword"
+          ],
+          "color": "#5a7a3a",
+          "runtime_tags": [
+            "goblin_camp_guard"
+          ],
+          "source": "campaign2Content.js:campaign2GoblinGuards[0]"
+        },
+        {
+          "id": "skarn_tooth_guard_warrior_02",
+          "name": "Goblin Warrior",
+          "title": "Goblin Warrior",
+          "monster_type": "goblin",
+          "position": {
+            "q": 206,
+            "r": 24
+          },
+          "home_position": {
+            "q": 206,
+            "r": 24
+          },
+          "camp_spots": [
+            {
+              "q": 203,
+              "r": 23
+            },
+            {
+              "q": 200,
+              "r": 22
+            },
+            {
+              "q": 206,
+              "r": 22
+            }
+          ],
+          "behaviour": "camp_routine",
+          "side": "neutral",
+          "faction_id": "goblin_tribe",
+          "custom_skills": {
+            "health": 1,
+            "spear_hit": 1,
+            "spear_dmg": 1
+          },
+          "custom_equipment": [
+            "spear"
+          ],
+          "color": "#3a6a4a",
+          "runtime_tags": [
+            "goblin_camp_guard"
+          ],
+          "source": "campaign2Content.js:campaign2GoblinGuards[1]"
+        },
+        {
+          "id": "skarn_tooth_guard_skulker_01",
+          "name": "Goblin Skulker",
+          "title": "Goblin Skulker",
+          "monster_type": "goblin",
+          "position": {
+            "q": 203,
+            "r": 24
+          },
+          "home_position": {
+            "q": 203,
+            "r": 24
+          },
+          "camp_spots": [
+            {
+              "q": 203,
+              "r": 23
+            },
+            {
+              "q": 200,
+              "r": 22
+            },
+            {
+              "q": 206,
+              "r": 22
+            }
+          ],
+          "behaviour": "camp_routine",
+          "side": "neutral",
+          "faction_id": "goblin_tribe",
+          "custom_skills": {
+            "health": 1,
+            "bow_hit": 1,
+            "stealth_rogue": 2
+          },
+          "custom_equipment": [
+            "bow"
+          ],
+          "color": "#6a5a2a",
+          "runtime_tags": [
+            "goblin_camp_guard"
+          ],
+          "source": "campaign2Content.js:campaign2GoblinGuards[2]"
+        }
       ]
     },
     {
@@ -17067,7 +17201,209 @@
         }
       ],
       "creatures": [],
-      "source_note": "Source-authored Warlord Grukk and Kesh are placed through the shared settlement streamer. Finite orc guard patrols, the denning troll encounter, faction/quest behaviour and dialogue routing still require their own runtime integration."
+      "source_note": "Source-authored Warlord Grukk and Kesh are placed through the shared settlement streamer. Finite orc guard patrols, the denning troll encounter, faction/quest behaviour and dialogue routing still require their own runtime integration.",
+      "combatants": [
+        {
+          "id": "skarnaks_hold_guard_axe_01",
+          "name": "Orc Guard",
+          "title": "Stronghold Guard",
+          "monster_type": "orc",
+          "position": {
+            "q": 425,
+            "r": 18
+          },
+          "home_position": {
+            "q": 425,
+            "r": 18
+          },
+          "camp_spots": [
+            {
+              "q": 428,
+              "r": 17
+            },
+            {
+              "q": 424,
+              "r": 16
+            },
+            {
+              "q": 432,
+              "r": 16
+            }
+          ],
+          "behaviour": "camp_routine",
+          "side": "neutral",
+          "faction_id": "orc_raiders",
+          "custom_skills": {
+            "health": 2,
+            "axe_hit": 1,
+            "axe_dmg": 1
+          },
+          "custom_equipment": [
+            "axe",
+            "medium_armor"
+          ],
+          "color": "#8a5a2a",
+          "runtime_tags": [
+            "orc_stronghold_guard"
+          ],
+          "source": "campaign2Content.js:campaign2OrcGuards[0]"
+        },
+        {
+          "id": "skarnaks_hold_guard_spear_01",
+          "name": "Orc Guard",
+          "title": "Stronghold Guard",
+          "monster_type": "orc",
+          "position": {
+            "q": 431,
+            "r": 18
+          },
+          "home_position": {
+            "q": 431,
+            "r": 18
+          },
+          "camp_spots": [
+            {
+              "q": 428,
+              "r": 17
+            },
+            {
+              "q": 424,
+              "r": 16
+            },
+            {
+              "q": 432,
+              "r": 16
+            }
+          ],
+          "behaviour": "camp_routine",
+          "side": "neutral",
+          "faction_id": "orc_raiders",
+          "custom_skills": {
+            "health": 2,
+            "spear_hit": 1,
+            "spear_dmg": 1
+          },
+          "custom_equipment": [
+            "spear",
+            "medium_armor"
+          ],
+          "color": "#6a4a1a",
+          "runtime_tags": [
+            "orc_stronghold_guard"
+          ],
+          "source": "campaign2Content.js:campaign2OrcGuards[1]"
+        },
+        {
+          "id": "skarnaks_hold_skirmisher_01",
+          "name": "Orc Skirmisher",
+          "title": "Stronghold Skirmisher",
+          "monster_type": "orc",
+          "position": {
+            "q": 425,
+            "r": 19
+          },
+          "home_position": {
+            "q": 425,
+            "r": 19
+          },
+          "camp_spots": [
+            {
+              "q": 428,
+              "r": 17
+            },
+            {
+              "q": 424,
+              "r": 16
+            },
+            {
+              "q": 432,
+              "r": 16
+            }
+          ],
+          "behaviour": "camp_routine",
+          "side": "neutral",
+          "faction_id": "orc_raiders",
+          "custom_skills": {
+            "health": 2,
+            "bow_hit": 1,
+            "bow_dmg": 1
+          },
+          "custom_equipment": [
+            "bow",
+            "light_armor"
+          ],
+          "color": "#9a6a3a",
+          "runtime_tags": [
+            "orc_stronghold_guard",
+            "orc_skirmisher"
+          ],
+          "source": "campaign2Content.js:campaign2OrcGuards[2]"
+        },
+        {
+          "id": "skarnaks_hold_guard_club_01",
+          "name": "Orc Guard",
+          "title": "Stronghold Guard",
+          "monster_type": "orc",
+          "position": {
+            "q": 431,
+            "r": 19
+          },
+          "home_position": {
+            "q": 431,
+            "r": 19
+          },
+          "camp_spots": [
+            {
+              "q": 428,
+              "r": 17
+            },
+            {
+              "q": 424,
+              "r": 16
+            },
+            {
+              "q": 432,
+              "r": 16
+            }
+          ],
+          "behaviour": "camp_routine",
+          "side": "neutral",
+          "faction_id": "orc_raiders",
+          "custom_skills": {
+            "health": 2,
+            "club_hit": 1,
+            "club_dmg": 1
+          },
+          "custom_equipment": [
+            "club",
+            "medium_armor",
+            "wooden_shield"
+          ],
+          "color": "#7a5a2a",
+          "runtime_tags": [
+            "orc_stronghold_guard"
+          ],
+          "source": "campaign2Content.js:campaign2OrcGuards[3]"
+        },
+        {
+          "id": "skarnaks_hold_denning_troll",
+          "name": "Denning Troll",
+          "title": "Troll",
+          "monster_type": "troll",
+          "position": {
+            "q": 441,
+            "r": 21
+          },
+          "side": "neutral",
+          "uses_template_skills": true,
+          "uses_template_equipment": true,
+          "runtime_tags": [
+            "orc_stronghold_troll",
+            "quest_target:orc_stronghold_trust"
+          ],
+          "source": "campaign2World.js:buildOrcStronghold trollHex"
+        }
+      ]
     },
     {
       "id": "abandoned_house_site",
