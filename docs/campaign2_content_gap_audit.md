@@ -42,64 +42,22 @@ The target comparison checks the union of `data/characters/hollowmere_npcs.json`
 
 The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 46 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data. Renn Ashby's profile is merged in PR #546; her delayed spawn/dialogue trigger remains separate runtime work.
 
-### Missing from active profile/placement coverage
+### Reconciled named-roster identity coverage
 
-**Core Campaign 2 roster — 24**
+The previous 46-name “missing” list is stale. Rechecking the current `dev` files shows that **44 of those 46 names now have supplemental identity records** in `data/characters/campaign2_named_npc_profiles.json`. Queen Aelwen is recorded under her full target display name, **Queen Aelwen Sil'thandriel**, corresponding to the source roster's “Queen Aelwen Sil”.
 
-- [ ] Chief Skarnub
-- [ ] Gralk the Bonecaster
-- [ ] Tomas Wren
-- [ ] Del Ashworth
-- [ ] The Bone Trader
-- [ ] Old Hessa
-- [ ] Elder Nessa Wren
-- [ ] Fort Soldier Halric
-- [ ] Fort Soldier Wenna
-- [ ] Fort Soldier Dunstan
-- [ ] Fort Soldier Ysolt
-- [ ] Fort Soldier Bram
-- [ ] Fort Soldier Cadha
-- [ ] Commander Ysolde Hart
-- [ ] King Balrik Deepholm
-- [ ] Foreman Dornik Coalbeard
-- [ ] Ingra Silvertongue
-- [ ] Thrain Emberhand
-- [ ] Queen Aelwen Sil
-- [ ] Sentinel Ilyndra
-- [ ] Sentinel Thaeril
-- [ ] Loremaster Faelan
-- [ ] Healer Sylwen
-- [ ] Bowmaster Ellandrie
+The two names still absent from `dev` are **Chief Skarnub** and **Gralk the Bonecaster**. Their monster-template identity records are proposed in [PR #700](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/700), which is still under validation. They are intentionally kept out of the ordinary named/playable-race profile registry and must not be counted as covered until that PR merges.
 
-**Millbrook expansion — 12**
+| Previous gap group | Source names | Current static identity records | Still missing on `dev` |
+|---|---:|---:|---:|
+| Core Campaign 2 | 24 | 22 | Chief Skarnub; Gralk the Bonecaster |
+| Millbrook expansion | 12 | 12 | — |
+| Emberlode expansion | 10 | 10 | — |
+| **Total** | **46** | **44** | **2** |
 
-- [ ] Edda Crowl
-- [ ] Bran Tallow
-- [ ] Brother Cale
-- [ ] Marda Pell
-- [ ] Iven Noll
-- [ ] Rilla Noll
-- [ ] Tom Ewer
-- [ ] Mae Ewer
-- [ ] Elsin Ward
-- [ ] Pate Durn
-- [ ] Sella Durn
-- [ ] Nim Orrel
+The 44 covered names have **identity/profile records only**. This does not imply an active actor instance, physical placement, spawn condition, persistence, interaction route, visual acceptance or dialogue reachability. Those remain separate world/runtime and content checks. In particular, a profile-only NPC should not be described as placed in a settlement.
 
-**Emberlode expansion — 10**
-
-- [ ] Mara Quill
-- [ ] Hobb Fen
-- [ ] Dorrin Slate
-- [ ] Tansy Pike
-- [ ] Sister Anwen
-- [ ] Jory Kest
-- [ ] Elka Marrow
-- [ ] Perrin Doss
-- [ ] Nessa Vane
-- [ ] Cal Wren
-
-**Status for the other 72 source names:** at least one target profile or settlement placement exists. This is only a static-data match; actor-factory compatibility, spawn conditions, persistence, interaction routing and visual acceptance still need to be verified per character.
+The earlier baseline's other 74 names already had target profile or settlement-placement evidence. Combining that baseline with the 44 subsequently reconciled identity records gives **118 of the 120 named-roster entries with static profile/placement coverage**, with the two monster-backed identities above pending PR #700. Treat this as static inventory only, not playable completion. The row-level migration tracker remains authoritative for each NPC's separate content and world status.
 
 ### Additional named actors to reconcile
 
