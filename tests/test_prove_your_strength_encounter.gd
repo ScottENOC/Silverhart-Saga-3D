@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ENCOUNTER = preload("res://scripts/simulation/prove_your_strength_encounter.gd")
+const NPC_SKILL_SPENDING = preload("res://scripts/simulation/npc_skill_spending.gd")
 const KESH_CONTENT = preload("res://scripts/simulation/skarnaks_hold_campaign_content.gd")
 const COMPANION_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
@@ -69,6 +70,10 @@ func _test_location_actor_state_and_save_records() -> void:
 	_check(int(warlord.skills.get("health", 0)) == 4 and int(warlord.skills.get("meleeDamage", 0)) == 3)
 	_check(int(warlord.skills.get("axe_hit", 0)) == 2 and int(warlord.skills.get("axe_dmg", 0)) == 2)
 	_check(int(warlord.skills.get("heavy_armor_training", 0)) == 1)
+	_check(int(warlord.free_skill_ranks.get("health", 0)) == 4)
+	_check(int(warlord.free_skill_ranks.get("axe_hit", 0)) == 2)
+	_check(warlord.npc_unspent_skill_points > 0, "Grukk's authored build must leave class points available for recruitment.")
+	_check(warlord.skill_spent_by_id.is_empty(), "Fixed source-authored ranks must not be recorded as paid purchases.")
 	var equipped_ids: Array[String] = []
 	for item in warlord.equipped_item_data.values():
 		equipped_ids.append(String(item.get("id", "")))
@@ -262,3 +267,8 @@ func _test_grukk_recruitment_gate() -> void:
 		if String(choice.get("id", "")) == "recruit:" + ENCOUNTER.WARLORD_ID:
 			recruit_label = String(choice.get("label", ""))
 	_check(recruit_label == "Come with me.")
+	var warlord := simulation.get_character(ENCOUNTER.WARLORD_ID)
+	var recruitment := NPC_SKILL_SPENDING.recruit_companion(warlord, {}, "skarnaks-hold:grukk-recruitment-test")
+	_check(bool(recruitment.get("ok", false)), "Grukk must enter the ordinary companion progression path when recruited.")
+	_check(warlord.companion_recruitment_initialized and warlord.progression_mode == "companion")
+	_check(int(recruitment.get("spent_at_recruitment", 0)) > 0, "Recruitment should allocate his retained class points through normal progression.")
