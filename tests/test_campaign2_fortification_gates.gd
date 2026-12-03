@@ -112,7 +112,7 @@ func _test_gate_presentation() -> void:
 		var controller := parent.get_node_or_null("FortificationGate_" + String(gate.id))
 		_check(controller != null, "%s should create a gate controller" % gate.id)
 		if controller != null:
-			_check(controller.get_node_or_null("RaisingPortcullis") != null, "%s should include a raising portcullis mesh assembly" % gate.id)
+			_check(controller.get_node_or_null("GateAssembly/RaisingPortcullis") != null, "%s should include a raising portcullis mesh assembly" % gate.id)
 			_check(controller.get_node_or_null("GateControl/LeverClickArea") != null, "%s should include an interactive lever" % gate.id)
 		parent.free()
 		simulation.free()
