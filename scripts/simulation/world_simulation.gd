@@ -991,6 +991,8 @@ func _on_character_lifecycle_changed(character_id: String, transition: String) -
     if transition in ["died", "died_from_poison"] and not state.tags.has("world_loot_claimed"):
         state.tags.append("world_loot_claimed")
         var dropped := world_loot.drop_character_possessions(state)
+        if state.race == "animal":
+            dropped.append_array(world_loot.drop_animal_harvest(state))
         if not dropped.is_empty():
             action_committed.emit(SimulationEvent.new("character_loot_dropped", character_id, "", {
                 "axial_q": state.axial.x, "axial_r": state.axial.y, "items": dropped
