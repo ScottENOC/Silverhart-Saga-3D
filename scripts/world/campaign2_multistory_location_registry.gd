@@ -59,7 +59,7 @@ func configure(manifest: Dictionary) -> Dictionary:
 				validation_errors.append("%s: floor number is missing or duplicated." % location_id)
 				continue
 			floor_ids[floor_number] = true
-			for collection_name in ["rooms", "corridors", "tile_objects", "actors", "creatures"]:
+			for collection_name in ["rooms", "corridors", "tile_objects", "actors", "creatures", "combatants"]:
 				var collection: Variant = floor_definition.get(collection_name, [])
 				if not collection is Array:
 					validation_errors.append("%s floor %d: %s must be an array." % [location_id, floor_number, collection_name])
