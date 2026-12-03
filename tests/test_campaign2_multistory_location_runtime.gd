@@ -335,6 +335,34 @@ func _run() -> void:
 		_check(int(after_destroyed.get("activated", -1)) == 0, "Destroyed Chapterhouse defenders must never reactivate")
 
 
+	# The shared multi-story floor runtime must also create persistent
+	# combatant states for the source crypt and barrow escorts.
+	var crypt_simulation = SIMULATION.new()
+	root.add_child(crypt_simulation)
+	crypt_simulation.register_character(CharacterState.new("player", "Crypt Test Player"))
+	var crypt_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "vessel_seekers_crypt", crypt_simulation)
+	_check(bool(crypt_load.get("ok", false)), "The Vessel-Seeker crypt must load through the shared multi-story runtime")
+	for combatant_id in ["crypt_ossuary_zombie_west", "crypt_ossuary_zombie_east", "crypt_ossuary_wraith", "crypt_ritual_wraith_escort"]:
+		var crypt_combatant := crypt_simulation.get_character(combatant_id)
+		_check(crypt_combatant != null, "Crypt combatant %s must have persistent CharacterState" % combatant_id)
+		if crypt_combatant != null:
+			_check(crypt_combatant.side == "enemy" and crypt_combatant.alive, "Crypt escorts must spawn alive and hostile")
+			_check(crypt_combatant.tags.has("crypt_minion"), "Crypt escorts must retain the source crypt-minion tag")
+			_check(crypt_combatant.tags.has("monster_type:" + ("zombie" if "zombie" in combatant_id else "wraith")), "Crypt escort must retain its monster template identity")
+	var barrow_simulation = SIMULATION.new()
+	root.add_child(barrow_simulation)
+	barrow_simulation.register_character(CharacterState.new("player", "Barrow Test Player"))
+	var barrow_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "corvin_ashgrave_barrow", barrow_simulation)
+	_check(bool(barrow_load.get("ok", false)), "Corvin's barrow must load through the shared multi-story runtime")
+	for combatant_id in ["barrow_antechamber_wraith_west", "barrow_antechamber_wraith_east", "barrow_antechamber_zombie", "barrow_sanctum_wraith_escort"]:
+		var barrow_combatant := barrow_simulation.get_character(combatant_id)
+		_check(barrow_combatant != null, "Barrow combatant %s must have persistent CharacterState" % combatant_id)
+		if barrow_combatant != null:
+			_check(barrow_combatant.side == "enemy" and barrow_combatant.alive, "Barrow escorts must spawn alive and hostile")
+			_check(barrow_combatant.tags.has("barrow_minion"), "Barrow escorts must retain the source barrow-minion tag")
+			_check(barrow_combatant.tags.has("monster_type:" + ("zombie" if "zombie" in combatant_id else "wraith")), "Barrow escort must retain its monster template identity")
+
+
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
 		quit(1)
