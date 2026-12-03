@@ -106,10 +106,15 @@ func _add_socket_hoop(socket_name: String, radius: float) -> void:
 func _add_runtime_piercing(accessory_id: String) -> void:
 	if _target == null:
 		return
+	# A standalone GLB may already contain the baked accessory assembly. Avoid
+	# adding a second copy when the same profile is also configured at runtime.
+	if _find_named_node(_target, "Accessory_" + accessory_id) != null:
+		return
 	var embed_percent := float(_details.get("shaft_embed_percent", 80.0))
 	if embed_percent > 1.0:
 		embed_percent /= 100.0
-	var piercing := ACCESSORY_ATTACHMENT.attach_piercing(_target, accessory_id, embed_percent)
+	var allow_best_effort := bool(_details.get("diagnostic_best_effort_piercing_fit", false))
+	var piercing: Node3D = ACCESSORY_ATTACHMENT.attach_piercing(_target, accessory_id, embed_percent, allow_best_effort)
 	if piercing != null:
 		_piercing_nodes.append(piercing)
 

@@ -117,6 +117,9 @@ jobs:
           version: 4.7.2
           use-dotnet: false
 
+      - name: Diagnose AccessoryAttachment GDScript compilation
+        run: godot --headless --path . --script res://tests/test_accessory_attachment_compiles.gd
+
       - name: Run focused Wren GLB piercing test
         run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
 
