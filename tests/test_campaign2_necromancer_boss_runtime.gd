@@ -44,6 +44,7 @@ func _run() -> void:
 		_check(defender != null and defender.tags.has("lich_chapterhouse_defender"), "Chapterhouse defender lifecycle tag must survive NPC state creation: " + npc_id)
 		_check(defender != null and defender.tags.has("faction:silverhart_kingdom"), "Chapterhouse defender faction must survive NPC state creation: " + npc_id)
 		_check(defender != null and defender.side == "neutral", "Chapterhouse defenders must remain neutral until lich-hunt hostility activates: " + npc_id)
+		_check(defender != null and defender.combat_dormant, "Chapterhouse defenders must remain dormant until the player-lich encounter activates: " + npc_id)
 	var halden: CharacterState = simulation.get_character("inquisitor_halden_voss")
 	_check(halden != null and halden.equipped_item_data.has("weapon") and halden.equipped_item_data.has("armour") and halden.equipped_item_data.has("helmet"), "Halden must retain his source sword, heavy armour and nasal helm")
 	var perren: CharacterState = simulation.get_character("witch_hunter_perren")
