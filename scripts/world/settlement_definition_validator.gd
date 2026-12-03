@@ -5,7 +5,7 @@ extends RefCounted
 const SCHEMA_VERSION := 1
 const COORDINATE_SYSTEM := "campaign2_local_axial_qr"
 const LAYOUT_COLLECTIONS := ["buildings", "paths", "bridges", "fields", "props"]
-const PLACEMENT_COLLECTIONS := ["characters", "creatures"]
+const PLACEMENT_COLLECTIONS := ["characters", "creatures", "combatants"]
 const POSITION_KEYS := ["center", "centre", "door", "from", "to", "position", "hex", "anchor"]
 
 static func validate(definition: Dictionary) -> Dictionary:
