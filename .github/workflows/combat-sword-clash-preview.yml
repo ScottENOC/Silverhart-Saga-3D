@@ -107,5 +107,4 @@ jobs:
           REPORT="build/combat-sword-clash/validation.txt"
           test -f "$REPORT"
           cat "$REPORT"
-          grep -q '^COMBAT_SWORD_CLASH_VALIDATION=passed
- "$REPORT"
+          grep -q '^COMBAT_SWORD_CLASH_VALIDATION=passed "$REPORT"
