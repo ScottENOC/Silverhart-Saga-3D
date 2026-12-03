@@ -12,6 +12,7 @@ func _run() -> void:
 	_test_ground_pickup_and_partial_stack()
 	_test_animal_harvest_policy()
 	_test_food_person_days_and_camp_meal()
+	_test_partial_food_allocation()
 	if _failures > 0:
 		push_error("World loot tests failed: %d" % _failures)
 		quit(1)
@@ -110,6 +111,30 @@ func _test_food_person_days_and_camp_meal() -> void:
 	simulation.camp_simulation.begin_night()
 	_check(simulation.world_loot.party_food_units(simulation) == 0, "Prepared camp meal should consume two person-days from inventory")
 	_check(bool(simulation.camp_simulation.environment.get("meal_prepared", false)), "A supplied meal should improve the camp's overnight nutrition and comfort calculation")
+
+
+func _test_partial_food_allocation() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	var companion := CharacterState.new("hungry_companion", "Hungry Companion", Vector2i(1, 0))
+	simulation.register_character(player)
+	simulation.register_character(companion)
+	simulation.restore_party_members(["player", "hungry_companion"])
+	simulation.camp_simulation.conditions["player"] = {"fatigue": 40.0, "hunger": 85.0, "thirst": 25.0, "warmth": 50.0, "comfort": 50.0}
+	simulation.camp_simulation.conditions["hungry_companion"] = {"fatigue": 40.0, "hunger": 25.0, "thirst": 25.0, "warmth": 50.0, "comfort": 50.0}
+	_check(simulation.add_food_to_character("player", "provisions", 1, "single_day_provision"), "Single person-day supply should be carried")
+	var camp_result := simulation.begin_camp_with_party_supplies(
+		{"walkable": true},
+		["player", "hungry_companion"],
+		{"fire_lit": true, "danger": 0.0},
+		{"wood": 1}
+	)
+	_check(bool(camp_result.get("ok", false)), "Camp should start with a partial food supply")
+	simulation.camp_simulation.begin_night()
+	var recipients: Array = simulation.camp_simulation.environment.get("meal_recipient_ids", [])
+	_check(recipients == ["player"], "A scarce meal portion should go to the hungriest camper")
+	_check(int(simulation.camp_simulation.environment.get("meal_servings", 0)) == 1, "One person-day should prepare one meal portion")
+	_check(simulation.world_loot.party_food_units(simulation) == 0, "Partial meal should consume exactly one person-day")
 
 
 func _check(condition: bool, message: String) -> void:
