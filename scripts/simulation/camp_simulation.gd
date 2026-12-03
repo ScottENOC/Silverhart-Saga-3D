@@ -23,7 +23,7 @@ const WEATHER_CONTEXT_KEYS: Array[String] = [
 	"snow", "fog", "visibility_multiplier"
 ]
 const ACTIVITY_IDS: Array[String] = [
-	"gather_wood", "set_up_tents", "fetch_water", "cook", "repair_gear",
+	"gather_wood", "set_up_tents", "fetch_water", "start_fire", "cook", "repair_gear",
 	"study_map", "train", "socialise", "watch", "sleep",
 	"care_horse_water", "care_horse_feed", "care_horse_groom", "care_horse_tether",
 	"wake", "dress", "breakfast", "extinguish_fire", "pack_camp", "depart"
@@ -84,6 +84,9 @@ func begin_camp(site_data: Dictionary, member_ids: Array, environment_data: Dict
 	lodging_profile = site.get("dwelling_profile", {}).duplicate(true)
 	party_ids = validated_ids
 	environment = environment_data.duplicate(true)
+	# New wilderness camps start with an unlit fire; saved camps restore their saved state.
+	if not bool(lodging_profile.get("is_sheltered", false)):
+		environment["fire_lit"] = false
 	occupants.clear()
 	animal_care.clear()
 	animal_care_tasks.clear()
@@ -558,6 +561,8 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "set_up_tents", mini(resources.tents, 1))
 	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
 		_assign_from_pool(available, "gather_wood", 1)
+	elif resources.wood > 0 and not bool(environment.get("fire_lit", false)):
+		_assign_from_pool(available, "start_fire", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
 	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false)) or bool(environment.get("fire_lit", false))):
@@ -595,7 +600,7 @@ func _activity_suitability(character_id: String, activity: String) -> float:
 	var personality := String(profile.get("personality", "")).to_lower()
 	var score := 0.0
 	match activity:
-		"gather_wood", "set_up_tents":
+		"gather_wood", "set_up_tents", "start_fire":
 			if role in ["ranger", "fighter", "barbarian", "druid"] or personality in ["practical", "dutiful", "outdoors"]:
 				score += 3.0
 		"fetch_water":
@@ -702,6 +707,19 @@ func next_day_effects(character_id: String) -> Dictionary:
 	}
 
 
+func ignite_campfire() -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if bool(environment.get("fire_lit", false)):
+		return {"ok": true, "already_lit": true}
+	if int(resources.get("wood", 0)) < 1:
+		return {"ok": false, "reason": "no_firewood"}
+	resources["wood"] = int(resources.wood) - 1
+	environment["fire_lit"] = true
+	environment["fire_ignited"] = true
+	return {"ok": true, "fire_lit": true, "wood_remaining": int(resources.wood)}
+
+
 func assign_activity(character_id: String, activity: String, player_instruction: bool = true) -> Dictionary:
 	if phase == "inactive" or phase == "resolved":
 		return {"ok": false, "reason": "camp_not_active"}
@@ -771,6 +789,8 @@ func _advance_companion_fatigue(world_delta: float) -> void:
 				fatigue_rate = 0.040
 			"repair_gear":
 				fatigue_rate = 0.008
+			"start_fire":
+				fatigue_rate = 0.008
 			"cook":
 				fatigue_rate = 0.006
 			"study_map":
@@ -815,6 +835,8 @@ func _routine_activity_for(character_id: String, stage: int) -> String:
 		return "fetch_water"
 	if int(resources.wood) <= 0 and bool(environment.get("trees_nearby", false)) and not bool(environment.get("fire_lit", false)):
 		return "gather_wood"
+	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)) and not has_dwelling:
+		return "start_fire"
 	if severe_weather and not has_dwelling:
 		return "socialise"
 	if stage == 1:
@@ -1153,9 +1175,7 @@ func _complete_evening_preparations() -> void:
 		resources["wood"] = 1
 	if bool(environment.get("water_nearby", false)) and _has_activity("fetch_water"):
 		resources["water"] = maxi(int(resources.water), party_ids.size())
-	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)):
-		resources["wood"] = maxi(0, int(resources.wood) - 1)
-		environment["fire_lit"] = true
+	# Fire ignition is a visible companion task, committed separately by ignite_campfire().
 	if not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0:
 		var servings := mini(int(resources.rations), party_ids.size())
 		resources["rations"] = int(resources.rations) - servings
