@@ -99,6 +99,9 @@ func _test_full_chain_payment_and_silas_death() -> void:
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing("silverhart_kingdom"), -15.0))
 	assert(is_equal_approx(simulation.campaign_journal.faction_knowledge.get("silverhart_kingdom", 0.0), 15.0))
 
+	corvin = DIALOGUE.dialogue_for_npc(simulation, "corvin_ashe_guildmaster")
+	assert(not _has_choice(corvin.get("choices", []), "thieves_guild_big_score_accept"), "The Big Score must remain gated below 50 Guild standing.")
+	assert(String(corvin.get("text", "")).contains("keep earning it"))
 	simulation.campaign_journal.adjust_faction_standing("thieves_guild", 50 - int(simulation.campaign_journal.faction_standing("thieves_guild")), "set full-member test threshold")
 	corvin = DIALOGUE.dialogue_for_npc(simulation, "corvin_ashe_guildmaster")
 	assert(_has_choice(corvin.get("choices", []), "thieves_guild_big_score_accept"), "The capstone is offered only at 50+ Guild standing.")
