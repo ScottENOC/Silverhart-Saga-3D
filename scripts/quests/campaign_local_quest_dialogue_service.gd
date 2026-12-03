@@ -22,6 +22,7 @@ const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_qu
 const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
 const NORTHWATCH_BORDER_WAR_CONTENT = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
+const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
@@ -600,7 +601,7 @@ static func resolve_choice(
 		if bool(campaign_effects.get("rescue_aldric", false)):
 			simulation.campaign_journal.world_flags["ser_aldric_rescued"] = true
 		if campaign_effects.has("aldric_attitude"):
-			var companion_relationships := COMPANION_MAJOR_REACTIVITY.relationship_state_for(simulation)
+			var companion_relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
 			if companion_relationships != null and companion_relationships.has_profile("ser_aldric_thorne"):
 				companion_relationships.adjust(
 					"ser_aldric_thorne",
