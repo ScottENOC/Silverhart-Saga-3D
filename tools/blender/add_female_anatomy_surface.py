@@ -319,11 +319,18 @@ def _boundary_topology_metrics(bm):
     }
 
 
-def mesh_integrity_snapshot(mesh):
-    """Return topology and geometric-health metrics for a skin mesh."""
+def mesh_integrity_snapshot(mesh, weld_vertices=False):
+    """Return topology and geometric-health metrics for a skin mesh.
+
+    GLB splits vertices at UV/normal/material seams. For export round-trip
+    checks only, weld coincident positions on a temporary BMesh so those
+    attribute seams are not mistaken for physical holes.
+    """
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(mesh)
+    if weld_vertices and bm.verts:
+        bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-7)
     bm.normal_update()
     boundary = _boundary_topology_metrics(bm)
     non_manifold_interior = sum(
@@ -420,11 +427,21 @@ def validate_sculpt_integrity(before, after):
     flipped_samples = []
     if len(before["face_normals"]) == len(after["face_normals"]):
         for index, (old, new) in enumerate(zip(before["face_normals"], after["face_normals"])):
+            # A zero baseline normal has no meaningful orientation to compare.
+            # Such pre-existing degenerate faces are tracked by the area check;
+            # a previously valid face collapsing to zero still fails here.
+            if old.length <= 1e-12:
+                continue
             dot = old.dot(new)
             if dot <= 0.05:
                 flipped += 1
                 if len(flipped_samples) < 8:
-                    flipped_samples.append({"face": index, "normal_dot": round(dot, 6)})
+                    flipped_samples.append({
+                        "face": index,
+                        "normal_dot": round(dot, 6),
+                        "baseline_normal_length": round(old.length, 12),
+                        "result_normal_length": round(new.length, 12),
+                    })
     else:
         changed["face_normal_count"] = (len(before["face_normals"]), len(after["face_normals"]))
     if new_degenerate > 0:
@@ -921,6 +938,12 @@ def main():
 
     output_path = os.path.abspath(args.output)
     os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    # Snapshot geometric connectivity before export. The GLB exporter may
+    # duplicate vertices at UV/material/normal seams, so compare welded
+    # geometric topology on both sides of the round-trip.
+    roundtrip_source_integrity = mesh_integrity_snapshot(
+        skin.data, weld_vertices=True
+    )
     bpy.ops.export_scene.gltf(
         filepath=output_path,
         export_format="GLB",
@@ -953,18 +976,19 @@ def main():
     )
     if exported_skin is None:
         raise RuntimeError("Exported GLB re-import contains no identifiable skin mesh")
-    exported_integrity = mesh_integrity_snapshot(exported_skin.data)
-    # GLB export may split or merge a handful of boundary vertices at
-    # attribute seams. Raw edge totals are therefore not a stable round-trip
-    # invariant; compare the boundary graph's components/loops/junctions and
-    # the actual interior topology instead.
+    exported_integrity = mesh_integrity_snapshot(
+        exported_skin.data, weld_vertices=True
+    )
+    # Compare geometry after welding only coincident positions. This removes
+    # GLB attribute-seam duplication from the test without masking real gaps.
     for metric in ("boundary_components", "boundary_loops",
                    "boundary_irregular_degrees", "non_manifold_interior_edges",
                    "connected_face_components", "degenerate_faces"):
-        if exported_integrity[metric] != integrity_report[metric]:
+        if exported_integrity[metric] != roundtrip_source_integrity[metric]:
             raise RuntimeError(
                 "Exported GLB changed skin mesh integrity during round-trip: "
-                f"{metric} was {integrity_report[metric]}, now {exported_integrity[metric]}"
+                f"{metric} was {roundtrip_source_integrity[metric]}, "
+                f"now {exported_integrity[metric]}"
             )
     exported_colour = next(
         (attribute for attribute in exported_skin.data.color_attributes
