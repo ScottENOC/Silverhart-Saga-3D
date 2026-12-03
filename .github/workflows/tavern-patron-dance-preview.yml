@@ -41,12 +41,12 @@ jobs:
       - name: Assemble looping GIF
         run: |
           mkdir -p artifacts
-          ffmpeg -y -framerate 24 -i "$HOME/.local/share/godot/app_userdata/Silverhart Saga 3D/tavern_patron_dance_frames/frame_%04d.png" -vf "fps=16,scale=640:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer" -loop 0 artifacts/tavern-patron-upper-body-dance.gif
+          ffmpeg -y -framerate 24 -i "artifacts/tavern_patron_dance_frames/frame_%04d.png" -vf "fps=16,scale=640:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer" -loop 0 artifacts/tavern-patron-upper-body-dance.gif
       - name: Upload dance GIF and raw frames
         uses: actions/upload-artifact@v4
         with:
           name: tavern-patron-upper-body-dance
           path: |
             artifacts/tavern-patron-upper-body-dance.gif
-            $HOME/.local/share/godot/app_userdata/Silverhart Saga 3D/tavern_patron_dance_frames/
+            artifacts/tavern_patron_dance_frames/
           if-no-files-found: error
