@@ -9,6 +9,7 @@ const LEGACY_LAYOUT_PATH := "res://data/world/campaign2_settlement_layouts.json"
 
 var _characters: Dictionary = {}
 var _supplemental_profile_ids: Dictionary = {}
+var _monster_profiles: Dictionary = {}
 var validation_errors: Array[String] = []
 
 func _init() -> void:
@@ -17,9 +18,22 @@ func _init() -> void:
 	else:
 		_load_legacy_character_profiles()
 	_load_supplemental_npc_profiles()
+	_load_supplemental_monster_profiles()
 
 func get_character(character_id: String) -> Dictionary:
 	return (_characters.get(character_id, {}) as Dictionary).duplicate(true)
+
+func get_monster_profile(monster_id: String) -> Dictionary:
+	return (_monster_profiles.get(monster_id, {}) as Dictionary).duplicate(true)
+
+
+func monster_profile_ids() -> Array[String]:
+	var result: Array[String] = []
+	for monster_id in _monster_profiles:
+		result.append(String(monster_id))
+	result.sort()
+	return result
+
 
 func character_ids() -> Array[String]:
 	var result: Array[String] = []
@@ -101,3 +115,28 @@ func _register_character(value: Variant) -> void:
 		validation_errors.append("Duplicate character definition: %s" % character_id)
 		return
 	_characters[character_id] = value.duplicate(true)
+
+
+func _load_supplemental_monster_profiles() -> void:
+	const path := "res://data/characters/campaign2_monster_npc_profiles.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary or not parsed.get("monsters", []) is Array:
+		validation_errors.append("Supplemental Campaign 2 monster NPC profiles are invalid.")
+		return
+	for value in parsed.get("monsters", []):
+		if not value is Dictionary:
+			validation_errors.append("Monster NPC profile entries must be objects.")
+			continue
+		var monster_id := String(value.get("id", "")).strip_edges()
+		if monster_id.is_empty():
+			validation_errors.append("Monster NPC profile is missing its stable ID.")
+			continue
+		if _monster_profiles.has(monster_id):
+			validation_errors.append("Duplicate monster NPC profile: %s" % monster_id)
+			continue
+		if not String(value.get("monster_type", "")).strip_edges().is_empty() and value.get("custom_skills", {}) is Dictionary and value.get("custom_equipment", []) is Array:
+			_monster_profiles[monster_id] = value.duplicate(true)
+		else:
+			validation_errors.append("Monster NPC profile is missing its source monster template or combat data: %s" % monster_id)

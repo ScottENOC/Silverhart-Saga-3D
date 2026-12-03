@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "source": "Hex-crpg/campaign2Content.js",
+  "description": "Named Campaign 2 NPCs created from monster templates rather than the playable-race Ara character builder. These profiles preserve monster identity and combat configuration; they do not create actors or own world placement.",
+  "monsters": [
+    {
+      "id": "chief_skarnub",
+      "name": "Chief Skarnub",
+      "title": "Goblin Chief",
+      "monster_type": "elite_goblin",
+      "custom_skills": {
+        "health": 3,
+        "axe_hit": 2,
+        "axe_dmg": 2,
+        "stealth_rogue": 2
+      },
+      "custom_equipment": [
+        "axe",
+        "medium_armor",
+        "wooden_shield"
+      ],
+      "dialogue_id": "chief_skarnub",
+      "side": "neutral",
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief"
+    },
+    {
+      "id": "gralk_bonecaster",
+      "name": "Gralk the Bonecaster",
+      "title": "Goblin Shaman",
+      "monster_type": "elite_goblin",
+      "custom_skills": {
+        "health": 2,
+        "learn_heal": 1,
+        "club_hit": 1
+      },
+      "custom_equipment": [
+        "club"
+      ],
+      "dialogue_id": "",
+      "side": "neutral",
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman"
+    }
+  ]
+}
