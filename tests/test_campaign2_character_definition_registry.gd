@@ -379,5 +379,32 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var skarnub := registry.get_monster_profile("chief_skarnub")
+	var gralk := registry.get_monster_profile("gralk_bonecaster")
+	if skarnub.is_empty() or gralk.is_empty():
+		push_error("Chief Skarnub and Gralk must resolve through the monster-backed NPC profile registry.")
+		quit(1)
+		return
+	if String(skarnub.get("name", "")) != "Chief Skarnub" or String(skarnub.get("monster_type", "")) != "elite_goblin" or String(skarnub.get("dialogue_id", "")) != "chief_skarnub":
+		push_error("Chief Skarnub must preserve his source identity, elite goblin template and dialogue route.")
+		quit(1)
+		return
+	if skarnub.get("custom_skills", {}) != {"health": 3, "axe_hit": 2, "axe_dmg": 2, "stealth_rogue": 2} or skarnub.get("custom_equipment", []) != ["axe", "medium_armor", "wooden_shield"]:
+		push_error("Chief Skarnub's source combat skills and equipment must remain intact.")
+		quit(1)
+		return
+	if String(gralk.get("name", "")) != "Gralk the Bonecaster" or String(gralk.get("monster_type", "")) != "elite_goblin":
+		push_error("Gralk must preserve his source-authored identity and elite goblin template.")
+		quit(1)
+		return
+	if gralk.get("custom_skills", {}) != {"health": 2, "learn_heal": 1, "club_hit": 1} or gralk.get("custom_equipment", []) != ["club"]:
+		push_error("Gralk's source shaman skills and equipment must remain intact.")
+		quit(1)
+		return
+	if skarnub.has("position") or gralk.has("position") or registry.get_character("chief_skarnub").size() > 0:
+		push_error("Monster-backed NPC identities must remain separate from Ara character profiles and must not invent placement.")
+		quit(1)
+		return
+
 	print("Campaign 2 character definition registry tests passed.")
 	quit(0)
