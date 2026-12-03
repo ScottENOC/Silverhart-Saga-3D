@@ -30,7 +30,7 @@ permissions:
 
 concurrency:
   group: pr-focused-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   static-checks:
@@ -105,7 +105,7 @@ jobs:
     if: github.event_name == 'pull_request'
     name: Wren runtime piercing fit
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
@@ -117,8 +117,31 @@ jobs:
           version: 4.7.2
           use-dotnet: false
 
-      - name: Run focused Wren GLB piercing test
-        run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+      - name: Install software-rendering display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Import project and register global script classes
+        run: godot --headless --editor --path . --quit
+
+      - name: Test topology-aware anatomy mask propagation
+        run: timeout --signal=TERM --kill-after=5s 60s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_geodesic_anatomy_mask.gd
+
+      - name: Run focused Wren GLB piercing test with real rendering
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: timeout --signal=TERM --kill-after=5s 90s xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/test_wren_runtime_piercing.gd
+      - name: Upload Wren piercing diagnostic render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-piercing-diagnostic
+          path: |
+            piercing-diagnostic.png
+            wren-piercing-best-guess.glb
+          if-no-files-found: warn
+          retention-days: 7
 
   campaign-regression:
     name: Focused campaign content and quest tests

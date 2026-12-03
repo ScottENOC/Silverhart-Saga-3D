@@ -4,5 +4,5 @@
   "piercing_mode": "runtime",
   "profile_entry": "nipple_left",
   "fitting": "AccessoryAttachment",
-  "shaft_embed_percent": 80
+  "shaft_buried_length_percent": 80
 }

@@ -1,6 +1,9 @@
 extends SceneTree
 
 const DETAILS = preload("res://scripts/presentation/ara_character_details.gd")
+const ACCESSORY_ATTACHMENT = preload("res://scripts/characters/accessory_attachment.gd")
+const SURFACE_REGIONS_SCRIPT = preload("res://scripts/characters/character_surface_regions.gd")
+const MASK_LIBRARY_SCRIPT = preload("res://scripts/characters/character_surface_region_mask_library.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
 const WREN_PROFILE := "res://art/characters/companions/wren_runtime_piercing.json"
 
@@ -41,7 +44,7 @@ func _run() -> void:
 		_expect(false, "Wren piercing profile is not valid JSON")
 		_finish()
 		return
-	var embed_percent := float(profile.get("shaft_embed_percent", 0.0))
+	var embed_percent := float(profile.get("shaft_buried_length_percent", 0.0))
 	_expect(is_equal_approx(embed_percent, 80.0), "Wren's authored embed setting must remain 80 percent")
 
 	# Parse the existing GLB directly. This avoids importing the entire game
@@ -62,6 +65,15 @@ func _run() -> void:
 	model.name = "WrenRuntimeBody"
 	root.add_child(model)
 	await process_frame
+	var surface_regions = SURFACE_REGIONS_SCRIPT.new()
+	var authored_masks: Array[Resource] = MASK_LIBRARY_SCRIPT.load_for_body(WREN_BODY)
+	if not surface_regions.configure(model, model, authored_masks, WREN_BODY):
+		_expect(false, "Could not configure Wren's exact-body anatomy evaluator: " + surface_regions.get_configuration_error())
+	else:
+		model.set_meta("surface_regions", surface_regions)
+		var breast_triangles: Array[Dictionary] = surface_regions.get_authored_region_surface_triangles("breast_left", 0.01)
+		_expect(breast_triangles.size() >= 8, "Wren runtime asset must have an authored left-breast mask with usable surface triangles")
+		print("WREN_AUTHORED_ANATOMY: body=%s masks=%d left_breast_triangles=%d regions=%s" % [WREN_BODY, authored_masks.size(), breast_triangles.size(), surface_regions.available_regions(0.01)])
 	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance := mesh_node as MeshInstance3D
 		var skin_reference := mesh_instance.get_skin_reference()
@@ -84,7 +96,7 @@ func _run() -> void:
 	var details := DETAILS.new() as Node3D
 	details.name = "CharacterAppearanceDetails"
 	root.add_child(details)
-	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_embed_percent": embed_percent})
+	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_buried_length_percent": embed_percent})
 	await process_frame
 
 	var runtime_count := _count_piercings(socket)
@@ -94,31 +106,324 @@ func _run() -> void:
 		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
 			piercing = child
 	if piercing == null:
+		# A failed fit is still a useful visual-debugging result. Capture Wren
+		# with the socket anchor and attempted horizontal shaft line before
+		# returning the failing assertion status.
+		await _capture_failed_fit_diagnostic(model, socket)
 		_finish()
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "body_surface_proportional", "Piercing must use measured body-surface fitting")
-	var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
-	var embed_ratio := float(piercing.get_meta("shaft_embed_percent", -1.0))
-	var embed_depth := float(piercing.get_meta("shaft_embed_depth", -1.0))
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "authored_breast_mask_volume_median_orthogonal_axis_translation", "Piercing must use authored breast-mask volume and fixed perpendicular axes")
+	_expect(String(piercing.get_meta("piercing_crossing_source", "")) == "topology_validated_authored_mask_triangles", "Skin entry and exit must be measured against the same authored cyan triangles")
+	_expect(String(piercing.get_meta("piercing_crossing_region_id", "")) == "breast_left", "Left piercing must use the left breast mask for skin crossings")
+	var embed_ratio := float(piercing.get_meta("shaft_buried_length_percent", -1.0))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
-	_expect(is_equal_approx(embed_depth, shaft_radius * embed_ratio), "Embed depth must be derived from shaft radius and ratio")
-
-	var surface_point: Vector3 = piercing.get_meta("body_surface_point")
-	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
-	var socket_probe := model.to_local(socket.global_position)
-	_expect(surface_point.distance_to(socket_probe) < 0.05, "Measured skin point must be local to Wren's nipple socket")
+	var fitted_axis := piercing.global_basis.x.normalized()
+	var ground_up: Vector3 = model.global_basis * piercing.get_meta("ground_up")
+	_expect(absf(fitted_axis.dot(ground_up.normalized())) < 0.001, "Barbell shaft must be horizontal relative to ground")
+	var surface_normal: Vector3 = model.global_basis * (piercing.get_meta("body_surface_normal") as Vector3)
+	_expect(absf(fitted_axis.dot(surface_normal.normalized())) < 0.95, "Horizontal shaft must not point directly through the breast surface")
+	var local_volume_balance: Dictionary = piercing.get_meta("local_volume_balance", {})
+	_expect(String(local_volume_balance.get("region_source", "")) == "topology_validated_authored_mask_triangles", "Green axis must use topology-validated authored breast triangles")
+	_expect(int(local_volume_balance.get("triangle_count", 0)) >= 8, "Green axis must use a measurable authored breast region")
+	_expect(String(local_volume_balance.get("body_asset_path", "")).contains("wren.glb"), "Wren mask must be bound to Wren's exact runtime body asset")
+	_expect(absf(float(local_volume_balance.get("left_volume_fraction", 0.0)) - float(local_volume_balance.get("right_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced left/right around the green-axis construction")
+	_expect(absf(float(local_volume_balance.get("below_volume_fraction", 0.0)) - float(local_volume_balance.get("above_volume_fraction", 0.0))) <= 0.10, "Local volume must be balanced below/above around the green-axis construction")
+	var green_axis: Vector3 = piercing.get_meta("green_axis")
+	var green_world := (model.global_basis * green_axis).normalized()
+	_expect(absf(fitted_axis.dot(green_world)) < 0.001, "Red bar axis must be perpendicular to the green inward axis")
+	_expect(absf(fitted_axis.dot(ground_up.normalized())) < 0.001, "Red bar axis must remain perpendicular to ground")
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
 	_expect(reference_normal.length_squared() > 0.9, "The selected body triangle must have a valid authored surface normal")
-	_expect(surface_normal.dot(reference_normal) > 0.95, "Fitted normal must follow the body's authored outward surface normal")
+	var fitted_surface_point: Vector3 = piercing.get_meta("body_surface_point")
+	var fitted_surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
 	var fitted_centre := model.to_local(piercing.global_position)
-	var measured_embed := (surface_point - fitted_centre).dot(surface_normal)
-	_expect(absf(measured_embed - shaft_radius * embed_ratio) < 0.00001, "Shaft centreline must be embedded by exactly the configured proportion")
+	var inward_offset := float(piercing.get_meta("shaft_inward_offset", 0.0))
+	_expect(inward_offset >= 0.0 and inward_offset <= 0.040, "Barbell inward translation must remain within its bounded depth range")
+	var socket_to_shaft_depth := float(piercing.get_meta("socket_to_shaft_depth", 0.0))
+	_expect(socket_to_shaft_depth >= 0.0 and socket_to_shaft_depth <= 0.040, "Barbell axis must be shifted inward from the authored nipple socket")
+	var line_origin: Vector3 = piercing.get_meta("piercing_line_origin")
+	_expect(line_origin.distance_to(model.to_local(socket.global_position)) <= 0.040, "Piercing line must translate only a bounded distance from the accepted nipple anchor")
+	_expect((line_origin - model.to_local(socket.global_position)).dot(piercing.get_meta("green_axis") as Vector3) >= -0.0001, "Piercing line must translate only inward along the green axis")
+	_expect(is_zero_approx(float(piercing.get_meta("shaft_vertical_correction", 0.0))), "Ara surface placement must not apply an arbitrary vertical correction")
+	var expected_shaft_length := float(piercing.get_meta("shaft_buried_span", 0.0)) / embed_ratio
+	_expect(is_equal_approx(float(piercing.get_meta("shaft_length", 0.0)), expected_shaft_length), "Shaft total length must make the measured entry-to-exit span exactly the configured buried fraction")
+	_expect(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_shaft_length, embed_ratio), "Exactly 80 percent of the shaft length must lie between the measured skin crossings")
+	var left_exposure := float(piercing.get_meta("shaft_left_exposure_percent", -1.0))
+	var right_exposure := float(piercing.get_meta("shaft_right_exposure_percent", -1.0))
+	print("WREN_PIERCING_FIT_RESULT: ideal=%s best_guess=%s depth_mm=%0.1f left_exposure=%0.2f right_exposure=%0.2f score=%0.5f" % [
+		piercing.get_meta("piercing_fit_found", false),
+		piercing.get_meta("piercing_best_guess", false),
+		inward_offset * 1000.0,
+		left_exposure,
+		right_exposure,
+		float(piercing.get_meta("piercing_best_guess_score", 0.0))
+	])
+	_expect((left_exposure < 0.08 and right_exposure >= 0.08 and right_exposure <= 0.16) or (right_exposure < 0.08 and left_exposure >= 0.08 and left_exposure <= 0.16), "One bar end must expose under 8 percent while the other exposes 8-16 percent")
+	_expect(float(piercing.get_meta("shaft_skin_entry", 0.0)) < 0.0 and float(piercing.get_meta("shaft_skin_exit", 0.0)) > 0.0, "The buried shaft span must cross the nipple from one skin surface to the opposite surface")
+	var shaft := piercing.get_child(0) as MeshInstance3D
+	_expect(shaft != null and shaft.mesh is CylinderMesh and is_equal_approx((shaft.mesh as CylinderMesh).height, expected_shaft_length), "The visible shaft geometry must use the calculated total length")
+	_expect(fitted_surface_point.distance_to(model.to_local(socket.global_position)) < 0.025, "Measured skin contact must remain close to the authored nipple socket")
+	for index in [1, 2]:
+		var bead := piercing.get_child(index) as MeshInstance3D
+		_expect(bead != null and bead.mesh is SphereMesh, "Both barbell ends must be spherical")
+		if bead != null:
+			_expect(is_equal_approx(absf(bead.position.x), expected_shaft_length * 0.5), "Each end ball must be positioned directly at a shaft endpoint")
+			_expect(not bead.has_meta("bead_embed_percent") and not bead.has_meta("body_surface_point"), "End balls must not have independent skin fitting or penetration settings")
 
 	# Refresh the appearance details to prove the normal runtime update path
 	# replaces the old accessory rather than stacking a duplicate.
 	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_embed_percent": embed_percent})
 	await process_frame
 	_expect(_count_piercings(socket) == 1, "Refreshing appearance details must not duplicate the barbell")
+
+	# Make the review artefacts useful for both ideal fits and best guesses:
+	# cyan body surface, yellow accepted anchor, green inward axis and red bar.
+	_add_body_surface_overlay(model, socket, ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket))
+	_add_failed_fit_marker(socket.global_position, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
+
+	# Show the derived green inward axis from the accepted yellow nipple
+	# centre. The red bar is either an ideal fit or the closest measurable fallback.
+	var green_marker := MeshInstance3D.new()
+	green_marker.name = "GreenNippleInwardAxis"
+	var green_mesh := CylinderMesh.new()
+	green_mesh.top_radius = 0.0007
+	green_mesh.bottom_radius = 0.0007
+	green_mesh.height = 0.045
+	green_marker.mesh = green_mesh
+	var green_material := StandardMaterial3D.new()
+	green_material.albedo_color = Color(0.1, 1.0, 0.2, 1.0)
+	green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	green_material.no_depth_test = true
+	green_material.render_priority = 126
+	green_marker.material_override = green_material
+	root.add_child(green_marker)
+	var green_world_axis := (model.global_basis * green_axis).normalized()
+	green_marker.global_position = model.to_global(model.to_local(socket.global_position)) + green_world_axis * 0.0225
+	green_marker.look_at(green_marker.global_position + green_world_axis, Vector3.UP)
+	green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
+	# Save a close-up diagnostic render for visual review in CI.
+	var camera := Camera3D.new()
+	camera.name = "PiercingDiagnosticCamera"
+	camera.fov = 42.0
+	root.add_child(camera)
+	# Frame the actual fitted skin contact from its outward surface normal,
+	# not the socket's arbitrary local Z axis. This makes the nipple and both
+	# beads visible instead of looking along the breast silhouette.
+	var camera_target := model.to_global(fitted_surface_point)
+	var camera_normal := (model.global_basis * fitted_surface_normal).normalized()
+	var camera_up := Vector3.UP - camera_normal * Vector3.UP.dot(camera_normal)
+	if camera_up.length_squared() < 0.001:
+		camera_up = Vector3.FORWARD - camera_normal * Vector3.FORWARD.dot(camera_normal)
+	camera_up = camera_up.normalized()
+	camera.global_position = camera_target + camera_normal * 0.095
+	camera.look_at(camera_target, camera_up)
+	camera.current = true
+	var key_light := DirectionalLight3D.new()
+	root.add_child(key_light)
+	key_light.global_position = socket.global_position + socket.global_basis.z.normalized() * 0.12 + Vector3(0.04, 0.06, 0.08)
+	key_light.look_at(socket.global_position, Vector3.UP)
+	key_light.light_energy = 1.8
+	var fill_light := OmniLight3D.new()
+	root.add_child(fill_light)
+	fill_light.global_position = socket.global_position + Vector3(-0.08, 0.04, 0.08)
+	fill_light.light_energy = 0.7
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var diagnostic_image := get_root().get_texture().get_image()
+	if diagnostic_image != null and not diagnostic_image.is_empty():
+		var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
+		var image_error := diagnostic_image.save_png(diagnostic_path)
+		if image_error == OK:
+			print("WREN_PIERCING_DIAGNOSTIC: %s" % diagnostic_path)
+		else:
+			push_error("Could not save piercing diagnostic image (error %d)" % image_error)
+			_failures += 1
+	else:
+		push_error("Rendering viewport returned no image; diagnostic capture is required")
+		_failures += 1
+
+	# Export the actual runtime Wren model, including the generated barbell,
+	# as a GLB so the closest attempt can be inspected from any angle.
+	var export_state := GLTFState.new()
+	var export_document := GLTFDocument.new()
+	var export_error := export_document.append_from_scene(model, export_state)
+	if export_error == OK:
+		var export_path := ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb")
+		var export_buffer := export_document.generate_buffer(export_state)
+		if export_buffer.is_empty():
+			export_error = ERR_CANT_CREATE
+		else:
+			var export_file := FileAccess.open(export_path, FileAccess.WRITE)
+			if export_file == null:
+				export_error = FileAccess.get_open_error()
+			else:
+				export_file.store_buffer(export_buffer)
+				export_file.flush()
+				print("WREN_PIERCING_GLB_WRITE: path=%s bytes=%d" % [export_path, export_buffer.size()])
+	if export_error == OK:
+		print("WREN_PIERCING_GLB: %s" % ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
+	else:
+		push_error("Could not export Wren piercing diagnostic GLB (error %d)" % export_error)
+		_failures += 1
 	_finish()
+
+
+
+
+func _add_body_surface_overlay(model: Node3D, socket: Node3D, surface_frame: Dictionary) -> void:
+	# Cyan is the exact authored breast mask used by the fitting calculation.
+	var regions = model.get_meta("surface_regions", null)
+	if model.has_method("get_surface_regions"):
+		regions = model.call("get_surface_regions")
+	if regions == null or not regions.is_configured():
+		push_error("Wren authored anatomy regions are unavailable")
+		return
+	var region_id := "breast_left" if String(socket.name).ends_with("_L") else "breast_right"
+	var triangles: Array[Dictionary] = regions.get_authored_region_surface_triangles(region_id, 0.01)
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for triangle: Dictionary in triangles:
+		var points: PackedVector3Array = triangle.get("points", PackedVector3Array())
+		if points.size() != 3:
+			continue
+		var normal := (points[1] - points[0]).cross(points[2] - points[0]).normalized()
+		if normal.length_squared() < 0.5:
+			continue
+		var base := vertices.size()
+		for point in points:
+			vertices.append(point + normal * 0.00025)
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2]))
+	if indices.is_empty():
+		push_error("Authored %s mask produced no cyan triangles; refusing any broad surface fallback" % region_id)
+		return
+	var overlay_mesh := ArrayMesh.new()
+	var patch_arrays := []
+	patch_arrays.resize(Mesh.ARRAY_MAX)
+	patch_arrays[Mesh.ARRAY_VERTEX] = vertices
+	patch_arrays[Mesh.ARRAY_INDEX] = indices
+	overlay_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, patch_arrays)
+	var overlay := MeshInstance3D.new()
+	overlay.name = "CyanAuthoredBreastMask"
+	overlay.mesh = overlay_mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.0, 0.88, 1.0, 1.0)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.no_depth_test = true
+	material.render_priority = 125
+	overlay.material_override = material
+	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(overlay)
+	print("WREN_PIERCING_AUTHORED_BREAST_MASK: region=%s triangles=%d body_asset=%s" % [region_id, indices.size() / 3, regions.get_body_asset_path()])
+
+
+func _add_failed_fit_marker(position: Vector3, colour: Color, radius: float, marker_name: String) -> void:
+	var marker := MeshInstance3D.new()
+	marker.name = marker_name
+	var marker_mesh := SphereMesh.new()
+	marker_mesh.radius = radius
+	marker_mesh.height = radius * 2.0
+	marker.mesh = marker_mesh
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = colour
+	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.material_override = marker_material
+	root.add_child(marker)
+	marker.global_position = position
+
+func _capture_failed_fit_diagnostic(model: Node3D, socket: Node3D) -> void:
+	var anchor := socket.global_position
+	var surface_frame := ACCESSORY_ATTACHMENT._find_body_surface_frame(model, socket)
+	if surface_frame.is_empty():
+		push_error("Cannot render green-axis diagnostic: local skin surface was not found")
+		return
+	var volume_balance := ACCESSORY_ATTACHMENT._find_local_cyan_volume_balance(model, socket, surface_frame)
+	var green_axis: Vector3 = volume_balance.get("axis", Vector3.ZERO)
+	print("WREN_PIERCING_VOLUME_BALANCE: anchor=%s region=%s triangles=%d samples=%d weighted_volume=%0.8f error=%s" % [
+		model.to_local(anchor),
+		String(volume_balance.get("region_id", "unresolved")),
+		int(volume_balance.get("triangle_count", 0)),
+		int(volume_balance.get("sample_count", 0)),
+		float(volume_balance.get("weighted_volume", 0.0)),
+		String(volume_balance.get("error", ""))
+	])
+	_add_body_surface_overlay(model, socket, surface_frame)
+	_add_failed_fit_marker(anchor, Color(1.0, 0.85, 0.05, 1.0), 0.0035, "AcceptedYellowNippleCentre")
+	if green_axis.length_squared() < 0.5:
+		push_error("No green axis rendered: authored breast mask is unavailable; yellow anchor retained for diagnosis")
+	else:
+		# Render only a measured axis. Never substitute a guessed surface normal.
+		var green_marker := MeshInstance3D.new()
+		green_marker.name = "GreenVolumeBalancedInwardAxis"
+		var green_mesh := CylinderMesh.new()
+		green_mesh.top_radius = 0.0009
+		green_mesh.bottom_radius = 0.0009
+		green_mesh.height = 0.065
+		green_mesh.radial_segments = 12
+		green_marker.mesh = green_mesh
+		var green_material := StandardMaterial3D.new()
+		green_material.albedo_color = Color(0.05, 1.0, 0.12, 1.0)
+		green_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		green_material.no_depth_test = true
+		green_material.render_priority = 127
+		green_marker.material_override = green_material
+		root.add_child(green_marker)
+		green_marker.global_position = anchor + (model.global_basis * green_axis).normalized() * 0.0325
+		green_marker.look_at(green_marker.global_position + (model.global_basis * green_axis).normalized(), Vector3.UP)
+		green_marker.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+		
+	var camera := Camera3D.new()
+	camera.name = "GreenAxisOnlyDiagnosticCamera"
+	camera.fov = 48.0
+	root.add_child(camera)
+	var outward := (model.global_basis * socket.global_basis.z).normalized()
+	if outward.length_squared() < 0.5:
+		outward = Vector3.FORWARD
+	camera.global_position = anchor + outward * 0.13 + Vector3.UP * 0.015
+	camera.look_at(anchor, Vector3.UP)
+	camera.current = true
+	var light := DirectionalLight3D.new()
+	root.add_child(light)
+	light.global_position = anchor + outward * 0.1 + Vector3(0.04, 0.06, 0.08)
+	light.look_at(anchor, Vector3.UP)
+	light.light_energy = 1.8
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var diagnostic_image := get_root().get_texture().get_image()
+	if diagnostic_image == null or diagnostic_image.is_empty():
+		push_error("Green-axis diagnostic viewport returned no image")
+		return
+	var diagnostic_path := ProjectSettings.globalize_path("res://piercing-diagnostic.png")
+	var image_error := diagnostic_image.save_png(diagnostic_path)
+	if image_error == OK:
+		print("WREN_PIERCING_DIAGNOSTIC: %s (cyan = authored breast mask only; green = measured axis when available; yellow = accepted nipple centre; no red bar fitted)" % diagnostic_path)
+	else:
+		push_error("Could not save green-axis diagnostic image (error %d)" % image_error)
+
+	# Even when no two-sided shaft candidate exists, preserve the character and
+	# the diagnostic axis in a GLB rather than discarding the attempted result.
+	var export_state := GLTFState.new()
+	var export_document := GLTFDocument.new()
+	var export_error := export_document.append_from_scene(model, export_state)
+	if export_error == OK:
+		var export_path := ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb")
+		var export_buffer := export_document.generate_buffer(export_state)
+		if export_buffer.is_empty():
+			export_error = ERR_CANT_CREATE
+		else:
+			var export_file := FileAccess.open(export_path, FileAccess.WRITE)
+			if export_file == null:
+				export_error = FileAccess.get_open_error()
+			else:
+				export_file.store_buffer(export_buffer)
+				export_file.flush()
+				print("WREN_PIERCING_GLB_WRITE: path=%s bytes=%d" % [export_path, export_buffer.size()])
+	if export_error == OK:
+		print("WREN_PIERCING_GLB: %s (axis-only fallback; no two-sided shaft crossing)" % ProjectSettings.globalize_path("res://wren-piercing-best-guess.glb"))
+	else:
+		push_error("Could not export axis-only Wren diagnostic GLB (error %d)" % export_error)

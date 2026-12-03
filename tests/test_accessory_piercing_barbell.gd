@@ -10,9 +10,9 @@ func _run() -> void:
 	var root_node := Node3D.new()
 	root.add_child(root_node)
 	for entry in [
-		{"socket": "SOCKET_Nipple_L", "centre": Vector3(-0.05, 0.0, 0.0), "socket_position": Vector3(-0.05, 0.0, 0.04), "radius": 0.04, "shape": "sphere"},
-		{"socket": "SOCKET_Nipple_R", "centre": Vector3(0.05, 0.0, 0.0), "socket_position": Vector3(0.05, 0.0, 0.025), "radius": 0.025, "shape": "capsule"},
-		{"socket": "SOCKET_ClitoralHood", "centre": Vector3(0.0, -0.15, 0.0), "socket_position": Vector3(0.0, -0.15, 0.03), "radius": 0.03, "shape": "sphere"}
+		{"socket": "SOCKET_Nipple_L", "centre": Vector3(-0.05, 0.0, 0.0), "socket_position": Vector3(-0.05, 0.0, 0.0), "radius": 0.04, "shape": "sphere"},
+		{"socket": "SOCKET_Nipple_R", "centre": Vector3(0.05, 0.0, 0.0), "socket_position": Vector3(0.05, 0.0, 0.0), "radius": 0.025, "shape": "capsule"},
+		{"socket": "SOCKET_ClitoralHood", "centre": Vector3(0.0, -0.15, 0.0), "socket_position": Vector3(0.0, -0.15, 0.0), "radius": 0.03, "shape": "sphere"}
 	]:
 		var body_surface := MeshInstance3D.new()
 		body_surface.name = "BodySurface_" + String(entry.socket)
@@ -40,19 +40,21 @@ func _run() -> void:
 		assert(piercing != null, "Nipple piercing did not attach for side %s" % side)
 		assert(piercing.get_child_count() == 3, "Barbell assembly must contain a shaft and two end beads")
 		var shaft := piercing.get_child(0) as MeshInstance3D
-		assert(shaft != null and shaft.mesh is SphereMesh, "Barbell shaft must use the Wren stretched-sphere geometry")
-		assert(is_equal_approx(shaft.scale.x, 6.0), "Nipple shaft length must match Wren's barbell")
-		assert(String(piercing.get_meta("piercing_fit_mode", "")) == "body_surface_proportional", "Piercing must use measured body-surface fitting")
-		assert(is_equal_approx(float(piercing.get_meta("shaft_embed_percent", -1.0)), expected_embed_percent), "Piercing must retain its authored proportional embed setting")
-		var surface_point: Vector3 = piercing.get_meta("body_surface_point")
-		var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
-		var fitted_centre := root_node.to_local(piercing.global_position)
-		var measured_embed := (surface_point - fitted_centre).dot(surface_normal)
-		var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
-		assert(absf(measured_embed - shaft_radius * expected_embed_percent) < 0.00001, "Shaft centreline must be embedded by the configured percentage of its own radius")
+		assert(shaft != null and shaft.mesh is CylinderMesh, "Barbell shaft must be a straight cylindrical rod")
+		assert(is_equal_approx((shaft.mesh as CylinderMesh).height, float(piercing.get_meta("shaft_buried_span", 0.0)) / expected_embed_percent), "Nipple shaft length must match Wren's barbell")
+		assert(String(piercing.get_meta("piercing_fit_mode", "")) == "socket_anchored_ground_horizontal_line_intersection", "Piercing must use a straight ground-horizontal bar with endpoint balls")
+		assert(is_equal_approx(float(piercing.get_meta("shaft_buried_length_percent", -1.0)), expected_embed_percent), "Piercing must retain its authored proportional embed setting")
+		assert(is_equal_approx(float(piercing.get_meta("shaft_buried_span", 0.0)) / float(piercing.get_meta("shaft_length", 1.0)), expected_embed_percent), "Exactly the configured fraction of shaft length must lie between the measured skin crossings")
+		var socket := root_node.get_node("SOCKET_Nipple_" + side) as Node3D
+		var expected_axis := socket.basis.x.normalized()
+		var ground_up := Vector3.UP
+		var fitted_axis := piercing.basis.x.normalized()
+		assert(absf(fitted_axis.dot(ground_up)) < 0.001, "Barbell shaft must be horizontal relative to ground")
+		assert(fitted_axis.dot(expected_axis) > 0.0, "Barbell shaft must retain the authored left/right direction")
 		for index in [1, 2]:
 			var bead := piercing.get_child(index) as MeshInstance3D
 			assert(bead != null and bead.mesh is SphereMesh, "Barbell ends must be separate spherical beads")
+			assert(is_equal_approx(absf(bead.position.x), float(piercing.get_meta("shaft_length", 0.0)) * 0.5), "Each spherical end ball must sit directly at a shaft endpoint")
 		assert(piercing.get_parent().name == "SOCKET_Nipple_" + side, "Barbell must be fitted to the actual nipple socket")
 
 	var details := DETAILS.new() as AraCharacterDetails
