@@ -103,6 +103,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return DEL_ASHWORTH_DIALOGUE.dialogue_for_npc(simulation)
 	if npc_id in [THIEVES_GUILD_CONTENT.CORVIN_ID, "corvin_ashe", "thieves_guildmaster"]:
 		return THIEVES_GUILD_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in [THIEVES_GUILD_CONTENT.MARSH_ID, "thieves_guild_debtor", THIEVES_GUILD_CONTENT.SILAS_ID, "thieves_guild_informant"]:
+		return THIEVES_GUILD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [TOMAS_WREN_DIALOGUE.NPC_ID, "tomas_wren", "builder_tomas"]:
 		return TOMAS_WREN_DIALOGUE.dialogue_for_npc(simulation)
 	if npc_id in [ELF_ARCHIVIST_CONTENT.NPC_ID, ELF_ARCHIVIST_CONTENT.DIALOGUE_ID, "loremaster_faelan"]:
