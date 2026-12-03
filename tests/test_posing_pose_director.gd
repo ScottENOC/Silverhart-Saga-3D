@@ -100,9 +100,9 @@ func _test_ownership() -> void:
 	var d: Node = c["director"]
 	_check(bool(d.reach(&"right", Vector3(0.25, 1.35, -0.45))["ok"]), "the right arm can reach")
 	_check(d.limb_owners().get(&"arm_right", "") == "reach", "and is held by 'reach'")
-	var duplicate: Dictionary = d.reach(&"right", Vector3(0.2, 1.3, -0.4))
-	_check(not bool(duplicate["ok"]) and String(duplicate["reason"]).contains("reach"), "an arm already owned by reach cannot be claimed twice")
-	_check(d.limb_owners().size() == 1, "a refused claim takes nothing (%s)" % [d.limb_owners()])
+	var retargeted: Dictionary = d.reach(&"right", Vector3(0.2, 1.3, -0.4))
+	_check(bool(retargeted["ok"]), "an existing reach can be retargeted without releasing the arm")
+	_check(d.limb_owners().size() == 1 and d.limb_owners().get(&"arm_right", "") == "reach", "retargeting keeps one reach owner and does not duplicate the claim (%s)" % [d.limb_owners()])
 	_check(bool(d.reach(&"left", Vector3(-0.25, 1.35, -0.45))["ok"]), "the left arm reaches independently of the right")
 	_check(d.limb_owners().get(&"arm_left", "") == "reach" and d.limb_owners().get(&"arm_right", "") == "reach" and d.limb_owners().size() == 2, "each arm is held separately (%s)" % [d.limb_owners()])
 	d.stop_reach(&"right")
@@ -112,7 +112,9 @@ func _test_ownership() -> void:
 	_check(bool(d.grip(&"right")["ok"]), "a free hand can grip")
 	_check(d.limb_owners().get(&"hand_right", "") == "grip", "the grip claims its hand")
 	d.release_grip(&"right")
-	_check(d.limb_owners().is_empty(), "releasing the grip frees the hand")
+	_check(not d.limb_owners().has(&"hand_right") and d.limb_owners().get(&"torso", "") == "lean", "releasing the grip frees the hand without cancelling the torso lean (%s)" % [d.limb_owners()])
+	d.lean(0.0, 0.0, 0.0)
+	_check(d.limb_owners().is_empty(), "returning the torso to neutral frees its ownership too")
 
 	_clear()
 
