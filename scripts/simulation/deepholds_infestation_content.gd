@@ -115,7 +115,7 @@ static func resolve_encounter(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "encounter_not_fully_registered", "registered": vermin.size(), "required": ENCOUNTER_SPECS.size()}
 	for character in vermin:
 		if character.alive:
-			return {"ok": false, "reason": "vermin_remaining", "character_id": ""}
+			return {"ok": false, "reason": "vermin_remaining"}
 	var player := simulation.get_character(simulation.player_character_id)
 	if player == null:
 		return {"ok": false, "reason": "missing_player"}
@@ -160,6 +160,12 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		var resolved := resolve_encounter(simulation)
 		resolved["handled"] = true
 		return resolved
+	if choice_id == "deepholds_infestation_lore":
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": _dialogue("King Balrik Deepholm", "One hold, one mountain, one king to answer for it — Kragmoor's all that's left since the old halls further north fell quiet a generation back. We don't spread thin a second time.", [{"id": "conversation_end", "label": "Understood."}])
+		}
 	if choice_id.begins_with("deepholds_infestation_"):
 		return {"handled": true, "ok": true, "close": true}
 	return {"handled": false}
