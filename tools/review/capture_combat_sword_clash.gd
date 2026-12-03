@@ -6,6 +6,7 @@ const SCENE_SCRIPT := preload("res://scripts/dev/combat_sword_clash_test.gd")
 const OUTPUT_DIR := "res://build/combat-sword-clash/frames"
 const EXPECTED_FRAMES := 70
 # Geometry failures are reported separately so complete diagnostic frames can still be uploaded.
+# Upload precedes the final geometry gate in the companion workflow.
 
 func _initialize() -> void:
 	call_deferred("_run")
