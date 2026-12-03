@@ -1,0 +1,88 @@
+name: Review nipple piercing on other companions
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "art/characters/companions/reyna.glb"
+      - "art/characters/companions/mirabel.glb"
+      - "art/characters/companions/aldric.glb"
+      - "art/characters/companions/dagna.glb"
+      - "tools/review/other_companions_piercing_preview.gd"
+      - "scripts/presentation/ara_character_details.gd"
+      - "scripts/characters/accessory_attachment.gd"
+      - ".github/workflows/review-other-companions-piercing.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: other-companions-piercing-review
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Stage the four accepted companion GLBs unchanged
+        run: |
+          set -euo pipefail
+          mkdir -p build/other-companions-preview/companions
+          for name in reyna mirabel aldric dagna; do
+            source="art/characters/companions/$name.glb"
+            test -s "$source"
+            cp "$source" "build/other-companions-preview/companions/$name.glb"
+            cmp --silent "$source" "build/other-companions-preview/companions/$name.glb"
+            sha256sum "$source"
+          done
+
+      - name: Assemble isolated Godot preview project
+        run: |
+          set -euo pipefail
+          preview=build/other-companions-preview
+          mkdir -p "$preview/scripts/presentation" "$preview/scripts/characters" "$preview/tools/review"
+          cp tools/review/other_companions_piercing_preview.gd "$preview/tools/review/"
+          cp scripts/presentation/ara_character_details.gd "$preview/scripts/presentation/"
+          cp scripts/characters/accessory_attachment.gd "$preview/scripts/characters/"
+          cat > "$preview/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Other Companion Piercing Review"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          renderer/rendering_method.web="gl_compatibility"
+          EOF
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import companion GLBs
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path build/other-companions-preview --quit
+
+      - name: Apply, measure and export the same runtime piercing
+        run: |
+          set -euo pipefail
+          godot --headless --path build/other-companions-preview --script res://tools/review/other_companions_piercing_preview.gd
+          test -s build/other-companions-preview/results/companion-piercing-report.json
+          for name in reyna mirabel aldric dagna; do
+            test -s "build/other-companions-preview/results/${name}_with_piercing.glb"
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: other-companions-piercing-review-${{ github.run_number }}
+          path: build/other-companions-preview/results/
+          if-no-files-found: error
+          retention-days: 30
