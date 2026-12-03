@@ -73,7 +73,9 @@ func configure(source_simulation: WorldSimulation, source_gate: Dictionary, hex_
 	click_area.add_child(click_shape)
 	lever_root.add_child(click_area)
 	click_area.input_event.connect(_on_lever_input_event)
-	get_viewport().physics_object_picking = true
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.physics_object_picking = true
 	if simulation != null:
 		simulation.building_registry.door_state_changed.connect(_on_gate_state_changed)
 	_sync_gate_visual()
@@ -84,7 +86,9 @@ func _on_lever_input_event(_camera: Node, event: InputEvent, _event_position: Ve
 	if simulation == null:
 		return
 	SERVICE.operate_gate(simulation, simulation.player_character_id, gate_id)
-	get_viewport().set_input_as_handled()
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.set_input_as_handled()
 
 func _on_gate_state_changed(changed_door_id: String) -> void:
 	if changed_door_id == "gate_" + gate_id:
