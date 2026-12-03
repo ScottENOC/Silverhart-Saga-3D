@@ -5,6 +5,7 @@ const MERCHANTS := preload("res://scripts/simulation/campaign_merchant_service.g
 
 func _initialize() -> void:
 	_test_bone_trader_source_stock()
+	_test_del_ashworth_source_stock()
 	_test_purchase_validation_and_transaction()
 	print("Campaign merchant service tests passed.")
 	quit(0)
@@ -77,5 +78,28 @@ func _test_purchase_validation_and_transaction() -> void:
 	var unavailable := MERCHANTS.purchase("bone_trader", buyer, "bow", "purchase_bow_001")
 	if bool(unavailable.get("ok", false)) or String(unavailable.get("reason", "")) != "item_not_sold":
 		push_error("The Bone Trader must not sell items outside his source-authored stock.")
+		quit(1)
+		return
+
+
+func _test_del_ashworth_source_stock() -> void:
+	var base := MERCHANTS.merchant_definition("del_ashworth")
+	var member := MERCHANTS.merchant_definition("del_ashworth_member")
+	var expected_base := ["dagger", "light_armor", "potion_health"]
+	var expected_member := ["dagger", "featherweight_dagger", "light_armor", "potion_health", "shadowcloak"]
+	if String(base.get("name", "")) != "Del Ashworth" or base.get("item_ids", []) != expected_base:
+		push_error("Del Ashworth's ordinary stock must match the source-authored fence stock.")
+		quit(1)
+		return
+	if String(member.get("name", "")) != "Del Ashworth" or member.get("item_ids", []) != expected_member:
+		push_error("Del Ashworth's trusted-member stock must match the source-authored improved stock.")
+		quit(1)
+		return
+	if MERCHANTS.stock_for("del_ashworth").size() != expected_base.size():
+		push_error("Every ordinary fence item must resolve through ItemCatalog.")
+		quit(1)
+		return
+	if MERCHANTS.stock_for("del_ashworth_member").size() != expected_member.size():
+		push_error("Every trusted-member fence item must resolve through ItemCatalog.")
 		quit(1)
 		return

@@ -31,6 +31,8 @@ const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_di
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
 const EMBERLODE_RESIDENT_DIALOGUE = preload("res://scripts/simulation/emberlode_resident_dialogue_content.gd")
+const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dialogue_content.gd")
+const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -96,6 +98,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in [DEL_ASHWORTH_DIALOGUE.NPC_ID, "del_ashworth", "thieves_guild_fence"]:
+		return DEL_ASHWORTH_DIALOGUE.dialogue_for_npc(simulation)
+	if npc_id in [TOMAS_WREN_DIALOGUE.NPC_ID, "tomas_wren", "builder_tomas"]:
+		return TOMAS_WREN_DIALOGUE.dialogue_for_npc(simulation)
 	if npc_id in [ELF_ARCHIVIST_CONTENT.NPC_ID, ELF_ARCHIVIST_CONTENT.DIALOGUE_ID, "loremaster_faelan"]:
 		return ELF_ARCHIVIST_CONTENT.dialogue_for_npc(npc_id)
 	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.QUARTERMASTER_ID:
@@ -252,6 +258,10 @@ static func resolve_choice(
 	var choice_id := String(choice.get("id", ""))
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
+	if choice_id.begins_with("del_ashworth_"):
+		return DEL_ASHWORTH_DIALOGUE.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("tomas_"):
+		return TOMAS_WREN_DIALOGUE.resolve_choice(simulation, choice_id)
 	var player := simulation.get_character(simulation.player_character_id)
 	var result: Dictionary = {}
 	var status_message := ""
