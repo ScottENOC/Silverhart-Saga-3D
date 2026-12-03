@@ -76,7 +76,17 @@ static func purchase(
 		return {"ok": false, "reason": "item_not_for_sale"}
 	if buyer.gold < price:
 		return {"ok": false, "reason": "insufficient_gold", "price": price, "gold": buyer.gold}
-	if not buyer.add_inventory_item(item):
+	var stacked := false
+	if bool(item.get("stackable", false)):
+		for index in range(buyer.inventory.size()):
+			var carried: Dictionary = buyer.inventory[index]
+			if String(carried.get("id", "")) != item_id or not bool(carried.get("stackable", false)):
+				continue
+			carried["quantity"] = int(carried.get("quantity", 1)) + 1
+			buyer.inventory[index] = carried
+			stacked = true
+			break
+	if not stacked and not buyer.add_inventory_item(item):
 		return {"ok": false, "reason": "inventory_rejected_item"}
 	buyer.gold -= price
 	return {
@@ -84,6 +94,7 @@ static func purchase(
 		"merchant_id": merchant_id,
 		"item_id": item_id,
 		"instance_id": instance_id,
+		"stacked": stacked,
 		"price": price,
 		"remaining_gold": buyer.gold
 	}
