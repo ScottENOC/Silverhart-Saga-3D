@@ -4,6 +4,9 @@ const DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_ser
 const GOBLIN_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
 const MERCHANT_SERVICE = preload("res://scripts/simulation/campaign_merchant_service.gd")
 
+var failures: int = 0
+
+
 func _initialize() -> void:
 	var simulation := WorldSimulation.new()
 	var journal := simulation.campaign_journal
@@ -55,9 +58,6 @@ func _initialize() -> void:
 		return
 	print("Greenskin trader dialogue route tests passed.")
 	quit(0)
-
-
-var failures: int = 0
 
 
 func _stock_ids(stock: Array[Dictionary]) -> Array[String]:
