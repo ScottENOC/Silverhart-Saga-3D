@@ -50,6 +50,13 @@ func drop_character_possessions(state: CharacterState, source: String = "charact
 		if not fallback.is_empty() and not seen_instances.has(fallback_id):
 			possessions.append(fallback)
 			seen_instances[fallback_id] = true
+	if state.gold > 0:
+		var coins := ItemCatalog.create_instance("gold_coins", "looted_gold_%s" % state.id)
+		if not coins.is_empty():
+			coins["quantity"] = state.gold
+			coins["stackable"] = true
+			possessions.append(coins)
+			state.gold = 0
 	# Clear both ownership locations only after all item instances have been copied.
 	state.inventory.clear()
 	state.equipment.clear()
@@ -95,7 +102,9 @@ func pickup(ground_id: String, recipient: CharacterState, quantity: int = -1) ->
 	picked["quantity"] = amount
 	if amount < available:
 		picked["instance_id"] = "%s_pickup_%s_%d" % [ground_id, recipient.id, available]
-	if bool(picked.get("stackable", false)):
+	if String(picked.get("type", "")).to_lower() == "currency":
+		recipient.gold += amount
+	elif bool(picked.get("stackable", false)):
 		var merged := false
 		for index in range(recipient.inventory.size()):
 			var carried: Dictionary = recipient.inventory[index]
