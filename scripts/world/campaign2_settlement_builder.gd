@@ -375,6 +375,10 @@ func _add_combatants_in_chunk(
 
 
 func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -> void:
+	if simulation != null and simulation.is_party_member(character_id):
+		# A recruited companion is presented by the party actor system, never as
+		# a second captive/settlement copy at their former authored placement.
+		return
 	var character := character_registry.get_npc_definition(character_id)
 	if character.is_empty():
 		push_warning("Settlement placement references missing character definition: %s" % character_id)
@@ -444,6 +448,8 @@ func _create_streamed_npc_state(character: Dictionary, character_id: String, wor
 		"class_levels": character.get("class_levels", []),
 		"skill_picks": character.get("skill_picks", [])
 	}
+	if character.has("seed"):
+		progression["seed"] = String(character.get("seed", ""))
 	var equipment: Array = character.get("equipment", [])
 	var profile := {
 		"progression": progression,

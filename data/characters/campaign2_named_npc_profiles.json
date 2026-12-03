@@ -1504,6 +1504,76 @@
       "gold": 20,
       "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse hunter[1]",
       "color": "#a0a0a0"
+    },
+    {
+      "id": "companion_ser_aldric_thorne",
+      "name": "Ser Aldric Thorne",
+      "title": "Knight",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "class_levels": [
+        "fighter",
+        "cleric"
+      ],
+      "skill_picks": [
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "sword_parry",
+        "learn_heal"
+      ],
+      "seed": "canonical-companion:Ser Aldric Thorne",
+      "equipment": [],
+      "params": {
+        "seed": 1777517940,
+        "gender": 1,
+        "age": 0.62,
+        "muscle": 0.72,
+        "weight": 0.58,
+        "height": 0.68,
+        "proportions": 0.5,
+        "african": 0.35,
+        "asian": 0.25,
+        "caucasian": 0.4,
+        "eyes": "brown",
+        "hair": "short02",
+        "hairTint": "#171514",
+        "facialHair": "none",
+        "tattoos": [],
+        "outfit": "none",
+        "top": "long_tunic",
+        "underTop": "none",
+        "underBottom": "none",
+        "jacket": "none",
+        "bottom": "trousers",
+        "underwear": false,
+        "shoes": "sandals",
+        "hat": "none",
+        "weapon": "none",
+        "carry": "none",
+        "accessories": [],
+        "hairColor": "#171514",
+        "legs": 0.66,
+        "skinTint": "#9A6D50"
+      },
+      "appearance": {
+        "skin_colour": "#9A6D50",
+        "eye_colour": "Brown",
+        "hair_colour": "#171514",
+        "hair_style": "short02",
+        "height": 0.68,
+        "muscle": 0.72,
+        "weight": 0.58,
+        "proportions": 0.5,
+        "legs": 0.66,
+        "gender_presentation": "Masculine",
+        "pronouns": "he/him"
+      },
+      "dialogue_id": "ser_aldric_captive",
+      "companion_dialogue_id": "companion_ser_aldric",
+      "source": "hollowmere_npcs.json:ser_aldric_thorne; Hex-crpg/campaign2World.js:buildGoblinCamp captive"
     }
   ]
 }
