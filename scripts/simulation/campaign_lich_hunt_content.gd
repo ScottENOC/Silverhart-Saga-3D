@@ -10,6 +10,7 @@ const TRIGGERED_FLAG := "lich_hunt_wave_active"
 const WAVES_FLAG := "lich_hunt_waves_survived"
 const CHAPTERHOUSE_REVEALED_FLAG := "lich_hunt_chapterhouse_revealed"
 const CHAPTERHOUSE_DESTROYED_FLAG := "lich_hunt_chapterhouse_destroyed"
+const CHAPTERHOUSE_HOSTILE_FLAG := "lich_hunt_chapterhouse_defenders_hostile"
 const CHAPTERHOUSE_DEFENDER_TAG := "lich_chapterhouse_defender"
 const CHAPTERHOUSE_REQUIRED_DEFENDER_COUNT := 3
 const LAST_TICK_FLAG := "lich_hunt_last_world_seconds"
