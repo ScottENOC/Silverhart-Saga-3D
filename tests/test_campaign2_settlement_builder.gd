@@ -105,7 +105,7 @@ func _initialize() -> void:
 	# proximity-discoverable actor path as ordinary settlement residents.
 	var goblin_camp_chunk := Node3D.new()
 	root.add_child(goblin_camp_chunk)
-	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 24)
+	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 26)
 	var expected_goblin_dialogue_ids := {
 		"chief_skarnub": "chief_skarnub",
 		"nix_sharpear": "nix_sharpear",
@@ -130,7 +130,7 @@ func _initialize() -> void:
 
 	var orc_hold_chunk := Node3D.new()
 	root.add_child(orc_hold_chunk)
-	builder.add_settlements_in_chunk(orc_hold_chunk, Vector2i(408, 0), 24)
+	builder.add_settlements_in_chunk(orc_hold_chunk, Vector2i(408, 0), 36)
 	for npc_id in ["warlord_grukk_ironhide", "kesh"]:
 		var orc_actor := orc_hold_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
 		var orc_state := test_simulation.get_character(npc_id) as CharacterState
@@ -142,6 +142,25 @@ func _initialize() -> void:
 			push_error("Orc stronghold NPC %s must retain its faction and proximity-interaction identity." % npc_id)
 			quit(1)
 			return
+
+	for combatant_id in ["skarn_tooth_guard_warrior_01", "skarn_tooth_guard_warrior_02", "skarn_tooth_guard_skulker_01"]:
+		var goblin_guard := test_simulation.get_character(combatant_id) as CharacterState
+		if goblin_guard == null or goblin_guard.side != "neutral" or not goblin_guard.combat_dormant or not goblin_guard.tags.has("goblin_camp_guard"):
+			push_error("Generic goblin camp guard %s must spawn as a persistent neutral combatant." % combatant_id)
+			quit(1)
+			return
+	var orc_guard_ids := ["skarnaks_hold_guard_axe_01", "skarnaks_hold_guard_spear_01", "skarnaks_hold_skirmisher_01", "skarnaks_hold_guard_club_01"]
+	for combatant_id in orc_guard_ids:
+		var orc_guard := test_simulation.get_character(combatant_id) as CharacterState
+		if orc_guard == null or orc_guard.side != "neutral" or not orc_guard.combat_dormant or not orc_guard.tags.has("faction:orc_raiders"):
+			push_error("Generic orc stronghold guard %s must spawn as a persistent neutral combatant." % combatant_id)
+			quit(1)
+			return
+	var denning_troll := test_simulation.get_character("skarnaks_hold_denning_troll") as CharacterState
+	if denning_troll == null or denning_troll.race != "troll" or denning_troll.side != "neutral" or not denning_troll.tags.has("orc_stronghold_troll"):
+		push_error("The source denning troll must spawn outside Skarnak's Hold as a persistent neutral quest target.")
+		quit(1)
+		return
 
 	var northwatch_chunk := Node3D.new()
 	root.add_child(northwatch_chunk)
