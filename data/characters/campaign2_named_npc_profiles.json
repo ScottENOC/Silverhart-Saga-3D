@@ -126,7 +126,7 @@
     },
     {
       "id": "hall_guard_01",
-      "name": "Hall Guard",
+      "name": "Dorrik Flintward",
       "title": "Hall Guard",
       "race": "dwarf",
       "gender": "male",
@@ -149,7 +149,7 @@
     },
     {
       "id": "hall_guard_02",
-      "name": "Hall Guard",
+      "name": "Sella Stonebrook",
       "title": "Hall Guard",
       "race": "dwarf",
       "gender": "female",
