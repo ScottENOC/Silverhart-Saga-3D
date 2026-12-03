@@ -194,21 +194,26 @@ def create_piercing_sockets(armature, skin, surface_tree, minimum, height, width
     if necklace_hit:
         create_socket(armature, "SOCKET_Necklace", necklace_hit[0], necklace_hit[1], chest_bone)
 
-    # Use the actual breast-height band of the body. Do not derive this from
-    # Spine1: on this Ara rig that bone can span the upper abdomen.
-    # Use the skin mesh bounds rather than all character meshes (hair and
-    # footwear distort whole-character height ratios). The earlier band sat too
-    # low on this Ara body; keep the search above the navel and within the bust.
-    skin_min, skin_max = mesh_world_bounds(skin)
-    skin_height = skin_max.z - skin_min.z
-    nipple_z0 = skin_min.z + skin_height * 0.69
-    nipple_z1 = skin_min.z + skin_height * 0.84
-    for side, label in ((1.0, "L"), (-1.0, "R")):
-        x0, x1 = ((width*.055, width*.30) if side > 0 else (-width*.30, -width*.055))
-        hit = frontmost_vertex_anchor(skin, x0, x1, nipple_z0, nipple_z1)
-        if hit:
-            create_socket(armature, "SOCKET_Nipple_" + label, hit[0], hit[1], chest_bone)
-
+    # Ara exports these locators from the exact breast.L/R____tail joint-group
+    # averages used by its bikini generator. Do not estimate nipple position
+    # from a broad chest-height band.
+    for label in ("L", "R"):
+        landmark = armature.data.bones.get("AraNipple_" + label)
+        if landmark is None:
+            raise RuntimeError(
+                "Ara export is missing AraNipple_%s (expected MakeHuman breast.%s____tail joint average)"
+                % (label, label)
+            )
+        landmark_point = armature.matrix_world @ landmark.head_local
+        location, normal, _face_index, distance = surface_tree.find_nearest(landmark_point)
+        if location is None or distance > 0.025:
+            raise RuntimeError(
+                "Ara nipple landmark %s is %.1f mm from the skin; refusing a guessed replacement"
+                % (label, distance * 1000.0 if location is not None else float("inf"))
+            )
+        create_socket(
+            armature, "SOCKET_Nipple_" + label, location, normal, landmark.name
+        )
 
 def uv_ellipsoid(name, location, scale, collection):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, location=location)
