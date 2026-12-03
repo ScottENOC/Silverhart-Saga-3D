@@ -456,7 +456,9 @@ func _register_anchors() -> void:
 			_anchor("fingertip_%s" % side, int(bones["finger_tip"]))
 		var leg_bones := LegRigBuilder.leg_bones(skeleton, side)
 		if not leg_bones.is_empty():
-			_anchor("foot_%s" % side, int(leg_bones["foot"]))
+			# Foot positions are needed internally by the step solver and tests,
+			# but are not public reach anchors (which have a stable six-anchor contract).
+			anchor_recorder.track(int(leg_bones["foot"]))
 
 
 func _anchor(short_name: String, bone: int) -> void:
