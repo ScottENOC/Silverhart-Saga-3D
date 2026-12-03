@@ -935,7 +935,7 @@ func _test_dwelling_station_presentation() -> void:
 	_check(manor_nameplate != null and manor_nameplate.text == "SILVERHART MANOR", "The dwelling should identify itself as the party's home.")
 	var wilderness_presenter := CampWorldPresentation.new()
 	get_root().add_child(wilderness_presenter)
-	wilderness_presenter.present_camp({"hex": Vector2i.ZERO, "position": Vector3(20.0, 0.0, 0.0)}, [], {"fire_lit": true})
+	wilderness_presenter.present_camp({"hex": Vector2i.ZERO, "position": Vector3(20.0, 0.0, 0.0)}, [], {"fire_lit": false})
 	_check(wilderness_presenter.has_node("InWorldCampsite/FireRingStone_00"), "A wilderness camp should retain its exposed fire ring.")
 	_check(not wilderness_presenter.has_node("InWorldCampsite/CampfireVisuals/CampfireLight"), "A newly presented wilderness camp without a lit-fire state should stay dark.")
 	wilderness_presenter.set_fire_lit(true)
