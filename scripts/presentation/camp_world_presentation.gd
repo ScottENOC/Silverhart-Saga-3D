@@ -4,6 +4,8 @@ extends Node3D
 ## this node only presents the chosen ground location and its equipment.
 
 var _camp_root: Node3D
+var _campfire_flame_root: Node3D
+var _cooking_visual_root: Node3D
 var _world_position_for_hex: Callable
 var _defer_gear_setup: bool = false
 var _pending_gear_nodes: Array[Node3D] = []
@@ -147,6 +149,8 @@ func clear_camp() -> void:
 	if is_instance_valid(_camp_root):
 		_camp_root.queue_free()
 	_camp_root = null
+	_campfire_flame_root = null
+	_cooking_visual_root = null
 	_pending_gear_nodes.clear()
 	_defer_gear_setup = false
 
@@ -206,7 +210,6 @@ func _mesh_cylinder(parent: Node3D, node_name: String, position: Vector3, radius
 func _create_campfire(is_lit: bool) -> void:
 	var stone := _material(Color("#68645b"))
 	var wood := _material(Color("#49301d"))
-	var flame := _material(Color("#ff8a32"), 0.35, Color("#ff5b19"))
 	for index in range(8):
 		var angle := TAU * float(index) / 8.0
 		var stone_mesh := SphereMesh.new()
@@ -220,24 +223,76 @@ func _create_campfire(is_lit: bool) -> void:
 		_camp_root.add_child(rock)
 	_mesh_cylinder(_camp_root, "Firewood_A", Vector3(0.0, 0.13, 0.0), 0.095, 1.0, wood, Vector3(0.0, 0.0, deg_to_rad(90.0)))
 	_mesh_cylinder(_camp_root, "Firewood_B", Vector3(0.0, 0.19, 0.0), 0.095, 0.9, wood, Vector3(0.0, deg_to_rad(90.0), deg_to_rad(90.0)))
-	if is_lit:
-		var flame_mesh := SphereMesh.new()
-		flame_mesh.radius = 0.30
-		flame_mesh.height = 0.75
-		var fire := MeshInstance3D.new()
-		fire.name = "CampfireFlame"
-		fire.mesh = flame_mesh
-		fire.position = Vector3(0.0, 0.48, 0.0)
-		fire.material_override = flame
-		_camp_root.add_child(fire)
-		var light := OmniLight3D.new()
-		light.name = "CampfireLight"
-		light.position = Vector3(0.0, 1.1, 0.0)
-		light.light_color = Color("#ff9b50")
-		light.light_energy = 1.1
-		light.omni_range = 9.0
-		_camp_root.add_child(light)
+	_campfire_flame_root = Node3D.new()
+	_campfire_flame_root.name = "CampfireVisuals"
+	_camp_root.add_child(_campfire_flame_root)
+	set_fire_lit(is_lit)
 
+
+## Presentation only: the simulation commits ignition before this is called.
+func set_fire_lit(is_lit: bool) -> void:
+	if _campfire_flame_root == null or not is_instance_valid(_campfire_flame_root):
+		return
+	for child in _campfire_flame_root.get_children():
+		child.queue_free()
+	if not is_lit:
+		return
+	var flame := _material(Color("#ff8a32"), 0.35, Color("#ff5b19"))
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.30
+	flame_mesh.height = 0.75
+	var fire := MeshInstance3D.new()
+	fire.name = "CampfireFlame"
+	fire.mesh = flame_mesh
+	fire.position = Vector3(0.0, 0.48, 0.0)
+	fire.material_override = flame
+	_campfire_flame_root.add_child(fire)
+	var light := OmniLight3D.new()
+	light.name = "CampfireLight"
+	light.position = Vector3(0.0, 1.1, 0.0)
+	light.light_color = Color("#ff9b50")
+	light.light_energy = 1.1
+	light.omni_range = 9.0
+	_campfire_flame_root.add_child(light)
+
+
+## First-pass cookware staging prop. Replace these meshes with the selected CC0
+## cookware/food GLBs once their imported origins and scales are verified.
+func set_cooking_setup_visible(is_visible: bool) -> void:
+	if _camp_root == null or not is_instance_valid(_camp_root):
+		return
+	if _cooking_visual_root == null or not is_instance_valid(_cooking_visual_root):
+		_cooking_visual_root = Node3D.new()
+		_cooking_visual_root.name = "CampCookingSetup"
+		_cooking_visual_root.position = Vector3(0.0, 0.55, 0.0)
+		_camp_root.add_child(_cooking_visual_root)
+		var iron := _material(Color("#3d4244"), 0.45)
+		var handle_material := _material(Color("#59402b"))
+		var food_red := _material(Color("#a64b36"))
+		var food_green := _material(Color("#6f8244"))
+		var pan := MeshInstance3D.new()
+		pan.name = "CookingPan"
+		var pan_mesh := CylinderMesh.new()
+		pan_mesh.top_radius = 0.34
+		pan_mesh.bottom_radius = 0.30
+		pan_mesh.height = 0.10
+		pan_mesh.radial_segments = 12
+		pan.mesh = pan_mesh
+		pan.position = Vector3(0.0, 0.28, 0.0)
+		pan.material_override = iron
+		_cooking_visual_root.add_child(pan)
+		_mesh_box(_cooking_visual_root, "PanHandle", Vector3(0.48, 0.30, 0.0), Vector3(0.52, 0.07, 0.10), handle_material)
+		for index in range(4):
+			var ingredient := MeshInstance3D.new()
+			ingredient.name = "Ingredient_%02d" % index
+			var ingredient_mesh := SphereMesh.new()
+			ingredient_mesh.radius = 0.09
+			ingredient_mesh.height = 0.12
+			ingredient.mesh = ingredient_mesh
+			ingredient.position = Vector3(-0.15 + float(index % 2) * 0.20, 0.37, -0.10 + float(index / 2) * 0.20)
+			ingredient.material_override = food_red if index % 2 == 0 else food_green
+			_cooking_visual_root.add_child(ingredient)
+	_cooking_visual_root.visible = is_visible
 
 func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []) -> void:
 	var tent_material := _material(Color("#a99a78"))
