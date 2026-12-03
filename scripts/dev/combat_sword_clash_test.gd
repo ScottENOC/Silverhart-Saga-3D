@@ -34,7 +34,7 @@ var _wren_wrist_modifier: SkeletonModifier3D
 func _ready() -> void:
 	get_viewport().size = VIEW_SIZE
 	_build_stage()
-	if not _build_characters():
+	if not await _build_characters():
 		sequence_finished.emit()
 		return
 	await get_tree().process_frame
