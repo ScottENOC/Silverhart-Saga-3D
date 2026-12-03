@@ -396,7 +396,9 @@ func _create_streamed_npc_state(character: Dictionary, character_id: String, wor
 	state.gender_presentation = str(character.get("appearance", {}).get("gender_presentation", "Masculine" if str(character.get("gender", "male")) == "male" else "Feminine"))
 	state.pronouns = str(character.get("appearance", {}).get("pronouns", "they/them"))
 	state.tags.append("campaign2_streamed_npc")
-	state.tags.append("faction:" + str(character.get("faction_id", "")))
+	var faction_id := str(character.get("faction_id", "")).strip_edges()
+	if not faction_id.is_empty() and not state.tags.has("faction:" + faction_id):
+		state.tags.append("faction:" + faction_id)
 	return state
 
 
