@@ -195,8 +195,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if npc_id in ["chief_skarnub", "chief_skarnub_goblin_male"]:
 		return GOBLIN_THREAT_CONTENT.new().dialogue_for_chief(simulation)
 	if npc_id in ["ser_aldric_captive", "ser_aldric_thorne", "companion_ser_aldric_thorne"]:
-		if simulation.is_party_member("ser_aldric_thorne") or simulation.is_party_member("companion_ser_aldric_thorne"):
-			return COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "ser_aldric_thorne")
+		if simulation.is_party_member("companion_ser_aldric_thorne"):
+			return COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "companion_ser_aldric_thorne")
 		return GOBLIN_THREAT_FOLLOWUP_CONTENT.new().aldric_captive_greeting({"aldric_recruited": false})
 	if npc_id in ["grondle", "goblin_trader"]:
 		var goblin_state := simulation.campaign_journal.quest_state(GOBLIN_THREAT_CONTENT.QUEST_ID)
@@ -375,7 +375,7 @@ static func resolve_choice(
 			var completion := COMPANION_CAMPAIGN_CONTENT.complete_objective(simulation.campaign_journal, "aldric_rescue", "freed")
 			if not bool(completion.get("ok", false)):
 				return _failure("Ser Aldric Thorne", "I cannot record your rescue just now.")
-		var recruited := COMPANION_CAMPAIGN_CONTENT.recruit_staged_companion(simulation, "ser_aldric_thorne")
+		var recruited := COMPANION_CAMPAIGN_CONTENT.recruit_staged_companion(simulation, "companion_ser_aldric_thorne")
 		if not bool(recruited.get("ok", false)):
 			return _failure("Ser Aldric Thorne", "I am free, but cannot join you just yet.")
 		return {
@@ -383,7 +383,7 @@ static func resolve_choice(
 			"ok": true,
 			"quest_completed": true,
 			"status_message": "Quest complete: A Debt at the Goblin Camp. Ser Aldric Thorne joins your party.",
-			"dialogue": COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "ser_aldric_thorne")
+			"dialogue": COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "companion_ser_aldric_thorne")
 		}
 	if choice_id.begins_with("elf_archivist_"):
 		result = ELF_ARCHIVIST_CONTENT.resolve_choice(choice_id)
