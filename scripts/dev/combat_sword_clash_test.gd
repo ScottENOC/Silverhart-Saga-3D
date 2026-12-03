@@ -157,6 +157,8 @@ func _build_characters() -> bool:
 	var wren_caps: Dictionary = wren_director.setup(wren_skeleton, {"id": "wren", "legs": {"blend_seconds": 0.08}})
 	if not bool(wren_caps.get("leg_left", false)):
 		return _fail("Wren's real rig did not expose a controllable left leg")
+	if not bool(wren_caps.get("lean", false)) or not bool(wren_caps.get("look", false)):
+		return _fail("Wren's real rig needs torso lean and head-look control for coordinated weight transfer")
 
 	aldric_director = POSE_DIRECTOR.new()
 	aldric_director.name = "PoseDirector"
@@ -164,6 +166,8 @@ func _build_characters() -> bool:
 	var aldric_caps: Dictionary = aldric_director.setup(aldric_skeleton, {"id": "aldric", "legs": {"blend_seconds": 0.08}})
 	if not bool(aldric_caps.get("leg_right", false)):
 		return _fail("Aldric's real rig did not expose a controllable right leg")
+	if not bool(aldric_caps.get("lean", false)) or not bool(aldric_caps.get("look", false)):
+		return _fail("Aldric's real rig needs torso lean and head-look control for coordinated weight transfer")
 
 	_wren_wrist_modifier = WRIST_ROLL_MODIFIER.new()
 	_wren_wrist_modifier.name = "WrenSwordBlockWristRoll"
