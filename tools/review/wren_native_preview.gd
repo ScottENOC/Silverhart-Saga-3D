@@ -34,6 +34,7 @@ func _run() -> void:
 		return
 	character.name = "Wren"
 	stage.add_child(character)
+	var source_body_signature := _build_body_signature(character)
 
 	var details := AraCharacterDetails.new()
 	details.name = "AppearanceDetails"
@@ -87,6 +88,12 @@ func _run() -> void:
 	var roundtrip_character := verify_document.generate_scene(verify_state) as Node3D
 	if roundtrip_character == null:
 		push_error("Wren-with-piercing GLB did not generate a Node3D scene")
+		quit(1)
+		return
+	var roundtrip_body_signature := _build_body_signature(roundtrip_character)
+	var body_integrity_matches := source_body_signature == roundtrip_body_signature
+	if not body_integrity_matches:
+		push_error("Round-tripped piercing GLB changed non-accessory body geometry, morphs, rig or materials")
 		quit(1)
 		return
 	var roundtrip_assembly := roundtrip_character.find_child("Accessory_nipple_piercing_left", true, false)
@@ -180,6 +187,8 @@ func _run() -> void:
 	report["piercing_export"] = {
 		"source_asset": "art/characters/companions/wren.glb",
 		"source_sha256": source_hash,
+		"non_piercing_body_integrity": "MATCH",
+		"body_signature_sha256": source_body_signature,
 		"breast_bone_landmark": breast_bone_landmark,
 		"status": "ROUNDTRIP_OK",
 		"file": PIERCING_EXPORT_PATH,
@@ -316,3 +325,90 @@ func _find_breast_bone_landmark(root_node: Node, side: String) -> Dictionary:
 			"tail_local": [tail_local.x, tail_local.y, tail_local.z]
 		}
 	return {"status": "BREAST_BONE_NOT_FOUND", "bone": bone_name}
+
+
+func _collect_body_meshes(node: Node, output: Array[MeshInstance3D], inside_accessory: bool = false) -> void:
+	var accessory_branch := inside_accessory or String(node.name).begins_with("Accessory_")
+	if not accessory_branch and node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		output.append(node as MeshInstance3D)
+	for child in node.get_children():
+		_collect_body_meshes(child, output, accessory_branch)
+
+
+func _hash_mesh_array(context: HashingContext, value: Variant) -> void:
+	if value is PackedVector3Array:
+		context.update(value.to_byte_array())
+	elif value is PackedVector2Array:
+		context.update(value.to_byte_array())
+	elif value is PackedVector4Array:
+		context.update(value.to_byte_array())
+	elif value is PackedFloat32Array:
+		context.update(value.to_byte_array())
+	elif value is PackedInt32Array:
+		context.update(value.to_byte_array())
+	elif value is PackedByteArray:
+		context.update(value)
+	elif value is PackedColorArray:
+		context.update(value.to_byte_array())
+
+
+func _build_body_signature(root_node: Node) -> String:
+	var body_meshes: Array[MeshInstance3D] = []
+	_collect_body_meshes(root_node, body_meshes)
+	var context := HashingContext.new()
+	if context.start(HashingContext.HASH_SHA256) != OK:
+		return ""
+	for instance in body_meshes:
+		context.update(String(instance.get_path()).to_utf8_buffer())
+		var mesh := instance.mesh
+		context.update(String(mesh.get_class()).to_utf8_buffer())
+		context.update(str(mesh.get_surface_count()).to_utf8_buffer())
+		context.update(str(mesh.get_blend_shape_count()).to_utf8_buffer())
+		for blend_index in range(mesh.get_blend_shape_count()):
+			context.update(mesh.get_blend_shape_name(blend_index).to_utf8_buffer())
+		for surface in range(mesh.get_surface_count()):
+			context.update(String(mesh.surface_get_name(surface)).to_utf8_buffer())
+			var material := mesh.surface_get_material(surface)
+			if material != null:
+				context.update(material.get_class().to_utf8_buffer())
+				context.update(material.resource_name.to_utf8_buffer())
+				context.update(material.resource_path.to_utf8_buffer())
+				if material is StandardMaterial3D:
+					var standard := material as StandardMaterial3D
+					context.update(PackedFloat32Array([
+						standard.albedo_color.r, standard.albedo_color.g,
+						standard.albedo_color.b, standard.albedo_color.a
+					]).to_byte_array())
+					for texture in [
+						standard.albedo_texture, standard.normal_texture,
+						standard.roughness_texture, standard.metallic_texture,
+						standard.ao_texture, standard.emission_texture
+					]:
+						if texture != null:
+							context.update(texture.resource_path.to_utf8_buffer())
+							var texture_image := texture.get_image()
+							if texture_image != null:
+								context.update(texture_image.get_data())
+			var arrays := mesh.surface_get_arrays(surface)
+			for array_value in arrays:
+				_hash_mesh_array(context, array_value)
+			for blend_index in range(mesh.get_blend_shape_count()):
+				var blend_arrays := mesh.surface_get_blend_shape_arrays(surface, blend_index)
+				for blend_value in blend_arrays:
+					_hash_mesh_array(context, blend_value)
+
+	for node in root_node.find_children("*", "Skeleton3D", true, false):
+		var skeleton := node as Skeleton3D
+		context.update(String(skeleton.get_path()).to_utf8_buffer())
+		context.update(str(skeleton.get_bone_count()).to_utf8_buffer())
+		for bone_index in range(skeleton.get_bone_count()):
+			context.update(skeleton.get_bone_name(bone_index).to_utf8_buffer())
+			context.update(PackedInt32Array([skeleton.get_bone_parent(bone_index)]).to_byte_array())
+			var rest := skeleton.get_bone_rest(bone_index)
+			context.update(PackedFloat32Array([
+				rest.basis.x.x, rest.basis.x.y, rest.basis.x.z,
+				rest.basis.y.x, rest.basis.y.y, rest.basis.y.z,
+				rest.basis.z.x, rest.basis.z.y, rest.basis.z.z,
+				rest.origin.x, rest.origin.y, rest.origin.z
+			]).to_byte_array())
+	return context.finish().hex_encode()
