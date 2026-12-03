@@ -76,6 +76,8 @@ static func operate_gate(simulation: WorldSimulation, character_id: String, gate
 	var door_id := String(registration.door_id)
 	var door := simulation.building_registry.get_door(door_id)
 	var should_open := not door.is_open()
+	if not should_open and simulation.occupied_hexes.has(door.hex):
+		return {"ok": false, "reason": "gate_threshold_occupied"}
 	if not character.spend_time_points(GATE_INTERACTION_TIME_POINTS):
 		return {"ok": false, "reason": "time_point_payment_failed"}
 	if not simulation.building_registry.set_door_open(door_id, should_open):
