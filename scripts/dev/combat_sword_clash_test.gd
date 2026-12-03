@@ -96,8 +96,8 @@ func _build_stage() -> void:
 	ground.material_override = ground_material
 	add_child(ground)
 
-	_add_hex(Vector3(-0.76, -0.035, 0.0), Color("#53666a"))
-	_add_hex(Vector3(0.76, -0.035, 0.0), Color("#6b5d50"))
+	_add_hex(Vector3(-0.658, -0.035, 0.38), Color("#53666a"))
+	_add_hex(Vector3(0.658, -0.035, -0.38), Color("#6b5d50"))
 
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -135,16 +135,16 @@ func _build_characters() -> bool:
 
 	wren = ACTOR_SCRIPT.new() as AraCharacterActor
 	wren.name = "Wren"
-	wren.position = Vector3(-0.76, 0.0, 0.0)
-	wren.rotation.y = -PI / 2.0
+	wren.position = Vector3(-0.658, 0.0, 0.38)
+	wren.rotation.y = -PI / 3.0
 	add_child(wren)
 	if not wren.configure(WREN_MODEL):
 		return _fail("Could not configure Wren's accepted companion GLB")
 
 	aldric = ACTOR_SCRIPT.new() as AraCharacterActor
 	aldric.name = "Aldric"
-	aldric.position = Vector3(0.76, 0.0, 0.0)
-	aldric.rotation.y = PI / 2.0
+	aldric.position = Vector3(0.658, 0.0, -0.38)
+	aldric.rotation.y = 2.0 * PI / 3.0
 	add_child(aldric)
 	if not aldric.configure(ALDRIC_MODEL):
 		return _fail("Could not configure Aldric's accepted companion GLB")
@@ -223,6 +223,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	_play_clip(aldric, "Sword idle (guard)")
 	await get_tree().process_frame
 	var head_target := wren.global_position + Vector3.UP * 1.48
+	_validate_boundary_pose(wren, wren_skeleton, wren_start, &"left")
+	_validate_boundary_pose(aldric, aldric_skeleton, aldric_start, &"right")
 	var initial_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var initial_target_distance := initial_grip.distance_to(head_target)
 	var required_steps := COMBAT_PLANNER.required_approach_steps(
@@ -378,6 +380,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		await get_tree().process_frame
 		if capture:
 			await _save_frame(output_absolute, frame_cursor + index)
+	_validate_boundary_pose(wren, wren_skeleton, wren_start, &"left")
+	_validate_boundary_pose(aldric, aldric_skeleton, aldric_start, &"right")
 
 
 
@@ -561,3 +565,49 @@ func _fail(message: String) -> bool:
 	failures.append(message)
 	push_error("COMBAT_SWORD_CLASH: " + message)
 	return false
+
+
+
+## Check the required standing pose at both ends of an ordinary combat action.
+## COM is a stable presentation approximation from pelvis, upper spine and head,
+## not a literal organ-weight model.
+func _validate_boundary_pose(actor: Node3D, skeleton: Skeleton3D, hex_center: Vector3, front_side: StringName) -> void:
+	var left_rig := LEG_RIG_BUILDER.from_skeleton(skeleton, &"left")
+	var right_rig := LEG_RIG_BUILDER.from_skeleton(skeleton, &"right")
+	if left_rig.is_empty() or right_rig.is_empty():
+		_fail("%s cannot validate its front-forward stance because a leg chain is missing" % actor.name)
+		return
+	var left_foot_bone := int(left_rig["bones"]["foot"])
+	var right_foot_bone := int(right_rig["bones"]["foot"])
+	var left_foot_pose := skeleton.get_bone_global_pose(left_foot_bone)
+	var right_foot_pose := skeleton.get_bone_global_pose(right_foot_bone)
+	var left_foot_world := skeleton.global_transform * left_foot_pose.origin
+	var right_foot_world := skeleton.global_transform * right_foot_pose.origin
+	var left_toe_world := _toe_forward_world(skeleton, left_rig, left_foot_pose, &"left")
+	var right_toe_world := _toe_forward_world(skeleton, right_rig, right_foot_pose, &"right")
+
+	var hips_bone := LEG_RIG_BUILDER.find_bone(skeleton, LEG_RIG_BUILDER.ALIASES["hips"])
+	var spine_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["Spine2", "Spine1", "Spine", "Chest"])
+	var head_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["Head"])
+	if hips_bone < 0 or spine_bone < 0 or head_bone < 0:
+		_fail("%s cannot estimate centre of mass from pelvis, spine and head bones" % actor.name)
+		return
+	var hips_world := skeleton.global_transform * skeleton.get_bone_global_pose(hips_bone).origin
+	var spine_world := skeleton.global_transform * skeleton.get_bone_global_pose(spine_bone).origin
+	var head_world := skeleton.global_transform * skeleton.get_bone_global_pose(head_bone).origin
+	var centre_of_mass := hips_world * 0.55 + spine_world * 0.30 + head_world * 0.15
+	var result: Dictionary = COMBAT_PLANNER.validate_front_forward_boundary(
+		actor.global_position, hex_center, actor.global_rotation.y,
+		left_foot_world, right_foot_world, left_toe_world, right_toe_world,
+		centre_of_mass, front_side
+	)
+	for issue in result.get("errors", []):
+		_fail("%s combat boundary stance: %s" % [actor.name, str(issue)])
+
+
+func _toe_forward_world(skeleton: Skeleton3D, rig: Dictionary, foot_pose: Transform3D, side: StringName) -> Vector3:
+	var toe_bone := int(rig["bones"].get("toe", -1))
+	if toe_bone >= 0:
+		var toe_position := skeleton.get_bone_global_pose(toe_bone).origin
+		return (skeleton.global_transform.basis * (toe_position - foot_pose.origin)).normalized()
+	return (skeleton.global_transform.basis * rig["frame_forward"]).normalized()
