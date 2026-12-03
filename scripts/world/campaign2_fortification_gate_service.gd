@@ -9,9 +9,9 @@ const GATE_INTERACTION_TIME_POINTS := 2.0
 static func definitions() -> Array[Dictionary]:
 	return [
 		{"id": "northwatch_outer_gate", "name": "Northwatch outer gate", "hex": Vector2i(268, -2), "lever_hex": Vector2i(268, -3), "style": "fort"},
-		{"id": "ridgehold_outer_gate", "name": "Ridgehold outer gate", "hex": Vector2i(407, 43), "lever_hex": Vector2i(408, 43), "style": "fort"},
-		{"id": "silverhart_palace_gate", "name": "Silverhart palace compound gate", "hex": Vector2i(8, -473), "lever_hex": Vector2i(9, -473), "style": "palace"},
-		{"id": "silverhart_city_gate", "name": "Silverhart outer city gate", "hex": Vector2i(7, -436), "lever_hex": Vector2i(8, -436), "style": "city"}
+		{"id": "ridgehold_outer_gate", "name": "Ridgehold outer gate", "hex": Vector2i(407, 43), "lever_hex": Vector2i(408, 43), "style": "fort", "starts_open": true},
+		{"id": "silverhart_palace_gate", "name": "Silverhart palace compound gate", "hex": Vector2i(8, -473), "lever_hex": Vector2i(9, -473), "style": "palace", "starts_open": true},
+		{"id": "silverhart_city_gate", "name": "Silverhart outer city gate", "hex": Vector2i(7, -436), "lever_hex": Vector2i(8, -436), "style": "city", "starts_open": true}
 	]
 
 static func definition(gate_id: String) -> Dictionary:
@@ -46,7 +46,7 @@ static func register_gate(simulation: WorldSimulation, gate_id: String) -> Dicti
 		}):
 			return {"ok": false, "reason": "gate_building_registration_failed"}
 	if simulation.building_registry.get_door(door_id) == null:
-		if not simulation.building_registry.register_door(door_id, building_id, gate_hex, false, false, 1000):
+		if not simulation.building_registry.register_door(door_id, building_id, gate_hex, bool(gate.get("starts_open", false)), false, 1000):
 			return {"ok": false, "reason": "gate_state_registration_failed"}
 	var cell: Dictionary = simulation.map_data.cells[gate_hex]
 	# A closed gate supplies the blocking surface. Its underlying threshold is
