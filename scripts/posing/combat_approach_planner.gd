@@ -48,3 +48,55 @@ static func facing_hex_edge(yaw_radians: float, tolerance_degrees: float = 8.0) 
 	var step := TAU / 6.0
 	var nearest := roundf(yaw_radians / step) * step
 	return absf(wrapf(yaw_radians - nearest, -PI, PI)) <= deg_to_rad(tolerance_degrees)
+
+## Validate the required standing combat boundary pose. Foot directions are world-space
+## toe-forward vectors; front_foot_side is "left" or "right".
+static func validate_front_forward_boundary(
+	root_world: Vector3,
+	hex_center_world: Vector3,
+	facing_yaw: float,
+	left_foot_world: Vector3,
+	right_foot_world: Vector3,
+	left_toe_forward: Vector3,
+	right_toe_forward: Vector3,
+	centre_of_mass_world: Vector3,
+	front_foot_side: StringName,
+	options: Dictionary = {}
+) -> Dictionary:
+	var errors: Array[String] = []
+	var centre_tolerance := float(options.get("hex_centre_tolerance_m", 0.06))
+	var balance_tolerance := float(options.get("balance_tolerance_m", 0.20))
+	var minimum_stance_length := float(options.get("minimum_stance_length_m", 0.12))
+	var root_flat := Vector2(root_world.x, root_world.z)
+	var hex_flat := Vector2(hex_center_world.x, hex_center_world.z)
+	if root_flat.distance_to(hex_flat) > centre_tolerance:
+		errors.append("root is not centred on its occupied hex")
+	if not facing_hex_edge(facing_yaw, float(options.get("facing_tolerance_degrees", 8.0))):
+		errors.append("actor is not facing a hex edge")
+	if front_foot_side != &"left" and front_foot_side != &"right":
+		errors.append("front foot side must be left or right")
+		return {"ok": false, "errors": errors}
+
+	var forward := Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, facing_yaw).normalized()
+	var right := forward.cross(Vector3.UP).normalized()
+	var left_projection := (left_foot_world - root_world).dot(forward)
+	var right_projection := (right_foot_world - root_world).dot(forward)
+	var front_projection := left_projection if front_foot_side == &"left" else right_projection
+	var rear_projection := right_projection if front_foot_side == &"left" else left_projection
+	if front_projection - rear_projection < minimum_stance_length:
+		errors.append("feet do not form a clear one-foot-forward stance")
+
+	var rear_forward := right_toe_forward if front_foot_side == &"left" else left_toe_forward
+	var rear_outward := right if front_foot_side == &"left" else -right
+	var rear_direction := Vector3(rear_forward.x, 0.0, rear_forward.z).normalized()
+	var outward_amount := rear_direction.dot(rear_outward)
+	var forward_amount := rear_direction.dot(forward)
+	if outward_amount < sin(deg_to_rad(10.0)) or outward_amount > sin(deg_to_rad(40.0)) or forward_amount < cos(deg_to_rad(40.0)):
+		errors.append("rear foot is not turned outward by a modest angle")
+
+	var support_mid := support_midpoint(left_foot_world, right_foot_world)
+	var com_flat := Vector2(centre_of_mass_world.x, centre_of_mass_world.z)
+	var support_flat := Vector2(support_mid.x, support_mid.z)
+	if com_flat.distance_to(support_flat) > balance_tolerance:
+		errors.append("projected centre of mass is outside the stance support tolerance")
+	return {"ok": errors.is_empty(), "errors": errors}
