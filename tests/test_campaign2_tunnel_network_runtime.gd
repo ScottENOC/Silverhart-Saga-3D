@@ -63,6 +63,10 @@ func _run() -> void:
 	_check(bool(tunnel_descent.get("ok", false)) and wilderness.get_current_floor() == -9, "The lower cave stair must reach the wilderness tunnel junction")
 	var lower_cave_return: Dictionary = wilderness.interact_with_stair("cave_stair_test_player")
 	_check(bool(lower_cave_return.get("ok", false)) and wilderness.get_current_floor() == -1, "The wilderness tunnel junction must return to the lower cave")
+	# The lower-cave junction stair shares its hex with the tunnel endpoint.
+	# Walk to the distinct surface stair before interacting, rather than asking
+	# the nearest-stair resolver to choose between two valid nearby transitions.
+	_check(bool(simulation.relocate_character("cave_stair_test_player", Vector2i(-274, 41))), "The cave traveller must reach the surface stair after returning from the tunnel")
 	var surface_cave_return: Dictionary = wilderness.interact_with_stair("cave_stair_test_player")
 	_check(bool(surface_cave_return.get("ok", false)) and wilderness.get_current_floor() == 0 and cave_player.axial == Vector2i(-274, 41), "The lower cave must return to the surface entrance")
 
