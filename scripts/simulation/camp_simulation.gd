@@ -1374,11 +1374,12 @@ func _begin_morning_stage(stage: int) -> void:
 			# breakfast. Reuse the evening's allocated recipients; do not charge a
 			# second ration for the morning meal.
 			var breakfast_recipients: Array = environment.get("meal_recipient_ids", [])
-			var breakfast_count := mini(party_ids.size(), breakfast_recipients.size())
+			var breakfast_covers_party := bool(environment.get("meal_prepared", false)) and breakfast_recipients.is_empty()
+			var breakfast_count := party_ids.size() if breakfast_covers_party else mini(party_ids.size(), breakfast_recipients.size())
 			for character_id_value in party_ids:
 				var character_id := String(character_id_value)
 				var condition: Dictionary = conditions.get(character_id, {}).duplicate(true)
-				if breakfast_recipients.has(character_id):
+				if breakfast_covers_party or breakfast_recipients.has(character_id):
 					condition["hunger"] = maxf(0.0, float(condition.get("hunger", 0.0)) - 25.0)
 					condition["breakfast_eaten"] = true
 				else:
