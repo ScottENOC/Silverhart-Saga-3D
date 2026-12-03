@@ -132,6 +132,7 @@ This index is a mechanical first-pass inventory of source identifiers and displa
 - `chief_skarnub`
 - `corran_vale`
 - `corvane_ambassador`
+- `corvin_ashgrave_lich`
 - `deepholds_foreman`
 - `deepholds_runesmith`
 - `deepholds_trader`
@@ -146,6 +147,7 @@ This index is a mechanical first-pass inventory of source identifiers and displa
 - `emberlode_miner`
 - `fenn_oakheart`
 - `garrick_holt`
+- `goblin_trader`
 - `guild_investigator`
 - `hendra_wells`
 - `high_cleric`
@@ -160,6 +162,7 @@ This index is a mechanical first-pass inventory of source identifiers and displa
 - `nix_sharpear`
 - `northwatch_commander`
 - `old_mac`
+- `orc_trader`
 - `orc_warlord`
 - `oskar_vinn`
 - `palace_chancellor`
@@ -271,3 +274,11 @@ Index generated from source literals and first-pass pattern scans. Names and IDs
 - The existing personal-burden question remains gated by familiarity and its response varies with trust/friendship.
 - Godot tests cover the audience gates, topic conditions, relationship memory and effect descriptors.
 - **Not yet runtime-wired:** the Silverhart Palace / Queen actor is not currently part of the opening Hollowmere scene. The next integration step is to connect these tested content results to the generic world dialogue interaction and implement the effect descriptors against campaign journal/world state when the palace location is ported.
+## Current greenskin and lich route notes
+
+- `chief_skarnub`: the allied-chief follow-up is routed; the initial negotiation, gift, favour and threat-resolution branches still need complete common-service choice handling.
+- `goblin_trader`: Grondle's alliance-gated greeting and source stock route through the shared merchant service.
+- `nix_sharpear`: first-contact/recruitment uses the companion campaign dialogue service; the richer goblin-threat succession follow-up still needs reconciliation with that path.
+- `orc_trader`: Kesh's `orc_raiders` standing-20 gate and source stock route through the shared merchant service.
+- `orc_warlord`: Warlord Grukk's first-contact/recruitment uses the companion campaign dialogue service; the trust quest's denning-troll stage remains incomplete.
+- `corvin_ashgrave_lich`: routed through the lich-hunt parley dialogue when the boss is active and nearby.
