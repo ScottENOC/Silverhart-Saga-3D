@@ -46,3 +46,11 @@ Clothing, armour and item definitions are not yet sufficiently implemented to pr
 - Suspicion, investigation, pursuit and loss of contact work in a continuous world.
 - Stealth mission success/failure can deliver the original quest evidence/rewards and consequences.
 - Tests cover visual concealment, camouflage, equipment visibility/noise, hearing without LOS, per-observer memory, and both clean and detected outcomes.
+
+## Current implementation slice
+
+- The central quest registry now defines all four source quest IDs and their prerequisite order.
+- Corvin's initial offer and the **Initiation** acceptance are routed through the shared campaign dialogue service.
+- Initiation currently auto-completes immediately on acceptance, records `resolution=stealth_placeholder_auto_success`, sets `stealth_placeholder:guild_initiation`, and applies the source success reputation reward. The returned status text explicitly says the stealth mission was deferred and no detection/evidence was simulated.
+- The remaining Corvin progression, Marsh's debt-resolution interaction, Silas's death completion hook and the Big Score acceptance/reward are not yet implemented. Their definitions and source behaviour are recorded above; they must be added against existing simulation/character lifecycle contracts rather than mocked as completed non-stealth content.
+- In particular, the Big Score is another stealth-dependent mission and must use the same explicit placeholder only when its dialogue and chain stage are implemented.
