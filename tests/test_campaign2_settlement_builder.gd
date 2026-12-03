@@ -105,7 +105,7 @@ func _initialize() -> void:
 	# proximity-discoverable actor path as ordinary settlement residents.
 	var goblin_camp_chunk := Node3D.new()
 	root.add_child(goblin_camp_chunk)
-	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 24)
+	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 26)
 	var expected_goblin_dialogue_ids := {
 		"chief_skarnub": "chief_skarnub",
 		"nix_sharpear": "nix_sharpear",
