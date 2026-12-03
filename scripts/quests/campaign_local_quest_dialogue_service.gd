@@ -32,6 +32,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const DEEPHOLDS_INFESTATION_CONTENT = preload("res://scripts/simulation/deepholds_infestation_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -168,8 +169,23 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
-	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador"]:
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+		var infestation_state := simulation.campaign_journal.quest_state(DEEPHOLDS_INFESTATION_CONTENT.QUEST_ID)
+		if not infestation_state.is_empty():
+			return DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
+		var king_dialogue := DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var infestation_offer := DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
+		if not infestation_offer.is_empty():
+			var combined_choices: Array = king_dialogue.get("choices", []).duplicate(true)
+			for offer_choice in infestation_offer.get("choices", []):
+				if String(offer_choice.get("id", "")) != "conversation_end":
+					combined_choices.append(offer_choice)
+			king_dialogue["choices"] = combined_choices
+		return king_dialogue
+	if npc_id in ["deepholds_foreman", "foreman_dornik_coalbeard"]:
+		return DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_foreman(simulation)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -223,6 +239,12 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
 	return {}
+
+## Called by Kragmoor floor/combat integration after the lower-tunnel
+## infestation actors have been defeated.
+static func resolve_deepholds_infestation_encounter(simulation: WorldSimulation) -> Dictionary:
+	return DEEPHOLDS_INFESTATION_CONTENT.resolve_encounter(simulation)
+
 
 ## Single world/battle integration point for both sides of the Northwatch siege.
 static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
@@ -281,6 +303,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("deepholds_infestation_"):
+		return DEEPHOLDS_INFESTATION_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id.begins_with("del_ashworth_"):
