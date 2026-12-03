@@ -417,18 +417,28 @@ def validate_sculpt_integrity(before, after):
     changed = {key: (before[key], after[key]) for key in keys if before[key] != after[key]}
     new_degenerate = after["degenerate_faces"] - before["degenerate_faces"]
     flipped = 0
+    flipped_samples = []
     if len(before["face_normals"]) == len(after["face_normals"]):
-        flipped = sum(1 for old, new in zip(before["face_normals"], after["face_normals"])
-                      if old.dot(new) <= 0.05)
+        for index, (old, new) in enumerate(zip(before["face_normals"], after["face_normals"])):
+            dot = old.dot(new)
+            if dot <= 0.05:
+                flipped += 1
+                if len(flipped_samples) < 8:
+                    flipped_samples.append({"face": index, "normal_dot": round(dot, 6)})
     else:
         changed["face_normal_count"] = (len(before["face_normals"]), len(after["face_normals"]))
     if new_degenerate > 0:
         changed["new_degenerate_faces"] = (0, new_degenerate)
     if flipped:
-        changed["flipped_or_collapsed_faces"] = (0, flipped)
+        changed["flipped_or_collapsed_faces"] = {"before": 0, "after": flipped, "samples": flipped_samples}
     if changed:
         raise SculptIntegrityError(changed)
-    return {key: after[key] for key in keys + ("degenerate_faces",)}
+    return {key: after[key] for key in (
+        "vertices", "edges", "faces", "boundary_edges", "boundary_vertices",
+        "boundary_components", "boundary_loops", "boundary_irregular_degrees",
+        "non_manifold_edges", "non_manifold_interior_edges",
+        "connected_face_components", "degenerate_faces",
+    )}
 
 def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scale=1.65, hipline_z=None, subdivision_plan_path=None):
     """Sculpt the existing skin mesh in place (UVs, material, weights and rig are kept)."""
