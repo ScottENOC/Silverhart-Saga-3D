@@ -2,6 +2,7 @@ extends SceneTree
 
 const TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 const SETTLEMENT_BUILDER = preload("res://scripts/world/campaign2_settlement_builder.gd")
+const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 
 func _initialize() -> void:
 	var terrain = TERRAIN_DATA.new()
@@ -143,6 +144,11 @@ func _initialize() -> void:
 				return
 	if not aldric_actor_found:
 		push_error("Ser Aldric must have a visible captive actor in the goblin camp.")
+		quit(1)
+		return
+	var aldric_asset: Dictionary = CHARACTER_ACTOR_FACTORY._companion_asset_definition("companion_ser_aldric_thorne")
+	if aldric_asset.is_empty() or not ResourceLoader.exists(String(aldric_asset.get("path", ""))):
+		push_error("Aldric's captive actor must resolve to the accepted companion GLB.")
 		quit(1)
 		return
 	var aldric_recruitment := test_simulation.recruit_companion("companion_ser_aldric_thorne")
