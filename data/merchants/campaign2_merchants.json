@@ -46,7 +46,7 @@
       "name": "Wick Hallow",
       "title": "General Store",
       "dialogue_id": "wick_hallow",
-      "stock_mode": "limited",
+      "stock_mode": "unlimited",
       "item_ids": [
         "club",
         "sword",
