@@ -403,6 +403,42 @@ func _initialize() -> void:
 				push_error("Source-authored appearance field %s was not retained for %s." % [appearance_key, source_id])
 				quit(1)
 				return
+	var supplemental_file := FileAccess.open("res://data/characters/campaign2_named_npc_profiles.json", FileAccess.READ)
+	var hollowmere_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	if supplemental_file == null or hollowmere_file == null:
+		push_error("Both supplemental and Hollowmere identity catalogues must be available.")
+		quit(1)
+		return
+	var supplemental_data: Variant = JSON.parse_string(supplemental_file.get_as_text())
+	var hollowmere_data: Variant = JSON.parse_string(hollowmere_file.get_as_text())
+	if not supplemental_data is Dictionary or not hollowmere_data is Dictionary:
+		push_error("Supplemental and Hollowmere identity catalogues must parse as objects.")
+		quit(1)
+		return
+	var supplemental_entries: Variant = supplemental_data.get("characters", [])
+	var hollowmere_entries: Variant = hollowmere_data.get("characters", [])
+	if not supplemental_entries is Array or supplemental_entries.size() != 52 or not hollowmere_entries is Array or hollowmere_entries.size() != 22:
+		push_error("Expected 52 supplemental and 22 Hollowmere identity profiles.")
+		quit(1)
+		return
+	for profile_value in supplemental_entries + hollowmere_entries:
+		if not profile_value is Dictionary:
+			push_error("Every supplemental identity profile must be an object.")
+			quit(1)
+			return
+		var profile_entry: Dictionary = profile_value
+		var profile_id := String(profile_entry.get("id", ""))
+		var profile_name := String(profile_entry.get("name", ""))
+		var resolved_profile := registry.get_character(profile_id)
+		if profile_id.is_empty() or profile_name.is_empty() or resolved_profile.is_empty():
+			push_error("Supplemental/Hollowmere NPC did not resolve through the registry: %s." % profile_id)
+			quit(1)
+			return
+		if String(resolved_profile.get("name", resolved_profile.get("display_name", ""))) != profile_name:
+			push_error("Supplemental/Hollowmere NPC identity mismatch for %s." % profile_id)
+			quit(1)
+			return
+
 	var garrick_legacy_alias := registry.get_character("garrick_holt_human_male")
 	if String(garrick_legacy_alias.get("id", "")) != "garrick_holt":
 		push_error("Legacy roster IDs must resolve to the existing canonical Hollowmere actor ID.")
