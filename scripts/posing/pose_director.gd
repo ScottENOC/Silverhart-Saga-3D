@@ -16,8 +16,8 @@ extends Node
 ##   grip(side)       -> hand_<side>
 ## Free a limb with the matching stop_/release_ call, or relax() for everything.
 ##
-## Chain order inside the skeleton's modifiers (a later one wins): torso, look, arm reach, fingers.
-## Legs and feet are NOT implemented; capabilities() says so.
+## Chain order inside the skeleton's modifiers (a later one wins): torso/look, arm reach, leg steps, fingers.
+## Leg stepping is a single-foot IK layer over Ara's current pose; it does not replace locomotion.
 
 signal script_finished(script_name: String)
 signal step_failed(index: int, verb: String, reason: String)
@@ -106,7 +106,7 @@ func _exit_tree() -> void:
 	teardown()
 
 
-## What this character can do. legs and feet are always false until they are built.
+## What this character can do, based on the bones actually present on this skeleton.
 func capabilities() -> Dictionary:
 	var out := _caps.duplicate(true)
 	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("legs", false))
@@ -115,8 +115,8 @@ func capabilities() -> Dictionary:
 	return out
 
 
-## Put every layer's modifiers in the order they must run: torso, look, arm reach, fingers, and last the anchor
-## recorder (which must see the final pose).
+## Put every layer's modifiers in the order they must run: torso/look, arm reach, leg steps, fingers, then the
+## anchor recorder (which must see the final pose).
 func ensure_chain() -> void:
 	if skeleton == null:
 		return
@@ -270,7 +270,7 @@ func stop_step(side: StringName) -> Dictionary:
 
 
 
-## Everything back to the animation: look, lean, both reaches and both grips. Does not stop a running script.
+## Everything back to the animation: look, lean, both reaches, grips and leg steps. Does not stop a running script.
 func relax() -> Dictionary:
 	if head_layer != null:
 		stop_looking()
