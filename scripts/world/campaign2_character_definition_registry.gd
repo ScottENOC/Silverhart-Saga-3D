@@ -10,6 +10,7 @@ const LEGACY_LAYOUT_PATH := "res://data/world/campaign2_settlement_layouts.json"
 var _characters: Dictionary = {}
 var _supplemental_profile_ids: Dictionary = {}
 var _monster_profiles: Dictionary = {}
+var _monster_templates: Dictionary = {}
 var validation_errors: Array[String] = []
 
 func _init() -> void:
@@ -27,6 +28,10 @@ func get_monster_profile(monster_id: String) -> Dictionary:
 	return (_monster_profiles.get(monster_id, {}) as Dictionary).duplicate(true)
 
 
+func get_monster_template(monster_type: String) -> Dictionary:
+	return (_monster_templates.get(monster_type, {}) as Dictionary).duplicate(true)
+
+
 ## Unified lookup for an authored world actor. Human/Ara character definitions
 ## take precedence; monster-backed NPC identities remain in their own registry.
 func get_npc_definition(character_id: String) -> Dictionary:
@@ -37,6 +42,7 @@ func get_npc_definition(character_id: String) -> Dictionary:
 	var monster := get_monster_profile(character_id)
 	if not monster.is_empty():
 		monster["profile_kind"] = "monster_npc"
+		monster["monster_template"] = get_monster_template(String(monster.get("monster_type", "")))
 	return monster
 
 
@@ -135,9 +141,10 @@ func _load_supplemental_monster_profiles() -> void:
 	if not FileAccess.file_exists(path):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not parsed is Dictionary or not parsed.get("monsters", []) is Array:
-		validation_errors.append("Supplemental Campaign 2 monster NPC profiles are invalid.")
+	if not parsed is Dictionary or not parsed.get("monsters", []) is Array or not parsed.get("templates", {}) is Dictionary:
+		validation_errors.append("Supplemental Campaign 2 monster NPC profiles or templates are invalid.")
 		return
+	_monster_templates = (parsed.get("templates", {}) as Dictionary).duplicate(true)
 	for value in parsed.get("monsters", []):
 		if not value is Dictionary:
 			validation_errors.append("Monster NPC profile entries must be objects.")
