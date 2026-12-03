@@ -870,12 +870,11 @@ func _set_camp_fire_props() -> void:
 	dagger_attachment.bone_name = String(skeleton.get_bone_name(right_bone))
 	skeleton.add_child(dagger_attachment)
 	dagger_attachment.position = Vector3(0.0, 0.0, 0.065)
+	dagger_attachment.rotation.y = deg_to_rad(-90.0)
 	var handle := MeshInstance3D.new()
 	handle.name = "DaggerHandle"
-	var handle_mesh := CylinderMesh.new()
-	handle_mesh.top_radius = 0.018
-	handle_mesh.bottom_radius = 0.022
-	handle_mesh.height = 0.12
+	var handle_mesh := BoxMesh.new()
+	handle_mesh.size = Vector3(0.035, 0.035, 0.12)
 	handle.mesh = handle_mesh
 	var leather := StandardMaterial3D.new()
 	leather.albedo_color = Color("#59402b")
@@ -900,11 +899,11 @@ func _set_camp_fire_props() -> void:
 	if bool(pose_setup.get("ok", false)):
 		_camp_fire_left_target = Node3D.new()
 		_camp_fire_left_target.name = "CampFireLeftHandTarget"
-		_camp_fire_left_target.position = Vector3(-0.18, 0.72, -0.34)
+		_camp_fire_left_target.position = Vector3(-0.08, 0.72, -0.34)
 		add_child(_camp_fire_left_target)
 		_camp_fire_right_target = Node3D.new()
 		_camp_fire_right_target.name = "CampFireRightHandTarget"
-		_camp_fire_right_target.position = Vector3(0.18, 0.72, -0.34)
+		_camp_fire_right_target.position = Vector3(0.08, 0.72, -0.34)
 		add_child(_camp_fire_right_target)
 		_camp_fire_pose_director.call("reach", &"left", _camp_fire_left_target)
 		_camp_fire_pose_director.call("reach", &"right", _camp_fire_right_target)
