@@ -24,7 +24,7 @@ const VERBS := {
 	"relax": {"required": [], "optional": []},
 }
 const SIDES := ["right", "left"]
-## Words that mean the script is asking for legs or feet, which are not implemented yet.
+## Words that suggest unsupported leg/gait actions when the verb itself is unknown.
 const LEG_WORDS := ["leg", "foot", "feet", "step", "walk", "run", "kick", "crouch", "kneel", "sit", "stand", "hip", "knee", "jump"]
 
 
