@@ -351,16 +351,33 @@ def mesh_integrity_snapshot(mesh, weld_vertices=False, triangulate_faces=False):
         }
         for edge in non_manifold_interior_edges[:20]
     ]
-    degenerate_face_list = [face for face in bm.faces if face.calc_area() <= 1e-12]
+    face_areas = [(face.calc_area(), face) for face in bm.faces]
+    degenerate_face_list = [face for area, face in face_areas if area <= 1e-12]
+    near_degenerate_face_list = sorted(
+        ((area, face) for area, face in face_areas if area <= 1e-8),
+        key=lambda item: item[0],
+    )
     degenerate_faces = len(degenerate_face_list)
-    degenerate_face_samples = [
-        {
-            "center": [round(float(c), 7) for c in face.calc_center_median()],
-            "area": round(float(face.calc_area()), 14),
-            "vertices": [[round(float(c), 7) for c in vertex.co] for vertex in face.verts],
+    def face_geometry_sample(face, area):
+        points = [vertex.co.copy() for vertex in face.verts]
+        edge_lengths = [
+            round(float((points[(i + 1) % len(points)] - points[i]).length), 9)
+            for i in range(len(points))
+        ]
+        return {
+            "center": [round(float(c), 8) for c in face.calc_center_median()],
+            "area": round(float(area), 14),
+            "vertices": [[round(float(c), 8) for c in point] for point in points],
+            "edge_lengths": edge_lengths,
             "material": int(face.material_index),
         }
-        for face in degenerate_face_list[:20]
+    degenerate_face_samples = [
+        face_geometry_sample(face, area) for area, face in
+        sorted(((area, face) for area, face in face_areas if area <= 1e-12),
+               key=lambda item: item[0])[:20]
+    ]
+    near_degenerate_face_samples = [
+        face_geometry_sample(face, area) for area, face in near_degenerate_face_list[:30]
     ]
     unseen = set(bm.faces)
     components = 0
@@ -384,6 +401,9 @@ def mesh_integrity_snapshot(mesh, weld_vertices=False, triangulate_faces=False):
         "non_manifold_interior_edge_samples": non_manifold_interior_samples,
         "degenerate_faces": degenerate_faces,
         "degenerate_face_samples": degenerate_face_samples,
+        "near_degenerate_face_threshold": 1e-8,
+        "near_degenerate_face_count": len(near_degenerate_face_list),
+        "near_degenerate_face_samples": near_degenerate_face_samples,
         "connected_face_components": components,
     }
     bm.free()
@@ -400,6 +420,7 @@ def boundary_component_spatial_report(bm, matrix_world, region):
         adjacency.setdefault(b, set()).add(a)
     unseen = set(adjacency)
     components = []
+    region_edge_samples = []
     region_edge_count = 0
     for edge in boundary_edges:
         a, b = (matrix_world @ vertex.co for vertex in edge.verts)
@@ -407,6 +428,26 @@ def boundary_component_spatial_report(bm, matrix_world, region):
                and abs(p.x) <= region["x_abs"]
                and region["y_min"] <= p.y <= region["y_max"] for p in (a, b)):
             region_edge_count += 1
+            midpoint = (a + b) * 0.5
+            linked = edge.link_faces[0] if edge.link_faces else None
+            region_edge_samples.append({
+                "midpoint": [round(float(c), 6) for c in midpoint],
+                "endpoints": [[round(float(c), 6) for c in point] for point in (a, b)],
+                "length": round(float((a - b).length), 7),
+                "distance_to_midline": round(
+                    math.hypot(midpoint.x, midpoint.z - region["z_center"]), 6
+                ),
+                "adjacent_face_center": (
+                    [round(float(c), 6) for c in (matrix_world @ linked.calc_center_median())]
+                    if linked else None
+                ),
+                "adjacent_face_normal": (
+                    [round(float(c), 6) for c in
+                     (matrix_world.to_3x3() @ linked.normal).normalized()]
+                    if linked else None
+                ),
+                "adjacent_face_area": round(float(linked.calc_area()), 10) if linked else None,
+            })
     while unseen:
         seed = unseen.pop()
         stack = [seed]
@@ -440,6 +481,9 @@ def boundary_component_spatial_report(bm, matrix_world, region):
     report = {
         "region": {key: round(value, 5) for key, value in region.items()},
         "boundary_edges_wholly_in_region": region_edge_count,
+        "boundary_edge_samples_nearest_midline": sorted(
+            region_edge_samples, key=lambda item: item["distance_to_midline"]
+        )[:100],
         "intersecting_boundary_components": len(components),
         "components_nearest_first": components[:30],
     }
