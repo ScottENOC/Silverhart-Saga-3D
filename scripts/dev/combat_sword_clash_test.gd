@@ -17,7 +17,13 @@ const OUTPUT_DIR := "res://build/combat-sword-clash/frames"
 const VIEW_SIZE := Vector2i(1280, 720)
 const CAPTURE_FPS := 24
 const READY_FRAMES := 10
-const ACTION_FRAMES := 56
+const APPROACH_FRAMES := 18
+const CONTACT_HOLD_FRAMES := 14
+const RETREAT_FRAMES := 18
+const RECOVER_FRAMES := 10
+const ACTION_FRAMES := APPROACH_FRAMES + CONTACT_HOLD_FRAMES + RETREAT_FRAMES + RECOVER_FRAMES
+const APPROACH_SECONDS := 0.46
+const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
 var failures: Array[String] = []
@@ -183,14 +189,78 @@ func _capture_sequence() -> void:
 
 
 func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
-	# Both characters begin from Ara's one-handed sword guard. Aldric attacks
-	# with the native sword slash while Wren uses Ara's sword block clip.
+	# The attack and block clips provide the authored sword handling. The
+	# procedural layers coordinate the bodies around them: planted support
+	# feet, forward weight transfer, a held contact beat, then a real retreat.
+	var wren_start := wren.position
+	var aldric_start := aldric.position
+	var wren_forward := (wren.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
+	var aldric_forward := (aldric.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
+
 	_play_clip(aldric, "Sword slash")
 	_play_clip(wren, "Sword block")
 	_step_foot(aldric, aldric_skeleton, aldric_director, &"right", 0.16, true)
-	_step_foot(wren, wren_skeleton, wren_director, &"left", 0.15, false)
+	_step_foot(wren, wren_skeleton, wren_director, &"left", 0.12, true)
+	aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
+	wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
+	aldric_director.lean(7.0)
+	wren_director.lean(5.0)
 
-	for index in range(ACTION_FRAMES):
+	# Shift the pelvis/root over the advancing support rather than translating
+	# the feet alone. Torso lean and head attention accompany that shift.
+	await _run_body_phase(
+		aldric_start + aldric_forward * 0.13,
+		wren_start + wren_forward * 0.08,
+		APPROACH_FRAMES,
+		capture, output_absolute, frame_offset
+	)
+
+	# Hold the clash pose long enough to read. Do not start the retreat until
+	# after this contact beat has visibly settled.
+	for index in range(CONTACT_HOLD_FRAMES):
+		await get_tree().process_frame
+		if capture:
+			await _save_frame(output_absolute, frame_offset + APPROACH_FRAMES + index)
+
+	# Unload the forward stance, move the opposite feet back, and carry the
+	# pelvis, chest and head with the retreat. The original lead feet remain
+	# planted while the trailing feet are repositioned.
+	aldric_director.lean(-4.0)
+	wren_director.lean(-3.0)
+	_step_foot(aldric, aldric_skeleton, aldric_director, &"left", 0.13, false)
+	_step_foot(wren, wren_skeleton, wren_director, &"right", 0.11, false)
+	await _run_body_phase(
+		aldric_start,
+		wren_start,
+		RETREAT_FRAMES,
+		capture, output_absolute, frame_offset + APPROACH_FRAMES + CONTACT_HOLD_FRAMES
+	)
+
+	aldric_director.lean(0.0)
+	wren_director.lean(0.0)
+	aldric_director.stop_looking()
+	wren_director.stop_looking()
+	for index in range(RECOVER_FRAMES):
+		await get_tree().process_frame
+		if capture:
+			await _save_frame(output_absolute, frame_offset + APPROACH_FRAMES + CONTACT_HOLD_FRAMES + RETREAT_FRAMES + index)
+
+
+func _run_body_phase(
+	aldric_target: Vector3,
+	wren_target: Vector3,
+	frames: int,
+	capture: bool,
+	output_absolute: String,
+	frame_offset: int
+) -> void:
+	var aldric_origin := aldric.position
+	var wren_origin := wren.position
+	for index in range(frames):
+		var t := float(index + 1) / float(frames)
+		var eased := t * t * (3.0 - 2.0 * t)
+		aldric.position = aldric_origin.lerp(aldric_target, eased)
+		wren.position = wren_origin.lerp(wren_target, eased)
 		await get_tree().process_frame
 		if capture:
 			await _save_frame(output_absolute, frame_offset + index)
