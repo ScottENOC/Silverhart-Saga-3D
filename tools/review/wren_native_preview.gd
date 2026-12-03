@@ -52,6 +52,8 @@ func _run() -> void:
 		"shaft_radius_m": float(source_piercing_assembly.get_meta("shaft_radius", 0.0)),
 		"shaft_embed_percent": float(source_piercing_assembly.get_meta("shaft_embed_percent", 0.0)),
 		"shaft_embed_depth_m": float(source_piercing_assembly.get_meta("shaft_embed_depth", 0.0)),
+		"shaft_buried_fraction": float(source_piercing_assembly.get_meta("shaft_buried_fraction", 0.0)),
+		"shaft_embed_measurement": str(source_piercing_assembly.get_meta("shaft_embed_measurement", "")),
 		"landmark_method": str(source_piercing_assembly.get_meta("piercing_landmark_method", "")),
 		"breast_centre": _vector3_as_array(source_piercing_assembly.get_meta("breast_centre", Vector3.ZERO)),
 		"nipple_to_breast_direction": _vector3_as_array(source_piercing_assembly.get_meta("nipple_to_breast_direction", Vector3.ZERO)),
