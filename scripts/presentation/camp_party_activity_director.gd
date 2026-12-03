@@ -55,6 +55,8 @@ const ACTIVITY_STATION_ROLES := {
 }
 
 var simulation: WorldSimulation
+var camp_presentation: CampWorldPresentation
+var _fire_starting: Dictionary = {}
 var _actor_lookup: Callable
 var _camp_hex: Vector2i = Vector2i.ZERO
 var _layout_id: String = ""
@@ -118,6 +120,7 @@ func stop() -> void:
 	_destination_by_character.clear()
 	_activity_by_character.clear()
 	_activity_reached_by_character.clear()
+	_fire_starting.clear()
 	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
 	_step_accumulator = 0.0
@@ -170,6 +173,8 @@ func _process_companion_step(character_id: String) -> void:
 		if not bool(_activity_reached_by_character.get(character_id, false)):
 			_activity_reached_by_character[character_id] = true
 			activity_reached.emit(character_id, activity)
+			if activity == "start_fire":
+				_complete_fire_starting_task(character_id)
 		return
 	var path := simulation.find_path(character_id, destination)
 	if path.size() < 2:
@@ -246,6 +251,23 @@ func _choose_station(activity: String, reserved: Dictionary, character_id: Strin
 		return a.y < b.y
 	)
 	return candidates[0]
+
+
+func _complete_fire_starting_task(character_id: String) -> void:
+	if _fire_starting.has(character_id):
+		return
+	_fire_starting[character_id] = true
+	await get_tree().create_timer(3.5).timeout
+	_fire_starting.erase(character_id)
+	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+		return
+	var result: Dictionary = simulation.camp_simulation.ignite_campfire()
+	if not bool(result.get("ok", false)):
+		return
+	if camp_presentation != null and is_instance_valid(camp_presentation):
+		camp_presentation.set_fire_lit(true)
+	var next_activity := "cook" if int(simulation.camp_simulation.resources.get("rations", 0)) > 0 else "socialise"
+	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
 
 
 func _adjacent_to_terrain(hex: Vector2i, terrain_id: String) -> bool:
@@ -547,6 +569,8 @@ func _play_actor_activity(character_id: String, activity: String) -> void:
 func _on_activity_assigned(character_id: String, activity: String) -> void:
 	if not _running:
 		return
+	if activity == "cook" and camp_presentation != null and is_instance_valid(camp_presentation):
+		camp_presentation.set_cooking_setup_visible(true)
 	if character_id == simulation.player_character_id:
 		if simulation.camp_simulation.phase == "morning":
 			_play_actor_activity(character_id, activity)
