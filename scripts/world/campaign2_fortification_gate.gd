@@ -27,7 +27,7 @@ func configure(source_simulation: WorldSimulation, source_gate: Dictionary, hex_
 	var timber := _material(Color("#68472d") if style != "city" else Color("#785538"))
 	var iron := _material(Color("#45494b"), 0.58, 0.72)
 	var stone := _material(Color("#555653"))
-	var width := hex_radius * (2.45 if style in ["palace", "city"] else 1.48)
+	var width := hex_radius * (2.3 if style in ["palace", "city"] else 1.48)
 	# Silverhart already has source-authored gate arches. Border forts need the
 	# frame supplied here; do not stack a second arch over the authored ones.
 	if style == "fort":
