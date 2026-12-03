@@ -27,6 +27,7 @@ func _test_character_death_drops_inventory_and_equipment() -> void:
 	var npc := CharacterState.new("loot_npc", "Loot NPC", Vector2i(4, 7))
 	var carried := ItemCatalog.create_instance("sword", "loot_npc_sword")
 	_check(npc.add_inventory_item(carried), "NPC should accept carried item")
+	npc.gold = 12
 	var garment := {
 		"instance_id": "loot_npc_tunic",
 		"id": "tunic",
@@ -43,7 +44,8 @@ func _test_character_death_drops_inventory_and_equipment() -> void:
 	npc.apply_damage(151)
 	_check(not npc.alive, "Lethal damage should mark the NPC dead")
 	_check(npc.inventory.is_empty() and npc.equipped_item_data.is_empty() and npc.equipment.is_empty(), "Death should transfer all carried and equipped items")
-	_check(simulation.world_loot.ground_items.size() == 2, "Inventory and equipped clothing should both become ground loot")
+	_check(simulation.world_loot.ground_items.size() == 3, "Inventory, equipped clothing and carried gold should become ground loot")
+	_check(npc.gold == 0, "Death should transfer carried gold out of the character state")
 	var found_garment := false
 	for entry in simulation.world_loot.ground_items.values():
 		var item: Dictionary = entry.get("item", {})
@@ -52,6 +54,13 @@ func _test_character_death_drops_inventory_and_equipment() -> void:
 			_check(item.get("garment_appearance", {}) == garment.garment_appearance, "Dropped clothing must preserve appearance and material metadata")
 			_check(Vector2i(int(entry.axial_q), int(entry.axial_r)) == Vector2i(4, 7), "Loot should appear at the death hex")
 	_check(found_garment, "Equipped garment instance should be present exactly once")
+	var found_coins := false
+	for entry in simulation.world_loot.ground_items.values():
+		var item: Dictionary = entry.get("item", {})
+		if String(item.get("id", "")) == "gold_coins":
+			found_coins = true
+			_check(int(item.get("quantity", 0)) == 12, "Carried gold should become a ground currency stack")
+	_check(found_coins, "Gold should be represented as a ground pickup")
 	var previous_count := simulation.world_loot.ground_items.size()
 	npc.lifecycle_changed.emit(npc.id, "died")
 	_check(simulation.world_loot.ground_items.size() == previous_count, "Repeated death notifications must not duplicate loot")
@@ -79,6 +88,13 @@ func _test_ground_pickup_and_partial_stack() -> void:
 	var final_pickup := restored.pickup(ground_id, recipient)
 	_check(bool(final_pickup.get("ok", false)) and not restored.ground_items.has(ground_id), "Final pickup should remove exhausted ground stack")
 	_check(int(recipient.inventory[0].quantity) == 5, "Stackable food should merge into one inventory stack")
+
+
+	var coins := ItemCatalog.create_instance("gold_coins", "pickup_gold")
+	coins["quantity"] = 7
+	var coin_drop := loot.add_ground_item(coins, Vector2i.ZERO, "test", "test_source")
+	var coin_pickup := loot.pickup(String(coin_drop.item.ground_id), recipient)
+	_check(bool(coin_pickup.get("ok", false)) and recipient.gold == 7, "Picking up ground currency should restore carried gold");
 
 
 func _test_animal_harvest_policy() -> void:
