@@ -8,6 +8,7 @@ const ACTOR_SCRIPT := preload("res://scripts/presentation/ara_character_actor.gd
 const POSE_DIRECTOR := preload("res://scripts/posing/pose_director.gd")
 const LEG_RIG_BUILDER := preload("res://scripts/posing/leg_rig_builder.gd")
 const WRIST_ROLL_MODIFIER := preload("res://scripts/posing/wrist_roll_modifier.gd")
+const COMBAT_PLANNER := preload("res://scripts/posing/combat_approach_planner.gd")
 
 const WREN_MODEL := "res://art/characters/companions/wren.glb"
 const ALDRIC_MODEL := "res://art/characters/companions/aldric.glb"
@@ -23,6 +24,11 @@ const RETREAT_FRAMES := 18
 const RECOVER_FRAMES := 10
 const ACTION_FRAMES := APPROACH_FRAMES + CONTACT_HOLD_FRAMES + RETREAT_FRAMES + RECOVER_FRAMES
 const APPROACH_SECONDS := 0.46
+const APPROACH_SPEED_MPS := 1.10
+const MAX_APPROACH_STRIDE_M := 0.42
+const SWORD_TRAVEL_TIME_S := 0.30
+const USABLE_BLADE_LENGTH_M := 0.90
+const BLADE_CONTACT_FRACTION := 2.0 / 3.0
 const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
@@ -202,64 +208,124 @@ func _capture_sequence() -> void:
 
 
 func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
-	# The attack and block clips provide the authored sword handling. The
-	# procedural layers coordinate the bodies around them: planted support
-	# feet, forward weight transfer, a held contact beat, then a real retreat.
 	var wren_start := wren.position
 	var aldric_start := aldric.position
 	var wren_lead_foot_start := _foot_world_position(wren_skeleton, &"left")
-	var aldric_lead_foot_start := _foot_world_position(aldric_skeleton, &"right")
+	var aldric_right_foot_start := _foot_world_position(aldric_skeleton, &"right")
+	var aldric_left_foot_start := _foot_world_position(aldric_skeleton, &"left")
 	var wren_forward := (wren.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
 	var aldric_forward := (aldric.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
 
-	_play_clip(aldric, "Sword slash")
-	_play_clip(wren, "Sword block")
-	_step_foot(aldric, aldric_skeleton, aldric_director, &"right", 0.16, true)
-	_step_foot(wren, wren_skeleton, wren_director, &"left", 0.12, true)
-	aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
-	wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
-	aldric_director.lean(7.0)
-	wren_director.lean(5.0)
-
-	# Shift the pelvis/root over the advancing support rather than translating
-	# the feet alone. Torso lean and head attention accompany that shift.
-	await _run_body_phase(
-		aldric_start + aldric_forward * 0.13,
-		wren_start + wren_forward * 0.08,
-		APPROACH_FRAMES,
-		capture, output_absolute, frame_offset
+	# Start from guard. The approach planner measures the real weapon grip to
+	# Wren's head/neck target, then divides the required closure into bounded steps.
+	_play_clip(wren, "Sword idle (guard)")
+	_play_clip(aldric, "Sword idle (guard)")
+	await get_tree().process_frame
+	var head_target := wren.global_position + Vector3.UP * 1.48
+	var initial_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var initial_target_distance := initial_grip.distance_to(head_target)
+	var required_steps := COMBAT_PLANNER.required_approach_steps(
+		initial_target_distance, 0.80, MAX_APPROACH_STRIDE_M
 	)
+	var approach_distance := maxf(0.0, initial_target_distance - 0.80)
+	var approach_frames := maxi(1, ceili(approach_distance / APPROACH_SPEED_MPS * float(CAPTURE_FPS)))
+	var weapon_start_delay := COMBAT_PLANNER.arm_start_delay_s(
+		approach_distance, APPROACH_SPEED_MPS, SWORD_TRAVEL_TIME_S
+	)
+	var attack_start_frame := clampi(roundi(weapon_start_delay * CAPTURE_FPS), 0, approach_frames - 1)
+	# Wren reacts only as the incoming blade enters the final interception window.
+	var defence_start_frame := maxi(0, approach_frames - ceili(0.16 * CAPTURE_FPS))
+	var frame_cursor := frame_offset
+	var approach_remaining := approach_distance
+	var approach_origin := aldric.position
+	var approach_elapsed := 0
 
-	# Freeze the authored slash/block at the end of the approach so the
-	# weapon pose is genuinely held instead of continuing through the clash.
+	for step_index in range(required_steps):
+		var stride := minf(MAX_APPROACH_STRIDE_M, approach_remaining)
+		if stride <= 0.001:
+			continue
+		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
+		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
+		var stride_frames := maxi(1, ceili(stride / APPROACH_SPEED_MPS * float(CAPTURE_FPS)))
+		var stride_origin := aldric.position
+		for local_frame in range(stride_frames):
+			if approach_elapsed == attack_start_frame:
+				_play_clip(aldric, "Sword slash")
+			if approach_elapsed == defence_start_frame:
+				_play_clip(wren, "Sword block")
+			var t := float(local_frame + 1) / float(stride_frames)
+			var eased := t * t * (3.0 - 2.0 * t)
+			aldric.position = stride_origin.lerp(stride_origin + aldric_forward * stride, eased)
+			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
+			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
+			aldric_director.lean(7.0)
+			wren_director.lean(5.0)
+			await get_tree().process_frame
+			if capture:
+				await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
+			approach_elapsed += 1
+		approach_remaining -= stride
+		if approach_remaining <= 0.001:
+			break
+
+	# If no movement was needed, still start a deliberate attack/defence beat.
+	if required_steps == 0:
+		_play_clip(aldric, "Sword slash")
+		_play_clip(wren, "Sword block")
+		for index in range(APPROACH_FRAMES):
+			await get_tree().process_frame
+			if capture:
+				await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
+
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	if wren.animation_player != null:
 		wren.animation_player.pause()
 	await get_tree().process_frame
-	var wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+
+	# The attack is genuinely aimed at Wren's head/neck. This is the no-defence
+	# threat path; the block must then intercept the blade at the two-thirds point.
+	head_target = wren.global_position + Vector3.UP * 1.48
 	var aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
-	var contact_world := (wren_grip + aldric_grip) * 0.5 + Vector3.UP * 0.12
-	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, contact_world):
-		_fail("Wren's sword blade could not reach shared point (grip distance %.3f m)" % wren_grip.distance_to(contact_world))
-	if not _aim_weapon_at_contact(aldric, aldric_skeleton, aldric_director, contact_world):
-		_fail("Aldric's sword blade could not reach shared point (grip distance %.3f m)" % aldric_grip.distance_to(contact_world))
+	var attack_range := aldric_grip.distance_to(head_target)
+	if attack_range > 0.84 or attack_range < 0.09:
+		_fail("Aldric's head/neck attack is not physically in sword range (%.3f m)" % attack_range)
+	if not _aim_weapon_at_contact(aldric, aldric_skeleton, aldric_director, head_target):
+		_fail("Aldric's attack blade could not reach Wren's head/neck target (%.3f m)" % attack_range)
 	await get_tree().process_frame
-	if not _verify_sword_contact(wren, wren_skeleton, wren_director, contact_world) or not _verify_sword_contact(aldric, aldric_skeleton, aldric_director, contact_world):
-		_fail("The two sword blades did not meet at the held contact point")
-	else:
-		var wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
-		var aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
-		if absf(wren_axis.dot(aldric_axis)) > cos(deg_to_rad(12.0)):
-			_fail("The sword blades reached the same point but remained nearly parallel")
+	var aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+	var attack_point := COMBAT_PLANNER.blade_intercept_point(
+		aldric_grip, aldric_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+	)
+	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, attack_point):
+		_fail("Wren's sword cannot reach the two-thirds point on Aldric's incoming blade (%.3f m)" % _weapon_grip_world_position(wren, wren_skeleton, wren_director).distance_to(attack_point))
+	await get_tree().process_frame
+
+	# Validate both two-thirds blade points coincide, and the undefended Aldric
+	# blade line would continue through the head/neck target.
+	var wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+	var wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
+	var wren_contact := COMBAT_PLANNER.blade_intercept_point(
+		wren_grip, wren_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+	)
+	var attack_tip_distance := aldric_grip.distance_to(head_target)
+	var head_lateral_error := (head_target - aldric_grip - aldric_axis * (head_target - aldric_grip).dot(aldric_axis)).length()
+	if head_lateral_error > 0.02 or attack_tip_distance > 0.84:
+		_fail("Aldric's unblocked swing does not intersect Wren's head/neck target (lateral %.3f m)" % head_lateral_error)
+	if wren_contact.distance_to(attack_point) > 0.025:
+		_fail("Wren's two-thirds blade point misses Aldric's two-thirds blade point (%.3f m)" % wren_contact.distance_to(attack_point))
+	if absf(wren_axis.dot(aldric_axis)) > cos(deg_to_rad(12.0)):
+		_fail("The sword blades reached the same point but remained nearly parallel")
+
 	for index in range(CONTACT_HOLD_FRAMES):
 		await get_tree().process_frame
 		if capture:
-			await _save_frame(output_absolute, frame_offset + APPROACH_FRAMES + index)
+			await _save_frame(output_absolute, frame_cursor)
+		frame_cursor += 1
 
-	# Unload the forward stance, move the opposite feet back, and carry the
-	# pelvis, chest and head with the retreat. The original lead feet remain
-	# planted while the trailing feet are repositioned.
+	# Recover to the original hex-centred positions and restore a guard pose.
 	_play_clip(aldric, "Sword idle (guard)")
 	_play_clip(wren, "Sword idle (guard)")
 	_reset_weapon_attachment(wren, _wren_weapon_rest_transform)
@@ -272,12 +338,12 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		aldric_start,
 		wren_start,
 		RETREAT_FRAMES,
-		capture, output_absolute, frame_offset + APPROACH_FRAMES + CONTACT_HOLD_FRAMES
+		capture, output_absolute, frame_cursor
 	)
+	frame_cursor += RETREAT_FRAMES
 
-	# Bring the original lead feet back underneath the returned pelvis. This
-	# completes the retreat instead of leaving both actors in a long lunge.
-	_step_foot_to(aldric, aldric_director, &"right", aldric_lead_foot_start)
+	_step_foot_to(aldric, aldric_director, &"right", aldric_right_foot_start)
+	_step_foot_to(aldric, aldric_director, &"left", aldric_left_foot_start)
 	_step_foot_to(wren, wren_director, &"left", wren_lead_foot_start)
 	aldric_director.lean(0.0)
 	wren_director.lean(0.0)
@@ -286,7 +352,9 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	for index in range(RECOVER_FRAMES):
 		await get_tree().process_frame
 		if capture:
-			await _save_frame(output_absolute, frame_offset + APPROACH_FRAMES + CONTACT_HOLD_FRAMES + RETREAT_FRAMES + index)
+			await _save_frame(output_absolute, frame_cursor + index)
+
+
 
 
 func _run_body_phase(
