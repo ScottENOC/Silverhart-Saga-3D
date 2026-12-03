@@ -375,8 +375,10 @@ static func _balance_nipple_bead_clearance(
 		if not is_finite(left_distance) or not is_finite(right_distance):
 			continue
 		var difference := absf(left_distance - right_distance)
-		if difference < best_difference - 0.000001 or (absf(difference - best_difference) <= 0.000001 and absf(roll) < absf(best_roll)):
-			best_difference = difference
+		var inward_penalty := maxf(0.0, -left_distance) + maxf(0.0, -right_distance)
+		var score := difference + inward_penalty * 4.0
+		if score < best_difference - 0.000001 or (absf(score - best_difference) <= 0.000001 and absf(roll) < absf(best_roll)):
+			best_difference = score
 			best_roll = roll
 			best_left = left_distance
 			best_right = right_distance
@@ -387,7 +389,9 @@ static func _balance_nipple_bead_clearance(
 		"roll_degrees": best_roll,
 		"left_bead_surface_distance_m": best_left,
 		"right_bead_surface_distance_m": best_right,
-		"clearance_difference_m": best_difference,
+		"clearance_difference_m": absf(best_left - best_right),
+		"left_bead_signed_clearance_m": best_left - bead_radius,
+		"right_bead_signed_clearance_m": best_right - bead_radius,
 		"bead_radius_m": bead_radius,
 		"method": "minimise absolute difference between each bead centre's nearest front-facing body-triangle distance"
 	}
@@ -395,6 +399,7 @@ static func _balance_nipple_bead_clearance(
 
 static func _nearest_front_surface_distance(point: Vector3, surface_normal: Vector3, triangles: PackedVector3Array) -> float:
 	var best_distance_squared := INF
+	var best_signed_distance := INF
 	for triangle_offset in range(0, triangles.size() - 2, 3):
 		var a: Vector3 = triangles[triangle_offset]
 		var b: Vector3 = triangles[triangle_offset + 1]
@@ -410,7 +415,8 @@ static func _nearest_front_surface_distance(point: Vector3, surface_normal: Vect
 		var distance_squared := point.distance_squared_to(closest)
 		if distance_squared < best_distance_squared:
 			best_distance_squared = distance_squared
-	return sqrt(best_distance_squared) if is_finite(best_distance_squared) else INF
+			best_signed_distance = (point - closest).dot(normal)
+	return best_signed_distance if is_finite(best_distance_squared) else INF
 
 
 static func _find_nipple_surface_frame(character_root: Node3D, socket: Node3D, side: String) -> Dictionary:
