@@ -55,7 +55,7 @@ A fresh name-level comparison against the 120 stable NPC keys in `docs/campaign2
 | Emberlode expansion | 10 | 10 | — |
 | **Total** | **46** | **44** | **2** |
 
-The two monster-template actors are proposed in [PR #700](https://github.com/ScottENOC/Silverhart-Saga-3D/pull/700), which is still under validation. Their records belong in the separate monster-profile registry, not the ordinary named/playable-race profile registry. They are additional named actors outside the 120-person roster baseline and should not be used to inflate or reduce that census.
+Chief Skarnub and Gralk the Bonecaster now have source-backed records in the separate monster-profile registry. Their records intentionally remain separate from the ordinary named/playable-race profile registry. They are additional named actors outside the 120-person roster baseline and should not be used to inflate or reduce that census. Actor creation, camp placement, persistence and runtime interaction remain separate work.
 
 The previous 74/46 split and the statement that the “other 72” names were covered were internally inconsistent. The current 120/120 comparison above supersedes those stale figures. Continue to use the row-level migration tracker for separate campaign-content and world/runtime status; a static record must never be marked as a placed or playable actor without the corresponding runtime evidence.
 
