@@ -324,7 +324,7 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 	for ring_corner in [Vector2i(38, -496), Vector2i(38, -526), Vector2i(8, -526), Vector2i(-22, -496), Vector2i(-22, -466), Vector2i(8, -466)]:
 		_check(terrain.terrain_for_hex(ring_corner) == "path", "Silverhart source outer ring road must be indexed at " + str(ring_corner))
 	_check(terrain.terrain_for_hex(Vector2i(8, -472)) == "path", "Silverhart gate exterior road must meet the southern ring-road corner")
-	_check(props.size() == 513, "Silverhart must include both palisade rings, nine watchtowers, two ladders, two gate arches, one plaza fountain, bounty board and Commons market table")
+	_check(props.size() == 512, "Silverhart must include both palisade rings, nine watchtowers, two ladders, two gate arches, one plaza fountain, bounty board and Commons market table")
 	var wall_cells := 0
 	var tower_ids: Array[String] = []
 	var ladder_ids: Array[String] = []
@@ -336,7 +336,7 @@ func _test_silverhart(terrain: Campaign2WorldTerrainData, entries: Array) -> voi
 			tower_ids.append(prop_id)
 		elif prop_id.begins_with("silverhart_wall_ladder_"):
 			ladder_ids.append(prop_id)
-	_check(wall_cells == 138, "Curtain wall must follow every radius-23 source hex")
+	_check(wall_cells == 137, "Curtain wall must retain all non-gate radius-23 segments; the gate opening is presented dynamically")
 	_check(tower_ids.size() == 7, "All seven source watchtower positions must be represented")
 	_check(ladder_ids.size() == 2, "Both source ladder access points must be represented")
 	for tower in [
