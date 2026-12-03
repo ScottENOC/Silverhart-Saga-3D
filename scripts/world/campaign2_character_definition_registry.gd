@@ -14,12 +14,14 @@ var _monster_templates: Dictionary = {}
 var validation_errors: Array[String] = []
 
 func _init() -> void:
+	# Load monster identities first so legacy settlement placement records for
+	# those same actors can never leak into the Ara/human character registry.
+	_load_supplemental_monster_profiles()
 	if FileAccess.file_exists(CHARACTER_CATALOGUE_PATH):
 		_load_character_catalogue()
 	else:
 		_load_legacy_character_profiles()
 	_load_supplemental_npc_profiles()
-	_load_supplemental_monster_profiles()
 
 func get_character(character_id: String) -> Dictionary:
 	return (_characters.get(character_id, {}) as Dictionary).duplicate(true)
@@ -103,6 +105,9 @@ func _merge_supplemental_character_profile(value: Variant) -> void:
 	if character_id.is_empty():
 		_register_character(value)
 		return
+	if _monster_profiles.has(character_id):
+		validation_errors.append("Monster-backed NPC %s must not be registered as an Ara character profile." % character_id)
+		return
 	if _supplemental_profile_ids.has(character_id):
 		validation_errors.append("Duplicate supplemental character profile: %s" % character_id)
 		return
@@ -129,6 +134,10 @@ func _register_character(value: Variant) -> void:
 	var character_id := String(value.get("id", value.get("character_id", ""))).strip_edges()
 	if character_id.is_empty():
 		validation_errors.append("Character catalogue entry is missing its stable ID.")
+		return
+	if _monster_profiles.has(character_id):
+		# Settlement layouts may carry a monster NPC's placement alongside its
+		# identity. Keep that identity exclusively in the monster registry.
 		return
 	if _characters.has(character_id):
 		validation_errors.append("Duplicate character definition: %s" % character_id)
