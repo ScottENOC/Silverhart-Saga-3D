@@ -99,6 +99,16 @@ func _run() -> void:
 	character = roundtrip_character
 	stage.add_child(character)
 
+	# Aim the close-ups at the measured fit on the round-tripped GLB, not
+	# at Wren-specific guessed coordinates. Record Ara's breast-bone tail
+	# independently so the next fit revision can compare the authored landmark.
+	var fitted_assembly := character.find_child("Accessory_nipple_piercing_left", true, false) as Node3D
+	var fitted_surface_point: Vector3 = fitted_assembly.get_meta("body_surface_point", Vector3.ZERO)
+	var fitted_surface_normal := fitted_assembly.global_basis.z.normalized()
+	var fitted_bar_axis := fitted_assembly.global_basis.x.normalized()
+	var piercing_target := character.global_transform * fitted_surface_point
+	var breast_bone_landmark := _find_breast_bone_landmark(character, "left")
+
 	_collect_meshes(character)
 	if mesh_instances.is_empty():
 		push_error("Wren GLB contains no MeshInstance3D nodes")
@@ -120,9 +130,9 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 
 	var views := {
-		"piercing_front": {"target": Vector3(-0.12, 1.20, 0.19), "offset": Vector3(0.0, 0.0, 0.38), "size": 0.22},
-		"piercing_oblique": {"target": Vector3(-0.12, 1.20, 0.19), "offset": Vector3(0.24, 0.07, 0.32), "size": 0.22},
-		"piercing_side": {"target": Vector3(-0.12, 1.20, 0.19), "offset": Vector3(0.38, 0.0, 0.0), "size": 0.22},
+		"piercing_front": {"target": piercing_target, "offset": fitted_surface_normal * 0.38, "size": 0.075},
+		"piercing_oblique": {"target": piercing_target, "offset": fitted_surface_normal * 0.32 + fitted_bar_axis * 0.24 + Vector3.UP * 0.07, "size": 0.085},
+		"piercing_side": {"target": piercing_target, "offset": fitted_bar_axis * 0.38, "size": 0.075},
 		"front": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(0.0, 0.0, 4.2), "size": 1.95},
 		"side": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(4.2, 0.0, 0.0), "size": 1.95},
 		"threequarter": {"target": Vector3(0.0, 0.84, 0.0), "offset": Vector3(3.2, 0.0, 3.2), "size": 1.95},
@@ -157,7 +167,14 @@ func _run() -> void:
 		quit(1)
 		return
 	report["views"] = ["piercing_front", "piercing_oblique", "piercing_side", "front", "side", "threequarter", "face", "pelvis"]
+	var source_hash_file := FileAccess.open("res://build/wren-native/accepted-wren-source.sha256", FileAccess.READ)
+	var source_hash := source_hash_file.get_as_text().strip_edges() if source_hash_file != null else "MISSING"
+	if source_hash_file != null:
+		source_hash_file.close()
 	report["piercing_export"] = {
+		"source_asset": "art/characters/companions/wren.glb",
+		"source_sha256": source_hash,
+		"breast_bone_landmark": breast_bone_landmark,
 		"status": "ROUNDTRIP_OK",
 		"file": PIERCING_EXPORT_PATH,
 		"shaft_mesh_present": true,
@@ -270,3 +287,26 @@ func _vector3_as_array(value: Variant) -> Array:
 	if value is Vector3:
 		return [value.x, value.y, value.z]
 	return []
+
+
+func _find_breast_bone_landmark(root_node: Node, side: String) -> Dictionary:
+	var bone_name := "breast.L" if side == "left" else "breast.R"
+	for node in root_node.find_children("*", "Skeleton3D", true, false):
+		var skeleton := node as Skeleton3D
+		var bone_index := skeleton.find_bone(bone_name)
+		if bone_index < 0:
+			continue
+		var rest := skeleton.get_bone_global_rest(bone_index)
+		var bone_length := skeleton.get_bone_length(bone_index)
+		var head_world := skeleton.global_transform * rest.origin
+		var tail_world := skeleton.global_transform * (rest * Vector3(0.0, bone_length, 0.0))
+		var head_local := root_node.to_local(head_world)
+		var tail_local := root_node.to_local(tail_world)
+		return {
+			"status": "FOUND_BREAST_BONE_REST_TAIL",
+			"bone": bone_name,
+			"bone_length_m": bone_length,
+			"head_local": [head_local.x, head_local.y, head_local.z],
+			"tail_local": [tail_local.x, tail_local.y, tail_local.z]
+		}
+	return {"status": "BREAST_BONE_NOT_FOUND", "bone": bone_name}
