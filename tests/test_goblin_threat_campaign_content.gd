@@ -32,9 +32,9 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 
 func _test_orc_stronghold_troll_quest() -> void:
 	var simulation := WorldSimulation.new()
-	var player := CharacterState.new("player", "Player")
-	var warlord := CharacterState.new("warlord_grukk_ironhide", "Warlord Grukk Ironhide")
-	var troll := CharacterState.new("skarnaks_hold_denning_troll", "Denning Troll")
+	var player := CharacterState.new("player", "Player", Vector2i(400, 0))
+	var warlord := CharacterState.new("warlord_grukk_ironhide", "Warlord Grukk Ironhide", Vector2i(428, 15))
+	var troll := CharacterState.new("skarnaks_hold_denning_troll", "Denning Troll", Vector2i(441, 21))
 	troll.race = "troll"
 	troll.side = "neutral"
 	troll.combat_dormant = true
