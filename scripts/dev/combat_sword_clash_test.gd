@@ -7,7 +7,6 @@ signal sequence_finished
 const ACTOR_SCRIPT := preload("res://scripts/presentation/ara_character_actor.gd")
 const POSE_DIRECTOR := preload("res://scripts/posing/pose_director.gd")
 const LEG_RIG_BUILDER := preload("res://scripts/posing/leg_rig_builder.gd")
-const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 const WRIST_ROLL_MODIFIER := preload("res://scripts/posing/wrist_roll_modifier.gd")
 
 const WREN_MODEL := "res://art/characters/companions/wren.glb"
@@ -179,8 +178,11 @@ func _build_characters() -> bool:
 	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 45.0):
 		return _fail("Could not configure Wren's 45-degree sword-block wrist roll")
 	wren_skeleton.add_child(_wren_wrist_modifier)
+	_track_weapon_socket(wren, wren_skeleton, wren_director)
+	_track_weapon_socket(aldric, aldric_skeleton, aldric_director)
 	# Keep the final-pose recorder after every modifier, including the wrist roll.
 	wren_director.ensure_chain()
+	aldric_director.ensure_chain()
 
 	return true
 
@@ -233,8 +235,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	if wren.animation_player != null:
 		wren.animation_player.pause()
 	await get_tree().process_frame
-	var wren_hand := _right_hand_world_position(wren_skeleton, wren_director)
-	var aldric_hand := _right_hand_world_position(aldric_skeleton, aldric_director)
+	var wren_hand := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+	var aldric_hand := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var contact_world := (wren_hand + aldric_hand) * 0.5 + Vector3.UP * 0.12
 	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, contact_world):
 		_fail("Wren's sword blade could not reach the shared contact point")
@@ -330,19 +332,32 @@ func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Variant, side: St
 		_fail("%s step failed: %s" % [actor.name, str(result.get("reason", "unknown"))])
 
 
-func _right_hand_pose(skeleton: Skeleton3D, director: Variant) -> Transform3D:
-	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
-	if bones.is_empty():
+func _track_weapon_socket(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> void:
+	if actor == null or not actor.equipment_attachments.has("weapon"):
+		return
+	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
+	if attachment == null:
+		return
+	var bone := skeleton.find_bone(attachment.bone_name)
+	if bone >= 0:
+		director.anchor_recorder.track(bone)
+
+
+func _weapon_attachment_pose(skeleton: Skeleton3D, director: Variant, attachment: BoneAttachment3D) -> Transform3D:
+	var bone := skeleton.find_bone(attachment.bone_name)
+	if bone < 0:
 		return Transform3D.IDENTITY
-	var hand_bone := int(bones["hand"])
-	return director.anchor_recorder.poses.get(hand_bone, skeleton.get_bone_global_pose(hand_bone))
+	return director.anchor_recorder.poses.get(bone, skeleton.get_bone_global_pose(bone))
 
 
-func _right_hand_world_position(skeleton: Skeleton3D, director: Variant) -> Vector3:
-	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
-	if bones.is_empty():
+func _weapon_grip_world_position(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> Vector3:
+	if actor == null or not actor.equipment_attachments.has("weapon"):
 		return Vector3.ZERO
-	return skeleton.global_transform * _right_hand_pose(skeleton, director).origin
+	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
+	if attachment == null:
+		return Vector3.ZERO
+	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
+	return skeleton.global_transform * (socket_pose * attachment.transform.origin)
 
 
 ## Ara's generated blade props use a grip-origin frame with +Y running from the hand into the blade.
@@ -350,23 +365,20 @@ func _right_hand_world_position(skeleton: Skeleton3D, director: Variant) -> Vect
 func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
 	if not actor.equipment_attachments.has("weapon"):
 		return false
-	var attachment := actor.equipment_attachments["weapon"] as Node3D
-	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
-	if attachment == null or bones.is_empty():
+	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
+	if attachment == null:
 		return false
-	var hand_pose: Transform3D = _right_hand_pose(skeleton, director)
-	var hand_world := skeleton.global_transform * hand_pose.origin
-	var to_contact := contact_world - hand_world
+	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
+	var grip_world := skeleton.global_transform * (socket_pose * attachment.transform.origin)
+	var to_contact := contact_world - grip_world
 	var distance := to_contact.length()
-	# The sword blade spans 0.085..0.86 m from its grip origin. Keep the contact
-	# point on the blade itself, not on the guard or beyond the tip.
+	# The sword blade spans 0.085..0.86 m from its grip origin.
 	if distance < 0.09 or distance > 0.84:
 		return false
 	var desired_axis := to_contact / distance
-	var bone_world_basis := skeleton.global_transform.basis * hand_pose.basis
+	var bone_world_basis := skeleton.global_transform.basis * socket_pose.basis
 	var current_world_basis := bone_world_basis * attachment.transform.basis
-	var prop_axis_local := _weapon_axis_in_attachment(attachment)
-	var current_axis := (current_world_basis * prop_axis_local).normalized()
+	var current_axis := (current_world_basis * _weapon_axis_in_attachment(attachment)).normalized()
 	if current_axis.length_squared() < 1e-8:
 		return false
 	var turn := Quaternion(current_axis, desired_axis)
@@ -379,14 +391,13 @@ func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, dire
 func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
 	if not actor.equipment_attachments.has("weapon"):
 		return false
-	var attachment := actor.equipment_attachments["weapon"] as Node3D
-	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
-	if attachment == null or bones.is_empty():
+	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
+	if attachment == null:
 		return false
-	var hand_pose: Transform3D = _right_hand_pose(skeleton, director)
-	var hand_world := skeleton.global_transform * hand_pose.origin
-	var blade_axis := (skeleton.global_transform.basis * hand_pose.basis * attachment.transform.basis * _weapon_axis_in_attachment(attachment)).normalized()
-	var to_contact := contact_world - hand_world
+	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
+	var grip_world := skeleton.global_transform * (socket_pose * attachment.transform.origin)
+	var blade_axis := (skeleton.global_transform.basis * socket_pose.basis * attachment.transform.basis * _weapon_axis_in_attachment(attachment)).normalized()
+	var to_contact := contact_world - grip_world
 	var along_blade := to_contact.dot(blade_axis)
 	var lateral_error := (to_contact - blade_axis * along_blade).length()
 	return along_blade >= 0.085 and along_blade <= 0.86 and lateral_error <= 0.01
@@ -404,9 +415,11 @@ func _weapon_axis_in_attachment(attachment: Node3D) -> Vector3:
 func _sword_blade_axis(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> Vector3:
 	if actor == null or not actor.equipment_attachments.has("weapon"):
 		return Vector3.ZERO
-	var attachment := actor.equipment_attachments["weapon"] as Node3D
-	var hand_pose := _right_hand_pose(skeleton, director)
-	return (skeleton.global_transform.basis * hand_pose.basis * attachment.transform.basis * Vector3.UP).normalized()
+	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
+	if attachment == null:
+		return Vector3.ZERO
+	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
+	return (skeleton.global_transform.basis * socket_pose.basis * attachment.transform.basis * _weapon_axis_in_attachment(attachment)).normalized()
 
 
 func _reset_weapon_attachment(actor: AraCharacterActor, rest_transform: Transform3D) -> void:
