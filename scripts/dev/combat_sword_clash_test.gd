@@ -233,7 +233,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	await get_tree().process_frame
 	var wren_hand := _right_hand_world_position(wren_skeleton)
 	var aldric_hand := _right_hand_world_position(aldric_skeleton)
-	var contact_world := (wren_hand + aldric_hand) * 0.5 + Vector3.UP * 0.05
+	var contact_world := (wren_hand + aldric_hand) * 0.5 + Vector3.UP * 0.12
 	if not _aim_weapon_at_contact(wren, wren_skeleton, contact_world):
 		_fail("Wren's sword blade could not reach the shared contact point")
 	if not _aim_weapon_at_contact(aldric, aldric_skeleton, contact_world):
