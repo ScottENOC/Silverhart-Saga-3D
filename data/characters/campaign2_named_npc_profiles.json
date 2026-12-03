@@ -1559,6 +1559,15 @@
         "skinTint": "#9A6D50"
       },
       "appearance": {
+        "skin_colour": "#9A6D50",
+        "eye_colour": "Brown",
+        "hair_colour": "#171514",
+        "hair_style": "short02",
+        "height": 0.68,
+        "muscle": 0.72,
+        "weight": 0.58,
+        "proportions": 0.5,
+        "legs": 0.66,
         "gender_presentation": "Masculine",
         "pronouns": "he/him"
       },
