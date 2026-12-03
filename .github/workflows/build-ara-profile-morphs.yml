@@ -1,0 +1,139 @@
+name: Build reusable Ara profile morphs
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tools/ara_native/prepare_ara_morph_profiles.py"
+      - "tools/blender/build_ara_profile_morphs.py"
+      - "tools/blender/build_ara_body_morphs.py"
+      - "tools/blender/add_adult_anatomy.py"
+      - "character-preview/ara-female-neutral.json"
+      - ".github/workflows/build-ara-profile-morphs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara-profile-morph-build
+  cancel-in-progress: true
+
+jobs:
+  prepare-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Blender and Git
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri git
+
+      - name: Checkout and install the exact Ara generator used by Silverhart
+        run: |
+          set -euo pipefail
+          ARA_SOURCE="$GITHUB_WORKSPACE/build/ara-profile-morphs/ara-source"
+          mkdir -p "$(dirname "$ARA_SOURCE")"
+          git clone https://github.com/olatunde85/3d-gen.git "$ARA_SOURCE"
+          git -C "$ARA_SOURCE" checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          cd "$ARA_SOURCE"
+          corepack pnpm@10.19.0 install --no-frozen-lockfile
+          npm run setup-assets
+          python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
+
+      - name: Test profile preparation
+        run: |
+          python -m unittest discover -s tests -p "test_prepare_ara_morph_profiles.py"
+
+      - name: Prepare neutral and body-parameter Ara profiles
+        run: |
+          python tools/ara_native/prepare_ara_morph_profiles.py \
+            --source-profile character-preview/ara-female-neutral.json \
+            --output-dir build/ara-profile-morphs
+
+      - name: Export and anatomically process every Ara profile
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          root = Path.cwd()
+          manifest_path = root / "build/ara-profile-morphs/manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          jobs = [{
+              "name": "base",
+              "profile": manifest["base_profile"],
+              "output": manifest["base_anatomy_glb"],
+          }]
+          jobs.extend({
+              "name": item["name"],
+              "profile": item["profile_path"],
+              "output": item["anatomy_glb_path"],
+          } for item in manifest["variants"])
+
+          for index, job in enumerate(jobs, 1):
+              profile = root / job["profile"]
+              profile_data = json.loads(profile.read_text(encoding="utf-8"))
+              params = profile_data.get("params", profile_data)
+              if not isinstance(params, dict):
+                  raise RuntimeError(f"Ara profile has no parameter object: {profile}")
+              destination = root / job["output"]
+              export_dir = root / "build/ara-profile-morphs/raw" / job["name"]
+              export_dir.mkdir(parents=True, exist_ok=True)
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              export_profile = export_dir / "profile.params.json"
+              export_profile.write_text(json.dumps(params, indent=2) + "\\n", encoding="utf-8")
+              print(f"[{index}/{len(jobs)}] Ara export: {job['name']}", flush=True)
+              subprocess.run([
+                  "npm", "run", "export", "--",
+                  "--params", str(export_profile),
+                  "--detail", "high",
+                  "--formats", "glb",
+                  "--out", str(export_dir),
+              ], cwd=root / "build/ara-profile-morphs/ara-source", check=True)
+              candidates = sorted(export_dir.glob("*.glb"))
+              if len(candidates) != 1 or candidates[0].stat().st_size < 1000:
+                  raise RuntimeError(
+                      f"Expected exactly one non-empty Ara GLB for {job['name']}; "
+                      f"found {[str(path) for path in candidates]}"
+                  )
+              subprocess.run([
+                  "blender", "--background", "--python-exit-code", "1",
+                  "--python", "tools/blender/add_adult_anatomy.py", "--",
+                  "--input", str(candidates[0]),
+                  "--output", str(destination),
+                  "--profile", "female",
+                  "--adult",
+              ], check=True)
+              if not destination.is_file() or destination.stat().st_size < 1000:
+                  raise RuntimeError(f"Anatomy pass did not produce {destination}")
+          PY
+
+      - name: Build verified reusable Ara body morph GLB
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/blender/build_ara_profile_morphs.py -- \
+            --base build/ara-profile-morphs/base/anatomy.glb \
+            --variants-manifest build/ara-profile-morphs/manifest.json \
+            --output build/ara-profile-morphs/ara_female_body_profile_morphs.glb \
+            --report build/ara-profile-morphs/morph-build-report.json
+          test -s build/ara-profile-morphs/ara_female_body_profile_morphs.glb
+          test -s build/ara-profile-morphs/morph-build-report.json
+
+      - name: Upload candidate body GLB and morph report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-female-profile-morphs-${{ github.run_number }}
+          path: |
+            build/ara-profile-morphs/ara_female_body_profile_morphs.glb
+            build/ara-profile-morphs/morph-build-report.json
+            build/ara-profile-morphs/manifest.json
+          if-no-files-found: error
+          retention-days: 30
