@@ -64,7 +64,7 @@ func plan_approach(rig: RefCounted, tip_for_dir: Callable, surface_normal: Vecto
 ## Returns {valid, status, reasons, swivel_deg, shoulder, elbow, wrist, tip, hand_dir,
 ##          elbow_flexion_deg, shoulder_extension_deg, wrist_deviation_deg, min_clearance_m}.
 ## status is "ok", "out_of_reach" or "no_valid_pose".
-func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array = [], swivel_hint_deg: float = 0.0, swivel_step_deg: float = SWIVEL_STEP_DEG) -> Dictionary:
+func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array = [], swivel_hint_deg: float = 0.0, swivel_step_deg: float = SWIVEL_STEP_DEG, search_limit_deg: float = 180.0) -> Dictionary:
 	var dir := hand_dir.normalized()
 	var wrist_target: Vector3 = tip_target - dir * float(rig.hand_len)
 
@@ -75,7 +75,7 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 		return first
 
 	var best := first
-	var steps := int(180.0 / swivel_step_deg)
+	var steps := int(maxf(0.0, search_limit_deg) / swivel_step_deg)
 	for i in range(1, steps + 1):
 		for sign_value in [1.0, -1.0]:
 			var angle: float = swivel_hint_deg + swivel_step_deg * float(i) * sign_value
