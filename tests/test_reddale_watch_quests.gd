@@ -144,7 +144,7 @@ func _test_aggressive_goblin_resolution_unlocks_border_quest() -> void:
 	assert(journal.quest_definitions.has(GOBLIN_CONTENT.QUEST_ID), "The central registry already provides the goblin threat quest definition.")
 	assert(bool(journal.start_quest(GOBLIN_CONTENT.QUEST_ID).get("ok", false)))
 	assert(bool(journal.record_decision(GOBLIN_CONTENT.QUEST_ID, "resolution", "assault").get("ok", false)))
-	assert(bool(journal.set_objective_progress(GOBLIN_CONTENT.QUEST_ID, "resolve_threat", 1.0).get("ok", false)))
+	assert(bool(journal.set_objective_progress(GOBLIN_CONTENT.QUEST_ID, "resolved", 1.0).get("ok", false)))
 	assert(bool(journal.complete_quest(GOBLIN_CONTENT.QUEST_ID).get("ok", false)))
 	assert(String(journal.quest_state("goblin_threat").get("decisions", {}).get("resolution", "")) == "assault")
 	assert(CONTENT.cause_for_border_concern(journal))
