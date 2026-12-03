@@ -36,6 +36,7 @@ static func build(
 		"multistory_locations": simulation.multistory_location_states_to_dict(),
 		"buildings": simulation.building_registry.to_dict(),
 		"camp_simulation": simulation.camp_simulation.to_dict(),
+		"world_loot": simulation.world_loot.to_dict(),
 		"companion_bonds": simulation.companion_bonds.to_dict(),
 		"campaign_dwellings": simulation.campaign_dwellings.to_dict(),
 		"dynamic_campaign_characters": dynamic_campaign_characters.duplicate(true)
