@@ -356,5 +356,28 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	var aelwen := registry.get_character("queen_aelwen_silthandriel")
+	var aelwen_appearance: Dictionary = aelwen.get("appearance", {})
+	if aelwen.is_empty() or String(aelwen.get("name", "")) != "Queen Aelwen Sil'thandriel":
+		push_error("Queen Aelwen must resolve as her source-authored named character identity.")
+		quit(1)
+		return
+	if String(aelwen.get("title", "")) != "Queen of the Silver Leaf" or String(aelwen.get("dialogue_id", "")) != "elf_queen":
+		push_error("Queen Aelwen's title and source dialogue ID must be preserved.")
+		quit(1)
+		return
+	if String(aelwen.get("race", "")) != "elf" or String(aelwen.get("gender", "")) != "female" or String(aelwen.get("faction_id", "")) != "elven_realm":
+		push_error("Queen Aelwen's source race, gender and faction must be preserved.")
+		quit(1)
+		return
+	if aelwen.get("class_levels", []) != ["wizard", "wizard"] or aelwen.has("position"):
+		push_error("Queen Aelwen's two wizard levels must be retained without inventing a physical placement.")
+		quit(1)
+		return
+	if String(aelwen_appearance.get("gender_presentation", "")) != "Feminine" or String(aelwen_appearance.get("pronouns", "")) != "she/her":
+		push_error("Queen Aelwen must have a valid character-owned appearance presentation.")
+		quit(1)
+		return
+
 	print("Campaign 2 character definition registry tests passed.")
 	quit(0)
