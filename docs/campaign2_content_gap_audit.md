@@ -1,8 +1,8 @@
 # Campaign 2 content gap audit — NPCs, dialogue and quests
 
 **Source:** [Hex-crpg](https://github.com/ScottENOC/Hex-crpg), `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
-**Target snapshot:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `6076e3d76bca48444169b5fa762ecf8522621f47` (after PR #534 merged)  
-**Audit date:** 2026-12-01 (row-level tracking introduced; static inventory counts below retain their source snapshot caveats)  
+**Target snapshot:** [Silverhart-Saga-3D](https://github.com/ScottENOC/Silverhart-Saga-3D), `dev` at `c05f613487c1875f1d75bafa672b2f67ada2b55b` (2026-12-04 audit reconciliation)  
+**Audit date:** 2026-12-04  
 **Scope:** Named NPC roster, authored dialogue volume/coverage, explicit quest IDs and campaign-content migration status.
 
 This is the campaign-content companion to [the map-only gap audit](campaign2_gap_audit.md). The map audit owns *where* locations, actors and physical objects are placed and how the world is traversed. This document owns *who* the characters are, what they say and do, quest branches, relationship consequences, schedules, encounter behaviour and campaign-state changes. Do not copy these content gaps into the map audit.
@@ -11,7 +11,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 
 | Content area | Source baseline | Target `dev` evidence | Gap reading |
 |---|---:|---:|---|
-| Named NPC roster | 120 named NPCs across three explicit rosters | 74 of those names appear in target character profiles or settlement placements | **46 lack an active profile/placement record** |
+| Named NPC roster | 120 named NPCs across three explicit rosters | 118 have static profile/placement evidence; 44 recent supplemental identities plus the prior 74 | **2 monster-template identities pending PR #700** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
 | Quests | 72 explicit source quest IDs | 37 explicit target quest IDs; 28 exact ID matches | **44 enumerated source IDs have no exact target ID** |
 
@@ -40,7 +40,7 @@ The explicit named-roster baseline is:
 
 The target comparison checks the union of `data/characters/hollowmere_npcs.json`, `data/characters/campaign2_named_npc_profiles.json`, and NPC entries in `data/world/campaign2_settlement_layouts.json`. After PR #532 added Tam Wells and PR #546 added Renn Ashby as placement-free supplemental identities, this gives 79 unique target names, 74 of which match the 120 source-roster names. Settlement layouts contain 58 placement entries / 57 unique names; the Hollowmere profile file contains 22 characters; the supplemental quest-spawned profile file contains Hendra Wells, Tam Wells and Renn Ashby.
 
-The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The 46 below are therefore **missing from active profile/placement coverage**, not necessarily absent from all target-side data. Renn Ashby's profile is merged in PR #546; her delayed spawn/dialogue trigger remains separate runtime work.
+The separate `data/characters/legacy_named_npcs.json` is a migration/appearance roster of 98 core Campaign 2 entries: 12 are tagged `hollowmere_profile_available` and 86 `appearance_profile_authored`. Those records preserve identity/appearance data but are not evidence of an active world actor or settlement placement. The historical 46-name gap list is now reconciled below; do not treat it as a list of actors that are absent from the target. Renn Ashby's profile is merged in PR #546; her delayed spawn/dialogue trigger remains separate runtime work.
 
 ### Reconciled named-roster identity coverage
 
