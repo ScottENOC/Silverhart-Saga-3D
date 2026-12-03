@@ -1374,7 +1374,6 @@
         "pronouns": "he/him"
       },
       "source": "Hex-crpg/emberlodeExpansion.js:home-5 resident (dialogue ID: emberlode_cal)"
-    }
     },
     {
       "id": "queen_aelwen_silthandriel",
@@ -1400,5 +1399,4 @@
       "source": "Hex-crpg/campaign2Content.js:campaign2ElfQueen"
     }
   ]
-}
 }
