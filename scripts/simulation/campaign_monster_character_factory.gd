@@ -81,6 +81,7 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		_append_tag(state, String(tag_variant))
 	for tag_variant in profile.get("runtime_tags", []):
 		_append_tag(state, String(tag_variant))
+	_append_tag(state, "monster_type:" + monster_type)
 	_append_tag(state, "campaign2_monster_npc")
 	state.time_points = state.max_time_points
 	return state
