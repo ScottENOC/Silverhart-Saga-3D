@@ -44,9 +44,9 @@ static func ensure_warlord(simulation: WorldSimulation) -> Dictionary:
 	if existing != null:
 		return {"ok": true, "created": false, "character": existing}
 	var state := CharacterState.new(WARLORD_ID, "Warlord Grukk Ironhide", WARLORD_HEX)
-	# Equipment must be present before authored skill spending: weapon skills and
-	# armour training are context-sensitive and are rejected when no matching
-	# weapon/armour is equipped. This keeps Grukk's source-authored build intact.
+	# Equip the source-authored kit before validating Grukk's fixed skills.
+	# His original customSkills are free authored ranks, not purchases from his
+	# class pools; those pools remain available if he is later recruited.
 	for item_id in ["axe", "heavy_armor", "wooden_shield"]:
 		var item := ItemCatalog.create_instance(item_id, "skarnak_grukk_%s" % item_id)
 		if item.is_empty() or not state.add_inventory_item(item):
@@ -54,7 +54,7 @@ static func ensure_warlord(simulation: WorldSimulation) -> Dictionary:
 		if not state.equip_inventory_item(String(item.get("instance_id", ""))):
 			return {"ok": false, "reason": "warlord_equipment_failed", "item_id": item_id}
 	var class_sequence: Array[String] = ["fighter", "fighter"]
-	var preferred_skills := {
+	var authored_skills := {
 		"health": 4,
 		"meleeDamage": 3,
 		"axe_hit": 2,
@@ -65,8 +65,12 @@ static func ensure_warlord(simulation: WorldSimulation) -> Dictionary:
 		state,
 		"orc",
 		class_sequence,
-		preferred_skills,
-		"hex-crpg:campaign2OrcWarlord"
+		{},
+		"hex-crpg:campaign2OrcWarlord",
+		{
+			"innate_skills": authored_skills,
+			"defer_initial_spending": true
+		}
 	)
 	if not bool(progression.get("ok", false)):
 		return {"ok": false, "reason": "warlord_progression_failed", "detail": progression}
