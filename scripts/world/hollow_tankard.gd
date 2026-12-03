@@ -41,6 +41,8 @@ const CONTINUOUS_INTERIOR_INTEGRATOR = preload("res://scripts/world/campaign2_co
 const HOLLOWMERE_TERRAIN_PROVIDER = preload("res://scripts/world/authored_settlement_terrain_provider.gd")
 const HOLLOWMERE_TERRAIN_DEFINITION = preload("res://data/settlements/hollowmere/terrain.gd")
 const WORLD_CELL_LOADER_SCRIPT = preload("res://scripts/world/campaign2_world_cell_loader.gd")
+const REGIONAL_TERRAIN_DATA_SCRIPT = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const REGIONAL_WORLD_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_regional_world_runtime_host.gd")
 const WORLD_PLAYER_MOVEMENT_CONTROLLER = preload("res://scripts/world/world_player_movement_controller.gd")
 
 const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd")
@@ -52,6 +54,8 @@ const HOLLOW_TANKARD_LAYOUT = preload("res://data/settlements/hollowmere/interio
 const SPELL_VFX_SCRIPT = preload("res://scripts/presentation/spell_vfx_controller.gd")
 const COMBAT_ENCOUNTER_CONTROLLER_SCRIPT = preload("res://scripts/presentation/combat_encounter_controller.gd")
 const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
+const NORTHWATCH_SALLY_CONTENT = preload("res://scripts/simulation/northwatch_sally_encounter_content.gd")
+const CAMPAIGN_MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_character_spawner.gd")
 const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
@@ -97,6 +101,8 @@ const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
 var world_cell_loader: Campaign2WorldCellLoader
+var regional_terrain_data: Campaign2WorldTerrainData
+var regional_world_runtime_host: Campaign2RegionalWorldRuntimeHost
 var multistory_runtime_host: Campaign2MultiStoryRuntimeHost
 var active_multistory_runtime: Campaign2MultiStoryLocationRuntime
 var spell_vfx: Node3D
@@ -202,6 +208,7 @@ func _ready() -> void:
 	movement_controller.configure(simulation, self, tile_mesh, path_material, Callable(self, "_hex_world_position"), active_character_id)
 	_create_wilderness_gatherable_grove()
 	_create_characters()
+	_create_regional_world_runtime_host()
 	_create_garrick_bar_wipe_activity()
 	_create_household_world_service()
 	_create_reyna_shelter()
@@ -339,6 +346,9 @@ func _configure_location_simulation() -> void:
 	# Materialise the opening area through the same world provider used by the
 	# regional preview. Hollowmere is no longer a bypassed special-case radius.
 	world_cell_loader = WORLD_CELL_LOADER_SCRIPT.new() as Campaign2WorldCellLoader
+	regional_terrain_data = REGIONAL_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
+	world_cell_loader.terrain_data = regional_terrain_data
+	simulation.world_cell_loader = world_cell_loader
 	world_cell_loader.load_around(simulation.map_data, Vector2i.ZERO, 4)
 	var interior_result: Dictionary = CONTINUOUS_INTERIOR_INTEGRATOR.integrate_catalogue(
 		simulation, HOLLOWMERE_BUILDINGS.BUILDINGS
@@ -590,6 +600,166 @@ func _start_lich_hunt_wilderness_encounter(payload: Dictionary) -> void:
 		0,
 		"A Silver Flame patrol emerges from the wilderness. They have recognised what you are."
 	)
+
+
+func _sync_northwatch_siege_engine_presentation() -> void:
+	if simulation == null or simulation.campaign_journal == null:
+		return
+	var engine_state := simulation.get_character(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	if engine_state == null or engine_state.can_act():
+		return
+	var journal := simulation.campaign_journal
+	journal.world_flags["northwatch_siege_engine_disabled"] = true
+	var engine_actor := actor_by_id.get(NORTHWATCH_SALLY_CONTENT.ENGINE_ID) as Node3D
+	if engine_actor == null or not is_instance_valid(engine_actor):
+		engine_actor = _find_northwatch_siege_engine_actor()
+	if engine_actor != null:
+		engine_actor.queue_free()
+	actor_by_id.erase(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+
+
+func _update_northwatch_sally_encounter() -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
+		return
+	var journal := simulation.campaign_journal
+	if journal == null or not bool(journal.world_flags.get("northwatch_sally_active", false)):
+		return
+	if bool(journal.world_flags.get("northwatch_siege_resolved", false)):
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null or not player.can_act():
+		return
+	var distance := simulation.hex_distance(player.axial, NORTHWATCH_SALLY_CONTENT.ENGINE_HEX)
+	if bool(journal.world_flags.get("northwatch_sally_retry_blocked", false)):
+		if distance <= 8:
+			return
+		journal.world_flags["northwatch_sally_retry_blocked"] = false
+	if distance > 5:
+		return
+	var engine_state := simulation.get_character(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	var engine_actor := _find_northwatch_siege_engine_actor()
+	if engine_state == null and engine_actor == null:
+		return
+	_start_northwatch_sally_encounter(engine_actor)
+
+
+func _find_northwatch_siege_engine_actor() -> Node3D:
+	for candidate in get_tree().get_nodes_in_group("campaign2_northwatch_siege_engine"):
+		var actor := candidate as Node3D
+		if actor == null or not is_instance_valid(actor):
+			continue
+		if actor.get_meta("campaign2_world_hex", Vector2i.ZERO) == NORTHWATCH_SALLY_CONTENT.ENGINE_HEX:
+			return actor
+	return null
+
+
+func _start_northwatch_sally_encounter(engine_actor: Node3D) -> void:
+	if simulation == null or simulation.is_in_combat or encounter_active:
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null or not player.can_act():
+		return
+	var journal := simulation.campaign_journal
+	var engine_state := simulation.get_character(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	if engine_state == null:
+		engine_state = NORTHWATCH_SALLY_CONTENT.create_engine_state()
+		simulation.register_character(engine_state)
+	if engine_state.can_act():
+		if engine_actor == null:
+			return
+		engine_state.side = "enemy"
+		engine_state.combat_dormant = true
+		engine_actor.set_meta("character_id", NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+		actor_by_id[NORTHWATCH_SALLY_CONTENT.ENGINE_ID] = engine_actor
+	else:
+		journal.world_flags["northwatch_siege_engine_disabled"] = true
+		if engine_actor != null:
+			engine_actor.queue_free()
+		actor_by_id.erase(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+
+	simulation.ensure_exploration_region(NORTHWATCH_SALLY_CONTENT.ENGINE_HEX, 1)
+	var enemy_ids: Array[String] = []
+	if engine_state.can_act():
+		enemy_ids.append(NORTHWATCH_SALLY_CONTENT.ENGINE_ID)
+	var enemy_specs := NORTHWATCH_SALLY_CONTENT.escort_specs()
+	for spec in enemy_specs:
+		var character_id := String(spec.get("character_id", "")).strip_edges()
+		if character_id.is_empty():
+			continue
+		var state := simulation.get_character(character_id)
+		if state == null:
+			var preferred_hex: Vector2i = NORTHWATCH_SALLY_CONTENT.ENGINE_HEX + spec.get("offset", Vector2i.ZERO)
+			var spawn_hex := _find_valid_spawn_hex(preferred_hex)
+			state = NORTHWATCH_SALLY_CONTENT.create_escort_state(spec, spawn_hex)
+			simulation.register_character(state)
+			NORTHWATCH_SALLY_CONTENT.apply_source_health_rank(state, spec)
+		if not state.can_act():
+			continue
+		state.side = "enemy"
+		state.combat_dormant = true
+		var actor := actor_by_id.get(character_id) as Node3D
+		if actor == null or not is_instance_valid(actor):
+			actor = CAMPAIGN_MONSTER_ACTOR_FACTORY.create_actor(state, String(spec.get("kind", "goblin")))
+			if actor == null:
+				push_warning("Could not create Northwatch monster presentation for %s." % character_id)
+				continue
+			add_child(actor)
+			actor_by_id[character_id] = actor
+		actor.global_position = _hex_world_position(state.axial)
+		enemy_ids.append(character_id)
+
+	var party_ids: Array[String] = []
+	var controlled_ids: Array[String] = []
+	for party_id_value in simulation.get_party_member_ids():
+		var party_id := String(party_id_value)
+		var member := simulation.get_character(party_id)
+		if member == null or not member.can_act():
+			continue
+		party_ids.append(party_id)
+		controlled_ids.append(party_id)
+	if party_ids.is_empty():
+		return
+
+	if enemy_ids.is_empty():
+		var immediate_result: Dictionary = NORTHWATCH_SALLY_CONTENT.resolve_combat(
+			simulation,
+			journal,
+			party_ids,
+			{"enemy_ids": [], "enemy_rewards": NORTHWATCH_SALLY_CONTENT.enemy_rewards()}
+		)
+		if bool(immediate_result.get("resolved", false)):
+			_show_dialogue(
+				String(immediate_result.get("speaker", "Northwatch")),
+				String(immediate_result.get("message", "")),
+				[{"id": "continue", "label": String(immediate_result.get("choice_label", "Continue.")), "text": ""}]
+			)
+			if resource_status_label != null:
+				resource_status_label.text = String(immediate_result.get("status_text", "Northwatch siege resolved"))
+		return
+
+	var begin_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	if not bool(begin_result.get("ok", false)):
+		push_warning("Could not start the Northwatch sally encounter: %s" % begin_result)
+		return
+	active_combat_session = begin_result.get("session", {})
+	active_combat_session["enemy_ids"] = enemy_ids.duplicate()
+	active_combat_session["encounter_type"] = "northwatch_sally"
+	active_combat_session["enemy_rewards"] = NORTHWATCH_SALLY_CONTENT.enemy_rewards()
+	active_encounter_resolver = Callable(NORTHWATCH_SALLY_CONTENT, "resolve_combat")
+	encounter_active = true
+	journal.world_flags["northwatch_sally_encounter_started"] = true
+	journal.world_flags["northwatch_sally_retry_blocked"] = false
+	if not party_ids.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller(enemy_ids, party_ids, controlled_ids)
+	_update_combat_ui()
+	_show_dialogue(
+		"Northwatch",
+		"The greenskin siege engine is guarded by two orcs and two goblins. Break the ram before it reaches the wall.",
+		[{"id": "continue", "label": "Stand your ground.", "text": ""}]
+	)
+	if resource_status_label != null:
+		resource_status_label.text = "Northwatch sally · destroy the siege engine"
 
 
 func _start_lich_hunt_encounter(
@@ -889,6 +1059,24 @@ func _present_interior_layout() -> void:
 	upper_interior_group = result.get("upper_interior") as Node3D
 	roof_group = result.get("roof") as Node3D
 	_refresh_tavern_floor_presentation()
+
+
+func _create_regional_world_runtime_host() -> void:
+	if simulation == null or regional_terrain_data == null:
+		push_error("Regional world streaming could not start without the campaign simulation and terrain provider.")
+		return
+	regional_world_runtime_host = REGIONAL_WORLD_RUNTIME_HOST_SCRIPT.new() as Campaign2RegionalWorldRuntimeHost
+	regional_world_runtime_host.name = "Campaign2RegionalWorldRuntime"
+	add_child(regional_world_runtime_host)
+	var result: Dictionary = regional_world_runtime_host.configure(
+		simulation,
+		regional_terrain_data,
+		simulation.player_character_id
+	)
+	if not bool(result.get("ok", false)):
+		push_error("Regional world streaming could not initialise: %s" % result)
+		regional_world_runtime_host.queue_free()
+		regional_world_runtime_host = null
 
 func _create_characters() -> void:
 	starting_loadouts = _load_starting_loadouts()
@@ -2088,6 +2276,19 @@ func _show_streamed_npc_dialogue(actor: Node3D, target_state: CharacterState) ->
 	if actor == null or target_state == null:
 		return
 	var dialogue_id := String(actor.get_meta("dialogue_id", ""))
+	if dialogue_id.is_empty():
+		dialogue_id = target_state.id
+	# Streamed named NPCs use the same campaign dialogue routes as location-
+	# owned actors. This is important for Millbrook's Rurik Voss and Northwatch's
+	# Commander Ysolde Hart: do not fall through to the old generic greeting.
+	var shared_campaign_dialogue := CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_npc(simulation, dialogue_id)
+	if not shared_campaign_dialogue.is_empty():
+		_show_dialogue(
+			String(shared_campaign_dialogue.get("speaker", target_state.display_name)),
+			String(shared_campaign_dialogue.get("text", "")),
+			shared_campaign_dialogue.get("choices", [])
+		)
+		return
 	if dialogue_id == "dray_coltayne":
 		var courier_conversation := IRONBOND_MISSING_COURIER_CONTENT_SCRIPT.greeting(simulation.campaign_journal)
 		if bool(courier_conversation.get("ok", false)):
@@ -3068,6 +3269,8 @@ func _process(delta: float) -> void:
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
 	_update_combat_ui()
+	_sync_northwatch_siege_engine_presentation()
+	_update_northwatch_sally_encounter()
 	nearby_interaction_refresh += delta
 	if nearby_interaction_refresh >= 0.25:
 		nearby_interaction_refresh = 0.0
@@ -3136,6 +3339,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			var quest_prop_id := _quest_prop_id_at_screen_position(mouse_event.position)
+			if not quest_prop_id.is_empty():
+				_interact_with_quest_prop(quest_prop_id)
+				get_viewport().set_input_as_handled()
+				return
 			var clicked_hex: Vector2i = _screen_position_to_hex(mouse_event.position)
 			if clicked_hex != INVALID_HEX:
 				if camp_selection_mode:
@@ -3207,6 +3415,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		if movement_controller != null and movement_controller.handle_directional_key(key_event.keycode):
 			get_viewport().set_input_as_handled()
 			return
+
+func _quest_prop_id_at_screen_position(screen_position: Vector2) -> String:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or get_world_3d() == null:
+		return ""
+	var ray_origin := camera.project_ray_origin(screen_position)
+	var ray_direction := camera.project_ray_normal(screen_position)
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 1000.0)
+	query.collision_mask = 1 << 19
+	query.collide_with_areas = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return ""
+	var collider: Object = hit.get("collider")
+	if collider == null or not collider.has_meta("campaign2_quest_prop_id"):
+		return ""
+	return String(collider.get_meta("campaign2_quest_prop_id"))
+
+
+func _interact_with_quest_prop(prop_id: String) -> void:
+	if prop_id != "goblin_scout_note":
+		return
+	var result: Dictionary = CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.read_goblin_scout_note(simulation)
+	if not bool(result.get("ok", false)):
+		push_warning("Could not read the goblin scout note: %s" % result)
+		return
+	var status_message := String(result.get("status_message", ""))
+	if status_message.is_empty():
+		return
+	_show_dialogue("Goblin Scout Note", status_message, [{"id": "continue", "label": "Continue.", "text": ""}])
+
 
 func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
 	var camera := get_viewport().get_camera_3d()

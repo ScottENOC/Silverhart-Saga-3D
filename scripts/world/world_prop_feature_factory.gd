@@ -78,6 +78,21 @@ static func _render_assembly(parent: Node3D, definition: Dictionary, materials: 
 	for part in definition["parts"]:
 		var instance := _make_part(part, materials, hex_radius, definition)
 		root.add_child(instance)
+	var interaction_id := String(definition.get("interaction_id", "")).strip_edges()
+	if not interaction_id.is_empty():
+		var interaction_body := StaticBody3D.new()
+		interaction_body.name = "QuestPropInteractionBody"
+		interaction_body.collision_layer = 1 << 19
+		interaction_body.collision_mask = 0
+		interaction_body.set_meta("campaign2_quest_prop_id", interaction_id)
+		interaction_body.add_to_group("campaign2_quest_prop")
+		var interaction_shape := CollisionShape3D.new()
+		var interaction_box := BoxShape3D.new()
+		interaction_box.size = Vector3(0.9, 0.5, 0.75)
+		interaction_shape.shape = interaction_box
+		interaction_shape.position = Vector3(0.0, 0.25, 0.0)
+		interaction_body.add_child(interaction_shape)
+		root.add_child(interaction_body)
 
 static func _make_part(part: Dictionary, materials: Dictionary, hex_radius: float, definition: Dictionary) -> Node3D:
 	var part_type := String(part["type"])

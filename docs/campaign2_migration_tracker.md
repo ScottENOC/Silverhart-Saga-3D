@@ -176,8 +176,8 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `aldric_weight_of_command` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `balrik_last_hold` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `baron_tribute` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `border_war` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `buried_road` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `border_war` | playable_human_sally_partial | spatial_runtime_integrated | PR #677 / `tests/test_northwatch_sally_encounter.gd` | Rurik Voss and Ysolde Hart dialogue, scout-note gate, source four-escort roster, targetable siege engine, combat resolution, 1,000 XP and persistent engine removal are integrated; the greenskin assault route and later war progression remain |
+| `buried_road` | logic_tested | adapter_pending | PR #677 / `tests/test_campaign_quest_service.gd` | Corran Vale dialogue, persistent prerequisite objective, safe-resolution completion and Ore Road Reopened follow-up are covered; live NPC interaction still needs in-world validation |
 | `corvane_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `crimson_court` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `deepholds_infestation` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -185,17 +185,17 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `disciple_exposed` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `druid_grove` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `dwarven_toll` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `elder_locket` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `elder_locket` | logic_tested | adapter_pending | PR #677 / `tests/test_elder_marta_content.gd` | Locket turn-in, item consumption, rewards, reputation and chapel pickup persistence are tested; Elder Marta is now routed through the live campaign dialogue service |
 | `elven_gift` | content_recorded_unverified | adapter_pending | PR #598 / `tests/test_campaign_quest_service.gd` | Elarion dialogue, party-sensitive herb count, druid line, inventory turn-in and rewards are ported; generic world NPC interaction dispatch still needs live integration validation |
-| `eyes_on_border` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `eyes_on_border` | content_recorded_unverified | spatial_runtime_partial | PR #677 / `tests/test_reddale_watch_quests.gd` | Source evidence gate, orc scout encounter, captain turn-in and Bram's 25-gold concealment route are implemented; the Reddale region and camp note now stream and the note is clickable, but encounter actors still need full non-human presentation/combat validation |
 | `farm_wolves` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `fenn_fire_in_understory` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `fenn_groves_answer` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `fenn_living_boundary` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `goblin_mine_raid` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `goblin_spy_for_humans` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `goblin_mine_raid` | content_recorded_unverified | spatial_runtime_partial | PR #677 / `tests/test_goblin_threat_campaign_content.gd` | Separate alliance-gated quest, Emberlode consequences, Skarnub follow-up dialogue and persistent Aldric approval change are implemented; Skarn-tooth now streams with an interactable scout note, while the mine-raid encounter presentation remains to be validated |
+| `goblin_spy_for_humans` | logic_tested | adapter_pending | PR #677 / `tests/test_elder_marta_content.gd` | Elder Marta live dialogue now offers the source trust challenge to goblin/orc PCs; report completes the quest, sets the vouch flag, awards 150 XP and applies +20 kingdom / -15 own-faction standing |
 | `goblin_threat` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `greenskin_spy` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `greenskin_spy` | content_recorded_unverified | spatial_runtime_partial | PR #677 / `tests/test_goblin_threat_campaign_content.gd` | Alliance, scout-note and mine-raid gates, persistent quest lifecycle and fort-capture outcome adapter are implemented; the actual greenskin assault, garrison faction changes, catapult crew and siege-pressure progression remain |
 | `guild_big_score` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `guild_blood_price` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `guild_favor` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -214,10 +214,10 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `necromancer_hunt` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `necromancer_lichdom` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `orc_stronghold_trust` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `ore_road_reopened` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
+| `ore_road_reopened` | logic_tested | adapter_pending | PR #677 / `tests/test_campaign_quest_service.gd` | Peaceful diplomacy completion, two-goblin straggler ambush, one-time 40 gold/60 XP reward, prosperity effects and optional three-ore donation are covered; Corran live interaction still needs in-world validation |
 | `oskars_wager` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reddale_cut` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `reddale_missing_watch` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `reddale_missing_watch` | content_recorded_unverified | spatial_runtime_partial | PR #677 / `tests/test_reddale_watch_quests.gd` | Source quest, captain dialogue, source-position goblin encounter and turn-in rewards are implemented; the Reddale region streams, but non-human encounter presentation and full in-world validation remain |
 | `reyna_empty_blind` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `reyna_rangers_writ` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reyna_shared_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
@@ -250,7 +250,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 - `northwatch_siege`
 - `fenn_living_boundary`
 
-`northwatch_siege` remains only a candidate partial mapping to `border_war`; it does not replace the wider source war progression. Other target-only quests remain distinct unless a source-level equivalence is demonstrated.
+`border_war` now has a playable human sally against the source four-escort roster and siege engine. The separate greenskin assault/catapult pressure route and later war-mission progression remain world-runtime work. Other target-only quests remain distinct unless a source-level equivalence is demonstrated.
 
 ## Dialogue inventory
 

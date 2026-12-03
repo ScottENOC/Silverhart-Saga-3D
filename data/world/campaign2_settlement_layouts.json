@@ -16841,7 +16841,8 @@
               "material": "ink"
             }
           ],
-          "source": "campaign2World.js:buildGoblinCamp tileObjects[center.q + 1, center.r - 2] journal (goblin_scout_note)"
+          "source": "campaign2World.js:buildGoblinCamp tileObjects[center.q + 1, center.r - 2] journal (goblin_scout_note)",
+          "interaction_id": "goblin_scout_note"
         }
       ]
     },
