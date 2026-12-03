@@ -1925,6 +1925,8 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		toll_ogre_alive
 	)
 	if bool(local_quest_result.get("handled", false)):
+		if bool(local_quest_result.get("refresh_dwelling_world", false)):
+			_refresh_dwelling_world_presentation()
 		if bool(local_quest_result.get("open_merchant", false)):
 			_open_campaign_merchant(String(local_quest_result.get("merchant_id", "")))
 			return
