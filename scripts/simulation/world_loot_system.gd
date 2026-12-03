@@ -64,6 +64,8 @@ func pickup(ground_id: String, recipient: CharacterState, quantity: int = -1) ->
 		return {"ok": false, "reason": "invalid_pickup_quantity"}
 	var picked := item.duplicate(true)
 	picked["quantity"] = amount
+	if amount < available:
+		picked["instance_id"] = "%s_pickup_%s" % [ground_id, recipient.id]
 	if bool(picked.get("stackable", false)):
 		var merged := false
 		for index in range(recipient.inventory.size()):
