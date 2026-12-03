@@ -263,7 +263,7 @@ func resolve_chief_dialogue_choice(simulation: WorldSimulation, choice_id: Strin
 				"choices": [{"id": "skarnub_leave", "label": "Walk away."}]
 			}}
 		"skarnub_threaten":
-			return {"handled": true, "ok": true, "status_message": "Chief Skarnub bares his teeth. \"Face us, then — see how far that gets you.\""}
+			return {"handled": true, "ok": true, "close": true, "status_message": "Chief Skarnub bares his teeth. \"Face us, then — see how far that gets you.\""}
 		"skarnub_offer_alliance":
 			var alliance := resolve_threat(journal, "goblin_alliance", relationships)
 			return _chief_resolution_result(simulation, alliance, "The Skarn-tooth tribe stays, with your blessing.")
