@@ -28,7 +28,7 @@ Still outstanding:
 - End-to-end in-world interaction validation for the streamed chief actor after #707 lands.
 - The source's dynamic `readTheRoom` / `getLeverageOptions` skill/leverage text is represented by a persistent relationship read, not yet a full context-sensitive skill check.
 - The captive Aldric's physical camp presentation and captive-to-recruitment transition remain separate from the party companion record; the rescue flag is not proof that the actor has been physically freed or recruited.
-- Nix's richer follow-up still needs its live NPC interaction route reconciled with the existing companion first-contact/recruitment path.
+- PR #711 routes Nix's patron-question dialogue through the live NPC interaction service and hands alliance recruitment to the shared companion recruitment path. Stealth succession remains explicitly gated on the future chief-assassination world flag and is not presented as a working stealth system.
 - Connect the camp's guards, finite patrols and scout-note prop to the streamed world actor/interaction system, and extend the post-Northwatch war-mission branch after its required siege systems are available.
 
 This is a content/state and dialogue-routing milestone, not a claim that the Skarn-tooth camp is already a fully playable 3D location.
