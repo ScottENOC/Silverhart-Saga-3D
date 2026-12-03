@@ -453,6 +453,9 @@ func _register_anchors() -> void:
 		if not bones.is_empty():
 			_anchor("hand_%s" % side, int(bones["hand"]))
 			_anchor("fingertip_%s" % side, int(bones["finger_tip"]))
+		var leg_bones := LegRigBuilder.leg_bones(skeleton, side)
+		if not leg_bones.is_empty():
+			_anchor("foot_%s" % side, int(leg_bones["foot"]))
 
 
 func _anchor(short_name: String, bone: int) -> void:
