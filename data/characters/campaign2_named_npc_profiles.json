@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "Hex-crpg/campaign2Content.js",
-  "description": "Supplemental named NPC identities without active settlement placement entries. Some are spawned by campaign quest events; others await their authored map-stream placement. These definitions do not own coordinates or placement.",
+  "description": "Supplemental named NPC identities outside the 120-person roster baseline. Placement is authored separately in settlement and multi-story location definitions or quest event data.",
   "characters": [
     {
       "id": "hendra_wells",
