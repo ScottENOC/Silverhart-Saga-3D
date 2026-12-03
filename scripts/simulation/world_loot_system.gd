@@ -154,6 +154,48 @@ func consume_party_food_units(simulation: WorldSimulation, units: int, member_id
 	return {"ok": remaining == 0, "requested": units, "consumed": units - remaining, "shortfall": remaining}
 
 
+func drop_animal_harvest(state: CharacterState) -> Array[Dictionary]:
+	var dropped: Array[Dictionary] = []
+	if state == null or state.race != "animal":
+		return dropped
+	# Only animals that plausibly provide food or a usable hide are harvested.
+	# Mounts, pets and working companions are deliberately excluded.
+	var meat_units := 0
+	var hide_units := 0
+	match state.creature_kind.to_lower():
+		"deer":
+			meat_units = 3
+			hide_units = 1
+		"stag":
+			meat_units = 5
+			hide_units = 2
+		"cow":
+			meat_units = 4
+			hide_units = 2
+		"bull":
+			meat_units = 5
+			hide_units = 2
+		"sheep":
+			meat_units = 2
+			hide_units = 1
+	if meat_units > 0:
+		var meat := ItemCatalog.create_instance("game_meat", "harvest_%s_meat" % state.id)
+		meat["quantity"] = meat_units
+		meat["stackable"] = true
+		meat["food_person_days_per_unit"] = 1
+		var meat_result := add_ground_item(meat, state.axial, "animal_harvest", state.id)
+		if bool(meat_result.get("ok", false)):
+			dropped.append(meat_result.item)
+	if hide_units > 0:
+		var hide := ItemCatalog.create_instance("hide", "harvest_%s_hide" % state.id)
+		hide["quantity"] = hide_units
+		hide["stackable"] = true
+		var hide_result := add_ground_item(hide, state.axial, "animal_harvest", state.id)
+		if bool(hide_result.get("ok", false)):
+			dropped.append(hide_result.item)
+	return dropped
+
+
 func to_dict() -> Dictionary:
 	return {"ground_items": ground_items.duplicate(true), "next_ground_item_id": _next_ground_item_id}
 
