@@ -81,6 +81,15 @@ func _test_combat_hud_presentation_and_actions() -> void:
 func _test_campaign_hud_composition_and_actions() -> void:
 	var simulation := WorldSimulation.new()
 	var camera_rig := OrbitCameraRig.new()
+	# OrbitCameraRig expects the same child hierarchy as its production scene.
+	# Keep the fixture structurally valid so its _ready/_process callbacks do
+	# not exercise null @onready references unrelated to the HUD test.
+	var pitch_pivot := Node3D.new()
+	pitch_pivot.name = "PitchPivot"
+	var camera := Camera3D.new()
+	camera.name = "Camera3D"
+	pitch_pivot.add_child(camera)
+	camera_rig.add_child(pitch_pivot)
 	root.add_child(simulation)
 	root.add_child(camera_rig)
 	var hud := CampaignHUD.new()
