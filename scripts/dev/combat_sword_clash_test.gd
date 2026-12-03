@@ -243,6 +243,11 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	await get_tree().process_frame
 	if not _verify_sword_contact(wren, wren_skeleton, wren_director, contact_world) or not _verify_sword_contact(aldric, aldric_skeleton, aldric_director, contact_world):
 		_fail("The two sword blades did not meet at the held contact point")
+	else:
+		var wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
+		var aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+		if absf(wren_axis.dot(aldric_axis)) > cos(deg_to_rad(12.0)):
+			_fail("The sword blades reached the same point but remained nearly parallel")
 	for index in range(CONTACT_HOLD_FRAMES):
 		await get_tree().process_frame
 		if capture:
@@ -384,6 +389,14 @@ func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, direc
 	var along_blade := to_contact.dot(blade_axis)
 	var lateral_error := (to_contact - blade_axis * along_blade).length()
 	return along_blade >= 0.085 and along_blade <= 0.86 and lateral_error <= 0.01
+
+
+func _sword_blade_axis(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> Vector3:
+	if actor == null or not actor.equipment_attachments.has("weapon"):
+		return Vector3.ZERO
+	var attachment := actor.equipment_attachments["weapon"] as Node3D
+	var hand_pose := _right_hand_pose(skeleton, director)
+	return (skeleton.global_transform.basis * hand_pose.basis * attachment.transform.basis * Vector3.UP).normalized()
 
 
 func _reset_weapon_attachment(actor: AraCharacterActor, rest_transform: Transform3D) -> void:
