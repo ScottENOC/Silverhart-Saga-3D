@@ -2472,6 +2472,12 @@ func load_dict(data: Dictionary) -> void:
     weather_state.update_to(clock.world_seconds)
     wilderness_resources.load_dict(data.get("wilderness_resources", {}))
     building_registry.load_dict(data.get("buildings", {}))
+    world_loot = WorldLootSystem.new()
+    var saved_loot: Variant = data.get("world_loot", {})
+    if saved_loot is Dictionary and not saved_loot.is_empty():
+        if not world_loot.from_dict(saved_loot):
+            push_warning("Save contains invalid ground-loot state; ground loot was reset.")
+            world_loot = WorldLootSystem.new()
     camp_simulation = CampSimulation.new()
     _connect_camp_simulation_signals()
     var saved_camp: Variant = data.get("camp_simulation", {})
