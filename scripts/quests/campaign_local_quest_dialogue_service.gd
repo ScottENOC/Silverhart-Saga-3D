@@ -194,13 +194,18 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return GOBLIN_THREAT_FOLLOWUP_CONTENT.new().grondle_greeting(context)
 	if npc_id == "kesh":
 		var trusted := simulation.campaign_journal.faction_standing("orc_raiders") >= 20.0
+		var choices: Array[Dictionary] = []
+		if trusted:
+			choices = [
+				{"id": "kesh_open_shop", "label": "Let me see your wares.", "text": ""},
+				{"id": "kesh_leave", "label": "Just looking.", "text": ""}
+			]
+		else:
+			choices = [{"id": "kesh_leave", "label": "...", "text": ""}]
 		return {
 			"speaker": "Kesh",
 			"text": "Coin's coin. What do you need?" if trusted else "Nothing for you here, human.",
-			"choices": [
-				{"id": "kesh_open_shop", "label": "Let me see your wares.", "text": ""} if trusted else {"id": "kesh_leave", "label": "...", "text": ""},
-				{"id": "kesh_leave", "label": "Just looking.", "text": ""} if trusted else {}
-			].filter(func(choice: Dictionary) -> bool: return not choice.is_empty())
+			"choices": choices
 		}
 	if npc_id in ["captain_ilsa_rennick", "reddale_captain"]:
 		return _captain_dialogue_with_counsel(simulation)
