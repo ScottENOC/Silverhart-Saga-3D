@@ -51,7 +51,11 @@ func _run() -> void:
 		"surface_normal": _vector3_as_array(source_piercing_assembly.get_meta("body_surface_normal", Vector3.ZERO)),
 		"shaft_radius_m": float(source_piercing_assembly.get_meta("shaft_radius", 0.0)),
 		"shaft_embed_percent": float(source_piercing_assembly.get_meta("shaft_embed_percent", 0.0)),
-		"shaft_embed_depth_m": float(source_piercing_assembly.get_meta("shaft_embed_depth", 0.0))
+		"shaft_embed_depth_m": float(source_piercing_assembly.get_meta("shaft_embed_depth", 0.0)),
+		"landmark_method": str(source_piercing_assembly.get_meta("piercing_landmark_method", "")),
+		"breast_centre": _vector3_as_array(source_piercing_assembly.get_meta("breast_centre", Vector3.ZERO)),
+		"nipple_to_breast_direction": _vector3_as_array(source_piercing_assembly.get_meta("nipple_to_breast_direction", Vector3.ZERO)),
+		"bar_axis_dot_nipple_line": float(source_piercing_assembly.get_meta("bar_axis_dot_nipple_line", 0.0))
 	}
 
 	# Export the runtime-fitted accessory into a standalone GLB, then re-import
