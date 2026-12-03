@@ -108,3 +108,44 @@ jobs:
           path: build/wren-piercing-review/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Stage the other four accepted companion GLBs unchanged
+        run: |
+          set -euo pipefail
+          preview=build/other-companions-preview
+          mkdir -p "$preview/companions" "$preview/scripts/presentation" "$preview/scripts/characters" "$preview/tools/review"
+          for name in reyna mirabel aldric dagna; do
+            source="art/characters/companions/$name.glb"
+            test -s "$source"
+            cp "$source" "$preview/companions/$name.glb"
+            cmp --silent "$source" "$preview/companions/$name.glb"
+            sha256sum "$source"
+          done
+          cp tools/review/other_companions_piercing_preview.gd "$preview/tools/review/"
+          cp scripts/presentation/ara_character_details.gd "$preview/scripts/presentation/"
+          cp scripts/characters/accessory_attachment.gd "$preview/scripts/characters/"
+          cat > "$preview/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="Other Companion Piercing Review"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          renderer/rendering_method.web="gl_compatibility"
+          EOF
+
+      - name: Import the four companion GLBs
+        run: godot --headless --editor --path build/other-companions-preview --quit
+
+      - name: Apply and measure the same runtime piercing on each companion
+        run: |
+          set -euo pipefail
+          godot --headless --path build/other-companions-preview --script res://tools/review/other_companions_piercing_preview.gd
+          test -s build/other-companions-preview/results/companion-piercing-report.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: other-companions-piercing-review-${{ github.run_number }}
+          path: build/other-companions-preview/results/
+          if-no-files-found: error
+          retention-days: 30
