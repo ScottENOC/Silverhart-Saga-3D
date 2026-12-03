@@ -67,7 +67,8 @@ func _compare_over(frames: int, label: String, tolerance: float = 0.15) -> void:
 	_check(worst < tolerance, "%s: the layered skeleton matches the plain one over %d animated frames (worst %.3f deg)" % [label, frames, worst])
 
 
-func _free_both() -> void:+	_plain["actor"].free()
+func _free_both() -> void:
+	_plain["actor"].free()
 	_layered["actor"].free()
 
 
