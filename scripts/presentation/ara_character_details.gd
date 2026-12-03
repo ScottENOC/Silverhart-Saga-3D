@@ -113,7 +113,7 @@ func _add_runtime_piercing(accessory_id: String) -> void:
 	var embed_percent := float(_details.get("shaft_embed_percent", 80.0))
 	if embed_percent > 1.0:
 		embed_percent /= 100.0
-	var piercing := ACCESSORY_ATTACHMENT.attach_piercing(_target, accessory_id, embed_percent)
+	var piercing: Node3D = ACCESSORY_ATTACHMENT.attach_piercing(_target, accessory_id, embed_percent)
 	if piercing != null:
 		_piercing_nodes.append(piercing)
 
