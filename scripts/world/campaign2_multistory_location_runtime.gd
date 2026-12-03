@@ -674,6 +674,7 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(character_definition, local_position, character_state)
 		if actor == null:
 			continue
+		actor.remove_from_group("campaign2_npc")
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
