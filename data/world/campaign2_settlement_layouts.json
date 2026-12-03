@@ -6482,27 +6482,6 @@
           ]
         },
         {
-          "id": "silverhart_curtain_wall_70",
-          "feature_type": "landmark_props",
-          "anchor": {
-            "q": 8,
-            "r": -473
-          },
-          "parts": [
-            {
-              "name": "Palisade",
-              "type": "box",
-              "material": "timber",
-              "size": {
-                "x": 1.65,
-                "y": 2.8,
-                "z": 0.38
-              },
-              "rotation_degrees": 180
-            }
-          ]
-        },
-        {
           "id": "silverhart_curtain_wall_71",
           "feature_type": "landmark_props",
           "anchor": {
