@@ -365,38 +365,95 @@ def add_barbell(socket, material):
     print(f"BAKED_PIERCING clitoral barbell socket={socket.name}")
 
 
-def add_nipple_barbell(socket, material):
-    """Horizontal two-ball barbell, anchored at Ara's original nipple socket.
-
-    Build the connecting shaft as a sphere stretched along world X rather than
-    a rotated cylinder. This avoids the Blender/glTF axis conversion that made
-    the exported shaft appear vertical while its end beads stayed horizontal.
+def find_socket_surface_anchor(skin, socket):
+    """Project Ara's nipple socket onto the evaluated skin mesh and return a
+    world-space surface point and outward normal. The socket supplies the
+    anatomical region; the skin surface, not the socket's arbitrary offset,
+    determines the final attachment point.
     """
-    matrix = socket.matrix_world.copy()
-    anchor = matrix.translation.copy()
-    normal = (matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-    centre = anchor - normal * 0.00144
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = skin.evaluated_get(depsgraph)
+    evaluated_mesh = evaluated.to_mesh()
+    try:
+        vertices = [vertex.co.copy() for vertex in evaluated_mesh.vertices]
+        polygons = [tuple(poly.vertices) for poly in evaluated_mesh.polygons]
+        tree = BVHTree.FromPolygons(vertices, polygons, all_triangles=False)
+        mesh_world = evaluated.matrix_world.copy()
+        socket_local = mesh_world.inverted() @ socket.matrix_world.translation
+        location, normal, face_index, distance = tree.find_nearest(socket_local)
+        if location is None or normal is None:
+            raise RuntimeError(f"Could not project {socket.name} onto the evaluated skin surface")
+        surface_world = mesh_world @ location
+        normal_world = (mesh_world.to_3x3().inverted().transposed() @ normal).normalized()
+        # Keep the normal pointing from the skin surface toward the socket.
+        if normal_world.dot(socket.matrix_world.translation - surface_world) < 0:
+            normal_world.negate()
+        return surface_world, normal_world, float(distance), int(face_index)
+    finally:
+        evaluated.to_mesh_clear()
 
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
-                                         radius=0.0018, location=centre)
+
+def add_nipple_barbell(socket, skin, material):
+    """Bake a surface-conforming barbell with a tangent shaft and two visible beads.
+
+    The nipple socket identifies the anatomical neighbourhood. The shaft is
+    projected onto the actual evaluated skin surface, oriented in that local
+    tangent plane, and inset so most of its cross-section is concealed by skin.
+    """
+    surface, normal, projection_distance, face_index = find_socket_surface_anchor(skin, socket)
+
+    socket_x = (socket.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
+    axis = socket_x - normal * socket_x.dot(normal)
+    if axis.length_squared < 1e-8:
+        fallback = Vector((1, 0, 0))
+        axis = fallback - normal * fallback.dot(normal)
+    if axis.length_squared < 1e-8:
+        fallback = Vector((0, 0, 1))
+        axis = fallback - normal * fallback.dot(normal)
+    axis.normalize()
+    # Keep the bar approximately horizontal in the character's local frame.
+    if axis.dot(Vector((1, 0, 0))) < 0:
+        axis.negate()
+
+    shaft_radius = 0.0016
+    shaft_length = 0.028
+    inset = 0.00128
+    centre = surface - normal * inset
+    orientation = Vector((0, 0, 1)).rotation_difference(axis)
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=shaft_radius,
+                                        depth=shaft_length, location=centre)
     bar = bpy.context.object
     bar.name = f"Piercing_{socket.name}_Bar"
-    bar.scale = (6.0, 1.0, 1.0)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bar.rotation_mode = "QUATERNION"
+    bar.rotation_quaternion = orientation
     bar.data.materials.append(material)
     parent_preserve(bar, socket, bar.matrix_world.copy())
     bar["character_detail_type"] = "piercing"
+    bar["surface_projected"] = True
+    bar["surface_projection_distance_m"] = projection_distance
+    bar["surface_face_index"] = face_index
+    bar["shaft_inset_m"] = inset
+    bar["shaft_radius_m"] = shaft_radius
+    bar["shaft_length_m"] = shaft_length
 
+    # Beads sit just proud of the skin at the two ends of the tangent shaft.
+    bead_offset = shaft_length * 0.5 + 0.0005
     for side in (-1.0, 1.0):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10,
-                                             radius=0.0035,
-                                             location=centre + Vector((side * 0.0105, 0.0, 0.0)))
+        bead_location = surface + normal * 0.0007 + axis * (side * bead_offset)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12,
+                                             radius=0.0035, location=bead_location)
         bead = bpy.context.object
         bead.name = f"Piercing_{socket.name}_Bead"
         bead.data.materials.append(material)
         parent_preserve(bead, socket, bead.matrix_world.copy())
         bead["character_detail_type"] = "piercing"
-    print(f"BAKED_PIERCING {socket.name} horizontal barbell embedded_80_percent")
+        bead["surface_projected"] = True
+    print(
+        f"BAKED_PIERCING {socket.name} surface_projected=true "
+        f"face={face_index} projection_mm={projection_distance * 1000:.2f} "
+        f"shaft_inset_mm={inset * 1000:.2f} shaft_length_mm={shaft_length * 1000:.1f}"
+    )
 
 def add_piercings(entries):
     material = make_material("Ara_Piercing_Silver", "#C6CBD0", 0.82, 0.24)
@@ -438,7 +495,7 @@ def add_piercings(entries):
             socket_name = "SOCKET_Nipple_L" if entry == "nipple_left" else "SOCKET_Nipple_R"
             socket = sockets.get(socket_name)
             if socket:
-                add_nipple_barbell(socket, material)
+                add_nipple_barbell(socket, find_skin(), material)
                 count += 1
             else:
                 print(f"WARNING: Ara socket {socket_name} not found; piercing omitted")
