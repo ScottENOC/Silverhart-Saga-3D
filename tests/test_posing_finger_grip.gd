@@ -135,7 +135,7 @@ func _test_free_fist() -> void:
 	await _frames(3)
 	_near(_joint_angle("Right", "Index", 2), 0.0, 0.1, "release returns the fingers to the animation")
 	_release()
-+
+
 func _test_weight_and_per_finger() -> void:
 	await _build()
 	_layer.grip(&"right", 1.0)
