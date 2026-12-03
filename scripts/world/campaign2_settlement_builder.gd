@@ -368,6 +368,7 @@ func _add_combatants_in_chunk(
 		actor.set_meta("combatant_behaviour", String(profile.get("behaviour", "")))
 		actor.set_meta("combatant_home_position", profile.get("home_position", profile.get("position", {})))
 		actor.set_meta("combatant_camp_spots", profile.get("camp_spots", []))
+		actor.set_meta("combatant_source_equipment", profile.get("source_equipment", []))
 		actor.add_to_group("campaign2_combatant")
 		parent.add_child(actor)
 
