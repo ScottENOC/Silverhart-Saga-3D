@@ -5,6 +5,7 @@ const AMBIENT_CHATTER_SCRIPT = preload("res://scripts/simulation/ambient_chatter
 const HOLLOWMERE_OPENING_SEQUENCE_SCRIPT = preload("res://scripts/simulation/hollowmere_opening_sequence_controller.gd")
 const WORLD_VEGETATION_SCRIPT = preload("res://scripts/world/world_vegetation_generator.gd")
 const RESOURCE_VISUAL_SCRIPT = preload("res://scripts/presentation/wilderness_resource_visual.gd")
+const WORLD_LOOT_PRESENTER_SCRIPT = preload("res://scripts/presentation/world_loot_presenter.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const HOLLOWMERE_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/hollowmere_encounter.gd")
 const HOLLOWMERE_OPENING_CONTEXT = preload("res://scripts/simulation/hollowmere_opening_context.gd")
@@ -100,6 +101,7 @@ const ROOM_HALF_WIDTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_WIDTH
 const ROOM_HALF_DEPTH: float = HOLLOW_TANKARD_LAYOUT.ROOM_HALF_DEPTH
 
 var simulation: WorldSimulation
+var world_loot_presenter: WorldLootPresenter
 var world_cell_loader: Campaign2WorldCellLoader
 var regional_terrain_data: Campaign2WorldTerrainData
 var regional_world_runtime_host: Campaign2RegionalWorldRuntimeHost
@@ -208,6 +210,7 @@ func _ready() -> void:
 	movement_controller.configure(simulation, self, tile_mesh, path_material, Callable(self, "_hex_world_position"), active_character_id)
 	_create_wilderness_gatherable_grove()
 	_create_characters()
+	_create_world_loot_presenter()
 	_create_regional_world_runtime_host()
 	_create_garrick_bar_wipe_activity()
 	_create_household_world_service()
@@ -958,6 +961,13 @@ func _create_wilderness_gatherable_grove() -> void:
 		visual.refresh(state, int(simulation.clock.calendar_date()["month_index"]))
 		resource_visuals_by_hex[hex] = visual
 	_create_elder_locket_pickup()
+
+
+func _create_world_loot_presenter() -> void:
+	world_loot_presenter = WORLD_LOOT_PRESENTER_SCRIPT.new() as WorldLootPresenter
+	world_loot_presenter.name = "WorldLootPresenter"
+	add_child(world_loot_presenter)
+	world_loot_presenter.configure(simulation, Callable(self, "_hex_world_position"))
 
 func _create_elder_locket_pickup() -> void:
 	var pickup_hex: Vector2i = HOLLOWMERE_PLACEMENTS.ELDER_LOCKET_PICKUP_HEX
@@ -3437,6 +3447,9 @@ func _quest_prop_id_at_screen_position(screen_position: Vector2) -> String:
 
 
 func _interact_with_quest_prop(prop_id: String) -> void:
+	if prop_id.begins_with("ground_loot_"):
+		_collect_world_loot(prop_id)
+		return
 	if prop_id != "goblin_scout_note":
 		return
 	var result: Dictionary = CAMPAIGN_LOCAL_QUEST_DIALOGUE_SERVICE.read_goblin_scout_note(simulation)
@@ -3447,6 +3460,25 @@ func _interact_with_quest_prop(prop_id: String) -> void:
 	if status_message.is_empty():
 		return
 	_show_dialogue("Goblin Scout Note", status_message, [{"id": "continue", "label": "Continue.", "text": ""}])
+
+
+func _collect_world_loot(ground_id: String) -> void:
+	var active_state := simulation.get_character(active_character_id)
+	var entry: Dictionary = simulation.world_loot.ground_items.get(ground_id, {})
+	if active_state == null or entry.is_empty():
+		return
+	var loot_hex := Vector2i(int(entry.get("axial_q", 0)), int(entry.get("axial_r", 0)))
+	if not simulation.is_hex_within_range(active_state.axial, loot_hex, 1):
+		resource_status_label.text = "Move closer to collect that item."
+		return
+	var result := simulation.pickup_ground_loot(ground_id, active_character_id)
+	if not bool(result.get("ok", false)):
+		resource_status_label.text = "Could not collect that item: %s" % String(result.get("reason", "unknown"))
+		return
+	var item: Dictionary = result.get("picked_up", {})
+	var item_name := String(item.get("name", item.get("id", "item")))
+	var quantity := int(item.get("quantity", 1))
+	resource_status_label.text = "Collected: %s%s" % [item_name, " ×%d" % quantity if quantity > 1 else ""]
 
 
 func _screen_position_to_hex(screen_position: Vector2) -> Vector2i:
