@@ -308,7 +308,7 @@ func _run() -> void:
     stage.add_child(overlay)
     _add_nipple_texture_centre_markers(mesh_instance, vertices, texture_landmarks)
     var piercing_review := _add_nipple_piercing_prototypes(
-        mesh_instance, vertices, normals, projected_left, projected_right
+        mesh_instance, vertices, normals, texture_landmarks, projected_left, projected_right
     )
     var vulva_mask_overlay := _build_vulva_mask_overlay(skin_surfaces)
     stage.add_child(vulva_mask_overlay)
@@ -325,7 +325,7 @@ func _run() -> void:
     }
     for side_key in ["left", "right"]:
         var landmark: Dictionary = projected_left if side_key == "left" else projected_right
-        var point_value: Variant = landmark.get("position_local", [])
+        var point_value: Variant = landmark.get("position_local", landmark.get("candidate_position_local", []))
         if point_value is Array and point_value.size() == 3:
             var target := Vector3(float(point_value[0]), float(point_value[1]), float(point_value[2]))
             views["piercing_" + side_key + "_front"] = [target + Vector3(0.0, 0.0, 0.42), target, 0.085]
@@ -1438,6 +1438,7 @@ func _add_nipple_piercing_prototypes(
     mesh_instance: MeshInstance3D,
     vertices: PackedVector3Array,
     normals: PackedVector3Array,
+    texture_landmarks: Dictionary,
     left_landmark: Dictionary,
     right_landmark: Dictionary
 ) -> Dictionary:
