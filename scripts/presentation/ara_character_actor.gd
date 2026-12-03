@@ -38,6 +38,7 @@ var _camp_fire_left_target: Node3D
 var _camp_fire_right_target: Node3D
 
 func configure(glb_path: String) -> bool:
+	_clear_camp_fire_props()
 	if model_root != null and is_instance_valid(model_root):
 		remove_child(model_root)
 		model_root.queue_free()
