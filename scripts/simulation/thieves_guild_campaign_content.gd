@@ -209,7 +209,9 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		var started := journal.start_quest("guild_favor")
 		if not bool(started.get("ok", false)):
 			return _failure(String(started.get("reason", "quest_start_failed")))
-		return _success(simulation, "Quest added: A Favor for the Guild.")
+		var result := _success(simulation, "Quest added: A Favor for the Guild.")
+		result["quest_started"] = true
+		return result
 	if choice_id == "thieves_guild_marsh_demand":
 		return {
 			"handled": true, "ok": true,
@@ -233,7 +235,9 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		journal.set_world_flag("guild_marsh_debt_paid", true)
 		player.gold += 20
 		journal.adjust_faction_reputation(FACTION_ID, 10.0, 15.0, "Collected Marsh Dobbins's debt")
-		return _success(simulation, "Marsh hands over what he owes. (+20 gold, +Thieves' Guild standing)", false)
+		var result := _success(simulation, "Marsh hands over what he owes. (+20 gold, +Thieves' Guild standing)", false)
+		result["quest_completed"] = true
+		return result
 	if choice_id == "thieves_guild_marsh_forgive":
 		if String(journal.quest_state("guild_favor").get("status", "")) != "active":
 			return _failure("quest_not_active")
@@ -245,7 +249,9 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		var started := journal.start_quest("guild_blood_price")
 		if not bool(started.get("ok", false)):
 			return _failure(String(started.get("reason", "quest_start_failed")))
-		return _success(simulation, "Quest added: Blood Price.")
+		var result := _success(simulation, "Quest added: Blood Price.")
+		result["quest_started"] = true
+		return result
 	if choice_id == "thieves_guild_blood_price_turn_in":
 		return _complete_blood_price_turn_in(simulation)
 	if choice_id == "thieves_guild_big_score_accept":
@@ -308,7 +314,9 @@ static func _complete_marsh_death_turn_in(simulation: WorldSimulation) -> Dictio
 		return _failure(String(completed.get("reason", "quest_completion_failed")))
 	player.gold += 15
 	journal.adjust_faction_reputation(FACTION_ID, 5.0, 15.0, "Collected Marsh Dobbins's debt from his body")
-	return _success(simulation, "Corvin takes the coin off the body without much ceremony. (+15 gold, +Thieves' Guild standing)", false)
+	var result := _success(simulation, "Corvin takes the coin off the body without much ceremony. (+15 gold, +Thieves' Guild standing)", false)
+	result["quest_completed"] = true
+	return result
 
 
 static func _complete_blood_price_turn_in(simulation: WorldSimulation) -> Dictionary:
@@ -329,7 +337,9 @@ static func _complete_blood_price_turn_in(simulation: WorldSimulation) -> Dictio
 	player.experience += 150
 	journal.adjust_faction_reputation(FACTION_ID, 20.0, 20.0, "Completed Blood Price")
 	journal.adjust_faction_reputation(KINGDOM_FACTION_ID, -15.0, 15.0, "Killed the Crown's informant Silas Crane")
-	return _success(simulation, "Silas Crane won't be reporting to anyone again. (+40 gold, +150 XP, +Thieves' Guild standing, -Silverhart Kingdom standing)", false)
+	var result := _success(simulation, "Silas Crane won't be reporting to anyone again. (+40 gold, +150 XP, +Thieves' Guild standing, -Silverhart Kingdom standing)", false)
+	result["quest_completed"] = true
+	return result
 
 
 static func _target_is_dead(simulation: WorldSimulation, character_id: String) -> bool:
