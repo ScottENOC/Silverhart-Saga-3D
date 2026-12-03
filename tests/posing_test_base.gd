@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 func _start() -> void:
 	await process_frame
-	_run()
+	await _run()
 	if _failures > 0:
 		push_error("%s: %d assertion(s) failed." % [_test_name(), _failures])
 		quit(1)

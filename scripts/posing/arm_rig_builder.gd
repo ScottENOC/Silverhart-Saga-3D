@@ -123,10 +123,13 @@ static func _default_proxies(skeleton: Skeleton3D, left_shoulder: Vector3, right
 	var spine := find_bone(skeleton, ALIASES["spine"])
 	var spine_pos := _origin(skeleton, spine) if spine >= 0 else hips_pos
 	var shoulder_mid := (left_shoulder + right_shoulder) * 0.5
-	var torso_top := spine_pos + frame_up * maxf(0.0, (shoulder_mid - spine_pos).dot(frame_up))
+	# The capsule's rounded cap must END at the shoulder line, not rise above it: the chin and nose come close to the
+	# chest when the head looks down, and a cap rising a radius above the shoulders swallowed them.
+	var torso_radius := 0.75 * half_width
+	var torso_top := spine_pos + frame_up * maxf(0.0, (shoulder_mid - spine_pos).dot(frame_up) - torso_radius)
 	var head_radius := 0.475 * half_width
 	return [
-		BodyProxy.make(&"torso", spine_pos, torso_top, 0.75 * half_width),
+		BodyProxy.make(&"torso", spine_pos, torso_top, torso_radius),
 		BodyProxy.make(&"pelvis", hips_pos - frame_up * 0.35 * half_width, hips_pos + frame_up * 0.25 * half_width, 0.8 * half_width),
 		BodyProxy.make(&"head", head_pos, head_pos + frame_up * 0.8 * head_radius, head_radius),
 	]
