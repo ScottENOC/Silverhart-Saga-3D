@@ -164,6 +164,7 @@ static func _create_monster_settlement_actor(npc: Dictionary, world_position: Ve
 	actor.set_meta("title", _safe_metadata_string(npc.get("title", "")))
 	actor.set_meta("monster_type", monster_type)
 	actor.set_meta("runtime_tags", npc.get("runtime_tags", []))
+	actor.set_meta("experience_value", int(npc.get("exp_value", npc.get("monster_template", {}).get("exp_value", 0))))
 	actor.set_meta("ambient_enabled", false)
 	actor.add_to_group("campaign2_npc")
 	return actor
