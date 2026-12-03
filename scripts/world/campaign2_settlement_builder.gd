@@ -361,6 +361,7 @@ func _add_combatants_in_chunk(
 		)
 		if actor == null:
 			continue
+		actor.remove_from_group("campaign2_npc")
 		actor.set_meta("campaign2_combatant_id", combatant_id)
 		actor.set_meta("campaign2_combatant", true)
 		actor.set_meta("monster_type", monster_type)
