@@ -234,7 +234,17 @@ func step(side: StringName, target: Variant, options: Dictionary = {}) -> Dictio
 	var refused := _claim([_limb("leg", side)], "step")
 	if refused != "":
 		return _fail(refused)
-	var point: Vector3 = resolved["value"] if resolved["value"] is Vector3 else (resolved["value"].call() as Vector3)
+	var value: Variant = resolved["value"]
+	var point: Vector3
+	if value is Vector3:
+		point = value
+	elif value is Node3D:
+		point = value.global_position
+	elif value is Callable and value.is_valid():
+		point = value.call()
+	else:
+		_release_owned([_limb("leg", side)], "step")
+		return _fail("the step target did not resolve to a world position")
 	if not leg_layer.step(side, point, options):
 		_release_owned([_limb("leg", side)], "step")
 		return _fail("the leg step layer rejected the target")
