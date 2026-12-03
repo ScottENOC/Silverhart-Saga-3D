@@ -88,9 +88,9 @@ func _build_stage() -> void:
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 3.65
 	camera.position = Vector3(0.0, 2.15, 6.7)
-	camera.look_at(Vector3(0.0, 0.95, 0.0), Vector3.UP)
 	camera.current = true
 	add_child(camera)
+	camera.look_at(Vector3(0.0, 0.95, 0.0), Vector3.UP)
 
 
 func _add_hex(position: Vector3, colour: Color) -> void:
@@ -178,7 +178,7 @@ func _capture_sequence() -> void:
 	DirAccess.make_dir_recursive_absolute(output_absolute)
 	for index in range(READY_FRAMES):
 		await get_tree().process_frame
-		_save_frame(output_absolute, index)
+		await _save_frame(output_absolute, index)
 	await _play_sequence(true, output_absolute, READY_FRAMES)
 
 
@@ -193,7 +193,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	for index in range(ACTION_FRAMES):
 		await get_tree().process_frame
 		if capture:
-			_save_frame(output_absolute, frame_offset + index)
+			await _save_frame(output_absolute, frame_offset + index)
 
 
 func _play_clip(actor: AraCharacterActor, clip: String) -> void:
@@ -222,6 +222,7 @@ func _step_foot(actor: Node3D, skeleton: Skeleton3D, director: Variant, side: St
 
 
 func _save_frame(output_absolute: String, index: int) -> void:
+	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
 	if image == null or image.is_empty():
 		_fail("Godot returned an empty viewport image at frame %d" % index)
