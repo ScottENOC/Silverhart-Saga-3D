@@ -356,5 +356,58 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+	var legacy_roster_file := FileAccess.open("res://data/characters/legacy_named_npcs.json", FileAccess.READ)
+	if legacy_roster_file == null:
+		push_error("The Hex-crpg named NPC source roster must be available to the registry.")
+		quit(1)
+		return
+	var legacy_roster_data: Variant = JSON.parse_string(legacy_roster_file.get_as_text())
+	if not legacy_roster_data is Dictionary:
+		push_error("The Hex-crpg named NPC source roster must parse as an object.")
+		quit(1)
+		return
+	var legacy_roster: Variant = legacy_roster_data.get("named_npcs", [])
+	if not legacy_roster is Array or legacy_roster.size() != 98:
+		push_error("Expected all 98 source named NPC identities; got %s." % (legacy_roster.size() if legacy_roster is Array else "invalid roster"))
+		quit(1)
+		return
+	for source_entry_value in legacy_roster:
+		if not source_entry_value is Dictionary:
+			push_error("Every source named NPC entry must be an object.")
+			quit(1)
+			return
+		var source_entry: Dictionary = source_entry_value
+		var source_id := String(source_entry.get("id", ""))
+		var source_name := String(source_entry.get("display_name", ""))
+		var resolved := registry.get_character(source_id)
+		if source_id.is_empty() or source_name.is_empty() or resolved.is_empty():
+			push_error("Source named NPC did not resolve through the campaign registry: %s (%s)." % [source_id, source_name])
+			quit(1)
+			return
+		if String(resolved.get("name", resolved.get("display_name", ""))) != source_name:
+			push_error("Source named NPC identity mismatch for %s." % source_id)
+			quit(1)
+			return
+		if String(resolved.get("race", "")) != String(source_entry.get("race", "")) or String(resolved.get("gender", "")) != String(source_entry.get("gender", "")):
+			push_error("Source race/gender identity was not retained for %s." % source_id)
+			quit(1)
+			return
+		var source_appearance: Dictionary = source_entry.get("appearance", {})
+		var resolved_appearance: Dictionary = resolved.get("appearance", {})
+		if source_appearance.is_empty() or resolved_appearance.is_empty():
+			push_error("Source-authored appearance must be available for %s." % source_id)
+			quit(1)
+			return
+		for appearance_key in source_appearance:
+			if resolved_appearance.get(appearance_key) != source_appearance[appearance_key]:
+				push_error("Source-authored appearance field %s was not retained for %s." % [appearance_key, source_id])
+				quit(1)
+				return
+	var garrick_legacy_alias := registry.get_character("garrick_holt_human_male")
+	if String(garrick_legacy_alias.get("id", "")) != "garrick_holt":
+		push_error("Legacy roster IDs must resolve to the existing canonical Hollowmere actor ID.")
+		quit(1)
+		return
+
 	print("Campaign 2 character definition registry tests passed.")
 	quit(0)
