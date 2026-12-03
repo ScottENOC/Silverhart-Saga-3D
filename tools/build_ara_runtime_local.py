@@ -81,6 +81,7 @@ def main():
     current=subprocess.check_output([git,"rev-parse","HEAD"],cwd=GEN,text=True).strip()
     if current != PIN:
         run([git,"fetch","origin"],cwd=GEN); run([git,"checkout",PIN],cwd=GEN)
+    run([py, ROOT/"tools/ara/patch_nipple_socket_export.py", GEN])
     if not (GEN/"node_modules").exists() or not (GEN/"node_modules/.modules.yaml").exists():
         run_pnpm(["install","--no-frozen-lockfile"],cwd=GEN)
     if not (GEN/"public"/"assets").exists() or not any((GEN/"public"/"assets").iterdir()):
@@ -136,7 +137,7 @@ def main():
             found=next(out.glob("*.glb"),None)
             if not found: fail(f"Ara export {key} produced no GLB")
             shutil.copy2(found,glb)
-        cached("ara-"+key,[glb],[param,patch],PIN+":"+str(current),action)
+        cached("ara-"+key,[glb],[param,patch,ROOT/"tools/ara/patch_nipple_socket_export.py"],PIN+":"+str(current),action)
         shutil.copy2(glb,ARA/(key+".glb")); shutil.copy2(param,ARA/(key+".params.json"))
     for key,p in params.items(): export(key,p)
     # Anatomy integration: female base and male base, cached separately.
