@@ -61,6 +61,12 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if simulation == null or simulation.campaign_journal == null or npc_id not in [CORVIN_ID, "corvin_ashe", "thieves_guildmaster"]:
 		return {}
 	var journal := simulation.campaign_journal
+	if journal.faction_standing(FACTION_ID) < 0.0:
+		return {
+			"speaker": "Corvin Ashe",
+			"text": "You've got some nerve, showing your face here after that. Walk away while you still can.",
+			"choices": [{"id": "conversation_end", "label": "...", "text": ""}]
+		}
 	var quest := journal.quest_state(QUEST_ID)
 	var status := String(quest.get("status", ""))
 	if status == "active":
