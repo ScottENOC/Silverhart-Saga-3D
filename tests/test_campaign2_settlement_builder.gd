@@ -106,6 +106,12 @@ func _initialize() -> void:
 	var goblin_camp_chunk := Node3D.new()
 	root.add_child(goblin_camp_chunk)
 	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 24)
+	var expected_goblin_dialogue_ids := {
+		"chief_skarnub": "chief_skarnub",
+		"nix_sharpear": "nix_sharpear",
+		"gralk_bonecaster": "",
+		"grondle": "goblin_trader"
+	}
 	for npc_id in ["chief_skarnub", "nix_sharpear", "gralk_bonecaster", "grondle"]:
 		var goblin_actor := goblin_camp_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
 		var goblin_state := test_simulation.get_character(npc_id) as CharacterState
@@ -113,8 +119,8 @@ func _initialize() -> void:
 			push_error("Source goblin camp NPC %s must spawn with persistent simulation state." % npc_id)
 			quit(1)
 			return
-		if not goblin_actor.is_in_group("campaign2_npc") or String(goblin_actor.get_meta("dialogue_id", "")) != String(goblin_state.id == "chief_skarnub" ? "chief_skarnub" : goblin_actor.get_meta("dialogue_id", "")):
-			push_error("Goblin camp NPC %s must retain its proximity-interaction identity." % npc_id)
+		if not goblin_actor.is_in_group("campaign2_npc") or String(goblin_actor.get_meta("dialogue_id", "")) != String(expected_goblin_dialogue_ids.get(npc_id, "")):
+			push_error("Goblin camp NPC %s must retain its source dialogue and proximity-interaction identity." % npc_id)
 			quit(1)
 			return
 		if not goblin_state.tags.has("faction:goblin_tribe") or goblin_state.side != "neutral" or not goblin_state.combat_dormant:
