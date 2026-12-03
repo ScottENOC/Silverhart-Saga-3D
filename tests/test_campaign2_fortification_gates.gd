@@ -8,6 +8,7 @@ var failures := 0
 
 func _initialize() -> void:
 	_test_player_and_npc_gate_operation()
+	_test_npc_movement_uses_shared_gate_door_contract()
 	_test_gate_state_save_restore()
 	_test_gate_presentation()
 	if failures > 0:
@@ -53,6 +54,30 @@ func _test_player_and_npc_gate_operation() -> void:
 		var npc_result := SERVICE.operate_gate(npc_simulation, "guard_npc", String(gate.id))
 		_check(bool(npc_result.get("ok", false)) and bool(npc_result.get("open", true)) != bool(gate.get("starts_open", false)), "%s must be operable through the same API by an NPC" % gate.id)
 		npc_simulation.free()
+
+
+func _test_npc_movement_uses_shared_gate_door_contract() -> void:
+	var gate: Dictionary = SERVICE.definition("northwatch_outer_gate")
+	var simulation := WorldSimulation.new()
+	var start_hex := Vector2i(267, -2)
+	var gate_hex: Vector2i = gate.hex
+	simulation.map_data.cells[start_hex] = {"walkable": true, "blocks_vision": false}
+	simulation.map_data.cells[gate_hex] = {"walkable": false, "blocks_vision": true}
+	var state := CharacterState.new()
+	state.id = "travelling_guard"
+	state.display_name = "Travelling Guard"
+	state.axial = start_hex
+	state.time_points = 100.0
+	simulation.characters[state.id] = state
+	simulation.occupied_hexes[start_hex] = state.id
+	var registered := SERVICE.register_gate(simulation, String(gate.id))
+	_check(bool(registered.get("ok", false)), "Northwatch gate should register before NPC traversal")
+	_check(is_finite(simulation.movement_cost(state.id, gate_hex)), "NPC path movement cost should treat a closed gate as operable, not impassable")
+	var moved := simulation.try_move_character_step(state.id, gate_hex)
+	_check(moved, "NPC movement should open and pass through the closed gate using the shared door contract")
+	_check(state.axial == gate_hex, "NPC should finish the movement step on the gate threshold")
+	_check(simulation.building_registry.get_door("gate_northwatch_outer_gate").is_open(), "NPC traversal should leave the gate open")
+	simulation.free()
 
 func _test_gate_state_save_restore() -> void:
 	var gate: Dictionary = SERVICE.definition("northwatch_outer_gate")
