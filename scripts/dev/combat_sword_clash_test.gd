@@ -237,13 +237,13 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	if wren.animation_player != null:
 		wren.animation_player.pause()
 	await get_tree().process_frame
-	var wren_hand := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
-	var aldric_hand := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
-	var contact_world := (wren_hand + aldric_hand) * 0.5 + Vector3.UP * 0.12
+	var wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+	var aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var contact_world := (wren_grip + aldric_grip) * 0.5 + Vector3.UP * 0.12
 	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, contact_world):
-		_fail("Wren's sword blade could not reach the shared contact point")
+		_fail("Wren's sword blade could not reach shared point (grip distance %.3f m)" % wren_grip.distance_to(contact_world))
 	if not _aim_weapon_at_contact(aldric, aldric_skeleton, aldric_director, contact_world):
-		_fail("Aldric's sword blade could not reach the shared contact point")
+		_fail("Aldric's sword blade could not reach shared point (grip distance %.3f m)" % aldric_grip.distance_to(contact_world))
 	await get_tree().process_frame
 	if not _verify_sword_contact(wren, wren_skeleton, wren_director, contact_world) or not _verify_sword_contact(aldric, aldric_skeleton, aldric_director, contact_world):
 		_fail("The two sword blades did not meet at the held contact point")
