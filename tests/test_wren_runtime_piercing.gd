@@ -102,8 +102,12 @@ func _run() -> void:
 	var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
 	var embed_ratio := float(piercing.get_meta("shaft_embed_percent", -1.0))
 	var embed_depth := float(piercing.get_meta("shaft_embed_depth", -1.0))
+	var buried_fraction := float(piercing.get_meta("shaft_buried_fraction", 0.0))
+	var embed_measurement := str(piercing.get_meta("shaft_embed_measurement", ""))
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
-	_expect(is_equal_approx(embed_depth, shaft_radius * embed_ratio), "Embed depth must be derived from shaft radius and ratio")
+	_expect(embed_depth > shaft_radius, "Measured burial must place the shaft centre deeper than one shaft radius")
+	_expect(buried_fraction >= embed_ratio, "At least 80 percent of the shaft's full cross-section must be buried")
+	_expect(embed_measurement.begins_with("41 ray samples"), "Burial must be measured against the actual body surface")
 
 	var surface_point: Vector3 = piercing.get_meta("body_surface_point")
 	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
@@ -114,7 +118,9 @@ func _run() -> void:
 	_expect(surface_normal.dot(reference_normal) > 0.95, "Fitted normal must follow the body's authored outward surface normal")
 	var fitted_centre := model.to_local(piercing.global_position)
 	var measured_embed := (surface_point - fitted_centre).dot(surface_normal)
-	_expect(absf(measured_embed - shaft_radius * embed_ratio) < 0.00001, "Shaft centreline must be embedded by exactly the configured proportion")
+	_expect(absf(measured_embed - embed_depth) < 0.00001, "Shaft centreline must match the measured body-surface burial depth")
+	_expect(absf(float(piercing.get_meta("bar_axis_dot_nipple_line", 1.0))) < 0.01, "Bar axis must be perpendicular to the nipple-to-breast-centre line")
+	_expect(not str(piercing.get_meta("piercing_landmark_method", "")).is_empty(), "Nipple fit must record its anatomical landmark method")
 
 	# Refresh the appearance details to prove the normal runtime update path
 	# replaces the old accessory rather than stacking a duplicate.
