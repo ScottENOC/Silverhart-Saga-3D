@@ -52,9 +52,14 @@ static func dialogue_for_king(simulation: WorldSimulation) -> Dictionary:
 	var status := String(state.get("status", ""))
 	if status == "active":
 		var vermin := _all_vermin(simulation)
-		if vermin.size() < ENCOUNTER_IDS.size() or _living_vermin(simulation).size() > 0:
-			return _dialogue("King Balrik Deepholm", "Whatever's nesting in the lower tunnels is still down there, near as the foreman can tell. Mind yourself.", [{"id": "deepholds_infestation_continue", "label": "I'll deal with it."}])
-		return _dialogue("King Balrik Deepholm", "The lower tunnels have gone quiet. Return to me when the gallery is clear.", [{"id": "deepholds_infestation_report", "label": "The tunnels are clear."}])
+		if vermin.size() >= ENCOUNTER_IDS.size() and _living_vermin(simulation).is_empty():
+			# Source behaviour resolves the quest on the player's next talk to
+			# Balrik after the authored vermin are gone; there is no extra
+			# report-back choice in campaign2Dialogue.js.
+			var resolved := resolve_encounter(simulation)
+			if bool(resolved.get("ok", false)):
+				return _dialogue("King Balrik Deepholm", "The lower tunnels have gone quiet the right way, for once. The Deepholds don't forget a debt like that — take this, pulled from the same gallery you cleared. Dornik says it's grown deep enough to be worth something to the right hands.", [{"id": "deepholds_infestation_thanks", "label": "Glad to help."}])
+		return _dialogue("King Balrik Deepholm", "Whatever's nesting in the lower tunnels is still down there, near as the foreman can tell. Mind yourself.", [{"id": "deepholds_infestation_continue", "label": "I'll deal with it."}])
 	if status == "completed":
 		return _dialogue("King Balrik Deepholm", "The lower tunnels have gone quiet the right way, for once. The Deepholds don't forget a debt like that — take this, pulled from the same gallery you cleared. Dornik says it's grown deep enough to be worth something to the right hands.", [{"id": "deepholds_infestation_thanks", "label": "Glad to help."}])
 	var standing := float(journal.faction_standing(FACTION_ID)) if journal.has_method("faction_standing") else 0.0
@@ -78,6 +83,9 @@ static func dialogue_for_foreman(simulation: WorldSimulation) -> Dictionary:
 	if status.is_empty():
 		return _dialogue("Foreman Dornik Coalbeard", "Third gallery's sealed off — something moved in a few weeks back, webbing thick as rope. Lost two crews before I called the retreat. Talk to the King if you're looking for real work.", [{"id": "deepholds_infestation_ask_king", "label": "I'll ask him."}])
 	if status == "active":
+		var vermin := _all_vermin(simulation)
+		if vermin.size() >= ENCOUNTER_IDS.size() and _living_vermin(simulation).is_empty():
+			return _dialogue("Foreman Dornik Coalbeard", "Crews are already back at the vein. Whatever you did down there, it worked.", [{"id": "deepholds_infestation_thanks", "label": "Good."}])
 		return _dialogue("Foreman Dornik Coalbeard", "Sealed gallery's due north of the hall, straight tunnel. Whatever's in there, it's still in there.", [{"id": "deepholds_infestation_go", "label": "On my way."}])
 	return _dialogue("Foreman Dornik Coalbeard", "Crews are already back at the vein. Whatever you did down there, it worked.", [{"id": "deepholds_infestation_thanks", "label": "Good."}])
 
@@ -158,10 +166,6 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			"encounter": started,
 			"status_message": "Quest added: What Nests Below."
 		}
-	if choice_id == "deepholds_infestation_report":
-		var resolved := resolve_encounter(simulation)
-		resolved["handled"] = true
-		return resolved
 	if choice_id == "deepholds_infestation_lore":
 		return {
 			"handled": true,
