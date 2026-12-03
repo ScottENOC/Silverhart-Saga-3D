@@ -333,9 +333,20 @@ def mesh_integrity_snapshot(mesh, weld_vertices=False):
         bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=1e-7)
     bm.normal_update()
     boundary = _boundary_topology_metrics(bm)
-    non_manifold_interior = sum(
-        1 for edge in bm.edges if not edge.is_manifold and not edge.is_boundary
-    )
+    non_manifold_interior_edges = [
+        edge for edge in bm.edges if not edge.is_manifold and not edge.is_boundary
+    ]
+    non_manifold_interior = len(non_manifold_interior_edges)
+    non_manifold_interior_samples = [
+        {
+            "vertices": [[round(float(c), 8) for c in vertex.co] for vertex in edge.verts],
+            "linked_face_count": len(edge.link_faces),
+            "linked_face_areas": [round(float(face.calc_area()), 12) for face in edge.link_faces],
+            "linked_face_materials": [int(face.material_index) for face in edge.link_faces],
+            "wire": bool(edge.is_wire),
+        }
+        for edge in non_manifold_interior_edges[:20]
+    ]
     degenerate_faces = sum(1 for face in bm.faces if face.calc_area() <= 1e-12)
     unseen = set(bm.faces)
     components = 0
@@ -356,6 +367,7 @@ def mesh_integrity_snapshot(mesh, weld_vertices=False):
         **boundary,
         "non_manifold_edges": sum(1 for edge in bm.edges if not edge.is_manifold),
         "non_manifold_interior_edges": non_manifold_interior,
+        "non_manifold_interior_edge_samples": non_manifold_interior_samples,
         "degenerate_faces": degenerate_faces,
         "connected_face_components": components,
     }
@@ -989,7 +1001,8 @@ def main():
             raise RuntimeError(
                 "Exported GLB introduced skin mesh damage during round-trip: "
                 f"{metric} was {roundtrip_source_integrity[metric]}, "
-                f"now {exported_integrity[metric]}"
+                f"now {exported_integrity[metric]}; "
+                f"imported edge samples: {exported_integrity.get('non_manifold_interior_edge_samples', [])}"
             )
     roundtrip_boundary_diagnostics = {
         metric: {
