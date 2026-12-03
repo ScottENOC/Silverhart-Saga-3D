@@ -86,6 +86,10 @@ func _initialize() -> void:
 			push_error("Monster-backed NPC %s actor lost its source dialogue ID." % character_id)
 			quit(1)
 			return
+		if int(actor.get_meta("experience_value", 0)) != int(profile.get("exp_value", profile.get("monster_template", {}).get("exp_value", 0))):
+			push_error("Monster-backed NPC %s actor lost its source experience value." % character_id)
+			quit(1)
+			return
 		if not actor.is_in_group("campaign2_npc"):
 			push_error("Monster-backed NPC %s actor is not discoverable by proximity interaction." % character_id)
 			quit(1)
