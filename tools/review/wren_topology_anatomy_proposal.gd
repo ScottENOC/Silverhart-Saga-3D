@@ -503,6 +503,7 @@ func _run() -> void:
             "nipple_channels_included_only_when_nonempty": true
         },
         "nipple_landmark_diagnostics": nipple_landmark_diagnostics,
+        "nipple_texture_landmarks": texture_landmarks,
         "ara_breast_joint_landmarks": ara_breast_joint_diagnostics,
         "candidate_vertex_counts_at_weight_0_15": counts,
         "filled_surface_triangle_counts_at_weight_0_15": filled_surface_triangle_counts,
@@ -1252,7 +1253,7 @@ func _find_nipple_texture_centres(
                 continue
             var uv := uvs[vertex_index]
             var px := clampi(int(round(uv.x * float(texture_image.get_width() - 1))), 0, texture_image.get_width() - 1)
-            var py := clampi(int(round((1.0 - uv.y) * float(texture_image.get_height() - 1)), 0, texture_image.get_height() - 1)
+            var py := clampi(int(round((1.0 - uv.y) * float(texture_image.get_height() - 1))), 0, texture_image.get_height() - 1)
             var texel := texture_image.get_pixel(px, py)
             # Areola/nipple texels are expected to be distinctly redder or more
             # saturated than the surrounding skin. Keep this permissive in the
