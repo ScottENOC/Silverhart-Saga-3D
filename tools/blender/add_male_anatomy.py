@@ -191,6 +191,40 @@ def build_surface_tree(skin):
     return tree
 
 
+def create_ara_nipple_sockets(armature, surface_tree):
+    """Export accessory sockets at Ara's own breast joint-group landmarks."""
+    for label in ("L", "R"):
+        landmark = armature.data.bones.get("AraNipple_" + label)
+        if landmark is None:
+            raise RuntimeError(
+                "Ara export is missing AraNipple_%s (expected MakeHuman breast.%s____tail joint average)"
+                % (label, label)
+            )
+        landmark_point = armature.matrix_world @ landmark.head_local
+        location, normal, _face_index, distance = surface_tree.find_nearest(landmark_point)
+        if location is None or distance > 0.025:
+            raise RuntimeError(
+                "Ara nipple landmark %s is %.1f mm from the skin; refusing a guessed replacement"
+                % (label, distance * 1000.0 if location is not None else float("inf"))
+            )
+        empty = bpy.data.objects.new("SOCKET_Nipple_" + label, None)
+        empty.empty_display_type = "SPHERE"
+        empty.empty_display_size = 0.007
+        bpy.context.collection.objects.link(empty)
+        empty.parent = armature
+        empty.parent_type = "BONE"
+        empty.parent_bone = landmark.name
+        orientation = Vector((0.0, 0.0, 1.0)).rotation_difference(normal.normalized())
+        from mathutils import Matrix
+        empty.matrix_world = Matrix.Translation(location) @ orientation.to_matrix().to_4x4()
+        empty["socket_type"] = "nipple_" + label.lower()
+        empty["review_anchor"] = "ara_makehuman_joint_group"
+        print(
+            "Ara nipple socket %s: joint-to-surface projection %.1f mm"
+            % (label, distance * 1000.0)
+        )
+
+
 def front_surface_y(tree, x, z):
     hit, _normal, _index, _distance = tree.ray_cast(
         Vector((x, -3.0, z)), Vector((0.0, 1.0, 0.0)), 6.0
@@ -1686,6 +1720,7 @@ def main():
     centre_x, hipline_z = pelvis_landmark_from_leg_roots(armature, height)
     anatomy_z = hipline_z - height * 0.035
     surface_tree = build_surface_tree(skin)
+    create_ara_nipple_sockets(armature, surface_tree)
 
     # Fail early if the front pelvis surface cannot be sampled.
     pelvic_surface_y = front_surface_y(surface_tree, centre_x, anatomy_z)
