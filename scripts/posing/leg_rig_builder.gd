@@ -49,6 +49,13 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> Dictionary:
 	var hip: Vector3 = skeleton.get_bone_global_pose(bones["upper"]).origin
 	var knee: Vector3 = skeleton.get_bone_global_pose(bones["lower"]).origin
 	var ankle: Vector3 = skeleton.get_bone_global_pose(bones["foot"]).origin
+	var left_hip: Vector3 = skeleton.get_bone_global_pose(leg_bones(skeleton, &"left").get("upper", bones["upper"])).origin
+	var right_hip: Vector3 = skeleton.get_bone_global_pose(leg_bones(skeleton, &"right").get("upper", bones["upper"])).origin
+	var hips := find_bone(skeleton, ALIASES["hips"])
+	var spine := find_bone(skeleton, ["Spine2", "Spine1", "Spine", "Chest"])
+	var frame_right := (right_hip - left_hip).normalized()
+	var frame_up := (skeleton.get_bone_global_pose(spine).origin - skeleton.get_bone_global_pose(hips).origin).normalized() if spine >= 0 and hips >= 0 else Vector3.UP
+	var frame_forward := frame_up.cross(frame_right).normalized()
 	var upper_len := hip.distance_to(knee)
 	var lower_len := knee.distance_to(ankle)
 	if upper_len < 0.05 or lower_len < 0.05:
@@ -56,9 +63,11 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> Dictionary:
 	var axis := (ankle - hip).normalized()
 	var pole := knee - (hip + axis * (knee - hip).dot(axis))
 	if pole.length_squared() < 1e-8:
-		pole = Vector3.FORWARD
+		pole = frame_forward
 	else:
 		pole = pole.normalized()
+	if pole.dot(frame_forward) < 0.0:
+		pole = -pole
 	return {
 		"bones": bones,
 		"hip": hip,
@@ -67,4 +76,6 @@ static func from_skeleton(skeleton: Skeleton3D, side: StringName) -> Dictionary:
 		"upper_len": upper_len,
 		"lower_len": lower_len,
 		"pole": pole,
+		"frame_up": frame_up,
+		"frame_forward": frame_forward,
 	}
