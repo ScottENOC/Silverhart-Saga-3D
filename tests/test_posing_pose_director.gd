@@ -201,3 +201,90 @@ func _test_failed_step_does_not_stop_script() -> void:
 	d.step_failed.connect(func(index: int, verb: String, reason: String) -> void: failures.append([index, verb, reason]))
 	var script := {"steps": [
 		{"at": 0.0, "do": "reach", "side": "right", "target": "nobody.head"},
+		{"at": 0.1, "do": "look_at", "target": [0.0, 1.5, -1.0]},
+	]}
+	var checked: Dictionary = d.play(script)
+	_check(bool(checked["ok"]) and (checked["warnings"] as Array).size() == 1, "an unregistered name still starts the script, with a warning")
+	d.step_script(0.2)
+	_check(failures.size() == 1 and failures[0][1] == "reach" and String(failures[0][2]).contains("nobody.head"), "the failing step is reported through step_failed (%s)" % [failures])
+	var log: Array = d.script_log()
+	_check(log.size() == 2 and not bool(log[0]["ok"]) and bool(log[1]["ok"]), "the later step still ran")
+	var bad: Dictionary = d.play({"steps": [{"at": 0.0, "do": "dance"}]})
+	_check(not bool(bad["ok"]) and not d.is_playing(), "an invalid script does not start")
+	_clear()
+
+
+func _test_relax_and_idle() -> void:
+	var c := _make()
+	var d: Node = c["director"]
+	var before := {}
+	for bone in ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand", "Spine", "Neck", "Head"]:
+		before[bone] = (c["skeleton"] as Skeleton3D).get_bone_pose_rotation((c["skeleton"] as Skeleton3D).find_bone(bone))
+	await _frames(10)
+	for bone in before:
+		var now: Quaternion = (c["skeleton"] as Skeleton3D).get_bone_pose_rotation((c["skeleton"] as Skeleton3D).find_bone(bone))
+		_check(rad_to_deg((before[bone] as Quaternion).angle_to(now)) < 0.001, "an idle director leaves %s untouched" % bone)
+	d.look_at([0.3, 1.5, -1.0])
+	d.lean(6.0)
+	d.reach(&"right", Vector3(0.25, 1.35, -0.45))
+	d.grip(&"left", 1.0)
+	_check(d.limb_owners().size() == 3, "lean, reach and grip hold three limbs (%s)" % [d.limb_owners()])
+	d.relax()
+	_check(d.limb_owners().is_empty() and not bool(d.status()["looking"]), "relax() frees every limb and stops looking")
+	_check(not bool(d.status()["script_playing"]), "status() reports the script state")
+	_clear()
+
+
+func _test_look_follows_moving_target() -> void:
+	var registry := PoseTargetRegistry.new()
+	var marker := Node3D.new()
+	root.add_child(marker)
+	registry.set_node("stage.marker", marker)
+	var c := _make({"registry": registry})
+	var d: Node = c["director"]
+	_check(bool(d.look_at("stage.marker")["ok"]), "a character can look at a registry node that moves")
+	var yaws := []
+	for x in [-1.2, 1.2]:
+		marker.global_position = Vector3(x, 1.5, -1.5)
+		await _frames(30)
+		var head: Transform3D = (c["recorder"] as Node).poses["Head"]
+		var rest: Basis = (c["skeleton"] as Skeleton3D).get_bone_global_rest((c["skeleton"] as Skeleton3D).find_bone("Head")).basis
+		var forward: Vector3 = (head.basis * rest.inverse() * Vector3(0, 0, -1)).normalized()
+		yaws.append(rad_to_deg(atan2(forward.x, -forward.z)))
+	_check(yaws[0] < -15.0 and yaws[1] > 15.0, "the head follows the marker from the left to the right (yaw %.0f then %.0f deg)" % [yaws[0], yaws[1]])
+	marker.free()
+	_clear()
+
+
+## Two characters share a registry. B raises its right hand to a point between them; A reaches for B's fingertip and
+## looks at B's head; B looks at A's head. Both are checked against the other's real bones.
+func _test_two_characters_meet() -> void:
+	var registry := PoseTargetRegistry.new()
+	var a := _make({"registry": registry, "id": "a"})
+	var b := _make({"registry": registry, "id": "b"}, [], Vector3(0, 0, -0.75), PI)
+	var da: Node = a["director"]
+	var db: Node = b["director"]
+	for name in ["a.head", "a.chest", "a.hand_right", "a.fingertip_right", "b.head", "b.fingertip_left"]:
+		_check(registry.has(name), "the registry has %s after both directors set up" % name)
+	_check(registry.names().size() == 12, "two characters register six anchors each (%d names)" % registry.names().size())
+	var meeting := Vector3(0.05, 1.15, -0.38)
+	_check(bool(db.reach(&"right", meeting)["ok"]), "B raises its right hand to the meeting point")
+	_check(bool(da.reach(&"right", "b.fingertip_right")["ok"]), "A reaches for B's fingertip by name")
+	_check(bool(da.look_at("b.head")["ok"]) and bool(db.look_at("a.head")["ok"]), "each looks at the other's head by name")
+	await _frames(60)
+	var a_tip := _tip(a, "right")
+	var b_tip := _tip(b, "right")
+	_check(b_tip.distance_to(meeting) < 0.004, "B's fingertip is on the meeting point (%.4f m)" % b_tip.distance_to(meeting))
+	_check(a_tip.distance_to(b_tip) < 0.006, "A's fingertip is on B's fingertip, within 6 mm (%.4f m)" % a_tip.distance_to(b_tip))
+	var b_head: Transform3D = (b["recorder"] as Node).poses["Head"]
+	var rest: Basis = (b["skeleton"] as Skeleton3D).get_bone_global_rest((b["skeleton"] as Skeleton3D).find_bone("Head")).basis
+	var forward: Vector3 = ((b["skeleton"] as Skeleton3D).global_transform.basis * (b_head.basis * rest.inverse() * Vector3(0, 0, -1))).normalized()
+	var to_a: Vector3 = ((registry.position("a.head") as Vector3) - ((b["skeleton"] as Skeleton3D).global_transform * b_head.origin)).normalized()
+	_check(rad_to_deg(forward.angle_to(to_a)) < 6.0, "B's head is turned to A's head (%.1f deg off)" % rad_to_deg(forward.angle_to(to_a)))
+	# move B's hand: A's fingertip follows it, through the registry, with no new commands
+	db.reach(&"right", meeting + Vector3(-0.06, 0.08, 0.0))
+	await _frames(60)
+	_check(_tip(a, "right").distance_to(_tip(b, "right")) < 0.008, "when B's hand moves, A's fingertip follows it (%.4f m)" % _tip(a, "right").distance_to(_tip(b, "right")))
+	da.teardown()
+	_check(not registry.has("a.head") and registry.has("b.head"), "tearing a director down removes only its own registry names")
+	_clear()
