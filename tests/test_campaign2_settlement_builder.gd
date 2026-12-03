@@ -153,6 +153,10 @@ func _initialize() -> void:
 		for actor in goblin_camp_chunk.get_tree().get_nodes_in_group("campaign2_combatant"):
 			if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
 				goblin_guard_actor_found = true
+				if actor.is_in_group("campaign2_npc"):
+					push_error("Generic goblin guard %s must not be treated as a talkable NPC." % combatant_id)
+					quit(1)
+					return
 		if not goblin_guard_actor_found:
 			push_error("Generic goblin camp guard %s must have a visible 3D actor." % combatant_id)
 			quit(1)
@@ -168,6 +172,10 @@ func _initialize() -> void:
 		for actor in orc_hold_chunk.get_tree().get_nodes_in_group("campaign2_combatant"):
 			if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
 				orc_guard_actor_found = true
+				if actor.is_in_group("campaign2_npc"):
+					push_error("Generic orc guard %s must not be treated as a talkable NPC." % combatant_id)
+					quit(1)
+					return
 		if not orc_guard_actor_found:
 			push_error("Generic orc stronghold guard %s must have a visible 3D actor." % combatant_id)
 			quit(1)
@@ -181,6 +189,10 @@ func _initialize() -> void:
 	for actor in orc_hold_chunk.get_tree().get_nodes_in_group("campaign2_combatant"):
 		if String(actor.get_meta("campaign2_combatant_id", "")) == "skarnaks_hold_denning_troll":
 			troll_actor_found = true
+			if actor.is_in_group("campaign2_npc"):
+				push_error("The denning troll must not be treated as a talkable NPC.")
+				quit(1)
+				return
 	if not troll_actor_found:
 		push_error("The denning troll must have a visible 3D actor outside the stronghold.")
 		quit(1)
