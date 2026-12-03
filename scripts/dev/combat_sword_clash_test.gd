@@ -9,6 +9,7 @@ const POSE_DIRECTOR := preload("res://scripts/posing/pose_director.gd")
 const LEG_RIG_BUILDER := preload("res://scripts/posing/leg_rig_builder.gd")
 const WRIST_ROLL_MODIFIER := preload("res://scripts/posing/wrist_roll_modifier.gd")
 const COMBAT_PLANNER := preload("res://scripts/posing/combat_approach_planner.gd")
+const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 
 const WREN_MODEL := "res://art/characters/companions/wren.glb"
 const ALDRIC_MODEL := "res://art/characters/companions/aldric.glb"
@@ -299,6 +300,25 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var attack_point := COMBAT_PLANNER.blade_intercept_point(
 		aldric_grip, aldric_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
 	)
+	# Drive Wren's right hand toward the grip position required to put her
+	# own two-thirds blade point on Aldric's incoming two-thirds point.
+	var wren_grip_before_ik := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+	var wren_approach_axis := (attack_point - wren_grip_before_ik).normalized()
+	var desired_wren_grip := attack_point - wren_approach_axis * (USABLE_BLADE_LENGTH_M * BLADE_CONTACT_FRACTION)
+	var wren_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(wren_skeleton, &"right")
+	if wren_arm_rig == null:
+		_fail("Wren's right arm rig could not be built for the sword interception IK")
+	else:
+		var shoulder_world: Vector3 = wren_skeleton.global_transform * wren_arm_rig.shoulder
+		var hand_direction := (desired_wren_grip - shoulder_world).normalized()
+		var fingertip_target := desired_wren_grip + hand_direction * float(wren_arm_rig.hand_len)
+		var reach_result: Dictionary = wren_director.reach(
+			&"right", fingertip_target, {"hand_dir": hand_direction, "clamp_to_reach": false}
+		)
+		if not bool(reach_result.get("ok", false)):
+			_fail("Wren's right arm rejected the sword-interception IK target")
+		for _ik_frame in range(8):
+			await get_tree().process_frame
 	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, attack_point):
 		_fail("Wren's sword cannot reach the two-thirds point on Aldric's incoming blade (%.3f m)" % _weapon_grip_world_position(wren, wren_skeleton, wren_director).distance_to(attack_point))
 	await get_tree().process_frame
@@ -328,6 +348,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	# Recover to the original hex-centred positions and restore a guard pose.
 	_play_clip(aldric, "Sword idle (guard)")
 	_play_clip(wren, "Sword idle (guard)")
+	wren_director.stop_reach(&"right")
 	_reset_weapon_attachment(wren, _wren_weapon_rest_transform)
 	_reset_weapon_attachment(aldric, _aldric_weapon_rest_transform)
 	aldric_director.lean(-4.0)
