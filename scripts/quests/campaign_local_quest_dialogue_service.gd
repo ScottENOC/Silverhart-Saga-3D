@@ -27,6 +27,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
 const EMBERLODE_RESIDENT_DIALOGUE = preload("res://scripts/simulation/emberlode_resident_dialogue_content.gd")
@@ -95,6 +96,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in [ELF_ARCHIVIST_CONTENT.NPC_ID, ELF_ARCHIVIST_CONTENT.DIALOGUE_ID, "loremaster_faelan"]:
+		return ELF_ARCHIVIST_CONTENT.dialogue_for_npc(npc_id)
 	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.QUARTERMASTER_ID:
 		return NORTHWATCH_BORDER_WAR_CONTENT.quartermaster_dialogue(simulation)
 	if npc_id == NORTHWATCH_BORDER_WAR_CONTENT.COMMANDER_ID:
@@ -303,7 +306,13 @@ static func resolve_choice(
 		}
 	if choice_id == "bone_trader_open_shop":
 		return {"handled": true, "ok": true, "open_merchant": true, "merchant_id": "bone_trader"}
-	if choice_id.begins_with("silver_accord_"):
+	if choice_id.begins_with("elf_archivist_"):
+		result = ELF_ARCHIVIST_CONTENT.resolve_choice(choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+	elif choice_id.begins_with("silver_accord_"):
 		result = SILVER_ACCORD_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
@@ -567,7 +576,7 @@ static func resolve_choice(
 		}))
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
-	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait", "buried_road_accept"]
+	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait", "buried_road_accept", "elf_archivist_leave", "elf_archivist_thanks"]
 	return {
 		"handled": bool(result.get("handled", true)),
 		"ok": true,
