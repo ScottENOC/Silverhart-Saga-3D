@@ -38,19 +38,20 @@ func _test_player_and_npc_gate_operation() -> void:
 		var gate_hex: Vector2i = gate.hex
 		var registered := SERVICE.register_gate(simulation, String(gate.id))
 		_check(bool(registered.get("ok", false)), "%s must register" % gate.id)
-		_check(not simulation.map_data.is_walkable(gate_hex), "%s must block movement while closed" % gate.id)
-		var opened := SERVICE.operate_gate(simulation, "player", String(gate.id))
-		_check(bool(opened.get("ok", false)) and bool(opened.get("open", false)), "%s must open from a player interaction" % gate.id)
-		_check(simulation.map_data.is_walkable(gate_hex), "%s threshold must become walkable when open" % gate.id)
-		var closed := SERVICE.operate_gate(simulation, "player", String(gate.id))
-		_check(bool(closed.get("ok", false)) and not bool(closed.get("open", true)), "%s must close from a player interaction" % gate.id)
-		_check(not simulation.map_data.is_walkable(gate_hex), "%s threshold must block movement again when closed" % gate.id)
+		var initially_open := bool(gate.get("starts_open", false))
+		_check(simulation.map_data.is_walkable(gate_hex) == initially_open, "%s must preserve its authored initial access state" % gate.id)
+		var toggled := SERVICE.operate_gate(simulation, "player", String(gate.id))
+		_check(bool(toggled.get("ok", false)) and bool(toggled.get("open", true)) != initially_open, "%s must toggle from a player interaction" % gate.id)
+		_check(simulation.map_data.is_walkable(gate_hex) == not initially_open, "%s threshold walkability must follow gate state" % gate.id)
+		var toggled_back := SERVICE.operate_gate(simulation, "player", String(gate.id))
+		_check(bool(toggled_back.get("ok", false)) and bool(toggled_back.get("open", false)) == initially_open, "%s must toggle back from a player interaction" % gate.id)
+		_check(simulation.map_data.is_walkable(gate_hex) == initially_open, "%s threshold must restore its initial access state" % gate.id)
 		simulation.free()
 
 		var npc_simulation := _new_simulation_with_gate(gate, "guard_npc")
 		_check(bool(SERVICE.register_gate(npc_simulation, String(gate.id)).get("ok", false)), "%s must register for NPC use" % gate.id)
 		var npc_result := SERVICE.operate_gate(npc_simulation, "guard_npc", String(gate.id))
-		_check(bool(npc_result.get("ok", false)) and bool(npc_result.get("open", false)), "%s must be operable through the same API by an NPC" % gate.id)
+		_check(bool(npc_result.get("ok", false)) and bool(npc_result.get("open", true)) != bool(gate.get("starts_open", false)), "%s must be operable through the same API by an NPC" % gate.id)
 		npc_simulation.free()
 
 func _test_gate_state_save_restore() -> void:
