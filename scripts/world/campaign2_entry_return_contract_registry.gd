@@ -66,6 +66,12 @@ func configure(manifest: Dictionary, links: Variant = null, locations: Variant =
 		if int(record.get("transition_count", -1)) != location_transitions.size():
 			validation_errors.append("%s: contract transition count is stale." % location_id)
 		var primary: Variant = record.get("primary_entry")
+		if (
+			String(record.get("entry_status", "")) == "exterior_missing"
+			and String(link.get("status", "")) == "linked"
+			and primary is Dictionary
+		):
+			validation_errors.append("%s: linked identity with a physical primary entry cannot be classified as exterior_missing." % location_id)
 		if primary is Dictionary:
 			_validate_primary_entry(location_id, record, primary, location, locations)
 		elif String(record.get("entry_status", "")) not in ["legacy_unreferenced", "geometry_incomplete", "deferred_beyond_world_map_1_0", "exterior_missing"]:

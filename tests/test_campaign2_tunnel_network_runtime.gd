@@ -52,10 +52,10 @@ func _run() -> void:
 
 	# Exercise the wilderness cave's ordinary two-stage stair approach through
 	# the same runtime interaction method called by HollowTankard's F key.
+	_check(bool(wilderness.location_state.set_current_floor_for_network_travel(0).get("ok", false)), "The wilderness runtime must return to its surface floor for the cave-stair test")
 	_check(bool(simulation.relocate_character("tunnel_test_player", Vector2i(-273, 40))), "Move the tunnel traveller clear of the cave entrance")
 	var cave_player := CharacterState.new("cave_stair_test_player", "Cave Stair Test Player", Vector2i(-274, 41))
 	simulation.register_character(cave_player)
-	_check(bool(wilderness.location_state.set_current_floor_for_network_travel(0).get("ok", false)), "The wilderness runtime must return to its surface floor for the cave-stair test")
 	var cave_descent: Dictionary = wilderness.interact_with_stair("cave_stair_test_player")
 	_check(bool(cave_descent.get("ok", false)) and wilderness.get_current_floor() == -1, "The surface cave stair must descend to the first cave level")
 	_check(bool(simulation.relocate_character("cave_stair_test_player", Vector2i(-274, 40))), "The cave traveller must be able to reach the lower tunnel stair")
@@ -63,6 +63,10 @@ func _run() -> void:
 	_check(bool(tunnel_descent.get("ok", false)) and wilderness.get_current_floor() == -9, "The lower cave stair must reach the wilderness tunnel junction")
 	var lower_cave_return: Dictionary = wilderness.interact_with_stair("cave_stair_test_player")
 	_check(bool(lower_cave_return.get("ok", false)) and wilderness.get_current_floor() == -1, "The wilderness tunnel junction must return to the lower cave")
+	# The lower-cave junction stair shares its hex with the tunnel endpoint.
+	# Walk to the distinct surface stair before interacting, rather than asking
+	# the nearest-stair resolver to choose between two valid nearby transitions.
+	_check(bool(simulation.relocate_character("cave_stair_test_player", Vector2i(-274, 41))), "The cave traveller must reach the surface stair after returning from the tunnel")
 	var surface_cave_return: Dictionary = wilderness.interact_with_stair("cave_stair_test_player")
 	_check(bool(surface_cave_return.get("ok", false)) and wilderness.get_current_floor() == 0 and cave_player.axial == Vector2i(-274, 41), "The lower cave must return to the surface entrance")
 
@@ -82,7 +86,7 @@ func _run() -> void:
 			entrance_object_type = String(tile_object.get("type", ""))
 	_check(entrance_object_type == "tunnel_entrance", "A discovered cross-location passage must not be represented as a local stair")
 	_check(bool(simulation.relocate_character("palace_passage_test_player", Vector2i(-9, -492))), "Revealed passage hex must be walkable")
-	var entry_node := council.get_tunnel_entry_node("palace_passage_test_player")
+	var entry_node: String = council.get_tunnel_entry_node("palace_passage_test_player")
 	_check(entry_node == "palace", "The revealed council-chamber passage must resolve to the palace junction")
 	var entrance_travel: Dictionary = council.enter_tunnel_node("palace_passage_test_player", palace, entry_node)
 	_check(bool(entrance_travel.get("ok", false)), "The revealed palace passage must provide entry to its matching tunnel stub")

@@ -3795,6 +3795,7 @@
       "floors": [
         {
           "floor": 0,
+          "host_surface_placeholder": true,
           "name": "Palace surface passage anchor (host location surface)",
           "terrain": "stone_floor",
           "rooms": [],
@@ -3853,6 +3854,7 @@
       "floors": [
         {
           "floor": 0,
+          "host_surface_placeholder": true,
           "name": "City surface passage anchor (host location surface)",
           "terrain": "wood_floor",
           "rooms": [],

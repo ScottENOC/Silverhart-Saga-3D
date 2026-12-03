@@ -394,7 +394,10 @@ func _transfer_to_location(character_id: String, target_runtime: Campaign2MultiS
 		set_location_active(true)
 		return floor_result
 	target_runtime.set_location_active(true)
-	if not simulation.relocate_character(character_id, destination_hex):
+	# Surface passages and their tunnel junctions deliberately share the
+	# same axial coordinate. The character already owns that occupied hex, so
+	# relocating to the identical coordinate would be rejected as occupied.
+	if character.axial != destination_hex and not simulation.relocate_character(character_id, destination_hex):
 		target_runtime.set_location_active(false)
 		set_location_active(true)
 		return {"ok": false, "reason": "destination_unwalkable_or_occupied"}
@@ -594,6 +597,10 @@ func _build_floor_presentations() -> void:
 			_build_floor_presentation(floor_variant, anchor)
 
 func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -> void:
+	# Tunnel endpoint floor 0 records are host-surface anchors, not duplicate
+	# interior maps. The owning palace/shop runtime presents that surface.
+	if bool(floor_definition.get("host_surface_placeholder", false)):
+		return
 	var floor_number := int(floor_definition.get("floor", 0))
 	var build_result: Dictionary = FLOOR_MAP_BUILDER.build_floor_map(definition, floor_number, location_state)
 	if not bool(build_result.get("ok", false)):
