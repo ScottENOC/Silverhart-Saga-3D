@@ -588,10 +588,6 @@ def integrate_anatomy_into_skin(skin, anatomy_z, width, height, deformation_scal
     integrity_report["sculpt_scale_factor"] = applied_sculpt_scale
     integrity_report["requested_deformation_scale"] = float(deformation_scale)
     bm.to_mesh(skin.data)
-        bm.free()
-        skin.data.update()
-        raise
-    bm.to_mesh(skin.data)
     bm.free()
     skin.data.update()
     for poly in skin.data.polygons:
