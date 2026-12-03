@@ -49,8 +49,10 @@ Clothing, armour and item definitions are not yet sufficiently implemented to pr
 
 ## Current implementation slice
 
-- The central quest registry now defines all four source quest IDs and their prerequisite order.
-- Corvin's initial offer and the **Initiation** acceptance are routed through the shared campaign dialogue service.
-- Initiation currently auto-completes immediately on acceptance, records `resolution=stealth_placeholder_auto_success`, sets `stealth_placeholder:guild_initiation`, and applies the source success reputation reward. The returned status text explicitly says the stealth mission was deferred and no detection/evidence was simulated.
-- The remaining Corvin progression, Marsh's debt-resolution interaction, Silas's death completion hook and the Big Score acceptance/reward are not yet implemented. Their definitions and source behaviour are recorded above; they must be added against existing simulation/character lifecycle contracts rather than mocked as completed non-stealth content.
-- In particular, the Big Score is another stealth-dependent mission and must use the same explicit placeholder only when its dialogue and chain stage are implemented.
+- The central quest registry defines all four source quest IDs and their prerequisite order.
+- Corvin, Marsh Dobbins and Silas Crane are routed by their stable actor IDs through the shared campaign dialogue service.
+- **Initiation** is explicitly auto-completed as a temporary stealth placeholder, with the source +25 Guild standing / +20 knowledge reward.
+- **A Favor for the Guild** now follows the source progression: Corvin offers it after Initiation; Marsh can be pressed for payment (+20 gold, +10 Guild standing / +15 knowledge), or forgiven (-5 standing / +10 knowledge) without completing the quest. Killing Marsh satisfies the objective through the ordinary character lifecycle; returning to Corvin completes it and awards +15 gold / +5 Guild standing / +15 knowledge.
+- **Blood Price** is offered after the debt is resolved. Silas's actual death updates the quest objective through `WorldSimulation`'s character lifecycle signal; Corvin's turn-in completes the quest and awards +40 gold, +150 XP, +20 Guild standing / +20 knowledge, and -15 Silverhart Kingdom standing / +15 knowledge.
+- **The Big Score** is offered only after the first three quests and at 50+ Guild standing. Accepting it currently uses the same explicit stealth placeholder, records `resolution=stealth_placeholder_auto_success`, sets `stealth_placeholder:guild_big_score`, and applies +100 gold, +400 XP, +30 Guild standing / +25 knowledge.
+- The two stealth missions remain clearly marked placeholders. No detection, evidence, guard suspicion, physical strongboxes or stealth rolls are simulated. The non-stealth debt and kill objectives are resolved against existing campaign journal and character lifecycle state.
