@@ -565,7 +565,7 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "start_fire", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
-	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false)) or bool(environment.get("fire_lit", false))):
+	if resources.rations > 0 and bool(environment.get("fire_lit", false)):
 		_assign_from_pool(available, "cook", 1)
 	if resources.repair_kits > 0:
 		_assign_from_pool(available, "repair_gear", 1)
@@ -705,6 +705,11 @@ func next_day_effects(character_id: String) -> Dictionary:
 		"hydration_band": "dehydrated" if thirst >= 75.0 else ("thirsty" if thirst >= 45.0 else "hydrated"),
 		"comfort_band": "poor" if comfort < 30.0 else ("good" if comfort >= 70.0 else "ordinary")
 	}
+
+
+func complete_meal_preparation_if_due() -> void:
+	if phase == "evening" and routine_stage >= 1 and not _preparations_completed:
+		_complete_evening_preparations()
 
 
 func ignite_campfire() -> Dictionary:
@@ -1176,6 +1181,15 @@ func _complete_evening_preparations() -> void:
 	if bool(environment.get("water_nearby", false)) and _has_activity("fetch_water"):
 		resources["water"] = maxi(int(resources.water), party_ids.size())
 	# Fire ignition is a visible companion task, committed separately by ignite_campfire().
+	# Hold food while a viable wilderness fire is still being prepared. The
+	# ignition task will retry preparation after the cook is assigned.
+	if (
+		int(resources.rations) > 0
+		and not bool(environment.get("fire_lit", false))
+		and not bool(lodging_profile.get("is_sheltered", false))
+		and (int(resources.wood) > 0 or bool(environment.get("trees_nearby", false)))
+	):
+		return
 	if not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0:
 		var servings := mini(int(resources.rations), party_ids.size())
 		resources["rations"] = int(resources.rations) - servings
