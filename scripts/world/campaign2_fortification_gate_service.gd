@@ -8,7 +8,7 @@ const GATE_INTERACTION_TIME_POINTS := 2.0
 
 static func definitions() -> Array[Dictionary]:
 	return [
-		{"id": "northwatch_outer_gate", "name": "Northwatch outer gate", "hex": Vector2i(268, -2), "lever_hex": Vector2i(268, -1), "style": "fort"},
+		{"id": "northwatch_outer_gate", "name": "Northwatch outer gate", "hex": Vector2i(268, -2), "lever_hex": Vector2i(268, -3), "style": "fort"},
 		{"id": "ridgehold_outer_gate", "name": "Ridgehold outer gate", "hex": Vector2i(407, 43), "lever_hex": Vector2i(408, 43), "style": "fort"},
 		{"id": "silverhart_palace_gate", "name": "Silverhart palace compound gate", "hex": Vector2i(8, -473), "lever_hex": Vector2i(9, -473), "style": "palace"},
 		{"id": "silverhart_city_gate", "name": "Silverhart outer city gate", "hex": Vector2i(7, -436), "lever_hex": Vector2i(8, -436), "style": "city"}
