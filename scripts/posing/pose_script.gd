@@ -143,5 +143,5 @@ static func _unknown_verb_hint(verb: String) -> String:
 	var lower := verb.to_lower()
 	for word in LEG_WORDS:
 		if lower.contains(word):
-			return "Legs and feet are not implemented yet, so there are no leg verbs. Supported verbs: %s" % ", ".join(VERBS.keys())
+			return "Basic single-foot stepping is supported; continuous gait, balance and footfall planning are not. Supported verbs: %s" % ", ".join(VERBS.keys())
 	return "Supported verbs: %s" % ", ".join(VERBS.keys())
