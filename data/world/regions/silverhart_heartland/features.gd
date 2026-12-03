@@ -304,7 +304,8 @@ static func _ensure_border_fort_features() -> void:
 
 	# Restore gate semantics after roads: Northwatch is a closable wall gate;
 	# Ridgehold's source gate is an open gap in the outer ring.
-	_northwatch_cells[_hex_key(NORTHWATCH_GATE)] = {"terrain": "climbable_wall", "feature_id": "northwatch_gate"}
+	# The threshold is a dynamic gate opening. The shared gate registry blocks it while closed.
+	_northwatch_cells[_hex_key(NORTHWATCH_GATE)] = {"terrain": "path", "feature_id": "northwatch_gate_threshold"}
 	_ridgehold_cells[_hex_key(RIDGEHOLD_GATE)] = {"terrain": "path", "feature_id": "ridgehold_gate"}
 
 	# Northwatch's inner keep is a radius-four hex disk, a real adjacency ring,
