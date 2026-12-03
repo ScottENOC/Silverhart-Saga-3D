@@ -290,13 +290,14 @@ func _run() -> void:
     )
     var texture_landmarks := _find_nipple_texture_centres(
         mesh_instance, surface_index, arrays, vertices, normals, indices, adjacency,
-        candidate_weights["breast_left"], candidate_weights["breast_right"]
+        candidate_weights["breast_left"], candidate_weights["breast_right"],
+        projected_left, projected_right
     )
     var texture_left: Dictionary = texture_landmarks.get("left", {})
     var texture_right: Dictionary = texture_landmarks.get("right", {})
-    if texture_left.get("status", "") == "FOUND_TEXTURE_CENTRE":
+    if texture_left.get("status", "") == "FOUND_TEXTURE_REFINED_CENTRE":
         projected_left = texture_left
-    if texture_right.get("status", "") == "FOUND_TEXTURE_CENTRE":
+    if texture_right.get("status", "") == "FOUND_TEXTURE_REFINED_CENTRE":
         projected_right = texture_right
     candidate_weights["nipple_left"] = _single_vertex_review_weight(vertices.size(), projected_left)
     candidate_weights["nipple_right"] = _single_vertex_review_weight(vertices.size(), projected_right)
@@ -1218,123 +1219,174 @@ func _find_nipple_texture_centres(
     indices: PackedInt32Array,
     adjacency: Array[PackedInt32Array],
     left_breast_weights: PackedFloat32Array,
-    right_breast_weights: PackedFloat32Array
+    right_breast_weights: PackedFloat32Array,
+    left_anchor: Dictionary,
+    right_anchor: Dictionary
 ) -> Dictionary:
-    var result := {"left": {"status": "TEXTURE_UNAVAILABLE"}, "right": {"status": "TEXTURE_UNAVAILABLE"}}
+    # Refine, never replace, the geometric estimate. The texel beneath the
+    # anchor is treated as the candidate areola colour; no fixed pink/red
+    # assumption is made, so the same logic works across skin tones.
+    var result := {"left": {"status": "GEOMETRIC_ANCHOR_RETAINED"}, "right": {"status": "GEOMETRIC_ANCHOR_RETAINED"}}
     var uv_value: Variant = arrays[Mesh.ARRAY_TEX_UV]
     if not (uv_value is PackedVector2Array) or uv_value.size() != vertices.size():
-        result["left"]["status"] = "UV1_MISSING_OR_MISMATCHED"
-        result["right"]["status"] = "UV1_MISSING_OR_MISMATCHED"
+        result["left"]["status"] = "FALLBACK_UV1_MISSING_OR_MISMATCHED"
+        result["right"]["status"] = "FALLBACK_UV1_MISSING_OR_MISMATCHED"
         return result
     var material := mesh_instance.mesh.surface_get_material(surface_index) as StandardMaterial3D
     if material == null or material.albedo_texture == null:
-        result["left"]["status"] = "ALBEDO_TEXTURE_NOT_FOUND"
-        result["right"]["status"] = "ALBEDO_TEXTURE_NOT_FOUND"
+        result["left"]["status"] = "FALLBACK_ALBEDO_TEXTURE_NOT_FOUND"
+        result["right"]["status"] = "FALLBACK_ALBEDO_TEXTURE_NOT_FOUND"
         return result
     var texture_image := material.albedo_texture.get_image()
     if texture_image == null or texture_image.is_empty():
-        result["left"]["status"] = "ALBEDO_TEXTURE_IMAGE_UNAVAILABLE"
-        result["right"]["status"] = "ALBEDO_TEXTURE_IMAGE_UNAVAILABLE"
+        result["left"]["status"] = "FALLBACK_TEXTURE_IMAGE_UNAVAILABLE"
+        result["right"]["status"] = "FALLBACK_TEXTURE_IMAGE_UNAVAILABLE"
         return result
+
     var uvs: PackedVector2Array = uv_value
     for side_key in ["left", "right"]:
+        var anchor: Dictionary = left_anchor if side_key == "left" else right_anchor
         var breast_weights: PackedFloat32Array = left_breast_weights if side_key == "left" else right_breast_weights
-        var side_sign := -1.0 if side_key == "left" else 1.0
-        var coloured := PackedByteArray()
-        coloured.resize(vertices.size())
-        var colour_count := 0
+        var anchor_index := int(anchor.get("vertex_index", -1))
+        if anchor_index < 0 or anchor_index >= vertices.size() or anchor_index >= uvs.size():
+            result[side_key] = {"status": "FALLBACK_NO_GEOMETRIC_ANCHOR"}
+            continue
+
+        var anchor_uv := uvs[anchor_index]
+        var anchor_px := clampi(int(round(anchor_uv.x * float(texture_image.get_width() - 1))), 0, texture_image.get_width() - 1)
+        var anchor_py := clampi(int(round((1.0 - anchor_uv.y) * float(texture_image.get_height() - 1))), 0, texture_image.get_height() - 1)
+        var anchor_colour := texture_image.get_pixel(anchor_px, anchor_py)
+        var anchor_rgb := Vector3(anchor_colour.r, anchor_colour.g, anchor_colour.b)
+
+        # Compare the anchor texel with a surrounding annulus. A usable patch
+        # must be measurably distinct from its local skin, not merely colourful.
+        var ring_distances: Array[float] = []
+        var ring_colours: Array[Color] = []
         for vertex_index in vertices.size():
-            if vertex_index >= breast_weights.size() or breast_weights[vertex_index] < 0.15 or vertex_index >= normals.size():
+            if vertex_index >= breast_weights.size() or breast_weights[vertex_index] < 0.15 or vertex_index >= uvs.size():
                 continue
-            var point := vertices[vertex_index]
-            if point.x * side_sign <= PAIRED_REGION_MIDLINE_GAP or absf(point.x) < 0.025:
+            if vertex_index >= normals.size() or normals[vertex_index].dot(Vector3(0.0, 0.0, 1.0)) < 0.25:
                 continue
-            if normals[vertex_index].dot(Vector3(0.0, 0.0, 1.0)) < 0.25:
+            var distance := vertices[vertex_index].distance_to(vertices[anchor_index])
+            if distance < 0.022 or distance > 0.050:
                 continue
             var uv := uvs[vertex_index]
             var px := clampi(int(round(uv.x * float(texture_image.get_width() - 1))), 0, texture_image.get_width() - 1)
             var py := clampi(int(round((1.0 - uv.y) * float(texture_image.get_height() - 1))), 0, texture_image.get_height() - 1)
-            var texel := texture_image.get_pixel(px, py)
-            # Areola/nipple texels are expected to be distinctly redder or more
-            # saturated than the surrounding skin. Keep this permissive in the
-            # first diagnostic pass and report the raw candidate population.
-            var red_hue := texel.h < 0.075 or texel.h > 0.925
-            if red_hue and texel.s > 0.16 and texel.v > 0.12 and texel.r > texel.g * 1.06:
-                coloured[vertex_index] = 1
-                colour_count += 1
-        if colour_count == 0:
+            var colour := texture_image.get_pixel(px, py)
+            ring_colours.append(colour)
+            ring_distances.append(Vector3(colour.r, colour.g, colour.b).distance_to(anchor_rgb))
+        if ring_distances.size() < 6:
+            result[side_key] = {"status": "FALLBACK_INSUFFICIENT_LOCAL_TEXTURE_SAMPLES", "anchor_vertex_index": anchor_index, "ring_sample_count": ring_distances.size()}
+            continue
+        ring_distances.sort()
+        var ring_median := ring_distances[int(ring_distances.size() / 2)]
+        if ring_median < 0.055:
             result[side_key] = {
-                "status": "NO_RED_OR_PINK_TEXTURE_VERTICES_IN_BREAST_PATCH",
-                "texture_size": [texture_image.get_width(), texture_image.get_height()],
-                "candidate_vertex_count": 0
+                "status": "FALLBACK_NO_CLEAR_LOCAL_COLOUR_BOUNDARY",
+                "anchor_vertex_index": anchor_index,
+                "anchor_colour_rgb": [anchor_rgb.x, anchor_rgb.y, anchor_rgb.z],
+                "ring_median_colour_distance": ring_median,
+                "ring_sample_count": ring_distances.size()
             }
             continue
-        # Select the largest connected component on the actual skin topology.
+
+        # The threshold scales with the observed local contrast. This is a
+        # relative colour test, not a hard-coded hue or skin-colour classifier.
+        var colour_threshold := clampf(ring_median * 0.42, 0.045, 0.115)
+        var eligible := PackedByteArray()
+        eligible.resize(vertices.size())
+        var eligible_count := 0
+        for vertex_index in vertices.size():
+            if vertex_index >= breast_weights.size() or breast_weights[vertex_index] < 0.15 or vertex_index >= uvs.size():
+                continue
+            if vertex_index >= normals.size() or normals[vertex_index].dot(Vector3(0.0, 0.0, 1.0)) < 0.25:
+                continue
+            if vertices[vertex_index].distance_to(vertices[anchor_index]) > 0.050:
+                continue
+            var uv := uvs[vertex_index]
+            var px := clampi(int(round(uv.x * float(texture_image.get_width() - 1))), 0, texture_image.get_width() - 1)
+            var py := clampi(int(round((1.0 - uv.y) * float(texture_image.get_height() - 1))), 0, texture_image.get_height() - 1)
+            var colour := texture_image.get_pixel(px, py)
+            var rgb := Vector3(colour.r, colour.g, colour.b)
+            if rgb.distance_to(anchor_rgb) <= colour_threshold:
+                eligible[vertex_index] = 1
+                eligible_count += 1
+
+        if eligible[anchor_index] == 0:
+            result[side_key] = {"status": "FALLBACK_ANCHOR_TEXEL_NOT_IN_PATCH", "anchor_vertex_index": anchor_index, "ring_median_colour_distance": ring_median}
+            continue
+
+        # Keep only the connected, anchor-containing patch on the source mesh.
+        var component := PackedInt32Array()
         var visited := PackedByteArray()
         visited.resize(vertices.size())
-        var best_component := PackedInt32Array()
-        for start_index in vertices.size():
-            if coloured[start_index] == 0 or visited[start_index] != 0:
-                continue
-            var component := PackedInt32Array()
-            var queue := PackedInt32Array([start_index])
-            visited[start_index] = 1
-            var queue_pos := 0
-            while queue_pos < queue.size():
-                var current := queue[queue_pos]
-                queue_pos += 1
-                component.append(current)
-                for neighbour in adjacency[current]:
-                    if coloured[neighbour] != 0 and visited[neighbour] == 0:
-                        visited[neighbour] = 1
-                        queue.append(neighbour)
-            if component.size() > best_component.size():
-                best_component = component
+        var queue := PackedInt32Array([anchor_index])
+        visited[anchor_index] = 1
+        var queue_pos := 0
+        while queue_pos < queue.size():
+            var current := queue[queue_pos]
+            queue_pos += 1
+            component.append(current)
+            for neighbour in adjacency[current]:
+                if eligible[neighbour] != 0 and visited[neighbour] == 0:
+                    visited[neighbour] = 1
+                    queue.append(neighbour)
+        if component.size() < 3:
+            result[side_key] = {"status": "FALLBACK_PATCH_TOO_SMALL", "anchor_vertex_index": anchor_index, "eligible_vertex_count": eligible_count, "component_vertex_count": component.size()}
+            continue
+
         var selected := {}
-        for vertex_index in best_component:
+        for vertex_index in component:
             selected[vertex_index] = true
-        var area_by_vertex := PackedFloat32Array()
-        area_by_vertex.resize(vertices.size())
+        var weighted_centre := Vector3.ZERO
+        var total_area := 0.0
         for offset in range(0, indices.size(), 3):
             var a := indices[offset]
             var b := indices[offset + 1]
             var c := indices[offset + 2]
             if selected.has(a) and selected.has(b) and selected.has(c):
-                var area := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).length() / 6.0
-                area_by_vertex[a] += area
-                area_by_vertex[b] += area
-                area_by_vertex[c] += area
-        var weighted_centre := Vector3.ZERO
-        var total_area := 0.0
-        for vertex_index in best_component:
-            var vertex_area := area_by_vertex[vertex_index]
-            if vertex_area <= 0.0:
-                continue
-            weighted_centre += vertices[vertex_index] * vertex_area
-            total_area += vertex_area
+                var area := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).length() * 0.5
+                if area <= 0.000000001:
+                    continue
+                weighted_centre += ((vertices[a] + vertices[b] + vertices[c]) / 3.0) * area
+                total_area += area
         if total_area <= 0.0:
+            result[side_key] = {"status": "FALLBACK_PATCH_HAS_NO_COMPLETE_TRIANGLES", "anchor_vertex_index": anchor_index, "component_vertex_count": component.size()}
+            continue
+
+        weighted_centre /= total_area
+        var adjustment := weighted_centre.distance_to(vertices[anchor_index])
+        if adjustment > 0.025:
             result[side_key] = {
-                "status": "TEXTURE_COMPONENT_HAS_NO_COMPLETE_TRIANGLES",
-                "candidate_vertex_count": colour_count,
-                "largest_component_vertex_count": best_component.size()
+                "status": "FALLBACK_CENTRE_TOO_FAR_FROM_ANCHOR",
+                "anchor_vertex_index": anchor_index,
+                "proposed_centre_local": [weighted_centre.x, weighted_centre.y, weighted_centre.z],
+                "adjustment_distance_m": adjustment,
+                "component_vertex_count": component.size()
             }
             continue
-        weighted_centre /= total_area
-        var nearest_index := -1
+        var nearest_index := anchor_index
         var nearest_distance := INF
-        for vertex_index in best_component:
+        for vertex_index in component:
             var distance := vertices[vertex_index].distance_squared_to(weighted_centre)
             if distance < nearest_distance:
                 nearest_distance = distance
                 nearest_index = vertex_index
         result[side_key] = {
-            "status": "FOUND_TEXTURE_CENTRE",
-            "method": "Largest connected red/pink albedo-texture component within the corresponding front breast patch; surface-area-weighted centroid of fully selected source triangles.",
+            "status": "FOUND_TEXTURE_REFINED_CENTRE",
+            "method": "Local RGB similarity to the geometric anchor texel, gated by measurable contrast against the surrounding local skin annulus; centroid of the connected anchor-containing mesh patch.",
             "texture_size": [texture_image.get_width(), texture_image.get_height()],
-            "candidate_vertex_count": colour_count,
-            "largest_component_vertex_count": best_component.size(),
+            "anchor_vertex_index": anchor_index,
+            "anchor_colour_rgb": [anchor_rgb.x, anchor_rgb.y, anchor_rgb.z],
+            "ring_median_colour_distance": ring_median,
+            "colour_threshold": colour_threshold,
+            "ring_sample_count": ring_distances.size(),
+            "eligible_vertex_count": eligible_count,
+            "component_vertex_count": component.size(),
             "vertex_index": nearest_index,
             "position_local": [weighted_centre.x, weighted_centre.y, weighted_centre.z],
+            "adjustment_distance_m": adjustment,
             "nearest_mesh_vertex_distance_m": sqrt(nearest_distance)
         }
     return result
