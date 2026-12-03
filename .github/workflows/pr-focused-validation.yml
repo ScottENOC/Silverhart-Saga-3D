@@ -153,6 +153,10 @@ jobs:
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_goblin_scout_note_world_interaction.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_northwatch_sally_encounter.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_border_fort_presentation.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_fortification_gates.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_silverhart_city_wall_gate.gd
+          timeout --signal=TERM --kill-after=5s 240s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_settlement_feature_composer.gd
+          timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign2_settlement_layouts.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_world_prop_feature_factory.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_reddale_watch_quests.gd
           timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_campaign_merchant_service.gd
