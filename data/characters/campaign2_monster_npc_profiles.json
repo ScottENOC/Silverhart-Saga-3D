@@ -260,6 +260,54 @@
         "sword",
         "heavy_armor"
       ]
+    },
+    "troll": {
+      "name": "Troll",
+      "base_hp": 10,
+      "exp_value": 500,
+      "tags": [
+        "giant"
+      ],
+      "skills": {
+        "health": 5,
+        "meleeDamage": 3,
+        "club_hit": 1,
+        "regeneration": 1
+      },
+      "default_equipment": [
+        "club"
+      ]
+    },
+    "zombie": {
+      "name": "Zombie",
+      "base_hp": 25,
+      "exp_value": 200,
+      "tags": [
+        "undead"
+      ],
+      "skills": {
+        "health": 3,
+        "meleeDamage": 1
+      },
+      "default_equipment": []
+    },
+    "wraith": {
+      "name": "Wraith",
+      "base_hp": 22,
+      "exp_value": 400,
+      "tags": [
+        "undead",
+        "flying"
+      ],
+      "skills": {
+        "health": 1,
+        "meleeDamage": 2,
+        "life_drain": 1,
+        "spectral_form": 1,
+        "fastMovement": 2,
+        "timePointRate": 4
+      },
+      "default_equipment": []
     }
   }
 }
