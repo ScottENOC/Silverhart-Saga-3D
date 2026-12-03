@@ -149,6 +149,14 @@ func _initialize() -> void:
 			push_error("Generic goblin camp guard %s must spawn as a persistent neutral combatant." % combatant_id)
 			quit(1)
 			return
+		var goblin_guard_actor_found := false
+		for actor in goblin_camp_chunk.get_tree().get_nodes_in_group("campaign2_combatant"):
+			if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
+				goblin_guard_actor_found = true
+		if not goblin_guard_actor_found:
+			push_error("Generic goblin camp guard %s must have a visible 3D actor." % combatant_id)
+			quit(1)
+			return
 	var orc_guard_ids := ["skarnaks_hold_guard_axe_01", "skarnaks_hold_guard_spear_01", "skarnaks_hold_skirmisher_01", "skarnaks_hold_guard_club_01"]
 	for combatant_id in orc_guard_ids:
 		var orc_guard := test_simulation.get_character(combatant_id) as CharacterState
@@ -156,9 +164,25 @@ func _initialize() -> void:
 			push_error("Generic orc stronghold guard %s must spawn as a persistent neutral combatant." % combatant_id)
 			quit(1)
 			return
+		var orc_guard_actor_found := false
+		for actor in orc_hold_chunk.get_tree().get_nodes_in_group("campaign2_combatant"):
+			if String(actor.get_meta("campaign2_combatant_id", "")) == combatant_id:
+				orc_guard_actor_found = true
+		if not orc_guard_actor_found:
+			push_error("Generic orc stronghold guard %s must have a visible 3D actor." % combatant_id)
+			quit(1)
+			return
 	var denning_troll := test_simulation.get_character("skarnaks_hold_denning_troll") as CharacterState
 	if denning_troll == null or denning_troll.race != "troll" or denning_troll.side != "neutral" or not denning_troll.tags.has("orc_stronghold_troll"):
 		push_error("The source denning troll must spawn outside Skarnak's Hold as a persistent neutral quest target.")
+		quit(1)
+		return
+	var troll_actor_found := false
+	for actor in orc_hold_chunk.get_tree().get_nodes_in_group("campaign2_combatant"):
+		if String(actor.get_meta("campaign2_combatant_id", "")) == "skarnaks_hold_denning_troll":
+			troll_actor_found = true
+	if not troll_actor_found:
+		push_error("The denning troll must have a visible 3D actor outside the stronghold.")
 		quit(1)
 		return
 
