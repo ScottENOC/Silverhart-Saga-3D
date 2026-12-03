@@ -21,7 +21,8 @@
       ],
       "dialogue_id": "chief_skarnub",
       "side": "neutral",
-      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief"
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief",
+      "faction_id": "goblin_tribe"
     },
     {
       "id": "gralk_bonecaster",
@@ -38,7 +39,8 @@
       ],
       "dialogue_id": "",
       "side": "neutral",
-      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman"
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman",
+      "faction_id": "goblin_tribe"
     },
     {
       "id": "nix_sharpear",
