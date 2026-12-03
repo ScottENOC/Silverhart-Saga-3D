@@ -127,6 +127,13 @@ func _run() -> void:
     stage.add_child(body)
     await process_frame
 
+    # Ara uses MakeHuman breast.L____tail / breast.R____tail joint vertex groups
+    # as the nipple references in its swimwear generator. The exported GLB may
+    # retain these as breast bone rest tails; inspect and render them separately
+    # from the existing guessed surface-projection markers.
+    var ara_breast_joint_diagnostics := _find_ara_breast_joint_landmarks(body)
+    _add_ara_breast_joint_markers(ara_breast_joint_diagnostics)
+
     var skin_surfaces: Array[Dictionary] = []
     var surface_inventory: Array[Dictionary] = []
     _collect_skin_surfaces(body, skin_surfaces, surface_inventory)
@@ -369,10 +376,18 @@ func _run() -> void:
             region_views["foot_detail_front"] = [Vector3(0.0, 0.28, 1.2), Vector3(0.0, 0.045, 0.10), 0.34]
             region_views["foot_detail_side"] = [Vector3(1.2, 0.28, 0.10), Vector3(0.0, 0.045, 0.10), 0.34]
         if region_id.begins_with("nipple_"):
-            var nipple_x := -0.115 if region_id == "nipple_left" else 0.115
-            region_views["nipple_detail_front"] = [Vector3(nipple_x, 1.190, 1.8), Vector3(nipple_x, 1.190, 0.0), 0.24]
-            var side_sign := -1.0 if region_id == "nipple_left" else 1.0
-            region_views["nipple_detail_side"] = [Vector3(nipple_x + side_sign * 1.25, 1.190, 1.25), Vector3(nipple_x, 1.190, 0.145), 0.24]
+            var side_key := "left" if region_id == "nipple_left" else "right"
+            var joint_info: Dictionary = ara_breast_joint_diagnostics.get(side_key, {})
+            if joint_info.get("status", "") == "FOUND_BREAST_BONE_REST_TAIL":
+                var joint_world: Vector3 = joint_info["tail_world"]
+                var side_sign := -1.0 if side_key == "left" else 1.0
+                region_views["nipple_detail_front"] = [joint_world + Vector3(0.0, 0.0, 1.8), joint_world, 0.24]
+                region_views["nipple_detail_side"] = [joint_world + Vector3(side_sign * 1.25, 0.0, 1.25), joint_world, 0.24]
+            else:
+                var nipple_x := -0.115 if region_id == "nipple_left" else 0.115
+                region_views["nipple_detail_front"] = [Vector3(nipple_x, 1.190, 1.8), Vector3(nipple_x, 1.190, 0.0), 0.24]
+                var side_sign := -1.0 if region_id == "nipple_left" else 1.0
+                region_views["nipple_detail_side"] = [Vector3(nipple_x + side_sign * 1.25, 1.190, 1.25), Vector3(nipple_x, 1.190, 0.145), 0.24]
         for view_name in region_views:
             var view: Array = region_views[view_name]
             camera.position = view[0]
@@ -477,6 +492,7 @@ func _run() -> void:
             "nipple_channels_included_only_when_nonempty": true
         },
         "nipple_landmark_diagnostics": nipple_landmark_diagnostics,
+        "ara_breast_joint_landmarks": ara_breast_joint_diagnostics,
         "candidate_vertex_counts_at_weight_0_15": counts,
         "filled_surface_triangle_counts_at_weight_0_15": filled_surface_triangle_counts,
         "filled_surface_method": "Existing indexed Skin_Anatomy triangles are selected when the mean of their three candidate vertex weights is at least the configured threshold; vertices remain on the original Wren surface topology.",
@@ -1123,6 +1139,64 @@ func _build_region_triangle_patch(
     mesh_instance.add_child(patch)
     return patch
 
+
+
+func _find_ara_breast_joint_landmarks(node: Node) -> Dictionary:
+    var result := {"left": {"status": "BREAST_BONE_NOT_FOUND"}, "right": {"status": "BREAST_BONE_NOT_FOUND"}}
+    if node is Skeleton3D:
+        var skeleton := node as Skeleton3D
+        for side_key in ["left", "right"]:
+            var bone_name := "breast.L" if side_key == "left" else "breast.R"
+            var bone_index := skeleton.find_bone(bone_name)
+            if bone_index < 0:
+                continue
+            var rest := skeleton.get_bone_global_rest(bone_index)
+            var bone_length := skeleton.get_bone_length(bone_index)
+            # MakeHuman breast bones run from the breast root toward their tail.
+            # This is a diagnostic approximation of Ara's tail joint group;
+            # compare it visually before treating it as the nipple centre.
+            var tail_local := rest * Vector3(0.0, bone_length, 0.0)
+            var head_world := skeleton.to_global(rest.origin)
+            var tail_world := skeleton.to_global(tail_local)
+            result[side_key] = {
+                "status": "FOUND_BREAST_BONE_REST_TAIL",
+                "bone_name": bone_name,
+                "bone_index": bone_index,
+                "bone_length_m": bone_length,
+                "head_world": [head_world.x, head_world.y, head_world.z],
+                "tail_world": tail_world,
+                "tail_world_array": [tail_world.x, tail_world.y, tail_world.z],
+                "source_equivalence": "Approximation from exported GLB breast bone rest tail; Ara source computes breast.L/R____tail by averaging the corresponding MakeHuman joint vertex group."
+            }
+    for child in node.get_children():
+        var child_result := _find_ara_breast_joint_landmarks(child)
+        for side_key in ["left", "right"]:
+            if result[side_key].get("status", "") != "FOUND_BREAST_BONE_REST_TAIL" and child_result[side_key].get("status", "") == "FOUND_BREAST_BONE_REST_TAIL":
+                result[side_key] = child_result[side_key]
+    return result
+
+
+func _add_ara_breast_joint_markers(landmarks: Dictionary) -> void:
+    for side_key in ["left", "right"]:
+        var info: Dictionary = landmarks.get(side_key, {})
+        if info.get("status", "") != "FOUND_BREAST_BONE_REST_TAIL":
+            continue
+        var marker_mesh := SphereMesh.new()
+        marker_mesh.radius = 0.006
+        marker_mesh.height = 0.012
+        marker_mesh.radial_segments = 12
+        marker_mesh.rings = 6
+        var material := StandardMaterial3D.new()
+        material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        material.albedo_color = Color("#00e5ff") if side_key == "left" else Color("#ffb703")
+        material.emission_enabled = true
+        material.emission = material.albedo_color
+        marker_mesh.material = material
+        var marker := MeshInstance3D.new()
+        marker.name = "AraBreastBoneTail_" + side_key
+        marker.mesh = marker_mesh
+        marker.global_position = info["tail_world"]
+        stage.add_child(marker)
 
 func _build_lighting() -> void:
     var environment := Environment.new()
