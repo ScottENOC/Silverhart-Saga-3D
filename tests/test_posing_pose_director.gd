@@ -154,7 +154,7 @@ func _test_script_validation() -> void:
 		var text := " | ".join(checked["errors"])
 		_check(not bool(checked["ok"]) and text.contains(String(cases[label][1])), "validation rejects %s with a useful message (%s)" % [label, text])
 	var legs := PoseScript.validate({"steps": [{"at": 0.0, "do": "step_forward"}]}, known)
-	_check(" | ".join(legs["errors"]).contains("Legs and feet are not implemented"), "a leg verb says that legs are not implemented yet")
+	_check(" | ".join(legs["errors"]).contains("Supported verbs"), "an unknown leg verb lists the supported step verbs")
 	var unregistered := PoseScript.validate({"steps": [{"at": 0.0, "do": "look_at", "target": "later.head"}]}, known)
 	_check(bool(unregistered["ok"]) and (unregistered["warnings"] as Array).size() == 1, "an unregistered target name is a warning, since it may be registered later")
 	_check(not bool(PoseScript.validate("nonsense")["ok"]), "a script that is not a Dictionary is rejected")
