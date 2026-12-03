@@ -312,11 +312,11 @@ func _find_breast_bone_landmark(root_node: Node, side: String) -> Dictionary:
 		if bone_index < 0:
 			continue
 		var rest := skeleton.get_bone_global_rest(bone_index)
-		var bone_length := skeleton.get_bone_length(bone_index)
+		var bone_length: float = skeleton.get_bone_length(bone_index)
 		var head_world := skeleton.global_transform * rest.origin
 		var tail_world := skeleton.global_transform * (rest * Vector3(0.0, bone_length, 0.0))
-		var head_local := root_node.to_local(head_world)
-		var tail_local := root_node.to_local(tail_world)
+		var head_local: Vector3 = root_node.to_local(head_world)
+		var tail_local: Vector3 = root_node.to_local(tail_world)
 		return {
 			"status": "FOUND_BREAST_BONE_REST_TAIL",
 			"bone": bone_name,
@@ -384,15 +384,15 @@ func _build_body_signature(root_node: Node) -> String:
 					]:
 						if texture != null:
 							context.update(String(texture.get_class()).to_utf8_buffer())
-							var texture_image := texture.get_image()
+							var texture_image: Image = texture.get_image()
 							if texture_image != null:
 								context.update(texture_image.get_data())
 			var arrays := mesh.surface_get_arrays(surface)
 			for array_value in arrays:
 				_hash_mesh_array(context, array_value)
 			for blend_index in range(mesh.get_blend_shape_count()):
-				var blend_arrays := mesh.surface_get_blend_shape_arrays(surface, blend_index)
-				for blend_value in blend_arrays:
+				var surface_blend_shapes: Array = mesh.surface_get_blend_shape_arrays(surface)
+				for blend_value in surface_blend_shapes[blend_index]:
 					_hash_mesh_array(context, blend_value)
 
 	for node in root_node.find_children("*", "Skeleton3D", true, false):
