@@ -10,6 +10,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_character_death_drops_inventory_and_equipment()
 	_test_ground_pickup_and_partial_stack()
+	_test_world_save_restores_ground_loot()
 	_test_animal_harvest_policy()
 	_test_food_person_days_and_camp_meal()
 	_test_partial_food_allocation()
@@ -95,6 +96,23 @@ func _test_ground_pickup_and_partial_stack() -> void:
 	var coin_drop := loot.add_ground_item(coins, Vector2i.ZERO, "test", "test_source")
 	var coin_pickup := loot.pickup(String(coin_drop.item.ground_id), recipient)
 	_check(bool(coin_pickup.get("ok", false)) and recipient.gold == 7, "Picking up ground currency should restore carried gold")
+
+
+func _test_world_save_restores_ground_loot() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	simulation.register_character(player)
+	var item := ItemCatalog.create_instance("provisions", "saved_ground_provisions")
+	var added := simulation.world_loot.add_ground_item(item, Vector2i(8, -3), "test", "save_test")
+	var ground_id := String(added.item.ground_id)
+	var saved := simulation.to_dict()
+	var restored := WorldSimulation.new()
+	restored.load_dict(saved)
+	_check(restored.world_loot.ground_items.has(ground_id), "WorldSimulation save/load should preserve ground loot")
+	if restored.world_loot.ground_items.has(ground_id):
+		var entry: Dictionary = restored.world_loot.ground_items[ground_id]
+		_check(Vector2i(int(entry.axial_q), int(entry.axial_r)) == Vector2i(8, -3), "Restored ground loot should preserve its world position")
+		_check(String(entry.item.instance_id) == "saved_ground_provisions", "Restored ground loot should preserve the original item instance")
 
 
 func _test_animal_harvest_policy() -> void:
