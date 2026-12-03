@@ -17376,14 +17376,16 @@
           },
           "custom_equipment": [
             "club",
-            "medium_armor",
-            "wooden_shield"
+            "medium_armor"
           ],
           "color": "#7a5a2a",
           "runtime_tags": [
             "orc_stronghold_guard"
           ],
-          "source": "campaign2Content.js:campaign2OrcGuards[3]"
+          "source": "campaign2Content.js:campaign2OrcGuards[3]",
+          "source_equipment": [
+            "wooden_shield"
+          ]
         },
         {
           "id": "skarnaks_hold_denning_troll",
