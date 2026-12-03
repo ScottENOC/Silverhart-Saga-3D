@@ -108,6 +108,73 @@
       "faction_id": "orc_raiders",
       "color": "#6a4a2a",
       "source": "Hex-crpg/campaign2World.js:buildOrcStronghold"
+    },
+    {
+      "id": "malachar_vessel_seeker",
+      "name": "Malachar, the Vessel-Seeker",
+      "title": "The Vessel-Seeker",
+      "monster_type": "revenant",
+      "base_hp": 10,
+      "health": 90,
+      "max_health": 90,
+      "exp_value": 550,
+      "custom_skills": {
+        "health": 8,
+        "meleeDamage": 6,
+        "sword_hit": 3,
+        "sword_dmg": 3,
+        "life_drain": 2,
+        "spectral_form": 1,
+        "heavy_armor_training": 1
+      },
+      "custom_equipment": [
+        "sword",
+        "heavy_armor"
+      ],
+      "side": "enemy",
+      "color": "#b0c4de",
+      "source_tags": [
+        "cryptMinion",
+        "isNecromancerBoss"
+      ],
+      "runtime_tags": [
+        "necromancer_boss"
+      ],
+      "source": "Hex-crpg/campaign2World.js:buildNecromancerCrypt"
+    },
+    {
+      "id": "corvin_ashgrave_lich",
+      "name": "Corvin Ashgrave, the Lich",
+      "title": "The Lich",
+      "monster_type": "revenant",
+      "base_hp": 10,
+      "health": 130,
+      "max_health": 130,
+      "exp_value": 550,
+      "custom_skills": {
+        "health": 12,
+        "meleeDamage": 8,
+        "sword_hit": 4,
+        "sword_dmg": 4,
+        "life_drain": 3,
+        "spectral_form": 2,
+        "heavy_armor_training": 2
+      },
+      "custom_equipment": [
+        "sword",
+        "heavy_armor"
+      ],
+      "side": "enemy",
+      "color": "#b0c4de",
+      "source_tags": [
+        "barrowMinion",
+        "isLichBoss"
+      ],
+      "runtime_tags": [
+        "corvin_ashgrave_lich"
+      ],
+      "dialogue_id": "corvin_ashgrave_lich",
+      "source": "Hex-crpg/campaign2World.js:buildLichBarrow"
     }
   ]
 }
