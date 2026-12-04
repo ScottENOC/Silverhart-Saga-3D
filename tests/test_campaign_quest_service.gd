@@ -1973,10 +1973,13 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var registered := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(registered.get("ok", false)))
 	assert(bool(simulation.campaign_journal.start_quest(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("ok", false)))
-	var loaded := MULTISTORY_LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_wizard_tower", simulation)
-	assert(bool(loaded.get("ok", false)), "Wizard's Tower must load for the source-authored ledger interaction test.")
-	var runtime := loaded.get("runtime") as Campaign2MultiStoryLocationRuntime
-	assert(runtime != null and runtime.has_floor_object(0, "wizard_corruption_ledger"))
+	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	root.add_child(runtime_host)
+	runtime_host.configure(simulation)
+	var runtime := runtime_host.get_or_load_location("silverhart_palace_wizard_tower")
+	assert(runtime != null, "Wizard's Tower must load through the campaign runtime host.")
+	assert(runtime_host.get_active_runtime() == runtime)
+	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
 	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
 	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
 	player.axial = Vector2i(-7, -480)
@@ -1989,10 +1992,6 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(String(interaction_area.get_meta("campaign2_tile_object_label", "")) == "Thessaly's Ledger")
 	assert(interaction_area.get_node_or_null("InteractionCollision") is CollisionShape3D)
 
-	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
-	root.add_child(runtime_host)
-	runtime_host.configure(simulation)
-	assert(bool(runtime_host.activate_runtime(runtime).get("ok", false)))
 	assert(interaction_area.collision_layer == 1)
 	runtime.set_location_active(false)
 	assert(interaction_area.collision_layer == 0, "Inactive locations must not leave hidden-floor click targets in the physics world.")
