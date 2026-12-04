@@ -9,9 +9,11 @@ signal night_resolved(summary: Dictionary)
 signal morning_routine_completed(summary: Dictionary)
 signal animal_care_completed(animal_id: String, action: String, handler_id: String, care: Dictionary)
 signal food_consumed(person_days: int)
+signal meal_cooking_completed()
 
 const EXPLORATION_SECONDS_PER_REAL_SECOND := 5.0
 const DEFAULT_NIGHT_HOURS := 8.0
+const MEAL_COOKING_DURATION_WORLD_SECONDS := 60.0
 const TENT_COMFORTABLE_CAPACITY := 3
 const TENT_MAX_CAPACITY := 5
 const PLAYER_OVERRIDE_SECONDS := 10.0
@@ -712,6 +714,47 @@ func complete_meal_preparation_if_due() -> void:
 		_complete_evening_preparations()
 
 
+## Start a clock-driven cooking task. The camp presenter supplies the visible
+## pan/ingredient choreography; this simulation owns the cooking duration and
+## only marks the meal ready after 60 in-world seconds have elapsed.
+func begin_meal_cooking() -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if not bool(environment.get("fire_lit", false)):
+		return {"ok": false, "reason": "campfire_unlit"}
+	if int(resources.get("rations", 0)) <= 0:
+		return {"ok": false, "reason": "no_rations"}
+	if not _has_activity("cook"):
+		return {"ok": false, "reason": "no_cook_assigned"}
+	if bool(environment.get("meal_cooking_in_progress", false)):
+		return {"ok": true, "already_cooking": true}
+	environment["meal_cooking_pending"] = true
+	environment["meal_cooking_in_progress"] = true
+	environment["meal_cooking_remaining_world_seconds"] = MEAL_COOKING_DURATION_WORLD_SECONDS
+	environment["meal_cooking_complete"] = false
+	return {"ok": true, "remaining_world_seconds": MEAL_COOKING_DURATION_WORLD_SECONDS}
+
+
+func _advance_meal_cooking(world_delta: float) -> void:
+	if phase != "evening" or not bool(environment.get("meal_cooking_in_progress", false)):
+		return
+	var remaining := maxf(0.0, float(environment.get("meal_cooking_remaining_world_seconds", 0.0)) - world_delta)
+	environment["meal_cooking_remaining_world_seconds"] = remaining
+	if remaining <= 0.0:
+		complete_meal_cooking()
+
+
+func complete_meal_cooking() -> void:
+	if not bool(environment.get("meal_cooking_in_progress", false)):
+		return
+	environment["meal_cooking_in_progress"] = false
+	environment["meal_cooking_pending"] = false
+	environment["meal_cooking_remaining_world_seconds"] = 0.0
+	environment["meal_cooking_complete"] = true
+	meal_cooking_completed.emit()
+	complete_meal_preparation_if_due()
+
+
 func ignite_campfire() -> Dictionary:
 	if phase != "evening":
 		return {"ok": false, "reason": "camp_not_in_evening"}
@@ -737,6 +780,8 @@ func assign_activity(character_id: String, activity: String, player_instruction:
 		"player_override": player_instruction,
 		"override_remaining": PLAYER_OVERRIDE_SECONDS if player_instruction else 0.0
 	}
+	if activity == "cook" and phase == "evening" and int(resources.get("rations", 0)) > 0 and bool(environment.get("fire_lit", false)):
+		environment["meal_cooking_pending"] = true
 	activity_assigned.emit(character_id, activity)
 	return {"ok": true, "assignment": assignments[character_id].duplicate(true)}
 
@@ -751,6 +796,7 @@ func advance_real_time(real_delta: float) -> float:
 		morning_elapsed_world_seconds += world_delta
 		_advance_morning_routine()
 		return 0.0
+	_advance_meal_cooking(world_delta)
 	_advance_companion_fatigue(world_delta)
 	_advance_animal_care_tasks(world_delta)
 	for character_id in assignments.keys():
@@ -1021,6 +1067,8 @@ func _best_sleeping_candidate(candidates: Array, group: Array[String], bonds: Co
 func begin_night() -> Dictionary:
 	if phase != "evening":
 		return {"ok": false, "reason": "not_in_evening_phase"}
+	if bool(environment.get("meal_cooking_pending", false)) or bool(environment.get("meal_cooking_in_progress", false)):
+		return {"ok": false, "reason": "meal_still_cooking"}
 	_complete_evening_preparations()
 	evening_activity_history.clear()
 	for character_id in party_ids:
@@ -1182,6 +1230,13 @@ func _complete_evening_preparations() -> void:
 	# Fire ignition is a visible companion task, committed separately by ignite_campfire().
 	# Hold food while a viable wilderness fire is still being prepared. The
 	# ignition task will retry preparation after the cook is assigned.
+	if (
+		int(resources.rations) > 0
+		and bool(environment.get("fire_lit", false))
+		and _has_activity("cook")
+		and not bool(environment.get("meal_cooking_complete", false))
+	):
+		return
 	if (
 		int(resources.rations) > 0
 		and not bool(environment.get("fire_lit", false))
