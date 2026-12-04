@@ -20,7 +20,7 @@ var loading_label: Label
 var loading_bar: ProgressBar
 var loading_detail: Label
 var pending_save_data: Dictionary = {}
-var pending_narrative_cutscene: Dictionary = {}
+var pending_narrative_cutscenes: Array[Dictionary] = []
 
 func _ready() -> void:
 	_create_loading_overlay()
@@ -231,7 +231,7 @@ func _on_dev_teleport_to_reyna() -> void:
 
 
 func _on_narrative_cutscene_requested(cutscene: Dictionary) -> void:
-	pending_narrative_cutscene = cutscene.duplicate(true)
+	pending_narrative_cutscenes.append(cutscene.duplicate(true))
 	_try_present_pending_narrative_cutscene()
 
 
@@ -240,12 +240,12 @@ func _process(_delta: float) -> void:
 
 
 func _try_present_pending_narrative_cutscene() -> void:
-	if pending_narrative_cutscene.is_empty() or campaign_hud == null or campaign_hud.dialogue_panel == null:
+	if pending_narrative_cutscenes.is_empty() or campaign_hud == null or campaign_hud.dialogue_panel == null:
 		return
 	if campaign_hud.dialogue_panel.visible:
 		return
-	campaign_hud.present_narrative_cutscene(pending_narrative_cutscene)
-	pending_narrative_cutscene.clear()
+	var next_cutscene: Dictionary = pending_narrative_cutscenes.pop_front()
+	campaign_hud.present_narrative_cutscene(next_cutscene)
 
 
 func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
