@@ -452,7 +452,7 @@ func _test_wren_and_aldric_source_specific_variants() -> void:
 		if String(topic.get("topic_id", "")) == "shared_burden":
 			shared_topic = topic
 	var shared_low := SERVICE.resolve_topic(aldric_simulation, shared_topic)
-	_check(String(shared_low.get("text", "")).contains("three watches and the heaviest pack"), "Aldric's low shared-burden topic retains its unresolved dialogue")
+	_check(String(shared_low.get("text", "")).contains("carry a responsibility badly"), "Aldric's low shared-burden topic retains its unresolved dialogue")
 	aldric_simulation.campaign_journal.quests["wren_crown_quiet_hand"] = {"status":"completed"}
 	var wren_opinion: Dictionary = {}
 	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
