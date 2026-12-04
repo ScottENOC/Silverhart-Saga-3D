@@ -1156,8 +1156,9 @@ func _test_bedroll_hex_alignment() -> void:
 	(_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw = -999.0
 	director._orient_sleeping_party(world.camp_simulation)
 	_check(is_equal_approx((_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw, -999.0), "A night watcher must not be repositioned/oriented onto a tent bedroll.")
+	(_camp_actor_probes["wren"] as CampActivityProbe).last_activity = "watch"
 	director.play_party_activity("sleep")
-	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "A watcher must not be re-issued the sleep animation when the sleep routine is replayed.")
+	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "watch", "A watcher must not be re-issued the sleep animation when the sleep routine is replayed.")
 	director.play_party_activity("watch")
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "watch", "The watcher should receive the watch animation instead of sleeping.")
 	var planned_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
