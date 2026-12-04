@@ -176,10 +176,24 @@ static func _weighted_pick(entries: Array[Dictionary], rng: RandomNumberGenerato
 ## Stable 0.4..0.8 fitting values shared with the offline garment batch builder.
 ## Hashing a salted character ID keeps the same NPC's cut stable across saves and rebuilds.
 static func _stable_slider(wearer_id: String, slider_id: String) -> float:
+	var canonical_id := _canonical_garment_wearer_id(wearer_id)
 	var seed_value: int = 2166136261
-	for byte_value in (wearer_id + ":bikini_bottom:" + slider_id).to_utf8_buffer():
+	for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).to_utf8_buffer():
 		seed_value = int((seed_value ^ int(byte_value)) * 16777619) & 0x7fffffff
 	return 0.4 + 0.4 * float(seed_value) / 2147483647.0
+
+
+static func _canonical_garment_wearer_id(wearer_id: String) -> String:
+	match wearer_id.to_lower():
+		"wren", "wren_talbot", "companion_wren_talbot":
+			return "companion_wren_talbot"
+		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
+			return "companion_dagna"
+		"reyna_fletcher", "companion_reyna_fletcher":
+			return "companion_reyna_fletcher"
+		"mirabel_quill", "companion_mirabel_quill":
+			return "companion_mirabel_quill"
+	return wearer_id.to_lower().replace("-", "_")
 
 static func _stable_seed(value: String) -> int:
 	var seed_value: int = 2166136261
