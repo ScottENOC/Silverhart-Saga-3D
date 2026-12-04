@@ -129,7 +129,7 @@ func _test_service_journal_facade() -> void:
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
 	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 36, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.size() == 37, "The service facade should expose every registered quest-content module, including Wizard Vendetta.")
 	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registered_ids.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
 	assert(registration.get("failed_quests", []).is_empty())
