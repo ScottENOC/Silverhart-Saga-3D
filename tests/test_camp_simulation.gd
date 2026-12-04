@@ -179,7 +179,7 @@ func _test_starting_camp_inventory() -> void:
 	if planned_tent_offsets.size() == 1:
 		var visual_sleep_positions: Array = planned_tent_offsets[0].get("sleep_positions", [])
 		if visual_sleep_positions.size() == 2:
-			var visual_gap := absf((visual_sleep_positions[0] as Vector3).x - (visual_sleep_positions[1] as Vector3).x)
+			var visual_gap := (visual_sleep_positions[0] as Vector3).distance_to(visual_sleep_positions[1] as Vector3)
 			_check(visual_gap < 1.5 and visual_gap > 1.0, "The two bedrolls should be visibly closer without overlapping.")
 	_check(planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2, "The two-person party should receive two adjacent sleeping positions inside the tent.")
 	if planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2:
@@ -362,7 +362,7 @@ func _test_camp_chore_chain_after_tent_setup() -> void:
 		{"walkable": true},
 		["player", "wren"],
 		{"trees_nearby": true},
-		{"wood": 0, "rations": 10, "tents": 1}
+		{"wood": 0, "rations": 10, "tents": 1, "tent_capacity": 2, "tent_max_capacity": 2}
 	)
 	_check(String(camp.assignments.get("wren", {}).get("activity", "")) == "set_up_tents", "The only companion should erect the carried tent first.")
 	_check(camp.next_essential_evening_activity() == "gather_wood", "The tent worker should be reassigned to gather wood once shelter is established.")
