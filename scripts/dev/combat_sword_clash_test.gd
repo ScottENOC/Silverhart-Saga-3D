@@ -370,11 +370,6 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			_adjust_weapon_roll(aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier, attack_direction)
 		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
-		var attack_tip_now := attack_grip_at_contact + attack_axis_at_contact * aldric_blade_length_m
-		minimum_attack_head_lateral = minf(
-			minimum_attack_head_lateral,
-			_swept_segment_point_distance(previous_aldric_grip, previous_aldric_tip, attack_grip_at_contact, attack_tip_now, head_target)
-		)
 		if trajectory_frame >= 6 and not parry_started:
 			parry_point = COMBAT_PLANNER.blade_intercept_point(
 				attack_grip_at_contact, attack_axis_at_contact,
@@ -404,6 +399,13 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			if not bool(tracking_reach.get("ok", false)):
 				_fail("Wren's parry tracking rejected a grip target: %s" % tracking_reach.get("reason", "unknown"))
 		await get_tree().process_frame
+		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+		var final_attack_tip_sample := attack_grip_at_contact + attack_axis_at_contact * aldric_blade_length_m
+		minimum_attack_head_lateral = minf(
+			minimum_attack_head_lateral,
+			_swept_segment_point_distance(previous_aldric_grip, previous_aldric_tip, attack_grip_at_contact, final_attack_tip_sample, head_target)
+		)
 		if parry_started:
 			_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
 			var live_aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
@@ -426,8 +428,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 				live_wren_grip, live_wren_axis, wren_blade_length_m, BLADE_CONTACT_FRACTION
 			)
 			minimum_two_thirds_error = minf(minimum_two_thirds_error, live_aldric_contact.distance_to(live_wren_contact))
-		previous_aldric_grip = attack_grip_at_contact
-		previous_aldric_tip = attack_grip_at_contact + attack_axis_at_contact * aldric_blade_length_m
+		previous_aldric_grip = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		previous_aldric_tip = previous_aldric_grip + _sword_blade_axis(aldric, aldric_skeleton, aldric_director) * aldric_blade_length_m
 		previous_wren_grip = _weapon_grip_world_position(wren, wren_skeleton, wren_director)
 		previous_wren_tip = previous_wren_grip + _sword_blade_axis(wren, wren_skeleton, wren_director) * wren_blade_length_m
 		if capture:
