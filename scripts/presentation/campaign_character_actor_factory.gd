@@ -232,7 +232,7 @@ static func _companion_asset_definition(character_id: String) -> Dictionary:
 
 static func _garment_asset_identity(character_id: String) -> String:
 	match character_id.to_lower():
-		"wren", "wren_talbot", "companion_wren_talbot":
+		"wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot":
 			return "companion_wren_talbot"
 		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
 			return "companion_dagna"
