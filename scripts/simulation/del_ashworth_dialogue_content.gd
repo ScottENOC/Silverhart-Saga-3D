@@ -50,7 +50,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_I
 	var cache_status := String(cache_state.get("status", ""))
 	var cache_offer_choice_id := "tessa_sunken_cache_offer" if npc_id == TESSA_ID else "del_ashworth_sunken_cache_offer"
 	var cache_status_choice_id := "tessa_sunken_cache_status" if npc_id == TESSA_ID else "del_ashworth_sunken_cache_status"
-	if cache_status.is_empty():
+	if cache_status.is_empty() or cache_status == "not_started":
 		choices.append({"id": cache_offer_choice_id, "label": "Got any special work?", "text": ""})
 	elif cache_status == "active":
 		choices.append({"id": cache_status_choice_id, "label": "About that cache...", "text": ""})
