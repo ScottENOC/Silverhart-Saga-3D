@@ -61,7 +61,7 @@ func _initialize() -> void:
 	_test_sylvan_bowmaster_source_flow()
 	_test_silver_accord_source_flow()
 	_test_elf_archivist_source_dialogue()
-	_test_druid_grove_and_unicorn_quest_registration()
+	_test_druid_grove_and_unicorn_quest_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1881,11 +1881,35 @@ func _test_elf_archivist_source_dialogue() -> void:
 	simulation.free()
 
 
-func _test_druid_grove_and_unicorn_quest_registration() -> void:
+func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
+	simulation.player_character_id = "player"
 	var result := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(result.get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
+	var early_sighting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, DRUID_GROVE_CONTENT.UNICORN_ID)
+	assert(String(early_sighting.get("text", "")).contains("legend"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_ask_unicorn"})
+	assert(bool(accepted.get("quest_started", false)))
+	assert(accepted.get("encounter", {}).get("actor_ids", []).size() == 3)
+	var blocked := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
+	assert(not bool(blocked.get("ok", false)))
+	for actor_id in DRUID_GROVE_CONTENT.WOLF_IDS:
+		var wolf := CharacterState.new(actor_id, "Feral Wolf")
+		wolf.alive = false
+		simulation.register_character(wolf)
+	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
+	assert(bool(resolved.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).get("status", "") == "completed")
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "active")
+	var unicorn_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, DRUID_GROVE_CONTENT.UNICORN_ID)
+	assert(unicorn_dialogue.get("choices", []).size() == 2)
+	var trust := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"})
+	assert(bool(trust.get("ok", false)))
+	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 1)
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "completed")
+	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"}).get("ok", false)))
+	simulation.free()
