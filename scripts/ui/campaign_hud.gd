@@ -32,6 +32,7 @@ const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
 const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.gd")
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 
 var location_label: Label
@@ -255,7 +256,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_teleport_button.position = Vector2(22.0, 244.0)
 	dev_teleport_button.custom_minimum_size = Vector2(210.0, 36.0)
 	dev_teleport_button.pressed.connect(func():
-		if DevModeSettings.is_enabled():
+		if DEV_MODE_ACCESS.is_enabled():
 			dev_teleport_reyna_requested.emit()
 	)
 	layer.add_child(dev_teleport_button)
@@ -269,8 +270,9 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
 	layer.add_child(dev_level_up_button)
 	_build_dev_level_up_dialog(layer)
-	if not DevModeSettings.enabled_changed.is_connected(_on_dev_mode_changed):
-		DevModeSettings.enabled_changed.connect(_on_dev_mode_changed)
+	var dev_settings := DEV_MODE_ACCESS.settings_node()
+	if dev_settings != null and not dev_settings.is_connected("enabled_changed", Callable(self, "_on_dev_mode_changed")):
+		dev_settings.connect("enabled_changed", Callable(self, "_on_dev_mode_changed"))
 	_refresh_dev_controls()
 
 	var zoom_panel := HBoxContainer.new()
@@ -382,9 +384,9 @@ func _build_settings_dialog(parent: Node) -> void:
 	dev_toggle.name = "DevModeToggle"
 	dev_toggle.text = "Enable Dev Mode"
 	dev_toggle.tooltip_text = "Show developer tools for testing. Available in debug builds only."
-	dev_toggle.button_pressed = DevModeSettings.is_enabled()
+	dev_toggle.button_pressed = DEV_MODE_ACCESS.is_enabled()
 	dev_toggle.disabled = not OS.is_debug_build()
-	dev_toggle.toggled.connect(func(enabled: bool): DevModeSettings.set_enabled(enabled))
+	dev_toggle.toggled.connect(func(enabled: bool): DEV_MODE_ACCESS.set_enabled(enabled))
 	content.add_child(dev_toggle)
 	var explanation := Label.new()
 	explanation.text = "Developer controls can change campaign state. Use a test save."
@@ -444,12 +446,12 @@ func _open_settings_dialog() -> void:
 	if settings_dialog != null:
 		var toggle := settings_dialog.find_child("DevModeToggle", true, false) as CheckButton
 		if toggle != null:
-			toggle.set_pressed_no_signal(DevModeSettings.is_enabled())
+			toggle.set_pressed_no_signal(DEV_MODE_ACCESS.is_enabled())
 		settings_dialog.popup_centered()
 
 
 func _open_dev_level_up_dialog() -> void:
-	if not DevModeSettings.is_enabled() or dev_level_up_dialog == null:
+	if not DEV_MODE_ACCESS.is_enabled() or dev_level_up_dialog == null:
 		return
 	if _simulation != null and dev_level_class_selector != null:
 		var player := _simulation.get_character("player")
@@ -462,7 +464,7 @@ func _open_dev_level_up_dialog() -> void:
 
 
 func _on_dev_level_up_confirmed() -> void:
-	if not DevModeSettings.is_enabled() or dev_level_class_selector == null:
+	if not DEV_MODE_ACCESS.is_enabled() or dev_level_class_selector == null:
 		return
 	var index := dev_level_class_selector.selected
 	if index < 0:
@@ -476,7 +478,7 @@ func _on_dev_mode_changed(_enabled: bool) -> void:
 
 
 func _refresh_dev_controls() -> void:
-	var visible_in_dev_mode := OS.is_debug_build() and DevModeSettings.is_enabled()
+	var visible_in_dev_mode := OS.is_debug_build() and DEV_MODE_ACCESS.is_enabled()
 	if dev_teleport_button != null:
 		dev_teleport_button.visible = visible_in_dev_mode
 	if dev_level_up_button != null:
