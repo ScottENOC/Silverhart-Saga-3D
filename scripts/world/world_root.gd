@@ -7,6 +7,7 @@ const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
 const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
+const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
@@ -248,7 +249,21 @@ func _try_present_pending_narrative_cutscene() -> void:
 
 
 func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
-	if simulation == null or not String(choice.get("id", "")).begins_with("wren_cutscene:"):
+	if simulation == null:
+		return
+	var choice_id := String(choice.get("id", ""))
+	if choice_id == "continue" or choice_id == "companion_context:continue":
+		if campaign_hud != null and campaign_hud.dialogue_panel != null:
+			campaign_hud.dialogue_panel.dismiss()
+		return
+	var companion_result := COMPANION_DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, choice)
+	if bool(companion_result.get("handled", false)):
+		if not companion_result.get("dialogue", {}).is_empty() and campaign_hud != null:
+			campaign_hud.present_narrative_cutscene(companion_result.get("dialogue", {}))
+		elif bool(companion_result.get("close", false)) and campaign_hud != null and campaign_hud.dialogue_panel != null:
+			campaign_hud.dialogue_panel.dismiss()
+		return
+	if not choice_id.begins_with("wren_cutscene:"):
 		return
 	var result := WREN_ROMANCE_CUTSCENES.resolve_choice(simulation, choice)
 	if not bool(result.get("handled", false)) or not bool(result.get("ok", false)):
