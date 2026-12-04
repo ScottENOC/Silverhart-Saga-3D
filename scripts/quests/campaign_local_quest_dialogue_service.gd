@@ -35,6 +35,7 @@ const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dia
 const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const EVERGREEN_DIALOGUE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -100,6 +101,13 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in ["fenn_oakheart", "brother_alden"]:
+		var npc_state := simulation.get_character(npc_id)
+		var evergreen_choices := EVERGREEN_DIALOGUE.topics_for_character(simulation, npc_id)
+		if npc_state == null or evergreen_choices.is_empty():
+			return {}
+		evergreen_choices.append({"id": "conversation_end", "label": "That's all for now.", "text": ""})
+		return {"speaker": npc_state.display_name, "text": "", "choices": evergreen_choices}
 	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
 		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
 	if npc_id in [DRUID_GROVE_CONTENT.UNICORN_ID, "wild_unicorn_monster"]:
@@ -268,6 +276,19 @@ static func resolve_choice(
 	var choice_id := String(choice.get("id", ""))
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
+	if choice_id.begins_with("companion_evergreen:"):
+		var evergreen_result := EVERGREEN_DIALOGUE.resolve_topic(simulation, choice)
+		if not bool(evergreen_result.get("ok", false)):
+			return {"handled": true, "ok": false, "status_message": "That conversation is not available right now."}
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": {
+				"speaker": String(evergreen_result.get("speaker", "Companion")),
+				"text": String(evergreen_result.get("text", "")),
+				"choices": [{"id": "conversation_end", "label": "Continue.", "text": ""}]
+			}
+		}
 	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
 		return DRUID_GROVE_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("del_ashworth_"):
