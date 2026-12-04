@@ -12,6 +12,7 @@ var portrait_frame: PanelContainer
 var portrait_texture_rect: TextureRect
 var portrait_actor: AraCharacterActor
 
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const RELATIONSHIP_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const RELATIONSHIP_STATE_SCRIPT = preload("res://scripts/simulation/companion_relationship_state.gd")
 const RELATIONSHIP_AXES: Array[String] = ["approval", "familiarity", "trust", "friendship", "romantic_bond", "attraction"]
@@ -85,8 +86,9 @@ func _ready() -> void:
 	choices_box.add_theme_constant_override("separation", 6)
 	dialogue_column.add_child(choices_box)
 	_build_dev_relationship_inspector(dialogue_column)
-	if not DevModeSettings.enabled_changed.is_connected(_on_dev_mode_changed):
-		DevModeSettings.enabled_changed.connect(_on_dev_mode_changed)
+	var dev_settings := DEV_MODE_ACCESS.settings_node()
+	if dev_settings != null and not dev_settings.is_connected("enabled_changed", Callable(self, "_on_dev_mode_changed")):
+		dev_settings.connect("enabled_changed", Callable(self, "_on_dev_mode_changed"))
 
 
 func present(
@@ -184,7 +186,7 @@ func _on_dev_mode_changed(_enabled: bool) -> void:
 func _refresh_dev_relationship_inspector(speaker_id: String) -> void:
 	if _dev_relationship_box == null:
 		return
-	if not OS.is_debug_build() or not DevModeSettings.is_enabled() or _dev_simulation == null:
+	if not OS.is_debug_build() or not DEV_MODE_ACCESS.is_enabled() or _dev_simulation == null:
 		_dev_relationship_box.visible = false
 		offset_top = -300.0
 		return
@@ -219,7 +221,7 @@ func _refresh_dev_relationship_inspector(speaker_id: String) -> void:
 
 
 func _on_dev_relationship_value_changed(value: float, axis: String) -> void:
-	if not DevModeSettings.is_enabled() or _dev_relationship_companion_id.is_empty() or _dev_simulation == null:
+	if not DEV_MODE_ACCESS.is_enabled() or _dev_relationship_companion_id.is_empty() or _dev_simulation == null:
 		return
 	var relationships := RELATIONSHIP_RUNTIME_STORE.relationship_state_for(_dev_simulation)
 	if relationships == null:
