@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_relationship_effect_and_scene_exhaustion()
 	_test_pending_scene_save_restore()
 	_test_offer_cooldown_and_pending_expiry()
+	_test_pending_pauses_during_combat_and_movement()
 	if _failures > 0:
 		push_error("%d triad conversation assertion(s) failed." % _failures)
 		quit(1)
@@ -137,6 +138,24 @@ func _test_offer_cooldown_and_pending_expiry() -> void:
 	simulation.clock.world_seconds += 4.0 * 3600.0
 	var later_offer := SERVICE.offer(simulation, false)
 	_check(bool(later_offer.get("offered", false)), "A new discussion can be offered after the six-hour cooldown")
+	simulation.free()
+
+
+
+func _test_pending_pauses_during_combat_and_movement() -> void:
+	var simulation := _simulation_with_party()
+	_set_pair_familiarity(simulation, "wren_talbot", "ser_aldric_thorne", 12.0)
+	SERVICE.offer(simulation, true)
+	simulation.is_in_combat = true
+	_check(SERVICE.pending(simulation).is_empty(), "A pending triad discussion is hidden during combat")
+	simulation.is_in_combat = false
+	_check(not SERVICE.pending(simulation).is_empty(), "The pending discussion survives combat and becomes available afterwards")
+	var banter_state := CONTEXTUAL_BANTER.state_for(simulation)
+	banter_state["last_party_move_at"] = simulation.clock.world_seconds
+	simulation.set_meta("companion_contextual_banter_state", banter_state)
+	_check(SERVICE.pending(simulation).is_empty(), "A pending discussion waits while the party is moving")
+	simulation.clock.world_seconds += 31.0
+	_check(not SERVICE.pending(simulation).is_empty(), "The pending discussion returns after the party settles")
 	simulation.free()
 
 
