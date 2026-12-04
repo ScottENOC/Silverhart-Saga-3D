@@ -347,6 +347,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		)
 		if not bool(attack_reach.get("ok", false)):
 			_fail("Aldric's arm IK rejected attack trajectory frame %d" % trajectory_frame)
+		if not _aim_weapon_at_contact(aldric, aldric_skeleton, aldric_director, head_target, aldric_blade_length_m):
+			_fail("Aldric's equipped blade could not be aimed at Wren's head/neck on frame %d" % trajectory_frame)
 		await get_tree().process_frame
 		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
@@ -363,6 +365,8 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			)
 			if not bool(parry_reach.get("ok", false)):
 				_fail("Wren's right arm rejected the incoming-blade parry trajectory")
+			if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, parry_point, wren_blade_length_m):
+				_fail("Wren's equipped blade could not be oriented onto the parry point")
 			if wren.animation_player != null:
 				_play_clip(wren, "Sword block")
 			parry_started = true
@@ -375,7 +379,11 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			var tracking_grip := parry_point - wren_parry_axis * (
 				wren_blade_length_m * BLADE_CONTACT_FRACTION
 			)
-			_reach_weapon_grip(wren, wren_skeleton, wren_director, tracking_grip, wren_parry_axis)
+			var tracking_reach := _reach_weapon_grip(wren, wren_skeleton, wren_director, tracking_grip, wren_parry_axis)
+			if not bool(tracking_reach.get("ok", false)):
+				_fail("Wren's arm IK lost the moving parry target")
+			if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, parry_point, wren_blade_length_m):
+				_fail("Wren's blade lost alignment with the moving parry point")
 		await get_tree().process_frame
 		if capture:
 			await _save_frame(output_absolute, frame_cursor)
@@ -628,7 +636,7 @@ func _weapon_grip_world_position(actor: AraCharacterActor, skeleton: Skeleton3D,
 
 ## Ara's generated blade props use a grip-origin frame with +Y running from the hand into the blade.
 ## Rotate the attachment about the hand so both blades converge on the same interior contact point.
-func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
+func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3, measured_blade_length_m: float) -> bool:
 	if not actor.equipment_attachments.has("weapon"):
 		return false
 	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
@@ -638,8 +646,8 @@ func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, dire
 	var grip_world := skeleton.global_transform * (socket_pose * attachment.transform.origin)
 	var to_contact := contact_world - grip_world
 	var distance := to_contact.length()
-	# The sword blade spans 0.085..0.86 m from its grip origin.
-	if distance < 0.09 or distance > 0.84:
+	# The measured blade length, not a shared assumed prop size, bounds this aim.
+	if measured_blade_length_m <= 0.10 or distance < 0.02 or distance > measured_blade_length_m:
 		return false
 	var desired_axis := to_contact / distance
 	var bone_world_basis := skeleton.global_transform.basis * socket_pose.basis
@@ -666,7 +674,8 @@ func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, direc
 	var to_contact := contact_world - grip_world
 	var along_blade := to_contact.dot(blade_axis)
 	var lateral_error := (to_contact - blade_axis * along_blade).length()
-	return along_blade >= 0.085 and along_blade <= 0.86 and lateral_error <= 0.01
+	var measured_length := float(_aldric_metrics.get("blade_length_m", 0.0)) if actor == aldric else float(_wren_metrics.get("blade_length_m", 0.0))
+	return measured_length > 0.10 and along_blade >= 0.02 and along_blade <= measured_length and lateral_error <= 0.01
 
 
 func _weapon_axis_in_attachment(attachment: Node3D) -> Vector3:
