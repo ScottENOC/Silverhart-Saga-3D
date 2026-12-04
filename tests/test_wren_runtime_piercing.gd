@@ -22,10 +22,12 @@ func _finish() -> void:
 		push_error("WREN_RUNTIME_PIERCING_TEST: %d assertion(s) failed" % _failures)
 		quit(1)
 
-func _count_piercings(socket: Node) -> int:
+func _count_accessory(socket: Node, accessory_id: String) -> int:
 	var count := 0
+	if socket == null:
+		return count
 	for child in socket.get_children():
-		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
+		if child is Node3D and String(child.get_meta("accessory_id", "")) == accessory_id:
 			count += 1
 	return count
 
@@ -35,63 +37,58 @@ func _run() -> void:
 		_finish()
 		return
 
-	var profile_text := FileAccess.get_file_as_string(WREN_PROFILE)
-	var profile: Variant = JSON.parse_string(profile_text)
+	var profile: Variant = JSON.parse_string(FileAccess.get_file_as_string(WREN_PROFILE))
 	if not profile is Dictionary:
 		_expect(false, "Wren piercing profile is not valid JSON")
 		_finish()
 		return
+	var profile_entry := String(profile.get("profile_entry", ""))
 	var embed_percent := float(profile.get("shaft_embed_percent", 0.0))
+	_expect(profile_entry == "nipple_right", "Wren's new runtime fitting must target only the right nipple")
 	_expect(is_equal_approx(embed_percent, 80.0), "Wren's authored embed setting must remain 80 percent")
+	_expect(bool(profile.get("preserve_existing_left", false)), "Wren's existing left GLB piercing must be preserved")
 
-	# Parse the existing GLB directly. This avoids importing the entire game
-	# project just to test one character and one runtime accessory.
 	var gltf := GLTFDocument.new()
 	var state := GLTFState.new()
 	var glb_path := ProjectSettings.globalize_path(WREN_BODY)
 	var parse_error := gltf.append_from_file(glb_path, state)
 	if parse_error != OK:
-		_expect(false, "Could not parse Wren's GLB directly (error %d)" % parse_error)
+		_expect(false, "Could not parse Wren's accepted GLB directly (error %d)" % parse_error)
 		_finish()
 		return
 	var model := gltf.generate_scene(state) as Node3D
 	if model == null:
-		_expect(false, "Could not generate a scene from Wren's GLB")
+		_expect(false, "Could not generate a scene from Wren's accepted GLB")
 		_finish()
 		return
 	model.name = "WrenRuntimeBody"
 	root.add_child(model)
 	await process_frame
-	for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
-		var mesh_instance := mesh_node as MeshInstance3D
-		var skin_reference := mesh_instance.get_skin_reference()
-		var registered_skin := skin_reference != null and skin_reference.get_skeleton().is_valid()
-		print("WREN_MESH_DIAGNOSTIC: %s skin=%s skeleton_path=%s skeleton_node=%s registered_skin=%s blend_shapes=%d" % [
-			mesh_instance.name,
-			mesh_instance.get_skin() != null,
-			mesh_instance.get_skeleton_path(),
-			mesh_instance.get_node_or_null(mesh_instance.get_skeleton_path()) is Skeleton3D,
-			registered_skin,
-			(mesh_instance.mesh as ArrayMesh).get_blend_shape_count() if mesh_instance.mesh is ArrayMesh else 0
-		])
 
-	var socket := model.find_child("SOCKET_Nipple_L", true, false) as Node3D
-	_expect(socket != null, "Wren GLB is missing SOCKET_Nipple_L")
-	if socket == null:
+	var left_socket := model.find_child("SOCKET_Nipple_L", true, false) as Node3D
+	_expect(left_socket != null, "Wren's accepted GLB must retain its existing left nipple locator")
+	if left_socket == null:
 		_finish()
 		return
+	_expect(_count_accessory(left_socket, "nipple_piercing_left") == 0, "Do not add a second runtime piercing to Wren's already-pierced left side")
 
 	var details := DETAILS.new() as Node3D
 	details.name = "CharacterAppearanceDetails"
 	root.add_child(details)
-	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_embed_percent": embed_percent})
+	details.call("configure", model, {"piercings": [profile_entry], "shaft_embed_percent": embed_percent})
 	await process_frame
 
-	var runtime_count := _count_piercings(socket)
-	_expect(runtime_count == 1, "Wren should have exactly one runtime left barbell")
+	var right_socket := model.find_child("SOCKET_Nipple_R", true, false) as Node3D
+	_expect(right_socket != null, "Wren must have a right nipple socket, authored or mirrored from the accepted left locator")
+	if right_socket == null:
+		_finish()
+		return
+	_expect(_count_accessory(right_socket, "nipple_piercing_right") == 1, "Wren should have exactly one runtime right barbell")
+	_expect(_count_accessory(left_socket, "nipple_piercing_left") == 0, "The runtime fitting must leave the existing left piercing alone")
+
 	var piercing: Node3D = null
-	for child in socket.get_children():
-		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
+	for child in right_socket.get_children():
+		if child is Node3D and String(child.get_meta("accessory_id", "")) == "nipple_piercing_right":
 			piercing = child
 	if piercing == null:
 		_finish()
@@ -107,8 +104,8 @@ func _run() -> void:
 
 	var surface_point: Vector3 = piercing.get_meta("body_surface_point")
 	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
-	var socket_probe := model.to_local(socket.global_position)
-	_expect(surface_point.distance_to(socket_probe) < 0.05, "Measured skin point must be local to Wren's nipple socket")
+	var socket_probe := model.to_local(right_socket.global_position)
+	_expect(surface_point.distance_to(socket_probe) < 0.05, "Measured skin point must be local to Wren's right nipple locator")
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
 	_expect(reference_normal.length_squared() > 0.9, "The selected body triangle must have a valid authored surface normal")
 	_expect(surface_normal.dot(reference_normal) > 0.95, "Fitted normal must follow the body's authored outward surface normal")
@@ -116,9 +113,8 @@ func _run() -> void:
 	var measured_embed := (surface_point - fitted_centre).dot(surface_normal)
 	_expect(absf(measured_embed - shaft_radius * embed_ratio) < 0.00001, "Shaft centreline must be embedded by exactly the configured proportion")
 
-	# Refresh the appearance details to prove the normal runtime update path
-	# replaces the old accessory rather than stacking a duplicate.
-	details.call("configure", model, {"piercings": ["nipple_left"], "shaft_embed_percent": embed_percent})
+	details.call("configure", model, {"piercings": [profile_entry], "shaft_embed_percent": embed_percent})
 	await process_frame
-	_expect(_count_piercings(socket) == 1, "Refreshing appearance details must not duplicate the barbell")
+	_expect(_count_accessory(right_socket, "nipple_piercing_right") == 1, "Refreshing appearance details must not duplicate the right barbell")
+	_expect(_count_accessory(left_socket, "nipple_piercing_left") == 0, "Refreshing details must not add a left runtime duplicate")
 	_finish()
