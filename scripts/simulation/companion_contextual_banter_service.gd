@@ -6,6 +6,7 @@ extends RefCounted
 
 const CONTENT = preload("res://scripts/simulation/companion_contextual_banter_content.gd")
 const META_KEY := "companion_contextual_banter_state"
+const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const MINUTE := 60.0
 const HOUR := 3600.0
 const MAX_PENDING := 12
@@ -503,7 +504,7 @@ static func _context_text(companion_id: String, event: Dictionary) -> String:
 
 
 static func _most_connected_to_player(simulation: WorldSimulation) -> String:
-	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var relationships := _relationship_state_for(simulation)
 	var best_id := ""
 	var best_score := -INF
 	for companion_id in party_companions(simulation):
@@ -554,3 +555,16 @@ static func _process_relationship_transitions(simulation: WorldSimulation) -> vo
 		previous_states[companion_id] = current
 	state["relationship_states"] = previous_states
 	simulation.set_meta(META_KEY, state)
+
+
+
+static func _relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
+	if simulation == null:
+		return null
+	if simulation.has_meta(RELATIONSHIP_META_KEY):
+		var existing: Variant = simulation.get_meta(RELATIONSHIP_META_KEY)
+		if existing is CompanionRelationshipState:
+			return existing
+	var state := CompanionRelationshipState.new()
+	simulation.set_meta(RELATIONSHIP_META_KEY, state)
+	return state
