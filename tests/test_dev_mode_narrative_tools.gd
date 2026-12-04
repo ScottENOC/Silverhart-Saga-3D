@@ -2,6 +2,7 @@ extends SceneTree
 
 const CHARACTER_STATE_SCRIPT = preload("res://scripts/simulation/character_state.gd")
 const RELATIONSHIP_STATE_SCRIPT = preload("res://scripts/simulation/companion_relationship_state.gd")
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 
 var _failures: int = 0
@@ -16,10 +17,10 @@ func _run() -> void:
 		print("Developer narrative tool tests skipped outside debug builds.")
 		quit(0)
 		return
-	DevModeSettings.set_enabled(true)
+	DEV_MODE_ACCESS.set_enabled(true)
 	_test_relationship_overrides()
 	_test_real_class_level_grant()
-	DevModeSettings.set_enabled(false)
+	DEV_MODE_ACCESS.set_enabled(false)
 	if _failures > 0:
 		push_error("%d developer narrative tool assertion(s) failed." % _failures)
 		quit(1)
@@ -50,10 +51,10 @@ func _test_relationship_overrides() -> void:
 	_check(float(state.get("romantic_bond", -1)) == 0.0, "Developer romantic bond override should apply exactly.")
 	var capped := relationships.adjust("wren_talbot", {"attraction": 100.0})
 	_check(float(capped.state.get("attraction", -1)) == 30.0, "Ordinary relationship changes must retain authored attraction caps.")
-	DevModeSettings.set_enabled(false)
+	DEV_MODE_ACCESS.set_enabled(false)
 	var rejected: Dictionary = relationships.set_developer_values("wren_talbot", {"trust": 1})
 	_check(not bool(rejected.get("ok", true)), "Developer overrides must reject edits while Dev Mode is disabled.")
-	DevModeSettings.set_enabled(true)
+	DEV_MODE_ACCESS.set_enabled(true)
 
 
 func _test_real_class_level_grant() -> void:
