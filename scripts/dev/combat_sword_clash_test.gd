@@ -349,6 +349,10 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var minimum_swept_blade_distance := INF
 	var minimum_two_thirds_error := INF
 	var minimum_attack_head_lateral := INF
+	var previous_aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var previous_aldric_tip := previous_aldric_grip + _sword_blade_axis(aldric, aldric_skeleton, aldric_director) * aldric_blade_length_m
+	var previous_wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+	var previous_wren_tip := previous_wren_grip + _sword_blade_axis(wren, wren_skeleton, wren_director) * wren_blade_length_m
 	var wren_parry_axis := attack_direction.cross(Vector3.UP).normalized()
 	if wren_parry_axis.length_squared() < 0.01:
 		wren_parry_axis = attack_direction.cross(Vector3.RIGHT).normalized()
@@ -366,11 +370,11 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			_adjust_weapon_roll(aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier, attack_direction)
 		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
-		var head_offset := head_target - attack_grip_at_contact
-		var head_along := head_offset.dot(attack_axis_at_contact)
-		var head_lateral := (head_offset - attack_axis_at_contact * head_along).length()
-		if head_along >= 0.0 and head_along <= aldric_blade_length_m:
-			minimum_attack_head_lateral = minf(minimum_attack_head_lateral, head_lateral)
+		var attack_tip_now := attack_grip_at_contact + attack_axis_at_contact * aldric_blade_length_m
+		minimum_attack_head_lateral = minf(
+			minimum_attack_head_lateral,
+			_swept_segment_point_distance(previous_aldric_grip, previous_aldric_tip, attack_grip_at_contact, attack_tip_now, head_target)
+		)
 		if trajectory_frame >= 6 and not parry_started:
 			parry_point = COMBAT_PLANNER.blade_intercept_point(
 				attack_grip_at_contact, attack_axis_at_contact,
@@ -404,13 +408,15 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
 			var live_aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 			var live_aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+			var live_aldric_tip := live_aldric_grip + live_aldric_axis * aldric_blade_length_m
 			var live_wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
 			var live_wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
+			var live_wren_tip := live_wren_grip + live_wren_axis * wren_blade_length_m
 			minimum_swept_blade_distance = minf(
 				minimum_swept_blade_distance,
-				_segment_segment_distance(
-					live_aldric_grip, live_aldric_grip + live_aldric_axis * aldric_blade_length_m,
-					live_wren_grip, live_wren_grip + live_wren_axis * wren_blade_length_m
+				_swept_blade_distance(
+					previous_aldric_grip, previous_aldric_tip, live_aldric_grip, live_aldric_tip,
+					previous_wren_grip, previous_wren_tip, live_wren_grip, live_wren_tip
 				)
 			)
 			var live_aldric_contact := COMBAT_PLANNER.blade_intercept_point(
@@ -420,6 +426,10 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 				live_wren_grip, live_wren_axis, wren_blade_length_m, BLADE_CONTACT_FRACTION
 			)
 			minimum_two_thirds_error = minf(minimum_two_thirds_error, live_aldric_contact.distance_to(live_wren_contact))
+		previous_aldric_grip = attack_grip_at_contact
+		previous_aldric_tip = attack_grip_at_contact + attack_axis_at_contact * aldric_blade_length_m
+		previous_wren_grip = _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+		previous_wren_tip = previous_wren_grip + _sword_blade_axis(wren, wren_skeleton, wren_director) * wren_blade_length_m
 		if capture:
 			await _save_frame(output_absolute, frame_cursor)
 		frame_cursor += 1
@@ -665,6 +675,45 @@ func _adjust_weapon_roll(
 		return false
 	modifier.adjust_angle_radians(float(solved["delta_radians"]))
 	return true
+
+
+
+
+## Sample the two moving blade segments between adjacent poses. Four temporal
+## subdivisions prevent a fast crossing from being missed between rendered frames.
+func _swept_blade_distance(
+	previous_a_grip: Vector3, previous_a_tip: Vector3,
+	current_a_grip: Vector3, current_a_tip: Vector3,
+	previous_b_grip: Vector3, previous_b_tip: Vector3,
+	current_b_grip: Vector3, current_b_tip: Vector3
+) -> float:
+	var minimum := INF
+	for sample in range(5):
+		var weight := float(sample) / 4.0
+		var a_grip := previous_a_grip.lerp(current_a_grip, weight)
+		var a_tip := previous_a_tip.lerp(current_a_tip, weight)
+		var b_grip := previous_b_grip.lerp(current_b_grip, weight)
+		var b_tip := previous_b_tip.lerp(current_b_tip, weight)
+		minimum = minf(minimum, _segment_segment_distance(a_grip, a_tip, b_grip, b_tip))
+	return minimum
+
+
+func _swept_segment_point_distance(
+	previous_grip: Vector3,
+	previous_tip: Vector3,
+	current_grip: Vector3,
+	current_tip: Vector3,
+	point: Vector3
+) -> float:
+	var minimum := INF
+	for sample in range(5):
+		var weight := float(sample) / 4.0
+		var grip := previous_grip.lerp(current_grip, weight)
+		var tip := previous_tip.lerp(current_tip, weight)
+		var segment := tip - grip
+		var along := clampf((point - grip).dot(segment) / maxf(segment.length_squared(), 1e-8), 0.0, 1.0)
+		minimum = minf(minimum, point.distance_to(grip + segment * along))
+	return minimum
 
 
 
