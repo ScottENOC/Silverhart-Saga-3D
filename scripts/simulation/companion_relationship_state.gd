@@ -14,6 +14,8 @@ const VOICE_LINES := {
 	"brother_alden": {"asexual_romance": "I don’t desire you sexually. I do choose you. Neither statement makes the other less true.", "close_friend": "Peace is easier around some people. I’ve noticed it is easier around you.", "romantic": "What I want is closeness, constancy, and a life shared honestly. I have never needed desire to know love."}
 }
 
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
+
 const AXES: Array[String] = [
 	"approval",
 	"familiarity",
@@ -242,6 +244,30 @@ func set_presentation(companion_id: String, presentation: String) -> Dictionary:
 	_apply_caps(companion_id, state)
 	states[companion_id] = state
 	return {"ok": true, "state": snapshot(companion_id)}
+
+
+
+## Explicit developer-only override for narrative QA. Unlike authored relationship
+## changes, this bypasses orientation/presentation caps so tests can exercise
+## otherwise unreachable combinations. It is unavailable outside Dev Mode.
+func set_developer_values(companion_id: String, values: Dictionary, reason: String = "developer override") -> Dictionary:
+	if not OS.is_debug_build() or not DEV_MODE_ACCESS.is_enabled():
+		return {"ok": false, "reason": "developer_mode_disabled"}
+	var state := ensure(companion_id)
+	if state.is_empty():
+		return {"ok": false, "reason": "unknown_companion"}
+	var before := snapshot(companion_id)
+	for axis_value in values:
+		var axis := String(axis_value)
+		if not AXES.has(axis):
+			continue
+		state[axis] = float(clampi(roundi(float(values[axis_value])), 0, 100))
+	states[companion_id] = state
+	var after := snapshot(companion_id)
+	if before != after:
+		_append_history(state, {"reason": reason, "developer_override": true, "state": after})
+		states[companion_id] = state
+	return {"ok": true, "state": after, "changed": before != after}
 
 
 func adjust(companion_id: String, changes: Dictionary, reason: String = "") -> Dictionary:

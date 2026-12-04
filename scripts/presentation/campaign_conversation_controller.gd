@@ -47,7 +47,8 @@ func present_prompt(
 	body: String,
 	choices: Array,
 	expression: String = "neutral",
-	initiation_source: String = "player"
+	initiation_source: String = "player",
+	speaker_id: String = ""
 ) -> Dictionary:
 	if dialogue_panel == null or not is_instance_valid(dialogue_panel):
 		return {"ok": false, "reason": "dialogue_panel_not_configured"}
@@ -76,7 +77,7 @@ func present_prompt(
 		prompt_body = "What would you like to do?"
 	var prompt := {
 		# The local portrait resolver matches both display names and stable actor IDs.
-		"speaker_id": prompt_speaker,
+		"speaker_id": speaker_id if not speaker_id.strip_edges().is_empty() else prompt_speaker,
 		"speaker": prompt_speaker,
 		"context": prompt_context,
 		"text": prompt_body,
@@ -150,7 +151,8 @@ func _on_prompt_changed(prompt: Dictionary) -> void:
 		choices,
 		portrait_texture,
 		speaker_actor,
-		String(prompt.get("expression", "neutral"))
+		String(prompt.get("expression", "neutral")),
+		String(prompt.get("speaker_id", ""))
 	)
 
 
