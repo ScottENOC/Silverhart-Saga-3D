@@ -346,6 +346,9 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var attack_axis_at_contact := attack_direction
 	var attack_grip_at_contact := aldric_grip_start
 	var parry_point := Vector3.ZERO
+	var minimum_swept_blade_distance := INF
+	var minimum_two_thirds_error := INF
+	var minimum_attack_head_lateral := INF
 	var wren_parry_axis := attack_direction.cross(Vector3.UP).normalized()
 	if wren_parry_axis.length_squared() < 0.01:
 		wren_parry_axis = attack_direction.cross(Vector3.RIGHT).normalized()
@@ -363,6 +366,11 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			_adjust_weapon_roll(aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier, attack_direction)
 		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+		var head_offset := head_target - attack_grip_at_contact
+		var head_along := head_offset.dot(attack_axis_at_contact)
+		var head_lateral := (head_offset - attack_axis_at_contact * head_along).length()
+		if head_along >= 0.0 and head_along <= aldric_blade_length_m:
+			minimum_attack_head_lateral = minf(minimum_attack_head_lateral, head_lateral)
 		if trajectory_frame >= 6 and not parry_started:
 			parry_point = COMBAT_PLANNER.blade_intercept_point(
 				attack_grip_at_contact, attack_axis_at_contact,
@@ -394,6 +402,24 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		await get_tree().process_frame
 		if parry_started:
 			_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
+			var live_aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+			var live_aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+			var live_wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
+			var live_wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
+			minimum_swept_blade_distance = minf(
+				minimum_swept_blade_distance,
+				_segment_segment_distance(
+					live_aldric_grip, live_aldric_grip + live_aldric_axis * aldric_blade_length_m,
+					live_wren_grip, live_wren_grip + live_wren_axis * wren_blade_length_m
+				)
+			)
+			var live_aldric_contact := COMBAT_PLANNER.blade_intercept_point(
+				live_aldric_grip, live_aldric_axis, aldric_blade_length_m, BLADE_CONTACT_FRACTION
+			)
+			var live_wren_contact := COMBAT_PLANNER.blade_intercept_point(
+				live_wren_grip, live_wren_axis, wren_blade_length_m, BLADE_CONTACT_FRACTION
+			)
+			minimum_two_thirds_error = minf(minimum_two_thirds_error, live_aldric_contact.distance_to(live_wren_contact))
 		if capture:
 			await _save_frame(output_absolute, frame_cursor)
 		frame_cursor += 1
@@ -407,6 +433,16 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
 	var wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
 	var attack_tip := aldric_grip + aldric_axis * aldric_blade_length_m
+	if minimum_swept_blade_distance > 0.06:
+		_fail("The moving blade segments never make contact (minimum separation %.3f m)" % minimum_swept_blade_distance)
+	if minimum_two_thirds_error > 0.06:
+		_fail("The moving two-thirds blade points never meet (minimum separation %.3f m)" % minimum_two_thirds_error)
+	if minimum_attack_head_lateral > 0.06:
+		_fail("Aldric's unblocked swept blade misses Wren's head/neck corridor (minimum lateral %.3f m)" % minimum_attack_head_lateral)
+	if aldric_axis.angle_to(attack_direction) > deg_to_rad(12.0):
+		_fail("Aldric's final blade axis is not aligned with the head/neck attack direction")
+	if wren_axis.angle_to(wren_parry_axis) > deg_to_rad(12.0):
+		_fail("Wren's final blade axis is not aligned with the incoming-blade interception direction")
 	var head_lateral_error := (head_target - aldric_grip - aldric_axis * (head_target - aldric_grip).dot(aldric_axis)).length()
 	if aldric_grip.distance_to(head_target) > 0.84 or head_lateral_error > 0.06:
 		_fail("Aldric's unblocked blade trajectory misses Wren's head/neck (range %.3f m, lateral %.3f m)" % [aldric_grip.distance_to(head_target), head_lateral_error])
@@ -623,6 +659,42 @@ func _adjust_weapon_roll(
 		return false
 	modifier.adjust_angle_radians(float(solved["delta_radians"]))
 	return true
+
+
+
+## Minimum distance between two finite 3D line segments. Used on every captured
+## trajectory sample so the test cannot pass on a single frozen intersection.
+func _segment_segment_distance(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3) -> float:
+	var d1 := q1 - p1
+	var d2 := q2 - p2
+	var r := p1 - p2
+	var a := d1.dot(d1)
+	var e := d2.dot(d2)
+	var f := d2.dot(r)
+	var s := 0.0
+	var t := 0.0
+	if a <= 1e-8 and e <= 1e-8:
+		return p1.distance_to(p2)
+	if a <= 1e-8:
+		t = clampf(f / e, 0.0, 1.0)
+	else:
+		var c := d1.dot(r)
+		if e <= 1e-8:
+			s = clampf(-c / a, 0.0, 1.0)
+		else:
+			var b := d1.dot(d2)
+			var denominator := a * e - b * b
+			if absf(denominator) > 1e-8:
+				s = clampf((b * f - c * e) / denominator, 0.0, 1.0)
+			t = (b * s + f) / e
+			if t < 0.0:
+				t = 0.0
+				s = clampf(-c / a, 0.0, 1.0)
+			elif t > 1.0:
+				t = 1.0
+				s = clampf((b - c) / a, 0.0, 1.0)
+	return (r + d1 * s - d2 * t).length()
+
 
 
 func _play_clip(actor: AraCharacterActor, clip: String) -> void:
