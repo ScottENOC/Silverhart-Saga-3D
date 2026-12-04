@@ -54,6 +54,11 @@ func _initialize() -> void:
 	_check(float(wren_pair.get("warmth", 0.0)) == 7.0, "The source pair warmth baseline is retained separately from directional bond axes.")
 	RUNTIME.pair_affinity(simulation, wren.id, aldric.id, 1.0, "shared difficult fight")
 	_check(float(RUNTIME.pair_state(simulation, wren.id, aldric.id).get("warmth", 0.0)) == 8.0, "A contextual event can adjust the source pair warmth value.")
+	simulation.clock.world_seconds = CONTENT.PAIR_COOLDOWN_SECONDS
+	var selected_pair := RUNTIME.choose_pair(simulation)
+	_check(String(selected_pair.get("key", "")) == "Ser Aldric Thorne|Wren Talbot", "The runtime selects an eligible source pair for contextual banter.")
+	RUNTIME.record_pair_banter(simulation, wren.id, aldric.id)
+	_check(RUNTIME.choose_pair(simulation).is_empty(), "The four-hour source pair cooldown prevents immediate repetition.")
 
 	_check(RUNTIME.queue_context(simulation, wren.id, "hard_fight", {"key":"test:hard_fight","urgency":3.0}), "A hard-fight reaction can be queued for Wren.")
 	var context_choice := RUNTIME.context_choice_for_companion(simulation, wren.id)
