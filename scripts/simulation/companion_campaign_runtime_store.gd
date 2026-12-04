@@ -5,6 +5,8 @@ extends RefCounted
 
 const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
+const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
+const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 
@@ -18,6 +20,31 @@ static func relationship_state_for(simulation: WorldSimulation) -> CompanionRela
 	var state := CompanionRelationshipState.new()
 	simulation.set_meta(RELATIONSHIP_META_KEY, state)
 	return state
+
+
+static func seed_relationship_presentations(simulation: WorldSimulation, presentation_value: String) -> void:
+	if simulation == null:
+		return
+	var relationships := relationship_state_for(simulation)
+	if relationships == null:
+		return
+	var presentation := presentation_value.strip_edges().to_lower()
+	if presentation in ["feminine", "female", "woman"]:
+		presentation = "feminine"
+	elif presentation in ["masculine", "male", "man"]:
+		presentation = "masculine"
+	elif presentation in ["androgynous", "nonbinary", "non-binary"]:
+		presentation = "androgynous"
+	else:
+		presentation = "masculine"
+	for companion_id_value in COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.values():
+		var companion_id := String(companion_id_value)
+		if not relationships.has_profile(companion_id):
+			continue
+		relationships.ensure(companion_id, presentation)
+		var current := relationships.snapshot(companion_id)
+		if String(current.get("presentation", "unknown")) != presentation:
+			relationships.set_presentation(companion_id, presentation)
 
 
 static func quest_chain_state_for(simulation: WorldSimulation) -> CompanionQuestChainState:
@@ -53,10 +80,12 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	if relationships == null or quest_chain == null or wren_arc == null:
 		return {}
 	return {
-		"version": 2,
+		"version": 4,
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
-		"wren_character_arc": wren_arc.to_dict()
+		"wren_character_arc": wren_arc.to_dict(),
+		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation),
+		"companion_contextual_banter": CONTEXTUAL_BANTER.to_dict(simulation)
 	}
 
 
@@ -73,10 +102,19 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var wren_arc_data: Variant = saved_state.get("wren_character_arc", {})
 	if relationship_data is Dictionary:
 		relationships.load_dict(relationship_data)
+	var player := simulation.get_character("player")
+	if player != null:
+		seed_relationship_presentations(simulation, player.gender_presentation)
 	if quest_chain_data is Dictionary:
 		quest_chain.from_dict(quest_chain_data)
 	if wren_arc_data is Dictionary:
 		wren_arc.from_dict(wren_arc_data)
+	var romance_data: Variant = saved_state.get("wren_romance_cutscenes", {})
+	if romance_data is Dictionary:
+		WREN_ROMANCE_CUTSCENES.restore(simulation, romance_data)
+	var banter_data: Variant = saved_state.get("companion_contextual_banter", {})
+	if banter_data is Dictionary:
+		CONTEXTUAL_BANTER.restore(simulation, banter_data)
 	return true
 
 

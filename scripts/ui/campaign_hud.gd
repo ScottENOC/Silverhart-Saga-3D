@@ -26,6 +26,7 @@ signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
 signal dev_teleport_reyna_requested
+signal narrative_cutscene_choice_selected(choice: Dictionary)
 signal dev_level_up_requested(class_id: String)
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
@@ -63,6 +64,8 @@ var character_panel: CharacterPanel
 var world_map_panel: CanvasLayer
 var combat_hud: CampaignCombatHud
 var dialogue_panel: CampaignDialoguePanel
+var companion_banter_label: Label
+var companion_banter_tween: Tween
 var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
 
@@ -333,8 +336,26 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 
 	dialogue_panel = CampaignDialoguePanel.new()
 	dialogue_panel.name = "CampaignDialoguePanel"
+	dialogue_panel.choice_selected.connect(func(choice: Dictionary): narrative_cutscene_choice_selected.emit(choice))
 	layer.add_child(dialogue_panel)
 	dialogue_panel.configure_dev_relationship_inspector(simulation)
+
+	companion_banter_label = Label.new()
+	companion_banter_label.name = "CompanionBanterOverlay"
+	companion_banter_label.anchor_left = 0.12
+	companion_banter_label.anchor_right = 0.88
+	companion_banter_label.offset_top = 150.0
+	companion_banter_label.offset_bottom = 250.0
+	companion_banter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	companion_banter_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	companion_banter_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	companion_banter_label.add_theme_font_size_override("font_size", 19)
+	companion_banter_label.add_theme_color_override("font_color", Color(0.98, 0.91, 0.76))
+	companion_banter_label.add_theme_color_override("font_shadow_color", Color(0.05, 0.04, 0.03, 0.95))
+	companion_banter_label.add_theme_constant_override("shadow_offset_x", 2)
+	companion_banter_label.add_theme_constant_override("shadow_offset_y", 2)
+	companion_banter_label.visible = false
+	layer.add_child(companion_banter_label)
 
 	nearby_interaction_panel = NearbyInteractionPanel.new()
 	nearby_interaction_panel.name = "NearbyInteractions"
@@ -528,3 +549,39 @@ func update_merchant_balance(buyer_gold: int) -> void:
 func dismiss_merchant() -> void:
 	if merchant_panel != null:
 		merchant_panel.dismiss()
+
+
+## Present an automatically-triggered campaign cutscene through the shared dialogue panel.
+func present_narrative_cutscene(cutscene: Dictionary) -> void:
+	if dialogue_panel == null or cutscene.is_empty():
+		return
+	var choices: Array[Dictionary] = []
+	for choice_value in cutscene.get("choices", []):
+		if choice_value is Dictionary:
+			choices.append(choice_value.duplicate(true))
+	dialogue_panel.present(
+		String(cutscene.get("speaker", "Companion")),
+		String(cutscene.get("text", "")),
+		choices,
+		null,
+		null,
+		String(cutscene.get("expression", "neutral"))
+	)
+
+
+## Show companion-to-companion banter without blocking movement or player input.
+func present_companion_banter(banter: Dictionary) -> void:
+	if companion_banter_label == null:
+		return
+	var text := String(banter.get("text", ""))
+	if text.is_empty():
+		return
+	if companion_banter_tween != null and companion_banter_tween.is_running():
+		companion_banter_tween.kill()
+	companion_banter_label.text = text
+	companion_banter_label.modulate.a = 1.0
+	companion_banter_label.visible = true
+	companion_banter_tween = create_tween()
+	companion_banter_tween.tween_interval(7.0)
+	companion_banter_tween.tween_property(companion_banter_label, "modulate:a", 0.0, 1.25)
+	companion_banter_tween.tween_callback(func(): companion_banter_label.visible = false)
