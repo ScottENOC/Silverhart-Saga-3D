@@ -325,7 +325,7 @@ func _choose_station(activity: String, reserved: Dictionary, character_id: Strin
 	if activity == "gather_wood":
 		var forest_candidates: Array[Vector2i] = []
 		for candidate in candidates:
-			if simulation.map_data.terrain_id_at(candidate).to_lower() == "forest":
+			if simulation.map_data.terrain_id_at(candidate).to_lower() == "forest" and simulation.wilderness_resources.is_available_timber_tree(candidate, "forest"):
 				forest_candidates.append(candidate)
 		if forest_candidates.is_empty():
 			return INVALID_HEX
@@ -389,7 +389,8 @@ func _complete_wood_gathering_task(character_id: String) -> void:
 	var can_resume_gathering := await _wait_for_camp_combat_clear()
 	if not can_resume_gathering:
 		return
-	var result: Dictionary = simulation.camp_simulation.complete_wood_gathering(character_id)
+	var source_hex: Vector2i = _destination_by_character.get(character_id, INVALID_HEX)
+	var result: Dictionary = simulation.harvest_camp_timber_tree(character_id, source_hex)
 	if not bool(result.get("ok", false)):
 		push_warning("Camp wood-gathering chore for '%s' did not complete: %s" % [character_id, String(result.get("reason", "unknown"))])
 		return
