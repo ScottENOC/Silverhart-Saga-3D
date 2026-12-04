@@ -91,6 +91,11 @@ func _test_skill_shortcut_guards() -> void:
 	_check(not bool(blocked_insight.get("ok", false)), "Petra's reaction cannot be read without Insight")
 	var blocked_baron := PRICE.resolve_choice(simulation, {"id":"wren_price_baron_tariff_roll"})
 	_check(not bool(blocked_baron.get("ok", false)), "The Baron cannot be pressed before two independent clues")
+	simulation.get_character("player").skills["persuasion"] = 1.0
+	var blocked_petra := PRICE.resolve_choice(simulation, {"id":"wren_price_persuade_petra"})
+	_check(not bool(blocked_petra.get("ok", false)), "Persuasion cannot bypass Petra's evidence threshold")
+	var blocked_infiltration := PRICE.resolve_choice(simulation, {"id":"wren_price_begin_infiltration"})
+	_check(not bool(blocked_infiltration.get("ok", false)), "The infiltration placeholder cannot be invoked without Stealth training")
 	simulation.free()
 
 
@@ -115,8 +120,8 @@ func _test_stealth_placeholder() -> void:
 func _test_existing_evidence_reconciliation() -> void:
 	var simulation := _new_simulation()
 	simulation.campaign_journal.quests["wren_parents"] = {"status":"completed"}
-	PRICE.dialogue_for_npc(simulation, "nella_brook")
 	simulation.campaign_journal.quests["spy_on_guild"] = {"status":"completed"}
+	PRICE.dialogue_for_npc(simulation, "nella_brook")
 	LOCAL_DIALOGUE.dialogue_for_npc(simulation, "watchman_bram_oswick")
 	_check(simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("guild_archive"), "Existing Ironbond archive evidence is reconciled into Wren's chapter")
 	simulation.free()
