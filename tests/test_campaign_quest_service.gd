@@ -29,6 +29,7 @@ const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_m
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
@@ -2020,6 +2021,12 @@ func _test_wizard_vendetta_three_resolutions() -> void:
 		assert(bool(accepted.get("quest_started", false)))
 		var read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 		assert(bool(read.get("ok", false)) and bool(read.get("item_granted", false)))
+		if resolution == "queen":
+			simulation.campaign_journal.quests[AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID] = {"status": "active"}
+			var aelwen_menu := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
+			assert(_has_choice_prefix(aelwen_menu.get("choices", []), "wizard_vendetta_open_queen"), "Aelwen must expose the Queen evidence conversation alongside The Living Accord.")
+			var queen_submenu := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "wizard_vendetta_open_queen"})
+			assert(_has_choice_prefix(queen_submenu.get("dialogue", {}).get("choices", []), "wizard_vendetta_give_queen"), "The Queen evidence outcome must remain reachable while The Living Accord is active.")
 		var repeat_read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 		assert(bool(repeat_read.get("ok", false)) and bool(repeat_read.get("already_read", false)))
 		var choice_id := "wizard_vendetta_give_noble"
