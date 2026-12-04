@@ -1153,6 +1153,13 @@ func _test_bedroll_hex_alignment() -> void:
 	_check(String((_camp_actor_probes["player"] as CampActivityProbe).last_activity) == "sleep", "The controlled player must receive the lie-down/sleep activity.")
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "Wren must receive the lie-down/sleep activity.")
 	world.camp_simulation.assign_activity("wren", "watch", false)
+	var reserved_tent_hexes: Dictionary = {}
+	for tent_hexes_value in world.camp_simulation.site.get("tent_sleep_hexes", []):
+		if tent_hexes_value is Array:
+			for tent_hex_value in tent_hexes_value:
+				reserved_tent_hexes[tent_hex_value] = true
+	var watch_station := director._choose_station("watch", reserved_tent_hexes, "wren")
+	_check(watch_station != CampPartyActivityDirector.INVALID_HEX and not reserved_tent_hexes.has(watch_station), "A night watcher must have a separate station outside every tent sleeping hex.")
 	(_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw = -999.0
 	director._orient_sleeping_party(world.camp_simulation)
 	_check(is_equal_approx((_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw, -999.0), "A night watcher must not be repositioned/oriented onto a tent bedroll.")
