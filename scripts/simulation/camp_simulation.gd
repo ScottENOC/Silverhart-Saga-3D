@@ -712,6 +712,8 @@ func next_day_effects(character_id: String) -> Dictionary:
 
 func complete_meal_preparation_if_due() -> void:
 	if phase == "evening" and not _preparations_completed:
+		if bool(environment.get("meal_cooking_complete", false)):
+			environment["meal_cooking_pending"] = false
 		_complete_evening_preparations()
 
 
@@ -752,8 +754,9 @@ func complete_meal_cooking() -> void:
 	environment["meal_cooking_pending"] = false
 	environment["meal_cooking_remaining_world_seconds"] = 0.0
 	environment["meal_cooking_complete"] = true
+	# Keep meal_cooking_pending true until the cook returns to the hearth and
+	# removes the finished pan. This prevents sleep from skipping the final chore.
 	meal_cooking_completed.emit()
-	complete_meal_preparation_if_due()
 
 
 func ignite_campfire() -> Dictionary:
