@@ -160,7 +160,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `spy_on_baron`
 - [ ] `spy_on_guild`
 - [ ] `unicorn_tracking`
-- [ ] `wizard_vendetta`
+- [x] `wizard_vendetta` — source three-way resolution, evidence pickup and physical tower-ledger interaction are ported; validate the in-engine click presentation.
 
 **Additional named character arcs — 8**
 
@@ -183,9 +183,9 @@ I compared each target definition and its stated objective against the source qu
 
 Two Thieves' Guild chain missions are explicitly documented auto-success placeholders: `guild_initiation` and `guild_big_score`. `A Favor for the Guild` and `Blood Price` use their ordinary social/character-lifecycle paths. The optional `guild_sunken_cache` side job is also ported with a temporary auto-success placeholder because its sea-cave location, Rook encounter and stealth/combat integration are not yet in the world runtime. Do not implement false stealth checks before vision can account for appearance, camouflage, equipment and noise; the remaining equipment/clothing systems are not mature enough for source-faithful stealth.
 
-### Exact ID matches already present — 50
+### Exact ID matches already present — 51
 
-`a_stone_for_nella`, `alden_missing_sixth`, `alden_rule_for_living`, `alden_uncounted`, `aldenreach_message`, `aldric_weight_of_command`, `baron_tribute`, `border_war`, `buried_road`, `corvane_watch`, `deepholds_letter`, `disciple_exposed`, `dwarven_toll`, `elder_locket`, `elven_gift`, `eyes_on_border`, `farm_wolves`, `fenn_fire_in_understory`, `fenn_groves_answer`, `fenn_living_boundary`, `goblin_mine_raid`, `goblin_spy_for_humans`, `goblin_threat`, `greenskin_spy`, `guild_big_score`, `guild_blood_price`, `guild_favor`, `guild_initiation`, `guild_sunken_cache`, `hidden_bodies`, `ironbond_missing_courier`, `ironbond_pitch`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `missing_child`, `necromancer_hunt`, `necromancer_lichdom`, `orc_stronghold_trust`, `ore_road_reopened`, `oskars_wager`, `reddale_cut`, `reddale_missing_watch`, `reyna_empty_blind`, `reyna_rangers_writ`, `reyna_shared_watch`, `silver_accord`, `silverleaf_tonic`, `stolen_delivery`, `sylvan_bowmaster_teach`, `tavern_brawl`, `toll_ogre`
+`a_stone_for_nella`, `alden_missing_sixth`, `alden_rule_for_living`, `alden_uncounted`, `aldenreach_message`, `aldric_weight_of_command`, `baron_tribute`, `border_war`, `buried_road`, `corvane_watch`, `deepholds_letter`, `disciple_exposed`, `dwarven_toll`, `elder_locket`, `elven_gift`, `eyes_on_border`, `farm_wolves`, `fenn_fire_in_understory`, `fenn_groves_answer`, `fenn_living_boundary`, `goblin_mine_raid`, `goblin_spy_for_humans`, `goblin_threat`, `greenskin_spy`, `guild_big_score`, `guild_blood_price`, `guild_favor`, `guild_initiation`, `guild_sunken_cache`, `hidden_bodies`, `ironbond_missing_courier`, `ironbond_pitch`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `missing_child`, `necromancer_hunt`, `necromancer_lichdom`, `orc_stronghold_trust`, `ore_road_reopened`, `oskars_wager`, `reddale_cut`, `reddale_missing_watch`, `reyna_empty_blind`, `reyna_rangers_writ`, `reyna_shared_watch`, `silver_accord`, `silverleaf_tonic`, `stolen_delivery`, `sylvan_bowmaster_teach`, `tavern_brawl`, `toll_ogre`, `wizard_vendetta`
 
 ### Target-only quest IDs — 8
 
