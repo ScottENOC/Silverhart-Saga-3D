@@ -489,7 +489,12 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	_check(bool(accepted.get("ok", false)) and String(relationships.snapshot("wren_talbot").get("romance_state", "")) == "accepted_undefined", "The accepting choice records a label-free romantic relationship")
 	var saved := RUNTIME_STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
-	restored.register_character(CharacterState.new("player", "Player"))
+	var restored_player_for_cutscene := CharacterState.new("player", "Player")
+	restored_player_for_cutscene.gender_presentation = "Feminine"
+	restored.register_character(restored_player_for_cutscene)
+	var restored_wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	restored.register_character(restored_wren)
+	restored.recruit_companion(restored_wren.id)
 	_check(RUNTIME_STORE.restore(restored, saved), "Wren cutscene state restores from a campaign save")
 	var restored_continue := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
 	_check(bool(restored_continue.get("ok", false)), "The current scene can continue after save/load")
