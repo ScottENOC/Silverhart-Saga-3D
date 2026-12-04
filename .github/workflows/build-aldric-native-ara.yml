@@ -246,3 +246,5 @@ jobs:
               exit 1
             fi
           done
+
+# Re-run this workflow against the pinned Ara landmark/profile fixes in PR #717.
