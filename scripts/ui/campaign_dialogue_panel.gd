@@ -246,6 +246,19 @@ func _resolve_companion_id(speaker_id: String) -> String:
 	key = key.trim_prefix("companion_")
 	if RELATIONSHIP_STATE_SCRIPT.PROFILES.has(key):
 		return key
+	# Some authored prompts identify a companion by display name or runtime
+	# actor ID. Resolve through the live simulation before falling back to the
+	# canonical profile names.
+	if _dev_simulation != null:
+		for character_value in _dev_simulation.characters.values():
+			if not character_value is CharacterState:
+				continue
+			var character := character_value as CharacterState
+			if key != character.id.to_lower() and key != character.display_name.strip_edges().to_lower():
+				continue
+			var candidate := character.id.to_lower().trim_prefix("companion_")
+			if RELATIONSHIP_STATE_SCRIPT.PROFILES.has(candidate):
+				return candidate
 	for companion_id in RELATIONSHIP_STATE_SCRIPT.PROFILES:
 		var profile: Dictionary = RELATIONSHIP_STATE_SCRIPT.PROFILES[companion_id]
 		var display_name := String(profile.get("name", "")).to_lower()
