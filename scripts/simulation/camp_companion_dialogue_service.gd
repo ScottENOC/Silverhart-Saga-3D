@@ -366,6 +366,33 @@ static func build_exchange(
 	var first_bond := bonds.snapshot(first_id, second_id) if bonds != null else {}
 	var second_bond := bonds.snapshot(second_id, first_id) if bonds != null else {}
 	var pair_key := first_key + "|" + second_key if first_key < second_key else second_key + "|" + first_key
+	var contextual_rows: Array = CONTEXTUAL_BANTER_CONTENT.BANTER.get(pair_key, [])
+	if not contextual_rows.is_empty() and bool(camp_context.get("use_contextual_banter", posmod(sequence, 2) == 1)):
+		var contextual_sequence := int(camp_context.get("contextual_sequence", int(floor(float(sequence) / 2.0))))
+		var row: Array = contextual_rows[posmod(contextual_sequence, contextual_rows.size())]
+		var contextual_lines: Array[Dictionary] = []
+		for line_index in range(0, row.size(), 2):
+			var speaker_key := String(row[line_index])
+			var speaker_id := first_id if speaker_key == String(first_profile.get("name", "")) else second_id
+			var speaker_name := first_name if speaker_id == first_id else second_name
+			if speaker_name.is_empty():
+				speaker_name = speaker_key
+			contextual_lines.append({
+				"character_id": speaker_id,
+				"speaker": speaker_name,
+				"text": String(row[line_index + 1])
+			})
+		return {
+			"kind": "contextual_pair_banter",
+			"topic": CONTEXTUAL_BANTER_CONTENT.CONTEXT_TOPIC,
+			"first_id": first_id,
+			"second_id": second_id,
+			"lines": contextual_lines,
+			"relationship_before": {
+				"first_to_second": first_bond,
+				"second_to_first": second_bond
+			}
+		}
 	var authored_pair: Dictionary = EVENING_PAIR_DIALOGUE.get(pair_key, {})
 	var authored_lines: Array = authored_pair.get(topic, [])
 	if authored_lines.size() == 2:
