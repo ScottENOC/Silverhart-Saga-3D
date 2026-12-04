@@ -46,7 +46,7 @@ func _verify_character(display_name: String, body_path: String, character_key: S
 	var manifest_path := GARMENT_ROOT + character_key + "/fit-manifest.json"
 	assert(FileAccess.file_exists(manifest_path), "%s fitted-garment manifest is missing" % display_name)
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
-	for garment_id in ["skirt", "bikini_top"]:
+	for garment_id in ["skirt", "bikini_top", "bikini_bottom"]:
 		var asset_path: String = GARMENT_ROOT + character_key + "/" + garment_id + ".glb"
 		assert(ResourceLoader.exists(asset_path), "%s is missing fitted %s: %s" % [display_name, garment_id, asset_path])
 		assert(manifest.get("garments", {}).get(garment_id, {}).get("status", "") == "built", "%s %s manifest is not marked built" % [display_name, garment_id])
