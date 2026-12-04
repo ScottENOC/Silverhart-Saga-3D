@@ -296,6 +296,17 @@ func _test_wren_and_aldric_source_specific_variants() -> void:
 	wren_relationships.states["wren_talbot"] = wren_state
 	var wren_arc := STORE.wren_arc_state_for(wren_simulation)
 	wren_arc.wren["security"] = 35.0
+	var hollowmere_locked := true
+	for topic in SERVICE.topics_for_companion(wren_simulation, "wren_talbot"):
+		if String(topic.get("topic_id", "")) == "hollowmere":
+			hollowmere_locked = false
+	_check(hollowmere_locked, "Wren's Hollowmere memories stay gated before the local story")
+	wren_simulation.campaign_journal.quests["hollowmere_ironbond_shakedown"] = {"status":"completed"}
+	var hollowmere_unlocked := false
+	for topic in SERVICE.topics_for_companion(wren_simulation, "wren_talbot"):
+		if String(topic.get("topic_id", "")) == "hollowmere":
+			hollowmere_unlocked = true
+	_check(hollowmere_unlocked, "The Ironbond shakedown unlocks Wren's Hollowmere memories")
 	wren_simulation.campaign_journal.quests["wren_crown_quiet_hand"] = {
 		"status":"completed",
 		"resolution":"public_truth",
