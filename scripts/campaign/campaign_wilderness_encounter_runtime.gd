@@ -314,6 +314,8 @@ func _spawn_corpse_marker(encounter: Dictionary, message: String) -> bool:
 	marker.position = HexGrid.axial_to_world(spawn_hex, HEX_RADIUS)
 	marker.add_to_group("campaign2_world_object")
 	marker.set_meta("campaign2_world_object_id", CORPSE_ID)
+	marker.set_meta("world_object_id", CORPSE_ID)
+	marker.set_meta("dialogue_id", CORPSE_ID)
 	marker.set_meta("display_name", "Tam's remains")
 	marker.set_meta("description", message)
 	marker.set_meta("campaign_wilderness_encounter_id", MISSING_CHILD_CONTENT.ENCOUNTER_LOCATION_ID)
