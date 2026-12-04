@@ -83,6 +83,7 @@ func add_settlements_in_chunk(parent: Node3D, chunk_min: Vector2i, chunk_size: i
 		if not bool(vegetation_result.get("ok", false)):
 			push_warning("Settlement vegetation generation failed for %s: %s" % [settlement_id, vegetation_result])
 		_add_creatures_in_chunk(parent, definition, origin, chunk_min, chunk_size)
+		_add_combatants_in_chunk(parent, definition, origin, chunk_min, chunk_size)
 
 		var placements: Dictionary = definition.get("placements", {})
 		for placement in placements.get("characters", []):
@@ -297,6 +298,81 @@ func _add_creatures_in_chunk(
 					continue
 		actor.add_to_group("creature_actors")
 		parent.add_child(actor)
+
+func _add_combatants_in_chunk(
+	parent: Node3D,
+	definition: Dictionary,
+	origin: Vector2i,
+	chunk_min: Vector2i,
+	chunk_size: int
+) -> void:
+	if simulation == null or character_registry == null:
+		return
+	var placements: Dictionary = definition.get("placements", {})
+	for combatant_variant in placements.get("combatants", []):
+		if not combatant_variant is Dictionary:
+			continue
+		var profile: Dictionary = combatant_variant.duplicate(true)
+		var combatant_id := String(profile.get("id", "")).strip_edges()
+		var monster_type := String(profile.get("monster_type", "")).strip_edges()
+		if combatant_id.is_empty() or monster_type.is_empty():
+			push_warning("Settlement combatant placement requires stable id and monster_type.")
+			continue
+		profile["profile_kind"] = "monster_npc"
+		profile["monster_template"] = character_registry.get_monster_template(monster_type)
+		if (profile.get("monster_template", {}) as Dictionary).is_empty():
+			push_warning("Settlement combatant %s references missing monster template %s." % [combatant_id, monster_type])
+			continue
+		var authored_hex := _read_hex(profile.get("position", profile.get("hex", Vector2i.ZERO))) + origin
+		var state: CharacterState = simulation.get_character(combatant_id)
+		if state != null and not state.tags.has("monster_type:" + monster_type):
+			push_error("Settlement combatant %s conflicts with its saved monster type." % combatant_id)
+			continue
+		var spawn_hex := state.axial if state != null else _resolve_npc_spawn_hex(authored_hex, combatant_id)
+		if spawn_hex == Vector2i(2147483647, 2147483647) or not _contains_chunk(spawn_hex, chunk_min, chunk_size):
+			continue
+		if state == null:
+			state = MONSTER_STATE_FACTORY.create_state(profile, spawn_hex)
+			if state == null:
+				continue
+			var registration := simulation.register_character(state)
+			if not bool(registration.get("ok", false)):
+				push_warning("Could not register settlement combatant %s: %s" % [combatant_id, registration])
+				continue
+			state = simulation.get_character(combatant_id)
+		if state == null or not state.alive:
+			continue
+		var scene_tree := parent.get_tree()
+		if scene_tree != null:
+			var existing_actor: Node3D = null
+			for candidate in scene_tree.get_nodes_in_group("campaign2_combatant"):
+				if String(candidate.get_meta("campaign2_combatant_id", "")) == combatant_id:
+					existing_actor = candidate as Node3D
+					break
+			if existing_actor != null:
+				if existing_actor.get_parent() != parent:
+					existing_actor.reparent(parent)
+				existing_actor.position = HexGrid.axial_to_world(state.axial, HEX_RADIUS)
+				continue
+		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
+			profile,
+			HexGrid.axial_to_world(state.axial, HEX_RADIUS),
+			state
+		)
+		if actor == null:
+			continue
+		actor.remove_from_group("campaign2_npc")
+		actor.set_meta("campaign2_combatant_id", combatant_id)
+		actor.set_meta("campaign2_combatant", true)
+		actor.set_meta("monster_type", monster_type)
+		actor.set_meta("faction_id", String(profile.get("faction_id", "")))
+		actor.set_meta("combatant_behaviour", String(profile.get("behaviour", "")))
+		actor.set_meta("combatant_home_position", profile.get("home_position", profile.get("position", {})))
+		actor.set_meta("combatant_camp_spots", profile.get("camp_spots", []))
+		actor.set_meta("combatant_source_equipment", profile.get("source_equipment", []))
+		actor.add_to_group("campaign2_combatant")
+		parent.add_child(actor)
+
 
 func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -> void:
 	var character := character_registry.get_npc_definition(character_id)

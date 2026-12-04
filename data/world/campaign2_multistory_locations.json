@@ -3475,7 +3475,73 @@
               }
             }
           ],
-          "creatures": []
+          "creatures": [],
+          "combatants": [
+            {
+              "id": "barrow_antechamber_wraith_west",
+              "name": "Barrow Wraith",
+              "monster_type": "wraith",
+              "position": {
+                "q": 62,
+                "r": -161
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "barrow_minion"
+              ],
+              "source": "campaign2World.js:buildLichBarrow antechamber wraith west"
+            },
+            {
+              "id": "barrow_antechamber_wraith_east",
+              "name": "Barrow Wraith",
+              "monster_type": "wraith",
+              "position": {
+                "q": 64,
+                "r": -161
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "barrow_minion"
+              ],
+              "source": "campaign2World.js:buildLichBarrow antechamber wraith east"
+            },
+            {
+              "id": "barrow_antechamber_zombie",
+              "name": "Barrow Zombie",
+              "monster_type": "zombie",
+              "position": {
+                "q": 63,
+                "r": -159
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "barrow_minion"
+              ],
+              "source": "campaign2World.js:buildLichBarrow antechamber zombie"
+            },
+            {
+              "id": "barrow_sanctum_wraith_escort",
+              "name": "Corvin's Wraith Escort",
+              "monster_type": "wraith",
+              "position": {
+                "q": 73,
+                "r": -161
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "barrow_minion"
+              ],
+              "source": "campaign2World.js:buildLichBarrow sanctum escort"
+            }
+          ]
         }
       ],
       "transitions": []
@@ -3629,7 +3695,73 @@
               }
             }
           ],
-          "creatures": []
+          "creatures": [],
+          "combatants": [
+            {
+              "id": "crypt_ossuary_zombie_west",
+              "name": "Crypt Zombie",
+              "monster_type": "zombie",
+              "position": {
+                "q": 39,
+                "r": -155
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "crypt_minion"
+              ],
+              "source": "campaign2World.js:buildNecromancerCrypt ossuary zombie west"
+            },
+            {
+              "id": "crypt_ossuary_zombie_east",
+              "name": "Crypt Zombie",
+              "monster_type": "zombie",
+              "position": {
+                "q": 41,
+                "r": -155
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "crypt_minion"
+              ],
+              "source": "campaign2World.js:buildNecromancerCrypt ossuary zombie east"
+            },
+            {
+              "id": "crypt_ossuary_wraith",
+              "name": "Crypt Wraith",
+              "monster_type": "wraith",
+              "position": {
+                "q": 40,
+                "r": -153
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "crypt_minion"
+              ],
+              "source": "campaign2World.js:buildNecromancerCrypt ossuary wraith"
+            },
+            {
+              "id": "crypt_ritual_wraith_escort",
+              "name": "Malachar's Wraith Escort",
+              "monster_type": "wraith",
+              "position": {
+                "q": 48,
+                "r": -153
+              },
+              "side": "enemy",
+              "uses_template_skills": true,
+              "uses_template_equipment": true,
+              "runtime_tags": [
+                "crypt_minion"
+              ],
+              "source": "campaign2World.js:buildNecromancerCrypt ritual escort"
+            }
+          ]
         }
       ],
       "transitions": []

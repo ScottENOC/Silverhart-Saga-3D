@@ -66,7 +66,20 @@
       "faction_id": "goblin_tribe",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinLieutenant",
       "base_hp": 20,
-      "exp_value": 300
+      "exp_value": 300,
+      "progression": {
+        "race": "goblin",
+        "class_levels": [
+          "rogue"
+        ],
+        "skill_picks": [
+          "dagger_hit",
+          "dagger_dmg",
+          "stealth_rogue",
+          "stealth_agility"
+        ],
+        "seed": "campaign2:nix_sharpear"
+      }
     },
     {
       "id": "warlord_grukk_ironhide",
@@ -91,7 +104,19 @@
       "color": "#7a3a1f",
       "source": "Hex-crpg/campaign2Content.js:campaign2OrcWarlord",
       "base_hp": 10,
-      "exp_value": 200
+      "exp_value": 200,
+      "progression": {
+        "race": "orc",
+        "class_levels": [
+          "fighter"
+        ],
+        "skill_picks": [
+          "axe_hit",
+          "axe_dmg",
+          "heavy_armor_training"
+        ],
+        "seed": "campaign2:warlord_grukk_ironhide"
+      }
     },
     {
       "id": "grondle",
@@ -156,7 +181,8 @@
         "isNecromancerBoss"
       ],
       "runtime_tags": [
-        "necromancer_boss"
+        "necromancer_boss",
+        "crypt_minion"
       ],
       "source": "Hex-crpg/campaign2World.js:buildNecromancerCrypt"
     },
@@ -189,7 +215,8 @@
         "isLichBoss"
       ],
       "runtime_tags": [
-        "corvin_ashgrave_lich"
+        "corvin_ashgrave_lich",
+        "barrow_minion"
       ],
       "dialogue_id": "corvin_ashgrave_lich",
       "source": "Hex-crpg/campaign2World.js:buildLichBarrow"
@@ -260,6 +287,54 @@
         "sword",
         "heavy_armor"
       ]
+    },
+    "troll": {
+      "name": "Troll",
+      "base_hp": 10,
+      "exp_value": 500,
+      "tags": [
+        "giant"
+      ],
+      "skills": {
+        "health": 5,
+        "meleeDamage": 3,
+        "club_hit": 1,
+        "regeneration": 1
+      },
+      "default_equipment": [
+        "club"
+      ]
+    },
+    "zombie": {
+      "name": "Zombie",
+      "base_hp": 25,
+      "exp_value": 200,
+      "tags": [
+        "undead"
+      ],
+      "skills": {
+        "health": 3,
+        "meleeDamage": 1
+      },
+      "default_equipment": []
+    },
+    "wraith": {
+      "name": "Wraith",
+      "base_hp": 22,
+      "exp_value": 400,
+      "tags": [
+        "undead",
+        "flying"
+      ],
+      "skills": {
+        "health": 1,
+        "meleeDamage": 2,
+        "life_drain": 1,
+        "spectral_form": 1,
+        "fastMovement": 2,
+        "timePointRate": 4
+      },
+      "default_equipment": []
     }
   }
 }

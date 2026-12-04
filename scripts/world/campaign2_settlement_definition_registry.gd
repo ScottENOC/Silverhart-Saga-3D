@@ -52,22 +52,22 @@ func configure(manifest: Dictionary) -> Dictionary:
 		if not ResourceLoader.exists(adapter_path):
 			validation_errors.append("Settlement source adapter does not exist: %s" % adapter_path)
 			continue
-		var adapter_script: Variant = load(adapter_path)
-		if not adapter_script is Script:
-			validation_errors.append("Settlement source adapter is not a script: %s" % adapter_path)
+		if adapter_path != "res://scripts/world/settlement_definition_source_adapters.gd":
+			validation_errors.append("Unsupported settlement source adapter: %s" % adapter_path)
 			continue
-		var adapter: Variant = adapter_script.new()
-		if not adapter.has_method(adapter_method):
-			validation_errors.append("Settlement source adapter has no method %s: %s" % [adapter_method, adapter_path])
-			continue
-		var arguments: Array = []
-		if source.has("source_path"):
-			var source_record := _read_source_record(source)
-			if not bool(source_record.get("ok", false)):
-				validation_errors.append(String(source_record.get("error", "Settlement source record could not be read.")))
+		var definition_value: Variant = {}
+		match adapter_method:
+			"adapt_hollowmere":
+				definition_value = SettlementDefinitionSourceAdapters.adapt_hollowmere()
+			"adapt_campaign2_layout":
+				var source_record := _read_source_record(source)
+				if source_record.get("ok", false) != true:
+					validation_errors.append(String(source_record.get("error", "Settlement source record could not be read.")))
+					continue
+				definition_value = SettlementDefinitionSourceAdapters.adapt_campaign2_layout(source_record.get("record", {}))
+			_:
+				validation_errors.append("Unsupported settlement source adapter method: %s" % adapter_method)
 				continue
-			arguments.append(source_record.get("record", {}))
-		var definition_value: Variant = adapter.callv(adapter_method, arguments)
 		if not definition_value is Dictionary:
 			validation_errors.append("Settlement adapter %s did not return a Dictionary for %s." % [adapter_method, settlement_id])
 			continue
@@ -76,7 +76,7 @@ func configure(manifest: Dictionary) -> Dictionary:
 			validation_errors.append("Canonical settlement ID does not match catalogue entry: %s" % settlement_id)
 			continue
 		var validation: Dictionary = VALIDATOR.validate(definition)
-		if not bool(validation.get("ok", false)):
+		if validation.get("ok", false) != true:
 			for message in validation.get("errors", []):
 				validation_errors.append("%s: %s" % [settlement_id, String(message)])
 			continue

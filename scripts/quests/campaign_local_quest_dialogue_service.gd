@@ -20,6 +20,7 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const REDDALE_WATCH_CONTENT = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
 const GOBLIN_THREAT_CONTENT = preload("res://scripts/simulation/goblin_threat_campaign_content.gd")
+const ORC_STRONGHOLD_CONTENT = preload("res://scripts/simulation/orc_stronghold_campaign_content.gd")
 const GOBLIN_THREAT_FOLLOWUP_CONTENT = preload("res://scripts/simulation/goblin_threat_followup_content.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 const COMPANION_CAMPAIGN_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
@@ -187,6 +188,10 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return OSKARS_WAGER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id == "reeve_aldous_finch":
 		return REDDALE_CUT_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["warlord_grukk_ironhide", "orc_warlord"]:
+		return ORC_STRONGHOLD_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["kesh", "orc_trader"]:
+		return ORC_STRONGHOLD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["chief_skarnub", "chief_skarnub_goblin_male"]:
 		return GOBLIN_THREAT_CONTENT.new().dialogue_for_chief(simulation)
 	if npc_id in ["nix_sharpear", "nix_sharpear_goblin_male"]:
@@ -541,6 +546,17 @@ static func resolve_choice(
 				result = {"handled": true, "ok": true, "status_message": "Nix Sharpear joins your party."}
 				result["dialogue"] = COMPANION_CAMPAIGN_DIALOGUE_SERVICE.conversation_for_companion(simulation, "nix_sharpear")
 		status_message = String(result.get("status_message", ""))
+	elif choice_id in [
+		"orc_stronghold_accept_troll_hunt", "orc_stronghold_decline",
+		"orc_warlord_recruit", "orc_warlord_leave", "kesh_open_shop"
+	]:
+		result = ORC_STRONGHOLD_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			var speaker := "Kesh" if choice_id == "kesh_open_shop" else "Warlord Grukk Ironhide"
+			return _failure(speaker, "You have not earned the stronghold's trust yet.")
+		return result
 	elif choice_id in [
 		"skarnub_offer_favour", "skarnub_offer_favours", "skarnub_gift_60_gold",
 		"skarnub_read_chief", "skarnub_threaten", "skarnub_offer_alliance",

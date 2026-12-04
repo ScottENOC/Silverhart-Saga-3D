@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_favour_consequences()
 	_test_allied_mine_raid_quest_lifecycle()
 	_test_greenskin_spy_quest_lifecycle()
+	_test_orc_stronghold_troll_quest()
 	if _failures > 0:
 		push_error("%d Skarn-tooth campaign assertion(s) failed." % _failures)
 		quit(1)
@@ -27,6 +28,57 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+
+func _test_orc_stronghold_troll_quest() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i(400, 0))
+	var warlord := CharacterState.new("warlord_grukk_ironhide", "Warlord Grukk Ironhide", Vector2i(428, 15))
+	var troll := CharacterState.new("skarnaks_hold_denning_troll", "Denning Troll", Vector2i(441, 21))
+	troll.race = "troll"
+	troll.side = "neutral"
+	troll.combat_dormant = true
+	troll.tags.append("orc_stronghold_troll")
+	troll.tags.append("monster_type:troll")
+	simulation.register_character(player)
+	simulation.register_character(warlord)
+	simulation.register_character(troll)
+	var registration := REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)), "The orc stronghold quest must register with the campaign quest registry")
+	_check(simulation.campaign_journal.quest_definitions.has("orc_stronghold_trust"))
+
+	var opening := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "orc_warlord")
+	_check(str(opening.get("speaker", "")) == "Warlord Grukk Ironhide")
+	_check(str(opening.get("text", "")).contains("picking off our scouts and cattle"))
+	_check(str(opening.get("choices", [])[0].get("id", "")) == "orc_stronghold_accept_troll_hunt")
+	var accepted := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "orc_stronghold_accept_troll_hunt"})
+	_check(bool(accepted.get("quest_started", false)))
+	_check(str(simulation.campaign_journal.quest_state("orc_stronghold_trust").get("status", "")) == "active")
+	var reminder := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "warlord_grukk_ironhide")
+	_check(str(reminder.get("text", "")).contains("still denning east of here"))
+
+	troll.alive = false
+	var completion_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "orc_warlord")
+	_check(str(simulation.campaign_journal.quest_state("orc_stronghold_trust").get("status", "")) == "completed")
+	_check(str(completion_dialogue.get("status_message", "")).contains("Prove Your Strength"))
+	_check(player.gold == 40 and player.experience == 150, "The source troll reward must award 40 gold and 150 experience")
+	_check(is_equal_approx(simulation.campaign_journal.faction_standing("orc_raiders"), 25.0), "Troll completion must grant 25 Orc Raiders standing")
+	LOCAL_DIALOGUE.dialogue_for_npc(simulation, "orc_warlord")
+	_check(player.gold == 40 and player.experience == 150, "Returning to Grukk must not pay the troll reward twice")
+
+	var trader := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "orc_trader")
+	_check(str(trader.get("speaker", "")) == "Kesh")
+	_check(str(trader.get("choices", [])[0].get("id", "")) == "kesh_open_shop", "Twenty-five standing must unlock Kesh's shop")
+	var shop := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "kesh_open_shop"})
+	_check(bool(shop.get("open_merchant", false)) and str(shop.get("merchant_id", "")) == "kesh")
+
+	simulation.campaign_journal.adjust_faction_reputation("orc_raiders", 15.0, 15.0, "test_warlord_recruitment_gate")
+	var recruitment_offer := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "orc_warlord")
+	_check(str(recruitment_offer.get("choices", [])[0].get("id", "")) == "orc_warlord_recruit", "Forty standing must unlock Grukk's optional recruitment")
+	var recruited_warlord := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "orc_warlord_recruit"})
+	_check(bool(recruited_warlord.get("ok", false)), "The unlocked Warlord recruitment choice must use the shared party recruitment path")
+	_check(simulation.is_party_member("warlord_grukk_ironhide"))
+	simulation.free()
 
 
 func _test_opening_dialogue_and_gift() -> void:

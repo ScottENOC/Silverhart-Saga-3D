@@ -59,7 +59,7 @@ func configure(manifest: Dictionary) -> Dictionary:
 				validation_errors.append("%s: floor number is missing or duplicated." % location_id)
 				continue
 			floor_ids[floor_number] = true
-			for collection_name in ["rooms", "corridors", "tile_objects", "actors", "creatures"]:
+			for collection_name in ["rooms", "corridors", "tile_objects", "actors", "creatures", "combatants"]:
 				var collection: Variant = floor_definition.get(collection_name, [])
 				if not collection is Array:
 					validation_errors.append("%s floor %d: %s must be an array." % [location_id, floor_number, collection_name])
@@ -70,6 +70,11 @@ func configure(manifest: Dictionary) -> Dictionary:
 						continue
 					if record.has("position") and not _is_axial(record.get("position", {})):
 						validation_errors.append("%s floor %d: %s has invalid position." % [location_id, floor_number, collection_name])
+					if collection_name == "combatants":
+						if String(record.get("id", "")).strip_edges().is_empty() or String(record.get("monster_type", "")).strip_edges().is_empty():
+							validation_errors.append("%s floor %d: combatant requires stable id and monster_type." % [location_id, floor_number])
+						if not _is_axial(record.get("position", {})):
+							validation_errors.append("%s floor %d: combatant %s requires an axial position." % [location_id, floor_number, String(record.get("id", ""))])
 					if collection_name == "tile_objects" and String(record.get("type", "")) in ["secret_door", "secret_passage"]:
 						var secret_id := String(record.get("id", "")).strip_edges()
 						if secret_id.is_empty() or secret_ids.has(secret_id) or not _is_axial(record.get("position", {})):
