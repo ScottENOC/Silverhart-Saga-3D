@@ -15,6 +15,7 @@ const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_b
 const ALDRIC_MEASURE_OF_OATH_DIALOGUE := preload("res://scripts/simulation/aldric_measure_of_oath_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 const PERSONALITY_DIALOGUE := preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
+const TRIAD_CONVERSATIONS := preload("res://scripts/simulation/companion_triad_conversation_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -46,6 +47,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append(personality_choice)
 		for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
 			wren_choices.append(contextual_choice)
+		for triad_choice in TRIAD_CONVERSATIONS.choices_for_companion(simulation, canonical_id):
+			wren_choices.append(triad_choice)
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -129,6 +132,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			choices.append(measure_choice_value.duplicate(true))
 	for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
 		choices.append(contextual_choice)
+	for triad_choice in TRIAD_CONVERSATIONS.choices_for_companion(simulation, canonical_id):
+		choices.append(triad_choice)
 	for personality_choice in PERSONALITY_DIALOGUE.choices_for_companion(simulation, canonical_id):
 		choices.append(personality_choice)
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
@@ -276,6 +281,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	var triad_result := TRIAD_CONVERSATIONS.resolve_choice(simulation, choice)
+	if bool(triad_result.get("handled", false)):
+		return triad_result
 	var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
 	if bool(contextual_result.get("handled", false)):
 		return contextual_result
