@@ -29,10 +29,13 @@ func _initialize() -> void:
 	simulation.register_character(aldric)
 	_check(bool(simulation.recruit_companion(wren.id).get("ok", false)), "Wren can join the test party.")
 	_check(bool(simulation.recruit_companion(aldric.id).get("ok", false)), "Aldric can join the test party.")
+	RUNTIME.process_tick(simulation)
+	_check(float(simulation.companion_bonds.snapshot(wren.id, aldric.id).get("familiarity", 0.0)) == 11.0, "Shared party time seeds source familiarity and advances it hourly.")
+	_check(float(simulation.companion_bonds.snapshot(aldric.id, wren.id).get("familiarity", 0.0)) == 11.0, "Shared party familiarity advances independently in both directions.")
 
 	var locked_choices := SERVICE.opinion_choices(simulation, wren.id)
 	_check(locked_choices.is_empty(), "Companion opinions remain unavailable before the pair knows each other.")
-	simulation.companion_bonds.adjust(wren.id, aldric.id, {"familiarity": 18.0}, "opinion unlock test")
+	simulation.companion_bonds.adjust(wren.id, aldric.id, {"familiarity": 7.0}, "opinion unlock test")
 	var available_choices := SERVICE.opinion_choices(simulation, wren.id)
 	_check(available_choices.size() == 1, "Wren's opinion of Aldric unlocks at the authored pair-familiarity threshold.")
 	var opinion := SERVICE.resolve_opinion(simulation, available_choices[0])
@@ -41,7 +44,7 @@ func _initialize() -> void:
 
 	var aldric_to_wren := SERVICE.opinion_choices(simulation, aldric.id)
 	_check(aldric_to_wren.is_empty(), "Familiarity in one direction does not silently unlock the reverse opinion.")
-	simulation.companion_bonds.adjust(aldric.id, wren.id, {"familiarity": 18.0}, "reverse opinion unlock test")
+	simulation.companion_bonds.adjust(aldric.id, wren.id, {"familiarity": 7.0}, "reverse opinion unlock test")
 	aldric_to_wren = SERVICE.opinion_choices(simulation, aldric.id)
 	_check(aldric_to_wren.size() == 1, "The reverse opinion unlocks only after Aldric's own familiarity develops.")
 	var reverse_opinion := SERVICE.resolve_opinion(simulation, aldric_to_wren[0])
