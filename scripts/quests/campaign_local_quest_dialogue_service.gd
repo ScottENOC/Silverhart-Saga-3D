@@ -1,5 +1,7 @@
 class_name CampaignLocalQuestDialogueService
 extends RefCounted
+
+const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 ## Routes local campaign quest choices through their existing content modules.
 ## World-specific consequences are returned as flags for the scene adapter; this
 ## service never creates actors, starts UI, or accesses scene nodes.
@@ -102,6 +104,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female"]:
+		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		if not wren_parents_dialogue.is_empty():
+			return wren_parents_dialogue
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
 		var living_accord_status := String(living_accord_state.get("status", ""))
@@ -295,6 +301,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("wren_parents_"):
+		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("aelwen_living_accord_"):
 		return AELWEN_LIVING_ACCORD_CONTENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("companion_evergreen:"):
