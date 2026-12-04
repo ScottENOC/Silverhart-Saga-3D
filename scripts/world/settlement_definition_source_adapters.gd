@@ -10,7 +10,7 @@ const HOLLOWMERE_TERRAIN = preload("res://data/settlements/hollowmere/terrain.gd
 const HOLLOWMERE_PLACEMENTS = preload("res://data/settlements/hollowmere/placements.gd")
 const VALIDATOR = preload("res://scripts/world/settlement_definition_validator.gd")
 
-func adapt_hollowmere() -> Dictionary:
+static func adapt_hollowmere() -> Dictionary:
 	# These are preloaded Script resources. Read their named constants directly;
 	# .new() creates RefCounted instances, which do not expose Script reflection.
 	var source: Dictionary = HOLLOWMERE_PRESENTATION.DEFINITION
@@ -69,7 +69,7 @@ func adapt_hollowmere() -> Dictionary:
 	}
 	return canonical
 
-func adapt_campaign2_layout(layout: Dictionary) -> Dictionary:
+static func adapt_campaign2_layout(layout: Dictionary) -> Dictionary:
 	var centre: Dictionary = layout.get("center", {"q": 0, "r": 0})
 	var buildings: Array = []
 	for source_building in layout.get("buildings", []):
@@ -236,7 +236,7 @@ func adapt_campaign2_layout(layout: Dictionary) -> Dictionary:
 	}
 	return canonical
 
-func _adapt_feature_coordinates(source: Dictionary) -> Dictionary:
+static func _adapt_feature_coordinates(source: Dictionary) -> Dictionary:
 	var feature: Dictionary = source.duplicate(true)
 	for key in ["anchor", "center", "centre"]:
 		if feature.has(key):
@@ -258,24 +258,24 @@ func _adapt_feature_coordinates(source: Dictionary) -> Dictionary:
 				part[vector_key] = Vector3(float(vector_value.get("x", 0.0)), float(vector_value.get("y", 0.0)), float(vector_value.get("z", 0.0)))
 	return feature
 
-func _read_axial_vector(value: Variant) -> Vector2i:
+static func _read_axial_vector(value: Variant) -> Vector2i:
 	if value is Vector2i:
 		return value
 	if value is Dictionary:
 		return Vector2i(int(value.get("q", 0)), int(value.get("r", 0)))
 	return Vector2i.ZERO
 
-func validate_adapted(definition: Dictionary) -> Dictionary:
+static func validate_adapted(definition: Dictionary) -> Dictionary:
 	return VALIDATOR.validate(definition)
 
-func _read_axial(value: Variant) -> Dictionary:
+static func _read_axial(value: Variant) -> Dictionary:
 	if value is Vector2i:
 		return {"q": value.x, "r": value.y}
 	if value is Dictionary:
 		return {"q": int(value.get("q", 0)), "r": int(value.get("r", 0))}
 	return {"q": 0, "r": 0}
 
-func _tag_records(records: Array, feature_type: String) -> Array:
+static func _tag_records(records: Array, feature_type: String) -> Array:
 	var tagged: Array = []
 	for source_record in records:
 		if not source_record is Dictionary:
