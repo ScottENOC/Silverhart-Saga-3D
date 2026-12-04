@@ -200,7 +200,9 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	if not TOPICS.has(id) or not _is_available_character(simulation, id, true):
 		return {"ok":false,"reason":"companion_unavailable"}
 	var topic: Dictionary = {}
-	for item in TOPICS[id]:
+	var all_topics: Array = TOPICS.get(id, []).duplicate(true)
+	all_topics.append_array(PERSONALITY_TOPICS.get(id, []))
+	for item in all_topics:
 		if String(item.id) == topic_id:
 			topic = item
 			break
