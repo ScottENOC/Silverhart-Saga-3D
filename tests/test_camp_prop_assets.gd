@@ -1,0 +1,50 @@
+extends SceneTree
+
+const CAMP_ASSETS := [
+	"res://art/environment/camp/canvas_backpack_bedroll.glb",
+	"res://art/environment/camp/cookware/cast-iron-skillet.glb",
+]
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	for asset_path in CAMP_ASSETS:
+		_test_imported_asset(asset_path)
+	if _failures > 0:
+		push_error("%d camp prop asset assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("Camp prop asset import tests passed.")
+	quit(0)
+
+
+func _test_imported_asset(asset_path: String) -> void:
+	_check(ResourceLoader.exists(asset_path), "%s should be imported by Godot." % asset_path)
+	var packed_scene := load(asset_path) as PackedScene
+	_check(packed_scene != null, "%s should load as a PackedScene." % asset_path)
+	if packed_scene == null:
+		return
+	var instance := packed_scene.instantiate()
+	root.add_child(instance)
+	var pending: Array[Node] = [instance]
+	var mesh_count := 0
+	var largest_extent := 0.0
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D and current.mesh != null:
+			mesh_count += 1
+			var extent := current.mesh.get_aabb().size
+			largest_extent = maxf(largest_extent, maxf(extent.x, maxf(extent.y, extent.z)))
+		for child in current.get_children():
+			pending.append(child)
+	_check(mesh_count > 0, "%s should contain at least one imported mesh." % asset_path)
+	_check(largest_extent > 0.05 and largest_extent < 2.0, "%s should have plausible metre-scale mesh dimensions (largest extent: %.3f)." % [asset_path, largest_extent])
+	instance.free()
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		return
+	_failures += 1
+	push_error(message)
