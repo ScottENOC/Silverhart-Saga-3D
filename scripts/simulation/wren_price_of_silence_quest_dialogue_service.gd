@@ -318,7 +318,8 @@ static func _start_infiltration_placeholder(simulation: WorldSimulation) -> Dict
 	if state.get("clues", {}).has("guild_archive"):
 		return _failure("Wren Talbot", "You already have the Reddale archive evidence.")
 	var journal := simulation.campaign_journal
-	var substate: Dictionary = journal.quest_state(INFILTRATION_ID)
+	var hidden_state_key := "hidden_quest:" + INFILTRATION_ID
+	var substate: Dictionary = journal.world_flag(hidden_state_key, {})
 	if substate.is_empty():
 		substate = {"id":INFILTRATION_ID,"status":"active","hidden":true,"started_at":_world_seconds(simulation)}
 	substate["status"] = "completed"
@@ -330,7 +331,7 @@ static func _start_infiltration_placeholder(simulation: WorldSimulation) -> Dict
 	substate["source_evidence_key"] = "wren_reddale_archive"
 	substate["source_evidence_item"] = "wren_reddale_archive_evidence"
 	substate["source_failure_standing_penalty"] = -8
-	journal.quests[INFILTRATION_ID] = substate
+	journal.set_world_flag(hidden_state_key, substate)
 	journal.set_world_flag("stealth_placeholder:" + INFILTRATION_ID, true)
 	var added := RUNTIME_STORE.quest_chain_state_for(simulation).add_prerequisite_clue(QUEST_ID, "guild_archive", "Stealth placeholder: Reddale guildhouse archive", journal, _world_seconds(simulation))
 	if not bool(added.get("ok", false)):
