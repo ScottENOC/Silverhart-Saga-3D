@@ -9,7 +9,8 @@ const NPC_ID := "del_ashworth_human_male"
 const TESSA_ID := "tessa_nightshade"
 const FACTION_ID := "thieves_guild"
 const BASE_MERCHANT_ID := "del_ashworth"
-const MEMBER_MERCHANT_ID := "del_ashworth_member"
+const TESSA_MERCHANT_ID := "tessa_nightshade"
+const TESSA_MEMBER_MERCHANT_ID := "tessa_nightshade_member"
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_ID) -> Dictionary:
@@ -35,14 +36,15 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_I
 			"choices": [{"id": "conversation_end", "label": "Fair enough.", "text": ""}]
 		}
 
-	var member := standing >= 50.0
+	var member := npc_id == TESSA_ID and standing >= 50.0
 	var greeting := "Keep your voice down. I don't ask where coin comes from, and you don't ask where my stock comes from."
 	if member:
 		greeting = "Corvin vouches for you now. Good — that means you actually get to see what I keep in the back."
 		if has_heavy_rogue:
 			greeting = "Corvin vouches for you now, and honestly, he didn't need to sell me on it — anyone can see you've done this before. Good, that means you actually get to see what I keep in the back."
+	var shop_choice_id := "tessa_fence_open_shop" if npc_id == TESSA_ID else "del_ashworth_open_shop"
 	var choices: Array[Dictionary] = [
-		{"id": "del_ashworth_open_shop", "label": "Show me what you've got.", "text": ""}
+		{"id": shop_choice_id, "label": "Show me what you've got.", "text": ""}
 	]
 	var cache_state := simulation.campaign_journal.quest_state("guild_sunken_cache")
 	var cache_status := String(cache_state.get("status", ""))
@@ -87,8 +89,10 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 				"choices": [{"id": "conversation_end", "label": "Working on it.", "text": ""}]
 			}
 		}
-	if choice_id == "del_ashworth_open_shop":
-		var merchant_id := MEMBER_MERCHANT_ID if simulation.campaign_journal.faction_standing(FACTION_ID) >= 50.0 else BASE_MERCHANT_ID
+	if choice_id in ["del_ashworth_open_shop", "tessa_fence_open_shop"]:
+		var merchant_id := BASE_MERCHANT_ID
+		if choice_id == "tessa_fence_open_shop":
+			merchant_id = TESSA_MEMBER_MERCHANT_ID if simulation.campaign_journal.faction_standing(FACTION_ID) >= 50.0 else TESSA_MERCHANT_ID
 		return {
 			"handled": true,
 			"ok": true,
