@@ -48,6 +48,8 @@ func _test_parent_gate_and_ordinary_route() -> void:
 	_check(is_equal_approx(float(intro_relationships.snapshot(WREN_ID).get("trust", 0.0)), float(after_intro.get("trust", 0.0))), "Repeating the opening choice does not duplicate its relationship effect")
 
 	var nella := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "nella_brook")
+	_check(_has_choice(nella, "nella_offer_stone") and _has_choice(nella, "nella_rumours"), "Wren's chapter preserves Nella's existing innkeeper dialogue options")
+	_check(bool(LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"nella_rumours"}).get("ok", false)), "Nella's existing rumour choice still resolves through the local dialogue router")
 	_check(_has_choice(nella, "wren_price_nella_drover"), "Nella offers the old freight route clue")
 	_check(bool(LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_price_nella_drover"}).get("ok", false)), "Nella's freight clue can be recorded")
 
