@@ -36,9 +36,11 @@ var _camp_fire_strike_tween: Tween
 var _camp_fire_pose_director: Node
 var _camp_fire_left_target: Node3D
 var _camp_fire_right_target: Node3D
+var _camp_carry_attachments: Array[BoneAttachment3D] = []
 
 func configure(glb_path: String) -> bool:
 	_clear_camp_fire_props()
+	_clear_camp_carry_props()
 	if model_root != null and is_instance_valid(model_root):
 		remove_child(model_root)
 		model_root.queue_free()
@@ -836,6 +838,61 @@ func _clear_camp_fire_props() -> void:
 		if is_instance_valid(attachment):
 			attachment.queue_free()
 	_camp_fire_prop_attachments.clear()
+
+
+## Attach a visible camp prop to a real hand bone so it follows the
+## character through normal world locomotion rather than floating at the camp.
+func attach_camp_carry_prop(prop: Node3D, hand_side: String = "right") -> bool:
+	if prop == null or model_root == null or not is_instance_valid(model_root):
+		return false
+	var skeleton := _find_skeleton(model_root)
+	if skeleton == null:
+		return false
+	var aliases := ["WeaponR", "Hand.R", "hand_r", "mixamorig:RightHand", "RightHand"]
+	if hand_side.to_lower() == "left":
+		aliases = ["WeaponL", "Hand.L", "hand_l", "mixamorig:LeftHand", "LeftHand"]
+	var bone_index := ARM_RIG_BUILDER.find_bone(skeleton, aliases)
+	if bone_index < 0:
+		push_warning("Ara actor has no compatible %s hand bone for camp props: %s" % [hand_side, loaded_asset_path])
+		return false
+	var attachment := BoneAttachment3D.new()
+	attachment.name = "CampCarry_%s_%d" % [hand_side.capitalize(), _camp_carry_attachments.size()]
+	attachment.bone_name = String(skeleton.get_bone_name(bone_index))
+	skeleton.add_child(attachment)
+	prop.reparent(attachment, true)
+	_camp_carry_attachments.append(attachment)
+	var target_position := Vector3(0.025, -0.015, 0.075)
+	if hand_side.to_lower() == "left":
+		target_position = Vector3(-0.025, -0.015, 0.075)
+	var tween := create_tween()
+	tween.tween_property(prop, "position", target_position, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	return true
+
+
+## Release carried props into a presentation-owned parent while preserving
+## their world transforms. The caller can then animate them onto the hearth.
+func release_camp_carry_props(target_parent: Node3D) -> Array[Node3D]:
+	var released: Array[Node3D] = []
+	if target_parent == null or not is_instance_valid(target_parent):
+		return released
+	for attachment in _camp_carry_attachments:
+		if not is_instance_valid(attachment):
+			continue
+		for child in attachment.get_children():
+			if child is Node3D:
+				var prop := child as Node3D
+				prop.reparent(target_parent, true)
+				released.append(prop)
+		attachment.queue_free()
+	_camp_carry_attachments.clear()
+	return released
+
+
+func _clear_camp_carry_props() -> void:
+	for attachment in _camp_carry_attachments:
+		if is_instance_valid(attachment):
+			attachment.queue_free()
+	_camp_carry_attachments.clear()
 
 
 func _set_camp_fire_props() -> void:
