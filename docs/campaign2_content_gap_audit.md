@@ -149,7 +149,7 @@ I compared each target definition and its stated objective against the source qu
 **Campaign 2 dialogue/index IDs — 11**
 
 - [ ] `crimson_court`
-- [ ] `deepholds_infestation`
+- [ ] `deepholds_infestation` — implementation is in open PR #715; keep this source-gap checkbox open until the stacked PR receives focused Godot validation and merges to `dev`.
 - [ ] `druid_grove`
 - [ ] `guild_sunken_cache`
 - [ ] `kragmoor_runesmith_teach`
