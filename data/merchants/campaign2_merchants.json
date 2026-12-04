@@ -42,6 +42,32 @@
       ],
       "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceMemberItems"
     },
+    "tessa_nightshade": {
+      "name": "Tessa Nightshade",
+      "title": "Fence",
+      "dialogue_id": "thieves_guild_fence",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "dagger",
+        "light_armor",
+        "potion_health"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceItems"
+    },
+    "tessa_nightshade_member": {
+      "name": "Tessa Nightshade",
+      "title": "Fence",
+      "dialogue_id": "thieves_guild_fence",
+      "stock_mode": "unlimited",
+      "item_ids": [
+        "dagger",
+        "featherweight_dagger",
+        "light_armor",
+        "potion_health",
+        "shadowcloak"
+      ],
+      "source": "Hex-crpg/campaign2Content.js:campaign2ThievesGuildFenceMemberItems"
+    },
     "wick_hallow": {
       "name": "Wick Hallow",
       "title": "General Store",

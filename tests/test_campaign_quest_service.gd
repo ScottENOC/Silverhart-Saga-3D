@@ -62,6 +62,7 @@ func _initialize() -> void:
 	_test_silver_accord_source_flow()
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
+	_test_sunken_cache_stealth_placeholder()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1920,4 +1921,75 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 1)
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "completed")
 	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"}).get("ok", false)))
+	simulation.free()
+
+
+
+func _test_sunken_cache_stealth_placeholder() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	simulation.campaign_journal.seed_faction_reputation("thieves_guild", 20.0, 0.0)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has("guild_sunken_cache"))
+
+	var low_standing := WorldSimulation.new()
+	low_standing.campaign_journal.seed_faction_reputation("thieves_guild", 19.0, 0.0)
+	assert(bool(QUEST_REGISTRY.register_definitions(low_standing).get("ok", false)))
+	var locked_fence := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(low_standing, "tessa_nightshade")
+	assert(not _has_choice_prefix(locked_fence.get("choices", []), "tessa_sunken_cache_offer"))
+	low_standing.free()
+
+	var tessa_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "tessa_nightshade")
+	assert(String(tessa_dialogue.get("speaker", "")) == "Tessa Nightshade")
+	assert(_has_choice_prefix(tessa_dialogue.get("choices", []), "tessa_sunken_cache_offer"))
+	var del_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "del_ashworth_human_male")
+	assert(String(del_dialogue.get("speaker", "")) == "Del Ashworth")
+	assert(_has_choice_prefix(del_dialogue.get("choices", []), "del_ashworth_sunken_cache_offer"))
+	var tessa_shop := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "tessa_fence_open_shop"})
+	assert(bool(tessa_shop.get("open_merchant", false)))
+	assert(String(tessa_shop.get("merchant_id", "")) == "tessa_nightshade")
+	var del_shop := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "del_ashworth_open_shop"})
+	assert(bool(del_shop.get("open_merchant", false)))
+	assert(String(del_shop.get("merchant_id", "")) == "del_ashworth")
+	var offer := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "tessa_sunken_cache_offer"})
+	var offer_dialogue: Dictionary = offer.get("dialogue", {})
+	assert(bool(offer.get("ok", false)))
+	assert(String(offer_dialogue.get("speaker", "")) == "Tessa Nightshade")
+	assert(String(offer_dialogue.get("text", "")).contains("Rook Talvane"))
+	assert(String(offer_dialogue.get("text", "")).contains("sea-caves"))
+	assert(_has_choice_prefix(offer_dialogue.get("choices", []), "thieves_guild_sunken_cache_accept"))
+
+	var starting_gold := player.gold
+	var starting_experience := player.experience
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "thieves_guild_sunken_cache_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("placeholder", false)))
+	assert(String(accepted.get("status_message", "")).contains("no stealth detection"))
+	var quest_state := simulation.campaign_journal.quest_state("guild_sunken_cache")
+	assert(String(quest_state.get("status", "")) == "completed")
+	assert(String(quest_state.get("decisions", {}).get("resolution", "")) == "stealth_placeholder_auto_success")
+	assert(bool(simulation.campaign_journal.world_flag("stealth_placeholder:guild_sunken_cache", false)))
+	assert(player.gold == starting_gold + 60)
+	assert(player.experience == starting_experience + 150)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing("thieves_guild"), 40.0))
+	var has_cache_prize := false
+	for item in player.inventory:
+		if String(item.get("id", "")) == "guild_cache_prize":
+			has_cache_prize = true
+	assert(not has_cache_prize, "The placeholder must not invent a physical evidence item.")
+
+	simulation.campaign_journal.adjust_faction_standing("thieves_guild", 50 - int(simulation.campaign_journal.faction_standing("thieves_guild")), "Fence tier regression")
+	var trusted_tessa := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "tessa_nightshade")
+	assert(String(trusted_tessa.get("text", "")).contains("Corvin vouches"))
+	var tessa_member_shop := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "tessa_fence_open_shop"})
+	assert(String(tessa_member_shop.get("merchant_id", "")) == "tessa_nightshade_member")
+	var trusted_del_shop := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "del_ashworth_open_shop"})
+	assert(String(trusted_del_shop.get("merchant_id", "")) == "del_ashworth", "Outlying fences do not receive the capital member stock.")
+
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "thieves_guild_sunken_cache_accept"})
+	assert(not bool(repeated.get("ok", false)), "The placeholder must not award the cache twice.")
+	assert(player.gold == starting_gold + 60)
+	assert(player.experience == starting_experience + 150)
 	simulation.free()
