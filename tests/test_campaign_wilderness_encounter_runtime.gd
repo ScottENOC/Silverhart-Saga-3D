@@ -4,7 +4,6 @@ const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const CHARACTER_STATE = preload("res://scripts/simulation/character_state.gd")
 const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
-const WILDERNESS_RUNTIME = preload("res://scripts/campaign/campaign_wilderness_encounter_runtime.gd")
 const CAMPAIGN_COORDINATOR = preload("res://scripts/campaign/campaign_coordinator.gd")
 
 
