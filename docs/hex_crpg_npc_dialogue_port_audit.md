@@ -9,14 +9,14 @@
 
 | Area | Source inventory | Target evidence on `dev` | Assessment |
 |---|---:|---|---|
-| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 35 unique profile names, 59 unique non-empty settlement-placement names (60 placement entries), 4 names present in both | **83/120 source roster records (69%)** have a matching target profile or settlement placement by normalized display-name frequency. 37 have no match in those two runtime-facing datasets. |
+| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 35 unique profile names, 59 unique non-empty settlement-placement names (60 placement entries), 4 names present in both | **120/120 source roster records (100%)** have a matching target profile or settlement placement by normalized display-name frequency. 14 additional target-only names sit outside the source roster. |
 | Hollowmere starting cast | 22 authored entries | 22 Hollowmere NPC entries | Starting cast has a full authored roster record; this does not by itself prove every actor or interaction is validated in-game. |
 | Companion relationship moments | 244 authored moments in source | Target relationship moment content/state integration | Substantially ported; needs branch-by-branch behavioural parity validation. |
 | Companion quest chapters | 9 authored chapters in source chain data | Target chapter definitions/state service | Chapter data exists; earlier prerequisites, individual dialogue and world triggers are not all complete. |
 | Campaign 2 conversation trees | 376 `showDialogue(...)` call-sites and 570 `label:` choice declarations in `campaign2Dialogue.js` | Multiple target conversation/quest services; no proven one-to-one call-site ledger | **Not fully reconciled.** Do not turn raw string counts into a completion percentage. |
 | Static keyed dialogue | 16 keyed entries in `dialogue.js` | Target dialogue services/presentation pipeline | Needs key-by-key mapping and in-game verification. |
 
-The 83/120 NPC figure is deliberately conservative and mechanical: it counts an exact normalized display-name match in either `data/characters/campaign2_named_npc_profiles.json`, `data/characters/hollowmere_npcs.json`, or `data/world/campaign2_settlement_layouts.json`. It does **not** count a source-only legacy appearance record as an active target profile. It also does not claim the matched NPC is fully integrated or playable.
+The 120/120 NPC figure is deliberately mechanical: it counts exact normalized display-name matches in `data/characters/campaign2_named_npc_profiles.json`, `data/characters/hollowmere_npcs.json`, or `data/world/campaign2_settlement_layouts.json`. A profile and a settlement placement for the same actor count as one target identity; duplicate source display names are matched by frequency across the two target datasets. It does **not** count a source-only legacy appearance record as an active target profile, and it does not prove that every dialogue branch, quest trigger, family/home routine or runtime interaction is complete.
 
 ## 1. Named NPC reconciliation
 
@@ -30,37 +30,15 @@ The 120 source/audit keys comprise:
 ### Current target-facing records
 
 On the audited `dev` snapshot:
-- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **33 unique non-empty display names**.
-- `campaign2_settlement_layouts.json` contains **58 NPC placement entries**, representing **57 unique non-empty names**, across its settlement layouts.
-- **2** names appear in both profile and placement datasets.
-- The target profile/placement union contains **90** unique names. By matching duplicate display names by frequency, **83 of the 120 source roster records** are represented; those are **81 unique source display names**. Nine target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden, Snik Fangtooth, Crown Archivist Merra Vale and Elspeth Vane. Merra and Elspeth are quest-specific actors from `wrenCrownQuietHand.js`, not additions to the 98-record core roster or the 120 audited roster keys. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
+- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **78 unique non-empty display names**.
+- `campaign2_settlement_layouts.json` contains **61 NPC placement entries**, representing **60 unique non-empty names**, across its settlement layouts.
+- **6** names appear in both profile and placement datasets.
+- The target profile/placement union contains **132** unique names. By matching duplicate display names by frequency, **all 120 of the 120 source roster records** are represented; those are **118 unique source display names** (two names are intentionally duplicated in the source roster, and both occurrences have target matches).
+- **No source roster names remain unmatched** in these three audited runtime-facing datasets. Fourteen target-only names sit outside the 120 source roster keys: Preceptor Garran Vey, Queen Aelwen Sil'thandriel, Inquisitor Halden Voss, Witch Hunter Perren, Witch Hunter Oswin, Crown Archivist Merra Vale, Elspeth Vane, Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. Merra and Elspeth are quest-specific actors from `wrenCrownQuietHand.js`, not additions to the 98-record core roster or the 120 audited roster keys. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
 
-### Core source names with no target profile or settlement placement match
+### Remaining source-roster gaps
 
-These 15 core names remain unmatched in the audited runtime-facing datasets:
-1. Tavern Patron
-2. Guild Assassin
-3. Tomas Wren
-4. Del Ashworth
-5. The Bone Trader
-6. Old Hessa
-7. Fort Soldier Halric
-8. Fort Soldier Wenna
-9. Fort Soldier Dunstan
-10. Fort Soldier Ysolt
-11. Fort Soldier Bram
-12. Fort Soldier Cadha
-13. Sentinel Ilyndra
-14. Sentinel Thaeril
-15. Loremaster Faelan
-
-### Expansion residents with no target placement/profile match
-
-**Millbrook (12):** Edda Crowl, Bran Tallow, Brother Cale, Marda Pell, Iven Noll, Rilla Noll, Tom Ewer, Mae Ewer, Elsin Ward, Pate Durn, Sella Durn and Nim Orrel.
-
-**Emberlode (10):** Mara Quill, Hobb Fen, Dorrin Slate, Tansy Pike, Sister Anwen, Jory Kest, Elka Marrow, Perrin Doss, Nessa Vane and Cal Wren.
-
-The current Millbrook layout contains Petra Hollis and Quartermaster Rurik Voss; the current Emberlode layout contains Corran Vale, Bettina Marrow and Rennik Coalmarrow. Those are not substitutes for the 22 named expansion residents above.
+No named NPC identities from the 98 core records or the 22 Millbrook/Emberlode expansion residents remain unmatched by name in the audited profile/placement datasets. This is identity coverage only; it does not certify dialogue, schedules, homes, family relationships, quests or runtime behaviour.
 
 ### Recent additions already accounted for
 
