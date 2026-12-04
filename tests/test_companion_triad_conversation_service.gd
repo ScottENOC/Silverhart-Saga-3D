@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_pair_familiarity_gate_and_join_flow()
 	_test_relationship_effect_and_scene_exhaustion()
 	_test_pending_scene_save_restore()
+	_test_offer_cooldown_and_pending_expiry()
 	if _failures > 0:
 		push_error("%d triad conversation assertion(s) failed." % _failures)
 		quit(1)
@@ -121,6 +122,21 @@ func _test_relationship_effect_and_scene_exhaustion() -> void:
 		var scene: Dictionary = scene_value
 		completed_scene_reoffered = completed_scene_reoffered or String(scene.id) == "wren_aldric_authority"
 	_check(not completed_scene_reoffered, "A completed triad scene is not offered again")
+	simulation.free()
+
+
+
+func _test_offer_cooldown_and_pending_expiry() -> void:
+	var simulation := _simulation_with_party()
+	_set_pair_familiarity(simulation, "wren_talbot", "ser_aldric_thorne", 12.0)
+	var first_offer := SERVICE.offer(simulation, true)
+	_check(bool(first_offer.get("offered", false)), "A forced test offer creates a pending scene")
+	simulation.clock.world_seconds += 2.0 * 3600.0 + 1.0
+	_check(SERVICE.pending(simulation).is_empty(), "An unjoined discussion expires after two hours")
+	_check(SERVICE.offer(simulation, false).is_empty(), "The six-hour global offer cooldown prevents immediate replacement")
+	simulation.clock.world_seconds += 4.0 * 3600.0
+	var later_offer := SERVICE.offer(simulation, false)
+	_check(bool(later_offer.get("offered", false)), "A new discussion can be offered after the six-hour cooldown")
 	simulation.free()
 
 
