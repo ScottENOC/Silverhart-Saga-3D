@@ -153,6 +153,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud.name = "CampaignHUD"
 	add_child(campaign_hud)
 	campaign_coordinator.narrative_cutscene_requested.connect(_on_narrative_cutscene_requested)
+	campaign_coordinator.contextual_banter_requested.connect(_on_narrative_cutscene_requested)
 	campaign_hud.narrative_cutscene_choice_selected.connect(_on_narrative_cutscene_choice_selected)
 	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
 
