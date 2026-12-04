@@ -91,6 +91,7 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 	var relationships := RELATIONSHIP_STORE.relationship_state_for(simulation)
 	if relationships == null or not relationships.has_profile("wren_talbot"):
 		return {}
+	relationships.ensure("wren_talbot", presentation)
 	var current := relationships.snapshot("wren_talbot")
 	if String(current.get("presentation", "unknown")) != presentation:
 		relationships.set_presentation("wren_talbot", presentation)
