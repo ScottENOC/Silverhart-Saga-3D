@@ -10,8 +10,12 @@ on:
       - 'art/characters/companions/mirabel.glb'
       - 'art/characters/companions/aldric.glb'
       - 'tools/diagnostics/compare_ara_base_topology.py'
-      - 'art/characters/companions/wren_runtime_piercing.json'
+      - 'art/characters/companions/*_runtime_piercing.json'
       - 'scripts/characters/accessory_attachment.gd'
+      - 'scripts/presentation/ara_character_details.gd'
+      - 'scripts/presentation/ara_character_actor.gd'
+      - 'scripts/presentation/campaign_character_actor_factory.gd'
+      - 'tests/test_companion_texture_piercing_anchors.gd'
       - 'scripts/presentation/ara_character_details.gd'
       - 'tests/render_wren_piercing_diagnostic.gd'
       - '.github/workflows/wren-piercing-visual.yml'
@@ -68,6 +72,8 @@ jobs:
           use-dotnet: false
       - name: Import project
         run: godot --headless --editor --path . --quit
+      - name: Validate texture-UV piercing anchors across all accepted companions
+        run: godot --headless --path . --script res://tests/test_companion_texture_piercing_anchors.gd
       - name: Render Wren piercing views
         run: |
           mkdir -p artifacts/wren-piercing
