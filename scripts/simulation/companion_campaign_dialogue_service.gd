@@ -279,6 +279,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
 	if bool(contextual_result.get("handled", false)):
 		return contextual_result
+	var personality_result := PERSONALITY_DIALOGUE.resolve_choice(simulation, choice)
+	if bool(personality_result.get("handled", false)):
+		return personality_result
 	if choice_id == "companion_chapter_start":
 		var chapter_id := String(choice.get("chapter_id", ""))
 		var start_result := start_chapter(simulation, chapter_id)
