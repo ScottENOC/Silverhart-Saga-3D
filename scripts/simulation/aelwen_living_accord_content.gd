@@ -150,7 +150,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		if can_start(journal):
 			return _dialogue("Queen Aelwen", "Elarion’s Accord is useful. Seals usually are. The harder question is whether anyone behaves differently after the wax cools. Silverhart’s woodcutters have crossed the old forest boundary often enough that I would rather settle the practice now than let some frightened ranger settle it with an arrow.", [{"id": "aelwen_living_accord_start", "label": "I’ll hear both courts before proposing terms."}, {"id": "aelwen_living_accord_decline", "label": "Not yet."}])
 		return _dialogue("Queen Aelwen", "You come unannounced — the Sylvan halls are not warm to strangers. But you are welcome to rest before you go.", [{"id": "aelwen_living_accord_remind", "label": "Thank you, Your Majesty."}])
-	if npc_id in [SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
+	if npc_id in [SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine", "queen_seraphine_corrin"]:
 		if status != "active":
 			return {}
 		if _decision_recorded(journal.quest_state(QUEST_ID), "seraphine_position_heard"):
