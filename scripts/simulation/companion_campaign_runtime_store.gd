@@ -6,6 +6,7 @@ extends RefCounted
 const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const CONTEXTUAL_BANTER_RUNTIME = preload("res://scripts/simulation/companion_contextual_banter_runtime_service.gd")
 
 
 static func relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
@@ -53,10 +54,11 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	if relationships == null or quest_chain == null or wren_arc == null:
 		return {}
 	return {
-		"version": 2,
+		"version": 3,
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
-		"wren_character_arc": wren_arc.to_dict()
+		"wren_character_arc": wren_arc.to_dict(),
+		"contextual_banter_runtime": CONTEXTUAL_BANTER_RUNTIME.to_dict(simulation)
 	}
 
 
@@ -77,6 +79,9 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 		quest_chain.from_dict(quest_chain_data)
 	if wren_arc_data is Dictionary:
 		wren_arc.from_dict(wren_arc_data)
+	var contextual_data: Variant = saved_state.get("contextual_banter_runtime", {})
+	if contextual_data is Dictionary:
+		CONTEXTUAL_BANTER_RUNTIME.restore(simulation, contextual_data)
 	return true
 
 

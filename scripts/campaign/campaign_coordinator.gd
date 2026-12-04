@@ -5,6 +5,7 @@ extends Node
 
 const QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
+const CONTEXTUAL_BANTER_RUNTIME = preload("res://scripts/simulation/companion_contextual_banter_runtime_service.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 var simulation: WorldSimulation
@@ -20,6 +21,12 @@ func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = 
 	var world_tick_callback := Callable(self, "_on_world_tick")
 	if not simulation.world_tick.is_connected(world_tick_callback):
 		simulation.world_tick.connect(world_tick_callback)
+	var combat_started_callback := Callable(self, "_on_combat_started")
+	if not simulation.combat_started.is_connected(combat_started_callback):
+		simulation.combat_started.connect(combat_started_callback)
+	var combat_ended_callback := Callable(self, "_on_combat_ended")
+	if not simulation.combat_ended.is_connected(combat_ended_callback):
+		simulation.combat_ended.connect(combat_ended_callback)
 
 	quest_service = QUEST_SERVICE_SCRIPT.new()
 	var configured: Dictionary = quest_service.configure(simulation)
@@ -41,6 +48,7 @@ func _on_world_tick(_tick_index: int, world_seconds: float) -> void:
 	if simulation == null:
 		return
 	COMPANION_RUNTIME_STORE.tick_shared_familiarity(simulation, world_seconds)
+	CONTEXTUAL_BANTER_RUNTIME.process_tick(simulation)
 
 
 func quest_state(quest_id: String) -> Dictionary:
@@ -53,3 +61,17 @@ func start_quest(quest_id: String) -> Dictionary:
 	if quest_service == null:
 		return {"ok": false, "reason": "coordinator_not_initialized"}
 	return quest_service.start(quest_id)
+
+
+func _on_combat_started() -> void:
+	CONTEXTUAL_BANTER_RUNTIME.handle_combat_started(simulation)
+
+
+func _on_combat_ended() -> void:
+	CONTEXTUAL_BANTER_RUNTIME.handle_combat_ended(simulation)
+
+
+## Called by the world-location host when the party enters an authored settlement or region.
+func notify_location_entered(location_name: String) -> void:
+	if simulation != null:
+		CONTEXTUAL_BANTER_RUNTIME.notify_location_entered(simulation, location_name)

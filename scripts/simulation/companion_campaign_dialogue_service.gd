@@ -28,6 +28,11 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			arc.sync_story_events(relationships)
 			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
 		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		for opinion_choice in CONTEXTUAL_BANTER.opinion_choices(simulation, character_id):
+			wren_choices.append(opinion_choice)
+		var wren_context_choice := CONTEXTUAL_BANTER_RUNTIME.context_choice_for_companion(simulation, character_id)
+		if not wren_context_choice.is_empty():
+			wren_choices.append(wren_context_choice)
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -109,6 +114,11 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			body += "\n\n" + measure_body
 		for measure_choice_value in aldric_measure_dialogue.get("choices", []):
 			choices.append(measure_choice_value.duplicate(true))
+	for opinion_choice in CONTEXTUAL_BANTER.opinion_choices(simulation, character_id):
+		choices.append(opinion_choice)
+	var context_choice := CONTEXTUAL_BANTER_RUNTIME.context_choice_for_companion(simulation, character_id)
+	if not context_choice.is_empty():
+		choices.append(context_choice)
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -254,6 +264,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_opinion:"):
+		return CONTEXTUAL_BANTER.resolve_opinion(simulation, choice)
+	if choice_id.begins_with("companion_context:"):
+		return CONTEXTUAL_BANTER_RUNTIME.resolve_context(simulation, choice)
 	if choice_id == "companion_chapter_start":
 		var chapter_id := String(choice.get("chapter_id", ""))
 		var start_result := start_chapter(simulation, chapter_id)
