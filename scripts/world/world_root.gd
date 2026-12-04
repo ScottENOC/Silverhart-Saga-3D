@@ -180,6 +180,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	if not bool(location_result.get("ok", false)):
 		push_error("Could not load Campaign 2 location %s: %s" % [starting_location_id, location_result])
 		return
+	campaign_coordinator.notify_location(starting_location_display_name)
 	var location_components: Dictionary = location_result.get("components", {})
 	settlement_presentation = location_components.get("settlement") as Node3D
 	tavern = location_components.get("interior_controller") as Node3D
