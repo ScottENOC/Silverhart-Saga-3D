@@ -281,13 +281,15 @@ The following routes are implemented in the current stacked PR series; these ent
 - **PR #713 — Chapterhouse defenders:** hostility lifecycle is connected to the persistent world simulation; these defenders are world actors rather than additional dialogue IDs.
 - **PR #714 — `orc_warlord` / `orc_trader`:** Grukk's troll-hunt, reputation and optional recruitment branches; Kesh's reputation-gated merchant entry. Also restores the generic guard, troll, zombie and wraith encounter actors.
 - **PR #715 — helper routes `goblin_trader` and `ser_aldric_captive`:** Grondle's alliance-gated stock list is passed to the merchant action; Aldric's captive greeting frees and recruits the accepted companion actor, then switches to companion dialogue.
+- **PR #718 — `hendra_wells`:** campaign-owned tavern placement makes Hendra's existing Missing Boy greeting and quest acceptance reachable without putting NPC ownership in map-only location data.
+- **PR #719 — `missing_child`:** world proximity runtime at source hex `(-60,26)`; Tam plus two hostile wolf actors for the live outcome, Tam rescue after both wolves are defeated, and a persistent corpse marker/inspection route for the late outcome.
 - **Gralk the Bonecaster:** the source spawn record has no explicit dialogue ID and no Gralk-specific dialogue tree was found in `campaign2Dialogue.js`; do not invent a conversation merely because he is a named NPC.
 
 ### Next live dialogue/encounter adapters
 
 The content modules exist, but their live world routes or encounter callbacks remain incomplete:
 
-- **Hendra Wells — `hendra_wells`:** the greeting/quest interaction is now reachable through PR #718's campaign-owned tavern placement. The remaining `missing_child` work is the Tam-plus-wolves or corpse encounter spawn.
+- **Hendra Wells / Tam Wells:** the greeting, live encounter and late corpse branches are now wired through PRs #718–#719; no additional Hendra/Tam adapter remains.
 - **Corran Vale — `corran_vale`:** greeting, encounter start/completion callback and application of the returned world effects for `ore_road_reopened`.
 - **Oskar Vinn / Garrick Holt:** live greeting and the duel/tavern-brawl world-combat adapter.
 - **Factor Willem Drass / Wick Hallow:** remaining common NPC greeting routes and their existing quest/world-effect adapters.
