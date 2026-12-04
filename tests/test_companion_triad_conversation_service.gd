@@ -116,7 +116,11 @@ func _test_relationship_effect_and_scene_exhaustion() -> void:
 	var first := simulation.companion_bonds.snapshot("wren_talbot", "ser_aldric_thorne")
 	var second := simulation.companion_bonds.snapshot("ser_aldric_thorne", "wren_talbot")
 	_check(is_equal_approx(float(first.friendship), 31.0) and is_equal_approx(float(second.friendship), 31.0), "Mediation modestly improves both directional friendship bonds")
-	_check(SERVICE.eligible_scenes(simulation).all(func(scene: Dictionary) -> bool: return String(scene.id) != "wren_aldric_authority"), "A completed triad scene is not offered again")
+	var completed_scene_reoffered := false
+	for scene_value in SERVICE.eligible_scenes(simulation):
+		var scene: Dictionary = scene_value
+		completed_scene_reoffered = completed_scene_reoffered or String(scene.id) == "wren_aldric_authority"
+	_check(not completed_scene_reoffered, "A completed triad scene is not offered again")
 	simulation.free()
 
 
