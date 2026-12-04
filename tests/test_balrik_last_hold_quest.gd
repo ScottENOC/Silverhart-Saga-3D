@@ -59,7 +59,7 @@ func _new_ready_simulation() -> WorldSimulation:
 func _test_warning_and_prerequisite_gate() -> void:
 	var simulation := _new_simulation()
 	var early := CONTENT.start_quest(simulation)
-	_check(not bool(early.get("ok", false)), "The Last Hold cannot start before What Nests Below is complete.")
+	_check(early.get("ok", false) != true, "The Last Hold cannot start before What Nests Below is complete.")
 	var warning := LOCAL_DIALOGUE.dialogue_for_world_object(simulation, "sunken_warning")
 	_check(warning.get("handled", false) == true, "The authored Sunken Deep warning routes through world-object dialogue.")
 	_check(_has_choice(warning, "balrik_last_hold_read_warning"), "Reading the warning exposes the persistent read action.")
@@ -82,13 +82,13 @@ func _test_counsel_and_three_policies() -> void:
 	var counsel := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "balrik_last_hold_thrain_counsel"})
 	_check(counsel.get("ok", false) == true, "Thrain's counsel can be recorded.")
 	var repeated := CONTENT.note_thrain_counsel(simulation)
-	_check(bool(repeated.get("already_recorded", false)), "Thrain's counsel is idempotent.")
+	_check(repeated.get("already_recorded", false) == true, "Thrain's counsel is idempotent.")
 
 	simulation.party_member_ids.append("mirabel_quill")
 	var king := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
 	_check(_has_choice(king, "balrik_last_hold_mirabel_counsel"), "Mirabel's optional counsel appears only when she is in the party.")
 	var mirabel_counsel := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "balrik_last_hold_mirabel_counsel"})
-	_check(bool(mirabel_counsel.get("ok", false)), "Mirabel's counsel can be recorded.")
+	_check(mirabel_counsel.get("ok", false) == true, "Mirabel's counsel can be recorded.")
 
 	for resolution_id in ["seal_below", "survey_only", "bounded_reclamation"]:
 		var branch_simulation := _new_ready_simulation()
