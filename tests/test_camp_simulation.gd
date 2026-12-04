@@ -320,6 +320,8 @@ func _test_meal_cooking_clock_survives_save_load() -> void:
 	_check(String(restored.environment.get("meal_cook_character_id", "")) == "wren", "The saved meal should retain the companion responsible for cooking.")
 	_check(not bool(restored.begin_night().get("ok", false)), "The party must not skip sleep while the restored meal is still simmering.")
 	restored.advance_real_time(6.0)
+	_check(bool(restored.environment.get("meal_cooking_complete", false)), "The simmer timer should mark the meal cooked.")
+	_check(bool(restored.environment.get("meal_cooking_pending", false)), "The meal should remain pending until the cook returns and serves it.")
 	restored.complete_meal_preparation_if_due()
 	_check(bool(restored.environment.get("meal_ready", false)), "The restored meal should become ready after its remaining simmer time and final hearth interaction.")
 	_check(not bool(restored.environment.get("meal_cooking_pending", true)), "Finalising the meal should release the sleep gate.")
