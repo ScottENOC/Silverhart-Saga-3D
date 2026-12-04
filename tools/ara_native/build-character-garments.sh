@@ -51,7 +51,7 @@ PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background
   --python tools/blender/export_ara_character_body_surface.py -- \
   --input-glb "$body_glb" --character-name "$display_name" \
   --output "$surface_raw" --report "$output_dir/body-surface-report.json"
-python3 tools/garment_poc/patch_surface_holes.py "$surface_raw" "$surface"
+"${GARMENT_PYTHON:-python3}" tools/garment_poc/patch_surface_holes.py "$surface_raw" "$surface"
 
 # Each batch invocation builds exactly the requested garment family. The NPC
 # cache runner invokes this script once per garment, so never prepend a skirt
@@ -87,7 +87,7 @@ for garment in "${garments[@]}"; do
     npx tsx generate-ara-garment.ts "${generator_args[@]}"
   )
   test -s "$obj"
-  python3 tools/garment_poc/clearance.py "$obj" "$surface"
+  "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface"
   PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
     --python tools/blender/attach_ara_character_garment.py -- \
     --input-glb "$body_glb" --garment-obj "$obj" \
