@@ -205,7 +205,7 @@ The remaining semantic relationship to investigate is `northwatch_siege` versus 
 - [x] Ported the three-in-game-day outcome gate: approaching the encounter before the deadline requests Tam plus two wolves; at or after the deadline it requests the corpse marker. The quest service uses a stable encounter-location ID and receives proximity from the world layer rather than owning map coordinates.
 - [x] Preserved source rewards: live outcome +30 gold / +200 XP / +20 Hendra reputation / +20 knowledge; corpse outcome +10 gold / +80 XP / +5 Hendra reputation / +20 knowledge. Nature knowledge controls the corpse clue wording.
 - [x] Added regression coverage for both timing branches, invalid outcome rejection, journal save/restore and duplicate reward prevention. The existing `reyna_dire_wolf_hunt` / Tessa quest remains separate.
-- [ ] Connect Hendra's greeting to the existing NPC dialogue entry point and connect the stable encounter action to the world actor-spawn/presentation path. Hendra and Tam now have supplemental identity profiles; Tam's actual encounter spawn and Hendra's greeting still need the live world/NPC interaction adapter. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
+- [ ] Connect the stable Tam encounter action to the world actor-spawn/presentation path. PR #717 makes Hendra's greeting reachable through a campaign-owned placement in the Hollowmere tavern, using a separate NPC-placement registry rather than putting NPC ownership in the map-only location definition or HollowTankard script. Tam's actual encounter spawn remains pending. No HollowTankard, Hollowmere village or settlement-layout file was changed in this port.
 
 **Ore Road Reopened — `ore_road_reopened`
 
