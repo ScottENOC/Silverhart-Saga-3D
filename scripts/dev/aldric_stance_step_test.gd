@@ -59,8 +59,36 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	var rear_side: StringName = &"right" if front_side == &"left" else &"left"
 	var front_start := left_start if front_side == &"left" else right_start
 	var rear_start := right_start if rear_side == &"right" else left_start
-	var stride := maxf(0.18, front_start.dot(forward) - rear_start.dot(forward) + 0.18)
-	var target := rear_start + forward * stride
+	var initial_gap := front_start.dot(forward) - rear_start.dot(forward)
+	if initial_gap < 0.08:
+		_fail("Guard stance is too narrow to establish a stable front/rear foot gap (%.3f m)" % initial_gap)
+		return
+
+	# Centre the pelvis between the guard feet before the first review frame.
+	# Pin both feet in world space so correcting the body position does not drag
+	# the stance along with the actor root.
+	var initial_midpoint := (front_start.dot(forward) + rear_start.dot(forward)) * 0.5
+	var initial_com := _pelvis_world().dot(forward)
+	actor.global_position += forward * (initial_midpoint - initial_com)
+	var front_pin: Dictionary = director.step(front_side, front_start, {"lift_m": 0.0, "duration_s": 0.02})
+	var rear_pin: Dictionary = director.step(rear_side, rear_start, {"lift_m": 0.0, "duration_s": 0.02})
+	if not bool(front_pin.get("ok", false)) or not bool(rear_pin.get("ok", false)):
+		_fail("Could not anchor both feet while centring the initial guard stance")
+		return
+	for i in range(3):
+		await get_tree().process_frame
+	var centred_start_error := absf(_pelvis_world().dot(forward) - initial_midpoint)
+	var initial_front_now := _foot_world(front_side)
+	var initial_rear_now := _foot_world(rear_side)
+	if initial_front_now.distance_to(front_start) > 0.025 or initial_rear_now.distance_to(rear_start) > 0.025:
+		_fail("Initial stance correction moved one of the planted feet")
+	if centred_start_error > 0.04:
+		_fail("Initial pelvis/COM proxy is not between the guard feet (midpoint error %.3f m)" % centred_start_error)
+
+	front_start = _foot_world(front_side)
+	rear_start = _foot_world(rear_side)
+	initial_gap = front_start.dot(forward) - rear_start.dot(forward)
+	var target := rear_start + forward * (initial_gap * 2.0)
 	target.y = rear_start.y
 
 	await _capture(8)
@@ -83,37 +111,46 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		await _capture_frame()
 
 	var planted := _foot_world(rear_side)
-	var planted_front_projection := planted.dot(forward)
-	var final_front_projection := _foot_world(front_side).dot(forward)
+	var final_front := _foot_world(front_side)
+	var final_gap := final_front.dot(forward) - planted.dot(forward)
 	var landing_error := planted.distance_to(target)
 	if max_lift < 0.035:
 		_fail("Rear foot did not visibly lift (peak lift %.3f m)" % max_lift)
 	if max_support_drift > 0.025:
-		_fail("Planted right/front foot drifted %.3f m during swing" % max_support_drift)
+		_fail("Planted front foot drifted %.3f m during swing" % max_support_drift)
 	if landing_error > 0.025:
 		_fail("Rear foot missed its landing target by %.3f m" % landing_error)
-	if planted_front_projection <= final_front_projection + 0.06:
-		_fail("Rear foot did not land clearly ahead of the original front foot")
+	if absf(final_gap - initial_gap) > 0.025:
+		_fail("Foot separation changed: started %.3f m, ended %.3f m" % [initial_gap, final_gap])
 
-	# Distinct follow-through: only now does the actor body move over the new
-	# support foot. The step modifier keeps the left foot fixed in world space.
+	# Pin the newly landed foot and the original lead foot, then move the body
+	# only by the measured amount needed to put the pelvis midway between them.
+	var planted_front_pin: Dictionary = director.step(front_side, front_start, {"lift_m": 0.0, "duration_s": 0.02})
+	if not bool(planted_front_pin.get("ok", false)):
+		_fail("Could not keep the original lead foot planted through weight transfer")
+		return
+	var final_midpoint := (final_front.dot(forward) + planted.dot(forward)) * 0.5
+	var com_before_transfer := _pelvis_world().dot(forward)
 	var root_before_transfer := actor.global_position
-	actor.global_position += forward * FOLLOW_THROUGH_M
+	actor.global_position += forward * (final_midpoint - com_before_transfer)
 	for i in range(12):
 		await get_tree().process_frame
 		await _capture_frame()
 	var support_after_transfer := _foot_world(rear_side)
+	var front_after_transfer := _foot_world(front_side)
 	var support_drift_after_transfer := support_after_transfer.distance_to(planted)
-	if actor.global_position.distance_to(root_before_transfer) < FOLLOW_THROUGH_M * 0.95:
-		_fail("Body did not complete the separate forward weight-transfer phase")
-	if support_drift_after_transfer > 0.03:
-		_fail("New support foot slid %.3f m during weight transfer" % support_drift_after_transfer)
+	var front_drift_after_transfer := front_after_transfer.distance_to(final_front)
+	var final_com_error := absf(_pelvis_world().dot(forward) - final_midpoint)
+	if support_drift_after_transfer > 0.03 or front_drift_after_transfer > 0.03:
+		_fail("A planted foot slid during weight transfer (rear %.3f m, front %.3f m)" % [support_drift_after_transfer, front_drift_after_transfer])
+	if final_com_error > 0.04:
+		_fail("Final pelvis/COM proxy is not between the feet (midpoint error %.3f m)" % final_com_error)
 	for i in range(10):
 		await get_tree().process_frame
 		await _capture_frame()
 
-	print("ALDRIC_STANCE_VIEW=%s front_side=%s rear_side=%s peak_lift=%.3f support_drift=%.3f landing_error=%.3f transfer_support_drift=%.3f" % [
-		view_name, String(front_side), String(rear_side), max_lift, max_support_drift, landing_error, support_drift_after_transfer
+	print("ALDRIC_STANCE_VIEW=%s front_side=%s rear_side=%s initial_gap=%.3f final_gap=%.3f initial_com_error=%.3f final_com_error=%.3f peak_lift=%.3f support_drift=%.3f landing_error=%.3f transfer_rear_drift=%.3f transfer_front_drift=%.3f" % [
+		view_name, String(front_side), String(rear_side), initial_gap, final_gap, centred_start_error, final_com_error, max_lift, max_support_drift, landing_error, support_drift_after_transfer, front_drift_after_transfer
 	])
 	director.relax()
 	for child in get_children():
@@ -166,6 +203,14 @@ func _build_aldric() -> bool:
 	if not bool(caps.get("leg_left", false)) or not bool(caps.get("leg_right", false)):
 		return _fail("Aldric's production rig does not expose both procedural leg controls")
 	return true
+
+func _pelvis_world() -> Vector3:
+	var hips := RIG.find_bone(skeleton, RIG.ALIASES["hips"])
+	if hips < 0:
+		_fail("Accepted Aldric rig has no hips/pelvis bone for centre-of-mass measurement")
+		return actor.global_position
+	return skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin
+
 
 func _foot_world(side: StringName) -> Vector3:
 	var rig: Dictionary = RIG.from_skeleton(skeleton, side)
