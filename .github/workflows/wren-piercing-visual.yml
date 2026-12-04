@@ -26,6 +26,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            art/characters/companions/wren.glb
+            art/characters/companions/dagna.glb
+            art/characters/companions/reyna.glb
+            art/characters/companions/mirabel.glb
+            art/characters/companions/aldric.glb
+            tools/diagnostics/compare_ara_base_topology.py
+          sparse-checkout-cone-mode: false
       - name: Compare accepted companion topology with Ara MakeHuman base mesh
         continue-on-error: true
         run: |
