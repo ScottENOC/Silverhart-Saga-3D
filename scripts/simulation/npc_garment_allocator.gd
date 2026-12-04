@@ -16,7 +16,8 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
-		return _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
+		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
+		return _apply_companion_overrides(state) or wren_changed
 	var body_variant := _body_variant_for(state, npc_profile)
 	if state.tags.has("clothing_loadout_locked"):
 		if body_variant != "female":
@@ -25,14 +26,14 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		locked_rng.seed = _stable_seed(state.id)
 		var locked_changed := _ensure_slot(state, "underBottom", "female", "female", locked_rng)
 		locked_changed = _ensure_slot(state, "underTop", "female", "female", locked_rng) or locked_changed
-		return locked_changed
+		return _apply_companion_overrides(state) or locked_changed
 	var wearer_category := "female" if body_variant == "female" else "male"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
 	for slot in AUTO_EQUIPMENT_SLOTS:
 		changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
-	return changed
+	return _apply_companion_overrides(state) or changed
 
 static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
 	# Do not attach human-shaped fitted meshes to a non-human model we have not
@@ -165,6 +166,63 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 			"leg_cut": _stable_slider(wearer_id, "leg_cut")
 		}
 	return appearance
+
+static func _companion_garment_override(wearer_id: String) -> Dictionary:
+	match _canonical_garment_wearer_id(wearer_id):
+		"companion_wren_talbot":
+			return {"material_id": "lace", "colour_id": "black", "colour": "#080808", "opacity": 1.0, "slider": 0.4}
+		"companion_mirabel_quill":
+			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
+		"companion_dagna":
+			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.8}
+		"companion_reyna_fletcher":
+			return {"material_id": "jersey", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.7, "slider": 0.5}
+	return {}
+
+
+static func _apply_companion_overrides(state: CharacterState) -> bool:
+	var wearer_id := _garment_identity_for_state(state)
+	var override := _companion_garment_override(wearer_id)
+	if override.is_empty():
+		return false
+	var changed := false
+	for slot_variant in state.equipped_item_data.keys():
+		var slot := String(slot_variant)
+		var item: Variant = state.equipped_item_data.get(slot_variant, {})
+		if not item is Dictionary:
+			continue
+		var style_id := String(item.get("garment_style_id", item.get("id", "")))
+		if style_id not in ["bikini_top", "bikini_bottom"]:
+			continue
+		var appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
+		appearance["material_id"] = String(override["material_id"])
+		appearance["colour_id"] = String(override["colour_id"])
+		appearance["colour"] = String(override["colour"])
+		appearance["opacity"] = float(override["opacity"])
+		if style_id == "bikini_bottom":
+			var slider := float(override["slider"])
+			appearance["fit_sliders"] = {"rise": slider, "front_coverage": slider, "back_coverage": slider, "leg_cut": slider}
+		var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
+		for region_id in regions:
+			var region: Dictionary = regions[region_id].duplicate(true)
+			region["material_id"] = String(override["material_id"])
+			region["colour_id"] = String(override["colour_id"])
+			region["colour"] = String(override["colour"])
+			region["opacity"] = float(override["opacity"])
+			regions[region_id] = region
+		appearance["regions"] = regions
+		item["garment_appearance"] = appearance
+		state.equipped_item_data[slot_variant] = item
+		var instance_id := String(item.get("instance_id", ""))
+		for inventory_index in range(state.inventory.size()):
+			var inventory_item: Dictionary = state.inventory[inventory_index]
+			if String(inventory_item.get("instance_id", "")) == instance_id:
+				inventory_item["garment_appearance"] = appearance.duplicate(true)
+				state.inventory[inventory_index] = inventory_item
+				break
+		changed = true
+	return changed
+
 
 static func _pick_material(rng: RandomNumberGenerator) -> String:
 	var candidates: Array[Dictionary] = []
