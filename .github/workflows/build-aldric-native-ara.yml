@@ -17,6 +17,10 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - "tools/ara/patch_nipple_socket_export.py"
+      - "tools/ara/flatten_character_profile.py"
+      - "tools/blender/add_male_anatomy.py"
+      - ".github/actions/character-build-setup/action.yml"
       - "tools/review/add_aldric_body_hair.py"
       - "tools/blender/add_character_details.py"
       - ".github/workflows/build-aldric-native-ara.yml"
@@ -44,19 +48,24 @@ jobs:
         run: |
           set -euo pipefail
           python -m json.tool character-preview/aldric-ara.json >/dev/null
-          python -m py_compile tools/review/recolor_wren_glb.py tools/blender/add_abdominal_definition.py tools/blender/add_character_details.py
+          python -m py_compile tools/review/recolor_wren_glb.py tools/blender/add_abdominal_definition.py tools/blender/add_character_details.py tools/blender/add_male_anatomy.py tools/ara/patch_nipple_socket_export.py
 
       - name: Prepare cached Ara and Blender toolchain
         uses: ./.github/actions/character-build-setup
+
+      - name: Flatten and validate Aldric Ara profile
+        run: |
+          set -euo pipefail
+          python tools/ara/flatten_character_profile.py --input character-preview/aldric-ara.json --output build/aldric-native/ara-export-profile.json --expect-gender 1
 
       - name: Generate unclothed native Ara body and hair
         run: |
           set -euo pipefail
           mkdir -p build/aldric-native/ara-export
-          npx --yes ara3d@0.7.4 export \
-            --params character-preview/aldric-ara.json \
+          npm --prefix .cache/ara3d-source run export -- \
+            --params "$GITHUB_WORKSPACE/build/aldric-native/ara-export-profile.json" \
             --detail high --no-animations --formats glb,zip \
-            --out build/aldric-native/ara-export
+            --out "$GITHUB_WORKSPACE/build/aldric-native/ara-export"
           raw_glb="$(find build/aldric-native/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
           test -n "$raw_glb"
           test -s "$raw_glb"
@@ -237,3 +246,5 @@ jobs:
               exit 1
             fi
           done
+
+# Re-run this workflow against the pinned Ara landmark/profile fixes in PR #717.

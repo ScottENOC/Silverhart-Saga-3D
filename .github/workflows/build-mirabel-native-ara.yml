@@ -19,6 +19,9 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - "tools/ara/patch_nipple_socket_export.py"
+      - "tools/ara/flatten_character_profile.py"
+      - ".github/actions/character-build-setup/action.yml"
       - "character-preview/mirabel-ara.json"
       - "tools/blender/add_character_details.py"
       - "tools/review/recolor_wren_glb.py"
@@ -57,24 +60,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/mirabel-native/ara-export
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          source = Path("character-preview/mirabel-ara.json")
-          target = Path("build/mirabel-native/ara-export-profile.json")
-          data = json.loads(source.read_text())
-          params = data.setdefault("params", {})
-          data.pop("character_details", None)
-          # These are project-side metadata, not Ara generator parameters.
-          # Preserve them in the source profile; omit only from the Ara export copy.
-          for key in ("tattoo_ink", "piercings"):
-              params.pop(key, None)
-          target.write_text(json.dumps(data, indent=2) + "\n")
-          PY
-          npx --yes ara3d@0.7.4 export \
-            --params build/mirabel-native/ara-export-profile.json \
+          python tools/ara/flatten_character_profile.py --input character-preview/mirabel-ara.json --output build/mirabel-native/ara-export-profile.json --expect-gender 0
+          npm --prefix .cache/ara3d-source run export -- \
+            --params "$GITHUB_WORKSPACE/build/mirabel-native/ara-export-profile.json" \
             --detail high --no-animations --formats glb,zip \
-            --out build/mirabel-native/ara-export
+            --out "$GITHUB_WORKSPACE/build/mirabel-native/ara-export"
           raw_glb="$(find build/mirabel-native/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
           test -n "$raw_glb"
           test -s "$raw_glb"
@@ -225,3 +215,5 @@ jobs:
             build/mirabel-native/preview/
           if-no-files-found: error
           retention-days: 30
+
+# Re-run this workflow against the pinned Ara landmark/profile fixes in PR #717.

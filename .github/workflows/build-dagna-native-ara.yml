@@ -15,6 +15,9 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - "tools/ara/patch_nipple_socket_export.py"
+      - "tools/ara/flatten_character_profile.py"
+      - ".github/actions/character-build-setup/action.yml"
       - "character-preview/dagna-ara.json"
       - "tools/review/add_aldric_body_hair.py"
       - "tools/blender/add_female_anatomy_surface.py"
@@ -48,19 +51,22 @@ jobs:
           python -m json.tool character-preview/dagna-ara.json >/dev/null
           python -m py_compile tools/blender/add_female_anatomy_surface.py tools/review/recolor_wren_glb.py tools/blender/add_female_anatomy_surface.py tools/blender/plan_female_anatomy_subdivision.py
 
-      - name: Install Ara export dependencies
+      - name: Prepare cached Ara and Blender toolchain
+        uses: ./.github/actions/character-build-setup
+
+      - name: Flatten and validate dagna Ara profile
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-pil python3-numpy libegl1 libgl1-mesa-dri
+          set -euo pipefail
+          python tools/ara/flatten_character_profile.py --input character-preview/dagna-ara.json --output build/dagna-native/ara-export-profile.json --expect-gender 0
 
       - name: Generate unclothed native Ara body and hair
         run: |
           set -euo pipefail
           mkdir -p build/dagna-native/ara-export
-          npx --yes ara3d@latest export \
-            --params character-preview/dagna-ara.json \
+          npm --prefix .cache/ara3d-source run export -- \
+            --params "$GITHUB_WORKSPACE/build/dagna-native/ara-export-profile.json" \
             --detail high --no-animations --formats glb,zip \
-            --out build/dagna-native/ara-export
+            --out "$GITHUB_WORKSPACE/build/dagna-native/ara-export"
           raw_glb="$(find build/dagna-native/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
           test -n "$raw_glb"
           test -s "$raw_glb"
@@ -184,3 +190,5 @@ jobs:
             build/dagna-native/preview/
           if-no-files-found: error
           retention-days: 30
+
+# Re-run this workflow against the pinned Ara landmark/profile fixes in PR #717.

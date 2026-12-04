@@ -1,6 +1,8 @@
 name: Set up cached character build tools
-description: Install and cache the Ara data and Blender toolchain used by native character builds.
+description: Install the pinned Ara source, expose Ara's nipple joint landmarks, and prepare Blender.
 
+# Keep this shared setup action in every native companion workflow's PR path
+# filters so a toolchain change rebuilds all five companions together.
 runs:
   using: composite
   steps:
@@ -9,17 +11,33 @@ runs:
       with:
         node-version: 20
 
-    - name: Cache Ara character data
+    - name: Cache pinned Ara source, dependencies and data
       uses: actions/cache@v4
       with:
-        path: .cache/ara3d
-        key: ara3d-data-${{ runner.os }}-cli-0.7.4-v1
+        path: .cache/ara3d-source
+        key: ara3d-source-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-${{ hashFiles('tools/ara/patch_nipple_socket_export.py') }}
 
-    - name: Cache Ara CLI npm package
-      uses: actions/cache@v4
-      with:
-        path: ~/.npm/_npx
-        key: ara3d-cli-${{ runner.os }}-0.7.4-v1
+    - name: Install pinned Ara source and expose its breast joint landmarks
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p .cache
+        if [ ! -d .cache/ara3d-source/.git ]; then
+          git clone https://github.com/olatunde85/3d-gen.git .cache/ara3d-source
+        fi
+        git -C .cache/ara3d-source fetch origin
+        git -C .cache/ara3d-source checkout --detach b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+        corepack enable
+        corepack prepare pnpm@10.19.0 --activate
+        cd .cache/ara3d-source
+        pnpm install --no-frozen-lockfile
+        if [ ! -d public/assets ] || [ -z "$(find public/assets -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+          npm run setup-assets
+        fi
+        cd "$GITHUB_WORKSPACE"
+        python tools/ara/patch_nipple_socket_export.py .cache/ara3d-source
+        cd .cache/ara3d-source
+        npm run typecheck
 
     - name: Cache downloaded Ubuntu packages
       uses: actions/cache@v4

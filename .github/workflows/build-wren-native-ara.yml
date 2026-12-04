@@ -17,6 +17,9 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - "tools/ara/patch_nipple_socket_export.py"
+      - "tools/ara/flatten_character_profile.py"
+      - ".github/actions/character-build-setup/action.yml"
       - "character-preview/wren-ara.json"
       - "tools/review/add_aldric_body_hair.py"
       - ".github/workflows/build-wren-native-ara.yml"
@@ -48,26 +51,18 @@ jobs:
           python -m json.tool character-preview/wren-ara.json >/dev/null
           python -m py_compile tools/blender/add_female_anatomy_surface.py tools/blender/add_character_details.py tools/review/render_wren_native.py tools/review/recolor_wren_glb.py tools/blender/plan_female_anatomy_subdivision.py
 
-      - name: Install Blender and its numerical dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy python3-pil libegl1 libgl1-mesa-dri
+      - name: Prepare cached Ara and Blender toolchain
+        uses: ./.github/actions/character-build-setup
 
       - name: Generate the unclothed native Ara Wren body
         run: |
           set -euo pipefail
           mkdir -p build/wren-native/ara-export
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          profile = json.loads(Path("character-preview/wren-ara.json").read_text())
-          profile.pop("character_details", None)
-          Path("build/wren-native/ara-export-profile.json").write_text(json.dumps(profile, indent=2) + "\n")
-          PY
-          npx --yes ara3d@latest export \
-            --params build/wren-native/ara-export-profile.json \
+          python tools/ara/flatten_character_profile.py --input character-preview/wren-ara.json --output build/wren-native/ara-export-profile.json --expect-gender 0
+          npm --prefix .cache/ara3d-source run export -- \
+            --params "$GITHUB_WORKSPACE/build/wren-native/ara-export-profile.json" \
             --detail high --no-animations --formats glb,zip \
-            --out build/wren-native/ara-export
+            --out "$GITHUB_WORKSPACE/build/wren-native/ara-export"
           raw_glb="$(find build/wren-native/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
           test -n "$raw_glb"
           test -s "$raw_glb"
@@ -202,3 +197,5 @@ jobs:
             build/wren-native/character-details-build.log
           if-no-files-found: error
           retention-days: 30
+
+# Re-run this workflow against the pinned Ara landmark/profile fixes in PR #717.
