@@ -36,6 +36,14 @@ def sha256_value(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+
+def stable_slider(wearer_id: str, slider_id: str) -> float:
+    """Match NpcGarmentAllocator._stable_slider exactly (0.4..0.8)."""
+    value = 2166136261
+    for byte_value in (wearer_id + ":bikini_bottom:" + slider_id).encode("utf-8"):
+        value = ((value ^ byte_value) * 16777619) & 0x7fffffff
+    return 0.4 + 0.4 * value / 2147483647.0
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--profiles", default="art/characters/hollowmere/profiles.json")
@@ -62,6 +70,10 @@ def main():
         builder,
         root / "tools/ara_native/generate-ara-garment.ts",
         root / "tools/ara_native/vendor/src/core/garments/skirt.ts",
+        root / "tools/ara_native/vendor/src/core/garments/kit.ts",
+        root / "tools/ara_native/vendor/src/core/garments/swimwear.ts",
+        root / "tools/garment_poc/patch_surface_holes.py",
+        root / "tools/garment_poc/clearance.py",
         root / "tools/blender/export_ara_character_body_surface.py",
         root / "tools/blender/attach_ara_character_garment.py",
         root / "tools/blender/render_ara_character_garment_review.py",
@@ -75,7 +87,7 @@ def main():
         entries.append({
             "key": Path(body_name).stem, "body": root / "art/characters/ara_runtime" / body_name,
             "params": {"name": label, "gender": gender, "muscle": 0.5, "weight": 0.5, "height": 0.5, "proportions": 0.5, "breasts": 0.5, "legs": 0.5},
-            "name": label,
+            "name": label, "wearer_id": "player",
         })
 
     for entry in load_json(root / opt.profiles).get("characters", []):
@@ -95,6 +107,7 @@ def main():
         entries.append({
             "key": Path(model_name).stem, "body": hollowmere_dir / model_name,
             "params": params, "name": str(entry.get("name", params.get("name", entry.get("id", model_name)))),
+            "wearer_id": str(entry.get("game_id") or entry.get("id") or Path(model_name).stem),
             "skirt_length_cm": str(fit.get("skirt_length_cm", entry.get("skirt_length_cm", params.get("skirt_length_cm", opt.skirt_length_cm)))),
         })
 
@@ -105,6 +118,7 @@ def main():
         profile = load_json(companion_profiles / profile_name)
         entries.append({
             "key": key, "body": companions_dir / body_name, "params": profile.get("params", {}),
+            "wearer_id": "companion_wren_talbot" if key == "wren" else key,
             "name": str(profile.get("params", {}).get("name", key)),
             "skirt_length_cm": {"wren": "45", "aldric": "70", "dagna": "55"}[key],
         })
@@ -127,7 +141,15 @@ def main():
         is_female = int(params.get("gender", 0)) != 1
         garment_specs = [("skirt", ["--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm))])]
         if is_female:
+            wearer_id = str(entry.get("wearer_id", key))
             garment_specs.append(("bikini_top", ["--bikini-top"]))
+            slider_args = [
+                "--rise", str(stable_slider(wearer_id, "rise")),
+                "--front-coverage", str(stable_slider(wearer_id, "front_coverage")),
+                "--back-coverage", str(stable_slider(wearer_id, "back_coverage")),
+                "--leg-cut", str(stable_slider(wearer_id, "leg_cut")),
+            ]
+            garment_specs.append(("bikini_bottom", ["--bikini-bottom", *slider_args]))
         target_dir = asset_root / key.replace("-", "_")
         target_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = target_dir / "fit-manifest.json"
