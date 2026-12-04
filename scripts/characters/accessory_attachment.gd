@@ -127,7 +127,7 @@ static func attach_piercing(
 		bead_mesh.rings = 10
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		bead.position = Vector3(side * bead_offset, 0.0, bead_radius)
+		bead.position = Vector3(side * bead_offset, 0.0, bead_radius * 0.9)
 		assembly.add_child(bead)
 	return assembly
 
@@ -596,14 +596,14 @@ static func _embedded_barbell_shaft(
 	for _iteration in range(24):
 		var candidate := (low + high) * 0.5
 		var candidate_metrics := _barbell_path_metrics(_barbell_path_points(
-			half_span, bead_radius, embed_depth, candidate, steps
+			half_span, tube_radius * 0.25, embed_depth, candidate, steps
 		))
 		if float(candidate_metrics.embed_percent) > target_fraction:
 			low = candidate
 		else:
 			high = candidate
 	var end_fraction := (low + high) * 0.5
-	var points := _barbell_path_points(half_span, bead_radius, embed_depth, end_fraction, steps)
+	var points := _barbell_path_points(half_span, tube_radius * 0.25, embed_depth, end_fraction, steps)
 	var metrics := _barbell_path_metrics(points)
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -644,7 +644,7 @@ static func _embedded_barbell_shaft(
 
 static func _barbell_path_points(
 	half_span: float,
-	bead_radius: float,
+	end_height: float,
 	embed_depth: float,
 	end_fraction: float,
 	steps: int
@@ -656,11 +656,11 @@ static func _barbell_path_points(
 		if t < end_fraction:
 			var q := t / end_fraction
 			var smooth := q * q * (3.0 - 2.0 * q)
-			z = bead_radius * (1.0 - smooth)
+			z = end_height * (1.0 - smooth)
 		elif t > 1.0 - end_fraction:
 			var q := (t - (1.0 - end_fraction)) / end_fraction
 			var smooth := q * q * (3.0 - 2.0 * q)
-			z = bead_radius * smooth
+			z = end_height * smooth
 		else:
 			var q := (t - end_fraction) / (1.0 - 2.0 * end_fraction)
 			z = -embed_depth * pow(sin(PI * q), 2.0)
