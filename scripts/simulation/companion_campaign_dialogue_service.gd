@@ -13,6 +13,7 @@ const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_li
 const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_broken_vigil_quest_dialogue_service.gd")
 const ALDRIC_MEASURE_OF_OATH_DIALOGUE := preload("res://scripts/simulation/aldric_measure_of_oath_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
+const EVERGREEN_DIALOGUE := preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -31,6 +32,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
+		for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
+			wren_choices.append(evergreen_choice)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
@@ -112,6 +115,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
+	for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
+		choices.append(evergreen_choice)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
@@ -254,6 +259,14 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_evergreen:"):
+		var evergreen_result := EVERGREEN_DIALOGUE.resolve_topic(simulation, choice)
+		if not bool(evergreen_result.get("ok", false)):
+			return _choice_failure(_companion_display_name(String(choice.get("companion_id", ""))), "That conversation is not available right now.")
+		var evergreen_companion_id := String(evergreen_result.get("companion_id", choice.get("companion_id", "")))
+		var evergreen_relationships := RUNTIME_STORE.relationship_state_for(simulation)
+		_record_personal_dialogue(simulation, evergreen_relationships, evergreen_companion_id, String(evergreen_result.get("text", "")))
+		return {"handled":true,"ok":true,"dialogue":{"speaker":String(evergreen_result.get("speaker", "Companion")),"text":String(evergreen_result.get("text", "")),"choices":[{"id":"continue","label":"Continue","text":""}]}}
 	if choice_id == "companion_chapter_start":
 		var chapter_id := String(choice.get("chapter_id", ""))
 		var start_result := start_chapter(simulation, chapter_id)
