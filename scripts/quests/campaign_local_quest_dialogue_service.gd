@@ -116,7 +116,12 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 					var merged_choices: Array = living_accord_dialogue.get("choices", []).duplicate(true)
 					for arc_choice in seraphine_arc_dialogue.get("choices", []):
 						var arc_choice_id := String(arc_choice.get("id", ""))
-						if arc_choice_id != "conversation_end" and not merged_choices.any(func(existing): return String(existing.get("id", "")) == arc_choice_id):
+						var already_present := false
+						for existing_choice in merged_choices:
+							if String(existing_choice.get("id", "")) == arc_choice_id:
+								already_present = true
+								break
+						if arc_choice_id != "conversation_end" and not already_present:
 							merged_choices.append(arc_choice)
 					living_accord_dialogue["choices"] = merged_choices
 				return living_accord_dialogue
