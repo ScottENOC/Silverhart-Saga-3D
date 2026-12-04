@@ -122,6 +122,10 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		var desired_com := lerpf(initial_midpoint, final_midpoint, eased_progress)
 		var current_com := _pelvis_world().dot(forward)
 		actor.global_position += forward * (desired_com - current_com)
+		# Root motion happens after this frame's skeleton modifier pass. Wait for the
+		# next process frame so the planted-foot IK constraint is evaluated against
+		# the updated root before measuring drift or capturing the pose.
+		await get_tree().process_frame
 		var rear_now := _foot_world(rear_side)
 		var front_now := _foot_world(front_side)
 		max_lift = maxf(max_lift, rear_now.y - rear_start.y)
