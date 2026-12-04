@@ -528,7 +528,7 @@ static func on_combat_ended(simulation: WorldSimulation) -> void:
 
 
 static func _relationship_state(simulation: WorldSimulation, companion_id: String) -> String:
-	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var relationships := _player_relationships(simulation)
 	if relationships == null:
 		return "none"
 	var snapshot := relationships.snapshot(companion_id)
