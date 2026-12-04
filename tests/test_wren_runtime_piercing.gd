@@ -83,7 +83,7 @@ func _run() -> void:
 	await process_frame
 
 	var right_socket := model.find_child("SOCKET_Nipple_R", true, false) as Node3D
-	_expect(right_socket != null, "Wren must have a right nipple socket, authored or mirrored from the accepted left locator")
+	_expect(right_socket != null, "Wren's right nipple socket must be projected from its embedded skin-texture UV landmark")
 	if right_socket == null:
 		_finish()
 		return
