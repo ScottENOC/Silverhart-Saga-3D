@@ -95,6 +95,8 @@ func _test_late_tam_corpse_outcome() -> void:
 	_check(simulation.get_character("missing_child_wolf_01") == null, "The late corpse outcome must not spawn wolves")
 	var hendra_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "hendra_wells")
 	_check(String(hendra_dialogue.get("choices", [])[0].get("id", "")) == "missing_child_turn_in_corpse", "Hendra must offer the corpse-outcome turn-in")
+	var corpse_dialogue := LOCAL_DIALOGUE.dialogue_for_world_object(simulation, "tam_wells_corpse")
+	_check(String(corpse_dialogue.get("speaker", "")) == "Tam Wells" and not String(corpse_dialogue.get("text", "")).is_empty(), "The corpse marker must open the shared Tam world-object description")
 	coordinator.free()
 	world_root.free()
 	simulation.free()
