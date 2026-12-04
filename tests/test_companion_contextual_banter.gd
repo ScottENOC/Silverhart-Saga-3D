@@ -2,6 +2,8 @@ extends SceneTree
 
 const CONTENT := preload("res://scripts/simulation/companion_contextual_banter_content.gd")
 const SERVICE := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+const RUNTIME := preload("res://scripts/simulation/companion_contextual_banter_runtime_service.gd")
+const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 var _failures := 0
 
@@ -45,7 +47,40 @@ func _initialize() -> void:
 	var reverse_opinion := SERVICE.resolve_opinion(simulation, aldric_to_wren[0])
 	_check(String(reverse_opinion.get("dialogue", {}).get("text", "")).contains("authority"), "Aldric's authored opinion of Wren is preserved.")
 
+	var wren_pair := RUNTIME.pair_state(simulation, wren.id, aldric.id)
+	_check(float(wren_pair.get("warmth", 0.0)) == 7.0, "The source pair warmth baseline is retained separately from directional bond axes.")
+	RUNTIME.pair_affinity(simulation, wren.id, aldric.id, 1.0, "shared difficult fight")
+	_check(float(RUNTIME.pair_state(simulation, wren.id, aldric.id).get("warmth", 0.0)) == 8.0, "A contextual event can adjust the source pair warmth value.")
+
+	_check(RUNTIME.queue_context(simulation, wren.id, "hard_fight", {"key":"test:hard_fight","urgency":3.0}), "A hard-fight reaction can be queued for Wren.")
+	var context_choice := RUNTIME.context_choice_for_companion(simulation, wren.id)
+	_check(String(context_choice.get("id", "")).begins_with("companion_context:"), "Queued contextual reactions become ordinary companion dialogue topics.")
+	var context_result := RUNTIME.resolve_context(simulation, context_choice)
+	var context_text := String(context_result.get("dialogue", {}).get("text", ""))
+	_check(bool(context_result.get("ok", false)) and (context_text.contains("too close") or context_text.contains("still breathing")), "The queued hard-fight topic resolves to one of Wren's authored reactions.")
+	_check(RUNTIME.context_choice_for_companion(simulation, wren.id).is_empty(), "A resolved contextual reaction is consumed once.")
+
+	RUNTIME.queue_context(simulation, wren.id, "companion_badly_hurt", {"key":"test:companion_hurt","other_name":"Aldric"})
+	var hurt_choice := RUNTIME.context_choice_for_companion(simulation, wren.id)
+	var hurt_result := RUNTIME.resolve_context(simulation, hurt_choice)
+	_check(String(hurt_result.get("dialogue", {}).get("text", "")).contains("Aldric seems to be who they mean."), "Companion injury reactions retain the identity of the injured companion.")
+
+	var saved := RUNTIME_STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	restored.register_character(CharacterState.new("player", "Player"))
+	var restored_wren := CharacterState.new("companion_wren_talbot", "Wren Talbot")
+	var restored_aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne")
+	restored.register_character(restored_wren)
+	restored.register_character(restored_aldric)
+	restored.recruit_companion(restored_wren.id)
+	restored.recruit_companion(restored_aldric.id)
+	_check(RUNTIME_STORE.restore(restored, saved), "Contextual banter event state restores with the campaign runtime store.")
+	RUNTIME.queue_context(restored, restored_wren.id, "rainy_camp", {"key":"test:rain"})
+	var restored_choice := RUNTIME.context_choice_for_companion(restored, restored_wren.id)
+	_check(not restored_choice.is_empty(), "Contextual topics remain usable after campaign restoration.")
+
 	simulation.free()
+	restored.free()
 	if _failures > 0:
 		push_error("%d contextual banter assertion(s) failed." % _failures)
 		quit(1)
