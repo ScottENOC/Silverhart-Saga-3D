@@ -38,6 +38,10 @@ func set_angle_degrees(value: float) -> void:
 	angle_radians = deg_to_rad(value)
 
 
+func adjust_angle_radians(delta: float) -> void:
+	angle_radians += delta
+
+
 func _process_modification_with_delta(_delta: float) -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null or _bone_index < 0 or _bone_index >= skeleton.get_bone_count():
