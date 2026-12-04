@@ -14,6 +14,7 @@ const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_b
 const ALDRIC_MEASURE_OF_OATH_DIALOGUE := preload("res://scripts/simulation/aldric_measure_of_oath_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 const EVERGREEN_DIALOGUE := preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
+const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -29,6 +30,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			arc.sync_story_events(relationships)
 			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
 		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		var parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+		for parents_choice_value in parents_dialogue.get("choices", []):
+			if parents_choice_value is Dictionary:
+				wren_choices.append(parents_choice_value.duplicate(true))
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -259,6 +264,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("wren_parents_"):
+		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("companion_evergreen:"):
 		var evergreen_result := EVERGREEN_DIALOGUE.resolve_topic(simulation, choice)
 		if not bool(evergreen_result.get("ok", false)):
