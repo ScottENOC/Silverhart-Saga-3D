@@ -28,6 +28,7 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 
 
 func _initialize() -> void:
@@ -60,6 +61,7 @@ func _initialize() -> void:
 	_test_sylvan_bowmaster_source_flow()
 	_test_silver_accord_source_flow()
 	_test_elf_archivist_source_dialogue()
+	_test_druid_grove_and_unicorn_quest_source_flow()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -82,7 +84,9 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 35, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 36, "The central registry should register every campaign quest module.")
+	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
+	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -116,7 +120,9 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 35, "The service facade should expose the complete registry result.")
+	var registered_ids: Array = registration.get("registered_quest_ids", [])
+	assert(registered_ids.size() == 36, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -1876,4 +1882,42 @@ func _test_elf_archivist_source_dialogue() -> void:
 	assert(bool(thanks.get("handled", false)) and bool(thanks.get("close", false)))
 	var leave := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "elf_archivist_leave"})
 	assert(bool(leave.get("handled", false)) and bool(leave.get("close", false)))
+	simulation.free()
+
+
+func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	simulation.player_character_id = "player"
+	var result := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(result.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
+	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
+	var early_sighting := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, DRUID_GROVE_CONTENT.UNICORN_ID)
+	assert(String(early_sighting.get("text", "")).contains("legend"))
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_ask_unicorn"})
+	assert(bool(accepted.get("quest_started", false)))
+	assert(accepted.get("encounter", {}).get("actor_ids", []).size() == 3)
+	var blocked := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
+	assert(not bool(blocked.get("ok", false)))
+	for wolf_index in range(DRUID_GROVE_CONTENT.WOLF_IDS.size()):
+		var wolf := CharacterState.new(
+			DRUID_GROVE_CONTENT.WOLF_IDS[wolf_index],
+			"Feral Wolf",
+			DRUID_GROVE_CONTENT.WOLF_SPAWNS[wolf_index]
+		)
+		wolf.alive = false
+		simulation.register_character(wolf)
+	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
+	assert(bool(resolved.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.OLD_FAITH_ID).get("status", "") == "completed")
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "active")
+	var unicorn_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, DRUID_GROVE_CONTENT.UNICORN_ID)
+	assert(unicorn_dialogue.get("choices", []).size() == 2)
+	var trust := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"})
+	assert(bool(trust.get("ok", false)))
+	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 1)
+	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "completed")
+	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"}).get("ok", false)))
 	simulation.free()
