@@ -21,6 +21,31 @@ static func relationship_state_for(simulation: WorldSimulation) -> CompanionRela
 	return state
 
 
+static func seed_relationship_presentations(simulation: WorldSimulation, presentation_value: String) -> void:
+	if simulation == null:
+		return
+	var relationships := relationship_state_for(simulation)
+	if relationships == null:
+		return
+	var presentation := presentation_value.strip_edges().to_lower()
+	if presentation in ["feminine", "female", "woman"]:
+		presentation = "feminine"
+	elif presentation in ["masculine", "male", "man"]:
+		presentation = "masculine"
+	elif presentation in ["androgynous", "nonbinary", "non-binary"]:
+		presentation = "androgynous"
+	else:
+		presentation = "masculine"
+	for companion_id_value in COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.values():
+		var companion_id := String(companion_id_value)
+		if not relationships.has_profile(companion_id):
+			continue
+		relationships.ensure(companion_id, presentation)
+		var current := relationships.snapshot(companion_id)
+		if String(current.get("presentation", "unknown")) != presentation:
+			relationships.set_presentation(companion_id, presentation)
+
+
 static func quest_chain_state_for(simulation: WorldSimulation) -> CompanionQuestChainState:
 	if simulation == null:
 		return null
@@ -75,6 +100,9 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var wren_arc_data: Variant = saved_state.get("wren_character_arc", {})
 	if relationship_data is Dictionary:
 		relationships.load_dict(relationship_data)
+	var player := simulation.get_character("player")
+	if player != null:
+		seed_relationship_presentations(simulation, player.gender_presentation)
 	if quest_chain_data is Dictionary:
 		quest_chain.from_dict(quest_chain_data)
 	if wren_arc_data is Dictionary:
