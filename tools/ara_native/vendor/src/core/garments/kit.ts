@@ -27,6 +27,15 @@ export interface GarmentStyle {
   gussetPattern?: Pattern;
   /** Bottom silhouette: narrow string sides or a full brief with fitted hip panels. */
   bottomCut?: 'brief' | 'string';
+  /** Bikini brief construction controls, normalized to 0..1. */
+  rise?: number;
+  frontCoverage?: number;
+  backCoverage?: number;
+  legCut?: number;
+  /** Component-level diagnostic colours; never enabled in runtime assets. */
+  debugColors?: boolean;
+  /** Diagnostic option to omit the connecting gusset. */
+  noGusset?: boolean;
 }
 
 export interface GarmentDef {
