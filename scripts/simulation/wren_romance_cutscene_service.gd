@@ -23,6 +23,7 @@ const DEFAULT_STATE := {
 	"proposition_retry_at": 0.0,
 	"proposition_available_at": 0.0,
 	"intimacy_scene_completed": false,
+	"disguise_available_at": 0.0,
 	"disguise_scene_completed": false,
 	"active_scene": "",
 	"active_payload": {},
@@ -127,7 +128,7 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 				"scene_id": "wren_intimacy_proposition",
 				"speaker": "Wren Talbot",
 				"expression": "hopeful",
-				"text": "Wren finds a moment when the two of you are alone. She reaches for your hand, then hesitates.\n\n“I want to try being closer to you. Not because I think I owe you anything, and not because I’ve suddenly solved all the things I told you about. I just… want to find out whether being together like this feels right. Would you want that too?”",
+				"text": "Wren finds a moment when the two of you are alone. She reaches for your hand, then hesitates.\n\n“I've been thinking about kissing you. Quite a lot, actually. I keep catching myself looking at your mouth and then pretending I was checking whether you had something on your face.” She gives a nervous little laugh. “I still don't have all the answers I promised to be honest about. But I want to be close to you, if you want that too. Would you?”",
 				"choices": [
 					{"id": PROPOSITION_NOT_NOW, "label": "“Not now.”"},
 					{"id": PROPOSITION_NOT_EVER, "label": "“Not ever. I don't want that kind of intimacy.”"},
@@ -135,7 +136,7 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 				]
 			})
 
-	if relationship_continues and bool(state.get("intimacy_scene_completed", false)) and not bool(state.get("disguise_scene_completed", false)) and shared_prerequisites and _knows_disguise_self(player):
+	if relationship_continues and bool(state.get("intimacy_scene_completed", false)) and simulation.clock.world_seconds >= float(state.get("disguise_available_at", 0.0)) and not bool(state.get("disguise_scene_completed", false)) and shared_prerequisites and _knows_disguise_self(player):
 		return _begin_scene(simulation, "wren_disguise_self", {
 			"scene_id": "wren_disguise_self",
 			"speaker": "Wren Talbot",
@@ -223,6 +224,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			if choice_id != CONTINUE:
 				return {"handled": true, "ok": false, "reason": "invalid_continue"}
 			state["intimacy_scene_completed"] = true
+			state["disguise_available_at"] = simulation.clock.world_seconds + 86400.0
 			state["active_scene"] = ""
 			state["active_payload"] = {}
 			state["scene_pending"] = false
