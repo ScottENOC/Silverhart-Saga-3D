@@ -40,6 +40,7 @@ const EMBERLODE_RESIDENT_DIALOGUE = preload("res://scripts/simulation/emberlode_
 const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dialogue_content.gd")
 const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
+const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -105,6 +106,10 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
+		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
+	if npc_id in [DRUID_GROVE_CONTENT.UNICORN_ID, "wild_unicorn_monster"]:
+		return DRUID_GROVE_CONTENT.dialogue_for_unicorn(simulation)
 	if npc_id in [DEL_ASHWORTH_DIALOGUE.NPC_ID, "del_ashworth", "thieves_guild_fence"]:
 		return DEL_ASHWORTH_DIALOGUE.dialogue_for_npc(simulation)
 	if npc_id in [THIEVES_GUILD_CONTENT.CORVIN_ID, "corvin_ashe", "thieves_guildmaster"]:
@@ -303,6 +308,8 @@ static func resolve_choice(
 		return DEEPHOLDS_INFESTATION_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
+	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
+		return DRUID_GROVE_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("del_ashworth_"):
 		return DEL_ASHWORTH_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("thieves_guild_"):
