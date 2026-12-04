@@ -213,6 +213,8 @@ static func fenn_counsel_text(simulation: WorldSimulation) -> String:
 
 
 static func _record_position(journal: CampaignJournal, objective_id: String, decision_id: String, source: String) -> Dictionary:
+	if _decision_recorded(journal.quest_state(QUEST_ID), decision_id):
+		return {"ok": true, "already_recorded": true}
 	var recorded := journal.record_decision(QUEST_ID, decision_id, source)
 	if not bool(recorded.get("ok", false)):
 		return recorded
