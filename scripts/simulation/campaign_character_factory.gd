@@ -36,7 +36,9 @@ static func create_npc_state(
 	var state := CharacterState.new(character_id, display_name, spawn_hex)
 	state.progression_mode = "npc"
 	var profile_progression: Dictionary = npc_profile.get("progression", {})
-	var profile_race: Variant = npc_profile.get("race", npc_profile.get("species", profile_progression.get("race", state.race)))
+	var profile_race: Variant = npc_profile.get("race", null)
+	if profile_race == null or String(profile_race).strip_edges().is_empty():
+		profile_race = npc_profile.get("species", profile_progression.get("race", state.race))
 	state.race = String(profile_race).to_lower().strip_edges()
 	var garment_identity := String(npc_profile.get("game_id", character_id)).to_lower().strip_edges().replace("-", "_")
 	if not garment_identity.is_empty():
