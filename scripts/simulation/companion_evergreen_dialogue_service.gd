@@ -202,7 +202,15 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	var companion_history: Dictionary = state.get(id, {})
 	var topic_history: Dictionary = companion_history.get(topic_id, {"uses":0,"last_at":-1.0})
 	var uses := int(topic_history.get("uses", 0))
+	var arc_variants: Dictionary = topic.get("arc_variants", {})
 	var lines: Array = topic.get("lines", [])
+	# Some source-authored topics are entirely trait-driven and intentionally
+	# have no neutral line pool. Select their applicable branch before applying
+	# the normal use-index logic instead of rejecting the valid topic.
+	if lines.is_empty() and not arc_variants.is_empty():
+		var initial_arc_value := _arc_trait_value(simulation, id, String(arc_variants.get("trait", "")))
+		var initial_arc_variant := "high" if initial_arc_value >= float(arc_variants.get("threshold", 0.0)) else "low"
+		lines = arc_variants.get(initial_arc_variant, [])
 	if lines.is_empty():
 		return {"ok":false,"reason":"missing_authored_lines"}
 	var relationship := relationship_for(simulation, id)
@@ -252,7 +260,6 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 			var flag_trait_value := float(flag_arc.get(flag_trait_id, 0.0))
 			var flag_variant := "high" if flag_trait_value >= float(followup_world_flag_trait.get("threshold", 0.0)) else "low"
 			text = String(followup_world_flag_trait.get(flag_variant, text))
-	var arc_variants: Dictionary = topic.get("arc_variants", {})
 	if not arc_variants.is_empty():
 		var arc_value := _arc_trait_value(simulation, id, String(arc_variants.get("trait", "")))
 		var arc_variant := "high" if arc_value >= float(arc_variants.get("threshold", 0.0)) else "low"
