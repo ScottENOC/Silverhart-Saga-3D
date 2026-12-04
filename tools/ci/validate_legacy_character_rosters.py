@@ -54,8 +54,8 @@ def main():
         if unlock.get("opponent") not in enemy_ids or int(unlock.get("fights_completed", 0)) < 1:
             raise SystemExit("Arena progression unlock is invalid")
 
-    if len(npcs) != 100:
-        raise SystemExit(f"Expected 100 source NPC records including the two Wren Crown chapter actors, found {len(npcs)}")
+    if len(npcs) != 98:
+        raise SystemExit(f"Expected 98 core source NPC records, found {len(npcs)}")
     if len(enemies) != 35:
         raise SystemExit(f"Expected 35 source monster templates, found {len(enemies)}")
     if len(pool) != 18:
