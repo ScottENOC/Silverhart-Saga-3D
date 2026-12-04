@@ -210,7 +210,7 @@ static func _line_index_for(id: String, topic_id: String, relationship: Dictiona
 		if float(relationship.get("friendship", 0.0)) >= 55.0:
 			return 2 + (uses % 2)
 		return uses % 2
-	return mini(uses, line_count - 1)
+	return uses % line_count
 
 
 static func _player_is_lich(simulation: WorldSimulation) -> bool:
@@ -221,4 +221,17 @@ static func _player_is_lich(simulation: WorldSimulation) -> bool:
 
 
 static func _display_name(id: String) -> String:
-	return "Wren Talbot" if id == WREN else "Ser Aldric Thorne"
+	match id:
+		WREN:
+			return "Wren Talbot"
+		ALDRIC:
+			return "Ser Aldric Thorne"
+		"mirabel_quill":
+			return "Mirabel Quill"
+		"fenn_oakheart":
+			return "Fenn Oakheart"
+		"reyna_fletcher":
+			return "Reyna Fletcher"
+		"brother_alden":
+			return "Brother Alden"
+	return "Companion"
