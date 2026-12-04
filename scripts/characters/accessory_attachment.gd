@@ -158,9 +158,9 @@ static func _create_texture_uv_nipple_socket(
 	if skeleton != null and bone_index >= 0 and bone_index < skeleton.get_bone_count():
 		var attachment := BoneAttachment3D.new()
 		attachment.name = "PiercingAnchor_" + accessory_id
-		attachment.bone_name = skeleton.get_bone_name(bone_index)
 		attachment.set_meta("piercing_anchor_id", accessory_id)
 		skeleton.add_child(attachment)
+		attachment.bone_name = skeleton.get_bone_name(bone_index)
 		skeleton.force_update_all_bone_transforms()
 		var bone_pose := skeleton.get_bone_global_pose(bone_index)
 		var socket_skeleton_transform := skeleton.global_transform.affine_inverse() * character_root.global_transform * socket_root_transform
