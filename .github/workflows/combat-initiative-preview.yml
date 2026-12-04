@@ -5,7 +5,10 @@ on:
     branches: [dev]
     paths:
       - 'scripts/ui/combat_initiative_*.gd'
-      - 'scripts/dev/combat_sword_clash_test.gd'\n      - 'scripts/dev/aldric_stance_step_test.gd'\n      - 'tools/review/capture_aldric_stance_step.gd'\n      - 'scenes/dev/aldric_stance_step_test.tscn'
+      - 'scripts/dev/combat_sword_clash_test.gd'
+      - 'scripts/dev/aldric_stance_step_test.gd'
+      - 'tools/review/capture_aldric_stance_step.gd'
+      - 'scenes/dev/aldric_stance_step_test.tscn'
       - 'scripts/posing/**'
       - 'scripts/presentation/ara_character_actor.gd'
       - 'scenes/dev/combat_sword_clash_test.tscn'
