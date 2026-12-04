@@ -7,6 +7,7 @@ extends RefCounted
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
+const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
@@ -40,6 +41,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append({"id":"wren_personal:wizard","label":"(Ask what she thinks of magic.)"})
 		for arc_choice in arc.dialogue_topics(relationships, simulation.campaign_journal):
 			wren_choices.append(arc_choice)
+		for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
+			wren_choices.append(contextual_choice)
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -121,6 +124,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			body += "\n\n" + measure_body
 		for measure_choice_value in aldric_measure_dialogue.get("choices", []):
 			choices.append(measure_choice_value.duplicate(true))
+	for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
+		choices.append(contextual_choice)
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -266,6 +271,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
+	if bool(contextual_result.get("handled", false)):
+		return contextual_result
 	if choice_id == "companion_chapter_start":
 		var chapter_id := String(choice.get("chapter_id", ""))
 		var start_result := start_chapter(simulation, chapter_id)
