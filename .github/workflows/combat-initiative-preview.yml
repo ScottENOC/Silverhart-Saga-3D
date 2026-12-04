@@ -5,6 +5,11 @@ on:
     branches: [dev]
     paths:
       - 'scripts/ui/combat_initiative_*.gd'
+      - 'scripts/dev/combat_sword_clash_test.gd'
+      - 'scripts/posing/**'
+      - 'scripts/presentation/ara_character_actor.gd'
+      - 'scenes/dev/combat_sword_clash_test.tscn'
+      - 'tools/review/capture_combat_sword_clash.gd'
       - 'scripts/world/hollow_tankard.gd'
       - 'scripts/simulation/**'
       - 'tests/**'
@@ -55,6 +60,95 @@ jobs:
         run: |
           mkdir -p artifacts
           xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/capture_initiative_timeline.gd
+
+      - name: Generate the grip-origin Ara sword for the clash capture
+        run: |
+          set -euo pipefail
+          git clone https://github.com/olatunde85/3d-gen.git /tmp/ara-3d-gen
+          git -C /tmp/ara-3d-gen checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          python tools/ara/patch_medieval_weapons.py /tmp/ara-3d-gen
+          cd /tmp/ara-3d-gen
+          corepack enable
+          pnpm install --no-frozen-lockfile
+          npm run setup-assets
+          cat > /tmp/silverhart-sword.params.json <<'JSON'
+          {
+            "name": "silverhart_sword",
+            "gender": 0,
+            "age": 0.5,
+            "muscle": 0.5,
+            "weight": 0.5,
+            "weapon": "sword",
+            "animations": false,
+            "faceBones": false,
+            "faceShapes": false,
+            "speechShapes": false
+          }
+          JSON
+          mkdir -p /tmp/silverhart-sword-out
+          npm run export -- --params /tmp/silverhart-sword.params.json --detail high --formats glb --out /tmp/silverhart-sword-out
+          ZIP="$(find /tmp/silverhart-sword-out -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          test -n "$ZIP"
+          ENTRY="$(unzip -Z1 "$ZIP" | grep 'silverhart_sword_sword.glb' | head -n 1)"
+          test -n "$ENTRY"
+          mkdir -p "$GITHUB_WORKSPACE/art/characters/ara_runtime/props"
+          unzip -p "$ZIP" "$ENTRY" > "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
+
+      - name: Install FFmpeg and virtual display
+        run: sudo apt-get install -y ffmpeg xvfb libgl1-mesa-dri
+
+      - name: Capture Wren and Aldric sword clash
+        run: |
+          set -euo pipefail
+          mkdir -p build/combat-sword-clash/frames
+          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_sword_clash.gd
+
+      - name: Assemble sword-clash GIF
+        if: always()
+        run: |
+          set -euo pipefail
+          FRAME_DIR="build/combat-sword-clash/frames"
+          if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
+              -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" \
+              build/combat-sword-clash/palette.png
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
+              -i build/combat-sword-clash/palette.png \
+              -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" \
+              -loop 0 build/combat-sword-clash/wren-aldric-sword-clash.gif
+          else
+            echo "No sword-clash frames were captured."
+          fi
+
+      - name: Upload sword-clash GIF and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-aldric-sword-clash-preview
+          path: |
+            build/combat-sword-clash/wren-aldric-sword-clash.gif
+            build/combat-sword-clash/validation.txt
+            build/combat-sword-clash/frames/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Require successful sword-clash geometry validation
+        if: always()
+        run: |
+          set -euo pipefail
+          REPORT="build/combat-sword-clash/validation.txt"
+          test -f "$REPORT"
+          cat "$REPORT"
+          grep -q '^COMBAT_SWORD_CLASH_VALIDATION=passed        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: combat-initiative-preview
+          path: |
+            artifacts/initiative-timeline.png
+          if-no-files-found: warn
+          retention-days: 14
+ "$REPORT"
 
       - name: Upload test report and screenshot
         if: always()
