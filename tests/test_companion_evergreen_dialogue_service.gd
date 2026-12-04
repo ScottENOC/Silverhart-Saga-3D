@@ -129,9 +129,9 @@ func _test_resolution_specific_milestone_reflections() -> void:
 
 func _test_legacy_world_flag_topic_gates() -> void:
 	var cases := [
-		{"id":"mirabel_quill","flag":"campaign2_court_wizard_present","topic":"thessaly","npc":false},
-		{"id":"reyna_fletcher","flag":"campaign2_northwatch_center_unlocked","topic":"northwatch","npc":false},
-		{"id":"brother_alden","flag":"phylactery_returned","topic":"death_and_necromancy","npc":true}
+		{"id":"mirabel_quill","flag":"campaign2_court_wizard_present","quest":"mirabel_unquiet_concordance","topic":"thessaly","npc":false},
+		{"id":"reyna_fletcher","flag":"campaign2_northwatch_center_unlocked","quest":"eyes_on_border","topic":"northwatch","npc":false},
+		{"id":"brother_alden","flag":"phylactery_returned","quest":"necromancer_hunt","topic":"death_and_necromancy","npc":true}
 	]
 	for case_value in cases:
 		var case_data: Dictionary = case_value
@@ -155,7 +155,24 @@ func _test_legacy_world_flag_topic_gates() -> void:
 		_check(not selected.is_empty(), "%s legacy campaign flag unlocks %s" % [character_id, String(case_data.topic)])
 		var response := SERVICE.resolve_topic(simulation, selected)
 		_check(bool(response.get("ok", false)), "%s world-flag topic resolves" % character_id)
+		var quest_simulation := WorldSimulation.new()
+		if bool(case_data.npc):
+			var quest_npc := CharacterState.new()
+			quest_npc.id = character_id
+			quest_npc.display_name = "Brother Alden"
+			quest_simulation.characters[character_id] = quest_npc
+		else:
+			_add_companion(quest_simulation, character_id)
+		_add_companion(quest_simulation, "player")
+		quest_simulation.campaign_journal.quests[String(case_data.quest)] = {"status":"active"}
+		var quest_topics := SERVICE.topics_for_character(quest_simulation, character_id) if bool(case_data.npc) else SERVICE.topics_for_companion(quest_simulation, character_id)
+		var quest_topic_found := false
+		for quest_topic in quest_topics:
+			if String(quest_topic.get("topic_id", "")) == String(case_data.topic):
+				quest_topic_found = true
+		_check(quest_topic_found, "%s quest-presence alternative independently unlocks %s" % [character_id, String(case_data.topic)])
 		simulation.free()
+		quest_simulation.free()
 
 
 
