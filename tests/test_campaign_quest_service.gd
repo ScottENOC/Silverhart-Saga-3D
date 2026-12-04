@@ -1974,9 +1974,13 @@ func _test_sunken_cache_stealth_placeholder() -> void:
 	assert(player.gold == starting_gold + 60)
 	assert(player.experience == starting_experience + 150)
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing("thieves_guild"), 40.0))
-	assert(not player.inventory.has("guild_cache_prize"), "The placeholder must not invent a physical evidence item.")
+	var has_cache_prize := false
+	for item in player.inventory:
+		if String(item.get("id", "")) == "guild_cache_prize":
+			has_cache_prize = true
+	assert(not has_cache_prize, "The placeholder must not invent a physical evidence item.")
 
-	simulation.campaign_journal.adjust_faction_reputation("thieves_guild", 10.0, 0.0, "Fence tier regression")
+	simulation.campaign_journal.adjust_faction_standing("thieves_guild", 50.0 - simulation.campaign_journal.faction_standing("thieves_guild"), "Fence tier regression")
 	var trusted_tessa := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "tessa_nightshade")
 	assert(String(trusted_tessa.get("text", "")).contains("Corvin vouches"))
 	var tessa_member_shop := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "tessa_fence_open_shop"})
