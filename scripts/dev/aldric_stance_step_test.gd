@@ -48,21 +48,25 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	if left_rig.is_empty() or right_rig.is_empty():
 		_fail("Aldric's accepted rig does not expose both leg chains")
 		return
-	var left_foot := int(left_rig.bones.foot)
-	var right_foot := int(right_rig.bones.foot)
-	var rear_start := _foot_world(&"left")
-	var front_start := _foot_world(&"right")
 	var forward := (actor.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
-	var front_projection := front_start.dot(forward)
-	var rear_projection := rear_start.dot(forward)
-	var stride := maxf(0.18, front_projection - rear_projection + 0.18)
+	var left_start := _foot_world(&"left")
+	var right_start := _foot_world(&"right")
+	# Determine stance from the accepted guard animation, not an assumed
+	# left/right convention. The foot farther along facing is the lead foot.
+	var left_projection := left_start.dot(forward)
+	var right_projection := right_start.dot(forward)
+	var front_side: StringName = &"left" if left_projection > right_projection else &"right"
+	var rear_side: StringName = &"right" if front_side == &"left" else &"left"
+	var front_start := left_start if front_side == &"left" else right_start
+	var rear_start := right_start if rear_side == &"right" else left_start
+	var stride := maxf(0.18, front_start.dot(forward) - rear_start.dot(forward) + 0.18)
 	var target := rear_start + forward * stride
 	target.y = rear_start.y
 
 	await _capture(8)
-	var step_result: Dictionary = director.step(&"left", target, {"lift_m": 0.11, "duration_s": STEP_DURATION})
+	var step_result: Dictionary = director.step(rear_side, target, {"lift_m": 0.11, "duration_s": STEP_DURATION})
 	if not bool(step_result.get("ok", false)):
-		_fail("Aldric's rear left foot could not start its step: " + String(step_result.get("reason", "unknown")))
+		_fail("Aldric's rear %s foot could not start its step: " % String(rear_side) + String(step_result.get("reason", "unknown")))
 		return
 
 	var max_lift := 0.0
@@ -70,17 +74,17 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	var root_at_swing_start := actor.global_position
 	for i in range(roundi(STEP_DURATION * FPS)):
 		await get_tree().process_frame
-		var rear_now := _foot_world(&"left")
-		var front_now := _foot_world(&"right")
+		var rear_now := _foot_world(rear_side)
+		var front_now := _foot_world(front_side)
 		max_lift = maxf(max_lift, rear_now.y - rear_start.y)
 		max_support_drift = maxf(max_support_drift, front_now.distance_to(front_start))
 		if actor.global_position.distance_to(root_at_swing_start) > 0.001:
 			_fail("Actor root moved during the rear-foot swing; the step is being masked by root translation")
 		await _capture_frame()
 
-	var planted := _foot_world(&"left")
+	var planted := _foot_world(rear_side)
 	var planted_front_projection := planted.dot(forward)
-	var final_front_projection := _foot_world(&"right").dot(forward)
+	var final_front_projection := _foot_world(front_side).dot(forward)
 	var landing_error := planted.distance_to(target)
 	if max_lift < 0.035:
 		_fail("Rear foot did not visibly lift (peak lift %.3f m)" % max_lift)
@@ -98,7 +102,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	for i in range(12):
 		await get_tree().process_frame
 		await _capture_frame()
-	var support_after_transfer := _foot_world(&"left")
+	var support_after_transfer := _foot_world(rear_side)
 	var support_drift_after_transfer := support_after_transfer.distance_to(planted)
 	if actor.global_position.distance_to(root_before_transfer) < FOLLOW_THROUGH_M * 0.95:
 		_fail("Body did not complete the separate forward weight-transfer phase")
@@ -108,8 +112,8 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		await get_tree().process_frame
 		await _capture_frame()
 
-	print("ALDRIC_STANCE_VIEW=%s peak_lift=%.3f support_drift=%.3f landing_error=%.3f transfer_support_drift=%.3f" % [
-		view_name, max_lift, max_support_drift, landing_error, support_drift_after_transfer
+	print("ALDRIC_STANCE_VIEW=%s front_side=%s rear_side=%s peak_lift=%.3f support_drift=%.3f landing_error=%.3f transfer_support_drift=%.3f" % [
+		view_name, String(front_side), String(rear_side), max_lift, max_support_drift, landing_error, support_drift_after_transfer
 	])
 	director.relax()
 	for child in get_children():
