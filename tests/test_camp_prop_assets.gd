@@ -9,6 +9,12 @@ var _failures := 0
 
 
 func _initialize() -> void:
+	# SceneTree._initialize runs before the root Window enters the tree.
+	# Defer so imported Node3D global transforms are valid during inspection.
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
 	for asset_path in CAMP_ASSETS:
 		_test_imported_asset(asset_path)
 	if _failures > 0:
