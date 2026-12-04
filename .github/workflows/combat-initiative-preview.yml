@@ -94,6 +94,8 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/art/characters/ara_runtime/props"
           unzip -p "$ZIP" "$ENTRY" > "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
           test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
+          cd "$GITHUB_WORKSPACE"
+          godot --headless --editor --path . --quit
 
       - name: Install FFmpeg and virtual display
         run: sudo apt-get install -y ffmpeg xvfb libgl1-mesa-dri
