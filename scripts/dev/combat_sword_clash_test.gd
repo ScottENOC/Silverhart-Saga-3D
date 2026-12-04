@@ -358,9 +358,9 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		)
 		if not bool(attack_reach.get("ok", false)):
 			_fail("Aldric's arm IK rejected attack trajectory frame %d: %s" % [trajectory_frame, attack_reach.get("reason", "unknown")])
-		else:
-			_adjust_weapon_roll(aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier, attack_direction)
 		await get_tree().process_frame
+		if bool(attack_reach.get("ok", false)):
+			_adjust_weapon_roll(aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier, attack_direction)
 		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
 		if trajectory_frame >= 6 and not parry_started:
@@ -376,8 +376,6 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			)
 			if not bool(parry_reach.get("ok", false)):
 				_fail("Wren's right arm rejected the incoming-blade parry trajectory: %s" % parry_reach.get("reason", "unknown"))
-			else:
-				_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
 			if wren.animation_player != null:
 				_play_clip(wren, "Sword block")
 			parry_started = true
@@ -391,11 +389,11 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 				wren_blade_length_m * BLADE_CONTACT_FRACTION
 			)
 			var tracking_reach := _reach_weapon_grip(wren, wren_skeleton, wren_director, tracking_grip, wren_parry_axis)
-			if bool(tracking_reach.get("ok", false)):
-				_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
-			else:
+			if not bool(tracking_reach.get("ok", false)):
 				_fail("Wren's parry tracking rejected a grip target: %s" % tracking_reach.get("reason", "unknown"))
 		await get_tree().process_frame
+		if parry_started:
+			_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
 		if capture:
 			await _save_frame(output_absolute, frame_cursor)
 		frame_cursor += 1
