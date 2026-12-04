@@ -1964,6 +1964,16 @@ func _test_wizard_vendetta_three_resolutions() -> void:
 		simulation.free()
 
 
+func _has_authored_floor_object(location_definition: Dictionary, floor_number: int, object_id: String) -> bool:
+	for floor_variant in location_definition.get("floors", []):
+		if not floor_variant is Dictionary or int(floor_variant.get("floor", 999999)) != floor_number:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if object_variant is Dictionary and String(object_variant.get("id", "")) == object_id:
+				return true
+	return false
+
+
 func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var simulation := WorldSimulation.new()
 	root.add_child(simulation)
@@ -1980,7 +1990,8 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(bool(activation.get("ok", false)), "Wizard's Tower must activate through the campaign runtime host.")
 	var runtime := runtime_host.get_active_runtime()
 	assert(runtime != null)
-	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
+	assert(runtime.definition.get("id", "") == "silverhart_palace_wizard_tower")
+	assert(_has_authored_floor_object(runtime.definition, 0, "wizard_corruption_ledger"), "Wizard Tower definition must include the ledger on floor 0.")
 	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
 	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
 	player.axial = Vector2i(-7, -480)
