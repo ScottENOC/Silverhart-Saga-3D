@@ -10,6 +10,8 @@ const AUTO_EQUIPMENT_SLOTS := ["underBottom", "underTop", "shirt", "pants", "sho
 static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) -> bool:
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
 		return false
+	if not _has_supported_fitting_body(state, npc_profile):
+		return false
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
 		var wren_rng := RandomNumberGenerator.new()
@@ -25,6 +27,17 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	for slot in AUTO_EQUIPMENT_SLOTS:
 		changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
 	return changed
+
+static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
+	# Do not attach human-shaped fitted meshes to a non-human model we have not
+	# actually fitted. Explicit support tags allow a future accepted body GLB.
+	if state.tags.has("garment_fitting_supported"):
+		return true
+	var progression: Dictionary = npc_profile.get("progression", {})
+	var race_value: Variant = npc_profile.get("race", npc_profile.get("species", progression.get("race", state.race)))
+	var race_id := String(race_value).to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	return race_id in ["human", "elf", "dwarf", "half_elf", "halfling", "gnome"]
+
 
 static func _body_variant_for(state: CharacterState, npc_profile: Dictionary) -> String:
 	var params: Dictionary = npc_profile.get("params", {})
