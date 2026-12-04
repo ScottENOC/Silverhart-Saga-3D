@@ -6,6 +6,7 @@ const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_crea
 const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
 const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 
 var simulation: WorldSimulation
@@ -207,7 +208,7 @@ func _on_character_created(profile: Dictionary) -> void:
 
 
 func _on_dev_teleport_to_reyna() -> void:
-	if not DevModeSettings.is_enabled() or simulation == null:
+	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
 		return
 	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
 	if reyna == null:
@@ -229,7 +230,7 @@ func _on_dev_teleport_to_reyna() -> void:
 
 
 func _on_dev_level_up_requested(class_id: String) -> void:
-	if not DevModeSettings.is_enabled() or simulation == null:
+	if not DEV_MODE_ACCESS.is_enabled() or simulation == null:
 		return
 	var player: CharacterState = simulation.get_character("player")
 	if player == null:
