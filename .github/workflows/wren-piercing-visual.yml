@@ -32,7 +32,6 @@ jobs:
           mkdir -p artifacts/ara-topology
           python3 tools/diagnostics/compare_ara_base_topology.py > artifacts/ara-topology/topology-report.log 2>&1
           result=$?
-          cp tools/diagnostics/../diagnostics/topology-report.json artifacts/ara-topology/ 2>/dev/null || true
           cat artifacts/ara-topology/topology-report.log
           exit $result
       - name: Upload topology report
