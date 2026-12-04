@@ -20,7 +20,7 @@ static func evaluate(
 	var water_nearby := false
 	for candidate in simulation.map_data.cells:
 		var candidate_hex: Vector2i = candidate
-		if not simulation.is_hex_within_range(hex, candidate_hex, 4):
+		if not simulation.is_hex_within_range(hex, candidate_hex, 12):
 			continue
 		var terrain := simulation.map_data.terrain_id_at(candidate_hex)
 		if terrain == "forest":
