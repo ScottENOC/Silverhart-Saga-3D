@@ -74,12 +74,20 @@ const TOPICS := {
 }
 
 static func topics_for_companion(simulation: WorldSimulation, companion_id: String) -> Array[Dictionary]:
+	return _topics_for_character(simulation, companion_id, false)
+
+
+static func topics_for_character(simulation: WorldSimulation, character_id: String) -> Array[Dictionary]:
+	return _topics_for_character(simulation, character_id, true)
+
+
+static func _topics_for_character(simulation: WorldSimulation, character_id: String, allow_world_npc: bool) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if simulation == null or simulation.campaign_journal == null:
 		return result
-	var id := _canonical_id(companion_id)
+	var id := _canonical_id(character_id)
 	var pool: Array = TOPICS.get(id, [])
-	if pool.is_empty() or not _is_in_party(simulation, id):
+	if pool.is_empty() or not _is_available_character(simulation, id, allow_world_npc):
 		return result
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	var relationship := relationships.snapshot(id) if relationships != null else {}
@@ -149,7 +157,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		return {"ok":false,"reason":"missing_simulation"}
 	var id := _canonical_id(String(choice.get("companion_id", "")))
 	var topic_id := String(choice.get("topic_id", ""))
-	if not TOPICS.has(id) or not _is_in_party(simulation, id):
+	if not TOPICS.has(id) or not _is_available_character(simulation, id, true):
 		return {"ok":false,"reason":"companion_unavailable"}
 	var topic: Dictionary = {}
 	for item in TOPICS[id]:
@@ -205,7 +213,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	companion_history[topic_id] = topic_history
 	state[id] = companion_history
 	simulation.set_meta(STATE_META_KEY, state)
-	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"uses":uses + 1}
+	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"character_id":id,"companion_id":id,"uses":uses + 1}
 
 
 static func to_dict(simulation: WorldSimulation) -> Dictionary:
@@ -231,6 +239,13 @@ static func _canonical_id(value: String) -> String:
 	if id == "aldric" or id == "ser_aldric":
 		return ALDRIC
 	return id
+
+
+static func _is_available_character(simulation: WorldSimulation, id: String, allow_world_npc: bool) -> bool:
+	if allow_world_npc and id in ["fenn_oakheart", "brother_alden"]:
+		var character := simulation.get_character(id)
+		return character != null and character.health > 0
+	return _is_in_party(simulation, id)
 
 
 static func _is_in_party(simulation: WorldSimulation, id: String) -> bool:
