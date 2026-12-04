@@ -122,8 +122,9 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		"wren_price_resolution_leverage":
 			return _resolve_chapter(simulation, "leverage")
 		"wren_price_aftercare_give_space":
-			var space_relationships = RUNTIME_STORE.relationship_state_for(simulation)
-			space_relationships.record_event(COMPANION_ID, "wren_price:aftermath_give_space", {"trust":2,"friendship":2,"romantic_bond":1}, "gave Wren room to speak about complicated feelings in her own time")
+			if _mark_choice_once(simulation, "aftermath_give_space"):
+				var space_relationships = RUNTIME_STORE.relationship_state_for(simulation)
+				space_relationships.record_event(COMPANION_ID, "wren_price:aftermath_give_space", {"trust":2,"friendship":2,"romantic_bond":1}, "gave Wren room to speak about complicated feelings in her own time")
 			return _dialogue("Wren Talbot", "Wren nods. “Thanks. I know you’re here. I just need a little time to work out what I’m trying to say.”", [{"id":"wren_price_continue","label":"Stay beside her."}])
 		"wren_price_aftercare_tell_me":
 			simulation.campaign_journal.set_world_flag("wren_price_conflict_conversation_pending", true)
@@ -132,9 +133,10 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				{"id":"wren_price_continue","label":"“Whenever you’re ready.”"}
 			])
 		"wren_price_aftercare_kiss_yes":
-			var relationships = RUNTIME_STORE.relationship_state_for(simulation)
-			relationships.set_romance_state(COMPANION_ID, "mutual_interest", "Wren and the player acknowledged mutual romantic interest after Reddale")
-			relationships.record_event(COMPANION_ID, "wren_price:first_kiss", {"romantic_bond":4,"attraction":2}, "shared a first acknowledged romantic moment")
+			if _mark_choice_once(simulation, "first_kiss"):
+				var kiss_relationships = RUNTIME_STORE.relationship_state_for(simulation)
+				kiss_relationships.set_romance_state(COMPANION_ID, "mutual_interest", "Wren and the player acknowledged mutual romantic interest after Reddale")
+				kiss_relationships.record_event(COMPANION_ID, "wren_price:first_kiss", {"romantic_bond":4,"attraction":2}, "shared a first acknowledged romantic moment")
 			return _dialogue("Wren Talbot", "Wren smiles, nervous for perhaps the first time you have ever seen, and kisses you. When she draws back: “Right. Good. Definitely should have done that before investigating murder accounts.”", [{"id":"wren_price_continue","label":"Probably."}])
 		"wren_price_aftercare_kiss_no":
 			return _dialogue("Wren Talbot", "Wren nods immediately. “Not tonight.” She stays beside you anyway.", [{"id":"wren_price_continue","label":"Stay a while."}])
@@ -172,11 +174,14 @@ static func _start_quest(simulation: WorldSimulation) -> Dictionary:
 	if bool(started.get("ok", false)):
 		var state := simulation.campaign_journal.quest_state(QUEST_ID)
 		state["intro_seen"] = false
+		state["choice_keys"] = []
 		simulation.campaign_journal.quests[QUEST_ID] = state
 	return started
 
 
 static func _resolve_intro_choice(simulation: WorldSimulation, kind: String) -> Dictionary:
+	if not _mark_choice_once(simulation, "intro_" + kind):
+		return _wren_hub(simulation)
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
 	var event_key := "price_of_silence:intro_" + kind
@@ -415,6 +420,18 @@ static func _aftermath_dialogue(simulation: WorldSimulation) -> Dictionary:
 	if mode == "romantic_low_desire":
 		return _dialogue("Wren Talbot", "Wren starts to say something, stops, and gives you a crooked smile instead. “There are things I want to tell you when I’ve worked out whether they’re real or just today talking. Give me a little time.”", [{"id":"wren_price_continue","label":"Take it."}])
 	return _dialogue("Wren Talbot", "Wren folds the copied ledger page carefully. “Thanks for helping me get this far. I need some quiet before we go chasing the next name.”", [{"id":"wren_price_continue","label":"I’ll give you space."}])
+
+
+static func _mark_choice_once(simulation: WorldSimulation, choice_key: String) -> bool:
+	var journal := simulation.campaign_journal
+	var state: Dictionary = journal.quest_state(QUEST_ID)
+	var keys: Array = state.get("choice_keys", [])
+	if keys.has(choice_key):
+		return false
+	keys.append(choice_key)
+	state["choice_keys"] = keys
+	journal.quests[QUEST_ID] = state
+	return true
 
 
 static func _sync_existing_evidence(simulation: WorldSimulation) -> void:
