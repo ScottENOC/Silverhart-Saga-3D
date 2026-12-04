@@ -161,6 +161,27 @@ const REACTIONS := {
 	"royal_secrets": {"wren_talbot": -4, "ser_aldric_thorne": -3, "mirabel_quill": -5, "reyna_fletcher": -5, "brother_alden": -2}
 }
 
+const THEMES := {
+	COMPANY_QUEST: {
+		"public_audit": ["accountable_authority", "institutional_process", "scrutiny"],
+		"emergency_seizure": ["practical_protection", "expendable_people", "private_solution"],
+		"brokered_limits": ["correctable_institution", "proportionality", "shared_cost"],
+		"queen_decides": ["agency"]
+	},
+	BORDER_QUEST: {
+		"equal_law": ["institutional_process", "proportionality", "accountable_authority"],
+		"security_zones": ["practical_protection", "contextual_limits", "trust_gamble"],
+		"collective_penalties": ["practical_protection", "expendable_people", "externalised_cost"],
+		"queen_decides": ["agency"]
+	},
+	SECRETS_QUEST: {
+		"charter_review": ["scrutiny", "accountable_authority", "correctable_institution", "contextual_limits"],
+		"narrow_seals": ["contextual_limits", "practical_protection"],
+		"royal_secrets": ["institutional_coverup", "practical_protection", "private_solution"],
+		"queen_decides": ["agency"]
+	}
+}
+
 const POSTURE_TEXT := {
 	"ruthless": "Seraphine now treats hesitation itself as a danger. She still distinguishes enemies from subjects, but she is increasingly willing to decide who belongs in which category before a court ever does.",
 	"hard_crown": "Seraphine has become a strong centraliser. She will use law where she can, but increasingly believes the Crown must be able to move faster than ordinary institutions when the kingdom is threatened.",
@@ -443,6 +464,7 @@ static func dialogue_for_queen(simulation: WorldSimulation) -> Dictionary:
 				var spec: Dictionary = OUTCOMES[quest_id][outcome_id]
 				choices.append({"id": "seraphine_arc_resolve:" + outcome_id, "label": String(spec.get("label", outcome_id))})
 			choices.append({"id": "seraphine_arc_queen_decides", "label": "You have heard everyone. Make the decision you think the Crown can live with."})
+			choices.append({"id": "seraphine_arc_companion_review", "label": "Consider your companions."})
 			return _dialogue("Queen Seraphine Corrin", String(chapter.get("decision", "")), choices)
 		var missing := _missing_counsel(journal, quest_id)
 		return _dialogue("Queen Seraphine Corrin", String(chapter.get("intro", "")) + "\n\nYou still need to hear: " + " and ".join(PackedStringArray(missing)) + ".", [
@@ -692,6 +714,15 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		if result.get("ok", false) != true:
 			return {"handled": true, "ok": false, "reason": String(result.get("reason", "counsel_failed"))}
 		return {"handled": true, "ok": true, "dialogue": _dialogue(String(COUNSEL[key].get("name", key)), "I’ll take that back to the Queen. " + String(COUNSEL[key].get("text", "")), [{"id": "conversation_end", "label": "I’ll speak with Seraphine."}])}
+	if choice_id == "seraphine_arc_companion_review":
+		return {"handled": true, "ok": true, "dialogue": _companion_review_menu(simulation)}
+	if choice_id.begins_with("seraphine_arc_companion_review_choice:"):
+		var review_outcome := choice_id.trim_prefix("seraphine_arc_companion_review_choice:")
+		return {"handled": true, "ok": true, "dialogue": _companion_review_choice(simulation, review_outcome)}
+	if choice_id == "seraphine_arc_companion_review_back":
+		return {"handled": true, "ok": true, "dialogue": dialogue_for_queen(simulation)}
+	if choice_id.begins_with("seraphine_arc_companion_review_menu:"):
+		return {"handled": true, "ok": true, "dialogue": _companion_review_menu(simulation)}
 	if choice_id == "seraphine_arc_queen_decides":
 		var trusted := resolve(simulation, "", true)
 		return _resolution_response(trusted)
@@ -705,6 +736,45 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {"handled": true, "ok": false, "reason": String(chosen.get("reason", "alignment_failed"))}
 		return {"handled": true, "ok": true, "dialogue": _dialogue("Queen Seraphine Corrin", _alignment_line(alignment), [{"id": "conversation_end", "label": "Then we understand each other."}])}
 	return {"handled": false}
+
+
+
+static func _companion_review_menu(simulation: WorldSimulation) -> Dictionary:
+	var active := active_quest(simulation.campaign_journal)
+	var quest_id := String(active.get("quest_id", ""))
+	if quest_id.is_empty():
+		return dialogue_for_queen(simulation)
+	var choices: Array[Dictionary] = []
+	for outcome_id in OUTCOMES[quest_id]:
+		var spec: Dictionary = OUTCOMES[quest_id][outcome_id]
+		choices.append({
+			"id": "seraphine_arc_companion_review_choice:" + outcome_id,
+			"label": String(spec.get("label", outcome_id)).substr(0, 78)
+		})
+	choices.append({
+		"id": "seraphine_arc_companion_review_choice:queen_decides",
+		"label": "You have heard everyone. Make the decision you think the Crown can live with."
+	})
+	choices.append({"id": "seraphine_arc_companion_review_back", "label": "Back to the Queen."})
+	return _dialogue("Your judgement", "Which royal policy do you want to think through? These notes use only personality clues you have actually learned from your companions.", choices)
+
+
+static func _companion_review_choice(simulation: WorldSimulation, outcome: String) -> Dictionary:
+	var active := active_quest(simulation.campaign_journal)
+	var quest_id := String(active.get("quest_id", ""))
+	if quest_id.is_empty() or not THEMES.get(quest_id, {}).has(outcome):
+		return _dialogue("Your judgement", "There is no active royal decision to review.", [
+			{"id": "seraphine_arc_companion_review_back", "label": "Back to the Queen."}
+		])
+	var label := "You have heard everyone. Make the decision you think the Crown can live with."
+	if OUTCOMES.get(quest_id, {}).has(outcome):
+		label = String(OUTCOMES[quest_id][outcome].get("label", outcome))
+	var body := "You have not learned enough relevant information about your companions to read much into this choice yet."
+	body += "\n\nThese are inferences from what you have actually learned, not guarantees of how anyone will react."
+	return _dialogue("Your judgement", label + "\n\n" + body, [
+		{"id": "seraphine_arc_companion_review_menu:back", "label": "Consider another choice."},
+		{"id": "seraphine_arc_companion_review_back", "label": "Back to the Queen."}
+	])
 
 
 static func _resolution_response(result: Dictionary) -> Dictionary:
