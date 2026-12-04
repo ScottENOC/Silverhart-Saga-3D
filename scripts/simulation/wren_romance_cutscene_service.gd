@@ -211,7 +211,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 						"scene_id": "wren_intimacy_aftercare",
 						"speaker": "Wren Talbot",
 						"expression": "tender",
-						"text": "You kiss. The scene fades as the two of you share private intimacy. When you begin to return that intimacy, Wren gently takes your hands and draws back, uncertain and unhappy. “I'm sorry. I thought I wanted this, but I'm not enjoying it. Could you stop?” You stop immediately. She is not asked to continue, explain herself, or reassure you.",
+						"text": "You kiss. The scene fades as Wren takes the lead and the two of you share a private, pleasurable moment. Later, when you begin to return that intimacy, Wren gently takes your hands and draws back, uncertain and unhappy. “I'm sorry. I thought I wanted this, but I'm not enjoying it. Could you stop?” You stop immediately. She is not asked to continue, explain herself, or reassure you.",
 						"choices": [{"id": CONTINUE, "label": "Stay with Wren."}]
 					}
 					state["active_payload"] = aftercare_payload
@@ -224,7 +224,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			if choice_id != CONTINUE:
 				return {"handled": true, "ok": false, "reason": "invalid_continue"}
 			state["intimacy_scene_completed"] = true
-			state["disguise_available_at"] = simulation.clock.world_seconds + 86400.0
+			state["disguise_available_at"] = simulation.clock.world_seconds
 			state["active_scene"] = ""
 			state["active_payload"] = {}
 			state["scene_pending"] = false
