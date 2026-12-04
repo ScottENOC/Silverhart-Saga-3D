@@ -165,6 +165,13 @@ func _test_starting_camp_inventory() -> void:
 	_check(not bool((_camp_actor_probes[wren.id] as CampActivityProbe).equipment_stowed.get("weapon", true)), "Packing camp should restore each companion's weapon to its normal hand socket.")
 	var planned_tent_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	var planned_sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])
+	var player_has_sleeping_place := false
+	var wren_has_sleeping_place := false
+	for arrangement in world.camp_simulation.sleeping_arrangements:
+		var sleepers: Array = arrangement.get("character_ids", [])
+		player_has_sleeping_place = player_has_sleeping_place or sleepers.has(player.id)
+		wren_has_sleeping_place = wren_has_sleeping_place or sleepers.has(wren.id)
+	_check(player_has_sleeping_place and wren_has_sleeping_place, "Both the controlled player and Wren must be included in the tent sleeping arrangements.")
 	_check(planned_tent_offsets.size() == 1, "The carried tent should receive a world position aligned to walkable map hexes.")
 	if planned_tent_offsets.size() == 1:
 		var visual_sleep_positions: Array = planned_tent_offsets[0].get("sleep_positions", [])
