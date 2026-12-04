@@ -6,7 +6,6 @@ extends RefCounted
 const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
-const EVERGREEN_DIALOGUE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 
 
 static func relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
@@ -51,14 +50,15 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	var relationships := relationship_state_for(simulation)
 	var quest_chain := quest_chain_state_for(simulation)
 	var wren_arc := wren_arc_state_for(simulation)
-	if relationships == null or quest_chain == null or wren_arc == null:
+	var evergreen_dialogue = load("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
+	if relationships == null or quest_chain == null or wren_arc == null or evergreen_dialogue == null:
 		return {}
 	return {
 		"version": 3,
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
 		"wren_character_arc": wren_arc.to_dict(),
-		"evergreen_dialogue": EVERGREEN_DIALOGUE.to_dict(simulation)
+		"evergreen_dialogue": evergreen_dialogue.to_dict(simulation)
 	}
 
 
@@ -68,7 +68,8 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var relationships := relationship_state_for(simulation)
 	var quest_chain := quest_chain_state_for(simulation)
 	var wren_arc := wren_arc_state_for(simulation)
-	if relationships == null or quest_chain == null or wren_arc == null:
+	var evergreen_dialogue = load("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
+	if relationships == null or quest_chain == null or wren_arc == null or evergreen_dialogue == null:
 		return false
 	var relationship_data: Variant = saved_state.get("relationships", {})
 	var quest_chain_data: Variant = saved_state.get("quest_chain", {})
@@ -81,7 +82,7 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 		wren_arc.from_dict(wren_arc_data)
 	var evergreen_data: Variant = saved_state.get("evergreen_dialogue", {})
 	if evergreen_data is Dictionary:
-		EVERGREEN_DIALOGUE.restore(simulation, evergreen_data)
+		evergreen_dialogue.restore(simulation, evergreen_data)
 	return true
 
 
