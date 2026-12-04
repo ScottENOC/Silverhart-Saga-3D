@@ -51,6 +51,8 @@ func _initialize() -> void:
 	_test_two_person_canvas_tent_capacity()
 	_test_site_validation()
 	_test_activity_planning_and_player_override()
+	_test_new_wilderness_camp_starts_unlit_and_lights_from_task()
+	_test_meal_cooking_clock_survives_save_load()
 	_test_tent_capacity_and_relationship_matching()
 	_test_indoor_floor_sleeping_and_security()
 	_test_general_camp_occupant_registry()
@@ -239,6 +241,53 @@ func _test_two_person_canvas_tent_capacity() -> void:
 		else:
 			open_air_occupants += (arrangement.get("character_ids", []) as Array).size()
 	_check(tent_occupants == 2 and open_air_occupants == 1, "The starting two-person tent should not silently allocate three or more sleepers inside it.")
+
+
+func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
+	var camp := CampSimulation.new()
+	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2, "tents": 1})
+	_check(not bool(camp.environment.get("fire_lit", false)), "A newly established wilderness camp must start with an unlit fire.")
+	var assigned_start_fire := false
+	for character_id in camp.assignments:
+		if String(camp.assignments[character_id].get("activity", "")) == "start_fire":
+			assigned_start_fire = true
+	_check(assigned_start_fire, "A companion should receive the fire-starting chore when firewood is available.")
+	camp.routine_stage = 1
+	camp._complete_evening_preparations()
+	_check(int(camp.resources.get("rations", 0)) == 2, "Food should remain in inventory while a viable campfire is still being lit.")
+	var ignition := camp.ignite_campfire()
+	_check(bool(ignition.get("ok", false)), "The fire-starting chore should ignite the campfire when fuel is available.")
+	_check(bool(camp.environment.get("fire_lit", false)), "Ignition should update authoritative camp fire state.")
+	_check(int(camp.resources.get("wood", 0)) == 1, "Lighting the fire should consume one unit of camp firewood.")
+	camp.assign_activity("wren", "cook", false)
+	var cooking := camp.begin_meal_cooking()
+	_check(bool(cooking.get("ok", false)), "A cook should be able to start the meal once the fire is lit.")
+	_check(not bool(camp.begin_night().get("ok", false)), "The party should not skip to sleep while the assigned meal is still cooking.")
+	camp.advance_real_time(12.0)
+	camp.complete_meal_preparation_if_due()
+	_check(bool(camp.environment.get("meal_cooking_complete", false)), "The meal should finish after 60 in-world cooking seconds.")
+	_check(bool(camp.environment.get("meal_is_cooked", false)), "The meal should resolve as cooked only after the fire is lit and the world cooking clock completes.")
+	_check(bool(camp.environment.get("meal_ready", false)), "A completed meal should become ready for individual servings.")
+
+
+func _test_meal_cooking_clock_survives_save_load() -> void:
+	var camp := CampSimulation.new()
+	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2})
+	camp.routine_stage = 1
+	camp.ignite_campfire()
+	camp.assign_activity("wren", "cook", false)
+	_check(bool(camp.begin_meal_cooking().get("ok", false)), "The cook should start the simmer timer.")
+	camp.advance_real_time(6.0)
+	var saved := camp.to_dict()
+	var restored := CampSimulation.new()
+	_check(restored.from_dict(saved), "An in-progress cooking timer should survive save/load.")
+	_check(is_equal_approx(float(restored.environment.get("meal_cooking_remaining_world_seconds", 0.0)), 30.0), "The saved meal should retain its remaining world-clock duration.")
+	_check(String(restored.environment.get("meal_cook_character_id", "")) == "wren", "The saved meal should retain the companion responsible for cooking.")
+	_check(not bool(restored.begin_night().get("ok", false)), "The party must not skip sleep while the restored meal is still simmering.")
+	restored.advance_real_time(6.0)
+	restored.complete_meal_preparation_if_due()
+	_check(bool(restored.environment.get("meal_ready", false)), "The restored meal should become ready after its remaining simmer time and final hearth interaction.")
+	_check(not bool(restored.environment.get("meal_cooking_pending", true)), "Finalising the meal should release the sleep gate.")
 
 
 func _test_tent_capacity_and_relationship_matching() -> void:
@@ -522,8 +571,13 @@ func _test_night_resolution_and_save_load() -> void:
 		{"night_temperature_c": 2.0, "danger": 0.0, "fire_lit": true},
 		{"wood": 2, "rations": 5, "water": 3, "tents": 1, "sleeping_bags": 3}
 	)
+	_check(not bool(camp.environment.get("fire_lit", false)), "A new wilderness camp must begin unlit even when the caller supplied an old fire flag.")
+	_check(bool(camp.ignite_campfire().get("ok", false)), "The test camp should light its fire through the explicit ignition action.")
 	camp.plan_sleeping_arrangements(1)
 	camp.assign_activity("wren", "cook", false)
+	_check(bool(camp.begin_meal_cooking().get("ok", false)), "The assigned cook should start the saved camp's meal.")
+	camp.advance_real_time(12.0)
+	camp.complete_meal_preparation_if_due()
 	var saved := camp.to_dict()
 	var restored := CampSimulation.new()
 	_check(restored.from_dict(saved), "Camp state should restore from a save snapshot")
@@ -875,6 +929,7 @@ func _test_world_weather_state_and_camp_integration() -> void:
 		{"companion_profiles": {"scholar": {"personality": "scholarly"}}},
 		{"wood": 1, "rations": 1}
 	)
+	exposed.ignite_campfire()
 	exposed.advance_real_time(24.0)
 	_check(String(exposed.assignments.scholar.activity) == "study_map", "A clear exposed camp should allow a scholarly companion to study.")
 	exposed.update_weather({"storm": true, "heavy_rain": true, "wind_speed": 62.0, "rain_intensity": 0.9, "night_temperature_c": 8.0})
@@ -917,9 +972,20 @@ func _test_dwelling_station_presentation() -> void:
 	_check(manor_nameplate != null and manor_nameplate.text == "SILVERHART MANOR", "The dwelling should identify itself as the party's home.")
 	var wilderness_presenter := CampWorldPresentation.new()
 	get_root().add_child(wilderness_presenter)
-	wilderness_presenter.present_camp({"hex": Vector2i.ZERO, "position": Vector3(20.0, 0.0, 0.0)}, [], {"fire_lit": true})
+	wilderness_presenter.present_camp({"hex": Vector2i.ZERO, "position": Vector3(20.0, 0.0, 0.0)}, [], {"fire_lit": false})
 	_check(wilderness_presenter.has_node("InWorldCampsite/FireRingStone_00"), "A wilderness camp should retain its exposed fire ring.")
-	_check(wilderness_presenter.has_node("InWorldCampsite/CampfireLight"), "A lit wilderness camp should show its campfire light.")
+	_check(not wilderness_presenter.has_node("InWorldCampsite/CampfireVisuals/CampfireLight"), "A newly presented wilderness camp without a lit-fire state should stay dark.")
+	wilderness_presenter.set_fire_lit(true)
+	_check(wilderness_presenter.has_node("InWorldCampsite/CampfireVisuals/CampfireLight"), "Ignition should add the campfire light.")
+	wilderness_presenter.set_cooking_setup_visible(true)
+	var cooking_setup := wilderness_presenter.get_node_or_null("InWorldCampsite/CampCookingSetup")
+	_check(cooking_setup != null and (cooking_setup.has_node("CookingPan") or cooking_setup.has_node("CookingPanAsset")), "The cook assignment should show imported cookware or the temporary fallback pan at the fire.")
+	var serving_actor := Node3D.new()
+	serving_actor.position = Vector3(21.0, 0.0, 0.0)
+	get_root().add_child(serving_actor)
+	_check(wilderness_presenter.place_meal_serving(serving_actor, "wren"), "The camp presenter should create a separate bowl for a meal recipient.")
+	_check(wilderness_presenter.has_node("InWorldCampsite/MealServing_wren"), "Each meal recipient should receive an individual visible serving.")
+	serving_actor.queue_free()
 	_check(not wilderness_presenter.has_node("InWorldCampsite/DwellingStations"), "A wilderness camp should not receive permanent dwelling furniture.")
 
 
@@ -1128,6 +1194,8 @@ func _test_evening_routine_progression() -> void:
 		}, "night_temperature_c": 8.0},
 		{"wood": 2, "rations": 3, "water": 3, "repair_kits": 1}
 	)
+	# Routine preference tests begin after the required visible fire-starting chore.
+	camp.ignite_campfire()
 	var initial_assignments := camp.assignments.duplicate(true)
 	camp.assign_activity("scholar", "train")
 	camp.assignments["scholar"]["override_remaining"] = 30.0
@@ -1155,6 +1223,7 @@ func _test_evening_routine_progression() -> void:
 		{"storm": true, "companion_profiles": {"scholar": {"personality": "scholarly"}}},
 		{"wood": 1, "water": 1}
 	)
+	exposed.ignite_campfire()
 	exposed.advance_real_time(24.0)
 	_check(String(exposed.assignments.scholar.activity) == "socialise", "A wilderness camp in a storm should draw companions away from exposed study routines.")
 	var sheltered := CampSimulation.new()

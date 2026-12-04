@@ -9,9 +9,12 @@ signal night_resolved(summary: Dictionary)
 signal morning_routine_completed(summary: Dictionary)
 signal animal_care_completed(animal_id: String, action: String, handler_id: String, care: Dictionary)
 signal food_consumed(person_days: int)
+signal meal_cooking_completed()
+signal meal_ready(summary: Dictionary)
 
 const EXPLORATION_SECONDS_PER_REAL_SECOND := 5.0
 const DEFAULT_NIGHT_HOURS := 8.0
+const MEAL_COOKING_DURATION_WORLD_SECONDS := 60.0
 const TENT_COMFORTABLE_CAPACITY := 3
 const TENT_MAX_CAPACITY := 5
 const PLAYER_OVERRIDE_SECONDS := 10.0
@@ -23,10 +26,10 @@ const WEATHER_CONTEXT_KEYS: Array[String] = [
 	"snow", "fog", "visibility_multiplier"
 ]
 const ACTIVITY_IDS: Array[String] = [
-	"gather_wood", "set_up_tents", "fetch_water", "cook", "repair_gear",
+	"gather_wood", "set_up_tents", "fetch_water", "start_fire", "cook", "repair_gear",
 	"study_map", "train", "socialise", "watch", "sleep",
 	"care_horse_water", "care_horse_feed", "care_horse_groom", "care_horse_tether",
-	"wake", "dress", "breakfast", "extinguish_fire", "pack_camp", "depart"
+	"wake", "dress", "breakfast", "extinguish_fire", "pack_camp", "depart", "serve_meal", "eat_meal"
 ]
 
 var phase: String = "inactive"
@@ -84,6 +87,9 @@ func begin_camp(site_data: Dictionary, member_ids: Array, environment_data: Dict
 	lodging_profile = site.get("dwelling_profile", {}).duplicate(true)
 	party_ids = validated_ids
 	environment = environment_data.duplicate(true)
+	# New wilderness camps start with an unlit fire; saved camps restore their saved state.
+	if not bool(lodging_profile.get("is_sheltered", false)):
+		environment["fire_lit"] = false
 	occupants.clear()
 	animal_care.clear()
 	animal_care_tasks.clear()
@@ -558,9 +564,11 @@ func _plan_initial_activities() -> void:
 		_assign_from_pool(available, "set_up_tents", mini(resources.tents, 1))
 	if resources.wood <= 0 and bool(environment.get("trees_nearby", false)):
 		_assign_from_pool(available, "gather_wood", 1)
+	elif resources.wood > 0 and not bool(environment.get("fire_lit", false)):
+		_assign_from_pool(available, "start_fire", 1)
 	if bool(environment.get("water_nearby", false)) and resources.water < party_ids.size():
 		_assign_from_pool(available, "fetch_water", 1)
-	if resources.rations > 0 and (resources.wood > 0 or bool(environment.get("trees_nearby", false)) or bool(environment.get("fire_lit", false))):
+	if resources.rations > 0 and bool(environment.get("fire_lit", false)):
 		_assign_from_pool(available, "cook", 1)
 	if resources.repair_kits > 0:
 		_assign_from_pool(available, "repair_gear", 1)
@@ -595,7 +603,7 @@ func _activity_suitability(character_id: String, activity: String) -> float:
 	var personality := String(profile.get("personality", "")).to_lower()
 	var score := 0.0
 	match activity:
-		"gather_wood", "set_up_tents":
+		"gather_wood", "set_up_tents", "start_fire":
 			if role in ["ranger", "fighter", "barbarian", "druid"] or personality in ["practical", "dutiful", "outdoors"]:
 				score += 3.0
 		"fetch_water":
@@ -702,6 +710,73 @@ func next_day_effects(character_id: String) -> Dictionary:
 	}
 
 
+func complete_meal_preparation_if_due() -> void:
+	if phase == "evening" and not _preparations_completed:
+		if bool(environment.get("meal_cooking_complete", false)):
+			environment["meal_cooking_pending"] = false
+		_complete_evening_preparations()
+
+
+## Start a clock-driven cooking task. The camp presenter supplies the visible
+## pan/ingredient choreography; this simulation owns the cooking duration and
+## only marks the meal ready after 60 in-world seconds have elapsed.
+func begin_meal_cooking() -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if not bool(environment.get("fire_lit", false)):
+		return {"ok": false, "reason": "campfire_unlit"}
+	if int(resources.get("rations", 0)) <= 0:
+		return {"ok": false, "reason": "no_rations"}
+	if not _has_activity("cook"):
+		return {"ok": false, "reason": "no_cook_assigned"}
+	if bool(environment.get("meal_cooking_in_progress", false)):
+		return {"ok": true, "already_cooking": true}
+	environment["meal_cooking_pending"] = true
+	for character_id_value in assignments:
+		var assignment: Dictionary = assignments[character_id_value]
+		if String(assignment.get("activity", "")) == "cook":
+			environment["meal_cook_character_id"] = String(character_id_value)
+			break
+	environment["meal_cooking_in_progress"] = true
+	environment["meal_cooking_remaining_world_seconds"] = MEAL_COOKING_DURATION_WORLD_SECONDS
+	environment["meal_cooking_complete"] = false
+	return {"ok": true, "remaining_world_seconds": MEAL_COOKING_DURATION_WORLD_SECONDS}
+
+
+func _advance_meal_cooking(world_delta: float) -> void:
+	if phase != "evening" or not bool(environment.get("meal_cooking_in_progress", false)):
+		return
+	var remaining := maxf(0.0, float(environment.get("meal_cooking_remaining_world_seconds", 0.0)) - world_delta)
+	environment["meal_cooking_remaining_world_seconds"] = remaining
+	if remaining <= 0.0:
+		complete_meal_cooking()
+
+
+func complete_meal_cooking() -> void:
+	if not bool(environment.get("meal_cooking_in_progress", false)):
+		return
+	environment["meal_cooking_in_progress"] = false
+	environment["meal_cooking_pending"] = false
+	environment["meal_cooking_remaining_world_seconds"] = 0.0
+	environment["meal_cooking_complete"] = true
+	# Keep meal_cooking_pending true until the cook returns to the hearth and
+	# removes the finished pan. This prevents sleep from skipping the final chore.
+	meal_cooking_completed.emit()
+
+
+func ignite_campfire() -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if bool(environment.get("fire_lit", false)):
+		return {"ok": true, "already_lit": true}
+	if int(resources.get("wood", 0)) < 1:
+		return {"ok": false, "reason": "no_firewood"}
+	resources["wood"] = int(resources.wood) - 1
+	environment["fire_lit"] = true
+	environment["fire_ignited"] = true
+	return {"ok": true, "fire_lit": true, "wood_remaining": int(resources.wood)}
+
+
 func assign_activity(character_id: String, activity: String, player_instruction: bool = true) -> Dictionary:
 	if phase == "inactive" or phase == "resolved":
 		return {"ok": false, "reason": "camp_not_active"}
@@ -714,6 +789,8 @@ func assign_activity(character_id: String, activity: String, player_instruction:
 		"player_override": player_instruction,
 		"override_remaining": PLAYER_OVERRIDE_SECONDS if player_instruction else 0.0
 	}
+	if activity == "cook" and phase == "evening" and int(resources.get("rations", 0)) > 0 and bool(environment.get("fire_lit", false)) and not bool(environment.get("meal_cooking_complete", false)):
+		environment["meal_cooking_pending"] = true
 	activity_assigned.emit(character_id, activity)
 	return {"ok": true, "assignment": assignments[character_id].duplicate(true)}
 
@@ -728,6 +805,7 @@ func advance_real_time(real_delta: float) -> float:
 		morning_elapsed_world_seconds += world_delta
 		_advance_morning_routine()
 		return 0.0
+	_advance_meal_cooking(world_delta)
 	_advance_companion_fatigue(world_delta)
 	_advance_animal_care_tasks(world_delta)
 	for character_id in assignments.keys():
@@ -771,6 +849,8 @@ func _advance_companion_fatigue(world_delta: float) -> void:
 				fatigue_rate = 0.040
 			"repair_gear":
 				fatigue_rate = 0.008
+			"start_fire":
+				fatigue_rate = 0.008
 			"cook":
 				fatigue_rate = 0.006
 			"study_map":
@@ -788,7 +868,6 @@ func _advance_companion_fatigue(world_delta: float) -> void:
 func _advance_evening_routines(stage: int) -> void:
 	if stage == 1 and not _preparations_completed:
 		_complete_evening_preparations()
-		_preparations_completed = true
 	for character_id in party_ids:
 		var current: Dictionary = assignments.get(character_id, {})
 		if bool(current.get("animal_care_task", false)):
@@ -815,6 +894,8 @@ func _routine_activity_for(character_id: String, stage: int) -> String:
 		return "fetch_water"
 	if int(resources.wood) <= 0 and bool(environment.get("trees_nearby", false)) and not bool(environment.get("fire_lit", false)):
 		return "gather_wood"
+	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)) and not has_dwelling:
+		return "start_fire"
 	if severe_weather and not has_dwelling:
 		return "socialise"
 	if stage == 1:
@@ -995,6 +1076,8 @@ func _best_sleeping_candidate(candidates: Array, group: Array[String], bonds: Co
 func begin_night() -> Dictionary:
 	if phase != "evening":
 		return {"ok": false, "reason": "not_in_evening_phase"}
+	if bool(environment.get("meal_cooking_pending", false)) or bool(environment.get("meal_cooking_in_progress", false)):
+		return {"ok": false, "reason": "meal_still_cooking"}
 	_complete_evening_preparations()
 	evening_activity_history.clear()
 	for character_id in party_ids:
@@ -1153,9 +1236,29 @@ func _complete_evening_preparations() -> void:
 		resources["wood"] = 1
 	if bool(environment.get("water_nearby", false)) and _has_activity("fetch_water"):
 		resources["water"] = maxi(int(resources.water), party_ids.size())
-	if int(resources.wood) > 0 and not bool(environment.get("fire_lit", false)):
-		resources["wood"] = maxi(0, int(resources.wood) - 1)
-		environment["fire_lit"] = true
+	# Fire ignition is a visible companion task, committed separately by ignite_campfire().
+	# Hold food while a viable wilderness fire is still being prepared. The
+	# ignition task will retry preparation after the cook is assigned.
+	if (
+		int(resources.rations) > 0
+		and (
+			bool(environment.get("meal_cooking_pending", false))
+			or bool(environment.get("meal_cooking_in_progress", false))
+			or (
+				bool(environment.get("fire_lit", false))
+				and _has_activity("cook")
+				and not bool(environment.get("meal_cooking_complete", false))
+			)
+		)
+	):
+		return
+	if (
+		int(resources.rations) > 0
+		and not bool(environment.get("fire_lit", false))
+		and not bool(lodging_profile.get("is_sheltered", false))
+		and (int(resources.wood) > 0 or bool(environment.get("trees_nearby", false)))
+	):
+		return
 	if not bool(environment.get("meal_prepared", false)) and int(resources.rations) > 0:
 		var servings := mini(int(resources.rations), party_ids.size())
 		resources["rations"] = int(resources.rations) - servings
@@ -1179,10 +1282,17 @@ func _complete_evening_preparations() -> void:
 			remaining_ids.erase(hungriest_id)
 		environment["meal_recipient_ids"] = recipients
 		environment["meal_servings"] = servings
-		var cooked := bool(environment.get("fire_lit", false)) and _has_activity("cook")
+		var cooked := bool(environment.get("fire_lit", false)) and bool(environment.get("meal_cooking_complete", false))
 		environment["meal_is_cooked"] = cooked
 		environment["meal_prepared"] = cooked and servings >= party_ids.size()
+		environment["meal_ready"] = servings > 0
 	_preparations_completed = true
+	if int(environment.get("meal_servings", 0)) > 0:
+		meal_ready.emit({
+			"recipient_ids": environment.get("meal_recipient_ids", []).duplicate(),
+			"servings": int(environment.get("meal_servings", 0)),
+			"cooked": bool(environment.get("meal_is_cooked", false))
+		})
 
 
 func skip_to_morning(hours: float = DEFAULT_NIGHT_HOURS) -> Dictionary:

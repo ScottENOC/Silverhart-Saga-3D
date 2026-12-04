@@ -24,6 +24,7 @@ func configure(
 	simulation = world_simulation
 	camp_presentation = presentation
 	camp_activity_director = activity_director
+	camp_activity_director.camp_presentation = presentation
 	sleep_button = button
 	status_label = label
 	return_rowan = rowan_return_callback
