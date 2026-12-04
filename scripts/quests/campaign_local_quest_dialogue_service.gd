@@ -69,6 +69,9 @@ static func record_goblin_scout_note_read(simulation: WorldSimulation) -> Dictio
 static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
 
+static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictionary:
+	return WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+
 
 static func register_reddale_missing_watch_encounter(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.register_missing_watch_goblins(simulation, spawn_hexes)
