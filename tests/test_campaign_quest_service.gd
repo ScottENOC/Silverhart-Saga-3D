@@ -1931,7 +1931,7 @@ func _test_wizard_vendetta_three_resolutions() -> void:
 		assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
 		var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.CORSTANE_ID)
 		assert(_has_choice_prefix(offer.get("choices", []), "wizard_vendetta_accept"))
-		var premature := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		var premature := LOCAL_QUEST_DIALOGUE.read_wizard_corruption_ledger(simulation)
 		assert(bool(premature.get("ok", false)) and not bool(premature.get("item_granted", false)))
 		var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "wizard_vendetta_accept"})
 		assert(bool(accepted.get("quest_started", false)))
