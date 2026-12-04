@@ -239,6 +239,7 @@ func _test_wood_search_radius() -> void:
 	player.side = "player"
 	var wren := CharacterState.new("wren", "Wren", Vector2i(1, 0))
 	wren.side = "player"
+	wren.time_points = 100.0
 	var no_axe_worker := CharacterState.new("no_axe_worker", "Unarmed Worker", Vector2i(1, 0))
 	var no_axe_result := world.wilderness_resources.harvest_timber_tree_for_camp(
 		Vector2i(12, 0), "forest", no_axe_worker, world.clock.world_seconds
@@ -257,6 +258,9 @@ func _test_wood_search_radius() -> void:
 	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp(world.camp_simulation.site)
 	_check(director._choose_station("gather_wood", {}, "wren") == Vector2i(12, 0), "Wood gathering should route to the actual forest hex within twelve hexes.")
+	# Keep this focused movement test synchronous; the real director starts its
+	# timed chopping action after arrival when hosted in the live scene tree.
+	director._wood_gathering["wren"] = true
 	for _step in range(80):
 		director.process_activity_movement(0.5)
 	_check(wren.axial == Vector2i(12, 0), "The assigned companion should physically walk to the forest gathering hex twelve hexes away.")
