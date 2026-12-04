@@ -64,6 +64,20 @@ func _test_other_companion_evergreen_pools() -> void:
 		var resolved := SERVICE.resolve_topic(simulation, selected)
 		_check(bool(resolved.get("ok", false)), "%s evergreen topic resolves" % String(case_data.speaker))
 		_check(String(resolved.get("speaker", "")) == String(case_data.speaker), "%s speaker identity is preserved" % String(case_data.speaker))
+		if String(case_data.id) == "mirabel_quill":
+			var lich_topic_before: bool = false
+			for topic in SERVICE.topics_for_companion(simulation, "mirabel_quill"):
+				if String(topic.get("topic_id", "")) == "lich_response":
+					lich_topic_before = true
+			_check(not lich_topic_before, "Mirabel's lich reaction stays hidden before the player becomes a lich")
+			simulation.campaign_journal.world_flags["player_is_lich"] = true
+			var lich_topic: Dictionary = {}
+			for topic in SERVICE.topics_for_companion(simulation, "mirabel_quill"):
+				if String(topic.get("topic_id", "")) == "lich_response":
+					lich_topic = topic
+			_check(not lich_topic.is_empty(), "Mirabel's source lich reaction unlocks from the CampaignJournal flag")
+			var lich_response := SERVICE.resolve_topic(simulation, lich_topic)
+			_check(String(lich_response.get("text", "")).contains("unprecedented source of first-hand data"), "Mirabel's lich response preserves her authored dialogue")
 
 
 func _test_fenn_and_alden_are_world_npc_dialogue_not_party_companions() -> void:
