@@ -366,7 +366,10 @@ static func build_exchange(
 	var first_bond := bonds.snapshot(first_id, second_id) if bonds != null else {}
 	var second_bond := bonds.snapshot(second_id, first_id) if bonds != null else {}
 	var pair_key := first_key + "|" + second_key if first_key < second_key else second_key + "|" + first_key
-	var contextual_rows: Array = CONTEXTUAL_BANTER_CONTENT.BANTER.get(pair_key, [])
+	var contextual_names := [String(first_profile.get("name", first_name)), String(second_profile.get("name", second_name))]
+	contextual_names.sort()
+	var contextual_key := String(contextual_names[0]) + "|" + String(contextual_names[1])
+	var contextual_rows: Array = CONTEXTUAL_BANTER_CONTENT.BANTER.get(contextual_key, [])
 	if not contextual_rows.is_empty() and bool(camp_context.get("use_contextual_banter", posmod(sequence, 2) == 1)):
 		var contextual_sequence := int(camp_context.get("contextual_sequence", int(floor(float(sequence) / 2.0))))
 		var row: Array = contextual_rows[posmod(contextual_sequence, contextual_rows.size())]
