@@ -1,6 +1,6 @@
 class_name DelAshworthDialogueContent
 extends RefCounted
-## Source-faithful Thieves' Guild fence conversation for Del Ashworth.
+## Shared source-faithful fence conversation for Del Ashworth and Tessa Nightshade.
 ## The source's Sunken Cache offer is exposed at the source reputation gate.
 ## Its current completion is an explicit, journaled placeholder until the
 ## sea-cave location and visibility-aware stealth/combat encounter are ready.
