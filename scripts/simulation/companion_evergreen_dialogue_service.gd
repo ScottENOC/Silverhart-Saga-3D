@@ -241,8 +241,12 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		else:
 			text = String(selected_followup)
 	var followup_world_flag_trait: Dictionary = topic.get("followup_world_flag_trait", {})
-	if not followup_world_flag_trait.is_empty():
-		var flag_arc: Dictionary = simulation.campaign_journal.world_flags.get(String(followup_world_flag_trait.get("flag", "")), {})
+	var followup_flag_id := String(followup_world_flag_trait.get("flag", ""))
+	# A missing progression flag means no follow-up branch has been authored yet;
+	# do not silently treat it as a zero-valued low-trait outcome and overwrite
+	# a resolution-specific first reflection.
+	if not followup_world_flag_trait.is_empty() and simulation.campaign_journal.world_flags.has(followup_flag_id):
+		var flag_arc: Dictionary = simulation.campaign_journal.world_flags.get(followup_flag_id, {})
 		var flag_trait_value := float(flag_arc.get(String(followup_world_flag_trait.get("trait", "")), 0.0))
 		var flag_variant := "high" if flag_trait_value >= float(followup_world_flag_trait.get("threshold", 0.0)) else "low"
 		text = String(followup_world_flag_trait.get(flag_variant, text))
