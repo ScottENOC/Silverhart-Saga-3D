@@ -8,6 +8,7 @@ const HENDRA_ID := "hendra_wells"
 const TAM_ID := "tam_wells"
 const ENCOUNTER_LOCATION_ID := "tam_wells_west_road_encounter"
 const OBJECTIVE_ID := "encounter_resolved"
+const ENEMY_IDS := ["missing_child_wolf_01", "missing_child_wolf_02"]
 const ALIVE_WINDOW_SECONDS := 3.0 * 24.0 * 60.0 * 60.0
 const REWARD_ALIVE_GOLD := 30
 const REWARD_ALIVE_EXPERIENCE := 200
@@ -120,7 +121,7 @@ static func encounter_for_approach(
 	if String(quest.get("status", "")) != "active":
 		return {"ok": true, "action": "none", "reason": "quest_not_active"}
 	var decisions: Dictionary = quest.get("decisions", {})
-	if not String(decisions.get("encounter_state", "")).is_empty():
+	if not String(decisions.get("encounter_state", "")).is_empty() or not String(decisions.get("encounter_spawned", "")).is_empty():
 		return {"ok": true, "action": "none", "reason": "encounter_already_triggered"}
 	var offered_at := float(String(decisions.get("offered_at", "0")))
 	var elapsed := maxf(0.0, simulation.clock.world_seconds - offered_at)
@@ -154,6 +155,68 @@ static func encounter_for_approach(
 	}
 
 
+## Persist that the world adapter successfully presented the encounter, so a save/load
+## or a second movement event cannot create duplicate Tam/wolf actors.
+static func record_encounter_spawned(simulation: WorldSimulation, encounter_state: String, location_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "reason": "missing_campaign"}
+	if not ["wolves", "corpse"].has(encounter_state):
+		return {"ok": false, "reason": "invalid_encounter_state"}
+	if location_id != ENCOUNTER_LOCATION_ID:
+		return {"ok": false, "reason": "invalid_encounter_location"}
+	var journal := simulation.campaign_journal
+	var quest := journal.quest_state(QUEST_ID)
+	if String(quest.get("status", "")) != "active":
+		return {"ok": false, "reason": "quest_not_active"}
+	var decisions: Dictionary = quest.get("decisions", {})
+	if not String(decisions.get("encounter_state", "")).is_empty() or not String(decisions.get("encounter_spawned", "")).is_empty():
+		return {"ok": false, "reason": "encounter_already_triggered"}
+	var offered_at := float(String(decisions.get("offered_at", "0")))
+	var elapsed := maxf(0.0, simulation.clock.world_seconds - offered_at)
+	var expected_state := "wolves" if elapsed < ALIVE_WINDOW_SECONDS else "corpse"
+	if encounter_state != expected_state:
+		return {"ok": false, "reason": "encounter_outcome_mismatch", "expected": expected_state}
+	var recorded := journal.record_decision(QUEST_ID, "encounter_spawned", encounter_state)
+	if not bool(recorded.get("ok", false)):
+		return recorded
+	return journal.record_decision(QUEST_ID, "encounter_location_id", location_id)
+
+
+static func wolves_defeated(simulation: WorldSimulation) -> bool:
+	if simulation == null:
+		return false
+	for enemy_id in ENEMY_IDS:
+		var enemy := simulation.get_character(String(enemy_id))
+		if enemy == null or enemy.alive:
+			return false
+	return true
+
+
+static func tam_greeting(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok": false, "speaker": "Tam Wells", "text": "", "choices": []}
+	var quest := simulation.campaign_journal.quest_state(QUEST_ID)
+	var decisions: Dictionary = quest.get("decisions", {})
+	if String(quest.get("status", "")) != "active" or String(decisions.get("encounter_spawned", "")) != "wolves":
+		return {"ok": true, "speaker": "Tam Wells", "text": "Tam looks frightened and wants to go home.", "choices": []}
+	if String(decisions.get("encounter_state", "")) == "wolves":
+		return {"ok": true, "speaker": "Tam Wells", "text": "Thank you. I thought the wolves were going to get me.", "choices": []}
+	if not wolves_defeated(simulation):
+		return {"ok": true, "speaker": "Tam Wells", "text": "Help! The wolves are still here!", "choices": []}
+	return {
+		"ok": true,
+		"speaker": "Tam Wells",
+		"text": "Tam is shaken but ready to return home.",
+		"choices": [{"id": "tam_wells_rescue", "label": "Come on. Let's get you home.", "text": ""}]
+	}
+
+
+static func rescue_tam(simulation: WorldSimulation) -> Dictionary:
+	if not wolves_defeated(simulation):
+		return {"ok": false, "reason": "wolves_not_defeated"}
+	return record_encounter_state(simulation, "wolves", true)
+
+
 ## Commit the selected outcome only after the encounter has actually resolved:
 ## the wolves are defeated and Tam is rescued, or the late corpse is discovered.
 ## The world adapter must not call this when it merely spawns the encounter actors.
@@ -171,6 +234,9 @@ static func record_encounter_state(simulation: WorldSimulation, encounter_state:
 	var decisions: Dictionary = quest.get("decisions", {})
 	if not String(decisions.get("encounter_state", "")).is_empty():
 		return {"ok": false, "reason": "encounter_already_recorded"}
+	var spawned_state := String(decisions.get("encounter_spawned", ""))
+	if not spawned_state.is_empty() and spawned_state != encounter_state:
+		return {"ok": false, "reason": "spawned_encounter_outcome_mismatch"}
 	var offered_at := float(String(decisions.get("offered_at", "0")))
 	var elapsed := maxf(0.0, simulation.clock.world_seconds - offered_at)
 	var expected_state := "wolves" if elapsed < ALIVE_WINDOW_SECONDS else "corpse"

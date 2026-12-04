@@ -62,6 +62,9 @@ static func encounter_for_approach(
 static func record_missing_child_encounter(simulation: WorldSimulation, encounter_state: String, encounter_resolved: bool) -> Dictionary:
 	return MISSING_CHILD_CONTENT.record_encounter_state(simulation, encounter_state, encounter_resolved)
 
+static func record_missing_child_encounter_spawned(simulation: WorldSimulation, encounter_state: String, location_id: String) -> Dictionary:
+	return MISSING_CHILD_CONTENT.record_encounter_spawned(simulation, encounter_state, location_id)
+
 
 static func record_goblin_scout_note_read(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
@@ -170,6 +173,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		)
 	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["tam_wells", "tam"]:
+		return MISSING_CHILD_CONTENT.tam_greeting(simulation)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -230,7 +235,31 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
+	if object_id == "tam_wells_corpse":
+		var quest := simulation.campaign_journal.quest_state(MISSING_CHILD_CONTENT.QUEST_ID) if simulation != null and simulation.campaign_journal != null else {}
+		if String(quest.get("decisions", {}).get("encounter_state", "")) == "corpse":
+			return {
+				"ok": true,
+				"speaker": "Tam Wells",
+				"text": MISSING_CHILD_CONTENT.corpse_encounter_text(party_has_nature_knowledge(simulation)),
+				"choices": []
+			}
 	return {}
+
+
+static func party_has_nature_knowledge(simulation: WorldSimulation) -> bool:
+	if simulation == null:
+		return false
+	var character_ids: Array = simulation.get_party_member_ids()
+	if not character_ids.has(simulation.player_character_id):
+		character_ids.append(simulation.player_character_id)
+	for character_id in character_ids:
+		var character := simulation.get_character(String(character_id))
+		if character == null:
+			continue
+		if int(character.skills.get("druid_knowledge_nature", 0)) > 0 or int(character.skills.get("elf_knowledge_nature", 0)) > 0:
+			return true
+	return false
 
 ## Single world/battle integration point for both sides of the Northwatch siege.
 static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
@@ -452,6 +481,13 @@ static func resolve_choice(
 			var experience_awarded := int(result.get("experience_awarded", 0))
 			status_message = "Quest complete: The Missing Boy  ·  +%d gold  ·  +%d XP" % [gold_awarded, experience_awarded]
 			result["dialogue"] = MISSING_CHILD_CONTENT.greeting(simulation.campaign_journal)
+	elif choice_id == "tam_wells_rescue":
+		result = MISSING_CHILD_CONTENT.rescue_tam(simulation)
+		if not bool(result.get("ok", false)):
+			return _failure("Tam Wells", "The wolves must be dealt with before Tam can leave safely.")
+		simulation.action_committed.emit(SimulationEvent.new("tam_wells_rescued", player.id, "tam_wells", {}))
+		status_message = "Tam is safe. Return to Hendra Wells in Hollowmere."
+		result["close"] = true
 	elif choice_id.begins_with("farm_wolves_"):
 		result = FARM_WOLVES_CONTENT.resolve_dialogue_choice(
 			simulation.campaign_journal,
