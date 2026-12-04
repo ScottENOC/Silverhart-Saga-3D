@@ -90,6 +90,11 @@ func _test_opinion_topics_and_contextual_reactions() -> void:
 	_check(opinion_found, "Companions can ask about another companion once their relationship is familiar")
 	var opinion := SERVICE.resolve_choice(simulation, {"id":"companion_context:opinion:ser_aldric_thorne","companion_id":"wren_talbot"})
 	_check(bool(opinion.get("ok", false)) and String(opinion.get("dialogue", {}).get("text", "")).contains("Aldric"), "The opinion topic returns the correct authored line")
+	var after_opinion_choices := SERVICE.choices_for_companion(simulation, "wren_talbot")
+	var opinion_reoffered := false
+	for choice in after_opinion_choices:
+		opinion_reoffered = opinion_reoffered or String(choice.get("id", "")) == "companion_context:opinion:ser_aldric_thorne"
+	_check(not opinion_reoffered, "Companion opinions respect the source two-day cooldown")
 	_check(SERVICE.queue(simulation, "wren_talbot", "hard_fight", {"key":"test:hard_fight","urgency":3}), "A contextual event can be queued for its companion")
 	var pending_choices := SERVICE.choices_for_companion(simulation, "wren_talbot")
 	_check(not pending_choices.is_empty() and String(pending_choices[0].get("id", "")) == "companion_context:pending", "The highest-priority pending context is surfaced in the talk menu")
