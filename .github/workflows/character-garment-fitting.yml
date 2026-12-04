@@ -43,7 +43,7 @@ permissions:
 
 concurrency:
   group: female-npc-garment-rollout-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   incremental-npc-fit-batch:
