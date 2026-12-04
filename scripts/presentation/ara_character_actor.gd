@@ -6,6 +6,7 @@ const ARA_ANIMATION_CARRIER_PATH := "res://art/characters/ara_runtime/ara_person
 const ARA_SKELETON_RETARGETER = preload("res://scripts/presentation/ara_skeleton_retargeter.gd")
 const ARM_RIG_BUILDER = preload("res://scripts/posing/arm_rig_builder.gd")
 const EQUIPMENT_STOW_PROFILES = preload("res://scripts/presentation/equipment_stow_profiles.gd")
+const ANATOMICAL_EQUIPMENT_ATTACHMENT_RESOLVER = preload("res://scripts/characters/anatomical_equipment_attachment_resolver.gd")
 ## Ara GLB exports face +Z; the world actor convention faces -Z at zero yaw.
 const MODEL_FORWARD_YAW_OFFSET: float = PI
 ## Runtime wrapper for generated Ara GLBs. The selected body asset is supplied
@@ -498,20 +499,76 @@ func _set_equipment_prop(slot: String, prop_id: String, socket_name: String, sto
 	# retain their authored hand socket transform until the draw/stow animation
 	# system transfers them between sockets.
 	if not stow_profile.is_empty():
-		var local_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
-		var local_rotation_degrees: Vector3 = stow_profile.get("rotation_degrees", Vector3.ZERO)
-		attachment.transform = Transform3D(
-			Basis.from_euler(Vector3(
-				deg_to_rad(local_rotation_degrees.x),
-				deg_to_rad(local_rotation_degrees.y),
-				deg_to_rad(local_rotation_degrees.z)
-			)),
-			local_position
-		)
+		var surface_transform := _resolve_equipment_surface_transform(skeleton, bone_index, stow_profile)
+		if not surface_transform.is_empty():
+			attachment.transform = surface_transform["bone_local_transform"]
+		else:
+			# Temporary pelvis-bone fallback, using the same down/back frame as
+			# the surface-backed path until this body has a reviewed hip_left mask.
+			var fallback_position: Vector3 = stow_profile.get("position", Vector3.ZERO)
+			var fallback_normal: Vector3 = stow_profile.get("fallback_surface_normal", Vector3.LEFT)
+			var fallback_axis: Vector3 = stow_profile.get("blade_axis", Vector3(0.0, -0.88, -0.47))
+			attachment.transform = ANATOMICAL_EQUIPMENT_ATTACHMENT_RESOLVER.make_surface_frame(
+				fallback_position,
+				fallback_normal,
+				fallback_axis,
+				float(stow_profile.get("surface_offset", 0.018))
+			)
 	var prop := packed.instantiate()
 	prop.name = prop_id
 	attachment.add_child(prop)
 	equipment_attachments[slot] = attachment
+
+
+## Resolve an item stow transform from a reviewed, deformation-aware anatomical region.
+## Fine masks are optional at runtime; without an authored hip mask the caller retains
+## the temporary pelvis-bone fallback and reports the missing region once.
+func _resolve_equipment_surface_transform(skeleton: Skeleton3D, bone_index: int, profile: Dictionary) -> Dictionary:
+	var region_id := String(profile.get("surface_region", ""))
+	if region_id.is_empty():
+		return {}
+	var regions: Object
+	if has_method("get_surface_regions"):
+		regions = call("get_surface_regions")
+	elif ResourceLoader.exists("res://scripts/characters/character_surface_regions.gd"):
+		var regions_script: Script = load("res://scripts/characters/character_surface_regions.gd")
+		var mask_library_script: Script = load("res://scripts/characters/character_surface_region_mask_library.gd")
+		if regions_script == null or mask_library_script == null:
+			return {}
+		regions = regions_script.new()
+		var masks: Array = mask_library_script.call("load_for_body", loaded_asset_path)
+		if not bool(regions.call("configure", self, model_root, masks, loaded_asset_path)):
+			push_warning("Equipment surface attachment unavailable: " + str(regions.call("get_configuration_error")))
+			return {}
+	if regions == null or not regions.has_method("has_authored_region") or not regions.has_method("get_closest_region_sample"):
+		return {}
+	if not bool(regions.call("has_authored_region", region_id, float(profile.get("surface_min_weight", 0.25)))):
+		if not has_meta("equipment_surface_region_missing_" + region_id):
+			set_meta("equipment_surface_region_missing_" + region_id, true)
+			push_warning("Equipment stow is using its temporary bone fallback: no reviewed %s surface mask for %s" % [region_id, loaded_asset_path])
+		return {}
+	var skeleton_to_actor: Transform3D = global_transform.affine_inverse() * skeleton.global_transform
+	var bone_to_actor: Transform3D = skeleton_to_actor * skeleton.get_bone_global_pose(bone_index)
+	var sample: Dictionary = regions.call(
+		"get_closest_region_sample",
+		region_id,
+		bone_to_actor.origin,
+		float(profile.get("surface_min_weight", 0.25)),
+		int(profile.get("surface_max_samples", 0))
+	)
+	if sample.is_empty():
+		return {}
+	var actor_to_skeleton := skeleton_to_actor.affine_inverse()
+	var position_skeleton: Vector3 = actor_to_skeleton * sample["position"]
+	var normal_skeleton: Vector3 = (actor_to_skeleton.basis * sample["normal"]).normalized()
+	var blade_axis: Vector3 = profile.get("blade_axis", Vector3(0.0, -0.88, -0.47)).normalized()
+	var surface_frame := ANATOMICAL_EQUIPMENT_ATTACHMENT_RESOLVER.make_surface_frame(
+		position_skeleton, normal_skeleton, blade_axis, float(profile.get("surface_offset", 0.018))
+	)
+	if surface_frame == Transform3D.IDENTITY:
+		return {}
+	var bone_local_transform := skeleton.get_bone_global_pose(bone_index).affine_inverse() * surface_frame
+	return {"bone_local_transform": bone_local_transform, "region_id": region_id, "sample": sample}
 
 
 func apply_player_profile(profile: Dictionary) -> void:

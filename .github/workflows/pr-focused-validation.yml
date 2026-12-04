@@ -120,6 +120,28 @@ jobs:
       - name: Run focused Wren GLB piercing test
         run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
 
+  equipment-attachment-regression:
+    if: github.event_name == 'pull_request'
+    name: Anatomical equipment attachment regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Validate anatomical equipment attachment frame
+        run: timeout --signal=TERM --kill-after=5s 60s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_anatomical_equipment_attachment.gd
+
   campaign-regression:
     name: Focused campaign content and quest tests
     runs-on: ubuntu-latest
