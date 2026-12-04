@@ -90,6 +90,11 @@ func _run() -> void:
 	orc_female.gender_presentation = "Feminine"
 	NpcGarmentAllocator.apply_to_state(orc_female)
 	_check(not orc_female.equipped_item_data.has("underTop") and not orc_female.equipped_item_data.has("underBottom"), "Do not equip human-fitted swimwear on unsupported non-human bodies")
+	var locked_female := CharacterState.new("locked_female_test", "Locked Female Test", Vector2i.ZERO)
+	locked_female.gender_presentation = "Feminine"
+	locked_female.tags.append("clothing_loadout_locked")
+	NpcGarmentAllocator.apply_to_state(locked_female)
+	_check(String(locked_female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(locked_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Locked female outfits should still receive underwear without replacing outer clothing")
 	_check(not String(female_skirt.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC skirt should persist its material selection")
 	_check([35, 45, 55, 65].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a supported length")
 	_check(not female_skirt.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC skirt should persist per-region appearance")
