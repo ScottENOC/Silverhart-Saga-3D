@@ -43,6 +43,11 @@ func _simulation_with_companions() -> WorldSimulation:
 
 func _test_full_six_companion_content() -> void:
 	_check(CONTENT.CORE_IDS.size() == 6, "The complete six-companion source roster is present")
+	var contextual_reaction_count := 0
+	for companion_context in CONTENT.CONTEXT.values():
+		for reaction_lines in companion_context.values():
+			contextual_reaction_count += reaction_lines.size()
+	_check(contextual_reaction_count == 62, "All 62 source-authored contextual reactions are ported")
 	_check(CONTENT.BANTER.size() == 15, "All fifteen authored companion-pair banter sets are ported")
 	for pair_key in CONTENT.BANTER:
 		var rows: Array = CONTENT.BANTER[pair_key]
