@@ -203,7 +203,10 @@ func _test_friendship_fallback_and_asexual_romance_variant() -> void:
 		simulation.free()
 
 	var aldric_simulation := WorldSimulation.new()
-	_add_companion(aldric_simulation, "brother_alden")
+	var alden_npc := CharacterState.new()
+	alden_npc.id = "brother_alden"
+	alden_npc.display_name = "Brother Alden"
+	aldric_simulation.characters[alden_npc.id] = alden_npc
 	_add_companion(aldric_simulation, "player")
 	var aldric_relationships := STORE.relationship_state_for(aldric_simulation)
 	var aldric_state := aldric_relationships.ensure("brother_alden", "masculine")
@@ -213,7 +216,7 @@ func _test_friendship_fallback_and_asexual_romance_variant() -> void:
 	var relationship := SERVICE.relationship_for(aldric_simulation, "brother_alden")
 	_check(String(relationship.get("mode", "")) == "asexual_romance", "Alden's asexual-romance mode is available to evergreen relationship selection")
 	var topic := {}
-	for item in SERVICE.topics_for_companion(aldric_simulation, "brother_alden"):
+	for item in SERVICE.topics_for_character(aldric_simulation, "brother_alden"):
 		if String(item.get("topic_id", "")) == "relationship_checkin":
 			topic = item
 			break
