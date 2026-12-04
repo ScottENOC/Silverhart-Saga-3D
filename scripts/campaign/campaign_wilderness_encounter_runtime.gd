@@ -194,11 +194,11 @@ func _ensure_tam_actor(encounter: Dictionary) -> bool:
 		state.combat_dormant = true
 		if not state.tags.has("quest_encounter:missing_child"):
 			state.tags.append("quest_encounter:missing_child")
-		var registration := simulation.register_character(state)
-		if not bool(registration.get("ok", false)):
-			push_warning("Could not register Tam Wells for the missing-child encounter: %s" % registration)
-			return false
+		simulation.register_character(state)
 		state = simulation.get_character(TAM_ID)
+		if state == null:
+			push_warning("Could not register Tam Wells for the missing-child encounter.")
+			return false
 	if state == null or not state.alive or state.tags.has("quest_rescued:missing_child"):
 		return false
 	var character_profile := character_registry.get_npc_definition(TAM_ID)
