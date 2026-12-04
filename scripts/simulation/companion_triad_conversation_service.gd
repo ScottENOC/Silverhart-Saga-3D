@@ -67,6 +67,15 @@ static func pair_familiarity(simulation: WorldSimulation, first_id: String, seco
 	return (float(first.get("familiarity", 0.0)) + float(second.get("familiarity", 0.0))) * 0.5
 
 
+static func pair_warmth(simulation: WorldSimulation, first_id: String, second_id: String) -> float:
+	if simulation == null or simulation.companion_bonds == null:
+		return 0.0
+	var first := simulation.companion_bonds.snapshot(first_id, second_id)
+	var second := simulation.companion_bonds.snapshot(second_id, first_id)
+	var friendship := (float(first.get("friendship", 30.0)) + float(second.get("friendship", 30.0))) * 0.5
+	return friendship - 30.0
+
+
 static func _party_is_idle(simulation: WorldSimulation, now: float) -> bool:
 	if simulation == null or simulation.is_in_combat:
 		return false
@@ -241,12 +250,18 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		]
 		var opening_a := _sentence_start(String(scene.opening_a))
 		var opening_b := _sentence_start(String(scene.opening_b))
+		var opening_text := "%s: “%s.”\n\n%s: “%s.”" % [String(scene.a_name), opening_a, String(scene.b_name), opening_b]
+		var warmth := pair_warmth(simulation, String(scene.a), String(scene.b))
+		if warmth >= 25.0:
+			opening_text += "\n\nThe disagreement has the ease of people who know they can disagree safely."
+		elif warmth <= -10.0:
+			opening_text += "\n\nNeither sounds entirely relaxed; this subject has history between them."
 		return {
 			"handled": true,
 			"ok": true,
 			"dialogue": {
 				"speaker": String(scene.a_name) + " & " + String(scene.b_name),
-				"text": "%s: “%s.”\n\n%s: “%s.”" % [String(scene.a_name), opening_a, String(scene.b_name), opening_b],
+				"text": opening_text,
 				"choices": options
 			}
 		}
