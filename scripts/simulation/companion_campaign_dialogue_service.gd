@@ -13,6 +13,7 @@ const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_li
 const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_broken_vigil_quest_dialogue_service.gd")
 const ALDRIC_MEASURE_OF_OATH_DIALOGUE := preload("res://scripts/simulation/aldric_measure_of_oath_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
+const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -40,6 +41,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append({"id":"wren_personal:wizard","label":"(Ask what she thinks of magic.)"})
 		for arc_choice in arc.dialogue_topics(relationships, simulation.campaign_journal):
 			wren_choices.append(arc_choice)
+		for opinion_choice in CONTEXTUAL_BANTER.opinion_choices(simulation, character_id):
+			wren_choices.append(opinion_choice)
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -121,6 +124,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			body += "\n\n" + measure_body
 		for measure_choice_value in aldric_measure_dialogue.get("choices", []):
 			choices.append(measure_choice_value.duplicate(true))
+	for opinion_choice in CONTEXTUAL_BANTER.opinion_choices(simulation, character_id):
+		choices.append(opinion_choice)
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -329,6 +334,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
 			}
 		}
+	if choice_id.begins_with("companion_opinion:"):
+		return CONTEXTUAL_BANTER.resolve_opinion(simulation, choice)
 	if choice_id.begins_with("wren_personal:"):
 		var personal_topic := choice_id.trim_prefix("wren_personal:")
 		var personal_body := ""
