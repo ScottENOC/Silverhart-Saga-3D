@@ -65,6 +65,7 @@ static func state_for(simulation: WorldSimulation) -> Dictionary:
 		"last_banter_pair": "",
 		"last_world_minute": -1,
 		"last_world_hour": -1,
+		"last_party_positions": {},
 		"pre_combat_hp": {},
 		"last_location": ""
 	}
@@ -80,7 +81,7 @@ static func restore(simulation: WorldSimulation, saved: Dictionary) -> bool:
 	if simulation == null:
 		return false
 	var restored := state_for(simulation)
-	for key in ["pending", "pairs", "directed_relationships", "seen", "visits", "relationship_states", "last_banter_at", "last_banter_pair", "last_world_minute", "last_world_hour", "pre_combat_hp", "last_location"]:
+	for key in ["pending", "pairs", "directed_relationships", "seen", "visits", "relationship_states", "last_banter_at", "last_banter_pair", "last_world_minute", "last_world_hour", "last_party_positions", "pre_combat_hp", "last_location"]:
 		if saved.has(key):
 			restored[key] = saved[key].duplicate(true) if saved[key] is Dictionary or saved[key] is Array else saved[key]
 	restored["version"] = 1
@@ -635,8 +636,22 @@ static func tick(simulation: WorldSimulation, world_seconds: float) -> Dictionar
 		state["last_world_minute"] = minute
 		simulation.set_meta(META_KEY, state)
 		process_relationship_transitions(simulation)
+		var positions: Dictionary = {}
+		for member_id_value in simulation.get_party_member_ids():
+			var member_id := String(member_id_value)
+			var character := simulation.get_character(member_id)
+			if character != null:
+				positions[member_id] = [character.axial.x, character.axial.y]
+		var previous_positions: Dictionary = state.get("last_party_positions", {})
+		var stationary := not previous_positions.is_empty() and previous_positions == positions
+		state["last_party_positions"] = positions
+		simulation.set_meta(META_KEY, state)
+		var camp_active := simulation.camp_simulation.phase in ["evening", "night", "interrupted", "morning"]
+		if stationary and not simulation.is_in_combat and not camp_active and world_seconds - float(state.get("last_banter_at", 0.0)) >= CONTENT.IDLE_COOLDOWN:
+			var party_signature := "|".join(_party_companion_ids(simulation))
+			if _stable_hash("idle:%d:%s" % [minute, party_signature]) % 6 == 0:
+				return run_banter(simulation, "idle")
 	return {}
-
 
 static func _normalise_presentation(value: String) -> String:
 	var normalized := value.strip_edges().to_lower()
