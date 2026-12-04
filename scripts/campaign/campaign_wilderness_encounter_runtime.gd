@@ -283,7 +283,8 @@ func _spawn_corpse_marker(encounter: Dictionary, message: String) -> bool:
 	if existing != null and is_instance_valid(existing):
 		return true
 	var center := _read_hex(encounter.get("position", {}))
-	var offset := _read_hex(encounter.get("corpse_marker", {}).get("offset", {}))
+	var corpse_marker_definition: Dictionary = encounter.get("corpse_marker", {})
+	var offset := _read_hex(corpse_marker_definition.get("offset", {}))
 	var spawn_hex := _resolve_open_hex(center + offset, CORPSE_ID)
 	if spawn_hex == INVALID_HEX:
 		return false
@@ -351,7 +352,10 @@ func _resolve_open_hex(origin: Vector2i, stable_id: String) -> Vector2i:
 func _party_knows_nature() -> bool:
 	if simulation == null:
 		return false
-	for character_id in simulation.get_party_member_ids():
+	var character_ids: Array = simulation.get_party_member_ids()
+	if not character_ids.has(simulation.player_character_id):
+		character_ids.append(simulation.player_character_id)
+	for character_id in character_ids:
 		var character := simulation.get_character(String(character_id))
 		if character == null:
 			continue
@@ -363,7 +367,7 @@ func _party_knows_nature() -> bool:
 func _hex_distance(a: Vector2i, b: Vector2i) -> int:
 	var dq := a.x - b.x
 	var dr := a.y - b.y
-	return int((absi(dq) + absi(dr) + absi(dq + dr)) / 2)
+	return int((abs(dq) + abs(dr) + abs(dq + dr)) / 2)
 
 
 func _read_hex(value: Variant) -> Vector2i:
