@@ -1,6 +1,8 @@
 name: Set up cached character build tools
 description: Install the pinned Ara source, expose Ara's nipple joint landmarks, and prepare Blender.
 
+# Keep this shared setup action in every native companion workflow's PR path
+# filters so a toolchain change rebuilds all five companions together.
 runs:
   using: composite
   steps:
