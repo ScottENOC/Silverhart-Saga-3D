@@ -98,7 +98,8 @@ func _test_counsel_and_three_policies() -> void:
 		_check(bool(result.get("quest_completed", false)), "The %s policy completes the quest." % resolution_id)
 		_check(String(result.get("resolution", "")) == resolution_id, "The %s decision is retained exactly." % resolution_id)
 		var policy: Dictionary = branch_simulation.campaign_journal.world_flags.get(CONTENT.POLICY_FLAG, {})
-		_check(String(policy.get("mode", "")) == resolution_id, "The %s world policy is persisted." % resolution_id)
+		var expected_mode := "sealed" if resolution_id == "seal_below" else ("survey" if resolution_id == "survey_only" else "bounded_reclamation")
+		_check(String(policy.get("mode", "")) == expected_mode, "The %s world policy is persisted." % resolution_id)
 		_check(bool(policy.get("warded_threshold", false)), "The old warded threshold remains protected in every outcome.")
 		if resolution_id == "seal_below":
 			_check(not bool(policy.get("survey", true)) and not bool(policy.get("extraction", true)), "Sealing does not permit surveying or extraction.")
