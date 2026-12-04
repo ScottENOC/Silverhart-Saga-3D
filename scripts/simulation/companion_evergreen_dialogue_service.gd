@@ -68,6 +68,10 @@ static func topics_for_companion(simulation: WorldSimulation, companion_id: Stri
 			continue
 		if String(topic.get("reactive", "")) == "lich" and not _player_is_lich(simulation):
 			continue
+		if String(topic.get("requires_arc", "")) == "aldric":
+			var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+			if chain == null or not chain.arc_states.has(ALDRIC):
+				continue
 		var label := String(topic.label)
 		if uses > 0 and topic_id in ["crown_aftermath", "measure_aftermath"]:
 			label = "Does knowing the truth feel different now?" if id == WREN else "Has your idea of duty changed?"
@@ -105,7 +109,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	var lines: Array = topic.get("lines", [])
 	if lines.is_empty():
 		return {"ok":false,"reason":"missing_authored_lines"}
-	var line_index := mini(uses, lines.size() - 1)
+	var line_index := _line_index_for(id, topic_id, relationship_for(simulation, id), uses, lines.size())
 	var text := String(lines[line_index])
 	topic_history["uses"] = uses + 1
 	topic_history["last_at"] = simulation.clock.world_seconds
@@ -153,6 +157,21 @@ static func _party_has_injury(simulation: WorldSimulation) -> bool:
 		if character != null and character.max_health > 0 and float(character.health) / float(character.max_health) < 0.45:
 			return true
 	return false
+
+
+static func relationship_for(simulation: WorldSimulation, id: String) -> Dictionary:
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	return relationships.snapshot(id) if relationships != null else {}
+
+
+static func _line_index_for(id: String, topic_id: String, relationship: Dictionary, uses: int, line_count: int) -> int:
+	if topic_id == "relationship_checkin" and line_count >= 5:
+		if float(relationship.get("romantic_bond", 0.0)) >= 50.0:
+			return 4
+		if float(relationship.get("friendship", 0.0)) >= 55.0:
+			return 2 + (uses % 2)
+		return uses % 2
+	return mini(uses, line_count - 1)
 
 
 static func _player_is_lich(simulation: WorldSimulation) -> bool:
