@@ -501,6 +501,7 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	_check(String(resumed_scene.get("scene_id", "")) == "wren_love_response", "An in-progress Wren dialogue resumes after save/load")
 	var restored_continue := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
 	_check(bool(restored_continue.get("ok", false)), "The current scene can continue after save/load")
+	restored.clock.world_seconds += 86400.0
 	var proposition := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
 	_check(String(proposition.get("scene_id", "")) == "wren_intimacy_proposition", "The intimacy proposition follows the love conversation, not a click-to-talk option")
 
@@ -541,6 +542,27 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	WREN_ROMANCE_CUTSCENES.resolve_choice(friends_simulation, {"id":"wren_cutscene:continue"})
 	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(friends_simulation).is_empty(), "Choosing friendship permanently closes the later romance/intimacy/disguise sequence")
 
+	var never_simulation := WorldSimulation.new()
+	var never_player := CharacterState.new("player", "Player")
+	never_player.gender_presentation = "Feminine"
+	never_simulation.register_character(never_player)
+	var never_wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	never_simulation.register_character(never_wren)
+	never_simulation.recruit_companion(never_wren.id)
+	var never_relationships := RUNTIME_STORE.relationship_state_for(never_simulation)
+	never_relationships.ensure("wren_talbot", "feminine")
+	never_relationships.adjust("wren_talbot", {"friendship":22.0,"romantic_bond":60.0,"familiarity":10.0,"trust":10.0})
+	WREN_ROMANCE_CUTSCENES.next_cutscene(never_simulation)
+	WREN_ROMANCE_CUTSCENES.resolve_choice(never_simulation, {"id":"wren_cutscene:love_try_relationship"})
+	WREN_ROMANCE_CUTSCENES.resolve_choice(never_simulation, {"id":"wren_cutscene:continue"})
+	never_simulation.clock.world_seconds += 86400.0
+	_check(String(WREN_ROMANCE_CUTSCENES.next_cutscene(never_simulation).get("scene_id", "")) == "wren_intimacy_proposition", "Trying a relationship enables the later proposition after the settling period")
+	WREN_ROMANCE_CUTSCENES.resolve_choice(never_simulation, {"id":"wren_cutscene:proposition_not_ever"})
+	WREN_ROMANCE_CUTSCENES.resolve_choice(never_simulation, {"id":"wren_cutscene:continue"})
+	never_simulation.clock.world_seconds += 172800.0
+	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(never_simulation).is_empty(), "A permanent no to intimacy is respected and does not trigger the disguise scene")
+
 	simulation.free()
 	restored.free()
 	friends_simulation.free()
+	never_simulation.free()
