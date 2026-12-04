@@ -23,7 +23,9 @@ const DEFAULT_STATE := {
 	"proposition_retry_at": 0.0,
 	"intimacy_scene_completed": false,
 	"disguise_scene_completed": false,
-	"active_scene": ""
+	"active_scene": "",
+	"active_payload": {},
+	"scene_pending": false
 }
 
 
@@ -60,6 +62,8 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 		"wren_disguise_response"
 	].has(String(restored["active_scene"])):
 		restored["active_scene"] = ""
+		restored["active_payload"] = {}
+	restored["scene_pending"] = not String(restored.get("active_scene", "")).is_empty()
 	simulation.set_meta(META_KEY, restored)
 	return true
 
@@ -71,6 +75,10 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 		return {}
 	var state := state_for(simulation)
 	if not String(state.get("active_scene", "")).is_empty():
+		if bool(state.get("scene_pending", false)) and state.get("active_payload", {}) is Dictionary:
+			state["scene_pending"] = false
+			simulation.set_meta(META_KEY, state)
+			return Dictionary(state.get("active_payload", {})).duplicate(true)
 		return {}
 	if not _wren_is_in_party(simulation):
 		return {}
@@ -264,6 +272,8 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 static func _begin_scene(simulation: WorldSimulation, scene_id: String, payload: Dictionary) -> Dictionary:
 	var state := state_for(simulation)
 	state["active_scene"] = scene_id
+	state["active_payload"] = payload.duplicate(true)
+	state["scene_pending"] = false
 	if scene_id == "wren_love_attraction":
 		state["love_scene_seen"] = true
 	simulation.set_meta(META_KEY, state)
@@ -272,16 +282,16 @@ static func _begin_scene(simulation: WorldSimulation, scene_id: String, payload:
 
 static func _continue_with_response(simulation: WorldSimulation, state: Dictionary, response_scene: String, text: String) -> Dictionary:
 	state["active_scene"] = response_scene
-	simulation.set_meta(META_KEY, state)
-	return {
-		"handled": true,
-		"ok": true,
-		"dialogue": {
-			"speaker": "Wren Talbot",
-			"text": text,
-			"choices": [{"id": CONTINUE, "label": "Continue."}]
-		}
+	var payload := {
+		"scene_id": response_scene,
+		"speaker": "Wren Talbot",
+		"text": text,
+		"choices": [{"id": CONTINUE, "label": "Continue."}]
 	}
+	state["active_payload"] = payload
+	state["scene_pending"] = false
+	simulation.set_meta(META_KEY, state)
+	return {"handled": true, "ok": true, "dialogue": payload}
 
 
 static func _wren_is_in_party(simulation: WorldSimulation) -> bool:
