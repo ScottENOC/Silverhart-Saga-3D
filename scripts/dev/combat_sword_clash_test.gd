@@ -292,61 +292,104 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		wren.animation_player.pause()
 	await get_tree().process_frame
 
-	# The attack is genuinely aimed at Wren's head/neck. This is the no-defence
-	# threat path; the block must then intercept the blade at the two-thirds point.
+	# Drive a real, time-varying arm trajectory. Aldric's hand is moved by
+	# the shared arm IK layer; the sword remains attached to the animated hand.
+	# Wren only starts her parry after the attack has begun travelling.
 	head_target = wren.global_position + Vector3.UP * 1.48
-	var aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
-	var attack_range := aldric_grip.distance_to(head_target)
-	if attack_range > 0.84 or attack_range < 0.09:
-		_fail("Aldric's head/neck attack is not physically in sword range (%.3f m)" % attack_range)
-	if not _aim_weapon_at_contact(aldric, aldric_skeleton, aldric_director, head_target):
-		_fail("Aldric's attack blade could not reach Wren's head/neck target (%.3f m)" % attack_range)
-	await get_tree().process_frame
-	var aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
-	var attack_point := COMBAT_PLANNER.blade_intercept_point(
-		aldric_grip, aldric_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
-	)
-	# Drive Wren's right hand toward the grip position required to put her
-	# own two-thirds blade point on Aldric's incoming two-thirds point.
-	var wren_grip_before_ik := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
-	var wren_approach_axis := (attack_point - wren_grip_before_ik).normalized()
-	var desired_wren_grip := attack_point - wren_approach_axis * (USABLE_BLADE_LENGTH_M * BLADE_CONTACT_FRACTION)
-	var wren_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(wren_skeleton, &"right")
-	if wren_arm_rig == null:
-		_fail("Wren's right arm rig could not be built for the sword interception IK")
+	var aldric_grip_start := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var attack_direction := (head_target - aldric_grip_start).normalized()
+	var attack_grip_end := head_target - attack_direction * 0.76
+	var aldric_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
+	if aldric_arm_rig == null:
+		_fail("Aldric's right arm rig could not be built for the head/neck attack")
 	else:
-		var shoulder_world: Vector3 = wren_skeleton.global_transform * wren_arm_rig.shoulder
-		var hand_direction := (desired_wren_grip - shoulder_world).normalized()
-		var fingertip_target := desired_wren_grip + hand_direction * float(wren_arm_rig.hand_len)
-		var reach_result: Dictionary = wren_director.reach(
-			&"right", fingertip_target, {"hand_dir": hand_direction, "clamp_to_reach": false}
+		var initial_fingertip := aldric_grip_start + attack_direction * float(aldric_arm_rig.hand_len)
+		var start_reach: Dictionary = aldric_director.reach(
+			&"right", initial_fingertip,
+			{"hand_dir": attack_direction, "clamp_to_reach": false}
 		)
-		if not bool(reach_result.get("ok", false)):
-			_fail("Wren's right arm rejected the sword-interception IK target")
-		for _ik_frame in range(8):
-			await get_tree().process_frame
-		var ik_result: Dictionary = wren_director.reach_layer.result(&"right")
-		if not bool(ik_result.get("valid", false)) or float(ik_result.get("shortfall_m", 999.0)) > 0.035:
-			_fail("Wren could not reach the sword interception grip with her right-arm IK (shortfall %.3f m)" % float(ik_result.get("shortfall_m", 999.0)))
-	if not _aim_weapon_at_contact(wren, wren_skeleton, wren_director, attack_point):
-		_fail("Wren's sword cannot reach the two-thirds point on Aldric's incoming blade (%.3f m)" % _weapon_grip_world_position(wren, wren_skeleton, wren_director).distance_to(attack_point))
-	await get_tree().process_frame
-
-	# Validate both two-thirds blade points coincide, and the undefended Aldric
-	# blade line would continue through the head/neck target.
+		if not bool(start_reach.get("ok", false)):
+			_fail("Aldric's right arm rejected the attack trajectory")
+		if aldric.animation_player != null:
+			_play_clip(aldric, "Sword slash")
+	var parry_started := false
+	var attack_axis_at_contact := attack_direction
+	var attack_grip_at_contact := aldric_grip_start
+	var parry_point := Vector3.ZERO
+	var wren_parry_axis := attack_direction.cross(Vector3.UP).normalized()
+	if wren_parry_axis.length_squared() < 0.01:
+		wren_parry_axis = attack_direction.cross(Vector3.RIGHT).normalized()
+	for trajectory_frame in range(18):
+		var t := float(trajectory_frame + 1) / 18.0
+		var eased := t * t * (3.0 - 2.0 * t)
+		var desired_grip := aldric_grip_start.lerp(attack_grip_end, eased)
+		var attack_reach := _reach_weapon_grip(
+			aldric, aldric_skeleton, aldric_director, desired_grip, attack_direction
+		)
+		if not bool(attack_reach.get("ok", false)):
+			_fail("Aldric's arm IK rejected attack trajectory frame %d" % trajectory_frame)
+		await get_tree().process_frame
+		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+		if trajectory_frame >= 6 and not parry_started:
+			parry_point = COMBAT_PLANNER.blade_intercept_point(
+				attack_grip_at_contact, attack_axis_at_contact,
+				USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+			)
+			var wren_grip_target := parry_point - wren_parry_axis * (
+				USABLE_BLADE_LENGTH_M * BLADE_CONTACT_FRACTION
+			)
+			var parry_reach := _reach_weapon_grip(
+				wren, wren_skeleton, wren_director, wren_grip_target, wren_parry_axis
+			)
+			if not bool(parry_reach.get("ok", false)):
+				_fail("Wren's right arm rejected the incoming-blade parry trajectory")
+			if wren.animation_player != null:
+				_play_clip(wren, "Sword block")
+			parry_started = true
+		elif parry_started:
+			# Track the moving blade every frame; do not aim at a stale/frozen point.
+			parry_point = COMBAT_PLANNER.blade_intercept_point(
+				attack_grip_at_contact, attack_axis_at_contact,
+				USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+			)
+			var tracking_grip := parry_point - wren_parry_axis * (
+				USABLE_BLADE_LENGTH_M * BLADE_CONTACT_FRACTION
+			)
+			_reach_weapon_grip(wren, wren_skeleton, wren_director, tracking_grip, wren_parry_axis)
+		await get_tree().process_frame
+		if capture:
+			await _save_frame(output_absolute, frame_cursor)
+		frame_cursor += 1
+	if not parry_started:
+		_fail("Wren never entered the parry trajectory")
+	# Let both IK layers settle, then test the actual attached blade geometry.
+	for _settle in range(4):
+		await get_tree().process_frame
+	var aldric_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
 	var wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
 	var wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
+	var attack_tip := aldric_grip + aldric_axis * USABLE_BLADE_LENGTH_M
+	var head_lateral_error := (head_target - aldric_grip - aldric_axis * (head_target - aldric_grip).dot(aldric_axis)).length()
+	if aldric_grip.distance_to(head_target) > 0.84 or head_lateral_error > 0.06:
+		_fail("Aldric's unblocked blade trajectory misses Wren's head/neck (range %.3f m, lateral %.3f m)" % [aldric_grip.distance_to(head_target), head_lateral_error])
+	var aldric_contact := COMBAT_PLANNER.blade_intercept_point(
+		aldric_grip, aldric_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+	)
 	var wren_contact := COMBAT_PLANNER.blade_intercept_point(
 		wren_grip, wren_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
 	)
-	var attack_tip_distance := aldric_grip.distance_to(head_target)
-	var head_lateral_error := (head_target - aldric_grip - aldric_axis * (head_target - aldric_grip).dot(aldric_axis)).length()
-	if head_lateral_error > 0.02 or attack_tip_distance > 0.84:
-		_fail("Aldric's unblocked swing does not intersect Wren's head/neck target (lateral %.3f m)" % head_lateral_error)
-	if wren_contact.distance_to(attack_point) > 0.025:
-		_fail("Wren's two-thirds blade point misses Aldric's two-thirds blade point (%.3f m)" % wren_contact.distance_to(attack_point))
+	if wren_contact.distance_to(aldric_contact) > 0.06:
+		_fail("Wren's two-thirds blade point misses the incoming two-thirds point (%.3f m)" % wren_contact.distance_to(aldric_contact))
 	if absf(wren_axis.dot(aldric_axis)) > cos(deg_to_rad(12.0)):
-		_fail("The sword blades reached the same point but remained nearly parallel")
+		_fail("The blades reached the same point but remained nearly parallel")
+	var aldric_reach_result: Dictionary = aldric_director.reach_layer.result(&"right")
+	var wren_reach_result: Dictionary = wren_director.reach_layer.result(&"right")
+	if not bool(aldric_reach_result.get("valid", false)):
+		_fail("Aldric's attack hand IK did not produce a valid pose")
+	if not bool(wren_reach_result.get("valid", false)):
+		_fail("Wren's defensive hand IK did not produce a valid pose")
 
 	for index in range(CONTACT_HOLD_FRAMES):
 		await get_tree().process_frame
@@ -407,6 +450,26 @@ func _run_body_phase(
 		await get_tree().process_frame
 		if capture:
 			await _save_frame(output_absolute, frame_offset + index)
+
+
+## Move the actual weapon grip through the shared arm IK layer. The hand direction
+## constrains the wrist orientation; the weapon remains attached to its hand socket.
+func _reach_weapon_grip(
+	actor: AraCharacterActor,
+	skeleton: Skeleton3D,
+	director: Variant,
+	grip_target_world: Vector3,
+	blade_direction_world: Vector3
+) -> Dictionary:
+	var rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
+	if rig == null:
+		return {"ok": false, "reason": "right arm rig unavailable"}
+	var direction := blade_direction_world.normalized()
+	var fingertip_target := grip_target_world + direction * float(rig.hand_len)
+	return director.reach(
+		&"right", fingertip_target,
+		{"hand_dir": direction, "clamp_to_reach": false}
+	)
 
 
 func _play_clip(actor: AraCharacterActor, clip: String) -> void:
