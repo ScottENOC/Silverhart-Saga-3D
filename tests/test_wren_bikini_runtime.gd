@@ -10,16 +10,14 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	for path in [WREN_BODY, WREN_BIKINI_TOP, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_SKIRT]:
+	for path in [WREN_BODY, WREN_BIKINI_TOP, WREN_BIKINI_BOTTOM, WREN_SKIRT]:
 		assert(ResourceLoader.exists(path), "Required Wren fitted clothing runtime asset is missing: %s" % path)
 
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
 
-	# Piercing and garments must coexist on the same accepted body/rig. Keep
-	# this test scoped to the fitted skirt and bikini-top assets: unrelated bra/briefs/tunic assets
-	# are optional and are validated by their own equipment-pipeline tests.
+	# Piercing and all three fitted garments must coexist on the same accepted body/rig.
 	actor.apply_character_details({"piercings": ["nipple_left"]})
 	await process_frame
 	var socket := actor.model_root.find_child("SOCKET_Nipple_L", true, false) as Node3D
@@ -55,7 +53,7 @@ func _run() -> void:
 		if String(child.get_meta("accessory_id", "")) == "nipple_piercing_left":
 			assert(child.visible, "Wren's runtime nipple piercing became hidden when the skirt and top were equipped")
 
-	print("WREN_SKIRT_RUNTIME_TEST: PASS (separate fitted skirt and bikini-top garments coexist with one runtime nipple barbell)")
+	print("WREN_BIKINI_RUNTIME_TEST: PASS (fitted bikini top, briefs and skirt coexist with one runtime nipple barbell)")
 	actor.queue_free()
 	quit(0)
 
