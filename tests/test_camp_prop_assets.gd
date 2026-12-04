@@ -34,12 +34,15 @@ func _test_imported_asset(asset_path: String) -> void:
 		var current: Node = pending.pop_back()
 		if current is MeshInstance3D and current.mesh != null:
 			mesh_count += 1
-			var extent: Vector3 = current.mesh.get_aabb().size
+			# Mesh AABBs are in mesh-local coordinates. Include imported node
+			# transforms before checking real-world scale.
+			var world_bounds: AABB = current.global_transform * current.get_aabb()
+			var extent: Vector3 = world_bounds.size
 			largest_extent = maxf(largest_extent, maxf(extent.x, maxf(extent.y, extent.z)))
 		for child in current.get_children():
 			pending.append(child)
 	_check(mesh_count > 0, "%s should contain at least one imported mesh." % asset_path)
-	_check(largest_extent > 0.05 and largest_extent < 2.0, "%s should have plausible metre-scale mesh dimensions (largest extent: %.3f)." % [asset_path, largest_extent])
+	_check(largest_extent > 0.05 and largest_extent < 2.0, "%s should have plausible metre-scale world dimensions (largest extent: %.3f)." % [asset_path, largest_extent])
 	instance.free()
 
 
