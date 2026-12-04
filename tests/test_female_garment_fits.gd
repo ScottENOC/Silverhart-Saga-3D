@@ -11,6 +11,7 @@ func _run() -> void:
 		"res://art/characters/ara_runtime/ara_player_female_body.glb",
 		"player"
 	)
+	_verify_generic_fallbacks()
 	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
 	assert(profile_file != null, "Hollowmere profiles are required for fitted-garment coverage")
 	var data: Dictionary = JSON.parse_string(profile_file.get_as_text())
@@ -42,6 +43,24 @@ func _run() -> void:
 	)
 	print("FEMALE_CHARACTER_GARMENT_FITS_TEST: PASS")
 	quit(0)
+
+
+func _verify_generic_fallbacks() -> void:
+	var body_scene := load("res://art/characters/ara_runtime/ara_player_female_body.glb") as PackedScene
+	assert(body_scene != null, "Generic female base body could not be loaded")
+	var body_root := body_scene.instantiate()
+	var body_skeleton := _find_skeleton(body_root)
+	assert(body_skeleton != null, "Generic female base body has no skeleton")
+	for garment_id in ["bikini_top", "bikini_bottom"]:
+		var path := "res://art/characters/ara_runtime/garments/female_" + garment_id + ".glb"
+		assert(ResourceLoader.exists(path), "Generic female fallback is missing " + garment_id)
+		var garment_scene := load(path) as PackedScene
+		assert(garment_scene != null, "Generic female fallback could not load " + garment_id)
+		var garment_root := garment_scene.instantiate()
+		var garment_skeleton := _find_skeleton(garment_root)
+		assert(garment_skeleton != null and _same_skeleton(body_skeleton, garment_skeleton), "Generic female fallback skeleton mismatch for " + garment_id)
+		garment_root.free()
+	body_root.free()
 
 func _verify_character(display_name: String, body_path: String, character_key: String) -> void:
 	assert(ResourceLoader.exists(body_path), "%s accepted body is missing: %s" % [display_name, body_path])
