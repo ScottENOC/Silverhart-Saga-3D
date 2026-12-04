@@ -48,6 +48,7 @@ func _has_sleeping_place(arrangements: Array[Dictionary], character_id: String) 
 
 func _initialize() -> void:
 	_test_starting_camp_inventory()
+	_test_legacy_camp_save_receives_shared_axe()
 	_test_two_person_canvas_tent_capacity()
 	_test_site_validation()
 	_test_wood_search_radius()
@@ -300,6 +301,18 @@ func _test_activity_planning_and_player_override() -> void:
 	camp.advance_real_time(1.0)
 	_check(String(camp.assignments.player.activity) != "train", "Player-directed activity should return to autonomous duties after ten idle seconds")
 	_check(is_equal_approx(camp.elapsed_world_seconds, 50.0), "Camp evening should advance at normal exploration time, not an accelerated camp rate")
+
+
+func _test_legacy_camp_save_receives_shared_axe() -> void:
+	var world := WorldSimulation.new()
+	world.map_data.add_cell(Vector2i.ZERO, 0.0, true, "grass")
+	var player := CharacterState.new("player", "Legacy Player", Vector2i.ZERO)
+	player.side = "player"
+	world.register_character(player)
+	var started := world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, {})
+	_check(bool(started.get("ok", false)), "An existing campaign without the newer starting kit should still be able to establish camp.")
+	_check(WildernessResourceSystem.has_tool(player, "axe"), "A pre-existing save should receive the shared camp axe once when it first establishes camp.")
+	_check(bool(world.to_dict().get("camp_shared_axe_provisioned", false)), "The legacy axe migration should be saved to prevent repeated grants.")
 
 
 func _test_two_person_canvas_tent_capacity() -> void:
