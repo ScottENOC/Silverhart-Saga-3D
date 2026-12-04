@@ -318,16 +318,19 @@ static func _start_infiltration_placeholder(simulation: WorldSimulation) -> Dict
 	if state.get("clues", {}).has("guild_archive"):
 		return _failure("Wren Talbot", "You already have the Reddale archive evidence.")
 	var journal := simulation.campaign_journal
-	if journal.quest_state(INFILTRATION_ID).is_empty():
-		journal.register_quest_definition({"id":INFILTRATION_ID,"title":"The Price of Silence: Private Records","description":"Enter the Reddale Ironbond guildhouse unseen and search the old private archive.","hidden":true,"objectives":[{"id":"recover_archive","description":"Recover the Reddale private freight archive.","target":1.0,"required":true}]})
-		journal.start_quest(INFILTRATION_ID)
-	var substate := journal.quest_state(INFILTRATION_ID)
-	if String(substate.get("status", "")) == "active":
-		journal.set_objective_progress(INFILTRATION_ID, "recover_archive", 1.0)
-		journal.complete_quest(INFILTRATION_ID)
-		substate = journal.quest_state(INFILTRATION_ID)
-		substate["resolution"] = "stealth_placeholder_auto_success"
-		journal.quests[INFILTRATION_ID] = substate
+	var substate: Dictionary = journal.quest_state(INFILTRATION_ID)
+	if substate.is_empty():
+		substate = {"id":INFILTRATION_ID,"status":"active","hidden":true,"started_at":_world_seconds(simulation)}
+	substate["status"] = "completed"
+	substate["hidden"] = true
+	substate["resolution"] = "stealth_placeholder_auto_success"
+	substate["completed_at"] = _world_seconds(simulation)
+	substate["source_location"] = "Reddale Ironbond guildhouse private archive"
+	substate["source_guard"] = "Guild Watchman Corley"
+	substate["source_evidence_key"] = "wren_reddale_archive"
+	substate["source_evidence_item"] = "wren_reddale_archive_evidence"
+	substate["source_failure_standing_penalty"] = -8
+	journal.quests[INFILTRATION_ID] = substate
 	journal.set_world_flag("stealth_placeholder:" + INFILTRATION_ID, true)
 	var added := RUNTIME_STORE.quest_chain_state_for(simulation).add_prerequisite_clue(QUEST_ID, "guild_archive", "Stealth placeholder: Reddale guildhouse archive", journal, _world_seconds(simulation))
 	if not bool(added.get("ok", false)):
