@@ -4,6 +4,7 @@ const SERVICE := preload("res://scripts/simulation/camp_companion_dialogue_servi
 const CAMPAIGN_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const ROWAN_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const ROWAN_CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/rowan_fletcher_camp_dialogue_service.gd")
+const CONTEXTUAL_BANTER_CONTENT := preload("res://scripts/simulation/companion_contextual_banter_content.gd")
 
 var _failures := 0
 var _exchange_count := 0
@@ -93,6 +94,45 @@ func _initialize() -> void:
 	)
 	_check(String(fenn_mirabel_banter.get("kind", "")) == "pair_banter")
 	_check(String(fenn_mirabel_banter.lines[1].get("text", "")).contains("land remembers"))
+
+	_check(CONTEXTUAL_BANTER_CONTENT.CORE.size() == 6, "The contextual content keeps the complete six-character source roster.")
+	_check(CONTEXTUAL_BANTER_CONTENT.BANTER.size() == 15, "All fifteen source companion pairings are ported.")
+	var opinion_count := 0
+	for opinion_value in CONTEXTUAL_BANTER_CONTENT.OPINIONS.values():
+		opinion_count += opinion_value.size()
+	_check(opinion_count == 30, "All thirty authored companion opinions are ported.")
+	var context_count := 0
+	for context_value in CONTEXTUAL_BANTER_CONTENT.CONTEXT.values():
+		context_count += context_value.size()
+	_check(context_count == 60, "All sixty authored contextual reactions are ported.")
+
+	var source_ids := {
+		"Brother Alden":"companion_brother_alden",
+		"Fenn Oakheart":"companion_fenn_oakheart",
+		"Mirabel Quill":"companion_mirabel_quill",
+		"Reyna Fletcher":"companion_reyna_fletcher",
+		"Ser Aldric Thorne":"companion_ser_aldric_thorne",
+		"Wren Talbot":"companion_wren_talbot"
+	}
+	for source_pair_value in CONTEXTUAL_BANTER_CONTENT.BANTER.keys():
+		var source_names: PackedStringArray = String(source_pair_value).split("|")
+		var source_exchange := SERVICE.build_exchange(
+			String(source_ids[source_names[0]]),
+			String(source_ids[source_names[1]]),
+			1,
+			bonds,
+			source_names[0],
+			source_names[1]
+		)
+		_check(String(source_exchange.get("kind", "")) == "contextual_pair_banter", "Every source pair can select its authored contextual exchange: %s" % source_pair_value)
+		_check(source_exchange.get("lines", []).size() >= 2, "Every contextual pair exchange contains both speakers.")
+
+	var wren_aldric_context := SERVICE.build_exchange(
+		"companion_wren_talbot", "companion_ser_aldric_thorne", 1, bonds,
+		"Wren Talbot", "Ser Aldric Thorne"
+	)
+	_check(String(wren_aldric_context.lines[0].get("text", "")).contains("rehearse"), "Wren's source banter with Aldric is included.")
+	_check(String(wren_aldric_context.lines[1].get("text", "")).contains("disciplined practice"), "Aldric's reply is included.")
 
 	for first_id in SERVICE.supported_companion_ids():
 		for second_id in SERVICE.supported_companion_ids():
