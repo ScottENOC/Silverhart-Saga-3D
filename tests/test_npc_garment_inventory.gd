@@ -156,10 +156,11 @@ func _run() -> void:
 		{"id": "companion_dagna", "name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0, "slider": 0.8},
 		{"id": "companion_reyna_fletcher", "name": "Reyna", "material": "jersey", "colour": "#F2F0EA", "opacity": 0.7, "slider": 0.5}
 	]
+	var companion_spawn_index := 0
 	for override_value in companion_overrides:
 		var override: Dictionary = override_value
 		var companion_state := CampaignCharacterFactory.create_npc_state(
-			String(override["id"]), String(override["name"]), Vector2i(9, 1),
+			String(override["id"]), String(override["name"]), Vector2i(9 + companion_spawn_index, 1),
 			{"params": {"gender": 0}}, {}
 		)
 		# Match the production path: NPC garment allocation occurs at registration.
@@ -171,6 +172,7 @@ func _run() -> void:
 		_check(is_equal_approx(float(top_appearance.get("opacity", -1.0)), float(override["opacity"])), "%s should use the authored opacity" % override["name"])
 		for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 			_check(is_equal_approx(float(bottom_appearance.get("fit_sliders", {}).get(slider_name, -1.0)), float(override["slider"])), "%s %s slider should use its authored value" % [override["name"], slider_name])
+		companion_spawn_index += 1
 
 	var legacy_wren_simulation := WorldSimulation.new()
 	var legacy_wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 1))
