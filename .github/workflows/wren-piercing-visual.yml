@@ -4,7 +4,12 @@ on:
   pull_request:
     branches: [dev]
     paths:
-      - 'art/characters/companions/wren.glb'
+      - 'art/characters/companions/*.glb'
+      - 'art/characters/companions/dagna.glb'
+      - 'art/characters/companions/reyna.glb'
+      - 'art/characters/companions/mirabel.glb'
+      - 'art/characters/companions/aldric.glb'
+      - 'tools/diagnostics/compare_ara_base_topology.py'
       - 'art/characters/companions/wren_runtime_piercing.json'
       - 'scripts/characters/accessory_attachment.gd'
       - 'scripts/presentation/ara_character_details.gd'
@@ -32,6 +37,12 @@ jobs:
           use-dotnet: false
       - name: Import project
         run: godot --headless --editor --path . --quit
+      - name: Compare accepted companion topology with Ara MakeHuman base mesh
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/ara-topology
+          python3 tools/diagnostics/compare_ara_base_topology.py | tee artifacts/ara-topology/topology-report.log
+          cp artifacts/ara-topology/topology-report.json artifacts/ara-topology/ || true
       - name: Render Wren piercing views
         run: |
           mkdir -p artifacts/wren-piercing
@@ -42,5 +53,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wren-piercing-visual-diagnostic
-          path: artifacts/wren-piercing/
+          path: |
+            artifacts/wren-piercing/
+            artifacts/ara-topology/
           if-no-files-found: warn
