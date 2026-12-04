@@ -2056,6 +2056,12 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(bool(activation.get("ok", false)), "Wizard's Tower must activate through the campaign runtime host.")
 	var runtime := runtime_host.get_active_runtime()
 	assert(runtime != null)
+	print("WIZARD_LEDGER_DIAGNOSTIC floor_keys=%s floor0_children=%s object_defs=%s current_floor=%d" % [
+		runtime.floor_groups.keys(),
+		(runtime.floor_groups.get(0) as Node3D).get_children().map(func(child: Node) -> String: return String(child.name)) if runtime.floor_groups.get(0) is Node3D else [],
+		runtime.definition.get("floors", [])[0].get("tile_objects", []) if not runtime.definition.get("floors", []).is_empty() else [],
+		runtime.get_current_floor()
+	])
 	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
 	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
 	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
