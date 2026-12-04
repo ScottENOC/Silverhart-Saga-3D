@@ -2756,7 +2756,7 @@
       "race": "human",
       "gender": "female",
       "visual_archetype": "ara_human",
-      "model_status": "appearance_profile_authored",
+      "model_status": "appearance_profile_required",
       "model_asset": null,
       "source": {
         "repository": "ScottENOC/Hex-crpg",
@@ -2774,7 +2774,7 @@
       "race": "human",
       "gender": "female",
       "visual_archetype": "ara_human",
-      "model_status": "appearance_profile_authored",
+      "model_status": "appearance_profile_required",
       "model_asset": null,
       "source": {
         "repository": "ScottENOC/Hex-crpg",
