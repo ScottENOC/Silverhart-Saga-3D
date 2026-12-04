@@ -12,6 +12,7 @@ const DEFAULT_STATE := {
 	"relationship_states": {},
 	"visits": {},
 	"last_hour": -1,
+	"last_banter_pair": "",
 	"initialized_pairs": {},
 	"pairs": {},
 	"pre_combat_health": {}
@@ -209,6 +210,66 @@ static func pair_affinity(simulation: WorldSimulation, first_id: String, second_
 	state["pairs"] = pairs
 	simulation.set_meta(META_KEY, state)
 	return pair.duplicate(true)
+
+
+static func choose_pair(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null:
+		return {}
+	var companions := _party_companion_ids(simulation)
+	var candidates: Array[Dictionary] = []
+	var state := state_for(simulation)
+	var last_pair := String(state.get("last_banter_pair", ""))
+	for first_index in range(companions.size()):
+		for second_index in range(first_index + 1, companions.size()):
+			var first_id := companions[first_index]
+			var second_id := companions[second_index]
+			var first := simulation.get_character(first_id)
+			var second := simulation.get_character(second_id)
+			if first == null or second == null:
+				continue
+			var names := [String(first.display_name), String(second.display_name)]
+			names.sort()
+			var key := String(names[0]) + "|" + String(names[1])
+			if not CONTENT.BANTER.has(key):
+				continue
+			var pair := pair_state(simulation, first_id, second_id)
+			if simulation.clock.world_seconds - float(pair.get("last_at", 0.0)) < CONTENT.PAIR_COOLDOWN_SECONDS:
+				continue
+			var score := float(pair.get("familiarity", 0.0)) + float(pair.get("warmth", 0.0)) * 0.3
+			if key != last_pair:
+				score += 8.0
+			candidates.append({
+				"first_id": first_id,
+				"second_id": second_id,
+				"key": key,
+				"score": score,
+				"sequence": int(pair.get("interactions", 0))
+			})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if not is_equal_approx(float(a.score), float(b.score)):
+			return float(a.score) > float(b.score)
+		return String(a.key) < String(b.key)
+	)
+	return candidates[0] if not candidates.is_empty() else {}
+
+
+static func record_pair_banter(simulation: WorldSimulation, first_id: String, second_id: String) -> void:
+	var pair := pair_state(simulation, first_id, second_id)
+	if pair.is_empty():
+		return
+	pair["last_at"] = simulation.clock.world_seconds
+	pair["interactions"] = int(pair.get("interactions", 0)) + 1
+	var state := state_for(simulation)
+	var first := simulation.get_character(first_id)
+	var second := simulation.get_character(second_id)
+	var names := [String(first.display_name), String(second.display_name)]
+	names.sort()
+	var key := String(names[0]) + "|" + String(names[1])
+	var pairs: Dictionary = state.get("pairs", {})
+	pairs[key] = pair
+	state["pairs"] = pairs
+	state["last_banter_pair"] = key
+	simulation.set_meta(META_KEY, state)
 
 
 static func process_tick(simulation: WorldSimulation) -> void:
