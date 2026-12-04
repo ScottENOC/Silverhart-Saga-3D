@@ -202,6 +202,8 @@ static func has_tool(character: CharacterState, item_id: String) -> bool:
 
 
 static func _has_tool(character: CharacterState, item_id: String) -> bool:
+    if character == null:
+        return false
     for item in character.inventory:
         if String(item.get("id", "")) == item_id:
             return true
