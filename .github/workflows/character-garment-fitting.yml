@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/apt-cache/archives/partial"
           sudo apt-get update
-          sudo apt-get -o Dir::Cache::archives="${RUNNER_TEMP}/apt-cache/archives" -o APT::Keep-Downloaded-Packages=true install -y blender python3-numpy libegl1 libgl1-mesa-dri
+          sudo apt-get -o Dir::Cache::archives="${RUNNER_TEMP}/apt-cache/archives" -o APT::Keep-Downloaded-Packages=true install -y blender python3-numpy python3-scipy python3-trimesh python3-rtree libegl1 libgl1-mesa-dri
           PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-expr "import bpy, numpy; print('BLENDER_VERSION', bpy.app.version_string, 'NUMPY', numpy.__version__)"
           npm install --prefix tools/ara_native --no-audit --no-fund
 
@@ -82,11 +82,13 @@ jobs:
           bash -n tools/ara_native/build-character-garments.sh
           python3 -m py_compile \
             tools/ara_native/build_all_npc_garments.py \
+            tools/garment_poc/patch_surface_holes.py \
+            tools/garment_poc/clearance.py \
             tools/blender/export_ara_character_body_surface.py \
             tools/blender/attach_ara_character_garment.py \
             tools/blender/render_ara_character_garment_review.py
           cd tools/ara_native
-          npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node generate-ara-garment.ts vendor/src/core/garments/skirt.ts
+          npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --allowImportingTsExtensions --types node generate-ara-garment.ts vendor/src/core/garments/skirt.ts vendor/src/core/garments/swimwear.ts
 
       - name: Build a small cache-aware NPC garment batch
         id: build_batch
@@ -158,9 +160,9 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 120s godot --headless --path . --script res://tests/test_starting_clothing.gd
 
       - name: Validate every accepted female body has both fitted garments
-        if: ${{ hashFiles('art/characters/ara_runtime/garments/characters/ara_player_female_body/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/ara_player_female_body/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mira_ashbrook/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mira_ashbrook/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/yvette/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/yvette/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/hendra/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/hendra/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/elder_marta/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/elder_marta/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/reyna_fletcher/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/reyna_fletcher/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mirabel_quill/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mirabel_quill/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/dagna/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/dagna/bikini_top.glb') != '' }}
+        if: ${{ hashFiles('art/characters/ara_runtime/garments/characters/ara_player_female_body/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/ara_player_female_body/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/ara_player_female_body/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mira_ashbrook/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mira_ashbrook/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mira_ashbrook/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/yvette/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/yvette/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/yvette/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/hendra/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/hendra/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/hendra/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/elder_marta/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/elder_marta/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/elder_marta/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/reyna_fletcher/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/reyna_fletcher/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/reyna_fletcher/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mirabel_quill/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mirabel_quill/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/mirabel_quill/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/bikini_bottom.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/dagna/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/dagna/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/dagna/bikini_bottom.glb') != '' }}
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_female_garment_fits.gd
 
-      - name: Test Wren fitted skirt and bikini-top attachments
+      - name: Test Wren fitted skirt, bikini-top and brief attachments
         if: ${{ hashFiles('art/characters/ara_runtime/garments/characters/wren/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/wren/bikini_top.glb') != '' }}
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_wren_bikini_runtime.gd
