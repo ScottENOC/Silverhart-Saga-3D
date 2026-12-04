@@ -394,6 +394,7 @@ func set_location_active(active: bool) -> void:
 		var group := floor_groups[floor_key] as Node3D
 		if group != null:
 			group.visible = false
+			_set_floor_interaction_areas_enabled(group, false)
 	_restore_active_map_cells()
 
 ## Enter from a discovered surface passage into the matching tunnel stub.
@@ -809,10 +810,19 @@ func _wall_material() -> StandardMaterial3D:
 	material.roughness = 0.98
 	return material
 
+func _set_floor_interaction_areas_enabled(floor_group: Node3D, enabled: bool) -> void:
+	for object_node in floor_group.get_children():
+		var interaction_area := object_node.get_node_or_null("InteractionArea") as Area3D
+		if interaction_area != null:
+			interaction_area.collision_layer = 1 if enabled else 0
+
+
 func _activate_floor(floor_number: int) -> void:
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
-		group.visible = int(floor_key) == floor_number
+		var floor_active := int(floor_key) == floor_number
+		group.visible = floor_active
+		_set_floor_interaction_areas_enabled(group, floor_active)
 	var active_map := floor_maps.get(floor_number) as HexMapData
 	if active_map == null:
 		_restore_active_map_cells()
