@@ -2749,42 +2749,6 @@
         "breasts": 0,
         "legs": 0.65
       }
-    },
-    {
-      "id": "crown_archivist_merra_vale",
-      "display_name": "Crown Archivist Merra Vale",
-      "race": "human",
-      "gender": "female",
-      "visual_archetype": "ara_human",
-      "model_status": "appearance_profile_required",
-      "model_asset": null,
-      "source": {
-        "repository": "ScottENOC/Hex-crpg",
-        "file": "wrenCrownQuietHand.js"
-      },
-      "appearance": {
-        "body_variant": "female",
-        "gender_presentation": "Feminine",
-        "pronouns": "she/her"
-      }
-    },
-    {
-      "id": "elspeth_vane",
-      "display_name": "Elspeth Vane",
-      "race": "human",
-      "gender": "female",
-      "visual_archetype": "ara_human",
-      "model_status": "appearance_profile_required",
-      "model_asset": null,
-      "source": {
-        "repository": "ScottENOC/Hex-crpg",
-        "file": "wrenCrownQuietHand.js"
-      },
-      "appearance": {
-        "body_variant": "female",
-        "gender_presentation": "Feminine",
-        "pronouns": "she/her"
-      }
     }
   ]
 }
