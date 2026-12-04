@@ -732,6 +732,11 @@ func begin_meal_cooking() -> Dictionary:
 	if bool(environment.get("meal_cooking_in_progress", false)):
 		return {"ok": true, "already_cooking": true}
 	environment["meal_cooking_pending"] = true
+	for character_id_value in assignments:
+		var assignment: Dictionary = assignments[character_id_value]
+		if String(assignment.get("activity", "")) == "cook":
+			environment["meal_cook_character_id"] = String(character_id_value)
+			break
 	environment["meal_cooking_in_progress"] = true
 	environment["meal_cooking_remaining_world_seconds"] = MEAL_COOKING_DURATION_WORLD_SECONDS
 	environment["meal_cooking_complete"] = false
