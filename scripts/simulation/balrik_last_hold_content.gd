@@ -165,7 +165,7 @@ static func resolve(simulation: WorldSimulation, resolution_id: String) -> Dicti
 
 
 static func dialogue_for_warning() -> Dictionary:
-	return _dialogue("Old Dwarven Warning", "The inscription is older than Kragmoor’s surviving records. Its final lines are blunt: “We dug too greedily, and too deep. Seal the way. Let no crown mistake what remains for what was lost.”", [
+	return _dialogue("Old Dwarven Warning", "The inscription is older than Kragmoor’s surviving records. Its warning is blunt: “We dug too greedily, and too deep.”", [
 		{"id": "balrik_last_hold_read_warning", "label": "Copy the warning and remember it."},
 		{"id": "conversation_end", "label": "Leave the inscription alone."}
 	])
@@ -230,6 +230,50 @@ static func mirabel_counsel_text(simulation: WorldSimulation) -> String:
 	if restraint >= 15.0:
 		return "Mirabel reads the warning twice. “Survey, but write the stopping conditions before anyone goes down. No extraction beyond the warded line, no improvising because a crystal looks valuable, and no pretending curiosity makes us immune to the people who carved this.”"
 	return "Mirabel studies the copied runes. “A warning is evidence, not an argument for permanent ignorance. I would survey it properly before deciding whether it deserves another century behind a wall.”"
+
+
+static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	if choice_id == "balrik_last_hold_read_warning":
+		var recorded := record_warning_read(simulation)
+		if not bool(recorded.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "warning_read_failed"))}
+		return {
+			"handled": true,
+			"ok": true,
+			"status_message": "You copy the old warning. King Balrik should see it.",
+			"dialogue": _dialogue("Old Dwarven Warning", "You copy the warning carefully. The old inscription is now something you can show King Balrik.", [{"id": "conversation_end", "label": "Continue."}])
+		}
+	if choice_id == "balrik_last_hold_report":
+		var started := start_quest(simulation)
+		if not bool(started.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
+		return {"handled": true, "ok": true, "quest_started": true, "dialogue": dialogue_for_king(simulation)}
+	if choice_id == "balrik_last_hold_thrain_counsel":
+		var noted := note_thrain_counsel(simulation)
+		if not bool(noted.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(noted.get("reason", "counsel_failed"))}
+		return {"handled": true, "ok": true, "dialogue": _dialogue("Thrain Emberhand", "Thrain nods. “Then make sure Balrik hears it as advice, not a command. It is his hold to answer for.”", [{"id": "conversation_end", "label": "I will."}])}
+	if choice_id == "balrik_last_hold_mirabel_counsel":
+		var noted := note_mirabel_counsel(simulation)
+		if not bool(noted.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(noted.get("reason", "counsel_failed"))}
+		return {"handled": true, "ok": true, "dialogue": _dialogue("Mirabel Quill", mirabel_counsel_text(simulation), [{"id": "conversation_end", "label": "I’ll carry that to Balrik."}])}
+	if choice_id.begins_with("balrik_last_hold_resolve:"):
+		var resolution_id := choice_id.trim_prefix("balrik_last_hold_resolve:")
+		var result := resolve(simulation, resolution_id)
+		if not bool(result.get("ok", false)):
+			return {"handled": true, "ok": false, "reason": String(result.get("reason", "resolution_failed"))}
+		return {
+			"handled": true,
+			"ok": true,
+			"quest_completed": true,
+			"world_effects": result.get("world_effects", {}),
+			"status_message": String(result.get("status_message", "")),
+			"dialogue": _dialogue("King Balrik Deepholm", String(result.get("text", "")), [{"id": "conversation_end", "label": "Then it is decided."}])
+		}
+	if choice_id == "balrik_last_hold_memory":
+		return {"handled": true, "ok": true, "dialogue": dialogue_for_king(simulation)}
+	return {"handled": false}
 
 
 static func _mirabel_is_present(simulation: WorldSimulation) -> bool:
