@@ -59,6 +59,16 @@ jobs:
                       raise SystemExit(f"Backpack still uses unsupported extensions: {sorted(remaining)}")
               print(f"Validated {path}: {len(data):,} bytes")
           PY
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - name: Import camp props through Godot 4.7.2
+        run: godot --headless --editor --path . --quit
+      - name: Test imported camp prop scenes and mesh scale
+        run: godot --headless --path . --script res://tests/test_camp_prop_assets.gd
       - name: Commit imported assets
         run: |
           git config user.name "github-actions[bot]"
