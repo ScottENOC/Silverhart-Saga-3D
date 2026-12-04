@@ -636,8 +636,13 @@ def create_piercing_sockets(armature, skin, surface_tree, minimum, height, width
                 "Ara nipple landmark %s is %.1f mm from the skin; refusing a guessed replacement"
                 % (label, distance * 1000.0 if location is not None else float("inf"))
             )
-        create_socket(
+        socket = create_socket(
             armature, "SOCKET_Nipple_" + label, location, normal, landmark.name
+        )
+        socket["review_anchor"] = "ara_makehuman_joint_group"
+        print(
+            "Ara nipple socket %s: joint-to-surface projection %.1f mm"
+            % (label, distance * 1000.0)
         )
 
 def main():
