@@ -4985,6 +4985,54 @@
             "pronouns": "he/him"
           },
           "source": "Hex-crpg/aldricMeasureOfOath.js:ensurePreceptor"
+        },
+        {
+          "id": "crown_archivist_merra_vale",
+          "name": "Crown Archivist Merra Vale",
+          "title": "Crown Archivist",
+          "race": "human",
+          "gender": "female",
+          "body_variant": "female",
+          "class_levels": [],
+          "skill_picks": [],
+          "equipment": [],
+          "side": "neutral",
+          "faction_id": "silverhart_kingdom",
+          "dialogue_id": "wren_crown_archivist",
+          "position": {
+            "q": 20,
+            "r": -535
+          },
+          "appearance": {
+            "body_variant": "female",
+            "gender_presentation": "Feminine",
+            "pronouns": "she/her"
+          },
+          "source": "Hex-crpg/wrenCrownQuietHand.js"
+        },
+        {
+          "id": "elspeth_vane",
+          "name": "Elspeth Vane",
+          "title": "Former Crown Transport Comptroller",
+          "race": "human",
+          "gender": "female",
+          "body_variant": "female",
+          "class_levels": [],
+          "skill_picks": [],
+          "equipment": [],
+          "side": "neutral",
+          "faction_id": "silverhart_kingdom",
+          "dialogue_id": "wren_former_comptroller",
+          "position": {
+            "q": 44,
+            "r": -508
+          },
+          "appearance": {
+            "body_variant": "female",
+            "gender_presentation": "Feminine",
+            "pronouns": "she/her"
+          },
+          "source": "Hex-crpg/wrenCrownQuietHand.js"
         }
       ],
       "creatures": [],
