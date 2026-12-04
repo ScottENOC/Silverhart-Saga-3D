@@ -156,6 +156,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud.name = "CampaignHUD"
 	add_child(campaign_hud)
 	campaign_coordinator.narrative_cutscene_requested.connect(_on_narrative_cutscene_requested)
+	campaign_coordinator.companion_banter_requested.connect(_on_companion_banter_requested)
 	campaign_hud.narrative_cutscene_choice_selected.connect(_on_narrative_cutscene_choice_selected)
 	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
 	campaign_hud.dev_level_up_requested.connect(_on_dev_level_up_requested)
@@ -285,3 +286,8 @@ func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
 		campaign_hud.present_narrative_cutscene(dialogue)
 	elif bool(result.get("close", false)) and campaign_hud != null and campaign_hud.dialogue_panel != null:
 		campaign_hud.dialogue_panel.dismiss()
+
+
+func _on_companion_banter_requested(banter: Dictionary) -> void:
+	if campaign_hud != null:
+		campaign_hud.present_companion_banter(banter)
