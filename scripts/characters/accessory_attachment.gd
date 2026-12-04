@@ -336,8 +336,14 @@ static func _curved_barbell_mesh(tube_radius: float, total_length: float, buried
 		var x := lerpf(-half_span, half_span, t)
 		var normalized_x := x / maxf(half_span, 0.000001)
 		var q := normalized_x * normalized_x
-		var curve_z := embed_depth * (q - crossing_q) / maxf(1.0 - crossing_q, 0.000001)
-		var dz_dx := 2.0 * embed_depth * normalized_x / maxf(half_span * (1.0 - crossing_q), 0.000001)
+		var curve_z := 0.0
+		var dz_dx := 0.0
+		if crossing_q >= 0.9999:
+			curve_z = embed_depth * (q - 1.0)
+			dz_dx = 2.0 * embed_depth * normalized_x / maxf(half_span, 0.000001)
+		else:
+			curve_z = embed_depth * (q - crossing_q) / (1.0 - crossing_q)
+			dz_dx = 2.0 * embed_depth * normalized_x / maxf(half_span * (1.0 - crossing_q), 0.000001)
 		var tangent := Vector3(1.0, 0.0, dz_dx).normalized()
 		var side := Vector3(-tangent.z, 0.0, tangent.x).normalized()
 		var centre := Vector3(x, 0.0, curve_z)
