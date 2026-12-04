@@ -200,7 +200,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `guild_blood_price` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `guild_favor` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `guild_initiation` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `guild_sunken_cache` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `guild_sunken_cache` | content_recorded_unverified | spatial_dependency_pending | Sunken Cache port / `tests/test_campaign_quest_service.gd` / `docs/stealth_mission_migration_notes.md` | Fence offer and source rewards are tested through an explicit auto-success placeholder; Rook Talvane, sea-cave floors, physical cache evidence and visibility-aware stealth/combat remain pending |
 | `hidden_bodies` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `ironbond_missing_courier` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `ironbond_pitch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
