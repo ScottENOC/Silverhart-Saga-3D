@@ -120,7 +120,9 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	assert(registration.get("registered_quest_ids", []).size() == 35, "The service facade should expose the complete registry result.")
+	var registered_ids: Array = registration.get("registered_quest_ids", [])
+	assert(registered_ids.size() == 36, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -1899,8 +1901,12 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(accepted.get("encounter", {}).get("actor_ids", []).size() == 3)
 	var blocked := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(not bool(blocked.get("ok", false)))
-	for actor_id in DRUID_GROVE_CONTENT.WOLF_IDS:
-		var wolf := CharacterState.new(actor_id, "Feral Wolf")
+	for wolf_index in range(DRUID_GROVE_CONTENT.WOLF_IDS.size()):
+		var wolf := CharacterState.new(
+			DRUID_GROVE_CONTENT.WOLF_IDS[wolf_index],
+			"Feral Wolf",
+			DRUID_GROVE_CONTENT.WOLF_SPAWNS[wolf_index]
+		)
 		wolf.alive = false
 		simulation.register_character(wolf)
 	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
