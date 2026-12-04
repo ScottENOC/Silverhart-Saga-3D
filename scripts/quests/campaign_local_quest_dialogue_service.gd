@@ -36,6 +36,7 @@ const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dia
 const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const EVERGREEN_DIALOGUE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 
 
@@ -69,6 +70,10 @@ static func record_goblin_scout_note_read(simulation: WorldSimulation) -> Dictio
 
 static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
+
+
+static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictionary:
+	return WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 
 
 static func register_reddale_missing_watch_encounter(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
@@ -118,6 +123,10 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			return {}
 		evergreen_choices.append({"id": "conversation_end", "label": "That's all for now.", "text": ""})
 		return {"speaker": npc_state.display_name, "text": "", "choices": evergreen_choices}
+	if npc_id in [WIZARD_VENDETTA_CONTENT.CORSTANE_ID, "lady_corstane", WIZARD_VENDETTA_CONTENT.THESSALY_ID, "court_wizard_thessaly", WIZARD_VENDETTA_CONTENT.QUEEN_ID, "elf_queen"]:
+		var wizard_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not wizard_dialogue.is_empty():
+			return wizard_dialogue
 	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
 		var nessa_dialogue := DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
 		var accord_nessa_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
@@ -295,6 +304,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("wizard_vendetta_"):
+		return WIZARD_VENDETTA_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("aelwen_living_accord_"):
 		return AELWEN_LIVING_ACCORD_CONTENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("companion_evergreen:"):
