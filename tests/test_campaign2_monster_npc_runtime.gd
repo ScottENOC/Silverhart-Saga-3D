@@ -88,6 +88,10 @@ func _initialize() -> void:
 			push_error("Monster-backed NPC %s actor lost its source dialogue ID." % character_id)
 			quit(1)
 			return
+		if String(actor.get_meta("presentation_status", "")) != "placeholder_nonhuman":
+			push_error("Monster-backed NPC %s must use the explicit non-Ara placeholder renderer." % character_id)
+			quit(1)
+			return
 		if int(actor.get_meta("experience_value", 0)) != int(profile.get("exp_value", profile.get("monster_template", {}).get("exp_value", 0))):
 			push_error("Monster-backed NPC %s actor lost its source experience value." % character_id)
 			quit(1)
