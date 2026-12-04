@@ -26,7 +26,7 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 	if simulation == null or runtime_host == null or conversation_controller == null:
 		return false
 	if conversation_controller.session != null and conversation_controller.session.active:
-		return false
+		return true
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return false
