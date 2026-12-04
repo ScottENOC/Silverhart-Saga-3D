@@ -25,7 +25,7 @@ static func evaluate(
 		var terrain := simulation.map_data.terrain_id_at(candidate_hex)
 		if terrain == "forest":
 			nearby_trees = true
-		elif terrain == "water":
+		elif terrain == "water" and simulation.is_hex_within_range(hex, candidate_hex, 4):
 			water_nearby = true
 		if nearby_trees and water_nearby:
 			break
