@@ -295,8 +295,8 @@ func take_cooking_kit(actor: Object) -> bool:
 		storage_position = _rucksack_nodes[0].global_position + Vector3(0.0, 0.42, 0.18)
 	var pan := Node3D.new()
 	pan.name = "CampCookingPan"
-	pan.global_position = storage_position
 	_camp_root.add_child(pan)
+	pan.global_position = storage_position
 	var cookware_scene := _find_camp_cookware_scene()
 	if cookware_scene != null:
 		pan.add_child(cookware_scene.instantiate())
@@ -311,11 +311,11 @@ func take_cooking_kit(actor: Object) -> bool:
 		fallback_pan.mesh = pan_mesh
 		fallback_pan.material_override = _material(Color("#3d4244"), 0.45)
 		pan.add_child(fallback_pan)
-		var handle := _mesh_box(pan, "PanHandleFallback", Vector3(0.22, 0.0, 0.0), Vector3(0.30, 0.035, 0.055), _material(Color("#59402b")))
+		_mesh_box(pan, "PanHandleFallback", Vector3(0.22, 0.0, 0.0), Vector3(0.30, 0.035, 0.055), _material(Color("#59402b")))
 	var ingredients := Node3D.new()
 	ingredients.name = "CampIngredients"
-	ingredients.global_position = storage_position + Vector3(0.20, 0.05, 0.12)
 	_camp_root.add_child(ingredients)
+	ingredients.global_position = storage_position + Vector3(0.20, 0.05, 0.12)
 	var ingredient_colours := [Color("#a84a36"), Color("#b97835"), Color("#667d45")]
 	var ingredient_names := ["Tomato", "RootVegetable", "Greens"]
 	for index in range(ingredient_names.size()):
