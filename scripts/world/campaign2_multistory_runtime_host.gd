@@ -5,10 +5,12 @@ extends Node3D
 
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const CAMPAIGN_NPC_PLACEMENT_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 
 var simulation: WorldSimulation
 var location_registry: Campaign2MultiStoryLocationRegistry
+var campaign_npc_placement_registry: Campaign2CampaignNpcPlacementRegistry
 var runtimes_by_location: Dictionary = {}
 var active_runtime: Campaign2MultiStoryLocationRuntime
 
@@ -18,6 +20,9 @@ func configure(campaign_simulation: WorldSimulation) -> void:
 	location_registry = LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
 	if not location_registry.validation_errors.is_empty():
 		push_error("Campaign multi-story runtime host could not validate the location registry: %s" % location_registry.validation_errors)
+	campaign_npc_placement_registry = CAMPAIGN_NPC_PLACEMENT_REGISTRY_SCRIPT.new() as Campaign2CampaignNpcPlacementRegistry
+	if not campaign_npc_placement_registry.validation_errors.is_empty():
+		push_error("Campaign multi-story runtime host could not validate campaign NPC placements: %s" % campaign_npc_placement_registry.validation_errors)
 
 
 func find_nearby_transition(position: Vector2i, floor_number: int = 0, max_distance: int = 1) -> Dictionary:
@@ -148,6 +153,17 @@ func register_multistory_location_runtime(runtime: Campaign2MultiStoryLocationRu
 	runtime.set_location_active(true)
 	runtimes_by_location[location_id] = runtime
 	active_runtime = runtime
+	_apply_campaign_npc_placements(runtime)
+
+
+func _apply_campaign_npc_placements(runtime: Campaign2MultiStoryLocationRuntime) -> void:
+	if runtime == null or campaign_npc_placement_registry == null:
+		return
+	var location_id := String(runtime.definition.get("id", ""))
+	for placement in campaign_npc_placement_registry.get_placements(location_id):
+		var result: Dictionary = runtime.present_campaign_npc(placement)
+		if not bool(result.get("ok", false)):
+			push_warning("Could not present campaign NPC placement %s: %s" % [String(placement.get("id", "")), result])
 
 
 func deactivate_active_runtime() -> void:

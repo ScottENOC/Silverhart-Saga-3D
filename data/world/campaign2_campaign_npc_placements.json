@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "placements": [
+    {
+      "id": "hendra_wells_hollowmere_tavern",
+      "location_id": "hollowmere_tavern",
+      "floor": 0,
+      "character_id": "hendra_wells",
+      "position": {
+        "q": 4,
+        "r": 0
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2BackgroundPatrons (source does not author an exact hex)"
+    }
+  ]
+}

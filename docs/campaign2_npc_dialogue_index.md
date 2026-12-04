@@ -287,7 +287,7 @@ The following routes are implemented in the current stacked PR series; these ent
 
 The content modules exist, but their live world routes or encounter callbacks remain incomplete:
 
-- **Hendra Wells — `hendra_wells`:** greeting/quest interaction and the Tam-plus-wolves or corpse encounter spawn for `missing_child`.
+- **Hendra Wells — `hendra_wells`:** the greeting/quest interaction is now reachable through PR #718's campaign-owned tavern placement. The remaining `missing_child` work is the Tam-plus-wolves or corpse encounter spawn.
 - **Corran Vale — `corran_vale`:** greeting, encounter start/completion callback and application of the returned world effects for `ore_road_reopened`.
 - **Oskar Vinn / Garrick Holt:** live greeting and the duel/tavern-brawl world-combat adapter.
 - **Factor Willem Drass / Wick Hallow:** remaining common NPC greeting routes and their existing quest/world-effect adapters.
