@@ -42,6 +42,10 @@ func _test_parent_gate_and_ordinary_route() -> void:
 	var opened := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_price_intro_proof"})
 	_check(bool(opened.get("ok", false)), "The evidence-first introduction choice resolves")
 	_check(RUNTIME_STORE.wren_arc_state_for(simulation).to_dict().get("known_event_keys", []).has("story:price_of_silence:intro_proof"), "The opening choice updates Wren's character arc")
+	var intro_relationships = RUNTIME_STORE.relationship_state_for(simulation)
+	var after_intro: Dictionary = intro_relationships.snapshot(WREN_ID)
+	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_price_intro_proof"})
+	_check(is_equal_approx(float(intro_relationships.snapshot(WREN_ID).get("trust", 0.0)), float(after_intro.get("trust", 0.0))), "Repeating the opening choice does not duplicate its relationship effect")
 
 	var nella := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "nella_brook")
 	_check(_has_choice(nella, "wren_price_nella_drover"), "Nella offers the old freight route clue")
@@ -77,6 +81,13 @@ func _test_parent_gate_and_ordinary_route() -> void:
 	_check(String(final_state.get("stage", "")) == "silverhart_lead", "The source-compatible chapter stage unlocks Wren's next chapter")
 	_check(bool(simulation.campaign_journal.world_flag("wren_price_silverhart_lead", false)), "The Silverhart lead is persisted as a world flag")
 	_check(RUNTIME_STORE.wren_arc_state_for(simulation).to_dict().get("known_event_keys", []).has("story:price_of_silence:resolution_proof"), "The resolution updates Wren's character arc")
+	var before_space: Dictionary = RUNTIME_STORE.relationship_state_for(simulation).snapshot(WREN_ID)
+	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_price_aftercare_give_space"})
+	var after_space: Dictionary = RUNTIME_STORE.relationship_state_for(simulation).snapshot(WREN_ID)
+	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_price_aftercare_give_space"})
+	var after_repeat_space: Dictionary = RUNTIME_STORE.relationship_state_for(simulation).snapshot(WREN_ID)
+	_check(is_equal_approx(float(after_repeat_space.get("trust", 0.0)), float(after_space.get("trust", 0.0))), "Repeating the aftermath choice does not duplicate its trust reward")
+	_check(float(after_space.get("trust", 0.0)) > float(before_space.get("trust", 0.0)), "The aftermath space choice applies its source trust reward once")
 	simulation.free()
 
 
