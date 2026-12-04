@@ -64,11 +64,9 @@ func _test_encounter_completion_requires_all_three_vermin() -> void:
 	for character in vermin:
 		character.alive = false
 	var king_return := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
-	assert(_has_choice(king_return, "deepholds_infestation_report"), "The King only offers the turn-in after all three vermin are dead.")
-	var resolved := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "deepholds_infestation_report"})
-	assert(bool(resolved.get("ok", false)) and bool(resolved.get("quest_completed", false)))
-	assert(int(resolved.get("experience_awarded", 0)) == CONTENT.REWARD_EXPERIENCE)
+	assert(String(king_return.get("text", "")).contains("lower tunnels have gone quiet the right way"), "The source resolves the quest automatically when the player next speaks to Balrik after the vermin are dead.")
 	assert(String(simulation.campaign_journal.quest_state(CONTENT.QUEST_ID).get("status", "")) == "completed")
+	assert(player.experience == CONTENT.REWARD_EXPERIENCE, "Balrik's turn-in should award the source 200 XP.")
 	assert(bool(simulation.campaign_journal.world_flag(CONTENT.PASSAGE_FLAG, false)), "Completing the infestation records the Sunken Deep passage flag.")
 	assert(location_state.is_transition_available(-4, -5, stair_hex), "The CampaignJournal quest_completed event must unlock Kragmoor's physical stair transition.")
 	assert(player.inventory.size() == 1 and String(player.inventory[0].get("id", "")) == CONTENT.REWARD_CRYSTAL_ID)
