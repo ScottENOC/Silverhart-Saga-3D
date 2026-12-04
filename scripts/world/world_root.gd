@@ -19,6 +19,7 @@ var loading_label: Label
 var loading_bar: ProgressBar
 var loading_detail: Label
 var pending_save_data: Dictionary = {}
+var pending_narrative_cutscene: Dictionary = {}
 
 func _ready() -> void:
 	_create_loading_overlay()
@@ -228,8 +229,21 @@ func _on_dev_teleport_to_reyna() -> void:
 
 
 func _on_narrative_cutscene_requested(cutscene: Dictionary) -> void:
-	if campaign_hud != null:
-		campaign_hud.present_narrative_cutscene(cutscene)
+	pending_narrative_cutscene = cutscene.duplicate(true)
+	_try_present_pending_narrative_cutscene()
+
+
+func _process(_delta: float) -> void:
+	_try_present_pending_narrative_cutscene()
+
+
+func _try_present_pending_narrative_cutscene() -> void:
+	if pending_narrative_cutscene.is_empty() or campaign_hud == null or campaign_hud.dialogue_panel == null:
+		return
+	if campaign_hud.dialogue_panel.visible:
+		return
+	campaign_hud.present_narrative_cutscene(pending_narrative_cutscene)
+	pending_narrative_cutscene.clear()
 
 
 func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
@@ -242,3 +256,5 @@ func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
 	var dialogue: Dictionary = result.get("dialogue", {})
 	if not dialogue.is_empty() and campaign_hud != null:
 		campaign_hud.present_narrative_cutscene(dialogue)
+	elif bool(result.get("close", false)) and campaign_hud != null and campaign_hud.dialogue_panel != null:
+		campaign_hud.dialogue_panel.dismiss()
