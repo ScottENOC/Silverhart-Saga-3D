@@ -215,3 +215,5 @@ jobs:
             build/mirabel-native/preview/
           if-no-files-found: error
           retention-days: 30
+
+# Re-run this workflow against the pinned Ara landmark/profile fixes in PR #717.
