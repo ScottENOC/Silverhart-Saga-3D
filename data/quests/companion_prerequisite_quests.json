@@ -588,6 +588,73 @@
           "default": "Reyna shrugs once. “Lists are dull right up until you need to prove someone was there. I would rather have too many names written down than one person vanish because nobody bothered.”"
         }
       }
+    },
+    {
+      "id": "wren_parents",
+      "title": "The Long Silence",
+      "companion": "Wren Talbot",
+      "companion_id": "wren_talbot",
+      "chapter": 1,
+      "description": "Find out what happened to Wren’s parents, Mara and Galen Talbot, after they came to Millbrook for work and stopped writing home.",
+      "objective_description": "Find at least four clues about what happened to Mara and Galen Talbot in Millbrook, then decide with Wren how to handle the truth.",
+      "required_clues": [],
+      "xp": 0,
+      "clues": {
+        "petra_memory": {
+          "label": "Petra remembers the Talbots",
+          "text": "Petra remembers Mara and Galen Talbot taking winter ledger work for foreman Harl Venn. They vanished days after accusing him of shorting Millbrook relief grain."
+        },
+        "village_gossip": {
+          "label": "The miller saw Venn’s wagon",
+          "text": "An old miller remembers Venn's wagon heading toward the north switchback after midnight with two passengers. It returned before dawn without them."
+        },
+        "chapel_register": {
+          "label": "Two unknown spouses were buried together",
+          "text": "The old chapel register records an unidentified married couple recovered after the spring thaw and buried together beside the north wall."
+        },
+        "north_switchback": {
+          "label": "The north-road scene was an ambush",
+          "text": "The surviving signs at the old switchback fit an ambush, not an accident: a stopped wagon, a struggle, then two bodies moved off the road."
+        },
+        "insight_coverup": {
+          "label": "Petra admits the old village leadership buried the story",
+          "text": "Petra admits the old reeve was frightened of Venn's employers and ordered the deaths recorded as unknown travelers instead of asking questions."
+        },
+        "council_ledger": {
+          "label": "The council ledger links the dates",
+          "text": "The council ledger places two unidentified bodies at the north switchback in the same week Mara and Galen disappeared."
+        },
+        "erased_names": {
+          "label": "Scraped-out names remain in the ledger",
+          "text": "A careful look catches shallow letter-strokes under the scraping: M. Talbot and G. Talbot were written into the ledger, then deliberately removed."
+        },
+        "hidden_freight_tally": {
+          "label": "A hidden freight tally proves motive and payment",
+          "text": "A duplicate freight tally shows Venn skimming relief grain and a payment to two hired hands marked 'two witnesses — silence.' It is the missing proof."
+        }
+      },
+      "resolutions": {
+        "support": {
+          "label": "“Whatever you want to do with this, I'm with you.”",
+          "flags": {
+            "names_restored": false
+          }
+        },
+        "restore_names": {
+          "label": "“We can put their names back in the register.”",
+          "flags": {
+            "names_restored": true
+          }
+        },
+        "closure": {
+          "label": "“At least you finally know what happened.”",
+          "flags": {
+            "names_restored": false
+          }
+        }
+      },
+      "source_build": "20260929-wren-parents-investigation-v2",
+      "minimum_clues": 4
     }
   ]
 }
