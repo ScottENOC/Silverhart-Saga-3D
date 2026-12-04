@@ -28,6 +28,7 @@ const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_camp
 const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_major_quest_reactivity_content.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 
 
 func _initialize() -> void:
@@ -60,6 +61,7 @@ func _initialize() -> void:
 	_test_sylvan_bowmaster_source_flow()
 	_test_silver_accord_source_flow()
 	_test_elf_archivist_source_dialogue()
+	_test_druid_grove_and_unicorn_quest_registration()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1877,3 +1879,13 @@ func _test_elf_archivist_source_dialogue() -> void:
 	var leave := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "elf_archivist_leave"})
 	assert(bool(leave.get("handled", false)) and bool(leave.get("close", false)))
 	simulation.free()
+
+
+func _test_druid_grove_and_unicorn_quest_registration() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var result := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(result.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
+	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
