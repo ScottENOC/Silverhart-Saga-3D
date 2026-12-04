@@ -678,8 +678,15 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   // accepted body's actual lower crotch contour and widen its base so the garment follows
   // the anatomy instead of terminating above it. This is fitting geometry only; the body is untouched.
   const maleBody = g.bodyVariant === 'male';
-  const yLow = crotch + cm(maleBody ? 2 : 3);
-  const ySide = hip + cm(st.bottomCut === 'brief' ? 10.5 : 13), yFront = hip + cm(7.5), yBack = hip + cm(9.5);
+  const slider = (value: number | undefined, fallback: number) => clamp(Number.isFinite(value as number) ? (value as number) : fallback, 0, 1);
+  const rise = slider(st.rise, 0.6);
+  const frontCoverage = slider(st.frontCoverage, 0.8);
+  const backCoverage = slider(st.backCoverage, 0.5);
+  const legCut = slider(st.legCut, 0.2);
+  const yLow = crotch + cm((maleBody ? 2 : 3) - 2 * legCut);
+  const yFront = hip + cm(1.5 + 10 * rise + (frontCoverage - 0.8) * 3);
+  const yBack = yFront + cm(2 + (backCoverage - 0.5) * 5);
+  const ySide = yBack + cm(st.bottomCut === 'brief' ? 1 : 3.5);
   // Half-widths up each panel (v: 0 at the gusset, 1 at the top): a front triangle and a cheeky back.
   const hwFront = (v: number) => cm(maleBody ? 3.8 : 1.8) + cm(maleBody ? 8.7 : 9.5) * v ** 0.85;
   const hwBack = (v: number) => cm(maleBody ? 3.5 : 2) + cm(maleBody ? 9.5 : 11) * v ** 0.7;
