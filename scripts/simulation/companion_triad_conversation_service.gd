@@ -110,9 +110,11 @@ static func pending(simulation: WorldSimulation) -> Dictionary:
 		simulation.set_meta(META_KEY, state)
 		return {}
 	var scene := CONTENT.scene_for(String(pending_data.get("scene_id", "")))
-	if scene.is_empty() or not _scene_ready(simulation, scene):
+	if scene.is_empty():
 		state["pending"] = {}
 		simulation.set_meta(META_KEY, state)
+		return {}
+	if not _scene_ready(simulation, scene):
 		return {}
 	var seen: Dictionary = state.get("seen", {})
 	if bool(seen.get(String(scene.id), false)):
