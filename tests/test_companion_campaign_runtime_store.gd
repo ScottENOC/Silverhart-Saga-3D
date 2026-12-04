@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_test_wren_authored_event_runtime_store()
 	_test_wren_character_development_and_persistence()
 	_test_wren_personal_conversation_topics()
+	_test_wren_general_talk_tree()
 	_test_wren_romance_cutscene_sequence()
 	_test_companion_conversation_packaging()
 	_test_shared_party_familiarity_runtime()
@@ -571,3 +572,40 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	restored.free()
 	friends_simulation.free()
 	never_simulation.free()
+
+
+
+func _test_wren_general_talk_tree() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.race = "elf"
+	player.character_class = "wizard"
+	player.class_levels["wizard"] = 1
+	player.gender_presentation = "Feminine"
+	simulation.register_character(player)
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	simulation.register_character(wren)
+	simulation.recruit_companion(wren.id)
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	relationships.ensure("wren_talbot", "feminine")
+	relationships.adjust("wren_talbot", {"approval":20.0}, "test Wren high-attitude dialogue variant")
+
+	var conversation := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
+	var choice_ids: Array[String] = []
+	for choice_value in conversation.get("choices", []):
+		choice_ids.append(String(choice_value.get("id", "")))
+	_check(choice_ids.has("wren_personal:holding_up"), "Wren's standard holding-up conversation is available")
+	_check(choice_ids.has("wren_personal:parents"), "Wren's parents background conversation is available")
+	_check(choice_ids.has("wren_personal:elf"), "Wren's elf-specific teasing appears for an elf protagonist")
+	_check(choice_ids.has("wren_personal:wizard"), "Wren's magic comment appears for a wizard protagonist")
+
+	var holding_up := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_personal:holding_up"})
+	_check(bool(holding_up.get("ok", false)) and String(holding_up.get("dialogue", {}).get("text", "")).begins_with("Better than I've any right to"), "Wren's holding-up line uses the high-approval variant")
+	var parents := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_personal:parents"})
+	_check(String(parents.get("dialogue", {}).get("text", "")).contains("Millbrook"), "Wren's parents background is ported into her standard talk menu")
+	var elf := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_personal:elf"})
+	_check(String(elf.get("dialogue", {}).get("text", "")).contains("sword grip"), "Wren's elf-specific teasing is preserved")
+	var wizard := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, {"id":"wren_personal:wizard"})
+	_check(String(wizard.get("dialogue", {}).get("text", "")).contains("cliff edge"), "Wren's wizard-specific magic comment is preserved")
+
+	simulation.free()
