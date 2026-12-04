@@ -6,6 +6,7 @@ const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_crea
 const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
 const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
@@ -150,6 +151,8 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud = CAMPAIGN_HUD_SCRIPT.new() as CampaignHUD
 	campaign_hud.name = "CampaignHUD"
 	add_child(campaign_hud)
+	campaign_coordinator.narrative_cutscene_requested.connect(_on_narrative_cutscene_requested)
+	campaign_hud.narrative_cutscene_choice_selected.connect(_on_narrative_cutscene_choice_selected)
 	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
 
 	# The campaign root owns multi-story site runtimes. Individual settlement
@@ -222,3 +225,20 @@ func _on_dev_teleport_to_reyna() -> void:
 		push_warning("Developer teleport to Reyna failed: %s" % result)
 		return
 	print("[Developer teleport] Moved the player party beside Reyna at %s (%s)." % [reyna.axial, reyna.display_name])
+
+
+func _on_narrative_cutscene_requested(cutscene: Dictionary) -> void:
+	if campaign_hud != null:
+		campaign_hud.present_narrative_cutscene(cutscene)
+
+
+func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
+	if simulation == null or not String(choice.get("id", "")).begins_with("wren_cutscene:"):
+		return
+	var result := WREN_ROMANCE_CUTSCENES.resolve_choice(simulation, choice)
+	if not bool(result.get("handled", false)) or not bool(result.get("ok", false)):
+		push_warning("Wren cutscene choice was not applied: %s" % result)
+		return
+	var dialogue: Dictionary = result.get("dialogue", {})
+	if not dialogue.is_empty() and campaign_hud != null:
+		campaign_hud.present_narrative_cutscene(dialogue)
