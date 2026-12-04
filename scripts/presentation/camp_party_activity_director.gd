@@ -994,7 +994,7 @@ func _process_social_exchanges(delta: float) -> void:
 				if camp_hex is Vector2i:
 					camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
 				event_key = "camp_contextual_banter:%s:%d:%s:%d" % [
-					camp_identity,
+					contextual_camp_identity,
 					int(simulation.clock.world_seconds),
 					String(contextual_pair.get("key", "")),
 					contextual_sequence
@@ -1009,12 +1009,12 @@ func _process_social_exchanges(delta: float) -> void:
 				second_state.display_name,
 				{"layout_id": _layout_id, "dwelling_id": String(simulation.camp_simulation.lodging_profile.get("dwelling_id", ""))}
 			)
-			var camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
-			var camp_identity := "camp"
-			if camp_hex is Vector2i:
-				camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
+			var fallback_camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
+			var fallback_camp_identity := "camp"
+			if fallback_camp_hex is Vector2i:
+				fallback_camp_identity = "%d,%d" % [fallback_camp_hex.x, fallback_camp_hex.y]
 			event_key = "camp_banter:%s:%d:%d" % [
-				camp_identity,
+				fallback_camp_identity,
 				int(simulation.clock.world_seconds),
 				_exchange_index
 			]
