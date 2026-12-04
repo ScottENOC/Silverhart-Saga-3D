@@ -7,6 +7,8 @@ from pathlib import Path
 # Values from PRESETS["The Adventurer"] at the pinned Ara source revision.
 PRESETS = {
     "The Adventurer": {
+        # Ara DEFAULT_PARAMS.seed is 1; profiles may override it explicitly.
+        "seed": 1,
         "gender": 0, "age": 0.52, "muscle": 0.65, "weight": 0.38,
         "height": 0.58, "proportions": 0.85, "breastSize": 0.55,
         "african": 0.05, "asian": 0.05, "caucasian": 0.9,
