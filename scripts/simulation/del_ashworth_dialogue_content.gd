@@ -30,7 +30,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_I
 		if has_heavy_rogue:
 			guarded_text = "I don't know you. But I know the look — you've spent real time in this trade. Doesn't buy you anything here, though."
 		return {
-			"speaker": "Del Ashworth",
+			"speaker": speaker,
 			"text": guarded_text,
 			"choices": [{"id": "conversation_end", "label": "Fair enough.", "text": ""}]
 		}
@@ -46,10 +46,12 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_I
 	]
 	var cache_state := simulation.campaign_journal.quest_state("guild_sunken_cache")
 	var cache_status := String(cache_state.get("status", ""))
+	var cache_offer_choice_id := "tessa_sunken_cache_offer" if npc_id == TESSA_ID else "del_ashworth_sunken_cache_offer"
+	var cache_status_choice_id := "tessa_sunken_cache_status" if npc_id == TESSA_ID else "del_ashworth_sunken_cache_status"
 	if cache_status.is_empty():
-		choices.append({"id": "del_ashworth_sunken_cache_offer", "label": "Got any special work?", "text": ""})
+		choices.append({"id": cache_offer_choice_id, "label": "Got any special work?", "text": ""})
 	elif cache_status == "active":
-		choices.append({"id": "del_ashworth_sunken_cache_status", "label": "About that cache...", "text": ""})
+		choices.append({"id": cache_status_choice_id, "label": "About that cache...", "text": ""})
 	choices.append({"id": "conversation_end", "label": "Just passing through.", "text": ""})
 	return {
 		"speaker": "Del Ashworth",
@@ -61,7 +63,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_I
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
-	if choice_id == "del_ashworth_sunken_cache_offer":
+	var speaker := "Tessa Nightshade" if choice_id.begins_with("tessa_sunken_cache_") else "Del Ashworth"
+	if choice_id in ["del_ashworth_sunken_cache_offer", "tessa_sunken_cache_offer"]:
 		return {
 			"handled": true,
 			"ok": true,
@@ -74,7 +77,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 				]
 			}
 		}
-	if choice_id == "del_ashworth_sunken_cache_status":
+	if choice_id in ["del_ashworth_sunken_cache_status", "tessa_sunken_cache_status"]:
 		return {
 			"handled": true,
 			"ok": true,
