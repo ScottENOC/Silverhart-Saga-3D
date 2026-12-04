@@ -95,7 +95,7 @@ func _run() -> void:
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "body_surface_proportional", "Piercing must use measured body-surface fitting")
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "skin_texture_uv", "Companion piercing must use its embedded skin-texture UV landmark")
 	var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
 	var shaft_length := float(piercing.get_meta("shaft_length", 0.0))
 	var bead_offset := float(piercing.get_meta("bead_offset", 0.0))
@@ -126,6 +126,9 @@ func _run() -> void:
 	var reference_normal: Vector3 = piercing.get_meta("body_surface_reference_normal")
 	_expect(reference_normal.length_squared() > 0.9, "The selected body triangle must have a valid authored surface normal")
 	_expect(surface_normal.dot(reference_normal) > 0.95, "Fitted normal must follow the body's authored outward surface normal")
+	_expect(String(piercing.get_meta("dominant_bone_name", "")) == "Spine2", "Texture landmark should attach to the measured dominant torso bone")
+	_expect(float(piercing.get_meta("dominant_bone_weight", 0.0)) > 0.95, "Texture landmark should have a strong dominant torso-bone weight")
+	_expect(right_socket.has_meta("piercing_anchor_mode") and String(right_socket.get_meta("piercing_anchor_mode")) == "skin_texture_uv", "Generated right socket must record its texture-UV fitting mode")
 
 	details.call("configure", model, {"piercings": [profile_entry], "shaft_embed_percent": embed_percent})
 	await process_frame
