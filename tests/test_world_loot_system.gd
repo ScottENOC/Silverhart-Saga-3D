@@ -150,6 +150,7 @@ func _test_food_person_days_and_camp_meal() -> void:
 	simulation.camp_simulation.assign_activity("camp_companion", "cook", false)
 	simulation.camp_simulation.begin_meal_cooking()
 	simulation.camp_simulation.advance_real_time(12.0)
+	simulation.camp_simulation.complete_meal_preparation_if_due()
 	simulation.camp_simulation.begin_night()
 	_check(simulation.world_loot.party_food_units(simulation) == 0, "Prepared camp meal should consume two person-days from inventory")
 	_check(bool(simulation.camp_simulation.environment.get("meal_prepared", false)), "A supplied meal should improve the camp's overnight nutrition and comfort calculation")
