@@ -21,7 +21,10 @@
       ],
       "dialogue_id": "chief_skarnub",
       "side": "neutral",
-      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief"
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief",
+      "faction_id": "goblin_tribe",
+      "base_hp": 20,
+      "exp_value": 300
     },
     {
       "id": "gralk_bonecaster",
@@ -38,7 +41,10 @@
       ],
       "dialogue_id": "",
       "side": "neutral",
-      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman"
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman",
+      "faction_id": "goblin_tribe",
+      "base_hp": 20,
+      "exp_value": 300
     },
     {
       "id": "nix_sharpear",
@@ -58,7 +64,9 @@
       "dialogue_id": "nix_sharpear",
       "side": "neutral",
       "faction_id": "goblin_tribe",
-      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinLieutenant"
+      "source": "Hex-crpg/campaign2Content.js:campaign2GoblinLieutenant",
+      "base_hp": 20,
+      "exp_value": 300
     },
     {
       "id": "warlord_grukk_ironhide",
@@ -81,7 +89,9 @@
       "side": "neutral",
       "faction_id": "orc_raiders",
       "color": "#7a3a1f",
-      "source": "Hex-crpg/campaign2Content.js:campaign2OrcWarlord"
+      "source": "Hex-crpg/campaign2Content.js:campaign2OrcWarlord",
+      "base_hp": 10,
+      "exp_value": 200
     },
     {
       "id": "grondle",
@@ -94,7 +104,11 @@
       "side": "neutral",
       "faction_id": "goblin_tribe",
       "color": "#5a7a3a",
-      "source": "Hex-crpg/campaign2World.js:buildGoblinCamp"
+      "source": "Hex-crpg/campaign2World.js:buildGoblinCamp",
+      "base_hp": 10,
+      "exp_value": 100,
+      "uses_template_skills": true,
+      "uses_template_equipment": true
     },
     {
       "id": "kesh",
@@ -107,7 +121,11 @@
       "side": "neutral",
       "faction_id": "orc_raiders",
       "color": "#6a4a2a",
-      "source": "Hex-crpg/campaign2World.js:buildOrcStronghold"
+      "source": "Hex-crpg/campaign2World.js:buildOrcStronghold",
+      "base_hp": 10,
+      "exp_value": 200,
+      "uses_template_skills": true,
+      "uses_template_equipment": true
     },
     {
       "id": "malachar_vessel_seeker",
@@ -176,5 +194,72 @@
       "dialogue_id": "corvin_ashgrave_lich",
       "source": "Hex-crpg/campaign2World.js:buildLichBarrow"
     }
-  ]
+  ],
+  "templates": {
+    "goblin": {
+      "base_hp": 10,
+      "exp_value": 100,
+      "tags": [
+        "humanoid"
+      ],
+      "skills": {
+        "meleeDamage": 1,
+        "health": 1,
+        "stealth_rogue": 1
+      },
+      "default_equipment_policy": "random"
+    },
+    "elite_goblin": {
+      "base_hp": 20,
+      "exp_value": 300,
+      "tags": [
+        "humanoid"
+      ],
+      "skills": {
+        "meleeDamage": 2,
+        "health": 2,
+        "fastMovement": 1,
+        "sword_hit": 1,
+        "sword_dmg": 1,
+        "sword_parry": 1,
+        "stealth_rogue": 1
+      },
+      "default_equipment": [
+        "sword",
+        "light_armor",
+        "wooden_shield"
+      ]
+    },
+    "orc": {
+      "base_hp": 10,
+      "exp_value": 200,
+      "tags": [
+        "humanoid"
+      ],
+      "skills": {
+        "health": 3
+      },
+      "default_equipment_policy": "savage"
+    },
+    "revenant": {
+      "base_hp": 10,
+      "exp_value": 550,
+      "tags": [
+        "undead",
+        "humanoid"
+      ],
+      "skills": {
+        "health": 3,
+        "meleeDamage": 2,
+        "revenant_revive": 1,
+        "sword_hit": 1,
+        "sword_dmg": 1,
+        "heavy_armor_training": 1
+      },
+      "default_equipment": [
+        "sword",
+        "heavy_armor"
+      ]
+    }
+  }
 }
