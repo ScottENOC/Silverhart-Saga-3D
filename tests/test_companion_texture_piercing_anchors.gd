@@ -102,6 +102,14 @@ func _run() -> void:
 				_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "skin_texture_uv", "%s %s barbell must record UV fitting" % [companion, side])
 				_expect(float(piercing.get_meta("dominant_bone_weight", 0.0)) > 0.95, "%s %s must retain the measured dominant bone weight" % [companion, side])
 				_expect(piercing.get_child_count() == 3, "%s %s barbell must have one shaft and two beads" % [companion, side])
+				var shaft_length := float(piercing.get_meta("shaft_length", 0.0))
+				var buried_length := float(piercing.get_meta("shaft_buried_length", 0.0))
+				_expect(shaft_length > 0.0, "%s %s shaft must have a measurable centreline length" % [companion, side])
+				_expect(is_equal_approx(float(piercing.get_meta("shaft_embed_percent_actual", 0.0)), 0.8), "%s %s must bury 80 percent of the shaft length" % [companion, side])
+				_expect(is_equal_approx(buried_length / shaft_length, 0.8), "%s %s buried length ratio must be 80 percent" % [companion, side])
+				_expect(is_equal_approx(float(piercing.get_meta("shaft_exposed_left_length", 0.0)) / shaft_length, 0.1), "%s %s left shaft end must expose 10 percent" % [companion, side])
+				_expect(is_equal_approx(float(piercing.get_meta("shaft_exposed_right_length", 0.0)) / shaft_length, 0.1), "%s %s right shaft end must expose 10 percent" % [companion, side])
+				_expect(float(piercing.get_meta("shaft_embed_depth", 0.0)) > float(piercing.get_meta("shaft_radius", 0.0)) * 2.0, "%s %s shaft must be buried beyond its full diameter" % [companion, side])
 
 		if companion == "wren" and bool(profile.get("preserve_existing_left", false)):
 			var left_socket := model.find_child("SOCKET_Nipple_L", true, false) as Node3D
