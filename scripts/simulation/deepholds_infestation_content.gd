@@ -112,8 +112,9 @@ static func start(simulation: WorldSimulation) -> Dictionary:
 	}
 
 
-## Called by the floor/combat adapter after the three authored vermin actors
-## have been spawned and the encounter has actually resolved.
+## Called from Balrik's dialogue route when the player returns after combat.
+## The authored floor actors must all exist and be defeated before rewards or
+## the quest-gated stair transition can be resolved.
 static func resolve_encounter(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_simulation"}
