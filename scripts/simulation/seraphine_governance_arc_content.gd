@@ -586,7 +586,7 @@ static func _apply_companion_reactions(simulation: WorldSimulation, quest_id: St
 		if not simulation.is_party_member(companion_id) and not simulation.is_party_member("companion_" + companion_id):
 			continue
 		var approval := int(reactions[companion_id_value])
-		var changes := {"trust": approval, "friendship": _js_round(float(approval) * 0.5)}
+		var changes := {"approval": approval}
 		var event_key := "seraphine_arc:%s:%s" % [quest_id, outcome]
 		var result := relationships.record_event(companion_id, event_key, changes, "reacted to Queen Seraphine's %s decision" % CHAPTERS[quest_id].get("title", quest_id))
 		applied[companion_id] = {"approval": approval, "relationship": result}
