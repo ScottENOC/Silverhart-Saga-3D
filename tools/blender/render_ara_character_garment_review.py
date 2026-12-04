@@ -16,6 +16,7 @@ def args():
     p.add_argument("--input-glb", required=True)
     p.add_argument("--output-dir", required=True)
     p.add_argument("--garment-only-glb", required=True)
+    p.add_argument("--character-key", default="")
     return p.parse_args(raw)
 
 
@@ -28,6 +29,76 @@ def bounds(obj):
     return Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
 
 
+
+def companion_review_appearance(character_key):
+    """Match the authored runtime equipment appearance in review renders."""
+    settings = {
+        "companion-wren-talbot": {"material": "lace", "colour": "#080808", "opacity": 1.0, "roughness": 0.88},
+        "companion-mirabel-quill": {"material": "satin", "colour": "#1646A0", "opacity": 1.0, "roughness": 0.28},
+        "companion-dagna": {"material": "linen", "colour": "#737D6B", "opacity": 1.0, "roughness": 0.88},
+        "companion-reyna-fletcher": {"material": "jersey", "colour": "#F2F0EA", "opacity": 0.7, "roughness": 0.88},
+    }
+    return settings.get(character_key.lower().replace("_", "-"))
+
+
+def apply_review_appearance(objects, appearance):
+    """Apply a visible material analogue and authored alpha to the review meshes.
+
+    Geometry stays untouched. Fabric character is represented with procedural
+    micro-bump and catalogue roughness; runtime Godot material application is
+    validated separately by the equipment tests.
+    """
+    import re
+    hex_value = appearance["colour"].lstrip("#")
+    rgb = tuple(int(hex_value[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    material_id = appearance["material"]
+    for obj in objects:
+        for slot_index, slot in enumerate(obj.material_slots):
+            material = bpy.data.materials.new("Review_%s_%s" % (material_id, slot_index))
+            material.diffuse_color = (*rgb, appearance["opacity"])
+            material.use_nodes = True
+            nodes = material.node_tree.nodes
+            links = material.node_tree.links
+            nodes.clear()
+            output = nodes.new("ShaderNodeOutputMaterial")
+            principled = nodes.new("ShaderNodeBsdfPrincipled")
+            principled.inputs["Base Color"].default_value = (*rgb, 1.0)
+            principled.inputs["Roughness"].default_value = appearance["roughness"]
+            principled.inputs["Alpha"].default_value = appearance["opacity"]
+            links.new(principled.outputs["BSDF"], output.inputs["Surface"])
+            noise = nodes.new("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value = 95.0 if material_id in ("jersey", "linen") else 55.0
+            noise.inputs["Detail"].default_value = 2.0
+            bump = nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = 0.12 if material_id == "linen" else 0.07
+            bump.inputs["Distance"].default_value = 0.018 if material_id == "linen" else 0.009
+            links.new(noise.outputs["Fac"], bump.inputs["Height"])
+            links.new(bump.outputs["Normal"], principled.inputs["Normal"])
+            if material_id == "satin":
+                principled.inputs["Roughness"].default_value = 0.22
+                principled.inputs["Anisotropic IOR Level"].default_value = 0.28
+            elif material_id == "lace":
+                # Fine crossed relief gives the opaque Ara lace pattern a
+                # distinct woven appearance without falsely making it see-through.
+                wave_a = nodes.new("ShaderNodeTexWave")
+                wave_b = nodes.new("ShaderNodeTexWave")
+                wave_a.inputs["Scale"].default_value = 115.0
+                wave_b.inputs["Scale"].default_value = 115.0
+                wave_b.inputs["Direction"].default_value = "Y"
+                mix = nodes.new("ShaderNodeMixRGB")
+                mix.blend_type = "MULTIPLY"
+                mix.inputs[0].default_value = 0.5
+                links.new(wave_a.outputs["Color"], mix.inputs[1])
+                links.new(wave_b.outputs["Color"], mix.inputs[2])
+                links.new(mix.outputs["Color"], bump.inputs["Height"])
+            if appearance["opacity"] < 1.0:
+                if hasattr(material, "surface_render_method"):
+                    material.surface_render_method = "DITHERED"
+                if hasattr(material, "blend_method"):
+                    material.blend_method = "BLEND"
+            slot.material = material
+    print("ARA_REVIEW_APPEARANCE_APPLIED", appearance)
+
 def main():
     opt = args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -37,6 +108,9 @@ def main():
     garment = [o for o in meshes if "garment" in o.name.lower() or "skirt" in o.name.lower() or "bikini" in o.name.lower() or "brief" in o.name.lower()]
     if not garment:
         raise RuntimeError("Review GLB contains no named garment mesh")
+    review_appearance = companion_review_appearance(opt.character_key)
+    if review_appearance:
+        apply_review_appearance(garment, review_appearance)
     for obj in garment:
         armature_modifiers = [m for m in obj.modifiers if m.type == "ARMATURE" and m.object is not None]
         if not armature_modifiers or not obj.vertex_groups:
