@@ -23,7 +23,7 @@ static func evaluate(
 		if not simulation.is_hex_within_range(hex, candidate_hex, 12):
 			continue
 		var terrain := simulation.map_data.terrain_id_at(candidate_hex)
-		if terrain == "forest":
+		if terrain == "forest" and simulation.wilderness_resources.is_available_timber_tree(candidate_hex, terrain):
 			nearby_trees = true
 		elif terrain == "water" and simulation.is_hex_within_range(hex, candidate_hex, 4):
 			water_nearby = true
