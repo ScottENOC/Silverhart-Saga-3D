@@ -23,8 +23,6 @@ const MIN_APPROACH_FRAMES := 1
 const CONTACT_HOLD_FRAMES := 14
 const RETREAT_FRAMES := 18
 const RECOVER_FRAMES := 10
-const ACTION_FRAMES := APPROACH_FRAMES + CONTACT_HOLD_FRAMES + RETREAT_FRAMES + RECOVER_FRAMES
-const APPROACH_SECONDS := 0.46
 const APPROACH_SPEED_LEG_RATIO := 1.45
 const APPROACH_STRIDE_LEG_RATIO := 0.48
 const ARM_REACH_SAFETY_RATIO := 0.94
@@ -315,7 +313,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var attack_direction := (head_target - aldric_grip_start).normalized()
 	var attack_grip_end := head_target - attack_direction * minf(
 		USABLE_BLADE_LENGTH_M * 0.84,
-		float(_aldric_metrics["arm_reach_m"]) * ARM_REACH_SAFETY_RATIO
+		float(_aldric_metrics["arm_reach_m"])
 	)
 	var aldric_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
 	if aldric_arm_rig == null:
