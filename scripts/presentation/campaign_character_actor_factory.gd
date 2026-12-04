@@ -29,6 +29,7 @@ const COMPANION_ASSETS := {
 }
 static var _hollowmere_model_index: Dictionary = {}
 static var _hollowmere_body_variant_index: Dictionary = {}
+static var _hollowmere_garment_identity_index: Dictionary = {}
 static var _hollowmere_model_index_loaded := false
 
 
@@ -242,6 +243,10 @@ static func _garment_asset_identity(character_id: String) -> String:
 			return "companion_reyna_fletcher"
 		"mirabel_quill", "companion_mirabel_quill":
 			return "companion_mirabel_quill"
+	_ensure_hollowmere_model_index()
+	var indexed_identity := String(_hollowmere_garment_identity_index.get(character_id.to_lower(), ""))
+	if not indexed_identity.is_empty():
+		return indexed_identity
 	return character_id.to_lower().replace("-", "_")
 
 
@@ -291,11 +296,13 @@ static func _ensure_hollowmere_model_index() -> void:
 		var model_path := "res://art/characters/hollowmere/" + model_name
 		var params: Dictionary = character.get("params", {})
 		var character_body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
+		var garment_identity := String(character.get("game_id", character.get("id", ""))).strip_edges().to_lower().replace("-", "_")
 		for key in ["id", "game_id"]:
 			var identity := String(character.get(key, "")).strip_edges().to_lower()
 			if not identity.is_empty():
 				_hollowmere_model_index[identity] = model_path
 				_hollowmere_body_variant_index[identity] = character_body_variant
+				_hollowmere_garment_identity_index[identity] = garment_identity
 
 
 static func _hollowmere_body_variant_for(character_id: String, fallback: String) -> String:
