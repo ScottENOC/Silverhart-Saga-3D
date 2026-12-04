@@ -32,6 +32,12 @@ const openwork = openworkArg ?? (selectedPattern === "fishnet" ? "fishnet" : und
 const gussetPattern = args.includes("--gusset-material") ? arg("--gusset-material") as Pattern : undefined;
 const bottomCut = args.includes("--bottom-cut") ? arg("--bottom-cut") as "brief" | "string" : undefined;
 const onlyBottom = args.includes("--only-bottom");
+const debugColors = args.includes("--debug-colors");
+const noGusset = args.includes("--no-gusset");
+const slider = (flag: string): number | undefined => (args.includes(flag) ? Number(arg(flag)) : undefined);
+const rise = slider("--rise"), frontCoverage = slider("--front-coverage"), backCoverage = slider("--back-coverage"), legCut = slider("--leg-cut");
+const selectedOpacity = Number(arg("--opacity", "1"));
+if (!Number.isFinite(selectedOpacity) || selectedOpacity < 0 || selectedOpacity > 1) throw new Error("--opacity must be between 0 and 1");
 const onlyTop = args.includes("--only-top");
 const garmentKind = arg("--garment", "bikini");
 const skirtLengthCm = Number(arg("--skirt-length-cm", "45"));
@@ -80,8 +86,8 @@ const g: GCtx = {
     return { map: key + ".png", normalMap: tex.normal ? key + "_n.png" : undefined, alpha: tex.alpha };
   },
 };
-const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork };
-const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut };
+const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, debugColors };
+const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut };
 const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
@@ -129,6 +135,7 @@ const partReport: any[] = [];
 const fitParts: any[] = [];
 for (let pi = 0; pi < parts.length; pi++) {
   const part: any = parts[pi], mesh = part.mesh, mat = part.material;
+  mat.opacity = selectedOpacity;
   const fitStart = vertexOffset;
   const skinAt = part.skinAt ? Float32Array.from(part.skinAt) : Float32Array.from(mesh.positions);
   if (skinAt.length !== mesh.positions.length) throw new Error("Garment skinAt array does not match its mesh vertex count: " + part.sourceGarment);
@@ -189,6 +196,8 @@ const report = {
   selectedMaterial: selectedPattern,
   selectedColour,
   selectedAccent,
+  opacity: selectedOpacity,
+  sizing: { rise: rise ?? null, frontCoverage: frontCoverage ?? null, backCoverage: backCoverage ?? null, legCut: legCut ?? null },
   openwork: openwork ?? null,
   gussetPattern: gussetPattern ?? null,
   bottomCut: bottomCut ?? 'string',
