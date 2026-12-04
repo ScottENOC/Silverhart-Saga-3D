@@ -118,16 +118,21 @@ func _test_camp_context_and_save_restore() -> void:
 		{"tents": 1}
 	)
 	_check(bool(result.get("ok", false)), "A test camp can be established")
+	simulation.camp_simulation.assignments["player"] = {"activity": "watch"}
+	simulation.camp_simulation.assignments["companion_wren_talbot"] = {"activity": "watch"}
 	var exchange := SERVICE.on_camp_started(simulation, simulation.camp_simulation.site)
 	_check(String(exchange.get("scene_id", "")) == "companion_contextual_banter", "Camp can trigger authored pair banter")
 	var state := SERVICE.to_dict(simulation)
 	var has_tent_event := false
 	var has_rain_event := false
+	var has_watch_event := false
 	for event in state.get("pending", []):
 		has_tent_event = has_tent_event or String(event.get("type", "")) == "first_shared_tent"
 		has_rain_event = has_rain_event or String(event.get("type", "")) == "rainy_camp"
+		has_watch_event = has_watch_event or String(event.get("type", "")) == "first_shared_watch"
 	_check(has_tent_event, "Sharing a tent with the player queues the one-time shelter conversation")
 	_check(has_rain_event, "Rain at camp queues the contextual weather conversation")
+	_check(has_watch_event, "Sharing watch with the player queues the one-time watch conversation")
 	var saved := state.duplicate(true)
 	var restored := _simulation_with_companions()
 	_check(SERVICE.restore(restored, saved), "Pending contextual moments restore from save data")
