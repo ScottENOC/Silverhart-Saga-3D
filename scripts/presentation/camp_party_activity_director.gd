@@ -720,7 +720,7 @@ func move_party_to_sleeping_positions() -> void:
 			if unassigned.has(occupant_id):
 				_destination_by_character[occupant_id] = target_hex
 				unassigned.erase(occupant_id)
-			else:
+			elif occupant_id.is_empty():
 				available_targets.append(target_hex)
 		for target_index in range(mini(available_targets.size(), unassigned.size())):
 			var character_id := String(unassigned[target_index])
@@ -735,6 +735,11 @@ func move_party_to_sleeping_positions() -> void:
 	var reserved_watch_stations: Dictionary = {}
 	for destination_value in _destination_by_character.values():
 		reserved_watch_stations[destination_value] = true
+	for tent_hexes_value in camp.site.get("tent_sleep_hexes", []):
+		if tent_hexes_value is Array:
+			for tent_hex_value in tent_hexes_value:
+				if tent_hex_value is Vector2i:
+					reserved_watch_stations[tent_hex_value] = true
 	for character_id_value in camp.party_ids:
 		var character_id := String(character_id_value)
 		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "watch":
@@ -772,7 +777,13 @@ func move_party_to_sleeping_positions() -> void:
 	for arrangement in camp.sleeping_arrangements:
 		for member_id_value in arrangement.get("character_ids", []):
 			var member_id := String(member_id_value)
+			if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) != "sleep":
+				continue
 			_play_actor_activity(member_id, "sleep")
+	for character_id_value in camp.party_ids:
+		var watcher_id := String(character_id_value)
+		if String(camp.assignments.get(watcher_id, {}).get("activity", "")) == "watch":
+			_play_actor_activity(watcher_id, "watch")
 
 
 func _orient_sleeping_party(camp: CampSimulation) -> void:
