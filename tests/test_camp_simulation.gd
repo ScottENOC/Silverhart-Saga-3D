@@ -52,6 +52,7 @@ func _initialize() -> void:
 	_test_site_validation()
 	_test_activity_planning_and_player_override()
 	_test_new_wilderness_camp_starts_unlit_and_lights_from_task()
+	_test_camp_chore_chain_after_tent_setup()
 	_test_meal_cooking_clock_survives_save_load()
 	_test_tent_capacity_and_relationship_matching()
 	_test_indoor_floor_sleeping_and_security()
@@ -72,6 +73,7 @@ func _initialize() -> void:
 	_test_bedroll_hex_alignment()
 	_test_two_person_bedrolls_use_distinct_aligned_positions()
 	_test_ara_camp_animation_mapping()
+	_test_player_and_companion_sleep_animation_support()
 	_test_equipment_stow_profiles()
 	if _failures > 0:
 		push_error("%d camp simulation assertion(s) failed." % _failures)
@@ -124,9 +126,13 @@ func _test_starting_camp_inventory() -> void:
 		wren_profile, CampaignCharacterFactory.load_starting_loadouts()
 	)
 	var player_item_ids: Array[String] = []
+	var player_provision_units := 0
 	for item in player.inventory:
 		player_item_ids.append(String(item.get("id", "")))
+		if String(item.get("id", "")) == "provisions":
+			player_provision_units += int(item.get("quantity", 1)) * maxi(1, int(item.get("food_person_days_per_unit", 1)))
 	_check(player_item_ids.has("rucksack") and player_item_ids.has("canvas_tent"), "The player should start with one rucksack and the reusable canvas tent.")
+	_check(player_provision_units == 10, "The player should start with ten individual servings of provisions.")
 	var wren_has_rucksack := false
 	for item in wren.inventory:
 		if String(item.get("id", "")) == "rucksack":
@@ -140,6 +146,7 @@ func _test_starting_camp_inventory() -> void:
 	_check(not world.map_data.is_walkable(Vector2i.ZERO), "The campfire hex must become impassable while the camp is active.")
 	_check(not world.try_move_character(player.id, Vector2i.ZERO), "Characters must not be able to walk through the campfire.")
 	_check(int(world.camp_simulation.resources.get("tents", 0)) == 1, "The carried canvas tent should be recognised as a reusable camp resource.")
+	_check(int(world.camp_simulation.resources.get("rations", 0)) == 10, "All ten starting provisions should be available to the camp meal system.")
 	var camp_items: Array = world.camp_simulation.environment.get("camp_inventory", [])
 	_check(camp_items.size() == 3, "Both rucksacks and the tent should be represented in the camp inventory.")
 	_check(String(world.camp_simulation.assignments.get(wren.id, {}).get("activity", "")) == "set_up_tents", "The companion, not the directly controlled player, should receive the tent setup task.")
@@ -268,6 +275,29 @@ func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 	_check(bool(camp.environment.get("meal_cooking_complete", false)), "The meal should finish after 60 in-world cooking seconds.")
 	_check(bool(camp.environment.get("meal_is_cooked", false)), "The meal should resolve as cooked only after the fire is lit and the world cooking clock completes.")
 	_check(bool(camp.environment.get("meal_ready", false)), "A completed meal should become ready for individual servings.")
+
+
+func _test_camp_chore_chain_after_tent_setup() -> void:
+	var camp := CampSimulation.new()
+	camp.begin_camp(
+		{"walkable": true},
+		["player", "wren"],
+		{"trees_nearby": true},
+		{"wood": 0, "rations": 10, "tents": 1}
+	)
+	_check(String(camp.assignments.get("wren", {}).get("activity", "")) == "set_up_tents", "The only companion should erect the carried tent first.")
+	_check(camp.next_essential_evening_activity() == "gather_wood", "The tent worker should be reassigned to gather wood once shelter is established.")
+	camp.assign_activity("wren", "gather_wood", false)
+	var gathered := camp.complete_wood_gathering("wren")
+	_check(bool(gathered.get("ok", false)), "A companion assigned to gather wood should receive one unit after completing the chore.")
+	_check(int(camp.resources.get("wood", 0)) == 1, "Completed wood gathering should add one unit of camp firewood.")
+	_check(camp.next_essential_evening_activity() == "start_fire", "Gathered wood should unlock the fire-starting chore.")
+	camp.assign_activity("wren", "start_fire", false)
+	var ignition := camp.ignite_campfire()
+	_check(bool(ignition.get("ok", false)), "The gathered wood should allow the campfire to be lit.")
+	_check(camp.next_essential_evening_activity() == "cook", "A lit fire and carried provisions should unlock cooking.")
+	camp.assign_activity("wren", "cook", false)
+	_check(bool(camp.begin_meal_cooking().get("ok", false)), "The cook should be able to start the meal once fire and food are available.")
 
 
 func _test_meal_cooking_clock_survives_save_load() -> void:
@@ -1146,6 +1176,23 @@ func _test_ara_camp_animation_mapping() -> void:
 	_check(dress_hints.has("use_press"), "Morning dressing should use the available Ara interaction animation fallback.")
 	_check(fire_hints.has("pick_up"), "Extinguishing the fire should use an Ara ground-interaction animation.")
 	_check(pack_hints.has("carry_idle"), "Packing camp should use an Ara carrying animation fallback.")
+
+
+func _test_player_and_companion_sleep_animation_support() -> void:
+	var assets := [
+		{"id": "player_female", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb"},
+		{"id": "player_male", "path": "res://art/characters/ara_runtime/ara_player_male_body.glb"},
+		{"id": "wren", "path": "res://art/characters/companions/wren.glb"}
+	]
+	for entry in assets:
+		var actor := AraCharacterActor.new()
+		root.add_child(actor)
+		var configured := actor.configure(String(entry.path))
+		_check(configured, "The %s camp actor should configure its accepted body and Ara animation carrier." % String(entry.id))
+		if configured:
+			_check(actor.play_camp_activity("sleep"), "The %s actor should accept the lie-down/sleep camp activity." % String(entry.id))
+			_check(actor.is_camp_sleep_transition_pending(), "The %s actor should report its lie-down transition as pending." % String(entry.id))
+		actor.free()
 
 
 func _test_dwelling_layout_station_selection() -> void:
