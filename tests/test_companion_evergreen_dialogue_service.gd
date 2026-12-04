@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_resolution_specific_milestone_reflections()
 	_test_legacy_world_flag_topic_gates()
 	_test_friendship_fallback_and_asexual_romance_variant()
+	_test_fenn_and_reyna_arc_dependent_followups()
 	_test_fenn_and_alden_are_world_npc_dialogue_not_party_companions()
 	if failures > 0:
 		push_error("%d evergreen dialogue assertion(s) failed." % failures)
@@ -218,6 +219,61 @@ func _test_friendship_fallback_and_asexual_romance_variant() -> void:
 	var response := SERVICE.resolve_topic(aldric_simulation, topic)
 	_check(String(response.get("text", "")).contains("People ask whether love without desire") or String(response.get("text", "")).contains("Alden smiles softly"), "Alden receives romantic check-in text for asexual romance")
 	aldric_simulation.free()
+
+
+
+func _test_fenn_and_reyna_arc_dependent_followups() -> void:
+	var fenn_simulation := WorldSimulation.new()
+	var fenn := CharacterState.new()
+	fenn.id = "fenn_oakheart"
+	fenn.display_name = "Fenn Oakheart"
+	fenn_simulation.characters[fenn.id] = fenn
+	_add_companion(fenn_simulation, "player")
+	fenn_simulation.campaign_journal.quests["fenn_living_boundary"] = {"status":"active"}
+	var fenn_chain := STORE.quest_chain_state_for(fenn_simulation)
+	fenn_chain.arc_states["fenn_oakheart"] = {"independence":10}
+	var fenn_topic: Dictionary = {}
+	for topic in SERVICE.topics_for_character(fenn_simulation, "fenn_oakheart"):
+		if String(topic.get("topic_id", "")) == "nessa":
+			fenn_topic = topic
+			break
+	_check(not fenn_topic.is_empty(), "Fenn's Nessa reflection is available after the Living Boundary begins")
+	SERVICE.resolve_topic(fenn_simulation, fenn_topic)
+	fenn_simulation.clock.world_seconds += 8.0 * 24.0 * 3600.0
+	fenn_topic = {}
+	for topic in SERVICE.topics_for_character(fenn_simulation, "fenn_oakheart"):
+		if String(topic.get("topic_id", "")) == "nessa":
+			fenn_topic = topic
+			break
+	var fenn_followup := SERVICE.resolve_topic(fenn_simulation, fenn_topic)
+	_check(String(fenn_followup.get("text", "")).contains("imaginary Nessa"), "Fenn's later Nessa reflection follows his independence arc")
+	fenn_simulation.free()
+
+	var reyna_simulation := WorldSimulation.new()
+	_add_companion(reyna_simulation, "reyna_fletcher")
+	_add_companion(reyna_simulation, "player")
+	reyna_simulation.campaign_journal.quests["eyes_on_border"] = {"status":"active"}
+	reyna_simulation.campaign_journal.quests["reyna_empty_blind"] = {"status":"active"}
+	var reyna_chain := STORE.quest_chain_state_for(reyna_simulation)
+	reyna_chain.arc_states["reyna_fletcher"] = {"interdependence":10,"institutionalTrust":10}
+	for topic_id in ["northwatch", "institutions"]:
+		var reyna_topic: Dictionary = {}
+		for topic in SERVICE.topics_for_companion(reyna_simulation, "reyna_fletcher"):
+			if String(topic.get("topic_id", "")) == topic_id:
+				reyna_topic = topic
+				break
+		_check(not reyna_topic.is_empty(), "Reyna's %s reflection is available with its source prerequisite" % topic_id)
+		SERVICE.resolve_topic(reyna_simulation, reyna_topic)
+		reyna_simulation.clock.world_seconds += 8.0 * 24.0 * 3600.0
+		reyna_topic = {}
+		for topic in SERVICE.topics_for_companion(reyna_simulation, "reyna_fletcher"):
+			if String(topic.get("topic_id", "")) == topic_id:
+				reyna_topic = topic
+				break
+		var reyna_followup := SERVICE.resolve_topic(reyna_simulation, reyna_topic)
+		var expected := "Solo tracking is clean" if topic_id == "northwatch" else "Trust with records"
+		_check(String(reyna_followup.get("text", "")).contains(expected), "Reyna's %s follow-up reflects her companion arc" % topic_id)
+	reyna_simulation.free()
 
 
 func _test_wren_evergreen_selection_and_cooldown() -> void:
