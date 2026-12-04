@@ -20,7 +20,6 @@ func _initialize() -> void:
 	_test_wren_personal_conversation_topics()
 	_test_wren_general_talk_tree()
 	_test_wren_romance_cutscene_sequence()
-	_test_wren_general_talk_tree()
 	_test_companion_conversation_packaging()
 	_test_shared_party_familiarity_runtime()
 	_test_companion_relationship_moments()
