@@ -162,6 +162,7 @@ var elder_locket_visual: Node3D
 var dialogue_open: bool = false
 var active_merchant_id: String = ""
 var dialogue_panel: CampaignDialoguePanel
+var world_interaction_controller: Campaign2WorldInteractionController
 var conversation_controller: CampaignConversationController
 var combat_hud: CampaignCombatHud
 var combat_controller: CombatEncounterController
@@ -1767,6 +1768,10 @@ func _apply_save_data(data: Dictionary) -> void:
 	_refresh_resource_visuals()
 
 
+func configure_world_interaction_controller(controller: Campaign2WorldInteractionController) -> void:
+	world_interaction_controller = controller
+
+
 func _create_dialogue_panel() -> void:
 	dialogue_panel = campaign_hud.dialogue_panel
 
@@ -1782,6 +1787,8 @@ func _create_dialogue_panel() -> void:
 		push_error("Campaign conversation controller could not configure: %s" % configured)
 		return
 	conversation_controller.conversation_finished.connect(_on_campaign_conversation_finished)
+	if conversation_controller.session != null:
+		conversation_controller.session.prompt_changed.connect(_on_campaign_conversation_prompt_changed)
 
 
 func _show_dialogue(speaker: String, body: String, choices: Array, expression: String = "neutral") -> void:
@@ -1813,6 +1820,11 @@ func _show_conversation(
 
 func _on_campaign_conversation_finished(_conversation_id: String, _reason: String) -> void:
 	dialogue_open = false
+
+
+func _on_campaign_conversation_prompt_changed(_prompt: Dictionary) -> void:
+	if conversation_controller != null and conversation_controller.session != null:
+		dialogue_open = conversation_controller.session.active
 
 
 func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
@@ -3351,6 +3363,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			if world_interaction_controller != null and world_interaction_controller.handle_screen_click(mouse_event.position):
+				get_viewport().set_input_as_handled()
+				return
 			var quest_prop_id := _quest_prop_id_at_screen_position(mouse_event.position)
 			if not quest_prop_id.is_empty():
 				_interact_with_quest_prop(quest_prop_id)
