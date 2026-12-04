@@ -185,7 +185,7 @@ static func _stable_slider(wearer_id: String, slider_id: String) -> float:
 
 static func _canonical_garment_wearer_id(wearer_id: String) -> String:
 	match wearer_id.to_lower():
-		"wren", "wren_talbot", "companion_wren_talbot":
+		"wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot":
 			return "companion_wren_talbot"
 		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
 			return "companion_dagna"
