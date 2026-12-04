@@ -78,7 +78,8 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 		if bool(state.get("scene_pending", false)) and state.get("active_payload", {}) is Dictionary:
 			state["scene_pending"] = false
 			simulation.set_meta(META_KEY, state)
-			return Dictionary(state.get("active_payload", {})).duplicate(true)
+			var active_payload: Dictionary = state.get("active_payload", {})
+			return active_payload.duplicate(true)
 		return {}
 	if not _wren_is_in_party(simulation):
 		return {}
@@ -230,31 +231,31 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				DISGUISE_TRY:
 					state["disguise_scene_completed"] = true
 					state["active_scene"] = "wren_disguise_response"
-					var disguise_response := {
+					var disguise_try_response := {
 						"scene_id": "wren_disguise_response",
 						"speaker": "Wren Talbot",
 						"expression": "pained",
 						"text": "You agree to consider the disguise. The spell's appearance is only a temporary image; it cannot change who you are or what either of you feels. Wren looks at you, then shakes her head. “I can imagine being attracted to a man. I think I could even imagine that man being you, if you looked different. But that isn't the same as being attracted to you as you are. I love you, and I still don't feel that kind of attraction to women. I shouldn't ask you to become someone else so I can avoid facing that.”",
 						"choices": [{"id": CONTINUE, "label": "“You don't have to apologise.”"}]
 					}
-					state["active_payload"] = disguise_response
+					state["active_payload"] = disguise_try_response
 					state["scene_pending"] = false
 					simulation.set_meta(META_KEY, state)
-					return {"handled": true, "ok": true, "dialogue": disguise_response}
+					return {"handled": true, "ok": true, "dialogue": disguise_try_response}
 				DISGUISE_DECLINE:
 					state["disguise_scene_completed"] = true
 					state["active_scene"] = "wren_disguise_response"
-					var disguise_response := {
+					var disguise_decline_response := {
 						"scene_id": "wren_disguise_response",
 						"speaker": "Wren Talbot",
 						"expression": "sad",
 						"text": "Wren nods. “You're right. I think I wanted the spell to answer a question it can't answer. I love you. But I can't make myself feel attraction by changing the shape of the person in front of me, and I won't ask you to keep pretending.”",
 						"choices": [{"id": CONTINUE, "label": "“We'll be honest with each other.”"}]
 					}
-					state["active_payload"] = disguise_response
+					state["active_payload"] = disguise_decline_response
 					state["scene_pending"] = false
 					simulation.set_meta(META_KEY, state)
-					return {"handled": true, "ok": true, "dialogue": disguise_response}
+					return {"handled": true, "ok": true, "dialogue": disguise_decline_response}
 			return {"handled": true, "ok": false, "reason": "invalid_disguise_choice"}
 
 		"wren_disguise_response":
