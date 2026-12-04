@@ -6,6 +6,11 @@ from pathlib import Path
 
 MARKER = "// SILVERHART_ARa_NIPPLE_JOINT_SOCKETS"
 TARGET = Path("src/core/human.ts")
+
+EXPORT_TARGET = Path("scripts/export-cli.ts")
+EXPORT_MARKER = "// SILVERHART_PROFILE_WRAPPER_SUPPORT"
+EXPORT_NEEDLE = "} else if (opt('params')) {\n  jobs.push({ ...DEFAULT_PARAMS, ...JSON.parse(readFileSync(opt('params')!, 'utf8')), ...overrides });\n} else if (opt('random')) {"
+EXPORT_REPLACEMENT = "} else if (opt('params')) {\n  // SILVERHART_PROFILE_WRAPPER_SUPPORT\n  const raw = JSON.parse(readFileSync(opt('params')!, 'utf8')) as Record<string, unknown>;\n  if (raw.kind === 'silverhart-ara-export') {\n    const preset = typeof raw.preset === 'string' ? PRESETS[raw.preset] : undefined;\n    if (raw.preset && !preset) throw new Error(`Unknown Ara preset \"${String(raw.preset)}\"`);\n    if (!raw.params || typeof raw.params !== 'object' || Array.isArray(raw.params))\n      throw new Error('Silverhart Ara profile has no params object');\n    jobs.push({ ...DEFAULT_PARAMS, ...(preset ?? {}), ...(raw.params as Partial<HumanParams>), ...overrides });\n  } else {\n    jobs.push({ ...DEFAULT_PARAMS, ...(raw as Partial<HumanParams>), ...overrides });\n  }\n} else if (opt('random')) {"
 JOINT_INSERT = "    let nippleHeads: Vec3[] = (['L', 'R'] as const).map((side) => joint(`breast.${side}____tail`));\n"
 BONES_NEEDLE = "    let bones = placeBones(defs, joint);\n"
 POSE_NEEDLE = """      bones = posed.bones;
@@ -44,7 +49,14 @@ def main() -> None:
     source = source.replace(POSE_NEEDLE, POSE_REPLACEMENT)
     source = source.replace(SOCKET_NEEDLE, SOCKET_INSERT + SOCKET_NEEDLE)
     target.write_text(source, encoding="utf-8")
-    print("Patched Ara game rig to export AraNipple_L/R from breast joint-group averages")
+
+    export_target = Path(sys.argv[1]) / EXPORT_TARGET
+    export_source = export_target.read_text(encoding="utf-8")
+    if EXPORT_MARKER not in export_source:
+        if export_source.count(EXPORT_NEEDLE) != 1:
+            raise SystemExit(f"Expected unique Ara params parser insertion point in {export_target}; refusing an uncertain patch")
+        export_target.write_text(export_source.replace(EXPORT_NEEDLE, EXPORT_REPLACEMENT), encoding="utf-8")
+    print("Patched Ara game rig landmarks and Silverhart profile-wrapper import")
 
 if __name__ == "__main__":
     main()
