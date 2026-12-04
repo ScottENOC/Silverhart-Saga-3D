@@ -123,6 +123,9 @@ func _test_relationship_effect_and_scene_exhaustion() -> void:
 		var scene: Dictionary = scene_value
 		completed_scene_reoffered = completed_scene_reoffered or String(scene.id) == "wren_aldric_authority"
 	_check(not completed_scene_reoffered, "A completed triad scene is not offered again")
+	var saved_triad := SERVICE.to_dict(simulation)
+	var history: Array = saved_triad.get("history", [])
+	_check(not history.is_empty() and Array(history.back().get("tags", [])).has("mediating"), "The selected player response retains its authored behaviour tags")
 	simulation.free()
 
 
