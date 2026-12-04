@@ -212,10 +212,16 @@ static func _find_body_surface_frame_by_uv(
 		var mesh_to_root := character_root.global_transform.affine_inverse() * instance.global_transform
 		var normal_to_root := mesh_to_root.basis.inverse().transposed()
 		var skeleton_path := instance.get_skeleton_path()
-		var skeleton := instance.get_node_or_null(skeleton_path) as Skeleton3D if not skeleton_path.is_empty() else null
+		var skeleton: Skeleton3D = null
+		if not skeleton_path.is_empty():
+			skeleton = instance.get_node_or_null(skeleton_path) as Skeleton3D
 		if skeleton == null:
 			skeleton = _find_skeleton(character_root)
 		for surface in range(fit_mesh.get_surface_count()):
+			var material := instance.get_active_material(surface)
+			var material_name := material.resource_name.to_lower() if material != null else ""
+			if not material_name.contains("skin"):
+				continue
 			var arrays := fit_mesh.surface_get_arrays(surface)
 			var source_arrays := instance.mesh.surface_get_arrays(surface)
 			if arrays.size() <= Mesh.ARRAY_TEX_UV or source_arrays.size() <= Mesh.ARRAY_VERTEX:
@@ -259,8 +265,9 @@ static func _find_body_surface_frame_by_uv(
 				var score := normal_root.dot(Vector3.BACK) + (0.25 if side_matches else -0.25)
 				var bone_weight_totals: Dictionary = {}
 				if source_vertices.size() == vertices.size() and source_bones.size() == source_vertices.size() * 4 and source_weights.size() == source_bones.size():
+					var triangle_vertices := PackedInt32Array([ia, ib, ic])
 					for corner in range(3):
-						var vertex_index := [ia, ib, ic][corner]
+						var vertex_index: int = triangle_vertices[corner]
 						for influence in range(4):
 							var influence_index := vertex_index * 4 + influence
 							var bone := int(source_bones[influence_index])
