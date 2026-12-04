@@ -1975,9 +1975,10 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
 	root.add_child(runtime_host)
 	runtime_host.configure(simulation)
-	var runtime := runtime_host.get_or_load_location("silverhart_palace_wizard_tower")
-	assert(runtime != null, "Wizard's Tower must load through the campaign runtime host.")
-	assert(runtime_host.get_active_runtime() == runtime)
+	var activation := runtime_host.activate_location("silverhart_palace_wizard_tower")
+	assert(bool(activation.get("ok", false)), "Wizard's Tower must activate through the campaign runtime host.")
+	var runtime := runtime_host.get_active_runtime()
+	assert(runtime != null)
 	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
 	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
 	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
