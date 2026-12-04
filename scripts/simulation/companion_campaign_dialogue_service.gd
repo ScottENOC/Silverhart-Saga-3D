@@ -350,7 +350,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			_:
 				return {"handled": true, "ok": false, "reason": "unknown_wren_personal_topic"}
 		var personal_relationships := RUNTIME_STORE.relationship_state_for(simulation)
-		_record_personal_dialogue(simulation, personal_relationships, "wren_talbot", personal_key + ":" + personal_body)
+		_record_personal_dialogue(simulation, personal_relationships, "wren_talbot", personal_key)
 		return {
 			"handled": true,
 			"ok": true,
