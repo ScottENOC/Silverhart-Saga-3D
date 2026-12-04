@@ -703,6 +703,19 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   // the body's circumference. Their outer columns use identical angular and height
   // coordinates, so the front and back seam edges land on the same skin points.
   const radial = new RadialCaster(b, g.faceVerts, keep, b.faceSizes);
+  // The lowest rear-centre sample can sit over the inter-leg gap, where a radial
+  // horizontal ray has no triangle to hit. Use the same anatomically filtered
+  // body surface, but cast upward from below for that one boundary sample only.
+  // The vertical and lateral bounds prevent a thigh or remote surface becoming
+  // an accidental substitute for the actual crotch underside.
+  const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
+  const panelProjection = {
+    undersideFallbackAttempts: 0,
+    undersideFallbackHits: 0,
+    undersideFallbackRejected: 0,
+    maxVerticalCorrectionCm: 0,
+    firstFallback: null as { row: number; column: number; expectedY: number; hitY: number } | null,
+  };
   const panelGrid = (dir: 'front' | 'back'): Vec3[][] | null => {
     const grid: Vec3[][] = [];
     for (let i = 0; i < ROWS; i++) {
@@ -719,7 +732,24 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const y = yLow + ((dir === 'front' ? topFront(u) : topBack(u)) - yLow) * v;
         const origin: Vec3 = [0, y, b.L.torsoZ - cm(5)];
         const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
-        const h = radial.hit(origin, direction);
+        let h = radial.hit(origin, direction);
+        if (!h && dir === 'back' && i === 0 && Math.abs(origin[0]) <= cm(1.5)) {
+          panelProjection.undersideFallbackAttempts++;
+          const underside = under.hit(origin[0], origin[2]);
+          if (underside && underside.n[1] < -0.1 && Math.abs(underside.p[1] - y) <= cm(4.5)) {
+            h = underside;
+            panelProjection.undersideFallbackHits++;
+            panelProjection.maxVerticalCorrectionCm = Math.max(
+              panelProjection.maxVerticalCorrectionCm,
+              Math.abs(underside.p[1] - y) * 10,
+            );
+            panelProjection.firstFallback ??= {
+              row: i, column: j, expectedY: y, hitY: underside.p[1],
+            };
+          } else {
+            panelProjection.undersideFallbackRejected++;
+          }
+        }
         if (!h) return null;
         row.push(h.p);
       }
@@ -728,10 +758,10 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     return grid;
   };
   const front = panelGrid('front'), back = panelGrid('back');
+  if (g.diagnostics) g.diagnostics.panelProjection = panelProjection;
   const parts: GPart[] = [];
   if (front && back) {
     // Gusset: from the front panel's bottom row under to the back's, laid on from below.
-    const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
     const K = 12;
     const gusset: Vec3[][] = [];
     let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetMaxRecoveryCm = 0;
