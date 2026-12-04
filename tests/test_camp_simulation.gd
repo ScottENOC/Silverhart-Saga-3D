@@ -52,6 +52,7 @@ func _initialize() -> void:
 	_test_site_validation()
 	_test_activity_planning_and_player_override()
 	_test_new_wilderness_camp_starts_unlit_and_lights_from_task()
+	_test_meal_cooking_clock_survives_save_load()
 	_test_tent_capacity_and_relationship_matching()
 	_test_indoor_floor_sleeping_and_security()
 	_test_general_camp_occupant_registry()
@@ -267,6 +268,26 @@ func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 	_check(bool(camp.environment.get("meal_cooking_complete", false)), "The meal should finish after 60 in-world cooking seconds.")
 	_check(bool(camp.environment.get("meal_is_cooked", false)), "The meal should resolve as cooked only after the fire is lit and the world cooking clock completes.")
 	_check(bool(camp.environment.get("meal_ready", false)), "A completed meal should become ready for individual servings.")
+
+
+func _test_meal_cooking_clock_survives_save_load() -> void:
+	var camp := CampSimulation.new()
+	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2})
+	camp.routine_stage = 1
+	camp.ignite_campfire()
+	camp.assign_activity("wren", "cook", false)
+	_check(bool(camp.begin_meal_cooking().get("ok", false)), "The cook should start the simmer timer.")
+	camp.advance_real_time(6.0)
+	var saved := camp.to_dict()
+	var restored := CampSimulation.new()
+	_check(restored.from_dict(saved), "An in-progress cooking timer should survive save/load.")
+	_check(is_equal_approx(float(restored.environment.get("meal_cooking_remaining_world_seconds", 0.0)), 30.0), "The saved meal should retain its remaining world-clock duration.")
+	_check(String(restored.environment.get("meal_cook_character_id", "")) == "wren", "The saved meal should retain the companion responsible for cooking.")
+	_check(not bool(restored.begin_night().get("ok", false)), "The party must not skip sleep while the restored meal is still simmering.")
+	restored.advance_real_time(6.0)
+	restored.complete_meal_preparation_if_due()
+	_check(bool(restored.environment.get("meal_ready", false)), "The restored meal should become ready after its remaining simmer time and final hearth interaction.")
+	_check(not bool(restored.environment.get("meal_cooking_pending", true)), "Finalising the meal should release the sleep gate.")
 
 
 func _test_tent_capacity_and_relationship_matching() -> void:
