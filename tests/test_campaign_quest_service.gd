@@ -1986,6 +1986,7 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var interaction_area := ledger_presenter.get_node_or_null("InteractionArea") as Area3D
 	assert(interaction_area != null and interaction_area.input_ray_pickable, "The physical ledger must expose a ray-pickable interaction area.")
 	assert(String(interaction_area.get_meta("campaign2_tile_object_id", "")) == "wizard_corruption_ledger")
+	assert(String(interaction_area.get_meta("campaign2_tile_object_label", "")) == "Thessaly's Ledger")
 	assert(interaction_area.get_node_or_null("InteractionCollision") is CollisionShape3D)
 
 	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
@@ -2005,7 +2006,7 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var world_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
 	root.add_child(world_interaction)
 	assert(bool(world_interaction.configure(simulation, runtime_host, conversation_controller).get("ok", false)))
-	var read_result := world_interaction.interact_with_object("wizard_corruption_ledger", "Thessaly's Ledger")
+	var read_result := world_interaction.interact_with_object("wizard_corruption_ledger", String(interaction_area.get_meta("campaign2_tile_object_label", "")))
 	assert(bool(read_result.get("ok", false)) and bool(read_result.get("item_granted", false)))
 	assert(conversation_controller.session.active and dialogue_panel.visible)
 	assert(dialogue_panel.body_label.text.contains("Exactly the kind of thing"))
