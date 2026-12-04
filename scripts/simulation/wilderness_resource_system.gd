@@ -19,7 +19,9 @@ func ensure_node(hex: Vector2i, terrain_id: String) -> Dictionary:
     var key := _key(hex)
     if nodes.has(key):
         return (nodes[key] as Dictionary).duplicate(true)
-    if HexGrid.distance(Vector2i.ZERO, hex) < VILLAGE_EXCLUSION_RADIUS:
+    # Forest timber and fruit trees remain available in the countryside around
+    # settlements; the exclusion zone applies to other wild resource deposits.
+    if terrain_id != "forest" and HexGrid.distance(Vector2i.ZERO, hex) < VILLAGE_EXCLUSION_RADIUS:
         return {}
     var roll := _roll(hex.x * 2.13 + 31.0, hex.y * 3.17 + 53.0)
     var node: Dictionary = {}
@@ -57,6 +59,39 @@ func ensure_node(hex: Vector2i, terrain_id: String) -> Dictionary:
     if not node.is_empty():
         nodes[key] = node
     return node.duplicate(true)
+
+func is_available_timber_tree(hex: Vector2i, terrain_id: String) -> bool:
+    if terrain_id != "forest":
+        return false
+    var node := ensure_node(hex, terrain_id)
+    return String(node.get("type", "")) == "timber_tree" and bool(node.get("available", false))
+
+
+func harvest_timber_tree_for_camp(
+    hex: Vector2i,
+    terrain_id: String,
+    character: CharacterState,
+    world_seconds: float,
+    shared_axe_available: bool = false
+) -> Dictionary:
+    if character == null or not character.can_act():
+        return _failure("character_unavailable")
+    if terrain_id != "forest":
+        return _failure("not_forest")
+    var key := _key(hex)
+    var node: Dictionary = nodes[key] if nodes.has(key) else ensure_node(hex, terrain_id)
+    if String(node.get("type", "")) != "timber_tree":
+        return _failure("no_timber_tree_here")
+    if not bool(node.get("available", false)):
+        return _failure("resource_regrowing")
+    if not shared_axe_available and not _has_tool(character, "axe"):
+        return _failure("requires_axe")
+    var amount := 2 + _roll_int(hex, world_seconds, 3)
+    node["available"] = false
+    node["regrow_at"] = world_seconds + REGROW_HOURS["timber_tree"] * SECONDS_PER_HOUR
+    nodes[key] = node
+    return {"ok": true, "wood_gathered": amount, "source_hex": hex, "node": node.duplicate(true)}
+
 
 func set_authored_node(hex: Vector2i, node: Dictionary) -> void:
     if node.is_empty() or String(node.get("type", "")).is_empty():
@@ -161,6 +196,10 @@ static func _roll_int(hex: Vector2i, world_seconds: float, upper_bound: int) -> 
 static func _append_items(items: Array[String], item_id: String, amount: int) -> void:
     for _i in range(amount):
         items.append(item_id)
+
+static func has_tool(character: CharacterState, item_id: String) -> bool:
+    return _has_tool(character, item_id)
+
 
 static func _has_tool(character: CharacterState, item_id: String) -> bool:
     for item in character.inventory:
