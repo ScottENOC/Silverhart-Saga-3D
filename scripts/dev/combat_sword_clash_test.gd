@@ -10,6 +10,7 @@ const LEG_RIG_BUILDER := preload("res://scripts/posing/leg_rig_builder.gd")
 const WRIST_ROLL_MODIFIER := preload("res://scripts/posing/wrist_roll_modifier.gd")
 const COMBAT_PLANNER := preload("res://scripts/posing/combat_approach_planner.gd")
 const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
+const EQUIPMENT_GRIP_SOLVER := preload("res://scripts/posing/equipment_grip_solver.gd")
 
 const WREN_MODEL := "res://art/characters/companions/wren.glb"
 const ALDRIC_MODEL := "res://art/characters/companions/aldric.glb"
@@ -41,6 +42,7 @@ var aldric_skeleton: Skeleton3D
 var wren_director: Variant
 var aldric_director: Variant
 var _wren_wrist_modifier: Variant
+var _aldric_wrist_modifier: Variant
 var _wren_weapon_rest_transform := Transform3D.IDENTITY
 var _aldric_weapon_rest_transform := Transform3D.IDENTITY
 var _wren_metrics: Dictionary = {}
@@ -183,11 +185,18 @@ func _build_characters() -> bool:
 
 	_wren_wrist_modifier = WRIST_ROLL_MODIFIER.new()
 	_wren_wrist_modifier.name = "WrenSwordBlockWristRoll"
-	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 45.0):
-		return _fail("Could not configure Wren's 45-degree sword-block wrist roll")
+	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 0.0):
+		return _fail("Could not configure Wren's equipment wrist-roll axis")
 	wren_skeleton.add_child(_wren_wrist_modifier)
 	if not wren_director.register_post_pose_modifier(_wren_wrist_modifier):
 		return _fail("Could not place Wren's wrist-roll constraint after arm IK")
+	_aldric_wrist_modifier = WRIST_ROLL_MODIFIER.new()
+	_aldric_wrist_modifier.name = "AldricSwordAttackWristRoll"
+	if not _aldric_wrist_modifier.configure_for_hand(aldric_skeleton, &"right", 0.0):
+		return _fail("Could not configure Aldric's equipment wrist-roll axis")
+	aldric_skeleton.add_child(_aldric_wrist_modifier)
+	if not aldric_director.register_post_pose_modifier(_aldric_wrist_modifier):
+		return _fail("Could not place Aldric's wrist-roll constraint after arm IK")
 	_wren_metrics = _measure_character_metrics(wren, wren_skeleton)
 	_aldric_metrics = _measure_character_metrics(aldric, aldric_skeleton)
 	if _wren_metrics.is_empty() or _aldric_metrics.is_empty():
@@ -348,7 +357,9 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			aldric, aldric_skeleton, aldric_director, desired_grip, attack_direction
 		)
 		if not bool(attack_reach.get("ok", false)):
-			_fail("Aldric's arm IK rejected attack trajectory frame %d" % trajectory_frame)
+			_fail("Aldric's arm IK rejected attack trajectory frame %d: %s" % [trajectory_frame, attack_reach.get("reason", "unknown")])
+		else:
+			_adjust_weapon_roll(aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier, attack_direction)
 		await get_tree().process_frame
 		attack_grip_at_contact = _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 		attack_axis_at_contact = _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
@@ -364,7 +375,9 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 				wren, wren_skeleton, wren_director, wren_grip_target, wren_parry_axis
 			)
 			if not bool(parry_reach.get("ok", false)):
-				_fail("Wren's right arm rejected the incoming-blade parry trajectory")
+				_fail("Wren's right arm rejected the incoming-blade parry trajectory: %s" % parry_reach.get("reason", "unknown"))
+			else:
+				_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
 			if wren.animation_player != null:
 				_play_clip(wren, "Sword block")
 			parry_started = true
@@ -377,7 +390,11 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			var tracking_grip := parry_point - wren_parry_axis * (
 				wren_blade_length_m * BLADE_CONTACT_FRACTION
 			)
-			_reach_weapon_grip(wren, wren_skeleton, wren_director, tracking_grip, wren_parry_axis)
+			var tracking_reach := _reach_weapon_grip(wren, wren_skeleton, wren_director, tracking_grip, wren_parry_axis)
+			if bool(tracking_reach.get("ok", false)):
+				_adjust_weapon_roll(wren, wren_skeleton, wren_director, _wren_wrist_modifier, wren_parry_axis)
+			else:
+				_fail("Wren's parry tracking rejected a grip target: %s" % tracking_reach.get("reason", "unknown"))
 		await get_tree().process_frame
 		if capture:
 			await _save_frame(output_absolute, frame_cursor)
@@ -556,12 +573,58 @@ func _reach_weapon_grip(
 	var rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
 	if rig == null:
 		return {"ok": false, "reason": "right arm rig unavailable"}
-	var direction := blade_direction_world.normalized()
-	var fingertip_target := grip_target_world + direction * float(rig.hand_len)
+	var blade_axis := blade_direction_world.normalized()
+	var hand_axis := _hand_finger_axis_world(skeleton)
+	var current_blade_axis := _sword_blade_axis(actor, skeleton, director)
+	if hand_axis.length_squared() < 1e-8 or current_blade_axis.length_squared() < 1e-8:
+		return {"ok": false, "reason": "equipped grip or hand finger axis is unavailable"}
+	# Preserve the sword's measured angle to the fingers. Arm IK positions the
+	# hand axis so the desired blade axis is reachable by axial wrist roll alone.
+	var blade_to_fingers := clampf(current_blade_axis.normalized().dot(hand_axis), -1.0, 1.0)
+	var perpendicular := hand_axis - blade_axis * hand_axis.dot(blade_axis)
+	if perpendicular.length_squared() < 1e-8:
+		perpendicular = blade_axis.cross(Vector3.UP)
+		if perpendicular.length_squared() < 1e-8:
+			perpendicular = blade_axis.cross(Vector3.RIGHT)
+	perpendicular = perpendicular.normalized()
+	var finger_direction := blade_axis * blade_to_fingers + perpendicular * sqrt(maxf(0.0, 1.0 - blade_to_fingers * blade_to_fingers))
+	finger_direction = finger_direction.normalized()
+	var fingertip_target := grip_target_world + finger_direction * float(rig.hand_len)
 	return director.reach(
 		&"right", fingertip_target,
-		{"hand_dir": direction, "clamp_to_reach": false}
+		{"hand_dir": finger_direction, "clamp_to_reach": false}
 	)
+
+
+func _hand_finger_axis_world(skeleton: Skeleton3D) -> Vector3:
+	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
+	if bones.is_empty():
+		return Vector3.ZERO
+	var hand := skeleton.get_bone_global_pose(int(bones["hand"])).origin
+	var tip_index := int(bones.get("finger_tip", -1))
+	if tip_index < 0:
+		return Vector3.ZERO
+	var tip := skeleton.get_bone_global_pose(tip_index).origin
+	return (skeleton.global_transform.basis * (tip - hand)).normalized()
+
+
+func _adjust_weapon_roll(
+	actor: AraCharacterActor,
+	skeleton: Skeleton3D,
+	director: Variant,
+	modifier: Variant,
+	desired_blade_axis: Vector3
+) -> bool:
+	var solved: Dictionary = EQUIPMENT_GRIP_SOLVER.axial_roll_delta(
+		_sword_blade_axis(actor, skeleton, director),
+		desired_blade_axis,
+		_hand_finger_axis_world(skeleton)
+	)
+	if not bool(solved.get("valid", false)):
+		_fail("%s equipment grip cannot reach blade orientation: %s" % [actor.name, solved.get("reason", "unknown constraint")])
+		return false
+	modifier.adjust_angle_radians(float(solved["delta_radians"]))
+	return true
 
 
 func _play_clip(actor: AraCharacterActor, clip: String) -> void:
@@ -626,34 +689,6 @@ func _weapon_grip_world_position(actor: AraCharacterActor, skeleton: Skeleton3D,
 		return Vector3.ZERO
 	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
 	return skeleton.global_transform * (socket_pose * attachment.transform.origin)
-
-
-## Ara's generated blade props use a grip-origin frame with +Y running from the hand into the blade.
-## Rotate the attachment about the hand so both blades converge on the same interior contact point.
-func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
-	if not actor.equipment_attachments.has("weapon"):
-		return false
-	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
-	if attachment == null:
-		return false
-	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
-	var grip_world := skeleton.global_transform * (socket_pose * attachment.transform.origin)
-	var to_contact := contact_world - grip_world
-	var distance := to_contact.length()
-	# The sword blade spans 0.085..0.86 m from its grip origin.
-	if distance < 0.09 or distance > 0.84:
-		return false
-	var desired_axis := to_contact / distance
-	var bone_world_basis := skeleton.global_transform.basis * socket_pose.basis
-	var current_world_basis := bone_world_basis * attachment.transform.basis
-	var current_axis := (current_world_basis * _weapon_axis_in_attachment(attachment)).normalized()
-	if current_axis.length_squared() < 1e-8:
-		return false
-	var turn := Quaternion(current_axis, desired_axis)
-	var desired_world_basis := Basis(turn) * current_world_basis
-	var local_basis := bone_world_basis.inverse() * desired_world_basis
-	attachment.transform = Transform3D(local_basis, attachment.transform.origin)
-	return true
 
 
 func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
