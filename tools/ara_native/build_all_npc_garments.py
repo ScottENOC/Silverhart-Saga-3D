@@ -213,6 +213,17 @@ def main():
                 }
                 write_json_atomic(manifest_path, manifest)
                 print("NPC_GARMENT_FIT_FAILED", key, garment, repr(exc), flush=True)
+        if key == "player":
+            # Generic NPCs without a dedicated authored body use the canonical female
+            # base skeleton, so publish matching fallback top and brief meshes too.
+            for generic_garment in ("bikini_top", "bikini_bottom"):
+                generic_source = target_dir / (generic_garment + ".glb")
+                if generic_source.is_file():
+                    generic_target = asset_root.parent / ("female_" + generic_garment + ".glb")
+                    generic_temporary = generic_target.with_suffix(".glb.tmp")
+                    shutil.copy2(generic_source, generic_temporary)
+                    generic_temporary.replace(generic_target)
+
         if opt.max_builds and attempted >= opt.max_builds:
             break
 
