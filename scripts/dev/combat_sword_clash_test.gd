@@ -26,7 +26,9 @@ const RECOVER_FRAMES := 10
 const ACTION_FRAMES := APPROACH_FRAMES + CONTACT_HOLD_FRAMES + RETREAT_FRAMES + RECOVER_FRAMES
 const APPROACH_SECONDS := 0.46
 const APPROACH_SPEED_MPS := 1.10
-const MAX_APPROACH_STRIDE_M := 0.42
+const APPROACH_STRIDE_LEG_RATIO := 0.48
+const ARM_REACH_SAFETY_RATIO := 0.94
+const HEAD_TARGET_FRACTION := 0.82
 const SWORD_TRAVEL_TIME_S := 0.30
 const USABLE_BLADE_LENGTH_M := 0.90
 const BLADE_CONTACT_FRACTION := 2.0 / 3.0
@@ -44,6 +46,8 @@ var aldric_director: Variant
 var _wren_wrist_modifier: Variant
 var _wren_weapon_rest_transform := Transform3D.IDENTITY
 var _aldric_weapon_rest_transform := Transform3D.IDENTITY
+var _wren_metrics: Dictionary = {}
+var _aldric_metrics: Dictionary = {}
 
 
 func _ready() -> void:
@@ -185,6 +189,10 @@ func _build_characters() -> bool:
 	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 45.0):
 		return _fail("Could not configure Wren's 45-degree sword-block wrist roll")
 	wren_skeleton.add_child(_wren_wrist_modifier)
+	_wren_metrics = _measure_character_metrics(wren, wren_skeleton)
+	_aldric_metrics = _measure_character_metrics(aldric, aldric_skeleton)
+	if _wren_metrics.is_empty() or _aldric_metrics.is_empty():
+		return _fail("Could not measure character height, leg length and arm reach from the accepted rigs")
 	_track_weapon_socket(wren, wren_skeleton, wren_director)
 	_track_weapon_socket(aldric, aldric_skeleton, aldric_director)
 	# Keep the final-pose recorder after every modifier, including the wrist roll.
@@ -225,15 +233,18 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	_play_clip(wren, "Sword idle (guard)")
 	_play_clip(aldric, "Sword idle (guard)")
 	await get_tree().process_frame
-	var head_target := wren.global_position + Vector3.UP * 1.48
+	var head_target := _head_neck_target(wren, wren_skeleton, _wren_metrics)
 	_validate_boundary_pose(wren, wren_skeleton, wren_start, &"left")
 	_validate_boundary_pose(aldric, aldric_skeleton, aldric_start, &"right")
 	var initial_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var initial_target_distance := initial_grip.distance_to(head_target)
+	var aldric_reach_m := float(_aldric_metrics["arm_reach_m"])
+	var weapon_reach_m := USABLE_BLADE_LENGTH_M + aldric_reach_m
+	var stride_limit_m := float(_aldric_metrics["leg_length_m"]) * APPROACH_STRIDE_LEG_RATIO
 	var required_steps := COMBAT_PLANNER.required_approach_steps(
-		initial_target_distance, 0.80, MAX_APPROACH_STRIDE_M
+		initial_target_distance, weapon_reach_m, stride_limit_m
 	)
-	var approach_distance := maxf(0.0, initial_target_distance - 0.80)
+	var approach_distance := maxf(0.0, initial_target_distance - weapon_reach_m)
 	var approach_frames := APPROACH_FRAMES
 	var planned_approach_speed := approach_distance / (float(approach_frames) / float(CAPTURE_FPS)) if approach_distance > 0.001 else APPROACH_SPEED_MPS
 	var weapon_start_delay := COMBAT_PLANNER.arm_start_delay_s(
@@ -248,7 +259,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var approach_elapsed := 0
 
 	for step_index in range(required_steps):
-		var stride := minf(MAX_APPROACH_STRIDE_M, approach_remaining)
+		var stride := minf(stride_limit_m, approach_remaining)
 		if stride <= 0.001:
 			continue
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
@@ -295,10 +306,13 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	# Drive a real, time-varying arm trajectory. Aldric's hand is moved by
 	# the shared arm IK layer; the sword remains attached to the animated hand.
 	# Wren only starts her parry after the attack has begun travelling.
-	head_target = wren.global_position + Vector3.UP * 1.48
+	head_target = _head_neck_target(wren, wren_skeleton, _wren_metrics)
 	var aldric_grip_start := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var attack_direction := (head_target - aldric_grip_start).normalized()
-	var attack_grip_end := head_target - attack_direction * 0.76
+	var attack_grip_end := head_target - attack_direction * minf(
+		USABLE_BLADE_LENGTH_M * 0.84,
+		float(_aldric_metrics["arm_reach_m"]) * ARM_REACH_SAFETY_RATIO
+	)
 	var aldric_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
 	if aldric_arm_rig == null:
 		_fail("Aldric's right arm rig could not be built for the head/neck attack")
@@ -450,6 +464,39 @@ func _run_body_phase(
 		await get_tree().process_frame
 		if capture:
 			await _save_frame(output_absolute, frame_offset + index)
+
+
+## Measure proportions from the accepted GLB rig, accounting for actor/node scale.
+## Returned lengths are world metres; character-specific height constants are avoided.
+func _measure_character_metrics(actor: Node3D, skeleton: Skeleton3D) -> Dictionary:
+	var left_leg := LEG_RIG_BUILDER.from_skeleton(skeleton, &"left")
+	var right_leg := LEG_RIG_BUILDER.from_skeleton(skeleton, &"right")
+	var right_arm: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
+	var hips_bone := LEG_RIG_BUILDER.find_bone(skeleton, LEG_RIG_BUILDER.ALIASES["hips"])
+	var head_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["Head"])
+	if left_leg.is_empty() or right_leg.is_empty() or right_arm == null or hips_bone < 0 or head_bone < 0:
+		return {}
+	var scale_basis := skeleton.global_transform.basis
+	var world_scale := (scale_basis.x.length() + scale_basis.y.length() + scale_basis.z.length()) / 3.0
+	var left_leg_length := (float(left_leg["upper_len"]) + float(left_leg["lower_len"])) * world_scale
+	var right_leg_length := (float(right_leg["upper_len"]) + float(right_leg["lower_len"])) * world_scale
+	var leg_length := (left_leg_length + right_leg_length) * 0.5
+	var arm_reach := (float(right_arm.upper_len) + float(right_arm.fore_len) + float(right_arm.hand_len)) * world_scale * ARM_REACH_SAFETY_RATIO
+	var feet_y := minf(_foot_world_position(skeleton, &"left").y, _foot_world_position(skeleton, &"right").y)
+	var head_y := (skeleton.global_transform * skeleton.get_bone_global_pose(head_bone).origin).y
+	var height := head_y - feet_y
+	if height <= 0.5 or leg_length <= 0.2 or arm_reach <= 0.2:
+		return {}
+	return {"height_m": height, "leg_length_m": leg_length, "arm_reach_m": arm_reach}
+
+
+func _head_neck_target(actor: Node3D, skeleton: Skeleton3D, metrics: Dictionary) -> Vector3:
+	var head_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["Head"])
+	if head_bone < 0:
+		return actor.global_position + Vector3.UP * float(metrics.get("height_m", 1.6)) * HEAD_TARGET_FRACTION
+	var head_position := skeleton.global_transform * skeleton.get_bone_global_pose(head_bone).origin
+	var target_y := head_position.y - float(metrics["height_m"]) * 0.055
+	return Vector3(head_position.x, target_y, head_position.z)
 
 
 ## Move the actual weapon grip through the shared arm IK layer. The hand direction
