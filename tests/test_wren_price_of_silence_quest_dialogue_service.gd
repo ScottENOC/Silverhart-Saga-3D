@@ -74,6 +74,7 @@ func _test_parent_gate_and_ordinary_route() -> void:
 	var final_state := simulation.campaign_journal.quest_state(QUEST_ID)
 	_check(String(final_state.get("status", "")) == "completed", "The chapter is persisted as completed")
 	_check(String(final_state.get("chapter_stage", "")) == "silverhart_lead", "The chapter leaves the Crown Transport Office lead for the next Wren chapter")
+	_check(String(final_state.get("stage", "")) == "silverhart_lead", "The source-compatible chapter stage unlocks Wren's next chapter")
 	_check(bool(simulation.campaign_journal.world_flag("wren_price_silverhart_lead", false)), "The Silverhart lead is persisted as a world flag")
 	_check(RUNTIME_STORE.wren_arc_state_for(simulation).to_dict().get("known_event_keys", []).has("story:price_of_silence:resolution_proof"), "The resolution updates Wren's character arc")
 	simulation.free()
