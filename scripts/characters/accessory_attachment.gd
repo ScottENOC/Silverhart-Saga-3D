@@ -546,41 +546,6 @@ static func _closest_point_on_triangle(point: Vector3, a: Vector3, b: Vector3, c
 	return a + ab * v + ac * w
 
 
-static func _curved_barbell_mesh(tube_radius: float, half_span: float) -> ArrayMesh:
-	# A shallow curved bar following the surface, with separate end beads.
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var indices := PackedInt32Array()
-	var steps := 16
-	var sides := 8
-	for i in range(steps + 1):
-		var t := float(i) / float(steps)
-		var x: float = lerpf(-half_span, half_span, t)
-		var y := 0.0018 * sin(PI * t)
-		var centre := Vector3(x, y, 0.0)
-		var tangent := Vector3(1.0, 0.0018 * PI * cos(PI * t) / (2.0 * half_span), 0.0).normalized()
-		var side := Vector3(-tangent.y, tangent.x, 0.0).normalized()
-		for j in range(sides):
-			var a := TAU * float(j) / float(sides)
-			var radial := side * cos(a) + Vector3.BACK * sin(a)
-			vertices.append(centre + radial * tube_radius)
-			normals.append(radial)
-	for i in range(steps):
-		for j in range(sides):
-			var a := i * sides + j
-			var b := i * sides + (j + 1) % sides
-			var c := (i + 1) * sides + (j + 1) % sides
-			var d := (i + 1) * sides + j
-			indices.append_array(PackedInt32Array([a, b, c, a, c, d]))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
-
 static func _embedded_barbell_shaft(
 	tube_radius: float,
 	half_span: float,
