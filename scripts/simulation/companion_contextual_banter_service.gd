@@ -534,7 +534,7 @@ static func _most_connected_companion(simulation: WorldSimulation, exclude_id: S
 static func _process_relationship_transitions(simulation: WorldSimulation) -> void:
 	var state := state_for(simulation)
 	var previous_states: Dictionary = state.get("relationship_states", {})
-	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var relationships := _relationship_state_for(simulation)
 	for companion_id in party_companions(simulation):
 		var snapshot := relationships.snapshot(companion_id)
 		var agreement: Dictionary = snapshot.get("agreement", {})
