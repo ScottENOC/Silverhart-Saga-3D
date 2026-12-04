@@ -1,0 +1,219 @@
+{
+  "character": "hendra-wells",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "1ef9d2e74f43c9fe87b7da433c7fb5f6da9b78aeec872ed2ecea2802a7c377e6",
+      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "output_sha256": "89cac45d55cf00439a6f618d5a6985be5b6050676c12cfd0df4d34134caab616",
+      "review_dir": "build/all-npc-garments/hendra-wells/bikini_bottom/review",
+      "settings": {
+        "fit_sliders": {
+          "back_coverage": 0.6473417959396457,
+          "front_coverage": 0.5684945250714638,
+          "leg_cut": 0.5535946403413986,
+          "rise": 0.6145517696694247
+        },
+        "params": {
+          "accessories": [
+            "amulets"
+          ],
+          "african": 0.02,
+          "age": 0.72,
+          "animations": true,
+          "asian": 0.03,
+          "bottom": "wrapper_long",
+          "breasts": 0.66,
+          "carry": "none",
+          "caucasian": 0.95,
+          "detail": "medium",
+          "expression": "neutral",
+          "eyes": "blue",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "long_tunic": {
+              "color": "#7b6650",
+              "color2": "#4b3b2b",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#66513b",
+              "color2": "#66513b",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "box_braids",
+          "hairColor": "#C6A16B",
+          "hairTint": "#C6A16B",
+          "hat": "none",
+          "height": 0.46,
+          "jacket": "none",
+          "legs": 0.58,
+          "muscle": 0.36,
+          "name": "Hendra Wells",
+          "outfit": "none",
+          "proportions": 0.52,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1619,
+          "shoes": "sandals",
+          "skinTint": "#E8C5A5",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "long_tunic",
+          "underBottom": "none",
+          "underTop": "bra",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.58
+        },
+        "skirt_length_cm": null,
+        "wearer_id": "hendra_wells"
+      },
+      "status": "built"
+    },
+    "bikini_top": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "2c4b1971d47f3e60372db885b09b63517e81132ac6375adc23b1bc29c18c5003",
+      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "output_sha256": "55edff13617f038d45c1d96b88356b5763a04b56c4fe560e71e15fae0cc3ec8c",
+      "review_dir": "build/all-npc-garments/hendra-wells/bikini_top/review",
+      "settings": {
+        "fit_sliders": null,
+        "params": {
+          "accessories": [
+            "amulets"
+          ],
+          "african": 0.02,
+          "age": 0.72,
+          "animations": true,
+          "asian": 0.03,
+          "bottom": "wrapper_long",
+          "breasts": 0.66,
+          "carry": "none",
+          "caucasian": 0.95,
+          "detail": "medium",
+          "expression": "neutral",
+          "eyes": "blue",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "long_tunic": {
+              "color": "#7b6650",
+              "color2": "#4b3b2b",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#66513b",
+              "color2": "#66513b",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "box_braids",
+          "hairColor": "#C6A16B",
+          "hairTint": "#C6A16B",
+          "hat": "none",
+          "height": 0.46,
+          "jacket": "none",
+          "legs": 0.58,
+          "muscle": 0.36,
+          "name": "Hendra Wells",
+          "outfit": "none",
+          "proportions": 0.52,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1619,
+          "shoes": "sandals",
+          "skinTint": "#E8C5A5",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "long_tunic",
+          "underBottom": "none",
+          "underTop": "bra",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.58
+        },
+        "skirt_length_cm": null,
+        "wearer_id": "hendra_wells"
+      },
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
+      "cache_key": "66fa3fcadcae104fd58336bff89d9d4e878c64fd4ccd1d072ecb0b0506b5d6e9",
+      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "output_sha256": "b51852021c7c7f60cc4abb70c67431ee94628cf3dbc79c201c9810a74f5ea525",
+      "review_dir": "build/all-npc-garments/hendra-wells/skirt/review",
+      "settings": {
+        "fit_sliders": null,
+        "params": {
+          "accessories": [
+            "amulets"
+          ],
+          "african": 0.02,
+          "age": 0.72,
+          "animations": true,
+          "asian": 0.03,
+          "bottom": "wrapper_long",
+          "breasts": 0.66,
+          "carry": "none",
+          "caucasian": 0.95,
+          "detail": "medium",
+          "expression": "neutral",
+          "eyes": "blue",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "long_tunic": {
+              "color": "#7b6650",
+              "color2": "#4b3b2b",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#66513b",
+              "color2": "#66513b",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "box_braids",
+          "hairColor": "#C6A16B",
+          "hairTint": "#C6A16B",
+          "hat": "none",
+          "height": 0.46,
+          "jacket": "none",
+          "legs": 0.58,
+          "muscle": 0.36,
+          "name": "Hendra Wells",
+          "outfit": "none",
+          "proportions": 0.52,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1619,
+          "shoes": "sandals",
+          "skinTint": "#E8C5A5",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "long_tunic",
+          "underBottom": "none",
+          "underTop": "bra",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.58
+        },
+        "skirt_length_cm": "45",
+        "wearer_id": "hendra_wells"
+      },
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}
