@@ -230,6 +230,9 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		return {"handled": true, "ok": false, "reason": "discussion_expired"}
 	var scene: Dictionary = current.scene
 	if choice_id == "companion_triad:join":
+		var participant_id := CONTEXTUAL_BANTER.canonical_id(String(choice.get("companion_id", "")))
+		if participant_id not in [String(scene.a), String(scene.b)]:
+			return {"handled": true, "ok": false, "reason": "not_a_discussion_participant"}
 		var options: Array[Dictionary] = [
 			{"id":"companion_triad:%s:a" % String(scene.id),"label":String(scene.option_a)},
 			{"id":"companion_triad:%s:b" % String(scene.id),"label":String(scene.option_b)},
