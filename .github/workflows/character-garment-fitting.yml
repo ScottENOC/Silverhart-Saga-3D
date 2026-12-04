@@ -11,6 +11,7 @@ on:
       - "tools/blender/render_ara_character_garment_review.py"
       - "scripts/characters/garment_catalog.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
+      - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
       - "data/garments/garment_catalog.json"
