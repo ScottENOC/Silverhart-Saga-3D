@@ -95,28 +95,29 @@ func _run() -> void:
 		return
 
 	_expect(piercing.get_child_count() == 3, "Barbell must contain one shaft and two end beads")
-	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "bar_length_embedded", "Piercing must use measured body-surface fitting")
+	_expect(String(piercing.get_meta("piercing_fit_mode", "")) == "body_surface_proportional", "Piercing must use measured body-surface fitting")
 	var shaft_radius := float(piercing.get_meta("shaft_radius", 0.0))
 	var shaft_length := float(piercing.get_meta("shaft_length", 0.0))
+	var bead_offset := float(piercing.get_meta("bead_offset", 0.0))
 	var embed_ratio := float(piercing.get_meta("shaft_embed_percent", -1.0))
-	var buried_length := float(piercing.get_meta("shaft_buried_length", -1.0))
-	var exposed_end_length := float(piercing.get_meta("shaft_exposed_end_length", -1.0))
-	_expect(shaft_radius > 0.0, "Barbell must retain a non-zero shaft radius")
-	_expect(shaft_length > 0.0, "Barbell must have a measured total length")
+	var embed_depth := float(piercing.get_meta("shaft_embed_depth", -1.0))
+	_expect(is_equal_approx(shaft_radius, 0.0018), "Nipple barbell must retain its 1.8 mm shaft radius")
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
-	_expect(is_equal_approx(buried_length / shaft_length, 0.8), "80 percent of total bar length must be specified as buried")
-	_expect(is_equal_approx(exposed_end_length / shaft_length, 0.1), "Each end must expose 10 percent of total bar length")
+	_expect(is_equal_approx(embed_depth, shaft_radius * 0.8), "80 percent embed must move the assembly inward by 80 percent of one shaft radius")
+	_expect(is_equal_approx(shaft_length, shaft_radius * 2.0 * 6.0), "Shaft length must remain independently controlled by its length scale")
+	_expect(is_equal_approx(bead_offset, 0.0105), "Bead separation must retain its independent offset")
 	var shaft_node := piercing.get_node_or_null("BarbellShaft") as MeshInstance3D
-	_expect(shaft_node != null and shaft_node.mesh != null, "Barbell shaft geometry must be generated")
-	if shaft_node != null and shaft_node.mesh != null:
-		var shaft_arrays := shaft_node.mesh.surface_get_arrays(0)
-		var shaft_vertices := shaft_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-		_expect(shaft_vertices.size() > 100, "Curved barbell must contain a continuous tube mesh")
-		var bead_count: int = 0
-		for child in piercing.get_children():
-			if child is MeshInstance3D and child.name == "BarbellEnd":
-				bead_count += 1
-		_expect(bead_count == 2, "Barbell must have exactly two end beads")
+	_expect(shaft_node != null and shaft_node.mesh is SphereMesh, "Barbell shaft must retain its elongated sphere geometry")
+	if shaft_node != null:
+		_expect(is_equal_approx(shaft_node.scale.x, 6.0), "Shaft length scale must not be derived from embed percentage")
+	var bead_positions: Array[float] = []
+	for child in piercing.get_children():
+		if child is MeshInstance3D and child != shaft_node:
+			bead_positions.append((child as Node3D).position.x)
+	_expect(bead_positions.size() == 2, "Barbell must have exactly two end beads")
+	if bead_positions.size() == 2:
+		_expect(is_equal_approx(absf(bead_positions[0]), bead_offset), "End beads must use the independent bead offset")
+		_expect(is_equal_approx(absf(bead_positions[1]), bead_offset), "Both end beads must use the same independent offset")
 
 	var surface_point: Vector3 = piercing.get_meta("body_surface_point")
 	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
