@@ -2,7 +2,8 @@ class_name ThievesGuildCampaignContent
 extends RefCounted
 ## Source-authored Thieves' Guild quest chain.
 ## Stealth-dependent missions are temporarily auto-completed at the content
-## boundary until appearance/equipment-aware stealth is implemented.
+## boundary until visibility, camouflage, noise and equipment-aware stealth
+## are implemented. The placeholder never invents a detection roll or evidence.
 
 const QUEST_ID := "guild_initiation"
 const FACTION_ID := "thieves_guild"
@@ -12,6 +13,7 @@ const MARSH_ID := "marsh_dobbins"
 const SILAS_ID := "silas_crane"
 const INITIATION_PLACEHOLDER_FLAG := "stealth_placeholder:guild_initiation"
 const BIG_SCORE_PLACEHOLDER_FLAG := "stealth_placeholder:guild_big_score"
+const SUNKEN_CACHE_PLACEHOLDER_FLAG := "stealth_placeholder:guild_sunken_cache"
 
 
 static func definitions() -> Array[Dictionary]:
@@ -41,6 +43,12 @@ static func definitions() -> Array[Dictionary]:
 			"title": "The Big Score",
 			"description": "Steal from Chancellor Merric Vane's strongbox in the Silverhart council chamber without being seen, and bring it to Corvin Ashe.",
 			"prerequisites": ["guild_initiation", "guild_favor", "guild_blood_price"],
+			"objectives": []
+		},
+		{
+			"id": "guild_sunken_cache",
+			"title": "The Sunken Cache",
+			"description": "Recover the Thieves' Guild's stolen cache from Rook Talvane's smugglers in the sea-caves west of Silverhart — sneak in or fight through, whichever suits you.",
 			"objectives": []
 		}
 	]
@@ -205,6 +213,28 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		journal.set_world_flag(INITIATION_PLACEHOLDER_FLAG, true)
 		journal.adjust_faction_reputation(FACTION_ID, 25.0, 20.0, "Completed Guild Initiation (temporary stealth placeholder)")
 		return _success(simulation, "Quest complete: Initiation. Temporary placeholder: the stealth mission is deferred; no detection or evidence was simulated.", true)
+	if choice_id == "thieves_guild_sunken_cache_accept":
+		if player == null:
+			return _failure("missing_player")
+		if journal.faction_standing(FACTION_ID) < 20.0:
+			return _failure("guild_standing_below_fence_threshold")
+		if not journal.quest_state("guild_sunken_cache").is_empty():
+			return _failure("sunken_cache_already_resolved")
+		var registration := register_definitions(journal)
+		if not bool(registration.get("ok", false)):
+			return _failure(String(registration.get("reason", "registration_failed")))
+		var started := journal.start_quest("guild_sunken_cache")
+		if not bool(started.get("ok", false)):
+			return _failure(String(started.get("reason", "quest_start_failed")))
+		journal.record_decision("guild_sunken_cache", "resolution", "stealth_placeholder_auto_success")
+		var completed := journal.complete_quest("guild_sunken_cache")
+		if not bool(completed.get("ok", false)):
+			return _failure(String(completed.get("reason", "placeholder_completion_failed")))
+		journal.set_world_flag(SUNKEN_CACHE_PLACEHOLDER_FLAG, true)
+		player.gold += 60
+		player.experience += 150
+		journal.adjust_faction_reputation(FACTION_ID, 20.0, 20.0, "Recovered the Thieves' Guild's Sunken Cache (temporary stealth placeholder)")
+		return _success(simulation, "Quest complete: The Sunken Cache. Temporary placeholder: the sea-cave mission is deferred; no stealth detection, combat, or physical evidence was simulated. (+60 gold, +150 XP, +Thieves' Guild standing)", true)
 	if choice_id == "thieves_guild_favor_accept":
 		var started := journal.start_quest("guild_favor")
 		if not bool(started.get("ok", false)):
