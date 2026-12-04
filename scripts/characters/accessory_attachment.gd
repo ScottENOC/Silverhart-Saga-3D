@@ -94,7 +94,7 @@ static func attach_piercing(
 	var tangent: Vector3 = surface_frame.tangent
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
 	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, surface_point)
-	var shaft_geometry := _embedded_barbell_shaft(shaft_radius, shaft_radius * shaft_length_scale, bead_radius, resolved_embed_percent)
+	var shaft_geometry := _embedded_barbell_shaft(shaft_radius, shaft_radius * shaft_length_scale, resolved_embed_percent)
 	assembly.set_meta("piercing_fit_mode", "skin_texture_uv" if has_texture_anchor else "body_surface_proportional")
 	assembly.set_meta("shaft_radius", shaft_radius)
 	assembly.set_meta("shaft_length", float(shaft_geometry.get("total_length", 0.0)))
@@ -584,7 +584,6 @@ static func _curved_barbell_mesh(tube_radius: float, half_span: float) -> ArrayM
 static func _embedded_barbell_shaft(
 	tube_radius: float,
 	half_span: float,
-	bead_radius: float,
 	embed_fraction: float
 ) -> Dictionary:
 	var steps := 128
