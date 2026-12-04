@@ -86,6 +86,8 @@ static func get_garments_for_slot(slot: String, wearer_category: String, body_va
 		var garment_id := String(entry.get("id", ""))
 		if wearer_category == "female" and slot == "underTop" and garment_id != "bikini_top":
 			continue
+		if wearer_category == "female" and slot == "underBottom" and garment_id != "bikini_bottom":
+			continue
 		if wearer_category == "female" and slot == "pants" and garment_id != "skirt":
 			continue
 		if float(entry.get("npc_weight", 0.0)) <= 0.0:
