@@ -19,6 +19,8 @@ func _initialize() -> void:
 	_check(context_count == 60, "All sixty context reactions are present.")
 
 	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
 	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot")
 	var aldric := CharacterState.new("companion_ser_aldric_thorne", "Ser Aldric Thorne")
 	simulation.register_character(wren)
