@@ -226,7 +226,7 @@ def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
     }
 
 
-def project_uv_anchor(uvs, positions, triangles, anchor, flip_v=False):
+def project_uv_anchor(uvs, positions, triangles, anchor, flip_v=False, joint_values=None, weight_values=None, bone_names=None):
     # The body UVs are the coordinate system used by the embedded image.
     # Flip only the image-derived anchor when testing the alternate convention.
     indexed, grid = build_uv_grid(uvs, triangles, False)
@@ -250,8 +250,18 @@ def project_uv_anchor(uvs, positions, triangles, anchor, flip_v=False):
         )
         length = math.sqrt(sum(v * v for v in normal)) or 1.0
         normal = tuple(v / length for v in normal)
-        hits.append({"triangle_index": tri_index, "barycentric": [round(v, 6) for v in bary],
-                     "position": [round(v, 6) for v in pos], "normal": [round(v, 6) for v in normal]})
+        hit = {"triangle_index": tri_index, "barycentric": [round(v, 6) for v in bary],
+               "position": [round(v, 6) for v in pos], "normal": [round(v, 6) for v in normal]}
+        if joint_values is not None and weight_values is not None and bone_names:
+            combined = collections.defaultdict(float)
+            for corner, vertex_index in enumerate(tri):
+                for slot, bone_index in enumerate(joint_values[vertex_index]):
+                    combined[int(bone_index)] += bary[corner] * float(weight_values[vertex_index][slot])
+            hit["dominant_bones"] = [
+                {"bone": bone_names[index] if index < len(bone_names) else str(index), "weight": round(value, 6)}
+                for index, value in sorted(combined.items(), key=lambda item: item[1], reverse=True)[:4]
+            ]
+        hits.append(hit)
     return hits
 
 
@@ -291,6 +301,8 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
     materials = doc.get("materials", [])
     body_uvs = []
     body_positions = []
+    body_joint_values = []
+    body_weight_values = []
     body_triangles = []
     body_primitive_materials = []
     body_material_indices = []
@@ -309,6 +321,12 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
         if len(positions) != len(uvs):
             raise ValueError(f"{path.name}: POSITION/TEXCOORD_0 vertex count mismatch")
         body_positions.extend(positions)
+        if "JOINTS_0" in attrs and "WEIGHTS_0" in attrs:
+            body_joint_values.extend(accessor_values(doc, binary, attrs["JOINTS_0"]))
+            body_weight_values.extend(accessor_values(doc, binary, attrs["WEIGHTS_0"]))
+        else:
+            body_joint_values.extend([(0, 0, 0, 0)] * len(uvs))
+            body_weight_values.extend([(1.0, 0.0, 0.0, 0.0)] * len(uvs))
         if "indices" in prim:
             indices = [int(v[0]) for v in accessor_values(doc, binary, prim["indices"])]
         else:
@@ -390,6 +408,18 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
     # distinguish them; no world-space breast rectangle is involved.
     texture_anchors = {}
     dimensions = skin_texture_info.get("dimensions")
+    skin_index = None
+    for node in doc.get("nodes", []):
+        if node.get("mesh") == chosen["mesh_index"] and "skin" in node:
+            skin_index = node["skin"]
+            break
+    skins = doc.get("skins", [])
+    if skin_index is None and skins:
+        skin_index = 0
+    bone_names = []
+    if skin_index is not None and skin_index < len(skins):
+        nodes = doc.get("nodes", [])
+        bone_names = [nodes[index].get("name", str(index)) for index in skins[skin_index].get("joints", [])]
     if dimensions:
         width, height = dimensions
         for label, (px, py) in TEXTURE_NIPPLE_CENTRES.get(path.stem, {}).items():
@@ -397,13 +427,14 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
             texture_anchors[label] = {
                 "pixel": [px, py],
                 "uv": [round(uv_anchor[0], 7), round(uv_anchor[1], 7)],
-                "direct": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, False),
-                "v_flipped": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, True),
+                "direct": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, False, body_joint_values, body_weight_values, bone_names),
+                "v_flipped": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, True, body_joint_values, body_weight_values, bone_names),
             }
     return {
         "file": path.name,
         "generator": doc.get("asset", {}).get("generator"),
         "skin_base_colour_texture": skin_texture_info,
+        "skin_bone_names": bone_names,
         "texture_nipple_landmark_projection": texture_anchors,
         "selected_mesh": {
             "name": chosen["name"],
