@@ -329,19 +329,13 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		aldric_blade_length_m * 0.84,
 		float(_aldric_metrics["arm_reach_m"])
 	)
-	var aldric_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
-	if aldric_arm_rig == null:
-		_fail("Aldric's right arm rig could not be built for the head/neck attack")
-	else:
-		var initial_fingertip := aldric_grip_start + attack_direction * float(aldric_arm_rig.hand_len)
-		var start_reach: Dictionary = aldric_director.reach(
-			&"right", initial_fingertip,
-			{"hand_dir": attack_direction, "clamp_to_reach": false}
-		)
-		if not bool(start_reach.get("ok", false)):
-			_fail("Aldric's right arm rejected the attack trajectory")
-		if aldric.animation_player != null:
-			_play_clip(aldric, "Sword slash")
+	var start_reach := _reach_weapon_grip(
+		aldric, aldric_skeleton, aldric_director, aldric_grip_start, attack_direction
+	)
+	if not bool(start_reach.get("ok", false)):
+		_fail("Aldric's right arm rejected the attack grip: %s" % start_reach.get("reason", "unknown"))
+	if aldric.animation_player != null:
+		_play_clip(aldric, "Sword slash")
 	var parry_started := false
 	var attack_axis_at_contact := attack_direction
 	var attack_grip_at_contact := aldric_grip_start
