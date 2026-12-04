@@ -106,7 +106,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		_fail("New support foot slid %.3f m during weight transfer" % support_drift_after_transfer)
 	for i in range(10):
 		await get_tree().process_frame
-		_capture_frame()
+		await _capture_frame()
 
 	print("ALDRIC_STANCE_VIEW=%s peak_lift=%.3f support_drift=%.3f landing_error=%.3f transfer_support_drift=%.3f" % [
 		view_name, max_lift, max_support_drift, landing_error, support_drift_after_transfer
@@ -173,7 +173,7 @@ func _foot_world(side: StringName) -> Vector3:
 func _capture(count: int) -> void:
 	for i in range(count):
 		await get_tree().process_frame
-		_capture_frame()
+		await _capture_frame()
 
 func _capture_frame() -> void:
 	if not capture_frames:
