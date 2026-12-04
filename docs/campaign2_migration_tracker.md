@@ -166,7 +166,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | Stable source quest ID | Content status | World status | Evidence (PR/test/file) | Notes |
 |---|---|---|---|---|
 | `a_stone_for_nella` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `aelwen_living_accord` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `aelwen_living_accord` | logic_tested | adapter_pending | PR #741 / `tests/test_aelwen_living_accord_content.gd` | Three resolutions and optional Nessa/Fenn counsel are campaign-tested; physical forest-boundary world adaptation remains pending |
 | `alden_missing_sixth` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `alden_rule_for_living` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `alden_uncounted` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -221,9 +221,9 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `reyna_empty_blind` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `reyna_rangers_writ` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `reyna_shared_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `seraphine_border_decree` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `seraphine_crown_and_company` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `seraphine_what_crown_may_hide` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `seraphine_border_decree` | content_recorded_unverified | adapter_pending | PR #746 / `tests/test_seraphine_governance_arc_content.gd` | Equal law, temporary security zones and collective penalties are ported with faction and Aldervale security effects; Godot validation pending |
+| `seraphine_crown_and_company` | content_recorded_unverified | adapter_pending | PR #746 / `tests/test_seraphine_governance_arc_content.gd` | Public audit, emergency seizure and brokered limits are ported; Godot validation pending; policy-to-world consequences remain to be consumed by world systems |
+| `seraphine_what_crown_may_hide` | content_recorded_unverified | adapter_pending | PR #746 / `tests/test_seraphine_governance_arc_content.gd` | Charter review, narrow seals and royal secrets are ported; optional companion decision-preview panel remains a separate follow-up |
 | `silver_accord` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `silverleaf_tonic` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `spy_on_baron` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
