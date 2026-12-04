@@ -756,11 +756,12 @@ func complete_meal_cooking() -> void:
 	if not bool(environment.get("meal_cooking_in_progress", false)):
 		return
 	environment["meal_cooking_in_progress"] = false
-	environment["meal_cooking_pending"] = false
+	# Keep the meal pending until the cook returns to the hearth, removes the
+	# finished pan and completes serving. The director uses this flag to route
+	# the cook back instead of starting a second pickup cycle.
+	environment["meal_cooking_pending"] = true
 	environment["meal_cooking_remaining_world_seconds"] = 0.0
 	environment["meal_cooking_complete"] = true
-	# Keep meal_cooking_pending true until the cook returns to the hearth and
-	# removes the finished pan. This prevents sleep from skipping the final chore.
 	meal_cooking_completed.emit()
 
 
