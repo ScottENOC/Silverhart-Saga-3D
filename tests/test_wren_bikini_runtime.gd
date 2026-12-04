@@ -4,12 +4,13 @@ const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd"
 const WREN_BODY := "res://art/characters/companions/wren.glb"
 const WREN_BIKINI_TOP := "res://art/characters/ara_runtime/garments/characters/wren/bikini_top.glb"
 const WREN_SKIRT := "res://art/characters/ara_runtime/garments/characters/wren/skirt.glb"
+const WREN_BIKINI_BOTTOM := "res://art/characters/ara_runtime/garments/characters/wren/bikini_bottom.glb"
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	for path in [WREN_BODY, WREN_BIKINI_TOP, WREN_SKIRT]:
+	for path in [WREN_BODY, WREN_BIKINI_TOP, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_BIKINI_BOTTOM, WREN_SKIRT]:
 		assert(ResourceLoader.exists(path), "Required Wren fitted clothing runtime asset is missing: %s" % path)
 
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
@@ -27,18 +28,21 @@ func _run() -> void:
 
 	var clothing_state := CharacterState.new("wren_bikini_test", "Wren Clothing Test", Vector2i.ZERO)
 	var bikini_top := ItemCatalog.create_instance("bikini_top", "wren_bikini_top")
+	var bikini_bottom := ItemCatalog.create_instance("bikini_bottom", "wren_bikini_bottom")
 	var skirt := ItemCatalog.create_instance("skirt", "wren_skirt")
-	assert(not bikini_top.is_empty() and not skirt.is_empty(), "Bikini inventory item definitions should exist")
+	assert(not bikini_top.is_empty() and not bikini_bottom.is_empty() and not skirt.is_empty(), "Bikini and skirt inventory item definitions should exist")
 	assert(clothing_state.add_inventory_item(bikini_top), "Bikini top should be carried as an inventory item")
+	assert(clothing_state.add_inventory_item(bikini_bottom), "Bikini briefs should be carried as an inventory item")
 	assert(clothing_state.add_inventory_item(skirt), "Skirt should be carried as an inventory item")
 	assert(clothing_state.equip_inventory_item("wren_bikini_top"), "Bikini top should equip to underTop")
+	assert(clothing_state.equip_inventory_item("wren_bikini_bottom"), "Bikini briefs should equip to underBottom")
 	assert(clothing_state.equip_inventory_item("wren_skirt"), "Skirt should equip to pants")
 
 	actor.apply_equipment_visuals(clothing_state.equipped_item_data)
 	await process_frame
 
 	var attachments: Dictionary = actor.get("garment_attachments")
-	for garment_id in ["bikini_top", "skirt"]:
+	for garment_id in ["bikini_top", "bikini_bottom", "skirt"]:
 		assert(attachments.has(garment_id), "Wren garment was not attached: %s" % garment_id)
 		var meshes: Array = attachments[garment_id]
 		assert(not meshes.is_empty(), "Wren garment has no skinned mesh: %s" % garment_id)
