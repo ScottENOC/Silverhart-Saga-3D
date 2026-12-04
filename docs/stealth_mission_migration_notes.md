@@ -18,7 +18,7 @@ Until those systems exist, the affected content modules may use an explicitly la
 
 The source offers this optional side job from the Thieves' Guild fence once the player's guild standing reaches 20. Rook Talvane leads a rival smuggler crew in sea-caves west of Silverhart. The source allows either stealth past Rook or a direct fight, then rewards recovery of the cache with 60 gold, 150 XP and +20 Thieves' Guild standing.
 
-The current port records and completes the quest through an explicit placeholder after the fence accepts the job. It grants those source rewards, but does not spawn Rook, create the sea-cave floors, run stealth detection or combat, or add a physical `guild_cache_prize` evidence item. Those are deliberate omissions, not completed gameplay.
+The offer is exposed through the named capital fence Tessa Nightshade and the outlying fence Del Ashworth at the source 20-standing gate. Tessa owns the capital member-stock tier; Del retains the ordinary branch-fence stock. The current port records and completes the quest through an explicit placeholder after the fence accepts the job. It grants those source rewards, but does not spawn Rook, create the sea-cave floors, run stealth detection or combat, or add a physical `guild_cache_prize` evidence item. Those are deliberate omissions, not completed gameplay.
 
 ## Existing guild placeholders
 
