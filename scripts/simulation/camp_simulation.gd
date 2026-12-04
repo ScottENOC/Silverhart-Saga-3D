@@ -554,7 +554,7 @@ func _plan_initial_activities() -> void:
 	# Camp chores are companion-led. The player remains directly controllable,
 	# while companions take the autonomous setup and preparation assignments.
 	var available := party_ids.duplicate()
-	var player_id := String(environment.get("player_character_id", ""))
+	var player_id := String(environment.get("player_character_id", "player"))
 	if available.has(player_id):
 		available.erase(player_id)
 	# Shelter is the first camp priority: do not send the only companion off
@@ -784,6 +784,22 @@ func next_essential_evening_activity() -> String:
 	):
 		return "socialise" if _has_activity("cook") else "cook"
 	return "socialise"
+
+
+## Resolve the visible tent-erection chore after the assigned companion reaches
+## the tent footprint and completes the setup animation.
+func complete_tent_setup(character_id: String) -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if String(assignments.get(character_id, {}).get("activity", "")) != "set_up_tents":
+		return {"ok": false, "reason": "tent_setup_not_assigned"}
+	if int(resources.get("tents", 0)) <= 0:
+		return {"ok": false, "reason": "no_tent_available"}
+	if bool(environment.get("tent_setup_complete", false)):
+		return {"ok": true, "already_complete": true}
+	environment["tent_setup_complete"] = true
+	environment["tent_setup_character_id"] = character_id
+	return {"ok": true, "tent_setup_complete": true}
 
 
 ## Resolve the visible wood-gathering chore. Wood is added only after the
