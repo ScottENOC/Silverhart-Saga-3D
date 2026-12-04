@@ -11,7 +11,6 @@ on:
       - "scripts/characters/garment_catalog.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
-      - ".github/workflows/character-garment-fitting.yml"
       - "art/characters/companions/wren.glb"
       - "art/characters/companions/dagna.glb"
       - "art/characters/companions/aldric.glb"
