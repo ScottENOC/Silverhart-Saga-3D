@@ -190,6 +190,7 @@ def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
     source_tris, grid = build_uv_grid(source_uvs, source_faces, flip_v)
     covered = 0
     ambiguous = 0
+    flags = []
     for raw in glb_uvs:
         p = uv_key(raw, flip_v)
         cell = (math.floor(p[0] * 256), math.floor(p[1] * 256))
@@ -199,6 +200,7 @@ def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
             bary = uv_barycentric(p, tri[0], tri[1], tri[2])
             if bary is not None:
                 matches.append((tri_index, bary))
+        flags.append(bool(matches))
         if matches:
             covered += 1
             if len(matches) > 1:
@@ -209,6 +211,7 @@ def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
         "coverage": round(covered / len(glb_uvs), 6) if glb_uvs else 0.0,
         "ambiguous_vertices": ambiguous,
         "ambiguity_rate": round(ambiguous / covered, 6) if covered else 0.0,
+        "mapped_flags": flags,
     }
 
 
@@ -226,6 +229,7 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
 
     materials = doc.get("materials", [])
     body_uvs = []
+    body_positions = []
     body_triangles = []
     body_primitive_materials = []
     exact = collections.Counter()
@@ -239,6 +243,10 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
         if not ("skin_anatomy" in lower_material or lower_material == "skin"):
             continue
         uvs = accessor_values(doc, binary, attrs["TEXCOORD_0"])
+        positions = accessor_values(doc, binary, attrs["POSITION"])
+        if len(positions) != len(uvs):
+            raise ValueError(f"{path.name}: POSITION/TEXCOORD_0 vertex count mismatch")
+        body_positions.extend(positions)
         if "indices" in prim:
             indices = [int(v[0]) for v in accessor_values(doc, binary, prim["indices"])]
         else:
@@ -259,6 +267,22 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
         comparisons["v_flipped" if flip else "direct"] = mapped
     best_name = max(comparisons, key=lambda k: comparisons[k]["coverage"])
     best = comparisons[best_name]
+    y_values = [float(p[1]) for p in body_positions]
+    min_y, max_y = min(y_values), max(y_values)
+    height_bands = {}
+    flags = best["mapped_flags"]
+    for band_index in range(10):
+        lower, upper = band_index / 10.0, (band_index + 1) / 10.0
+        selected = [
+            flags[i] for i, y in enumerate(y_values)
+            if (y - min_y) / max(max_y - min_y, 1e-9) >= lower
+            and ((y - min_y) / max(max_y - min_y, 1e-9) < upper or band_index == 9)
+        ]
+        height_bands[f"{lower:.1f}-{upper:.1f}"] = {
+            "vertices": len(selected),
+            "coverage": round(sum(selected) / len(selected), 6) if selected else 0.0,
+        }
+    best = {key: value for key, value in best.items() if key != "mapped_flags"}
     exact_matches = sum((exact & source_counter).values())
     return {
         "file": path.name,
@@ -276,6 +300,8 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
             "precision": round(exact_matches / len(body_triangles), 6) if body_triangles else 0.0,
         },
         "uv_point_coverage_by_base_triangles": comparisons,
+        "uv_coverage_by_normalized_body_height": height_bands,
+        "body_height_bounds_m": [min_y, max_y],
         "best_orientation": best_name,
         "uv_correspondence_candidate": best["coverage"] >= 0.98 and best["ambiguity_rate"] <= 0.02,
         "note": (
