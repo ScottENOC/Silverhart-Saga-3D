@@ -28,7 +28,6 @@ const APPROACH_STRIDE_LEG_RATIO := 0.48
 const ARM_REACH_SAFETY_RATIO := 0.94
 const HEAD_TARGET_FRACTION := 0.82
 const SWORD_TRAVEL_TIME_S := 0.30
-const USABLE_BLADE_LENGTH_M := 0.90
 const BLADE_CONTACT_FRACTION := 2.0 / 3.0
 const RETREAT_SECONDS := 0.46
 
@@ -237,7 +236,11 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var initial_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var initial_target_distance := initial_grip.distance_to(head_target)
 	var aldric_reach_m := float(_aldric_metrics["arm_reach_m"])
-	var weapon_reach_m := USABLE_BLADE_LENGTH_M + aldric_reach_m
+	var aldric_blade_length_m := float(_aldric_metrics.get("blade_length_m", 0.0))
+	var wren_blade_length_m := float(_wren_metrics.get("blade_length_m", 0.0))
+	if aldric_blade_length_m <= 0.10 or wren_blade_length_m <= 0.10:
+		return _fail("Could not measure usable blade length from the equipped sword meshes")
+	var weapon_reach_m := aldric_blade_length_m + aldric_reach_m
 	var stride_limit_m := float(_aldric_metrics["leg_length_m"]) * APPROACH_STRIDE_LEG_RATIO
 	var required_steps := COMBAT_PLANNER.required_approach_steps(
 		initial_target_distance, weapon_reach_m, stride_limit_m
@@ -312,7 +315,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var aldric_grip_start := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var attack_direction := (head_target - aldric_grip_start).normalized()
 	var attack_grip_end := head_target - attack_direction * minf(
-		USABLE_BLADE_LENGTH_M * 0.84,
+		aldric_blade_length_m * 0.84,
 		float(_aldric_metrics["arm_reach_m"])
 	)
 	var aldric_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
@@ -350,10 +353,10 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		if trajectory_frame >= 6 and not parry_started:
 			parry_point = COMBAT_PLANNER.blade_intercept_point(
 				attack_grip_at_contact, attack_axis_at_contact,
-				USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+				aldric_blade_length_m, BLADE_CONTACT_FRACTION
 			)
 			var wren_grip_target := parry_point - wren_parry_axis * (
-				USABLE_BLADE_LENGTH_M * BLADE_CONTACT_FRACTION
+				wren_blade_length_m * BLADE_CONTACT_FRACTION
 			)
 			var parry_reach := _reach_weapon_grip(
 				wren, wren_skeleton, wren_director, wren_grip_target, wren_parry_axis
@@ -367,10 +370,10 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			# Track the moving blade every frame; do not aim at a stale/frozen point.
 			parry_point = COMBAT_PLANNER.blade_intercept_point(
 				attack_grip_at_contact, attack_axis_at_contact,
-				USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+				aldric_blade_length_m, BLADE_CONTACT_FRACTION
 			)
 			var tracking_grip := parry_point - wren_parry_axis * (
-				USABLE_BLADE_LENGTH_M * BLADE_CONTACT_FRACTION
+				wren_blade_length_m * BLADE_CONTACT_FRACTION
 			)
 			_reach_weapon_grip(wren, wren_skeleton, wren_director, tracking_grip, wren_parry_axis)
 		await get_tree().process_frame
@@ -386,15 +389,15 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var aldric_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
 	var wren_grip := _weapon_grip_world_position(wren, wren_skeleton, wren_director)
 	var wren_axis := _sword_blade_axis(wren, wren_skeleton, wren_director)
-	var attack_tip := aldric_grip + aldric_axis * USABLE_BLADE_LENGTH_M
+	var attack_tip := aldric_grip + aldric_axis * aldric_blade_length_m
 	var head_lateral_error := (head_target - aldric_grip - aldric_axis * (head_target - aldric_grip).dot(aldric_axis)).length()
 	if aldric_grip.distance_to(head_target) > 0.84 or head_lateral_error > 0.06:
 		_fail("Aldric's unblocked blade trajectory misses Wren's head/neck (range %.3f m, lateral %.3f m)" % [aldric_grip.distance_to(head_target), head_lateral_error])
 	var aldric_contact := COMBAT_PLANNER.blade_intercept_point(
-		aldric_grip, aldric_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+		aldric_grip, aldric_axis, aldric_blade_length_m, BLADE_CONTACT_FRACTION
 	)
 	var wren_contact := COMBAT_PLANNER.blade_intercept_point(
-		wren_grip, wren_axis, USABLE_BLADE_LENGTH_M, BLADE_CONTACT_FRACTION
+		wren_grip, wren_axis, wren_blade_length_m, BLADE_CONTACT_FRACTION
 	)
 	if wren_contact.distance_to(aldric_contact) > 0.06:
 		_fail("Wren's two-thirds blade point misses the incoming two-thirds point (%.3f m)" % wren_contact.distance_to(aldric_contact))
@@ -489,7 +492,45 @@ func _measure_character_metrics(actor: Node3D, skeleton: Skeleton3D) -> Dictiona
 	var height := head_y - feet_y
 	if height <= 0.5 or leg_length <= 0.2 or arm_reach <= 0.2:
 		return {}
-	return {"height_m": height, "leg_length_m": leg_length, "arm_reach_m": arm_reach}
+	var weapon_blade_length := _measure_weapon_blade_length(actor)
+	if weapon_blade_length <= 0.10:
+		return {}
+	return {"height_m": height, "leg_length_m": leg_length, "arm_reach_m": arm_reach, "blade_length_m": weapon_blade_length}
+
+
+## Measures the equipped prop's positive blade extent in the attachment's own frame.
+## Includes the imported GLB root and nested mesh transforms; reach/contact never
+## silently assumes a fixed sword length.
+func _measure_weapon_blade_length(actor: AraCharacterActor) -> float:
+	if actor == null or not actor.equipment_attachments.has("weapon"):
+		return 0.0
+	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
+	if attachment == null or attachment.get_child_count() == 0:
+		return 0.0
+	var axis := _weapon_axis_in_attachment(attachment).normalized()
+	if axis.length_squared() < 0.99:
+		return 0.0
+	var meshes: Array[MeshInstance3D] = []
+	_collect_mesh_instances(attachment, meshes)
+	var maximum_projection := 0.0
+	for mesh_instance in meshes:
+		if mesh_instance.mesh == null:
+			continue
+		var bounds := mesh_instance.get_aabb()
+		var mesh_to_attachment := attachment.global_transform.affine_inverse() * mesh_instance.global_transform
+		for x in [bounds.position.x, bounds.end.x]:
+			for y in [bounds.position.y, bounds.end.y]:
+				for z in [bounds.position.z, bounds.end.z]:
+					var corner := mesh_to_attachment * Vector3(x, y, z)
+					maximum_projection = maxf(maximum_projection, corner.dot(axis))
+	return maximum_projection
+
+
+func _collect_mesh_instances(node: Node, output: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		output.append(node as MeshInstance3D)
+	for child in node.get_children():
+		_collect_mesh_instances(child, output)
 
 
 func _head_neck_target(actor: Node3D, skeleton: Skeleton3D, metrics: Dictionary) -> Vector3:
