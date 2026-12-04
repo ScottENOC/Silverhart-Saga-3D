@@ -367,13 +367,14 @@ func _begin_cook_hearth_task(character_id: String) -> void:
 	# The pan is now simmering. The companion can leave the hearth and return
 	# to other evening activity while the authoritative world clock runs down.
 	simulation.camp_simulation.assign_activity(character_id, "socialise", false)
-	await simulation.camp_simulation.meal_cooking_completed
+	if not bool(simulation.camp_simulation.environment.get("meal_cooking_complete", false)):
+		await simulation.camp_simulation.meal_cooking_completed
 	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
 		_cook_task_running.erase(character_id)
 		return
 	_cook_phase_by_character[character_id] = "return_to_hearth"
-	simulation.camp_simulation.assign_activity(character_id, "cook", false)
 	_cook_task_running.erase(character_id)
+	simulation.camp_simulation.assign_activity(character_id, "cook", false)
 
 
 func _finish_cook_task(character_id: String) -> void:
@@ -693,6 +694,9 @@ func _play_actor_activity(character_id: String, activity: String) -> void:
 
 func _on_activity_assigned(character_id: String, activity: String) -> void:
 	if not _running:
+		return
+	if character_id == simulation.player_character_id:
+		_play_actor_activity(character_id, activity)
 		return
 	if activity == "cook":
 		var state := simulation.get_character(character_id)
