@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
 	_test_aldric_party_gates_and_persistence()
 	_test_personality_conversation_pools()
+	_test_alden_personality_quest_gate()
 	_test_other_companion_evergreen_pools()
 	_test_resolution_specific_milestone_reflections()
 	_test_legacy_world_flag_topic_gates()
@@ -237,6 +238,33 @@ func _test_personality_conversation_pools() -> void:
 		_check(bool(response.get("ok", false)), "%s personality conversation resolves" % String(case_data.speaker))
 		_check(String(response.get("speaker", "")) == String(case_data.speaker) and not String(response.get("text", "")).is_empty(), "%s retains personality conversation speaker and text" % String(case_data.speaker))
 		simulation.free()
+
+
+
+func _test_alden_personality_quest_gate() -> void:
+	var simulation := WorldSimulation.new()
+	var alden := CharacterState.new()
+	alden.id = "brother_alden"
+	alden.display_name = "Brother Alden"
+	simulation.characters[alden.id] = alden
+	_add_companion(simulation, "player")
+	var topics := SERVICE.topics_for_character(simulation, alden.id)
+	var found := false
+	for topic in topics:
+		if String(topic.get("topic_id", "")) == "values_names":
+			found = true
+	_check(not found, "Alden's names conversation stays gated before The Uncounted begins")
+	simulation.campaign_journal.quests["alden_uncounted"] = {"status":"active"}
+	topics = SERVICE.topics_for_character(simulation, alden.id)
+	var selected: Dictionary = {}
+	for topic in topics:
+		if String(topic.get("topic_id", "")) == "values_names":
+			selected = topic
+			break
+	_check(not selected.is_empty(), "Alden's names conversation unlocks once The Uncounted is present")
+	var response := SERVICE.resolve_topic(simulation, selected)
+	_check(bool(response.get("ok", false)) and String(response.get("text", "")).contains("six dead"), "Alden's names conversation resolves with authored text")
+	simulation.free()
 
 
 func _test_wren_evergreen_selection_and_cooldown() -> void:
