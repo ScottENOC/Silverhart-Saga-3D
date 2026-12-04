@@ -104,7 +104,6 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
-	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	if npc_id in [WIZARD_VENDETTA_CONTENT.CORSTANE_ID, "lady_corstane", WIZARD_VENDETTA_CONTENT.THESSALY_ID, "court_wizard_thessaly", WIZARD_VENDETTA_CONTENT.QUEEN_ID, "elf_queen"]:
@@ -279,7 +278,6 @@ static func resolve_choice(
 	var choice_id := String(choice.get("id", ""))
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
-	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id.begins_with("wizard_vendetta_"):
