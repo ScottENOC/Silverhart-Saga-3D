@@ -52,8 +52,8 @@ func configure(manifest: Dictionary) -> Dictionary:
 		if not ResourceLoader.exists(adapter_path):
 			validation_errors.append("Settlement source adapter does not exist: %s" % adapter_path)
 			continue
-		var adapter_script: Variant = load(adapter_path)
-		if not adapter_script is Script:
+		var adapter_script: Script = load(adapter_path)
+		if adapter_script == null:
 			validation_errors.append("Settlement source adapter is not a script: %s" % adapter_path)
 			continue
 		var adapter: Variant = adapter_script.new()
