@@ -9,6 +9,7 @@ var failures := 0
 func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
 	_test_aldric_party_gates_and_persistence()
+	_test_other_companion_evergreen_pools()
 	if failures > 0:
 		push_error("%d evergreen dialogue assertion(s) failed." % failures)
 		quit(1)
@@ -29,6 +30,31 @@ func _add_companion(simulation: WorldSimulation, id: String) -> void:
 	character.display_name = id
 	simulation.characters[id] = character
 	simulation.party_member_ids.append(id)
+
+
+
+func _test_other_companion_evergreen_pools() -> void:
+	var cases := [
+		{"id":"mirabel_quill","topic":"road_smalltalk","speaker":"Mirabel Quill"},
+		{"id":"fenn_oakheart","topic":"road_nature","speaker":"Fenn Oakheart"},
+		{"id":"reyna_fletcher","topic":"northwatch","speaker":"Reyna Fletcher"},
+		{"id":"brother_alden","topic":"silence","speaker":"Brother Alden"}
+	]
+	for case_value in cases:
+		var case_data: Dictionary = case_value
+		var simulation := WorldSimulation.new()
+		_add_companion(simulation, String(case_data.id))
+		_add_companion(simulation, "player")
+		var topics := SERVICE.topics_for_companion(simulation, String(case_data.id))
+		var selected: Dictionary = {}
+		for topic in topics:
+			if String(topic.get("topic_id", "")) == String(case_data.topic):
+				selected = topic
+				break
+		_check(not selected.is_empty(), "%s exposes its source evergreen topic" % String(case_data.speaker))
+		var resolved := SERVICE.resolve_topic(simulation, selected)
+		_check(bool(resolved.get("ok", false)), "%s evergreen topic resolves" % String(case_data.speaker))
+		_check(String(resolved.get("speaker", "")) == String(case_data.speaker), "%s speaker identity is preserved" % String(case_data.speaker))
 
 
 func _test_wren_evergreen_selection_and_cooldown() -> void:
