@@ -80,7 +80,7 @@ func interact_with_object(object_id: String, object_label: String = "Document") 
 		body,
 		[{"id": "conversation_end", "label": "Close", "text": "", "ends_conversation": true}],
 		"neutral",
-		"world_object",
+		"player",
 		object_id
 	)
 	if not bool(prompt.get("ok", false)):
