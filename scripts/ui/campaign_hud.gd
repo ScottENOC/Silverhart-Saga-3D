@@ -26,6 +26,7 @@ signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
 signal dev_teleport_reyna_requested
+signal narrative_cutscene_choice_selected(choice: Dictionary)
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
@@ -301,6 +302,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 
 	dialogue_panel = CampaignDialoguePanel.new()
 	dialogue_panel.name = "CampaignDialoguePanel"
+	dialogue_panel.choice_selected.connect(func(choice: Dictionary): narrative_cutscene_choice_selected.emit(choice))
 	layer.add_child(dialogue_panel)
 
 	nearby_interaction_panel = NearbyInteractionPanel.new()
@@ -364,3 +366,21 @@ func update_merchant_balance(buyer_gold: int) -> void:
 func dismiss_merchant() -> void:
 	if merchant_panel != null:
 		merchant_panel.dismiss()
+
+
+## Present an automatically-triggered campaign cutscene through the shared dialogue panel.
+func present_narrative_cutscene(cutscene: Dictionary) -> void:
+	if dialogue_panel == null or cutscene.is_empty():
+		return
+	var choices: Array[Dictionary] = []
+	for choice_value in cutscene.get("choices", []):
+		if choice_value is Dictionary:
+			choices.append(choice_value.duplicate(true))
+	dialogue_panel.present(
+		String(cutscene.get("speaker", "Companion")),
+		String(cutscene.get("text", "")),
+		choices,
+		null,
+		null,
+		String(cutscene.get("expression", "neutral"))
+	)
