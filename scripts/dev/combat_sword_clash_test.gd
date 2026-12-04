@@ -19,13 +19,13 @@ const OUTPUT_DIR := "res://build/combat-sword-clash/frames"
 const VIEW_SIZE := Vector2i(1280, 720)
 const CAPTURE_FPS := 24
 const READY_FRAMES := 10
-const APPROACH_FRAMES := 18
+const MIN_APPROACH_FRAMES := 1
 const CONTACT_HOLD_FRAMES := 14
 const RETREAT_FRAMES := 18
 const RECOVER_FRAMES := 10
 const ACTION_FRAMES := APPROACH_FRAMES + CONTACT_HOLD_FRAMES + RETREAT_FRAMES + RECOVER_FRAMES
 const APPROACH_SECONDS := 0.46
-const APPROACH_SPEED_MPS := 1.10
+const APPROACH_SPEED_LEG_RATIO := 1.45
 const APPROACH_STRIDE_LEG_RATIO := 0.48
 const ARM_REACH_SAFETY_RATIO := 0.94
 const HEAD_TARGET_FRACTION := 0.82
@@ -245,8 +245,12 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		initial_target_distance, weapon_reach_m, stride_limit_m
 	)
 	var approach_distance := maxf(0.0, initial_target_distance - weapon_reach_m)
-	var approach_frames := APPROACH_FRAMES
-	var planned_approach_speed := approach_distance / (float(approach_frames) / float(CAPTURE_FPS)) if approach_distance > 0.001 else APPROACH_SPEED_MPS
+	var planned_approach_speed := float(_aldric_metrics["leg_length_m"]) * APPROACH_SPEED_LEG_RATIO
+	var stride_duration_s := stride_limit_m / maxf(0.1, planned_approach_speed)
+	var stride_frame_count := maxi(MIN_APPROACH_FRAMES, ceili(stride_duration_s * CAPTURE_FPS))
+	var approach_frames := maxi(stride_frame_count, required_steps * stride_frame_count)
+	if required_steps == 0:
+		approach_frames = CONTACT_HOLD_FRAMES
 	var weapon_start_delay := COMBAT_PLANNER.arm_start_delay_s(
 		approach_distance, planned_approach_speed, SWORD_TRAVEL_TIME_S
 	)
@@ -264,7 +268,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 			continue
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
 		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
-		var stride_frames := maxi(1, approach_frames / maxi(1, required_steps) + (1 if step_index < approach_frames % maxi(1, required_steps) else 0))
+		var stride_frames := stride_frame_count
 		var stride_origin := aldric.global_position
 		for local_frame in range(stride_frames):
 			if approach_elapsed == attack_start_frame:
@@ -291,7 +295,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	if required_steps == 0:
 		_play_clip(aldric, "Sword slash")
 		_play_clip(wren, "Sword block")
-		for index in range(APPROACH_FRAMES):
+		for index in range(approach_frames):
 			await get_tree().process_frame
 			if capture:
 				await _save_frame(output_absolute, frame_cursor)
