@@ -252,7 +252,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		]
 		var opening_a := _sentence_start(String(scene.opening_a))
 		var opening_b := _sentence_start(String(scene.opening_b))
-		var opening_text := "%s: “%s.”\n\n%s: “%s.”" % [String(scene.a_name), opening_a, String(scene.b_name), opening_b]
+		var opening_text := "%s: “%s.”\n\n%s: “%s.”" % [_first_name(String(scene.a_name)), opening_a, _first_name(String(scene.b_name)), opening_b]
 		var warmth := pair_warmth(simulation, String(scene.a), String(scene.b))
 		if warmth >= 25.0:
 			opening_text += "\n\nThe disagreement has the ease of people who know they can disagree safely."
@@ -262,7 +262,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			"handled": true,
 			"ok": true,
 			"dialogue": {
-				"speaker": String(scene.a_name) + " & " + String(scene.b_name),
+				"speaker": _first_name(String(scene.a_name)) + " & " + _first_name(String(scene.b_name)),
 				"text": opening_text,
 				"choices": options
 			}
@@ -311,6 +311,12 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	}
 
 
+static func _first_name(full_name: String) -> String:
+	var normalized := full_name.trim_prefix("Ser ")
+	var parts := normalized.split(" ", false)
+	return String(parts[0]) if not parts.is_empty() else full_name
+
+
 static func _sentence_start(value: String) -> String:
 	var trimmed := value.strip_edges()
 	if trimmed.is_empty():
@@ -323,6 +329,6 @@ static func _outcome_text(scene: Dictionary, outcome_id: String) -> String:
 		return "%s and %s both pause. Neither looks wholly converted, but the argument has moved somewhere more useful." % [String(scene.a_name), String(scene.b_name)]
 	if outcome_id == "leave":
 		return "%s glances at %s, then continues. The discussion carries on without requiring you to become its referee." % [String(scene.a_name), String(scene.b_name)]
-	var chosen := String(scene.a_name) if outcome_id == "a" else String(scene.b_name)
-	var other := String(scene.b_name) if outcome_id == "a" else String(scene.a_name)
+	var chosen := _first_name(String(scene.a_name)) if outcome_id == "a" else _first_name(String(scene.b_name))
+	var other := _first_name(String(scene.b_name)) if outcome_id == "a" else _first_name(String(scene.a_name))
 	return "%s nods at your answer. %s does not concede the point, but answers it rather than dismissing it." % [chosen, other]
