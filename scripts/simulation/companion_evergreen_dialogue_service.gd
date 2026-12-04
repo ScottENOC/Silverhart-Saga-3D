@@ -347,6 +347,10 @@ static func _line_index_for(id: String, topic_id: String, relationship: Dictiona
 
 
 static func _player_is_lich(simulation: WorldSimulation) -> bool:
+	if simulation == null:
+		return false
+	if simulation.campaign_journal != null and bool(simulation.campaign_journal.world_flag("player_is_lich", false)):
+		return true
 	if bool(simulation.get_meta("player_is_lich", false)):
 		return true
 	var player := simulation.get_character("player")
