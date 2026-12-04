@@ -439,9 +439,11 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
     for label, (px, py) in TEXTURE_NIPPLE_CENTRES.get(path.stem, {}).items():
         profile_key = "nipple_right" if label == "image_left" else "nipple_left"
         configured = profile.get("piercing_uv_anchors", {}).get(profile_key)
+        if configured is None:
+            continue
         actual_uv = [px / dimensions[0], py / dimensions[1]] if dimensions else []
         profile_anchor_matches[profile_key] = bool(
-            configured and len(configured) >= 2
+            dimensions and len(actual_uv) >= 2 and len(configured) >= 2
             and abs(float(configured[0]) - actual_uv[0]) < 0.000001
             and abs(float(configured[1]) - actual_uv[1]) < 0.000001
         )
