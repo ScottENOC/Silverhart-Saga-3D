@@ -174,7 +174,8 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 			if object_variant is Dictionary and String(object_variant.get("id", "")) == object_id:
 				target = object_variant
 				break
-		break
+		if not target.is_empty():
+			break
 	if target.is_empty():
 		return {"ok": false, "reason": "object_not_on_active_floor"}
 	var position: Dictionary = target.get("position", {})
