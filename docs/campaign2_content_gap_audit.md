@@ -120,9 +120,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **58 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
-- Exact ID overlap: **50**.
-- Source IDs without an exact target ID: **22**.
+- Target: **59 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
+- Exact ID overlap: **51**.
+- Source IDs without an exact target ID: **21**.
 - Target-only IDs: **8**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -144,7 +144,7 @@ I compared each target definition and its stated objective against the source qu
 
 **Net result:** the current target registry contains 58 unique quest definitions. **50 match source IDs exactly**, **22 source IDs remain unmatched**, and **8 target IDs are additions/adaptations**. `northwatch_siege` remains a partial-mapping candidate for `border_war`, not an accepted equivalence. Three target-only quests formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The source census reconciles: 50 exact matches plus 22 unmatched IDs.
 
-### Source IDs without an exact target ID — 22
+### Source IDs without an exact target ID — 21
 
 **Campaign 2 dialogue/index IDs — 11**
 
