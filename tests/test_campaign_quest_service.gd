@@ -29,6 +29,8 @@ const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_m
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
+const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 
 
 func _initialize() -> void:
@@ -62,6 +64,8 @@ func _initialize() -> void:
 	_test_silver_accord_source_flow()
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
+	_test_wizard_vendetta_three_resolutions()
+	_test_wizard_vendetta_tower_ledger_interaction()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -84,7 +88,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 36, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 37, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(result.get("failed_quests", []).is_empty())
@@ -120,9 +124,7 @@ func _test_service_journal_facade() -> void:
 	assert(service.configure(simulation).ok)
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
-	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 36, "The service facade should expose every registered quest-content module.")
-	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
+	assert(registration.get("registered_quest_ids", []).size() == 37, "The service facade should expose the complete registry result, including Wizard Vendetta.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
 	assert(bool(started.get("ok", false)))
@@ -1920,4 +1922,63 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 1)
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "completed")
 	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"}).get("ok", false)))
+	simulation.free()
+
+
+func _test_wizard_vendetta_three_resolutions() -> void:
+	for resolution in ["noble", "wizard", "queen"]:
+		var simulation := WorldSimulation.new()
+		var player := CharacterState.new("player", "Player")
+		player.side = "player"
+		simulation.register_character(player)
+		simulation.player_character_id = "player"
+		var registration := QUEST_REGISTRY.register_definitions(simulation)
+		assert(bool(registration.get("ok", false)))
+		assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
+		var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.CORSTANE_ID)
+		assert(_has_choice_prefix(offer.get("choices", []), "wizard_vendetta_accept"))
+		var premature := LOCAL_QUEST_DIALOGUE.read_wizard_corruption_ledger(simulation)
+		assert(bool(premature.get("ok", false)) and not bool(premature.get("item_granted", false)))
+		var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "wizard_vendetta_accept"})
+		assert(bool(accepted.get("quest_started", false)))
+		var read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		assert(bool(read.get("ok", false)) and bool(read.get("item_granted", false)))
+		var repeat_read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		assert(bool(repeat_read.get("ok", false)) and bool(repeat_read.get("already_read", false)))
+		var choice_id := "wizard_vendetta_give_noble"
+		if resolution == "wizard":
+			choice_id = "wizard_vendetta_give_wizard"
+		elif resolution == "queen":
+			choice_id = "wizard_vendetta_give_queen"
+		var outcome := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": choice_id})
+		assert(bool(outcome.get("quest_completed", false)))
+		assert(String(outcome.get("resolution", "")) == resolution)
+		var state := simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID)
+		assert(String(state.get("status", "")) == "completed")
+		assert(String(state.get("decisions", {}).get(WIZARD_VENDETTA_CONTENT.RESOLUTION_DECISION, "")) == resolution)
+		assert(player.inventory.is_empty(), "The selected resolution must consume the evidence item.")
+		assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": choice_id}).get("ok", false)))
+		simulation.free()
+
+
+func _test_wizard_vendetta_tower_ledger_interaction() -> void:
+	var simulation := WorldSimulation.new()
+	root.add_child(simulation)
+	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(-7, -478))
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	var registered := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registered.get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("ok", false)))
+	var loaded := MULTISTORY_LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_wizard_tower", simulation)
+	assert(bool(loaded.get("ok", false)), "Wizard's Tower must load for the source-authored ledger interaction test.")
+	var runtime := loaded.get("runtime") as Campaign2MultiStoryLocationRuntime
+	assert(runtime != null and runtime.has_floor_object(0, "wizard_corruption_ledger"))
+	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
+	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
+	player.axial = Vector2i(-7, -480)
+	var read_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
+	assert(bool(read_result.get("ok", false)) and bool(read_result.get("item_granted", false)))
+	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
+	runtime.free()
 	simulation.free()
