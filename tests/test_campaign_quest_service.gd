@@ -1992,6 +1992,11 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	root.add_child(runtime_host)
 	runtime_host.configure(simulation)
 	assert(bool(runtime_host.activate_runtime(runtime).get("ok", false)))
+	assert(interaction_area.collision_layer == 1)
+	runtime.set_location_active(false)
+	assert(interaction_area.collision_layer == 0, "Inactive locations must not leave hidden-floor click targets in the physics world.")
+	runtime.set_location_active(true)
+	assert(interaction_area.collision_layer == 1)
 	var dialogue_panel := CampaignDialoguePanel.new()
 	root.add_child(dialogue_panel)
 	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
