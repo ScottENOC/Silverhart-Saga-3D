@@ -223,6 +223,8 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 	elif npc_id in ["baron_corwin_aldervale","reddale_baron"]:
 		if not clues.has("baron_tariff_roll") and _evidence_count(state) >= 2:
 			choices.append({"id":"wren_price_baron_tariff_roll","label":"Ask to see the old tariff rolls for Venn’s Millbrook shipments."})
+		if choices.is_empty():
+			return {}
 		base = _npc_payload("Baron Corwin Aldervale", "The Baron’s interest sharpens when he realises the question might embarrass Ironbond.", [{"id":"wren_price_delegate","label":"Other business."}])
 	elif npc_id in ["petra_voss","reddale_guildmaster"]:
 		if _has_skill(simulation, ["insight"]) and not clues.has("petra_recognition"):
@@ -234,6 +236,8 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 			choices.append({"id":"wren_price_persuade_petra","label":"[Persuasion] Give Petra a chance to help expose the old cover-up."})
 		if not clues.has("guild_archive") and _has_skill(simulation, ["stealth_rogue","stealth_agility"]):
 			choices.append({"id":"wren_price_plan_infiltration","label":"[Stealth] Leave without showing Petra how much you know."})
+		if choices.is_empty():
+			return {}
 		base = _npc_payload("Guildmaster Petra Voss", "Petra Voss goes very still when Wren puts Venn’s old routing mark on her desk.", [{"id":"wren_price_delegate","label":"Other business."}])
 	if choices.is_empty():
 		return base
