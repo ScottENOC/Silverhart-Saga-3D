@@ -6,9 +6,11 @@ extends Node
 const QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const WILDERNESS_ENCOUNTER_RUNTIME_SCRIPT = preload("res://scripts/campaign/campaign_wilderness_encounter_runtime.gd")
 
 var simulation: WorldSimulation
 var quest_service: CampaignQuestService
+var wilderness_encounter_runtime: CampaignWildernessEncounterRuntime
 
 
 func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = {}) -> Dictionary:
@@ -29,6 +31,13 @@ func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = 
 	var registration: Dictionary = quest_service.register_definitions()
 	if not bool(registration.get("ok", false)):
 		return registration
+	wilderness_encounter_runtime = WILDERNESS_ENCOUNTER_RUNTIME_SCRIPT.new() as CampaignWildernessEncounterRuntime
+	wilderness_encounter_runtime.name = "CampaignWildernessEncounterRuntime"
+	add_child(wilderness_encounter_runtime)
+	var presentation_root := get_parent() as Node3D
+	var encounter_runtime_result := wilderness_encounter_runtime.configure(simulation, presentation_root)
+	if not bool(encounter_runtime_result.get("ok", false)):
+		return encounter_runtime_result
 
 	HOLLOWMERE_CONTENT.initialize_social_standings(
 		simulation.campaign_journal,
