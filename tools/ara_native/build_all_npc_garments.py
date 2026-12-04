@@ -85,7 +85,7 @@ def main():
         ("ara_player_female_body.glb", 0, "Generic female player base"),
     ]:
         entries.append({
-            "key": Path(body_name).stem, "body": root / "art/characters/ara_runtime" / body_name,
+            "key": "player", "body": root / "art/characters/ara_runtime" / body_name,
             "params": {"name": label, "gender": gender, "muscle": 0.5, "weight": 0.5, "height": 0.5, "proportions": 0.5, "breasts": 0.5, "legs": 0.5},
             "name": label, "wearer_id": "player",
         })
@@ -97,7 +97,7 @@ def main():
             continue
         if int(entry["params"].get("gender", 1)) != 0:
             continue
-        if entry.get("id") in {"wren_talbot", "ser_aldric_thorne"}:
+        if entry.get("id") in {"wren_talbot", "reyna_fletcher", "mirabel_quill", "ser_aldric_thorne"}:
             continue
         model_name = str(entry.get("model", "")).strip()
         if not model_name:
@@ -105,22 +105,24 @@ def main():
         params = entry["params"]
         fit = entry.get("garment_fit", {})
         entries.append({
-            "key": Path(model_name).stem, "body": hollowmere_dir / model_name,
+            "key": str(entry.get("game_id") or entry.get("id") or Path(model_name).stem), "body": hollowmere_dir / model_name,
             "params": params, "name": str(entry.get("name", params.get("name", entry.get("id", model_name)))),
             "wearer_id": str(entry.get("game_id") or entry.get("id") or Path(model_name).stem),
             "skirt_length_cm": str(fit.get("skirt_length_cm", entry.get("skirt_length_cm", params.get("skirt_length_cm", opt.skirt_length_cm)))),
         })
 
-    for profile_name, body_name, key in [
-        ("wren-ara.json", "wren.glb", "wren"),
-        ("dagna-ara.json", "dagna.glb", "dagna"),
+    for profile_name, body_name, key, skirt_length in [
+        ("wren-ara.json", "wren.glb", "companion_wren_talbot", "45"),
+        ("dagna-ara.json", "dagna.glb", "companion_dagna", "55"),
+        ("reyna-ara.json", "reyna.glb", "companion_reyna_fletcher", "45"),
+        ("mirabel-ara.json", "mirabel.glb", "companion_mirabel_quill", "45"),
     ]:
         profile = load_json(companion_profiles / profile_name)
         entries.append({
             "key": key, "body": companions_dir / body_name, "params": profile.get("params", {}),
-            "wearer_id": "companion_wren_talbot" if key == "wren" else key,
+            "wearer_id": key,
             "name": str(profile.get("params", {}).get("name", key)),
-            "skirt_length_cm": {"wren": "45", "aldric": "70", "dagna": "55"}[key],
+            "skirt_length_cm": skirt_length,
         })
 
     seen, completed, skipped, failed, attempted = set(), [], [], [], 0
