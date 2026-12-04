@@ -899,6 +899,7 @@ func _test_world_weather_state_and_camp_integration() -> void:
 		{"companion_profiles": {"scholar": {"personality": "scholarly"}}},
 		{"wood": 1, "rations": 1}
 	)
+	exposed.ignite_campfire()
 	exposed.advance_real_time(24.0)
 	_check(String(exposed.assignments.scholar.activity) == "study_map", "A clear exposed camp should allow a scholarly companion to study.")
 	exposed.update_weather({"storm": true, "heavy_rain": true, "wind_speed": 62.0, "rain_intensity": 0.9, "night_temperature_c": 8.0})
@@ -1157,6 +1158,8 @@ func _test_evening_routine_progression() -> void:
 		}, "night_temperature_c": 8.0},
 		{"wood": 2, "rations": 3, "water": 3, "repair_kits": 1}
 	)
+	# Routine preference tests begin after the required visible fire-starting chore.
+	camp.ignite_campfire()
 	var initial_assignments := camp.assignments.duplicate(true)
 	camp.assign_activity("scholar", "train")
 	camp.assignments["scholar"]["override_remaining"] = 30.0
@@ -1184,6 +1187,7 @@ func _test_evening_routine_progression() -> void:
 		{"storm": true, "companion_profiles": {"scholar": {"personality": "scholarly"}}},
 		{"wood": 1, "water": 1}
 	)
+	exposed.ignite_campfire()
 	exposed.advance_real_time(24.0)
 	_check(String(exposed.assignments.scholar.activity) == "socialise", "A wilderness camp in a storm should draw companions away from exposed study routines.")
 	var sheltered := CampSimulation.new()
