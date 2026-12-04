@@ -166,7 +166,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 			break
 	if topic.is_empty():
 		return {"ok":false,"reason":"unknown_topic"}
-	var eligible := topics_for_companion(simulation, id)
+	var eligible := _topics_for_character(simulation, id, true)
 	var is_eligible := false
 	for item in eligible:
 		if String(item.topic_id) == topic_id:
