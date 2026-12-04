@@ -82,6 +82,9 @@ func _test_chain_order() -> void:
 	var d: Node = c["director"]
 	var late := SkeletonModifier3D.new()
 	(c["skeleton"] as Skeleton3D).add_child(late)   # something added after setup
+	var equipment_constraint := SkeletonModifier3D.new()
+	(c["skeleton"] as Skeleton3D).add_child(equipment_constraint)
+	_check(bool(d.register_post_pose_modifier(equipment_constraint)), "the director accepts an equipment constraint after procedural IK")
 	d.ensure_chain()
 	var children: Array = (c["skeleton"] as Skeleton3D).get_children()
 	var order: Array = []
@@ -91,7 +94,10 @@ func _test_chain_order() -> void:
 	var increasing := true
 	for i in range(1, order.size()):
 		increasing = increasing and order[i] > order[i - 1]
-	_check(increasing and order[0] > children.find(late), "the chain runs torso and look, then arm reach, then fingers, after everything else %s" % [order])
+	var post_index := children.find(equipment_constraint)
+	var recorder_index := children.find(d.anchor_recorder)
+	_check(increasing and order[0] > children.find(late), "the core chain runs torso/look, arm reach and fingers after earlier modifiers %s" % [order])
+	_check(post_index > order[-1] and post_index < recorder_index, "equipment wrist constraints run after procedural IK and before final-pose recording")
 	_clear()
 
 
