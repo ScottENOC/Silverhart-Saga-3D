@@ -35,6 +35,15 @@ static func create_npc_state(
 ) -> CharacterState:
 	var state := CharacterState.new(character_id, display_name, spawn_hex)
 	state.progression_mode = "npc"
+	var faction_value: Variant = npc_profile.get("faction_id", "")
+	var faction_id := "" if faction_value == null else str(faction_value).strip_edges()
+	if not faction_id.is_empty() and not state.tags.has("faction:" + faction_id):
+		state.tags.append("faction:" + faction_id)
+	for tag_key in ["tags", "source_tags", "runtime_tags"]:
+		for tag_variant in npc_profile.get(tag_key, []):
+			var tag := String(tag_variant).strip_edges()
+			if not tag.is_empty() and not state.tags.has(tag):
+				state.tags.append(tag)
 	var profile_params: Dictionary = npc_profile.get("params", {})
 	var appearance: Dictionary = npc_profile.get("appearance", {})
 	var gender_value: Variant = profile_params.get("gender", npc_profile.get("gender", 1))

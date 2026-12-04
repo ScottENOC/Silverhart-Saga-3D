@@ -473,6 +473,19 @@ func _test_skarn_tooth_camp(terrain: Campaign2WorldTerrainData, entries: Array) 
 		_check(scout_note.get("parts", []).size() == 4, "Goblin scout note must render parchment and its three ink lines")
 		_check(String(scout_note.get("source", "")).contains("goblin_scout_note"), "Goblin scout note must retain source journal identity")
 	_check(String(definition.get("source", "")).contains("buildGoblinCamp"), "Goblin camp must retain source traceability")
+	var camp_placements: Array = definition.get("placements", {}).get("characters", [])
+	var expected_camp_actors := {
+		"chief_skarnub": Vector2i(203, 22),
+		"nix_sharpear": Vector2i(201, 23),
+		"gralk_bonecaster": Vector2i(205, 23),
+		"grondle": Vector2i(202, 25)
+	}
+	_check(camp_placements.size() == expected_camp_actors.size(), "Skarn-tooth Camp must retain all four source-authored named goblin NPC placements")
+	for npc_id in expected_camp_actors:
+		var placement := _find_record(camp_placements, npc_id)
+		_check(not placement.is_empty(), "Source goblin camp NPC placement must be present: " + npc_id)
+		if not placement.is_empty():
+			_assert_axial(placement.get("position", {}), expected_camp_actors[npc_id], npc_id + " source position")
 
 
 func _test_skarnaks_hold(terrain: Campaign2WorldTerrainData, entries: Array) -> void:
@@ -504,6 +517,17 @@ func _test_skarnaks_hold(terrain: Campaign2WorldTerrainData, entries: Array) -> 
 	_check(terrain.terrain_for_hex(Vector2i(420, 17)) == "path", "Stronghold west gate must connect to the authored road approach")
 	_check(terrain.terrain_for_hex(Vector2i(436, 17)) == "climbable_wall", "Orc stronghold perimeter must remain a climbable wall")
 	_check(String(definition.get("source", "")).contains("buildOrcStronghold"), "Orc stronghold must retain source traceability")
+	var hold_placements: Array = definition.get("placements", {}).get("characters", [])
+	var expected_hold_actors := {
+		"warlord_grukk_ironhide": Vector2i(428, 15),
+		"kesh": Vector2i(427, 19)
+	}
+	_check(hold_placements.size() == expected_hold_actors.size(), "Skarnak's Hold must retain its two source-authored named orc NPC placements")
+	for npc_id in expected_hold_actors:
+		var placement := _find_record(hold_placements, npc_id)
+		_check(not placement.is_empty(), "Source orc stronghold NPC placement must be present: " + npc_id)
+		if not placement.is_empty():
+			_assert_axial(placement.get("position", {}), expected_hold_actors[npc_id], npc_id + " source position")
 
 
 func _test_northwatch(terrain: Campaign2WorldTerrainData, entries: Array) -> void:

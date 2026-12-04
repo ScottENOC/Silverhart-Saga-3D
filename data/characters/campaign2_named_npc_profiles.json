@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": "Hex-crpg/campaign2Content.js",
-  "description": "Supplemental named NPC identities without active settlement placement entries. Some are spawned by campaign quest events; others await their authored map-stream placement. These definitions do not own coordinates or placement.",
+  "description": "Supplemental named NPC identities outside the 120-person roster baseline. Placement is authored separately in settlement and multi-story location definitions or quest event data.",
   "characters": [
     {
       "id": "hendra_wells",
@@ -1397,6 +1397,113 @@
         "pronouns": "she/her"
       },
       "source": "Hex-crpg/campaign2Content.js:campaign2ElfQueen"
+    },
+    {
+      "id": "inquisitor_halden_voss",
+      "name": "Inquisitor Halden Voss",
+      "title": "Inquisitor of the Silver Flame",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "fighter",
+        "cleric"
+      ],
+      "skill_picks": [
+        "health",
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "heavy_armor",
+        "nasal_helm"
+      ],
+      "dialogue_id": "",
+      "source_tags": [
+        "isLichChapterhouseDefender"
+      ],
+      "runtime_tags": [
+        "lich_chapterhouse_defender"
+      ],
+      "exp_value": 600,
+      "gold": 60,
+      "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse inquisitor",
+      "color": "#c0c0c0"
+    },
+    {
+      "id": "witch_hunter_perren",
+      "name": "Witch Hunter Perren",
+      "title": "Witch Hunter",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "light_armor"
+      ],
+      "dialogue_id": "",
+      "source_tags": [
+        "isLichChapterhouseDefender"
+      ],
+      "runtime_tags": [
+        "lich_chapterhouse_defender"
+      ],
+      "exp_value": 250,
+      "gold": 20,
+      "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse hunter[0]",
+      "color": "#a0a0a0"
+    },
+    {
+      "id": "witch_hunter_oswin",
+      "name": "Witch Hunter Oswin",
+      "title": "Witch Hunter",
+      "race": "human",
+      "gender": "male",
+      "body_variant": "male",
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "light_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "light_armor"
+      ],
+      "dialogue_id": "",
+      "source_tags": [
+        "isLichChapterhouseDefender"
+      ],
+      "runtime_tags": [
+        "lich_chapterhouse_defender"
+      ],
+      "exp_value": 250,
+      "gold": 20,
+      "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse hunter[1]",
+      "color": "#a0a0a0"
     }
   ]
 }
