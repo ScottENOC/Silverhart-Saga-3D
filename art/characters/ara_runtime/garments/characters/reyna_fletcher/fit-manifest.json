@@ -2,20 +2,19 @@
   "character": "reyna-fletcher",
   "garments": {
     "bikini_top": {
-      "body_sha256": "8c251871adde1ac952b20d3d88a6edd7aaa1723f3a72b58d24c86f25289e42e2",
-      "cache_key": "10f46b3fee77de2cf596b2bf33fadd30993cd707317f2006dc7c98a3e6c157d6",
+      "body_sha256": "cdbde682f10465efaf1a30ee49239cf9605401efd394db056c60e9d6d794cdff",
+      "cache_key": "00606acc2892d9c4337331a0017125c9efbfb79d2011f30e6012f5c7df7c2aa2",
       "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "b905ac59a97f31bfd3f3349db0a6614988aef00fb39ee08935c3f2fa3d23b7f4",
+      "output_sha256": "27244f93ac01ed9fbad1e7aed48a88ee74e2822f365b868dec905b3bf8201cd3",
       "review_dir": "build/all-npc-garments/reyna-fletcher/bikini_top/review",
       "status": "built"
     },
     "skirt": {
-      "body_sha256": "8c251871adde1ac952b20d3d88a6edd7aaa1723f3a72b58d24c86f25289e42e2",
-      "cache_key": "93de53c54976c981738389097348f43b61fca9dedabf18c4f8263cf4489c195a",
+      "body_sha256": "cdbde682f10465efaf1a30ee49239cf9605401efd394db056c60e9d6d794cdff",
+      "cache_key": "f4cafcb5cb5f003488d464e712be4fd7d66c76b4c1cdbf0edb37869eace47ed5",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/reyna_fletcher.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/reyna-fletcher.json', '--character-key', 'reyna-fletcher', '--display-name', 'Reyna Fletcher', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/reyna-fletcher/skirt', '--skirt-length-cm', '45']' returned non-zero exit status 1.",
       "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "b21124bcc0e0239aa81e177479d73aa9a516b168a74031c1c4fe8400d714afc7",
-      "review_dir": "build/all-npc-garments/reyna-fletcher/skirt/review",
-      "status": "built"
+      "status": "failed"
     }
   },
   "schema": 1,
