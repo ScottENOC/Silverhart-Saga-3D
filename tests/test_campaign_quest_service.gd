@@ -1935,6 +1935,13 @@ func _test_sunken_cache_stealth_placeholder() -> void:
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
 	assert(simulation.campaign_journal.quest_definitions.has("guild_sunken_cache"))
 
+	var low_standing := WorldSimulation.new()
+	low_standing.campaign_journal.seed_faction_reputation("thieves_guild", 19.0, 0.0)
+	assert(bool(QUEST_REGISTRY.register_definitions(low_standing).get("ok", false)))
+	var locked_fence := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(low_standing, "tessa_nightshade")
+	assert(not _has_choice_prefix(locked_fence.get("choices", []), "tessa_sunken_cache_offer"))
+	low_standing.free()
+
 	var tessa_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "tessa_nightshade")
 	assert(String(tessa_dialogue.get("speaker", "")) == "Tessa Nightshade")
 	assert(_has_choice_prefix(tessa_dialogue.get("choices", []), "tessa_sunken_cache_offer"))
