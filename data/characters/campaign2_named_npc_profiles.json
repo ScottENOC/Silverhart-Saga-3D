@@ -1504,6 +1504,41 @@
       "gold": 20,
       "source": "Hex-crpg/campaign2World.js:buildLichChapterhouse hunter[1]",
       "color": "#a0a0a0"
+    },
+    {
+      "id": "queen_seraphine_corrin",
+      "name": "Queen Seraphine Corrin",
+      "title": "Queen of the Silverhart Kingdom",
+      "race": "human",
+      "gender": "female",
+      "body_variant": "female",
+      "class_levels": [
+        "fighter",
+        "fighter"
+      ],
+      "skill_picks": [
+        "health",
+        "health",
+        "sword_hit",
+        "sword_dmg",
+        "heavy_armor_training"
+      ],
+      "equipment": [
+        "sword",
+        "heavy_armor",
+        "nasal_helm"
+      ],
+      "side": "neutral",
+      "faction_id": "silverhart_kingdom",
+      "color": "#5a2a8a",
+      "dialogue_id": "silverhart_queen",
+      "gold_gear": true,
+      "appearance": {
+        "body_variant": "female",
+        "gender_presentation": "Feminine",
+        "pronouns": "she/her"
+      },
+      "source": "Hex-crpg/campaign2Content.js:campaign2SilverhartQueen"
     }
   ]
 }
