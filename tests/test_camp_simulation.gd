@@ -133,6 +133,7 @@ func _test_starting_camp_inventory() -> void:
 		if String(item.get("id", "")) == "provisions":
 			player_provision_units += int(item.get("quantity", 1)) * maxi(1, int(item.get("food_person_days_per_unit", 1)))
 	_check(player_item_ids.has("rucksack") and player_item_ids.has("canvas_tent"), "The player should start with one rucksack and the reusable canvas tent.")
+	_check(player_item_ids.has("axe"), "The starting camp kit should include a shared axe for harvesting timber trees.")
 	_check(player_provision_units == 10, "The player should start with ten individual servings of provisions.")
 	var wren_has_rucksack := false
 	for item in wren.inventory:
@@ -341,9 +342,9 @@ func _test_camp_chore_chain_after_tent_setup() -> void:
 	_check(String(camp.assignments.get("wren", {}).get("activity", "")) == "set_up_tents", "The only companion should erect the carried tent first.")
 	_check(camp.next_essential_evening_activity() == "gather_wood", "The tent worker should be reassigned to gather wood once shelter is established.")
 	camp.assign_activity("wren", "gather_wood", false)
-	var gathered := camp.complete_wood_gathering("wren")
-	_check(bool(gathered.get("ok", false)), "A companion assigned to gather wood should receive one unit after completing the chore.")
-	_check(int(camp.resources.get("wood", 0)) == 1, "Completed wood gathering should add one unit of camp firewood.")
+	var gathered := camp.complete_wood_gathering("wren", 3)
+	_check(bool(gathered.get("ok", false)), "A companion assigned to gather wood should receive the yield from a harvested timber tree.")
+	_check(int(camp.resources.get("wood", 0)) == 3, "Completed tree harvesting should add the harvested timber to camp firewood.")
 	_check(camp.next_essential_evening_activity() == "start_fire", "Gathered wood should unlock the fire-starting chore.")
 	camp.assign_activity("wren", "start_fire", false)
 	var ignition := camp.ignite_campfire()
