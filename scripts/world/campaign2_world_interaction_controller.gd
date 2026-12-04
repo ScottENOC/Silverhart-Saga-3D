@@ -1,5 +1,5 @@
 class_name Campaign2WorldInteractionController
-extends Node
+extends Node3D
 ## Bridges physical world-object clicks to the active location runtime and the
 ## shared conversation controller. It owns input dispatch only; quest rules
 ## remain in CampaignLocalQuestDialogueService and quest content modules.
