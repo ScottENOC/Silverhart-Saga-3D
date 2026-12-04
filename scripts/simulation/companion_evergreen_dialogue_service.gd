@@ -224,12 +224,14 @@ static func relationship_for(simulation: WorldSimulation, id: String) -> Diction
 
 
 static func _line_index_for(id: String, topic_id: String, relationship: Dictionary, uses: int, line_count: int) -> int:
-	if topic_id == "relationship_checkin" and line_count >= 5:
+	if topic_id == "relationship_checkin" and line_count >= 3:
 		if float(relationship.get("romantic_bond", 0.0)) >= 50.0:
-			return 4
+			return line_count - 1
+		var early_count := 2 if line_count >= 5 else 1
 		if float(relationship.get("friendship", 0.0)) >= 55.0:
-			return 2 + (uses % 2)
-		return uses % 2
+			var friend_count := maxi(1, line_count - early_count - 1)
+			return early_count + (uses % friend_count)
+		return uses % early_count
 	return uses % line_count
 
 
