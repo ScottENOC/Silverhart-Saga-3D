@@ -13,7 +13,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: .cache/ara3d-source
-        key: ara3d-source-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-nipple-joints-v1
+        key: ara3d-source-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-${{ hashFiles('tools/ara/patch_nipple_socket_export.py') }}
 
     - name: Install pinned Ara source and expose its breast joint landmarks
       shell: bash
