@@ -101,6 +101,48 @@ func _initialize() -> void:
 			push_error("Old Mac's source feature was not presented in its owning chunk: " + node_name)
 			quit(1)
 			return
+	# Named monster-backed NPCs must use the same persistent state and
+	# proximity-discoverable actor path as ordinary settlement residents.
+	var goblin_camp_chunk := Node3D.new()
+	root.add_child(goblin_camp_chunk)
+	builder.add_settlements_in_chunk(goblin_camp_chunk, Vector2i(192, 0), 26)
+	var expected_goblin_dialogue_ids := {
+		"chief_skarnub": "chief_skarnub",
+		"nix_sharpear": "nix_sharpear",
+		"gralk_bonecaster": "",
+		"grondle": "goblin_trader"
+	}
+	for npc_id in ["chief_skarnub", "nix_sharpear", "gralk_bonecaster", "grondle"]:
+		var goblin_actor := goblin_camp_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
+		var goblin_state := test_simulation.get_character(npc_id) as CharacterState
+		if goblin_actor == null or goblin_state == null:
+			push_error("Source goblin camp NPC %s must spawn with persistent simulation state." % npc_id)
+			quit(1)
+			return
+		if not goblin_actor.is_in_group("campaign2_npc") or String(goblin_actor.get_meta("dialogue_id", "")) != String(expected_goblin_dialogue_ids.get(npc_id, "")):
+			push_error("Goblin camp NPC %s must retain its source dialogue and proximity-interaction identity." % npc_id)
+			quit(1)
+			return
+		if not goblin_state.tags.has("faction:goblin_tribe") or goblin_state.side != "neutral" or not goblin_state.combat_dormant:
+			push_error("Goblin camp NPC %s must retain its neutral goblin faction state." % npc_id)
+			quit(1)
+			return
+
+	var orc_hold_chunk := Node3D.new()
+	root.add_child(orc_hold_chunk)
+	builder.add_settlements_in_chunk(orc_hold_chunk, Vector2i(408, 0), 24)
+	for npc_id in ["warlord_grukk_ironhide", "kesh"]:
+		var orc_actor := orc_hold_chunk.get_node_or_null("NPC_" + npc_id) as Node3D
+		var orc_state := test_simulation.get_character(npc_id) as CharacterState
+		if orc_actor == null or orc_state == null:
+			push_error("Source orc stronghold NPC %s must spawn with persistent simulation state." % npc_id)
+			quit(1)
+			return
+		if not orc_actor.is_in_group("campaign2_npc") or not orc_state.tags.has("faction:orc_raiders"):
+			push_error("Orc stronghold NPC %s must retain its faction and proximity-interaction identity." % npc_id)
+			quit(1)
+			return
+
 	var northwatch_chunk := Node3D.new()
 	root.add_child(northwatch_chunk)
 	builder.add_settlements_in_chunk(northwatch_chunk, Vector2i(264, -24), 24)
