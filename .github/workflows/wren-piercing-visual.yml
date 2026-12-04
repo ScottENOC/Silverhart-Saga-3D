@@ -1,0 +1,46 @@
+name: Wren piercing visual diagnostic
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'art/characters/companions/wren.glb'
+      - 'art/characters/companions/wren_runtime_piercing.json'
+      - 'scripts/characters/accessory_attachment.gd'
+      - 'scripts/presentation/ara_character_details.gd'
+      - 'tests/render_wren_piercing_diagnostic.gd'
+      - '.github/workflows/wren-piercing-visual.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install display and software rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project
+        run: godot --headless --editor --path . --quit
+      - name: Render Wren piercing views
+        run: |
+          mkdir -p artifacts/wren-piercing
+          xvfb-run -a godot --path . --rendering-method gl_compatibility --script res://tests/render_wren_piercing_diagnostic.gd
+          cp -R "$HOME/.local/share/godot/app_userdata/Silverhart Saga 3D/wren_piercing_diagnostics/." artifacts/wren-piercing/
+      - name: Upload diagnostic images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wren-piercing-visual-diagnostic
+          path: artifacts/wren-piercing/
+          if-no-files-found: warn
