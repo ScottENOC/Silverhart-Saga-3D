@@ -623,7 +623,13 @@ func _reach_weapon_grip(
 	perpendicular = perpendicular.normalized()
 	var finger_direction := blade_axis * blade_to_fingers + perpendicular * sqrt(maxf(0.0, 1.0 - blade_to_fingers * blade_to_fingers))
 	finger_direction = finger_direction.normalized()
-	var fingertip_target := grip_target_world + finger_direction * float(rig.hand_len)
+	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
+	var hand_origin_world := skeleton.global_transform * skeleton.get_bone_global_pose(int(bones["hand"])).origin
+	var current_grip_world := _weapon_grip_world_position(actor, skeleton, director)
+	var current_grip_offset := current_grip_world - hand_origin_world
+	var hand_turn := Quaternion(hand_axis, finger_direction)
+	var target_hand_origin := grip_target_world - hand_turn * current_grip_offset
+	var fingertip_target := target_hand_origin + finger_direction * float(rig.hand_len)
 	return director.reach(
 		&"right", fingertip_target,
 		{"hand_dir": finger_direction, "clamp_to_reach": false}
