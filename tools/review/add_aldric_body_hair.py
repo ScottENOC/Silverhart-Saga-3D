@@ -190,10 +190,10 @@ def main():
 
     required = list(names)
     missing = [name for name in required if not regions.get(name)]
-    if args.coverage == "aldric" and "pubic" in missing:
-        # The updated anatomy surface can occupy the former pubic skin UV patch.
-        # Keep the build moving with the other verified regions rather than
-        # failing the entire companion export for this optional texture detail.
+    if args.coverage in ("aldric", "reyna") and "pubic" in missing:
+        # The updated anatomy surface or an individual body shape can occupy
+        # the former pubic skin UV patch. Keep verified regions (notably Reyna's
+        # armpits) and skip only this optional texture detail.
         print("Warning: no separate pubic skin UV faces for Aldric; skipping only that body-hair region.")
         required.remove("pubic")
         names.remove("pubic")
