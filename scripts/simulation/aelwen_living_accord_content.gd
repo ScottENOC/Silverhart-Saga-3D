@@ -182,7 +182,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var fenn_state := journal.quest_state("fenn_living_boundary")
 		var nessa_line := "A boundary can be flexible without becoming meaningless. If the courts want that, make the flexibility explicit and make both sides responsible for it."
 		if String(fenn_state.get("resolution", "")) == "managed_spillway":
-			 nessa_line = "Nessa gives a small, knowing smile. “You have already seen that a boundary can move without becoming meaningless. The marsh changed because water changed. This border changes only if people agree to change it. Those are not the same thing.”"
+		nessa_line = "Nessa gives a small, knowing smile. “You have already seen that a boundary can move without becoming meaningless. The marsh changed because water changed. This border changes only if people agree to change it. Those are not the same thing.”"
 		return _dialogue("Elder Nessa Wren", nessa_line, [{"id": "aelwen_living_accord_nessa_counsel", "label": "Ask Nessa what she thinks of the forest boundary."}])
 	return {}
 
