@@ -24,9 +24,9 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		return null
 	var socket_name := ""
 	var shaft_radius := 0.0018
-	var shaft_length_scale := 6.0
-	var bead_radius := 0.0035
-	var bead_offset := 0.0105
+	var shaft_length_scale := 3.2
+	var bead_radius := 0.0028
+	var bead_offset := 0.0062
 	var default_embed_percent := 0.8
 	var colour := Color(0.78, 0.80, 0.83, 1.0)
 	match accessory_id:
