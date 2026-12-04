@@ -161,14 +161,22 @@ func _initialize() -> void:
 		push_error("Multi-story location manifest must load while validating floor actor definitions.")
 		quit(1)
 		return
+	var seraphine_palace_actor_found := false
 	for location in multistory_manifest.get("locations", []):
 		for floor in location.get("floors", []):
 			for actor in floor.get("actors", []):
 				var actor_id := String(actor.get("character_id", actor.get("id", "")))
+				if actor_id == "queen_seraphine_corrin":
+					var actor_position: Dictionary = actor.get("position", {})
+					seraphine_palace_actor_found = String(location.get("id", "")) == "silverhart_palace" and String(actor.get("dialogue_id", "")) == "silverhart_queen" and int(actor_position.get("q", 999999)) == 8 and int(actor_position.get("r", 999999)) == -498
 				if actor_id.is_empty() or registry.get_npc_definition(actor_id).is_empty():
 					push_error("Multi-story floor actor %s in %s floor %s has no authored NPC definition." % [actor_id, String(location.get("id", "")), str(floor.get("floor", 0))])
 					quit(1)
 					return
+	if not seraphine_palace_actor_found:
+		push_error("Queen Seraphine must remain placed in the Silverhart Palace great hall at her source-authored hex and dialogue ID.")
+		quit(1)
+		return
 	if registry.get_character("dwarf_king").get("race", "") != "dwarf" or registry.get_character("hall_guard_02").get("gender", "") != "female":
 		push_error("Kragmoor's source-authored dwarf actor identity and gender profiles must be preserved.")
 		quit(1)
