@@ -147,6 +147,9 @@ func _run() -> void:
 		"piercing_uv_anchors": profile.get("piercing_uv_anchors", {})
 	})
 	await process_frame
-	_expect(_count_accessory(right_socket, "nipple_piercing_right") == 1, "Refreshing appearance details must not duplicate the right barbell")
+	var refreshed_right_socket := model.find_child("SOCKET_Nipple_R", true, false) as Node3D
+	_expect(refreshed_right_socket != null, "Refreshing details must recreate the texture-UV right socket")
+	if refreshed_right_socket != null:
+		_expect(_count_accessory(refreshed_right_socket, "nipple_piercing_right") == 1, "Refreshing appearance details must not duplicate the right barbell")
 	_expect(_count_accessory(left_socket, "nipple_piercing_left") == 0, "Refreshing details must not add a left runtime duplicate")
 	_finish()
