@@ -378,6 +378,23 @@ func _initialize() -> void:
 		push_error("Queen Aelwen must have a valid character-owned appearance presentation.")
 		quit(1)
 		return
+	var seraphine := registry.get_character("queen_seraphine_corrin")
+	if seraphine.is_empty() or String(seraphine.get("name", "")) != "Queen Seraphine Corrin":
+		push_error("Queen Seraphine must resolve from her source-authored named character identity.")
+		quit(1)
+		return
+	if String(seraphine.get("title", "")) != "Queen of the Silverhart Kingdom" or String(seraphine.get("dialogue_id", "")) != "silverhart_queen":
+		push_error("Queen Seraphine's title and recurring source dialogue ID must be preserved.")
+		quit(1)
+		return
+	if String(seraphine.get("race", "")) != "human" or String(seraphine.get("gender", "")) != "female" or String(seraphine.get("faction_id", "")) != "silverhart_kingdom":
+		push_error("Queen Seraphine's source race, gender and faction must be preserved.")
+		quit(1)
+		return
+	if seraphine.get("class_levels", []) != ["fighter", "fighter"] or not seraphine.get("equipment", []).has("nasal_helm") or not bool(seraphine.get("gold_gear", false)):
+		push_error("Queen Seraphine must retain her source fighter build, helmet and gold royal equipment.")
+		quit(1)
+		return
 
 	var skarnub := registry.get_monster_profile("chief_skarnub")
 	var gralk := registry.get_monster_profile("gralk_bonecaster")
