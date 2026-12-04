@@ -235,7 +235,31 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
+	if object_id == "tam_wells_corpse":
+		var quest := simulation.campaign_journal.quest_state(MISSING_CHILD_CONTENT.QUEST_ID) if simulation != null and simulation.campaign_journal != null else {}
+		if String(quest.get("decisions", {}).get("encounter_state", "")) == "corpse":
+			return {
+				"ok": true,
+				"speaker": "Tam Wells",
+				"text": MISSING_CHILD_CONTENT.corpse_encounter_text(party_has_nature_knowledge(simulation)),
+				"choices": []
+			}
 	return {}
+
+
+static func party_has_nature_knowledge(simulation: WorldSimulation) -> bool:
+	if simulation == null:
+		return false
+	var character_ids: Array = simulation.get_party_member_ids()
+	if not character_ids.has(simulation.player_character_id):
+		character_ids.append(simulation.player_character_id)
+	for character_id in character_ids:
+		var character := simulation.get_character(String(character_id))
+		if character == null:
+			continue
+		if int(character.skills.get("druid_knowledge_nature", 0)) > 0 or int(character.skills.get("elf_knowledge_nature", 0)) > 0:
+			return true
+	return false
 
 ## Single world/battle integration point for both sides of the Northwatch siege.
 static func resolve_northwatch_siege_outcome(simulation: WorldSimulation, outcome: String) -> Dictionary:
