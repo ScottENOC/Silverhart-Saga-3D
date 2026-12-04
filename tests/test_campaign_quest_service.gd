@@ -31,6 +31,9 @@ const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_defi
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
+const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
+const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
 
 
 func _initialize() -> void:
@@ -1977,8 +1980,36 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
 	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
 	player.axial = Vector2i(-7, -480)
-	var read_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
+
+	var ledger_presenter := runtime.find_child("wizard_corruption_ledger", true, false) as Node3D
+	assert(ledger_presenter != null, "The ledger must have a physical presenter.")
+	var interaction_area := ledger_presenter.get_node_or_null("InteractionArea") as Area3D
+	assert(interaction_area != null and interaction_area.input_ray_pickable, "The physical ledger must expose a ray-pickable interaction area.")
+	assert(String(interaction_area.get_meta("campaign2_tile_object_id", "")) == "wizard_corruption_ledger")
+	assert(interaction_area.get_node_or_null("InteractionCollision") is CollisionShape3D)
+
+	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	root.add_child(runtime_host)
+	runtime_host.configure(simulation)
+	assert(bool(runtime_host.activate_runtime(runtime).get("ok", false)))
+	var dialogue_panel := CampaignDialoguePanel.new()
+	root.add_child(dialogue_panel)
+	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
+	root.add_child(conversation_controller)
+	assert(bool(conversation_controller.configure(dialogue_panel).get("ok", false)))
+	var world_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+	root.add_child(world_interaction)
+	assert(bool(world_interaction.configure(simulation, runtime_host, conversation_controller).get("ok", false)))
+	var read_result := world_interaction.interact_with_object("wizard_corruption_ledger", "Thessaly's Ledger")
 	assert(bool(read_result.get("ok", false)) and bool(read_result.get("item_granted", false)))
+	assert(conversation_controller.session.active and dialogue_panel.visible)
+	assert(dialogue_panel.body_label.text.contains("Exactly the kind of thing"))
 	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
+	conversation_controller.select_choice("conversation_end")
+	assert(not conversation_controller.session.active and not dialogue_panel.visible)
+	world_interaction.free()
+	conversation_controller.free()
+	dialogue_panel.free()
+	runtime_host.free()
 	runtime.free()
 	simulation.free()
