@@ -58,3 +58,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# CI trigger: rebuild all five native companion profiles when Ara export tooling changes.
