@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "encounters": [
+    {
+      "id": "tam_wells_west_road_encounter",
+      "quest_id": "missing_child",
+      "position": {
+        "q": -60,
+        "r": 26
+      },
+      "radius": 2,
+      "character_id": "tam_wells",
+      "enemy_spawns": [
+        {
+          "id": "missing_child_wolf_01",
+          "kind": "wolf",
+          "offset": {
+            "q": -1,
+            "r": 0
+          },
+          "behaviour": "predator"
+        },
+        {
+          "id": "missing_child_wolf_02",
+          "kind": "wolf",
+          "offset": {
+            "q": 1,
+            "r": 0
+          },
+          "behaviour": "predator"
+        }
+      ],
+      "corpse_marker": {
+        "id": "tam_wells_corpse",
+        "offset": {
+          "q": 0,
+          "r": 0
+        }
+      },
+      "source": "Hex-crpg/campaign2Dialogue.js:triggerMissingChildEncounter; tamWellsEncounterHex=(-60,26); wolf offsets are target-side safe placements"
+    }
+  ]
+}
