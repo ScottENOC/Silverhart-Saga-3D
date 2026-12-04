@@ -5,6 +5,7 @@ const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.g
 const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
+const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 
 var failures: int = 0
 
@@ -12,6 +13,8 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	_test_hendra_campaign_npc_placement()
+
 	# Sil'thandriel's great-tree stair must be usable by the same externally
 	# controlled player actor as the regional surface movement simulation.
 	var tree_simulation = SIMULATION.new()
@@ -383,6 +386,34 @@ func _run() -> void:
 		return
 	print("Kragmoor floor presentation, quest-gated traversal and campaign persistence validated.")
 	quit(0)
+
+func _test_hendra_campaign_npc_placement() -> void:
+	var tavern_simulation = SIMULATION.new()
+	root.add_child(tavern_simulation)
+	var player := CharacterState.new("player", "Player", Vector2i(0, 0))
+	player.side = "player"
+	tavern_simulation.register_character(player)
+	var host = MULTISTORY_RUNTIME_HOST.new()
+	root.add_child(host)
+	host.configure(tavern_simulation)
+	var runtime = host.get_or_load_location("hollowmere_tavern")
+	_check(runtime != null, "Campaign-owned NPC placements must load with the Hollowmere tavern runtime")
+	var hendra := tavern_simulation.get_character("hendra_wells")
+	_check(hendra != null and hendra.race == "human", "Hendra must receive a persistent human CharacterState")
+	var hendra_actor_found := false
+	for actor in host.get_tree().get_nodes_in_group("campaign2_npc"):
+		if String(actor.get_meta("campaign2_npc_id", "")) == "hendra_wells":
+			hendra_actor_found = true
+			_check(String(actor.get_meta("dialogue_id", "")) == "hendra_wells", "Hendra's actor must route to her campaign dialogue ID")
+	_check(hendra_actor_found, "Hendra must be presented as a talkable campaign NPC in the tavern")
+	var greeting := LOCAL_DIALOGUE.dialogue_for_npc(tavern_simulation, "hendra_wells")
+	_check(String(greeting.get("speaker", "")) == "Hendra Wells")
+	_check(String(greeting.get("choices", [])[0].get("id", "")) == "missing_child_accept", "Hendra's first interaction must offer the source missing-child quest")
+	var accepted := LOCAL_DIALOGUE.resolve_choice(tavern_simulation, {"id": "missing_child_accept"})
+	_check(bool(accepted.get("ok", false)) and bool(accepted.get("quest_started", false)), "Hendra's greeting must start The Missing Boy through the shared dialogue service")
+	host.free()
+	tavern_simulation.free()
+
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
