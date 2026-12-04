@@ -114,7 +114,11 @@ func _add_runtime_piercing(accessory_id: String) -> void:
 	var embed_percent := float(_details.get("shaft_embed_percent", 80.0))
 	if embed_percent > 1.0:
 		embed_percent /= 100.0
-	var profile_entry := "nipple_left" if accessory_id.ends_with("_left") else "nipple_right" if accessory_id.ends_with("_right") else ""
+	var profile_entry := ""
+	if accessory_id == "nipple_piercing_left":
+		profile_entry = "nipple_left"
+	elif accessory_id == "nipple_piercing_right":
+		profile_entry = "nipple_right"
 	var uv_anchor := Vector2(-1.0, -1.0)
 	var anchors: Dictionary = _details.get("piercing_uv_anchors", {})
 	var anchor_variant: Variant = anchors.get(profile_entry, [])
