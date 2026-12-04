@@ -72,7 +72,7 @@ for garment in "${garments[@]}"; do
   generator_args=(--profile "$profile" --body-surface "$surface" --out "$garment_dir" --character-key "$character_key" --garment "$([[ "$garment" == "skirt" ]] && echo skirt || echo bikini)" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C")
   case "$garment" in
     bikini_top) generator_args+=(--only-top); obj="$garment_dir/${character_key}_Ara_Bikini_Top.obj"; kind="bikini_top_only" ;;
-    bikini_bottom) generator_args+=(--only-bottom --bottom-cut brief); obj="$garment_dir/${character_key}_Ara_Bikini_Bottom.obj"; kind="bikini_bottom_only" ;;
+    bikini_bottom) generator_args+=(--only-bottom --bottom-cut brief); obj="$garment_dir/${character_key}_Ara_Traditional_Briefs.obj"; kind="traditional_briefs_only" ;;
     bikini) obj="$garment_dir/${character_key}_Ara_Bikini.obj"; kind="bikini_set" ;;
     skirt) obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"; kind="silverhart_skirt" ;;
   esac
