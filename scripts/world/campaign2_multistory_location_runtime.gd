@@ -26,6 +26,7 @@ var floor_groups: Dictionary = {}
 var floor_hexes: Dictionary = {}
 var floor_maps: Dictionary = {}
 var character_actor_nodes: Dictionary = {}
+var _campaign_npc_actor_nodes: Dictionary = {}
 var _active_floor_cells: Array[Vector2i] = []
 var _previous_map_cells: Dictionary = {}
 var _previous_active_floor: int = 0
@@ -650,6 +651,48 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
 	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
 	_present_floor_combatants(group, floor_definition.get("combatants", []), anchor, floor_number)
+
+func present_campaign_npc(placement: Dictionary) -> Dictionary:
+	if simulation == null or character_registry == null:
+		return {"ok": false, "reason": "runtime_not_configured"}
+	var character_id := String(placement.get("character_id", "")).strip_edges()
+	if character_id.is_empty():
+		return {"ok": false, "reason": "missing_character_id"}
+	if simulation.is_party_member(character_id):
+		return {"ok": true, "skipped": "already_in_party", "character_id": character_id}
+	var floor_number := int(placement.get("floor", 0))
+	var floor_group := floor_groups.get(floor_number) as Node3D
+	if floor_group == null:
+		return {"ok": false, "reason": "floor_not_presented", "floor": floor_number}
+	var existing_actor := _campaign_npc_actor_nodes.get(character_id) as Node3D
+	if existing_actor != null and is_instance_valid(existing_actor):
+		return {"ok": true, "already_present": true, "character_id": character_id}
+	var character_definition := character_registry.get_npc_definition(character_id)
+	if character_definition.is_empty():
+		return {"ok": false, "reason": "character_definition_not_found", "character_id": character_id}
+	var position_data: Dictionary = placement.get("position", {})
+	var local_hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
+	var anchor_data: Dictionary = definition.get("anchor", {})
+	var anchor := Vector2i(int(anchor_data.get("q", 0)), int(anchor_data.get("r", 0)))
+	var state := _get_or_create_settlement_character_state(character_definition, character_id, anchor + local_hex)
+	if state == null or not state.alive:
+		return {"ok": false, "reason": "character_state_unavailable", "character_id": character_id}
+	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(state, character_definition)
+	if actor == null:
+		return {"ok": false, "reason": "actor_creation_failed", "character_id": character_id}
+	actor.name = "NPC_" + character_id
+	actor.add_to_group("campaign2_npc")
+	actor.set_meta("campaign2_npc_id", character_id)
+	actor.set_meta("dialogue_id", String(character_definition.get("dialogue_id", "")))
+	actor.set_meta("campaign_npc_placement_id", String(placement.get("id", "")))
+	actor.set_meta("multistory_location_id", String(definition.get("id", "")))
+	actor.set_meta("multistory_floor", floor_number)
+	actor.position = HexGrid.axial_to_world(state.axial - anchor, HEX_RADIUS, 0.1)
+	actor.rotation.y = deg_to_rad(float(2 - state.facing_direction) * 60.0)
+	floor_group.add_child(actor)
+	_campaign_npc_actor_nodes[character_id] = actor
+	return {"ok": true, "character_id": character_id, "placement_id": String(placement.get("id", "")), "floor": floor_number}
+
 
 func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor_number: int) -> void:
 	if character_registry == null:
