@@ -270,7 +270,7 @@ static func resolve_choice(
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
 		return DRUID_GROVE_CONTENT.resolve_choice(simulation, choice_id)
-	if choice_id.begins_with("del_ashworth_"):
+	if choice_id.begins_with("del_ashworth_") or choice_id.begins_with("tessa_sunken_cache_"):
 		return DEL_ASHWORTH_DIALOGUE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("thieves_guild_"):
 		return THIEVES_GUILD_CONTENT.resolve_choice(simulation, choice_id)
