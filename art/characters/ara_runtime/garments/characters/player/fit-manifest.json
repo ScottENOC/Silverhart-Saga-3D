@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "b8a33425cf95f94edec1fdfc5f53b5e72dedea7a3fcc36cf67a64398f8a3859e",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "793697f94bd423314c2ef1abb5c3532d7a2c2d9a9b45d1f8e82adee8eca9cabc",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "0e99e5ba499399052165b3c215d541c4d15afbbc56ec9fff10419100233e85f5",
       "review_dir": "build/all-npc-garments/player/bikini_bottom/review",
       "settings": {
@@ -31,8 +31,8 @@
     },
     "bikini_top": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "2eb1dffddcf9ab893a2a47f2fa758dc03dcee3d27efb568980faada8464a9258",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "96876f47bf0e4ff96898b5d83eb7ef88360d6a563d74eb3e78390ae64446eee7",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "4a144e1fcd2b27fd047b7109fe2fee563d53d24fd4f49a21742aeb12c4b01a3a",
       "review_dir": "build/all-npc-garments/player/bikini_top/review",
       "settings": {
@@ -54,8 +54,8 @@
     },
     "skirt": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "752cdfb4720124c1300ce65d05969b81d199e9382bbcdd18308117f531024d84",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "bb3ef5958b81e2118389090e6ccbddbd1f871a4de7b6d22debad55b107be5d75",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "f94bd166b6ab3dc045852c6e073e3fa789ad3a675cd77c0e416f3a954d171d94",
       "review_dir": "build/all-npc-garments/player/skirt/review",
       "settings": {

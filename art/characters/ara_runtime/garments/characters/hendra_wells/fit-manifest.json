@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "1ef9d2e74f43c9fe87b7da433c7fb5f6da9b78aeec872ed2ecea2802a7c377e6",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "c36188ecd07baf647ae6de8406617f87817abd55539c06b5f3ad0afdfd0a7434",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "89cac45d55cf00439a6f618d5a6985be5b6050676c12cfd0df4d34134caab616",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_bottom/review",
       "settings": {
@@ -77,8 +77,8 @@
     },
     "bikini_top": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "2c4b1971d47f3e60372db885b09b63517e81132ac6375adc23b1bc29c18c5003",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "9f2758b727227b0fb1e8428586ac6042f08e7494b83d18e36c6d4ed552ada4f5",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "55edff13617f038d45c1d96b88356b5763a04b56c4fe560e71e15fae0cc3ec8c",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_top/review",
       "settings": {
@@ -146,8 +146,8 @@
     },
     "skirt": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "66fa3fcadcae104fd58336bff89d9d4e878c64fd4ccd1d072ecb0b0506b5d6e9",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "0f9d8ee25e6d2a6639727ec622e4a0df9eeaa7ddc2c41726340500405722f330",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "b51852021c7c7f60cc4abb70c67431ee94628cf3dbc79c201c9810a74f5ea525",
       "review_dir": "build/all-npc-garments/hendra-wells/skirt/review",
       "settings": {

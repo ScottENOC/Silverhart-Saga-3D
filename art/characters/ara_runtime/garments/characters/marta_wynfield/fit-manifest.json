@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "922b790ebbcf04f82708ac5dc47276d87525909b007189477b2e728ce018e146",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "a59a0b0efbd97bdf9407e2423f5acf04b9883df92fba25f684f3649028807caa",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "3ef881d0112fbdfb26c88269eabe3e86f3b111c095c25fb0e2a9e1a8f762e62b",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_bottom/review",
       "settings": {
@@ -77,8 +77,8 @@
     },
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "d0e3853da72591e4ee6f662cd080be489e6264f37b9c76e456ed41e217bab836",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "304e3ec532c72fc40d5391ffef575d28b01ba1c1faee3e15db9d36642a6f1672",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "02352e128cb7f43da6137100bbfe9de4123a65635f810b2d9369536e21ea144e",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_top/review",
       "settings": {
@@ -146,8 +146,8 @@
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "aa01adb0c620772870bfd05fb74345b97bc9b44a142f953798943908a9eb2dce",
-      "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
+      "cache_key": "f26b735717c28e86ed09e3555f11b59bd9f2b3509e0c08a2f6ad7aad1c9ff86c",
+      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
       "output_sha256": "0a030ddc4bbcd1c1e33f14ecc8f4bede7c53b07965391e7efa71f6e1ac80c52d",
       "review_dir": "build/all-npc-garments/marta-wynfield/skirt/review",
       "settings": {
