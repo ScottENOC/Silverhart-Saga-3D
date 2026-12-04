@@ -1,7 +1,6 @@
 extends SceneTree
 
 const CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
-const NPC_WORLD = preload("res://scripts/world/hollow_tankard.gd")
 const CHARACTER_STATE = preload("res://scripts/simulation/character_state.gd")
 
 
@@ -58,20 +57,13 @@ func _test_player_starting_clothing() -> void:
 
 
 func _test_npc_clothing_inventory() -> void:
-	var world = NPC_WORLD.new()
 	var npc = CHARACTER_STATE.new("test_npc", "Test NPC", Vector2i.ZERO)
-	world._apply_npc_clothing_loadout(npc, {
-		"params": {
-			"underTop": "bra",
-			"underBottom": "none",
-			"top": "uniform_shirt",
-			"bottom": "fatigue_pants",
-			"shoes": "combat_boots"
-		}
-	})
-	assert(npc.equipped_item_data.has("underTop"), "NPC bra should be equipped from its Ara profile")
-	assert(npc.equipped_item_data.has("shirt"), "NPC shirt should be equipped from its Ara profile")
-	assert(npc.equipped_item_data.has("pants"), "NPC trousers should be equipped from its Ara profile")
-	assert(npc.equipped_item_data.has("shoes"), "NPC footwear should be equipped from its Ara profile")
+	npc.gender_presentation = "Feminine"
+	var profile := {"race": "human", "params": {"gender": 0}}
+	assert(NpcGarmentAllocator.apply_to_state(npc, profile), "NPC garment allocator should equip a supported female loadout")
+	assert(String(npc.equipped_item_data.get("underTop", {}).get("garment_style_id", "")) == "bikini_top", "NPC fitted top should be equipped from the garment catalogue")
+	assert(String(npc.equipped_item_data.get("underBottom", {}).get("garment_style_id", "")) == "bikini_bottom", "NPC fitted briefs should be equipped from the garment catalogue")
+	assert(npc.equipped_item_data.has("shirt"), "NPC shirt should be equipped from its garment catalogue")
+	assert(npc.equipped_item_data.has("pants"), "NPC skirt should be equipped from its garment catalogue")
+	assert(npc.equipped_item_data.has("shoes"), "NPC footwear should be equipped from its garment catalogue")
 	assert(npc.inventory.is_empty(), "Equipped NPC clothing should no longer remain in carried inventory")
-	world.free()
