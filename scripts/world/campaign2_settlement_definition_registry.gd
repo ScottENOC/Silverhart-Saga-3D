@@ -52,11 +52,10 @@ func configure(manifest: Dictionary) -> Dictionary:
 		if not ResourceLoader.exists(adapter_path):
 			validation_errors.append("Settlement source adapter does not exist: %s" % adapter_path)
 			continue
-		var adapter_script: Script = load(adapter_path)
-		if adapter_script == null:
-			validation_errors.append("Settlement source adapter is not a script: %s" % adapter_path)
+		if adapter_path != "res://scripts/world/settlement_definition_source_adapters.gd":
+			validation_errors.append("Unsupported settlement source adapter: %s" % adapter_path)
 			continue
-		var adapter: Variant = adapter_script.new()
+		var adapter: Variant = SettlementDefinitionSourceAdapters.new()
 		if not adapter.has_method(adapter_method):
 			validation_errors.append("Settlement source adapter has no method %s: %s" % [adapter_method, adapter_path])
 			continue
