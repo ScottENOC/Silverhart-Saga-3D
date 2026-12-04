@@ -7,6 +7,7 @@ extends RefCounted
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
+const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
