@@ -274,6 +274,16 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	if outcome_id not in ["a", "b", "mediate", "leave"]:
 		return {"handled": true, "ok": false, "reason": "unknown_discussion_choice"}
 	var text := _outcome_text(scene, outcome_id)
+	var choice_tags: Array = []
+	match outcome_id:
+		"a":
+			choice_tags = Array(scene.get("tags_a", [])).duplicate()
+		"b":
+			choice_tags = Array(scene.get("tags_b", [])).duplicate()
+		"mediate":
+			choice_tags = ["mediating", "pluralism", "proportionality"]
+		"leave":
+			choice_tags = ["open_to_dissent", "delegates_judgement"]
 	var pair_delta := 1.0 if outcome_id in ["mediate", "leave"] else 0.0
 	if pair_delta > 0.0:
 		var event_key := "triad:%s:%s" % [String(scene.id), outcome_id]
@@ -285,7 +295,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	state["seen"] = seen
 	state["pending"] = {}
 	var history: Array = state.get("history", [])
-	history.append({"scene_id":String(scene.id),"choice_id":outcome_id,"at":simulation.clock.world_seconds,"a":String(scene.a),"b":String(scene.b),"pair_delta":pair_delta})
+	history.append({"scene_id":String(scene.id),"choice_id":outcome_id,"at":simulation.clock.world_seconds,"a":String(scene.a),"b":String(scene.b),"pair_delta":pair_delta,"tags":choice_tags})
 	while history.size() > MAX_HISTORY:
 		history.pop_front()
 	state["history"] = history
