@@ -12,6 +12,8 @@ const DEFAULT_STATE := {
 	"relationship_states": {},
 	"visits": {},
 	"last_hour": -1,
+	"initialized_pairs": {},
+	"pairs": {},
 	"pre_combat_health": {}
 }
 
@@ -161,6 +163,54 @@ static func resolve_context(simulation: WorldSimulation, choice: Dictionary) -> 
 	}
 
 
+static func pair_state(simulation: WorldSimulation, first_id: String, second_id: String) -> Dictionary:
+	if simulation == null or first_id.is_empty() or second_id.is_empty() or first_id == second_id:
+		return {}
+	var first := simulation.get_character(first_id)
+	var second := simulation.get_character(second_id)
+	if first == null or second == null:
+		return {}
+	var names := [String(first.display_name), String(second.display_name)]
+	names.sort()
+	var key := String(names[0]) + "|" + String(names[1])
+	var state := state_for(simulation)
+	var pairs: Dictionary = state.get("pairs", {})
+	if not pairs.has(key):
+		pairs[key] = {
+			"warmth": float(CONTENT.BASE_WARMTH.get(key, 5.0)),
+			"interactions": 0,
+			"last_at": 0.0
+		}
+	state["pairs"] = pairs
+	simulation.set_meta(META_KEY, state)
+	var pair: Dictionary = pairs[key]
+	var first_bond := simulation.companion_bonds.snapshot(first_id, second_id)
+	var second_bond := simulation.companion_bonds.snapshot(second_id, first_id)
+	pair["familiarity"] = (float(first_bond.get("familiarity", 0.0)) + float(second_bond.get("familiarity", 0.0))) * 0.5
+	pairs[key] = pair
+	state["pairs"] = pairs
+	simulation.set_meta(META_KEY, state)
+	return pair.duplicate(true)
+
+
+static func pair_affinity(simulation: WorldSimulation, first_id: String, second_id: String, delta: float, reason: String = "") -> Dictionary:
+	var pair := pair_state(simulation, first_id, second_id)
+	if pair.is_empty():
+		return {}
+	pair["warmth"] = clampf(float(pair.get("warmth", 0.0)) + delta, -100.0, 100.0)
+	pair["last_reason"] = reason if not reason.is_empty() else String(pair.get("last_reason", ""))
+	var state := state_for(simulation)
+	var first := simulation.get_character(first_id)
+	var second := simulation.get_character(second_id)
+	var names := [String(first.display_name), String(second.display_name)]
+	names.sort()
+	var pairs: Dictionary = state.get("pairs", {})
+	pairs[String(names[0]) + "|" + String(names[1])] = pair
+	state["pairs"] = pairs
+	simulation.set_meta(META_KEY, state)
+	return pair.duplicate(true)
+
+
 static func process_tick(simulation: WorldSimulation) -> void:
 	if simulation == null:
 		return
@@ -276,11 +326,7 @@ static func handle_combat_ended(simulation: WorldSimulation) -> void:
 			"urgency": 4.0,
 			"key": "hurt:%s:%d" % [hurt_id, minute_key]
 		})
-		simulation.companion_bonds.record_interaction(
-			observer, hurt_id, "survived_frightening_fight",
-			{"trust": 0.5, "friendship": 0.5},
-			"frightening_fight:%s:%d" % [hurt_id, minute_key]
-		)
+		pair_affinity(simulation, observer, hurt_id, 1.0, "survived a frightening fight together")
 
 
 static func notify_location_entered(simulation: WorldSimulation, location_name: String) -> void:
@@ -340,13 +386,29 @@ static func _process_relationship_transitions(simulation: WorldSimulation) -> vo
 
 static func _tick_pair_familiarity(simulation: WorldSimulation, hour: int) -> void:
 	var companions := _party_companion_ids(simulation)
+	var state := state_for(simulation)
+	var initialized: Dictionary = state.get("initialized_pairs", {})
 	for first_index in range(companions.size()):
 		for second_index in range(first_index + 1, companions.size()):
 			var first_id := companions[first_index]
 			var second_id := companions[second_index]
+			var names := [String(simulation.get_character(first_id).display_name), String(simulation.get_character(second_id).display_name)]
+			names.sort()
+			var pair_key := String(names[0]) + "|" + String(names[1])
+			var first_state := simulation.companion_bonds.snapshot(first_id, second_id)
+			var second_state := simulation.companion_bonds.snapshot(second_id, first_id)
+			var initial_gain := 1.0
+			if not bool(initialized.get(pair_key, false)):
+				if String(first_state.get("last_event_key", "")).is_empty() and float(first_state.get("familiarity", 0.0)) <= 0.0:
+					initial_gain += 10.0
+				if String(second_state.get("last_event_key", "")).is_empty() and float(second_state.get("familiarity", 0.0)) <= 0.0:
+					initial_gain += 10.0
+				initialized[pair_key] = true
 			var event_key := "shared_party_hour:%d:%s:%s" % [hour, first_id, second_id]
-			simulation.companion_bonds.adjust(first_id, second_id, {"familiarity": 1.0}, event_key, "spent another hour travelling together")
-			simulation.companion_bonds.adjust(second_id, first_id, {"familiarity": 1.0}, event_key + ":reverse", "spent another hour travelling together")
+			simulation.companion_bonds.adjust(first_id, second_id, {"familiarity": initial_gain}, event_key, "spent another hour travelling together")
+			simulation.companion_bonds.adjust(second_id, first_id, {"familiarity": initial_gain}, event_key + ":reverse", "spent another hour travelling together")
+	state["initialized_pairs"] = initialized
+	simulation.set_meta(META_KEY, state)
 
 
 static func _party_companion_ids(simulation: WorldSimulation) -> Array[String]:
@@ -381,12 +443,8 @@ static func _most_connected_pair_companion(simulation: WorldSimulation, hurt_id:
 	for companion_id in _party_companion_ids(simulation):
 		if companion_id == hurt_id:
 			continue
-		var forward := simulation.companion_bonds.snapshot(companion_id, hurt_id)
-		var reverse := simulation.companion_bonds.snapshot(hurt_id, companion_id)
-		var score := (
-			float(forward.get("trust", 0.0)) + float(forward.get("friendship", 0.0)) + float(forward.get("familiarity", 0.0))
-			+ float(reverse.get("trust", 0.0)) + float(reverse.get("friendship", 0.0)) + float(reverse.get("familiarity", 0.0))
-		)
+		var pair := pair_state(simulation, companion_id, hurt_id)
+		var score := float(pair.get("familiarity", 0.0)) + float(pair.get("warmth", 0.0))
 		if score > selected_score:
 			selected_score = score
 			selected_id = companion_id
