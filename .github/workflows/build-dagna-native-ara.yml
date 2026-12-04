@@ -16,6 +16,7 @@ on:
     branches: [dev]
     paths:
       - "tools/ara/patch_nipple_socket_export.py"
+      - "tools/ara/flatten_character_profile.py"
       - ".github/actions/character-build-setup/action.yml"
       - "character-preview/dagna-ara.json"
       - "tools/review/add_aldric_body_hair.py"
@@ -53,12 +54,17 @@ jobs:
       - name: Prepare cached Ara and Blender toolchain
         uses: ./.github/actions/character-build-setup
 
+      - name: Flatten and validate dagna Ara profile
+        run: |
+          set -euo pipefail
+          python tools/ara/flatten_character_profile.py --input character-preview/dagna-ara.json --output build/dagna-native/ara-export-profile.json --expect-gender 0
+
       - name: Generate unclothed native Ara body and hair
         run: |
           set -euo pipefail
           mkdir -p build/dagna-native/ara-export
           npm --prefix .cache/ara3d-source run export -- \
-            --params "$GITHUB_WORKSPACE/character-preview/dagna-ara.json" \
+            --params "$GITHUB_WORKSPACE/build/dagna-native/ara-export-profile.json" \
             --detail high --no-animations --formats glb,zip \
             --out "$GITHUB_WORKSPACE/build/dagna-native/ara-export"
           raw_glb="$(find build/dagna-native/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
