@@ -145,7 +145,7 @@ func _test_legacy_world_flag_topic_gates() -> void:
 		else:
 			_add_companion(simulation, character_id)
 		_add_companion(simulation, "player")
-		simulation.set_meta(String(case_data.flag), true)
+		simulation.campaign_journal.world_flags[String(case_data.flag)] = true
 		var topics := SERVICE.topics_for_character(simulation, character_id) if bool(case_data.npc) else SERVICE.topics_for_companion(simulation, character_id)
 		var selected: Dictionary = {}
 		for topic in topics:
