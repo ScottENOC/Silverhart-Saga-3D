@@ -1,6 +1,6 @@
 {
-  "source": "Hex-crpg/fennLivingBoundary.js; Hex-crpg/reynaEmptyBlind.js; Hex-crpg/aldenUncounted.js",
-  "source_build": "20261202-companion-prerequisite-quests-v2",
+  "source": "Hex-crpg/fennLivingBoundary.js; Hex-crpg/reynaEmptyBlind.js; Hex-crpg/aldenUncounted.js; Hex-crpg/wrenPriceOfSilence.js",
+  "source_build": "20261205-companion-prerequisite-quests-v3",
   "quests": [
     {
       "id": "fenn_living_boundary",
@@ -655,6 +655,124 @@
       },
       "source_build": "20260929-wren-parents-investigation-v2",
       "minimum_clues": 4
+    },
+    {
+      "id": "wren_price_of_silence",
+      "title": "The Price of Silence",
+      "companion": "Wren Talbot",
+      "companion_id": "wren_talbot",
+      "chapter": 2,
+      "description": "Follow the Reddale Ironbond routing mark in Harl Venn’s records and find out who helped pay to silence Wren’s parents.",
+      "required_clues": [
+        "guild_archive"
+      ],
+      "xp": 300,
+      "clues": {
+        "reddale_mark": {
+          "label": "A Reddale routing mark",
+          "text": "One of Venn’s old payment references carries an Ironbond routing mark used by the Reddale factor’s office. Someone here processed money connected to the Talbots’ deaths.",
+          "automatic": true
+        },
+        "nella_drover": {
+          "label": "Venn’s sealed packets came through Reddale",
+          "text": "Nella remembers an old freight drover who complained that Venn’s sealed Millbrook packets were always taken through the Reddale guildhouse side door after dark, bypassing the public counter."
+        },
+        "routing_stencil": {
+          "label": "The same routing stencil survives in Reddale",
+          "text": "A faded crate behind the inn bears the same obsolete Reddale routing stencil as Venn’s payment reference. The mark belonged to Ironbond’s internal freight accounting, not a public road office."
+        },
+        "night_watch": {
+          "label": "The watch was told not to inspect Ironbond wagons",
+          "text": "Bram remembers old night-watch orders: sealed Ironbond freight wagons were to pass unsearched. One such wagon arrived from Millbrook in the week the Talbots vanished."
+        },
+        "baron_tariff_roll": {
+          "label": "A Silverhart exemption covered the shipment",
+          "text": "The Baron’s old tariff roll records Venn’s Millbrook consignment as exempt from local inspection under “Central Discretion — Silverhart”. The protection came from above Reddale."
+        },
+        "petra_recognition": {
+          "label": "Petra recognises the old code",
+          "text": "Petra Voss tries to dismiss the code, but her reaction gives her away. She recognises “Central Discretion” and is frightened of where it leads, rather than surprised by the accusation."
+        },
+        "guild_archive": {
+          "label": "Ironbond reimbursed Venn’s witness payment",
+          "text": "The private Reddale archive records “H. Venn — witness settlement” in the same week Mara and Galen died. The payment was reimbursed to Reddale under “Central Discretion, Silverhart — Crown Transport Office”. Reddale moved the money; someone in Silverhart authorised it."
+        }
+      },
+      "resolutions": {
+        "proof": {
+          "label": "“We find who authorised it. Evidence first, then judgement.”",
+          "relationship": {
+            "approval": 2,
+            "trust": 5
+          },
+          "affinity": {
+            "friendship": 4,
+            "romanticBond": 3
+          },
+          "arc": {
+            "personalLoyalty": -3,
+            "mercy": 4,
+            "security": 4
+          },
+          "reason": "chose to follow the Silverhart evidence before taking revenge",
+          "line": "Wren folds the copied page carefully. “Then we follow the signature. Whoever signed it gets to answer for what they did — not whoever happens to be nearest.”"
+        },
+        "protect_petra": {
+          "label": "“Petra didn’t kill them. We protect her as a witness and take this to Silverhart.”",
+          "relationship": {
+            "approval": 1,
+            "trust": 5
+          },
+          "affinity": {
+            "friendship": 5,
+            "romanticBond": 3
+          },
+          "arc": {
+            "personalLoyalty": -2,
+            "mercy": 7,
+            "security": 5
+          },
+          "reason": "protected a frightened witness instead of punishing the nearest Ironbond face",
+          "line": "Wren looks back toward the guildhouse. “She was frightened. That doesn’t make her innocent of everything, but it doesn’t make her the person who ordered it either. We keep her safe and take the record north.”"
+        },
+        "vengeance": {
+          "label": "“We find whoever signed it, and they answer in blood.”",
+          "relationship": {
+            "approval": 2,
+            "trust": 2
+          },
+          "affinity": {
+            "friendship": 2,
+            "attraction": 2
+          },
+          "arc": {
+            "personalLoyalty": 6,
+            "mercy": -9,
+            "security": 1
+          },
+          "reason": "promised blood for whoever authorised the Talbots’ murder",
+          "line": "Wren’s jaw tightens. “I want them to answer. I do. Just… make sure we know whose name is on the page before we start deciding what answer means.”"
+        },
+        "leverage": {
+          "label": "“First we use this against Ironbond. Then we follow the Silverhart trail.”",
+          "relationship": {
+            "approval": -1,
+            "trust": -2
+          },
+          "affinity": {
+            "friendship": -1,
+            "romanticBond": -1
+          },
+          "arc": {
+            "personalLoyalty": 4,
+            "mercy": -4,
+            "security": -1
+          },
+          "reason": "treated the evidence as leverage against Ironbond before pursuing the truth",
+          "line": "Wren’s expression closes a little. “It’s my parents, not a bargaining chip. If you want to use it, you’d better be very sure you can still follow the trail afterwards.”"
+        }
+      },
+      "source_build": "20260929-wren-price-of-silence-v1"
     }
   ]
 }
