@@ -4,7 +4,7 @@ extends RefCounted
 ## Presentation is deliberately separate: the campaign HUD renders the returned dialogue.
 
 const META_KEY := "wren_romance_cutscene_state"
-const RELATIONSHIP_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const RELATIONSHIP_META_KEY := "companion_relationship_state"
 
 const LOVE_FRIENDS := "wren_cutscene:love_friends"
 const LOVE_ACCEPT := "wren_cutscene:love_accept_undefined"
@@ -90,7 +90,7 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 	if player == null:
 		return {}
 	var presentation := _player_presentation(player)
-	var relationships := RELATIONSHIP_STORE.relationship_state_for(simulation)
+	var relationships := _relationship_state_for(simulation)
 	if relationships == null or not relationships.has_profile("wren_talbot"):
 		return {}
 	relationships.ensure("wren_talbot", presentation)
@@ -322,3 +322,16 @@ static func _player_presentation(player: CharacterState) -> String:
 
 static func _knows_disguise_self(player: CharacterState) -> bool:
 	return player.unlocked_base_spells.has("disguise_self")
+
+
+
+static func _relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
+	if simulation == null:
+		return null
+	if simulation.has_meta(RELATIONSHIP_META_KEY):
+		var existing: Variant = simulation.get_meta(RELATIONSHIP_META_KEY)
+		if existing is CompanionRelationshipState:
+			return existing
+	var state := CompanionRelationshipState.new()
+	simulation.set_meta(RELATIONSHIP_META_KEY, state)
+	return state
