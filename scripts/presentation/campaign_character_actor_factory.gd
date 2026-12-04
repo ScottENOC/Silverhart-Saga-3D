@@ -334,16 +334,22 @@ static func _create_actor_presentation(
 		var detail_profile: Dictionary = appearance_profile.get("params", appearance_profile).duplicate(true)
 		if appearance_profile.has("character_details"):
 			detail_profile.merge(appearance_profile.get("character_details", {}), true)
-		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
+		var companion_asset_name := model_path.get_file().get_basename().to_lower()
+		if model_path.contains("/characters/companions/"):
+			var piercing_config_path := "res://art/characters/companions/%s_runtime_piercing.json" % companion_asset_name
+			var piercing_file := FileAccess.open(piercing_config_path, FileAccess.READ)
 			if piercing_file != null:
 				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
 				if piercing_config is Dictionary:
-					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
 					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
+					var configured_entries: Array = piercing_config.get("profile_entries", [])
+					if configured_entries.is_empty() and piercing_config.has("profile_entry"):
+						configured_entries.append(String(piercing_config.get("profile_entry", "")))
 					var piercings: Array = detail_profile.get("piercings", []).duplicate()
-					if not piercings.has(entry):
-						piercings.append(entry)
+					for entry_variant in configured_entries:
+						var entry := String(entry_variant)
+						if not entry.is_empty() and not piercings.has(entry):
+							piercings.append(entry)
 					detail_profile["piercings"] = piercings
 		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
 			ara_model.apply_character_details(detail_profile)
