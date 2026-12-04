@@ -84,6 +84,7 @@ func _initialize() -> void:
 	var hurt_result := RUNTIME.resolve_context(simulation, hurt_choice)
 	_check(String(hurt_result.get("dialogue", {}).get("text", "")).contains("Aldric seems to be who they mean."), "Companion injury reactions retain the identity of the injured companion.")
 
+	RUNTIME.queue_context(simulation, wren.id, "relationship_strain", {"key":"test:pending_save"})
 	var saved := RUNTIME_STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
 	restored.register_character(CharacterState.new("player", "Player"))
@@ -94,6 +95,8 @@ func _initialize() -> void:
 	restored.recruit_companion(restored_wren.id)
 	restored.recruit_companion(restored_aldric.id)
 	_check(RUNTIME_STORE.restore(restored, saved), "Contextual banter event state restores with the campaign runtime store.")
+	_check(not RUNTIME.context_choice_for_companion(restored, restored_wren.id).is_empty(), "A pending companion reaction survives save/load.")
+	_check(float(RUNTIME.pair_state(restored, restored_wren.id, restored_aldric.id).get("warmth", 0.0)) == 8.0, "Pair warmth and its contextual history survive save/load.")
 	RUNTIME.queue_context(restored, restored_wren.id, "rainy_camp", {"key":"test:rain"})
 	var restored_choice := RUNTIME.context_choice_for_companion(restored, restored_wren.id)
 	_check(not restored_choice.is_empty(), "Contextual topics remain usable after campaign restoration.")
