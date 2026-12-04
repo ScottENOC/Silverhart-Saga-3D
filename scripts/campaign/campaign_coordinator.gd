@@ -6,6 +6,9 @@ extends Node
 const QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+
+signal contextual_banter_requested(cutscene: Dictionary)
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 
 signal narrative_cutscene_requested(cutscene: Dictionary)
@@ -27,6 +30,18 @@ func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = 
 	var world_tick_callback := Callable(self, "_on_world_tick")
 	if not simulation.world_tick.is_connected(world_tick_callback):
 		simulation.world_tick.connect(world_tick_callback)
+	var camp_callback := Callable(self, "_on_camp_started")
+	if not simulation.camp_simulation.camp_started.is_connected(camp_callback):
+		simulation.camp_simulation.camp_started.connect(camp_callback)
+	var combat_start_callback := Callable(self, "_on_combat_started")
+	if not simulation.combat_started.is_connected(combat_start_callback):
+		simulation.combat_started.connect(combat_start_callback)
+	var combat_end_callback := Callable(self, "_on_combat_ended")
+	if not simulation.combat_ended.is_connected(combat_end_callback):
+		simulation.combat_ended.connect(combat_end_callback)
+	var movement_callback := Callable(self, "_on_character_moved")
+	if not simulation.character_moved.is_connected(movement_callback):
+		simulation.character_moved.connect(movement_callback)
 
 	quest_service = QUEST_SERVICE_SCRIPT.new()
 	var configured: Dictionary = quest_service.configure(simulation)
@@ -48,6 +63,9 @@ func _on_world_tick(_tick_index: int, world_seconds: float) -> void:
 	if simulation == null:
 		return
 	COMPANION_RUNTIME_STORE.tick_shared_familiarity(simulation, world_seconds)
+	var contextual_exchange := CONTEXTUAL_BANTER.tick(simulation, world_seconds)
+	if not contextual_exchange.is_empty():
+		contextual_banter_requested.emit(contextual_exchange)
 	var cutscene := WREN_ROMANCE_CUTSCENES.next_cutscene(simulation)
 	if not cutscene.is_empty():
 		narrative_cutscene_requested.emit(cutscene)
@@ -65,3 +83,32 @@ func start_quest(quest_id: String) -> Dictionary:
 	return quest_service.start(quest_id)
 
 
+
+
+
+func _on_camp_started(site: Dictionary) -> void:
+	if simulation == null:
+		return
+	var exchange := CONTEXTUAL_BANTER.on_camp_started(simulation, site)
+	if not exchange.is_empty():
+		contextual_banter_requested.emit(exchange)
+
+
+func _on_combat_started() -> void:
+	if simulation != null:
+		CONTEXTUAL_BANTER.on_combat_started(simulation)
+
+
+func _on_combat_ended() -> void:
+	if simulation != null:
+		CONTEXTUAL_BANTER.on_combat_ended(simulation)
+
+
+func _on_character_moved(character_id: String, _from_hex: Vector2i, _to_hex: Vector2i) -> void:
+	if simulation != null and simulation.get_party_member_ids().has(character_id):
+		CONTEXTUAL_BANTER.note_party_movement(simulation)
+
+
+func notify_location_changed(location_name: String) -> void:
+	if simulation != null:
+		CONTEXTUAL_BANTER.notify_location_changed(simulation, location_name)
