@@ -241,7 +241,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		else:
 			text = String(selected_followup)
 	var followup_world_flag_trait: Dictionary = topic.get("followup_world_flag_trait", {})
-	if uses > 0 and not followup_world_flag_trait.is_empty():
+	if not followup_world_flag_trait.is_empty():
 		var flag_arc: Dictionary = simulation.campaign_journal.world_flags.get(String(followup_world_flag_trait.get("flag", "")), {})
 		var flag_trait_value := float(flag_arc.get(String(followup_world_flag_trait.get("trait", "")), 0.0))
 		var flag_variant := "high" if flag_trait_value >= float(followup_world_flag_trait.get("threshold", 0.0)) else "low"
