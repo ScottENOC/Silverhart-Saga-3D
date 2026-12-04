@@ -79,7 +79,7 @@ static func _camp_is_active(simulation: WorldSimulation) -> bool:
 
 
 static func _scene_ready(simulation: WorldSimulation, scene: Dictionary) -> bool:
-	if simulation == null or simulation.is_in_combat:
+	if simulation == null or simulation.is_in_combat or simulation.get_character(simulation.player_character_id) == null:
 		return false
 	var members := CONTEXTUAL_BANTER.party_companions(simulation)
 	var first_id := String(scene.get("a", ""))
