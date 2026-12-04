@@ -102,7 +102,14 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
-		return AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
+		var living_accord_status := String(living_accord_state.get("status", ""))
+		# The elf queen also owns the earlier Silver Accord seal hand-off. Do not
+		# shadow that conversation until The Living Accord is actually available.
+		if living_accord_status in ["active", "completed"] or AELWEN_LIVING_ACCORD_CONTENT.can_start(simulation.campaign_journal):
+			var living_accord_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
+			if not living_accord_dialogue.is_empty():
+				return living_accord_dialogue
 	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
 		var nessa_dialogue := DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
 		var accord_nessa_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
