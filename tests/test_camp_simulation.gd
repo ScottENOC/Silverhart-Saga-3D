@@ -947,7 +947,8 @@ func _test_dwelling_station_presentation() -> void:
 	wilderness_presenter.set_fire_lit(true)
 	_check(wilderness_presenter.has_node("InWorldCampsite/CampfireVisuals/CampfireLight"), "Ignition should add the campfire light.")
 	wilderness_presenter.set_cooking_setup_visible(true)
-	_check(wilderness_presenter.has_node("InWorldCampsite/CampCookingSetup/CookingPan"), "The cook assignment should show cookware and food at the fire.")
+	var cooking_setup := wilderness_presenter.get_node_or_null("InWorldCampsite/CampCookingSetup")
+	_check(cooking_setup != null and (cooking_setup.has_node("CookingPan") or cooking_setup.has_node("CookingPanAsset")), "The cook assignment should show imported cookware or the temporary fallback pan at the fire.")
 	_check(not wilderness_presenter.has_node("InWorldCampsite/DwellingStations"), "A wilderness camp should not receive permanent dwelling furniture.")
 
 
