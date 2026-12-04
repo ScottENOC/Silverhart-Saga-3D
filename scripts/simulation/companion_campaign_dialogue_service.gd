@@ -24,10 +24,22 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		var arc := RUNTIME_STORE.wren_arc_state_for(simulation)
 		if arc == null:
 			return {}
+		var player_state := simulation.get_character("player")
 		if relationships != null:
+			if player_state != null:
+				relationships.ensure("wren_talbot", String(player_state.gender_presentation))
 			arc.sync_story_events(relationships)
 			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
-		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		var wren_choices: Array[Dictionary] = [
+			{"id":"wren_personal:holding_up","label":"How are you holding up?"},
+			{"id":"wren_personal:parents","label":"Tell me about your parents."}
+		]
+		if player_state != null and String(player_state.race).to_lower() == "elf":
+			wren_choices.append({"id":"wren_personal:elf","label":"(Ask about travelling with an elf.)"})
+		if player_state != null and (String(player_state.character_class).to_lower() == "wizard" or int(player_state.class_levels.get("wizard", 0)) > 0):
+			wren_choices.append({"id":"wren_personal:wizard","label":"(Ask what she thinks of magic.)"})
+		for arc_choice in arc.dialogue_topics(relationships, simulation.campaign_journal):
+			wren_choices.append(arc_choice)
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -315,6 +327,37 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"speaker": String(moment_result.get("companion", "Companion")),
 				"text": moment_text,
 				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
+			}
+		}
+	if choice_id.begins_with("wren_personal:"):
+		var personal_topic := choice_id.trim_prefix("wren_personal:")
+		var personal_body := ""
+		var personal_key := "wren_" + personal_topic
+		match personal_topic:
+			"holding_up":
+				var wren_relationships := RUNTIME_STORE.relationship_state_for(simulation)
+				var player_state := simulation.get_character("player")
+				if wren_relationships != null and player_state != null:
+					wren_relationships.ensure("wren_talbot", String(player_state.gender_presentation))
+				var approval := float(wren_relationships.snapshot("wren_talbot").get("approval", 50.0)) if wren_relationships != null else 50.0
+				personal_body = "Better than I've any right to, honestly. Didn't expect to still be standing next to you this far out — but here we are." if approval >= 70.0 else ("Sore feet, worse company some days, but standing. Can't complain more than that and still call myself useful." if approval >= 40.0 else "Tired. Of the road, mostly. Not of you — don't read into it more than that.")
+			"parents":
+				personal_body = "Went north a couple years back — work in Millbrook, they said. Stopped writing after the first winter. I used to tell myself the roads were just bad. I still half do."
+			"elf":
+				personal_body = "First few days I kept waiting for you to correct my sword grip and quote me a proverb about patience. You haven't yet. I'm choosing to take that as a compliment to my grip."
+			"wizard":
+				personal_body = "Makes my skin crawl a bit, if I'm honest — the good kind of crawl, like standing too close to a cliff edge. I trust you not to drop us both off it."
+			_:
+				return {"handled": true, "ok": false, "reason": "unknown_wren_personal_topic"}
+		var personal_relationships := RUNTIME_STORE.relationship_state_for(simulation)
+		_record_personal_dialogue(simulation, personal_relationships, "wren_talbot", personal_key + ":" + personal_body)
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": {
+				"speaker": "Wren Talbot",
+				"text": personal_body,
+				"choices": [{"id":"continue","label":"Continue.","text":""}]
 			}
 		}
 	if choice_id.begins_with("wren_arc_topic:"):
