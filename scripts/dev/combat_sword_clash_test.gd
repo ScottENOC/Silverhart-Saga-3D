@@ -215,7 +215,10 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 	var aldric_right_foot_start := _foot_world_position(aldric_skeleton, &"right")
 	var aldric_left_foot_start := _foot_world_position(aldric_skeleton, &"left")
 	var wren_forward := (wren.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
-	var aldric_forward := (aldric.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
+	# Derive the advance vector from the actual target, not the actor's nominal
+	# forward axis. A facing/hex convention error must never turn an approach
+	# into a retreat while the planner believes it is closing distance.
+	var aldric_forward := (wren.global_position - aldric.global_position).normalized()
 
 	# Start from guard. The approach planner measures the real weapon grip to
 	# Wren's head/neck target, then divides the required closure into bounded steps.
@@ -251,7 +254,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
 		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
 		var stride_frames := maxi(1, approach_frames / maxi(1, required_steps) + (1 if step_index < approach_frames % maxi(1, required_steps) else 0))
-		var stride_origin := aldric.position
+		var stride_origin := aldric.global_position
 		for local_frame in range(stride_frames):
 			if approach_elapsed == attack_start_frame:
 				_play_clip(aldric, "Sword slash")
@@ -259,7 +262,7 @@ func _play_sequence(capture: bool, output_absolute: String = "", frame_offset: i
 				_play_clip(wren, "Sword block")
 			var t := float(local_frame + 1) / float(stride_frames)
 			var eased := t * t * (3.0 - 2.0 * t)
-			aldric.position = stride_origin.lerp(stride_origin + aldric_forward * stride, eased)
+			aldric.global_position = stride_origin.lerp(stride_origin + aldric_forward * stride, eased)
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
 			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
 			aldric_director.lean(7.0)
