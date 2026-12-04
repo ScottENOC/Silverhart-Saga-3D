@@ -60,6 +60,7 @@ var camp_presentation: CampWorldPresentation
 var _fire_starting: Dictionary = {}
 var _wood_gathering: Dictionary = {}
 var _pre_sleep_actor_transforms: Dictionary = {}
+var _pre_sleep_actor_rotations: Dictionary = {}
 var _cook_phase_by_character: Dictionary = {}
 var _cook_task_running: Dictionary = {}
 var _meal_cook_character_id: String = ""
@@ -757,17 +758,18 @@ func _orient_sleeping_party(camp: CampSimulation) -> void:
 			if actor == null or not is_instance_valid(actor):
 				push_warning("Camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
 				continue
+			var actor_root := actor.get_parent() as Node3D if actor is Node else null
+			if actor_root != null and not _pre_sleep_actor_transforms.has(member_id):
+				_pre_sleep_actor_transforms[member_id] = actor_root.global_transform
+				_pre_sleep_actor_rotations[member_id] = actor.global_rotation if actor is Node3D else Vector3.ZERO
 			if actor.has_method("set_camp_sleep_orientation"):
 				actor.call("set_camp_sleep_orientation", yaw)
 			elif actor is Node3D:
 				(actor as Node3D).global_rotation.y = yaw
 			if member_index >= sleep_positions.size() or not sleep_positions[member_index] is Vector3:
 				continue
-			var actor_root := actor.get_parent() as Node3D if actor is Node else null
 			if actor_root == null:
 				continue
-			if not _pre_sleep_actor_transforms.has(member_id):
-				_pre_sleep_actor_transforms[member_id] = actor_root.global_transform
 			var sleep_local: Vector3 = sleep_positions[member_index]
 			var sleep_world := camp_position + tent_position + sleep_local.rotated(Vector3.UP, yaw)
 			sleep_world.y = camp_position.y
@@ -783,7 +785,10 @@ func restore_sleeping_party_positions() -> void:
 		var actor_root := actor.get_parent() as Node3D if actor is Node else null
 		if actor_root != null:
 			actor_root.global_transform = _pre_sleep_actor_transforms[member_id]
+		if actor is Node3D and _pre_sleep_actor_rotations.has(member_id):
+			(actor as Node3D).global_rotation = _pre_sleep_actor_rotations[member_id]
 	_pre_sleep_actor_transforms.clear()
+	_pre_sleep_actor_rotations.clear()
 
 
 func complete_camp_setup_activity(character_id: String) -> bool:
