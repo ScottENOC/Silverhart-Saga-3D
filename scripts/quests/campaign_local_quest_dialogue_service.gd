@@ -104,8 +104,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
 	if npc_id in [DRUID_GROVE_CONTENT.UNICORN_ID, "wild_unicorn_monster"]:
 		return DRUID_GROVE_CONTENT.dialogue_for_unicorn(simulation)
-	if npc_id in [DEL_ASHWORTH_DIALOGUE.NPC_ID, "del_ashworth", "thieves_guild_fence"]:
-		return DEL_ASHWORTH_DIALOGUE.dialogue_for_npc(simulation)
+	if npc_id in [DEL_ASHWORTH_DIALOGUE.NPC_ID, DEL_ASHWORTH_DIALOGUE.TESSA_ID, "del_ashworth", "thieves_guild_fence"]:
+		return DEL_ASHWORTH_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [THIEVES_GUILD_CONTENT.CORVIN_ID, "corvin_ashe", "thieves_guildmaster"]:
 		return THIEVES_GUILD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [THIEVES_GUILD_CONTENT.MARSH_ID, "thieves_guild_debtor", THIEVES_GUILD_CONTENT.SILAS_ID, "thieves_guild_informant"]:
