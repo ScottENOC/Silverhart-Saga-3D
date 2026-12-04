@@ -1944,6 +1944,7 @@ func _test_sunken_cache_stealth_placeholder() -> void:
 	var offer := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "tessa_sunken_cache_offer"})
 	var offer_dialogue: Dictionary = offer.get("dialogue", {})
 	assert(bool(offer.get("ok", false)))
+	assert(String(offer_dialogue.get("speaker", "")) == "Tessa Nightshade")
 	assert(String(offer_dialogue.get("text", "")).contains("Rook Talvane"))
 	assert(String(offer_dialogue.get("text", "")).contains("sea-caves"))
 	assert(_has_choice_prefix(offer_dialogue.get("choices", []), "thieves_guild_sunken_cache_accept"))
