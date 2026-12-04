@@ -36,6 +36,10 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var started := _start_quest(simulation)
 		if not bool(started.get("ok", false)):
 			return {}
+		_sync_existing_evidence(simulation)
+		var started_state := journal.quest_state(QUEST_ID)
+		started_state["intro_seen"] = true
+		journal.quests[QUEST_ID] = started_state
 		return _intro_dialogue()
 	if String(state.get("status", "")) != "active":
 		return {}
@@ -152,7 +156,7 @@ static func _is_reddale_actor(npc_id: String) -> bool:
 
 
 static func _can_start(simulation: WorldSimulation) -> bool:
-	return _has_wren(simulation) and String(simulation.campaign_journal.quest_state(PARENTS_QUEST_ID).get("status", "")) == "completed"
+	return _has_wren(simulation) and not simulation.is_in_combat and String(simulation.campaign_journal.quest_state(PARENTS_QUEST_ID).get("status", "")) == "completed"
 
 
 static func _has_wren(simulation: WorldSimulation) -> bool:
@@ -306,7 +310,7 @@ static func _start_infiltration_placeholder(simulation: WorldSimulation) -> Dict
 		return _failure("Wren Talbot", "You already have the Reddale archive evidence.")
 	var journal := simulation.campaign_journal
 	if journal.quest_state(INFILTRATION_ID).is_empty():
-		journal.register_quest_definition({"id":INFILTRATION_ID,"title":"The Price of Silence: Private Records","description":"Enter the Reddale Ironbond guildhouse unseen and search the old private archive.","objectives":[{"id":"recover_archive","description":"Recover the Reddale private freight archive.","target":1.0,"required":true}]})
+		journal.register_quest_definition({"id":INFILTRATION_ID,"title":"The Price of Silence: Private Records","description":"Enter the Reddale Ironbond guildhouse unseen and search the old private archive.","hidden":true,"objectives":[{"id":"recover_archive","description":"Recover the Reddale private freight archive.","target":1.0,"required":true}]})
 		journal.start_quest(INFILTRATION_ID)
 	var substate := journal.quest_state(INFILTRATION_ID)
 	if String(substate.get("status", "")) == "active":
