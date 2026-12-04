@@ -490,6 +490,9 @@ static func _most_connected_companion(simulation: WorldSimulation) -> String:
 	var selected_id := ""
 	var selected_score := -INF
 	for companion_id in _party_companion_ids(simulation):
+		var companion := simulation.get_character(companion_id)
+		if companion == null or not companion.alive or not companion.can_act():
+			continue
 		var canonical := CAMP_DIALOGUE_SERVICE.canonical_id(companion_id)
 		var bond := relationships.snapshot(canonical)
 		var score := float(bond.get("trust", 0.0)) + float(bond.get("familiarity", 0.0)) * 0.6 + float(bond.get("friendship", 0.0)) * 0.5
