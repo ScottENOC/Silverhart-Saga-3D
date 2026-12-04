@@ -52,7 +52,7 @@ def import_cookware(zip_path: Path) -> None:
             if info.is_dir() or not info.filename.lower().endswith(".glb"):
                 continue
             # Flatten archive paths; never trust paths embedded in the ZIP.
-            filename = PurePosixPath(info.filename.replace("\\\\", "/")).name
+            filename = PurePosixPath(info.filename.replace("\\", "/")).name
             if not filename:
                 continue
             data = archive.read(info)
