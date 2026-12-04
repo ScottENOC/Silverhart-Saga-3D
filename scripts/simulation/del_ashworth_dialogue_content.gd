@@ -6,19 +6,20 @@ extends RefCounted
 ## sea-cave location and visibility-aware stealth/combat encounter are ready.
 
 const NPC_ID := "del_ashworth_human_male"
+const TESSA_ID := "tessa_nightshade"
 const FACTION_ID := "thieves_guild"
 const BASE_MERCHANT_ID := "del_ashworth"
 const MEMBER_MERCHANT_ID := "del_ashworth_member"
-const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 
 
-static func dialogue_for_npc(simulation: WorldSimulation) -> Dictionary:
+static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_ID) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var speaker := "Tessa Nightshade" if npc_id == TESSA_ID else "Del Ashworth"
 	var standing := simulation.campaign_journal.faction_standing(FACTION_ID)
 	if standing < 0.0:
 		return {
-			"speaker": "Del Ashworth",
+			"speaker": speaker,
 			"text": "You're not welcome here. Corvin's word, not mine — take it up with him if you've got a death wish.",
 			"choices": [{"id": "conversation_end", "label": "...", "text": ""}]
 		}
