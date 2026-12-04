@@ -60,7 +60,7 @@ jobs:
           mkdir -p build/reyna-native/ara-export
           python tools/ara/flatten_character_profile.py --input character-preview/reyna-ara.json --output build/reyna-native/ara-export-profile.json --expect-gender 0
           npm --prefix .cache/ara3d-source run export -- \
-            --params build/reyna-native/ara-export-profile.json \
+            --params "$GITHUB_WORKSPACE/build/reyna-native/ara-export-profile.json" \
             --detail high --no-animations --formats glb,zip \
             --out "$GITHUB_WORKSPACE/build/reyna-native/ara-export"
           raw_glb="$(find build/reyna-native/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
