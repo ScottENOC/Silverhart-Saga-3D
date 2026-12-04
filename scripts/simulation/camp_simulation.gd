@@ -711,7 +711,7 @@ func next_day_effects(character_id: String) -> Dictionary:
 
 
 func complete_meal_preparation_if_due() -> void:
-	if phase == "evening" and routine_stage >= 1 and not _preparations_completed:
+	if phase == "evening" and not _preparations_completed:
 		_complete_evening_preparations()
 
 
