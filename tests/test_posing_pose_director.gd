@@ -23,6 +23,7 @@ func _run() -> void:
 	await _test_capabilities_and_partial_rig()
 	await _test_chain_order()
 	await _test_wrist_roll_preserves_fingertip_axis()
+	_test_equipment_grip_roll_solver()
 	await _test_ownership()
 	await _test_bad_targets()
 	_test_script_validation()
@@ -122,6 +123,21 @@ func _test_wrist_roll_preserves_fingertip_axis() -> void:
 	_check(before_tip.distance_to(after_tip) < 0.0001, "axial wrist roll preserves the fingertip position (%.5f m)" % before_tip.distance_to(after_tip))
 	_check(rad_to_deg(before_rotation.angle_to(after_rotation)) > 30.0, "axial wrist roll changes hand orientation")
 	_clear()
+
+
+
+
+func _test_equipment_grip_roll_solver() -> void:
+	const EquipmentGripSolver := preload("res://scripts/posing/equipment_grip_solver.gd")
+	var hand_axis := Vector3.RIGHT
+	var current_blade := Vector3.UP
+	var desired_blade := Vector3.FORWARD
+	var solved: Dictionary = EquipmentGripSolver.axial_roll_delta(current_blade, desired_blade, hand_axis)
+	_check(bool(solved["valid"]), "equipment solver accepts a reachable axial roll")
+	var rotated := Quaternion(hand_axis, float(solved["delta_radians"])) * current_blade
+	_check(rotated.angle_to(desired_blade) < 0.001, "equipment solver aligns blade projection by rotating around the hand axis")
+	var impossible: Dictionary = EquipmentGripSolver.axial_roll_delta(Vector3.UP, Vector3(0.7, 0.7, 0.0).normalized(), hand_axis)
+	_check(not bool(impossible["valid"]) and String(impossible["reason"]).contains("wrist roll alone"), "equipment solver rejects a blade pitch change that axial wrist roll cannot achieve")
 
 
 
