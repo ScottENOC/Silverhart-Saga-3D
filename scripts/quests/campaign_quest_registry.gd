@@ -39,6 +39,7 @@ const ORC_STRONGHOLD = preload("res://scripts/simulation/orc_stronghold_campaign
 const NORTHWATCH_BORDER_WAR = preload("res://scripts/simulation/northwatch_border_war_content.gd")
 const THIEVES_GUILD = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DEEPHOLDS_INFESTATION = preload("res://scripts/simulation/deepholds_infestation_content.gd")
+const BALRIK_LAST_HOLD = preload("res://scripts/simulation/balrik_last_hold_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -80,6 +81,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "border_war", "register": Callable(NORTHWATCH_BORDER_WAR, "register_definition")},
 	{"id": "thieves_guild_chain", "register": Callable(THIEVES_GUILD, "register_definitions")},
 	{"id": "deepholds_infestation", "register": Callable(DEEPHOLDS_INFESTATION, "register_definition")},
+	{"id": "balrik_last_hold", "register": Callable(BALRIK_LAST_HOLD, "register_definition")},
 ]
 
 
