@@ -34,7 +34,7 @@ func _test_imported_asset(asset_path: String) -> void:
 		var current: Node = pending.pop_back()
 		if current is MeshInstance3D and current.mesh != null:
 			mesh_count += 1
-			var extent := current.mesh.get_aabb().size
+			var extent: Vector3 = current.mesh.get_aabb().size
 			largest_extent = maxf(largest_extent, maxf(extent.x, maxf(extent.y, extent.z)))
 		for child in current.get_children():
 			pending.append(child)
