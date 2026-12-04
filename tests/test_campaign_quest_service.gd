@@ -2019,6 +2019,11 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	assert(world_interaction.handle_screen_click(click_position), "A physical screen click must ray-pick the ledger interaction area.")
 	assert(conversation_controller.session.active and dialogue_panel.visible)
 	assert(dialogue_panel.body_label.text.contains("Exactly the kind of thing"))
+	var evidence_granted := false
+	for item_variant in player.inventory:
+		if String(item_variant.get("id", "")) == WIZARD_VENDETTA_CONTENT.LEDGER_ITEM_ID:
+			evidence_granted = true
+	assert(evidence_granted, "The physical click must grant the ledger evidence item.")
 	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
 	conversation_controller.select_choice("conversation_end")
 	assert(not conversation_controller.session.active and not dialogue_panel.visible)
