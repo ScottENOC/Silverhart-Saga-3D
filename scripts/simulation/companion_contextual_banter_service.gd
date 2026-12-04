@@ -1,8 +1,8 @@
 class_name CompanionContextualBanterService
 extends RefCounted
-## Companion-wide contextual banter and pair relationships ported from
-## Hex-crpg/companionContextualBanter.js. Authored data is shared by all six
-## companions; pair feelings are directional and persisted with the campaign.
+## Contextual banter and pair relationships ported from
+## Hex-crpg/companionContextualBanter.js. The source pool covers four companions
+## and two recurring world NPCs; pair feelings are directional and persisted.
 
 const CONTENT = preload("res://scripts/simulation/companion_contextual_banter_content.gd")
 const RELATIONSHIP_STATE = preload("res://scripts/simulation/companion_relationship_state.gd")
