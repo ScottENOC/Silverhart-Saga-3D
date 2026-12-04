@@ -51,6 +51,7 @@ const ACTIVITY_STATION_ROLES := {
 	"care_horse_water": "yard", "care_horse_feed": "yard",
 	"care_horse_groom": "yard", "care_horse_tether": "yard",
 	"wake": "bedroom", "dress": "bedroom", "breakfast": "table",
+	"serve_meal": "hearth", "eat_meal": "common",
 	"extinguish_fire": "hearth", "pack_camp": "yard", "depart": "threshold"
 }
 
@@ -59,6 +60,8 @@ var camp_presentation: CampWorldPresentation
 var _fire_starting: Dictionary = {}
 var _cook_phase_by_character: Dictionary = {}
 var _cook_task_running: Dictionary = {}
+var _meal_cook_character_id: String = ""
+var _meal_serving_started: bool = false
 var _actor_lookup: Callable
 var _camp_hex: Vector2i = Vector2i.ZERO
 var _layout_id: String = ""
@@ -84,6 +87,9 @@ func configure(world_simulation: WorldSimulation, actor_lookup: Callable = Calla
 	var assignment_callback := Callable(self, "_on_activity_assigned")
 	if not simulation.camp_simulation.activity_assigned.is_connected(assignment_callback):
 		simulation.camp_simulation.activity_assigned.connect(assignment_callback)
+	var meal_ready_callback := Callable(self, "_on_meal_ready")
+	if not simulation.camp_simulation.meal_ready.is_connected(meal_ready_callback):
+		simulation.camp_simulation.meal_ready.connect(meal_ready_callback)
 
 
 func begin_camp(site: Dictionary) -> void:
@@ -125,6 +131,8 @@ func stop() -> void:
 	_fire_starting.clear()
 	_cook_phase_by_character.clear()
 	_cook_task_running.clear()
+	_meal_cook_character_id = ""
+	_meal_serving_started = false
 	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
 	_step_accumulator = 0.0
@@ -393,7 +401,27 @@ func _finish_cook_task(character_id: String) -> void:
 	activity_reached.emit(character_id, "cook")
 	_cook_phase_by_character.erase(character_id)
 	_cook_task_running.erase(character_id)
+	_meal_cook_character_id = character_id
 	simulation.camp_simulation.assign_activity(character_id, "socialise", false)
+	simulation.camp_simulation.complete_meal_preparation_if_due()
+
+
+func _on_meal_ready(summary: Dictionary) -> void:
+	if not _running or simulation == null or simulation.camp_simulation.phase != "evening" or _meal_serving_started:
+		return
+	_meal_serving_started = true
+	var recipients: Array = summary.get("recipient_ids", [])
+	for recipient_value in recipients:
+		var recipient_id := String(recipient_value)
+		var actor: Variant = _actor_for_id(recipient_id)
+		if camp_presentation != null and is_instance_valid(camp_presentation) and actor is Node3D:
+			camp_presentation.place_meal_serving(actor as Node3D, recipient_id)
+		simulation.camp_simulation.assign_activity(recipient_id, "eat_meal", false)
+	if not _meal_cook_character_id.is_empty() and simulation.camp_simulation.assignments.has(_meal_cook_character_id):
+		simulation.camp_simulation.assign_activity(_meal_cook_character_id, "serve_meal", false)
+		await get_tree().create_timer(2.4).timeout
+		if _running and simulation != null and simulation.camp_simulation.phase == "evening":
+			simulation.camp_simulation.assign_activity(_meal_cook_character_id, "eat_meal", false)
 
 
 func _adjacent_to_terrain(hex: Vector2i, terrain_id: String) -> bool:
