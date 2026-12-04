@@ -1,13 +1,15 @@
 class_name DelAshworthDialogueContent
 extends RefCounted
 ## Source-faithful Thieves' Guild fence conversation for Del Ashworth.
-## The source's tunnel-reveal and Sunken Cache options are intentionally not
-## exposed until their continuous-world and stealth-quest consequences exist.
+## The source's Sunken Cache offer is exposed at the source reputation gate.
+## Its current completion is an explicit, journaled placeholder until the
+## sea-cave location and visibility-aware stealth/combat encounter are ready.
 
 const NPC_ID := "del_ashworth_human_male"
 const FACTION_ID := "thieves_guild"
 const BASE_MERCHANT_ID := "del_ashworth"
 const MEMBER_MERCHANT_ID := "del_ashworth_member"
+const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 
 
 static func dialogue_for_npc(simulation: WorldSimulation) -> Dictionary:
@@ -38,19 +40,49 @@ static func dialogue_for_npc(simulation: WorldSimulation) -> Dictionary:
 		greeting = "Corvin vouches for you now. Good — that means you actually get to see what I keep in the back."
 		if has_heavy_rogue:
 			greeting = "Corvin vouches for you now, and honestly, he didn't need to sell me on it — anyone can see you've done this before. Good, that means you actually get to see what I keep in the back."
+	var choices: Array[Dictionary] = [
+		{"id": "del_ashworth_open_shop", "label": "Show me what you've got.", "text": ""}
+	]
+	var cache_state := simulation.campaign_journal.quest_state("guild_sunken_cache")
+	var cache_status := String(cache_state.get("status", ""))
+	if cache_status.is_empty():
+		choices.append({"id": "del_ashworth_sunken_cache_offer", "label": "Got any special work?", "text": ""})
+	elif cache_status == "active":
+		choices.append({"id": "del_ashworth_sunken_cache_status", "label": "About that cache...", "text": ""})
+	choices.append({"id": "conversation_end", "label": "Just passing through.", "text": ""})
 	return {
 		"speaker": "Del Ashworth",
 		"text": greeting,
-		"choices": [
-			{"id": "del_ashworth_open_shop", "label": "Show me what you've got.", "text": ""},
-			{"id": "conversation_end", "label": "Just passing through.", "text": ""}
-		]
+		"choices": choices
 	}
 
 
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
+	if choice_id == "del_ashworth_sunken_cache_offer":
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": {
+				"speaker": "Del Ashworth",
+				"text": "There's a job, if you're feeling bold. A crew calling themselves free of the Guild is squatting some old sea-caves out past the western road, sitting on a stash that's rightfully ours. Rook Talvane runs it. Get it back — quietly if you can manage it, or through the front door if you can't. Either way, it comes back to us.",
+				"choices": [
+					{"id": "thieves_guild_sunken_cache_accept", "label": "I'll handle it.", "text": ""},
+					{"id": "conversation_end", "label": "Not interested.", "text": ""}
+				]
+			}
+		}
+	if choice_id == "del_ashworth_sunken_cache_status":
+		return {
+			"handled": true,
+			"ok": true,
+			"dialogue": {
+				"speaker": "Del Ashworth",
+				"text": "Sea-caves west of the road. Rook Talvane and whatever's left of his crew. You'll know it when you smell the brine.",
+				"choices": [{"id": "conversation_end", "label": "Working on it.", "text": ""}]
+			}
+		}
 	if choice_id == "del_ashworth_open_shop":
 		var merchant_id := MEMBER_MERCHANT_ID if simulation.campaign_journal.faction_standing(FACTION_ID) >= 50.0 else BASE_MERCHANT_ID
 		return {
