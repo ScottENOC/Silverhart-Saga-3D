@@ -88,7 +88,16 @@ func chain_nodes() -> Array:
 	return [_modifier] if is_instance_valid(_modifier) else []
 
 func _solve_and_apply(delta: float) -> void:
+	# Solve the travelling leg first and stationary support legs last. A travelling
+	# leg may need a small pelvis reach correction; applying the support constraint
+	# after that correction prevents the later pelvis adjustment from dragging the
+	# already-solved planted foot.
+	var solve_sides: Array[StringName] = []
 	for side in SIDES:
+		if _legs.has(side) and bool((_legs[side] as Dictionary).get("active", false)):
+			solve_sides.append(side)
+	solve_sides.sort_custom(Callable(self, "_moving_leg_first"))
+	for side in solve_sides:
 		if not _legs.has(side):
 			continue
 		var state: Dictionary = _legs[side]
@@ -165,3 +174,11 @@ func _shift_pelvis_for_reach(target_model: Vector3, rig: Dictionary) -> bool:
 	hips_pose.origin += to_target / distance * correction
 	skeleton.set_bone_global_pose(hips_bone, hips_pose)
 	return true
+
+
+func _moving_leg_first(a: StringName, b: StringName) -> bool:
+	var state_a: Dictionary = _legs[a]
+	var state_b: Dictionary = _legs[b]
+	var travel_a: float = (state_a.get("target", Vector3.ZERO) as Vector3).distance_to(state_a.get("start", Vector3.ZERO))
+	var travel_b: float = (state_b.get("target", Vector3.ZERO) as Vector3).distance_to(state_b.get("start", Vector3.ZERO))
+	return travel_a > travel_b
