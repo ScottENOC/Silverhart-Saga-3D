@@ -472,8 +472,12 @@ func _test_wren_romance_cutscene_sequence() -> void:
 
 	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(simulation).is_empty(), "Wren's personal cutscenes do not trigger before she joins the party")
 	_check(simulation.recruit_companion(wren.id).get("ok", false), "Wren joins the party for the cutscene eligibility test")
+	var coordinator_script: Script = load("res://scripts/campaign/campaign_coordinator.gd") as Script
+	var coordinator := coordinator_script.new() as CampaignCoordinator
+	var initialized := coordinator.initialize(simulation, {"gender_presentation":"Feminine"})
+	_check(bool(initialized.get("ok", false)), "Campaign initialization seeds companion relationship presentation")
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	var initial_wren_relationship := relationships.ensure("wren_talbot", "feminine")
+	var initial_wren_relationship := relationships.snapshot("wren_talbot")
 	_check(float(initial_wren_relationship.get("attraction", 0.0)) == 5.0, "Wren's initial attraction is seeded against the feminine-presentation cap")
 	relationships.adjust("wren_talbot", {
 		"friendship": 22.0,
@@ -562,6 +566,7 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	never_simulation.clock.world_seconds += 172800.0
 	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(never_simulation).is_empty(), "A permanent no to intimacy is respected and does not trigger the disguise scene")
 
+	coordinator.free()
 	simulation.free()
 	restored.free()
 	friends_simulation.free()
