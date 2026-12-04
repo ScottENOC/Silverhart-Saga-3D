@@ -35,6 +35,7 @@ const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dia
 const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 
 
 static func greeting_for_character(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -100,6 +101,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in [WIZARD_VENDETTA_CONTENT.CORSTANE_ID, "lady_corstane", WIZARD_VENDETTA_CONTENT.THESSALY_ID, "court_wizard_thessaly", WIZARD_VENDETTA_CONTENT.QUEEN_ID, "elf_queen"]:
+		return WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
 		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
 	if npc_id in [DRUID_GROVE_CONTENT.UNICORN_ID, "wild_unicorn_monster"]:
@@ -268,6 +271,8 @@ static func resolve_choice(
 	var choice_id := String(choice.get("id", ""))
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
+	if choice_id.begins_with("wizard_vendetta_"):
+		return WIZARD_VENDETTA_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
 		return DRUID_GROVE_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("del_ashworth_"):
