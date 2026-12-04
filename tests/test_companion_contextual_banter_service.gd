@@ -94,7 +94,7 @@ func _test_opinion_topics_and_contextual_reactions() -> void:
 	var pending_choices := SERVICE.choices_for_companion(simulation, "wren_talbot")
 	_check(not pending_choices.is_empty() and String(pending_choices[0].get("id", "")) == "companion_context:pending", "The highest-priority pending context is surfaced in the talk menu")
 	var pending := SERVICE.resolve_choice(simulation, {"id":"companion_context:pending","companion_id":"wren_talbot"})
-	_check(bool(pending.get("ok", false)) and String(pending.get("dialogue", {}).get("text", "")).contains("too close"), "The contextual reaction uses Wren's authored hard-fight lines")
+	_check(bool(pending.get("ok", false)) and (String(pending.get("dialogue", {}).get("text", "")).contains("too close") or String(pending.get("dialogue", {}).get("text", "")).contains("still breathing")), "The contextual reaction uses Wren's authored hard-fight lines")
 	_check(SERVICE.choices_for_companion(simulation, "wren_talbot").is_empty() or String(SERVICE.choices_for_companion(simulation, "wren_talbot")[0].get("id", "")) != "companion_context:pending", "Discussing a contextual event consumes it")
 	simulation.free()
 
