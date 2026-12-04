@@ -1955,6 +1955,7 @@ func _test_sunken_cache_stealth_placeholder() -> void:
 	assert(String(accepted.get("status_message", "")).contains("no stealth detection"))
 	var quest_state := simulation.campaign_journal.quest_state("guild_sunken_cache")
 	assert(String(quest_state.get("status", "")) == "completed")
+	assert(String(quest_state.get("decisions", {}).get("resolution", "")) == "stealth_placeholder_auto_success")
 	assert(bool(simulation.campaign_journal.world_flag("stealth_placeholder:guild_sunken_cache", false)))
 	assert(player.gold == starting_gold + 60)
 	assert(player.experience == starting_experience + 150)
