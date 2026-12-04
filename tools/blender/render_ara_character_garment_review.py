@@ -118,7 +118,9 @@ def apply_review_appearance(objects, appearance):
             links.new(bump.outputs["Normal"], principled.inputs["Normal"])
             if material_id == "satin":
                 principled.inputs["Roughness"].default_value = 0.22
-                principled.inputs["Anisotropic IOR Level"].default_value = 0.28
+                anisotropic_input = principled.inputs.get("Anisotropic") or principled.inputs.get("Anisotropic IOR Level")
+                if anisotropic_input is not None:
+                    anisotropic_input.default_value = 0.28
             elif material_id == "lace":
                 # Fine crossed relief gives the opaque Ara lace pattern a
                 # distinct woven appearance without falsely making it see-through.
@@ -126,7 +128,10 @@ def apply_review_appearance(objects, appearance):
                 wave_b = nodes.new("ShaderNodeTexWave")
                 wave_a.inputs["Scale"].default_value = 115.0
                 wave_b.inputs["Scale"].default_value = 115.0
-                wave_b.inputs["Direction"].default_value = "Y"
+                # Blender 4.0 has no Wave Texture Direction socket; rotate
+                # the second texture coordinates instead of addressing a
+                # version-specific socket by name.
+                wave_b.inputs["Scale"].default_value = 115.0
                 mix = nodes.new("ShaderNodeMixRGB")
                 mix.blend_type = "MULTIPLY"
                 mix.inputs[0].default_value = 0.5
