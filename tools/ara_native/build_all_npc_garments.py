@@ -37,11 +37,21 @@ def sha256_value(value) -> str:
 
 
 
+COMPANION_FIT_OVERRIDES = {
+    "companion_wren_talbot": 0.4,
+    "companion_mirabel_quill": 0.1,
+    "companion_dagna": 0.8,
+    "companion_reyna_fletcher": 0.5,
+}
+
+
 def stable_slider(wearer_id: str, slider_id: str) -> float:
-    """Match NpcGarmentAllocator._stable_slider exactly (0.4..0.8)."""
+    """Return an authored companion fit or a stable generated NPC value."""
+    canonical_id = wearer_id.lower().replace("-", "_")
+    if canonical_id in COMPANION_FIT_OVERRIDES:
+        return COMPANION_FIT_OVERRIDES[canonical_id]
     value = 2166136261
-    wearer_id = wearer_id.lower().replace("-", "_")
-    for byte_value in (wearer_id + ":bikini_bottom:" + slider_id).encode("utf-8"):
+    for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).encode("utf-8"):
         value = ((value ^ byte_value) * 16777619) & 0x7fffffff
     return 0.4 + 0.4 * value / 2147483647.0
 
