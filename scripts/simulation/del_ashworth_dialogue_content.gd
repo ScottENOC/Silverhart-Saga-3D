@@ -54,7 +54,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String = NPC_I
 		choices.append({"id": cache_status_choice_id, "label": "About that cache...", "text": ""})
 	choices.append({"id": "conversation_end", "label": "Just passing through.", "text": ""})
 	return {
-		"speaker": "Del Ashworth",
+		"speaker": speaker,
 		"text": greeting,
 		"choices": choices
 	}
@@ -69,7 +69,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			"handled": true,
 			"ok": true,
 			"dialogue": {
-				"speaker": "Del Ashworth",
+				"speaker": speaker,
 				"text": "There's a job, if you're feeling bold. A crew calling themselves free of the Guild is squatting some old sea-caves out past the western road, sitting on a stash that's rightfully ours. Rook Talvane runs it. Get it back — quietly if you can manage it, or through the front door if you can't. Either way, it comes back to us.",
 				"choices": [
 					{"id": "thieves_guild_sunken_cache_accept", "label": "I'll handle it.", "text": ""},
@@ -82,7 +82,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			"handled": true,
 			"ok": true,
 			"dialogue": {
-				"speaker": "Del Ashworth",
+				"speaker": speaker,
 				"text": "Sea-caves west of the road. Rook Talvane and whatever's left of his crew. You'll know it when you smell the brine.",
 				"choices": [{"id": "conversation_end", "label": "Working on it.", "text": ""}]
 			}
