@@ -430,12 +430,34 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
                 "direct": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, False, body_joint_values, body_weight_values, bone_names),
                 "v_flipped": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, True, body_joint_values, body_weight_values, bone_names),
             }
+    profile_path = path.with_name(path.stem + "_runtime_piercing.json")
+    profile = json.loads(profile_path.read_text()) if profile_path.exists() else {}
+    expected_texture_hash = profile.get("skin_texture_sha256", "")
+    actual_texture_hash = skin_texture_info.get("sha256", "")
+    profile_texture_hash_match = bool(expected_texture_hash and actual_texture_hash == expected_texture_hash)
+    profile_anchor_matches = {}
+    for label, (px, py) in TEXTURE_NIPPLE_CENTRES.get(path.stem, {}).items():
+        profile_key = "nipple_right" if label == "image_left" else "nipple_left"
+        configured = profile.get("piercing_uv_anchors", {}).get(profile_key)
+        actual_uv = [px / dimensions[0], py / dimensions[1]] if dimensions else []
+        profile_anchor_matches[profile_key] = bool(
+            configured and len(configured) >= 2
+            and abs(float(configured[0]) - actual_uv[0]) < 0.000001
+            and abs(float(configured[1]) - actual_uv[1]) < 0.000001
+        )
+    if not profile_texture_hash_match:
+        raise ValueError(f"{path.name}: runtime piercing profile skin texture hash does not match the accepted GLB")
+    if not all(profile_anchor_matches.values()):
+        raise ValueError(f"{path.name}: runtime piercing profile UV anchors do not match the reviewed texture landmarks")
+
     return {
         "file": path.name,
         "generator": doc.get("asset", {}).get("generator"),
         "skin_base_colour_texture": skin_texture_info,
         "skin_bone_names": bone_names,
         "texture_nipple_landmark_projection": texture_anchors,
+        "profile_texture_hash_match": profile_texture_hash_match,
+        "profile_anchor_matches": profile_anchor_matches,
         "selected_mesh": {
             "name": chosen["name"],
             "triangle_count_all_materials": chosen["triangles"],
