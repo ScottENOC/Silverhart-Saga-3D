@@ -202,23 +202,26 @@ func _on_character_created(profile: Dictionary) -> void:
 
 	var conversation_controller := tavern.get("conversation_controller") as CampaignConversationController
 	if conversation_controller == null:
-		push_error("Campaign location did not expose its shared conversation controller for world-object interactions.")
-		return
-	world_interaction_controller = WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
-	world_interaction_controller.name = "Campaign2WorldInteractionController"
-	add_child(world_interaction_controller)
-	var interaction_configuration := world_interaction_controller.configure(
-		simulation,
-		multistory_runtime_host,
-		conversation_controller
-	)
-	if not bool(interaction_configuration.get("ok", false)):
-		push_error("Campaign world-object interaction controller could not configure: %s" % interaction_configuration)
-		return
-	if not tavern.has_method("configure_world_interaction_controller"):
-		push_error("Campaign interior controller does not expose the shared world-interaction input hook.")
-		return
-	tavern.call("configure_world_interaction_controller", world_interaction_controller)
+		push_warning("Campaign location has no shared conversation controller; physical world-object clicks are disabled.")
+	else:
+		world_interaction_controller = WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+		world_interaction_controller.name = "Campaign2WorldInteractionController"
+		add_child(world_interaction_controller)
+		var interaction_configuration := world_interaction_controller.configure(
+			simulation,
+			multistory_runtime_host,
+			conversation_controller
+		)
+		if not bool(interaction_configuration.get("ok", false)):
+			push_warning("Campaign world-object interaction controller could not configure: %s" % interaction_configuration)
+			world_interaction_controller.queue_free()
+			world_interaction_controller = null
+		elif tavern.has_method("configure_world_interaction_controller"):
+			tavern.call("configure_world_interaction_controller", world_interaction_controller)
+		else:
+			push_warning("Campaign interior controller has no shared world-interaction input hook.")
+			world_interaction_controller.queue_free()
+			world_interaction_controller = null
 
 	_set_loading_stage(
 		"Hollowmere is ready",
