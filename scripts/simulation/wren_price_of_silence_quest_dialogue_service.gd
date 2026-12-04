@@ -379,6 +379,7 @@ static func _resolve_chapter(simulation: WorldSimulation, outcome: String) -> Di
 	arc.apply_story_event("price_of_silence:resolution_" + outcome, RUNTIME_STORE.relationship_state_for(simulation))
 	var quest_state := journal.quest_state(QUEST_ID)
 	quest_state["chapter_stage"] = "silverhart_lead"
+	quest_state["stage"] = "silverhart_lead"
 	quest_state["silverhart_lead"] = "Crown Transport Office — Central Discretion"
 	quest_state["completed_at"] = _world_seconds(simulation)
 	journal.quests[QUEST_ID] = quest_state
