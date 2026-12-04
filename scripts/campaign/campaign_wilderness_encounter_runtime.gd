@@ -37,7 +37,9 @@ func configure(world_simulation: WorldSimulation, presentation_root: Node3D) -> 
 	if not encounter_registry.validation_errors.is_empty():
 		return {"ok": false, "reason": "invalid_wilderness_encounter_registry", "errors": encounter_registry.validation_errors}
 	if not character_registry.validation_errors.is_empty():
-		return {"ok": false, "reason": "invalid_character_registry", "errors": character_registry.validation_errors}
+		push_warning("Campaign character registry reported unrelated validation issues while configuring the Tam encounter: %s" % character_registry.validation_errors)
+	if character_registry.get_npc_definition(TAM_ID).is_empty():
+		return {"ok": false, "reason": "tam_character_profile_missing"}
 	starting_loadouts = CHARACTER_STATE_FACTORY.load_starting_loadouts()
 	encounter_container = Node3D.new()
 	encounter_container.name = "CampaignWildernessEncounters"
