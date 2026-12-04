@@ -230,6 +230,19 @@ static func _companion_asset_definition(character_id: String) -> Dictionary:
 	return (COMPANION_ASSETS.get(character_id.to_lower(), {}) as Dictionary).duplicate(true)
 
 
+static func _garment_asset_identity(character_id: String) -> String:
+	match character_id.to_lower():
+		"wren", "wren_talbot", "companion_wren_talbot":
+			return "companion_wren_talbot"
+		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
+			return "companion_dagna"
+		"reyna_fletcher", "companion_reyna_fletcher":
+			return "companion_reyna_fletcher"
+		"mirabel_quill", "companion_mirabel_quill":
+			return "companion_mirabel_quill"
+	return character_id.to_lower().replace("-", "_")
+
+
 static func _resolve_character_model_path(character_id: String, profile: Dictionary, body_variant: String) -> String:
 	var companion_asset := _companion_asset_definition(character_id)
 	if not companion_asset.is_empty():
@@ -341,6 +354,7 @@ static func _create_actor_presentation(
 	actor.add_child(ara_model)
 
 	if ara_model.configure(model_path):
+		ara_model.character_id = _garment_asset_identity(character_id)
 		var has_baked_appearance := (
 		model_path.contains("/companions/")
 		or model_path.contains("/hollowmere/")
