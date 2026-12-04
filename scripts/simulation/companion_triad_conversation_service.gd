@@ -328,7 +328,7 @@ static func _outcome_text(scene: Dictionary, outcome_id: String) -> String:
 	if outcome_id == "mediate":
 		return "%s and %s both pause. Neither looks wholly converted, but the argument has moved somewhere more useful." % [String(scene.a_name), String(scene.b_name)]
 	if outcome_id == "leave":
-		return "%s glances at %s, then continues. The discussion carries on without requiring you to become its referee." % [String(scene.a_name), String(scene.b_name)]
-	var chosen := _first_name(String(scene.a_name)) if outcome_id == "a" else _first_name(String(scene.b_name))
-	var other := _first_name(String(scene.b_name)) if outcome_id == "a" else _first_name(String(scene.a_name))
+		return "%s glances at %s, then continues. The discussion carries on without requiring you to become its referee." % [String(scene.a_name), _first_name(String(scene.b_name))]
+	var chosen := String(scene.a_name) if outcome_id == "a" else String(scene.b_name)
+	var other := String(scene.b_name) if outcome_id == "a" else String(scene.a_name)
 	return "%s nods at your answer. %s does not concede the point, but answers it rather than dismissing it." % [chosen, other]
