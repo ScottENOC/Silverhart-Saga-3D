@@ -38,25 +38,23 @@ SOCKET_INSERT = """    // SILVERHART_ARa_NIPPLE_JOINT_SOCKETS
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: patch_nipple_socket_export.py PATH_TO_PINNED_ARA_REPO")
-    target = Path(sys.argv[1]) / TARGET
+    root = Path(sys.argv[1])
+    target = root / TARGET
     source = target.read_text(encoding="utf-8")
-    if MARKER in source:
-        print("Ara nipple joint socket export patch already applied")
-        return
-    if source.count(BONES_NEEDLE) != 1 or source.count(POSE_NEEDLE) != 1 or source.count(SOCKET_NEEDLE) != 1:
-        raise SystemExit(f"Expected unique Ara rig insertion points in {target}; refusing an uncertain patch")
-    source = source.replace(BONES_NEEDLE, JOINT_INSERT + BONES_NEEDLE)
-    source = source.replace(POSE_NEEDLE, POSE_REPLACEMENT)
-    source = source.replace(SOCKET_NEEDLE, SOCKET_INSERT + SOCKET_NEEDLE)
-    target.write_text(source, encoding="utf-8")
-
-    export_target = Path(sys.argv[1]) / EXPORT_TARGET
+    if MARKER not in source:
+        if source.count(BONES_NEEDLE) != 1 or source.count(POSE_NEEDLE) != 1 or source.count(SOCKET_NEEDLE) != 1:
+            raise SystemExit(f"Expected unique Ara rig insertion points in {target}; refusing an uncertain patch")
+        source = source.replace(BONES_NEEDLE, JOINT_INSERT + BONES_NEEDLE)
+        source = source.replace(POSE_NEEDLE, POSE_REPLACEMENT)
+        source = source.replace(SOCKET_NEEDLE, SOCKET_INSERT + SOCKET_NEEDLE)
+        target.write_text(source, encoding="utf-8")
+    export_target = root / EXPORT_TARGET
     export_source = export_target.read_text(encoding="utf-8")
     if EXPORT_MARKER not in export_source:
         if export_source.count(EXPORT_NEEDLE) != 1:
             raise SystemExit(f"Expected unique Ara params parser insertion point in {export_target}; refusing an uncertain patch")
         export_target.write_text(export_source.replace(EXPORT_NEEDLE, EXPORT_REPLACEMENT), encoding="utf-8")
-    print("Patched Ara game rig landmarks and Silverhart profile-wrapper import")
+    print("Ara source ready: nipple joint landmarks and Silverhart profile-wrapper import")
 
 if __name__ == "__main__":
     main()
