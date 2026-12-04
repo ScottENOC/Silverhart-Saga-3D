@@ -6,6 +6,7 @@ extends RefCounted
 
 const CONTENT = preload("res://scripts/simulation/companion_contextual_banter_content.gd")
 const RELATIONSHIP_STATE = preload("res://scripts/simulation/companion_relationship_state.gd")
+const RELATIONSHIP_META_KEY := "companion_relationship_state"
 const META_KEY := "companion_contextual_banter_state"
 const CORE_IDS := {
 	"Wren Talbot": "wren_talbot",
@@ -110,6 +111,26 @@ static func _party_companion_ids(simulation: WorldSimulation) -> Array[String]:
 	return result
 
 
+static func _runtime_character_id(simulation: WorldSimulation, canonical_id: String) -> String:
+	for member_id_value in simulation.get_party_member_ids():
+		var member_id := String(member_id_value)
+		if _canonical_id(member_id) == canonical_id:
+			return member_id
+	return canonical_id
+
+
+static func _player_relationships(simulation: WorldSimulation) -> CompanionRelationshipState:
+	if simulation == null:
+		return null
+	if simulation.has_meta(RELATIONSHIP_META_KEY):
+		var existing: Variant = simulation.get_meta(RELATIONSHIP_META_KEY)
+		if existing is CompanionRelationshipState:
+			return existing
+	var created := RELATIONSHIP_STATE.new() as CompanionRelationshipState
+	simulation.set_meta(RELATIONSHIP_META_KEY, created)
+	return created
+
+
 static func pair_key(first: String, second: String) -> String:
 	return CONTENT.pair_key(_display_name(first), _display_name(second))
 
@@ -203,7 +224,7 @@ static func adjust_directed_relationship(simulation: WorldSimulation, from_id: S
 	if current.is_empty():
 		return {"ok": false, "reason": "invalid_companion_pair"}
 	var source_profile: Dictionary = RELATIONSHIP_STATE.PROFILES.get(source_id, {})
-	var target := simulation.get_character(target_id)
+	var target := simulation.get_character(_runtime_character_id(simulation, target_id))
 	var presentation := "unknown"
 	if target != null:
 		presentation = _normalise_presentation(target.gender_presentation)
@@ -438,7 +459,7 @@ static func on_combat_started(simulation: WorldSimulation) -> void:
 
 
 static func _most_connected(simulation: WorldSimulation, exclude_id: String = "") -> String:
-	var relationships := CompanionCampaignRuntimeStore.relationship_state_for(simulation)
+	var relationships := _player_relationships(simulation)
 	var candidates: Array[Dictionary] = []
 	for companion_id in _party_companion_ids(simulation):
 		if companion_id == exclude_id:
@@ -544,8 +565,7 @@ static func handle_camp(simulation: WorldSimulation) -> Dictionary:
 	var seen: Dictionary = state_for(simulation).get("seen", {})
 	var queued := 0
 	for companion_id in _party_companion_ids(simulation):
-		var companion_character := simulation.get_character(companion_id)
-		var character_id := companion_character.id if companion_character != null else companion_id
+		var character_id := _runtime_character_id(simulation, companion_id)
 		for arrangement in camp.sleeping_arrangements:
 			var occupants: Array = arrangement.get("character_ids", [])
 			if occupants.has(player_id) and occupants.has(character_id):
