@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_test_aldric_party_gates_and_persistence()
 	_test_other_companion_evergreen_pools()
 	_test_resolution_specific_milestone_reflections()
+	_test_legacy_world_flag_topic_gates()
 	_test_fenn_and_alden_are_world_npc_dialogue_not_party_companions()
 	if failures > 0:
 		push_error("%d evergreen dialogue assertion(s) failed." % failures)
@@ -121,6 +122,38 @@ func _test_resolution_specific_milestone_reflections() -> void:
 		var response := SERVICE.resolve_topic(simulation, milestone)
 		_check(bool(response.get("ok", false)), "%s milestone reflection resolves" % String(case_data.companion))
 		_check(String(response.get("text", "")).contains(String(case_data.expected)), "%s receives the reflection for %s" % [String(case_data.companion), String(case_data.resolution)])
+		simulation.free()
+
+
+
+func _test_legacy_world_flag_topic_gates() -> void:
+	var cases := [
+		{"id":"mirabel_quill","flag":"campaign2_court_wizard_present","topic":"thessaly","npc":false},
+		{"id":"reyna_fletcher","flag":"campaign2_northwatch_center_unlocked","topic":"northwatch","npc":false},
+		{"id":"brother_alden","flag":"phylactery_returned","topic":"death_and_necromancy","npc":true}
+	]
+	for case_value in cases:
+		var case_data: Dictionary = case_value
+		var simulation := WorldSimulation.new()
+		var character_id := String(case_data.id)
+		if bool(case_data.npc):
+			var npc := CharacterState.new()
+			npc.id = character_id
+			npc.display_name = "Brother Alden"
+			simulation.characters[character_id] = npc
+		else:
+			_add_companion(simulation, character_id)
+		_add_companion(simulation, "player")
+		simulation.set_meta(String(case_data.flag), true)
+		var topics := SERVICE.topics_for_character(simulation, character_id) if bool(case_data.npc) else SERVICE.topics_for_companion(simulation, character_id)
+		var selected: Dictionary = {}
+		for topic in topics:
+			if String(topic.get("topic_id", "")) == String(case_data.topic):
+				selected = topic
+				break
+		_check(not selected.is_empty(), "%s legacy campaign flag unlocks %s" % [character_id, String(case_data.topic)])
+		var response := SERVICE.resolve_topic(simulation, selected)
+		_check(bool(response.get("ok", false)), "%s world-flag topic resolves" % character_id)
 		simulation.free()
 
 
