@@ -52,8 +52,8 @@ func configure(manifest: Dictionary) -> Dictionary:
 		if not ResourceLoader.exists(adapter_path):
 			validation_errors.append("Settlement source adapter does not exist: %s" % adapter_path)
 			continue
-		var adapter_script: Variant = load(adapter_path)
-		if not adapter_script is Script:
+		var adapter_script: Script = load(adapter_path)
+		if adapter_script == null:
 			validation_errors.append("Settlement source adapter is not a script: %s" % adapter_path)
 			continue
 		var adapter: Variant = adapter_script.new()
@@ -63,7 +63,7 @@ func configure(manifest: Dictionary) -> Dictionary:
 		var arguments: Array = []
 		if source.has("source_path"):
 			var source_record := _read_source_record(source)
-			if not bool(source_record.get("ok", false)):
+			if source_record.get("ok", false) != true:
 				validation_errors.append(String(source_record.get("error", "Settlement source record could not be read.")))
 				continue
 			arguments.append(source_record.get("record", {}))
@@ -76,7 +76,7 @@ func configure(manifest: Dictionary) -> Dictionary:
 			validation_errors.append("Canonical settlement ID does not match catalogue entry: %s" % settlement_id)
 			continue
 		var validation: Dictionary = VALIDATOR.validate(definition)
-		if not bool(validation.get("ok", false)):
+		if validation.get("ok", false) != true:
 			for message in validation.get("errors", []):
 				validation_errors.append("%s: %s" % [settlement_id, String(message)])
 			continue
