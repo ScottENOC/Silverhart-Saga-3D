@@ -148,7 +148,8 @@ func _test_food_person_days_and_camp_meal() -> void:
 	simulation.camp_simulation.routine_stage = 1
 	simulation.camp_simulation.ignite_campfire()
 	simulation.camp_simulation.assign_activity("camp_companion", "cook", false)
-	simulation.camp_simulation._complete_evening_preparations()
+	simulation.camp_simulation.begin_meal_cooking()
+	simulation.camp_simulation.advance_real_time(12.0)
 	simulation.camp_simulation.begin_night()
 	_check(simulation.world_loot.party_food_units(simulation) == 0, "Prepared camp meal should consume two person-days from inventory")
 	_check(bool(simulation.camp_simulation.environment.get("meal_prepared", false)), "A supplied meal should improve the camp's overnight nutrition and comfort calculation")
@@ -177,7 +178,8 @@ func _test_partial_food_allocation() -> void:
 	simulation.camp_simulation.routine_stage = 1
 	simulation.camp_simulation.ignite_campfire()
 	simulation.camp_simulation.assign_activity("hungry_companion", "cook", false)
-	simulation.camp_simulation._complete_evening_preparations()
+	simulation.camp_simulation.begin_meal_cooking()
+	simulation.camp_simulation.advance_real_time(12.0)
 	simulation.camp_simulation.begin_night()
 	var recipients: Array = simulation.camp_simulation.environment.get("meal_recipient_ids", [])
 	_check(recipients == ["player"], "A scarce meal portion should go to the hungriest camper")
