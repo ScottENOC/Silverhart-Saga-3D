@@ -2,9 +2,9 @@ extends SceneTree
 
 const ACTOR_SCRIPT = preload("res://scripts/presentation/ara_character_actor.gd")
 const WREN_BODY := "res://art/characters/companions/wren.glb"
-const WREN_BIKINI_TOP := "res://art/characters/ara_runtime/garments/characters/wren/bikini_top.glb"
-const WREN_SKIRT := "res://art/characters/ara_runtime/garments/characters/wren/skirt.glb"
-const WREN_BIKINI_BOTTOM := "res://art/characters/ara_runtime/garments/characters/wren/bikini_bottom.glb"
+const WREN_BIKINI_TOP := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_top.glb"
+const WREN_SKIRT := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/skirt.glb"
+const WREN_BIKINI_BOTTOM := "res://art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_bottom.glb"
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -16,6 +16,7 @@ func _run() -> void:
 	var actor := ACTOR_SCRIPT.new() as AraCharacterActor
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
+	actor.character_id = "companion_wren_talbot"
 
 	# Piercing and all three fitted garments must coexist on the same accepted body/rig.
 	actor.apply_character_details({"piercings": ["nipple_left"]})
