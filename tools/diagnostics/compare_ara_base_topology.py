@@ -152,7 +152,67 @@ def body_mesh_candidates(doc, binary):
     return names
 
 
-def analyse_glb(path: Path, source_counter):
+def uv_barycentric(p, a, b, c, epsilon=1e-5):
+    v0 = (b[0] - a[0], b[1] - a[1])
+    v1 = (c[0] - a[0], c[1] - a[1])
+    v2 = (p[0] - a[0], p[1] - a[1])
+    den = v0[0] * v1[1] - v1[0] * v0[1]
+    if abs(den) < 1e-12:
+        return None
+    v = (v2[0] * v1[1] - v1[0] * v2[1]) / den
+    w = (v0[0] * v2[1] - v2[0] * v0[1]) / den
+    u = 1.0 - v - w
+    if min(u, v, w) >= -epsilon and max(u, v, w) <= 1.0 + epsilon:
+        return (u, v, w)
+    return None
+
+
+def build_uv_grid(uvs, triangles, flip_v=False, cells=256):
+    indexed = []
+    grid = collections.defaultdict(list)
+    for tri in triangles:
+        coords = [uv_key(uvs[i], flip_v) for i in tri]
+        index = len(indexed)
+        indexed.append(coords)
+        lo_u = math.floor(min(p[0] for p in coords) * cells)
+        hi_u = math.floor(max(p[0] for p in coords) * cells)
+        lo_v = math.floor(min(p[1] for p in coords) * cells)
+        hi_v = math.floor(max(p[1] for p in coords) * cells)
+        if (hi_u - lo_u + 1) * (hi_v - lo_v + 1) > cells * 8:
+            continue
+        for x in range(lo_u, hi_u + 1):
+            for y in range(lo_v, hi_v + 1):
+                grid[(x, y)].append(index)
+    return indexed, grid
+
+
+def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
+    source_tris, grid = build_uv_grid(source_uvs, source_faces, flip_v)
+    covered = 0
+    ambiguous = 0
+    for raw in glb_uvs:
+        p = uv_key(raw, flip_v)
+        cell = (math.floor(p[0] * 256), math.floor(p[1] * 256))
+        matches = []
+        for tri_index in grid.get(cell, []):
+            tri = source_tris[tri_index]
+            bary = uv_barycentric(p, tri[0], tri[1], tri[2])
+            if bary is not None:
+                matches.append((tri_index, bary))
+        if matches:
+            covered += 1
+            if len(matches) > 1:
+                ambiguous += 1
+    return {
+        "covered_vertices": covered,
+        "glb_uv_vertices": len(glb_uvs),
+        "coverage": round(covered / len(glb_uvs), 6) if glb_uvs else 0.0,
+        "ambiguous_vertices": ambiguous,
+        "ambiguity_rate": round(ambiguous / covered, 6) if covered else 0.0,
+    }
+
+
+def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
     doc, binary = glb_chunks(path)
     meshes = body_mesh_candidates(doc, binary)
     if not meshes:
@@ -163,48 +223,69 @@ def analyse_glb(path: Path, source_counter):
     )]
     candidates = named or meshes
     chosen = max(candidates, key=lambda m: m["triangles"])
-    glb_triangles = []
-    for uvs, tris in chosen["primitives"]:
-        glb_triangles.extend((uvs, tri) for tri in tris)
 
-    results = {}
+    materials = doc.get("materials", [])
+    body_uvs = []
+    body_triangles = []
+    body_primitive_materials = []
+    exact = collections.Counter()
+    for prim in doc["meshes"][chosen["mesh_index"]].get("primitives", []):
+        attrs = prim.get("attributes", {})
+        if "POSITION" not in attrs or "TEXCOORD_0" not in attrs or prim.get("mode", 4) != 4:
+            continue
+        material_index = prim.get("material")
+        material_name = materials[material_index].get("name", "") if material_index is not None and material_index < len(materials) else ""
+        lower_material = material_name.lower()
+        if not ("skin_anatomy" in lower_material or lower_material == "skin"):
+            continue
+        uvs = accessor_values(doc, binary, attrs["TEXCOORD_0"])
+        if "indices" in prim:
+            indices = [int(v[0]) for v in accessor_values(doc, binary, prim["indices"])]
+        else:
+            indices = list(range(len(uvs)))
+        offset = len(body_uvs)
+        body_uvs.extend(uvs)
+        tris = [tuple(indices[i:i + 3]) for i in range(0, len(indices) - 2, 3)]
+        body_triangles.extend(tuple(offset + v for v in tri) for tri in tris)
+        body_primitive_materials.append({"material": material_name, "triangles": len(tris), "uv_vertices": len(uvs)})
+        exact.update(triangle_counter(uvs, tris))
+
+    if not body_uvs:
+        raise ValueError(f"{path.name}: no Skin_Anatomy/Skin body primitive found in {chosen['name']}")
+
+    comparisons = {}
     for flip in (False, True):
-        actual = collections.Counter()
-        for uvs, tri in glb_triangles:
-            actual[tuple(sorted(uv_key(uvs[i], flip) for i in tri))] += 1
-        matched = sum((actual & source_counter).values())
-        total = sum(actual.values())
-        source_total = sum(source_counter.values())
-        results["v_flipped" if flip else "direct"] = {
-            "matched_triangles": matched,
-            "glb_triangles": total,
-            "source_body_triangles": source_total,
-            "precision": round(matched / total, 6) if total else 0.0,
-            "source_recall": round(matched / source_total, 6) if source_total else 0.0,
-        }
-    best_name = max(results, key=lambda k: results[k]["precision"])
-    best = results[best_name]
+        mapped = map_uv_points_to_base(body_uvs, source_uvs, source_faces, flip)
+        comparisons["v_flipped" if flip else "direct"] = mapped
+    best_name = max(comparisons, key=lambda k: comparisons[k]["coverage"])
+    best = comparisons[best_name]
+    exact_matches = sum((exact & source_counter).values())
     return {
         "file": path.name,
         "generator": doc.get("asset", {}).get("generator"),
-        "glb_vertex_count": sum(m["uv_vertices"] for m in meshes),
         "selected_mesh": {
             "name": chosen["name"],
-            "material_names": chosen["material_names"],
-            "triangle_count": chosen["triangles"],
-            "uv_vertex_count": chosen["uv_vertices"],
+            "triangle_count_all_materials": chosen["triangles"],
+            "body_primitives": body_primitive_materials,
+            "body_uv_vertex_count": len(body_uvs),
+            "body_triangle_count": len(body_triangles),
         },
-        "uv_triangle_comparison": results,
+        "exact_uv_triangle_match": {
+            "matched": exact_matches,
+            "body_triangles": len(body_triangles),
+            "precision": round(exact_matches / len(body_triangles), 6) if body_triangles else 0.0,
+        },
+        "uv_point_coverage_by_base_triangles": comparisons,
         "best_orientation": best_name,
-        "topology_correspondence_candidate": best["precision"] >= 0.98,
+        "uv_correspondence_candidate": best["coverage"] >= 0.98 and best["ambiguity_rate"] <= 0.02,
         "note": (
-            "Strong UV-triangle match: source-to-export triangle mapping is feasible; "
-            "still validate geometric/morph correspondence before using landmarks."
-            if best["precision"] >= 0.98 else
-            "No strong exact UV-triangle match: do not assume direct source topology correspondence."
+            "Most exported body UV vertices map uniquely into the original MakeHuman body UV triangles. "
+            "This supports transferring landmarks in UV space, but does not by itself prove the GLB's "
+            "morphed 3D positions match the source mesh."
+            if best["coverage"] >= 0.98 and best["ambiguity_rate"] <= 0.02 else
+            "UV mapping is incomplete or ambiguous; do not assume a reliable source-to-export landmark transfer."
         ),
     }
-
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
@@ -229,7 +310,7 @@ def main():
             report["companions"].append({"file": path.name, "error": "accepted GLB missing"})
             continue
         try:
-            result = analyse_glb(path, source_counter)
+            result = analyse_glb(path, source_uvs, source_faces, source_counter)
         except Exception as exc:
             result = {"file": path.name, "error": str(exc)}
         report["companions"].append(result)
