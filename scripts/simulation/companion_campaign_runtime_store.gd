@@ -85,7 +85,8 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
 		"wren_character_arc": wren_arc.to_dict(),
-		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation)
+		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation),
+		"personality_dialogue": PERSONALITY_DIALOGUE.to_dict(simulation)
 	}
 
 
