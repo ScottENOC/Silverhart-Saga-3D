@@ -102,7 +102,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	item["garment_visual"] = String(selected.get("garment_visual", item.get("garment_visual", "")))
 	item["garment_style_id"] = String(selected.get("id", ""))
 	item["npc_wear_category"] = String(selected.get("wear_category", "unisex"))
-	item["garment_appearance"] = _make_appearance(selected, rng, state.id)
+	item["garment_appearance"] = _make_appearance(selected, rng, _garment_identity_for_state(state))
 	if not state.add_inventory_item(item):
 		return false
 	if not state.equip_inventory_item(instance_id):
@@ -200,6 +200,14 @@ static func _stable_slider(wearer_id: String, slider_id: String) -> float:
 	for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).to_utf8_buffer():
 		seed_value = int((seed_value ^ int(byte_value)) * 16777619) & 0x7fffffff
 	return 0.4 + 0.4 * float(seed_value) / 2147483647.0
+
+
+static func _garment_identity_for_state(state: CharacterState) -> String:
+	for tag_variant in state.tags:
+		var tag := String(tag_variant)
+		if tag.begins_with("garment_identity:"):
+			return _canonical_garment_wearer_id(tag.trim_prefix("garment_identity:"))
+	return _canonical_garment_wearer_id(state.id)
 
 
 static func _canonical_garment_wearer_id(wearer_id: String) -> String:
