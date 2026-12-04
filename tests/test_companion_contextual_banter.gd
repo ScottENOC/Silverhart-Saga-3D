@@ -84,6 +84,14 @@ func _initialize() -> void:
 	var hurt_result := RUNTIME.resolve_context(simulation, hurt_choice)
 	_check(String(hurt_result.get("dialogue", {}).get("text", "")).contains("Aldric seems to be who they mean."), "Companion injury reactions retain the identity of the injured companion.")
 
+	RUNTIME.notify_location_entered(simulation, "Hollowmere")
+	_check(RUNTIME.context_choice_for_companion(simulation, wren.id).is_empty(), "The first visit to a companion's home does not count as a return.")
+	RUNTIME.notify_location_entered(simulation, "Hollowmere")
+	var return_choice := RUNTIME.context_choice_for_companion(simulation, wren.id)
+	_check(String(return_choice.get("label", "")).contains("back"), "Revisiting a companion's home queues the authored return-home reaction.")
+	var return_result := RUNTIME.resolve_context(simulation, return_choice)
+	_check(bool(return_result.get("ok", false)), "The return-home reaction resolves through the event queue.")
+
 	RUNTIME.queue_context(simulation, wren.id, "relationship_strain", {"key":"test:pending_save"})
 	var saved := RUNTIME_STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
