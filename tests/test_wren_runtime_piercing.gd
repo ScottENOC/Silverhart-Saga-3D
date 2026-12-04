@@ -110,10 +110,14 @@ func _run() -> void:
 	_expect(shaft_node != null and shaft_node.mesh is SphereMesh, "Barbell shaft must retain its elongated sphere geometry")
 	if shaft_node != null:
 		_expect(is_equal_approx(shaft_node.scale.x, 6.0), "Shaft length scale must not be derived from embed percentage")
-	var beads := piercing.find_children("BarbellEnd", "MeshInstance3D", false, false)
-	_expect(beads.size() == 2, "Barbell must have exactly two end beads")
-	if beads.size() == 2:
-		_expect(is_equal_approx(absf((beads[0] as Node3D).position.x), bead_offset), "End beads must use the independent bead offset")
+	var bead_positions: Array[float] = []
+	for child in piercing.get_children():
+		if child is MeshInstance3D and String(child.name).begins_with("BarbellEnd"):
+			bead_positions.append((child as Node3D).position.x)
+	_expect(bead_positions.size() == 2, "Barbell must have exactly two end beads")
+	if bead_positions.size() == 2:
+		_expect(is_equal_approx(absf(bead_positions[0]), bead_offset), "End beads must use the independent bead offset")
+		_expect(is_equal_approx(absf(bead_positions[1]), bead_offset), "Both end beads must use the same independent offset")
 
 	var surface_point: Vector3 = piercing.get_meta("body_surface_point")
 	var surface_normal: Vector3 = piercing.get_meta("body_surface_normal")
