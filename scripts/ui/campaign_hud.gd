@@ -26,11 +26,13 @@ signal reaction_choice_selected(choice_id: String, request_id: int)
 signal merchant_purchase_requested(item_id: String)
 signal merchant_closed
 signal dev_teleport_reyna_requested
+signal dev_level_up_requested(class_id: String)
 
 const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
 const WORLD_MAP_PANEL_SCRIPT = preload("res://scripts/ui/main_campaign_world_map.gd")
 const REACTION_PROMPT_SCRIPT = preload("res://scripts/ui/reaction_prompt.gd")
 const MERCHANT_PANEL_SCRIPT = preload("res://scripts/ui/campaign_merchant_panel.gd")
+const CHARACTER_CREATION_RULES = preload("res://scripts/simulation/character_creation_rules.gd")
 
 var location_label: Label
 var world_clock_label: Label
@@ -47,6 +49,11 @@ var camp_sleep_button: Button
 var camp_status_label: Label
 var game_menu: PopupMenu
 var controls_dialog: AcceptDialog
+var settings_dialog: AcceptDialog
+var dev_teleport_button: Button
+var dev_level_up_button: Button
+var dev_level_up_dialog: ConfirmationDialog
+var dev_level_class_selector: OptionButton
 
 var save_load_menu: CanvasLayer
 var reaction_prompt: CanvasLayer
@@ -113,21 +120,27 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	game_menu.name = "GameMenu"
 	game_menu.add_item("Controls", 0)
 	game_menu.add_separator()
-	game_menu.add_item("Settings — coming later", 1)
+	game_menu.add_item("Settings…", 1)
 	game_menu.add_item("Save game…", 2)
 	game_menu.add_item("Load game…", 3)
 	game_menu.add_separator()
 	game_menu.add_item("Quick save  [F5]", 5)
 	game_menu.add_item("Quick load  [F9]", 6)
 	game_menu.add_item("Return to main menu — coming later", 4)
-	for menu_index in [1, 4]:
+	for menu_index in [4]:
 		game_menu.set_item_disabled(game_menu.get_item_index(menu_index), true)
-	game_menu.id_pressed.connect(func(item_id: int): menu_item_selected.emit(item_id))
+	game_menu.id_pressed.connect(func(item_id: int):
+		if item_id == 1:
+			_open_settings_dialog()
+		else:
+			menu_item_selected.emit(item_id)
+	)
 	layer.add_child(game_menu)
 	menu_button.pressed.connect(func():
 		game_menu.position = Vector2i(22, 62)
 		game_menu.popup()
 	)
+	_build_settings_dialog(layer)
 
 	controls_dialog = AcceptDialog.new()
 	controls_dialog.name = "ControlsDialog"
@@ -233,15 +246,30 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	rotate_right_button.pressed.connect(func(): rotate_requested.emit(1))
 	facing_panel.add_child(rotate_right_button)
 
-	if OS.is_debug_build():
-		var dev_teleport_button := Button.new()
-		dev_teleport_button.name = "DevTeleportToReynaButton"
-		dev_teleport_button.text = "DEV: Teleport to Reyna"
-		dev_teleport_button.tooltip_text = "Move the active party to the nearest walkable cells beside Reyna. Debug builds only."
-		dev_teleport_button.position = Vector2(22.0, 244.0)
-		dev_teleport_button.custom_minimum_size = Vector2(210.0, 36.0)
-		dev_teleport_button.pressed.connect(func(): dev_teleport_reyna_requested.emit())
-		layer.add_child(dev_teleport_button)
+	dev_teleport_button = Button.new()
+	dev_teleport_button.name = "DevTeleportToReynaButton"
+	dev_teleport_button.text = "DEV: Teleport to Reyna"
+	dev_teleport_button.tooltip_text = "Move the active party beside Reyna."
+	dev_teleport_button.position = Vector2(22.0, 244.0)
+	dev_teleport_button.custom_minimum_size = Vector2(210.0, 36.0)
+	dev_teleport_button.pressed.connect(func():
+		if DevModeSettings.is_enabled():
+			dev_teleport_reyna_requested.emit()
+	)
+	layer.add_child(dev_teleport_button)
+
+	dev_level_up_button = Button.new()
+	dev_level_up_button.name = "DevLevelUpButton"
+	dev_level_up_button.text = "DEV: Level Up"
+	dev_level_up_button.tooltip_text = "Grant the player one level in a selected class."
+	dev_level_up_button.position = Vector2(242.0, 244.0)
+	dev_level_up_button.custom_minimum_size = Vector2(170.0, 36.0)
+	dev_level_up_button.pressed.connect(_open_dev_level_up_dialog)
+	layer.add_child(dev_level_up_button)
+	_build_dev_level_up_dialog(layer)
+	if not DevModeSettings.enabled_changed.is_connected(_on_dev_mode_changed):
+		DevModeSettings.enabled_changed.connect(_on_dev_mode_changed)
+	_refresh_dev_controls()
 
 	var zoom_panel := HBoxContainer.new()
 	zoom_panel.anchor_left = 1.0
@@ -302,6 +330,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	dialogue_panel = CampaignDialoguePanel.new()
 	dialogue_panel.name = "CampaignDialoguePanel"
 	layer.add_child(dialogue_panel)
+	dialogue_panel.configure_dev_relationship_inspector(simulation)
 
 	nearby_interaction_panel = NearbyInteractionPanel.new()
 	nearby_interaction_panel.name = "NearbyInteractions"
@@ -324,6 +353,92 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	reaction_prompt.name = "ReactionPrompt"
 	reaction_prompt.choice_selected.connect(func(choice_id: String, request_id: int): reaction_choice_selected.emit(choice_id, request_id))
 	add_child(reaction_prompt)
+
+
+func _build_settings_dialog(parent: Node) -> void:
+	settings_dialog = AcceptDialog.new()
+	settings_dialog.name = "CampaignSettingsDialog"
+	settings_dialog.title = "Settings"
+	settings_dialog.dialog_text = ""
+	settings_dialog.min_size = Vector2i(440, 190)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
+	settings_dialog.add_child(content)
+	var heading := Label.new()
+	heading.text = "Developer options"
+	heading.add_theme_font_size_override("font_size", 18)
+	content.add_child(heading)
+	var dev_toggle := CheckButton.new()
+	dev_toggle.name = "DevModeToggle"
+	dev_toggle.text = "Enable Dev Mode"
+	dev_toggle.tooltip_text = "Show developer tools for testing. Available in debug builds only."
+	dev_toggle.button_pressed = DevModeSettings.is_enabled()
+	dev_toggle.disabled = not OS.is_debug_build()
+	dev_toggle.toggled.connect(func(enabled: bool): DevModeSettings.set_enabled(enabled))
+	content.add_child(dev_toggle)
+	var explanation := Label.new()
+	explanation.text = "Developer controls can change campaign state. Use a test save."
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explanation.add_theme_color_override("font_color", Color(0.72, 0.76, 0.79))
+	content.add_child(explanation)
+	parent.add_child(settings_dialog)
+
+
+func _build_dev_level_up_dialog(parent: Node) -> void:
+	dev_level_up_dialog = ConfirmationDialog.new()
+	dev_level_up_dialog.name = "DevLevelUpDialog"
+	dev_level_up_dialog.title = "Developer Level Up"
+	dev_level_up_dialog.dialog_text = "Grant the player one level in this class?"
+	dev_level_up_dialog.min_size = Vector2i(380, 170)
+	dev_level_class_selector = OptionButton.new()
+	dev_level_class_selector.name = "DevLevelClassSelector"
+	dev_level_class_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for class_id in CHARACTER_CREATION_RULES.class_ids():
+		dev_level_class_selector.add_item(class_id.capitalize())
+		dev_level_class_selector.set_item_metadata(dev_level_class_selector.item_count - 1, class_id)
+	dev_level_up_dialog.add_child(dev_level_class_selector)
+	dev_level_up_dialog.confirmed.connect(_on_dev_level_up_confirmed)
+	parent.add_child(dev_level_up_dialog)
+
+
+func _open_settings_dialog() -> void:
+	if settings_dialog != null:
+		var toggle := settings_dialog.find_child("DevModeToggle", true, false) as CheckButton
+		if toggle != null:
+			toggle.set_pressed_no_signal(DevModeSettings.is_enabled())
+		settings_dialog.popup_centered()
+
+
+func _open_dev_level_up_dialog() -> void:
+	if not DevModeSettings.is_enabled() or dev_level_up_dialog == null:
+		return
+	dev_level_up_dialog.popup_centered()
+
+
+func _on_dev_level_up_confirmed() -> void:
+	if not DevModeSettings.is_enabled() or dev_level_class_selector == null:
+		return
+	var index := dev_level_class_selector.selected
+	if index < 0:
+		return
+	dev_level_up_requested.emit(String(dev_level_class_selector.get_item_metadata(index)))
+
+
+func _on_dev_mode_changed(_enabled: bool) -> void:
+	_refresh_dev_controls()
+
+
+func _refresh_dev_controls() -> void:
+	var visible_in_dev_mode := OS.is_debug_build() and DevModeSettings.is_enabled()
+	if dev_teleport_button != null:
+		dev_teleport_button.visible = visible_in_dev_mode
+	if dev_level_up_button != null:
+		dev_level_up_button.visible = visible_in_dev_mode
+
+
+func refresh_character_panel() -> void:
+	if character_panel != null:
+		character_panel.set_character("player")
 
 
 func set_zoom_value(value: float) -> void:

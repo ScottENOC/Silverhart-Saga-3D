@@ -6,6 +6,7 @@ const CHARACTER_CREATOR_SCRIPT = preload("res://scripts/ui/player_character_crea
 const CAMPAIGN_HUD_SCRIPT = preload("res://scripts/ui/campaign_hud.gd")
 const CAMPAIGN_COORDINATOR_SCRIPT = preload("res://scripts/campaign/campaign_coordinator.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
@@ -18,6 +19,7 @@ var loading_label: Label
 var loading_bar: ProgressBar
 var loading_detail: Label
 var pending_save_data: Dictionary = {}
+var _dev_level_grant_sequence: int = 0
 
 func _ready() -> void:
 	_create_loading_overlay()
@@ -151,6 +153,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud.name = "CampaignHUD"
 	add_child(campaign_hud)
 	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
+	campaign_hud.dev_level_up_requested.connect(_on_dev_level_up_requested)
 
 	# The campaign root owns multi-story site runtimes. Individual settlement
 	# components receive this host as a service; they do not own its lifecycle.
@@ -204,7 +207,7 @@ func _on_character_created(profile: Dictionary) -> void:
 
 
 func _on_dev_teleport_to_reyna() -> void:
-	if not OS.is_debug_build() or simulation == null:
+	if not DevModeSettings.is_enabled() or simulation == null:
 		return
 	var reyna: CharacterState = simulation.get_character("companion_reyna_fletcher")
 	if reyna == null:
@@ -222,3 +225,26 @@ func _on_dev_teleport_to_reyna() -> void:
 		push_warning("Developer teleport to Reyna failed: %s" % result)
 		return
 	print("[Developer teleport] Moved the player party beside Reyna at %s (%s)." % [reyna.axial, reyna.display_name])
+
+
+
+func _on_dev_level_up_requested(class_id: String) -> void:
+	if not DevModeSettings.is_enabled() or simulation == null:
+		return
+	var player: CharacterState = simulation.get_character("player")
+	if player == null:
+		push_warning("Developer level-up failed: player character is not registered.")
+		return
+	_dev_level_grant_sequence += 1
+	var grant_id := "developer_level_%06d" % _dev_level_grant_sequence
+	var result: Dictionary = SKILL_PROGRESSION_SCRIPT.grant_level(player, class_id, grant_id)
+	if not bool(result.get("ok", false)):
+		push_warning("Developer level-up failed: %s" % result)
+		return
+	if campaign_hud != null:
+		campaign_hud.refresh_character_panel()
+	print("[Developer progression] Granted level %d in %s. Skill pools: %s" % [
+		player.level,
+		class_id,
+		result.get("pools", {})
+	])

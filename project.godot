@@ -27,4 +27,5 @@ run/max_fps=60
 
 [autoload]
 AudioManager="*res://scripts/audio/audio_manager.gd"
+DevModeSettings="*res://scripts/autoload/dev_mode_settings.gd"
 SaveManager="*res://scripts/save/save_manager.gd"
