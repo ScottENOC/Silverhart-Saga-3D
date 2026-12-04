@@ -2287,6 +2287,36 @@ func harvest_resource_at(character_id: String, hex: Vector2i) -> Dictionary:
     var character := get_character(character_id)
     return wilderness_resources.harvest(hex, map_data.terrain_id_at(hex), character, clock.world_seconds)
 
+
+## Camp gathering uses the persistent timber-tree node shared with wilderness harvesting.
+func harvest_camp_timber_tree(character_id: String, hex: Vector2i) -> Dictionary:
+    if camp_simulation.phase != "evening":
+        return {"ok": false, "reason": "camp_not_in_evening"}
+    if String(camp_simulation.assignments.get(character_id, {}).get("activity", "")) != "gather_wood":
+        return {"ok": false, "reason": "wood_gathering_not_assigned"}
+    if not bool(camp_simulation.environment.get("trees_nearby", false)):
+        return {"ok": false, "reason": "no_trees_nearby"}
+    var worker := get_character(character_id)
+    var shared_axe := false
+    for party_member_id_value in camp_simulation.party_ids:
+        var party_member := get_character(String(party_member_id_value))
+        if WildernessResourceSystem.has_tool(party_member, "axe"):
+            shared_axe = true
+            break
+    var harvest := wilderness_resources.harvest_timber_tree_for_camp(
+        hex, map_data.terrain_id_at(hex), worker, clock.world_seconds, shared_axe
+    )
+    if not bool(harvest.get("ok", false)):
+        return harvest
+    var completion := camp_simulation.complete_wood_gathering(
+        character_id, int(harvest.get("wood_gathered", 0))
+    )
+    if not bool(completion.get("ok", false)):
+        return completion
+    completion["source_hex"] = hex
+    completion["resource_node"] = harvest.get("node", {}).duplicate(true)
+    return completion
+
 func find_path(character_id: String, destination: Vector2i) -> Array[Vector2i]:
     if not _is_virtual_building_floor_hex(destination):
         ensure_exploration_region(destination)
