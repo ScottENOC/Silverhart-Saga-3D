@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "body_asset": "mirabel.glb",
+  "piercing_mode": "runtime",
+  "profile_entries": [
+    "nipple_left",
+    "nipple_right"
+  ],
+  "fitting": "AccessoryAttachment",
+  "shaft_embed_percent": 80,
+  "skin_texture_sha256": "2f3e9c71fd861175282d6c6241d92f37a6cdd7ffcb17406ab6f04ca7702736cd",
+  "piercing_uv_anchors": {
+    "nipple_left": [
+      0.4360352,
+      0.3007812
+    ],
+    "nipple_right": [
+      0.3251953,
+      0.3007812
+    ]
+  }
+}
