@@ -60,6 +60,7 @@ var simulation: WorldSimulation
 var camp_presentation: CampWorldPresentation
 var _fire_starting: Dictionary = {}
 var _wood_gathering: Dictionary = {}
+var _tent_setup_running: Dictionary = {}
 var _pre_sleep_actor_transforms: Dictionary = {}
 var _pre_sleep_actor_rotations: Dictionary = {}
 var _sleep_position_index_by_character: Dictionary = {}
@@ -163,6 +164,7 @@ func stop() -> void:
 	_activity_reached_by_character.clear()
 	_fire_starting.clear()
 	_wood_gathering.clear()
+	_tent_setup_running.clear()
 	_cook_phase_by_character.clear()
 	_cook_task_running.clear()
 	_meal_cook_character_id = ""
@@ -252,7 +254,9 @@ func _process_companion_step(character_id: String) -> void:
 		if not bool(_activity_reached_by_character.get(character_id, false)):
 			_activity_reached_by_character[character_id] = true
 			activity_reached.emit(character_id, activity)
-			if activity == "start_fire":
+			if activity == "set_up_tents":
+				_complete_tent_setup_task(character_id)
+			elif activity == "start_fire":
 				_complete_fire_starting_task(character_id)
 			elif activity == "gather_wood":
 				_complete_wood_gathering_task(character_id)
@@ -360,6 +364,24 @@ func _choose_station(activity: String, reserved: Dictionary, character_id: Strin
 		return a.y < b.y
 	)
 	return candidates[0]
+
+
+func _complete_tent_setup_task(character_id: String) -> void:
+	if _tent_setup_running.has(character_id):
+		return
+	_tent_setup_running[character_id] = true
+	await get_tree().create_timer(2.5).timeout
+	var can_resume_setup := await _wait_for_camp_combat_clear()
+	if not can_resume_setup:
+		_tent_setup_running.erase(character_id)
+		return
+	var result: Dictionary = simulation.camp_simulation.complete_tent_setup(character_id)
+	_tent_setup_running.erase(character_id)
+	if not bool(result.get("ok", false)):
+		push_warning("Camp tent-setup chore for '%s' did not complete: %s" % [character_id, String(result.get("reason", "unknown"))])
+		return
+	var next_activity := simulation.camp_simulation.next_essential_evening_activity()
+	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
 
 
 func _complete_fire_starting_task(character_id: String) -> void:
@@ -589,8 +611,8 @@ func _plan_tent_layout() -> void:
 		var second_local := (second_world - centre).rotated(Vector3.UP, -rotation_y)
 		# Keep the two authoritative hexes distinct, but bring the visible mats
 		# and sleeping actors modestly closer together inside the tent.
-		first_local.x *= 0.82
-		second_local.x *= 0.82
+		first_local.x *= 0.42
+		second_local.x *= 0.42
 		tent_offsets.append({
 			"position": Vector3(centre.x - camp_world.x, 0.0, centre.z - camp_world.z),
 			"rotation_y": rotation_y,
@@ -994,6 +1016,7 @@ func _on_activity_assigned(character_id: String, activity: String) -> void:
 		return
 	_destination_by_character[character_id] = target
 	_activity_by_character[character_id] = activity
+	_activity_reached_by_character[character_id] = false
 	# Routine changes can happen while an actor is already standing at their
 	# station. Start the newly assigned animation immediately instead of waiting
 	# for another movement step to revisit the same destination.
