@@ -22,7 +22,7 @@ func _run() -> void:
 		return
 	await _test_capabilities_and_partial_rig()
 	await _test_chain_order()
-	await _test_wrist_roll_preserves_fingertip_axis()
+	_test_wrist_roll_preserves_fingertip_axis()
 	_test_equipment_grip_roll_solver()
 	await _test_ownership()
 	await _test_bad_targets()
