@@ -8,7 +8,6 @@ const CONTENT = preload("res://scripts/simulation/companion_contextual_banter_co
 const META_KEY := "companion_contextual_banter_state"
 const MINUTE := 60.0
 const HOUR := 3600.0
-const DAY := 86400.0
 const MAX_PENDING := 12
 const PAIR_COOLDOWN := 4.0 * HOUR
 const IDLE_COOLDOWN := 3.0 * HOUR
@@ -181,7 +180,7 @@ static func on_combat_ended(simulation: WorldSimulation) -> Dictionary:
 		return {}
 	var player_ratio := float(current.get(player.id, {}).get("ratio", 1.0))
 	var queued := false
-	if simulation.camp_simulation.phase != "inactive":
+	if simulation.camp_simulation.phase in ["evening", "night", "morning"]:
 		var connected := _most_connected_to_player(simulation)
 		if not connected.is_empty():
 			queued = queue(simulation, connected, "camp_ambush", {"urgency": 5, "key": "camp_ambush:%d" % int(floor(simulation.clock.world_seconds / MINUTE))}) or queued
@@ -524,7 +523,14 @@ static func _process_relationship_transitions(simulation: WorldSimulation) -> vo
 	for companion_id in party_companions(simulation):
 		var snapshot := relationships.snapshot(companion_id)
 		var agreement: Dictionary = snapshot.get("agreement", {})
-		var current := String(agreement.get("state", snapshot.get("romance_state", "none")))
+		var current := String(agreement.get("state", ""))
+		var romance_state := String(snapshot.get("romance_state", "none"))
+		if current not in ["strained", "ended"] and romance_state.begins_with("strained"):
+			current = "strained"
+		elif current not in ["strained", "ended"] and romance_state.begins_with("ended"):
+			current = "ended"
+		elif current.is_empty():
+			current = romance_state
 		var previous := String(previous_states.get(companion_id, ""))
 		if not previous.is_empty() and current != previous:
 			if current == "strained":
