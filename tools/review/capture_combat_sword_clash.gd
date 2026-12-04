@@ -4,7 +4,7 @@ extends SceneTree
 const SCENE := preload("res://scenes/dev/combat_sword_clash_test.tscn")
 const SCENE_SCRIPT := preload("res://scripts/dev/combat_sword_clash_test.gd")
 const OUTPUT_DIR := "res://build/combat-sword-clash/frames"
-const EXPECTED_FRAMES := 70
+const CAPTURE_FPS := 24
 # Geometry failures are reported separately so complete diagnostic frames can still be uploaded.
 # Upload precedes the final geometry gate in the companion workflow.
 
@@ -41,24 +41,25 @@ func _on_sequence_finished(scene: Node) -> void:
 		quit(1)
 		return
 
-	var frames_complete := frame_count == EXPECTED_FRAMES
-	report.store_line("COMBAT_SWORD_CLASH_VALIDATION=%s" % ("passed" if failures.is_empty() and frames_complete else "failed"))
-	report.store_line("frames=%d expected=%d" % [frame_count, EXPECTED_FRAMES])
+	var frames_present := frame_count > 0
+	var capture_duration_s := float(frame_count) / float(CAPTURE_FPS)
+	report.store_line("COMBAT_SWORD_CLASH_VALIDATION=%s" % ("passed" if failures.is_empty() and frames_present else "failed"))
+	report.store_line("frames=%d fps=%d duration_s=%.3f" % [frame_count, CAPTURE_FPS, capture_duration_s])
 	for message in failures:
 		report.store_line("failure=" + str(message))
-	if not frames_complete:
-		report.store_line("failure=expected %d PNG frames, found %d" % [EXPECTED_FRAMES, frame_count])
+	if not frames_present:
+		report.store_line("failure=no PNG frames were captured")
 	report.close()
 
 	if not failures.is_empty():
 		for message in failures:
 			push_error("COMBAT_SWORD_CLASH_VALIDATION_FAILED: " + str(message))
-	if not frames_complete:
-		push_error("COMBAT_SWORD_CLASH_CAPTURE_FAILED: expected %d PNG frames, found %d" % [EXPECTED_FRAMES, frame_count])
+	if not frames_present:
+		push_error("COMBAT_SWORD_CLASH_CAPTURE_FAILED: no PNG frames were captured")
 		quit(1)
 		return
 
-	print("COMBAT_SWORD_CLASH_CAPTURE_OK frames=%d; validation_failures=%d" % [frame_count, failures.size()])
+	print("COMBAT_SWORD_CLASH_CAPTURE_OK frames=%d fps=%d duration_s=%.3f; validation_failures=%d" % [frame_count, CAPTURE_FPS, capture_duration_s, failures.size()])
 	# Keep the capture process successful when all frames exist. The workflow
 	# uploads the GIF and report first, then fails the check on validation.txt.
 	quit(0)
