@@ -522,6 +522,8 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	_check(String(intimacy.get("dialogue", {}).get("text", "")).contains("stop immediately"), "Wren's request to stop is respected immediately")
 	WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
 	_check(bool(WREN_ROMANCE_CUTSCENES.to_dict(restored).get("intimacy_scene_completed", false)), "The intimacy cutscene is recorded only after its aftercare beat")
+	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(restored).is_empty(), "The disguise scene does not immediately follow the difficult intimacy scene")
+	restored.clock.world_seconds += 86400.0
 
 	var restored_player := restored.get_character("player")
 	restored_player.unlocked_base_spells.append("disguise_self")
