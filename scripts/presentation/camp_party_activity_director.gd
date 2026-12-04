@@ -115,6 +115,32 @@ func begin_camp(site: Dictionary) -> void:
 	# Social exchanges remain active even if a tight or obstructed camp site has
 	# no free station for one of the companions.
 	_running = simulation.camp_simulation.phase in ["evening", "morning"]
+	if simulation.camp_simulation.phase == "evening":
+		var saved_camp_environment: Dictionary = simulation.camp_simulation.environment
+		_meal_cook_character_id = String(saved_camp_environment.get("meal_cook_character_id", ""))
+		_meal_serving_started = bool(saved_camp_environment.get("meal_serving_started", false))
+		if not _meal_cook_character_id.is_empty() and bool(saved_camp_environment.get("meal_cooking_in_progress", false)):
+			_cook_phase_by_character[_meal_cook_character_id] = "cooking_wait"
+			if String(simulation.camp_simulation.assignments.get(_meal_cook_character_id, {}).get("activity", "")) == "cook":
+				simulation.camp_simulation.assign_activity(_meal_cook_character_id, "socialise", false)
+			if camp_presentation != null and is_instance_valid(camp_presentation):
+				camp_presentation.set_cooking_setup_visible(true)
+		elif not _meal_cook_character_id.is_empty() and bool(saved_camp_environment.get("meal_cooking_complete", false)) and bool(saved_camp_environment.get("meal_cooking_pending", false)):
+			_cook_phase_by_character[_meal_cook_character_id] = "return_to_hearth"
+			if String(simulation.camp_simulation.assignments.get(_meal_cook_character_id, {}).get("activity", "")) != "cook":
+				simulation.camp_simulation.assign_activity(_meal_cook_character_id, "cook", false)
+		if bool(saved_camp_environment.get("meal_ready", false)):
+			if not _meal_serving_started:
+				_on_meal_ready({
+					"recipient_ids": saved_camp_environment.get("meal_recipient_ids", []),
+					"servings": int(saved_camp_environment.get("meal_servings", 0)),
+					"cooked": bool(saved_camp_environment.get("meal_is_cooked", false))
+				})
+			elif saved_camp_environment.get("meal_recipient_ids", []).has(simulation.player_character_id):
+				var player_actor: Variant = _actor_for_id(simulation.player_character_id)
+				if camp_presentation != null and is_instance_valid(camp_presentation) and player_actor is Node3D:
+					camp_presentation.place_meal_serving(player_actor as Node3D, simulation.player_character_id)
+				_meal_servings_presented[simulation.player_character_id] = true
 
 
 func stop() -> void:
@@ -167,6 +193,20 @@ func process_activity_movement(delta: float) -> void:
 		for character_id in _active_character_ids.duplicate():
 			_process_companion_step(character_id)
 	_process_social_exchanges(delta)
+	_process_pending_cook_return()
+
+
+func _process_pending_cook_return() -> void:
+	if simulation == null or simulation.camp_simulation.phase != "evening":
+		return
+	var environment: Dictionary = simulation.camp_simulation.environment
+	if not bool(environment.get("meal_cooking_complete", false)) or not bool(environment.get("meal_cooking_pending", false)):
+		return
+	var cook_id := String(environment.get("meal_cook_character_id", _meal_cook_character_id))
+	if cook_id.is_empty() or String(_cook_phase_by_character.get(cook_id, "")) != "cooking_wait":
+		return
+	_cook_phase_by_character[cook_id] = "return_to_hearth"
+	simulation.camp_simulation.assign_activity(cook_id, "cook", false)
 
 
 func _process_companion_step(character_id: String) -> void:
@@ -229,16 +269,27 @@ func _build_companion_destinations() -> void:
 			continue
 		var assignment: Dictionary = camp.assignments.get(character_id, {})
 		var activity := String(assignment.get("activity", "socialise"))
-		var target_activity := "pack_camp" if activity == "cook" else activity
+		var target_activity := activity
+		var actor_activity := activity
+		if activity == "cook":
+			var environment: Dictionary = camp.environment
+			if bool(environment.get("meal_cooking_complete", false)) and bool(environment.get("meal_cooking_pending", false)):
+				target_activity = "cook"
+				_cook_phase_by_character[character_id] = "return_to_hearth"
+			elif bool(environment.get("meal_cooking_in_progress", false)):
+				target_activity = "socialise"
+				actor_activity = "socialise"
+				_cook_phase_by_character[character_id] = "cooking_wait"
+			else:
+				target_activity = "pack_camp"
+				_cook_phase_by_character[character_id] = "to_pack"
 		var target := _choose_station(target_activity, reserved, character_id)
 		if target == INVALID_HEX:
 			continue
-		if activity == "cook":
-			_cook_phase_by_character[character_id] = "to_pack"
 		reserved[target] = true
 		_active_character_ids.append(character_id)
 		_destination_by_character[character_id] = target
-		_activity_by_character[character_id] = activity
+		_activity_by_character[character_id] = actor_activity
 
 
 func _choose_station(activity: String, reserved: Dictionary, character_id: String) -> Vector2i:
@@ -432,6 +483,8 @@ func _on_meal_ready(summary: Dictionary) -> void:
 	if not can_serve_meal:
 		return
 	_meal_serving_started = true
+	if simulation != null:
+		simulation.camp_simulation.environment["meal_serving_started"] = true
 	var recipients: Array = summary.get("recipient_ids", [])
 	for recipient_value in recipients:
 		var recipient_id := String(recipient_value)
@@ -760,14 +813,26 @@ func _on_activity_assigned(character_id: String, activity: String) -> void:
 			var reserved_character_id := String(other_id_value)
 			if reserved_character_id != character_id:
 				cook_reserved[_destination_by_character[other_id_value]] = true
+		var cook_environment: Dictionary = simulation.camp_simulation.environment
 		var cook_phase := String(_cook_phase_by_character.get(character_id, ""))
-		var cook_target_activity := "cook" if cook_phase == "return_to_hearth" else "pack_camp"
-		if cook_phase != "return_to_hearth":
+		var cook_target_activity := "pack_camp"
+		var cook_actor_activity := "cook"
+		if bool(cook_environment.get("meal_cooking_complete", false)) and bool(cook_environment.get("meal_cooking_pending", false)):
+			cook_target_activity = "cook"
+			_cook_phase_by_character[character_id] = "return_to_hearth"
+			cook_phase = "return_to_hearth"
+		elif bool(cook_environment.get("meal_cooking_in_progress", false)):
+			cook_target_activity = "socialise"
+			cook_actor_activity = "socialise"
+			_cook_phase_by_character[character_id] = "cooking_wait"
+			cook_phase = "cooking_wait"
+		else:
 			_cook_phase_by_character[character_id] = "to_pack"
+			cook_phase = "to_pack"
 		var cook_target := _choose_station(cook_target_activity, cook_reserved, character_id)
 		if cook_target != INVALID_HEX:
 			_destination_by_character[character_id] = cook_target
-			_activity_by_character[character_id] = "cook"
+			_activity_by_character[character_id] = cook_actor_activity
 			_activity_reached_by_character[character_id] = false
 			if cook_state.axial == cook_target:
 				if cook_phase == "return_to_hearth":
