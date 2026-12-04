@@ -298,6 +298,12 @@ func _complete_fire_starting_task(character_id: String) -> void:
 	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
 
 
+func _wait_for_camp_combat_clear() -> bool:
+	while _running and simulation != null and simulation.is_in_combat:
+		await get_tree().create_timer(0.25).timeout
+	return _running and simulation != null and simulation.camp_simulation.phase == "evening"
+
+
 func _actor_for_id(character_id: String) -> Variant:
 	if not _actor_lookup.is_valid():
 		return null
@@ -324,7 +330,7 @@ func _begin_cook_pickup_task(character_id: String) -> void:
 	var actor: Variant = _actor_for_id(character_id)
 	var pickup_duration := _play_camp_interaction(actor, ["pick_up"])
 	await get_tree().create_timer(pickup_duration).timeout
-	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+	if not await _wait_for_camp_combat_clear():
 		_cook_task_running.erase(character_id)
 		return
 	var kit_taken := false
@@ -371,7 +377,7 @@ func _begin_cook_hearth_task(character_id: String) -> void:
 		simulation.camp_simulation.assign_activity(character_id, "socialise", false)
 		return
 	await get_tree().create_timer(stir_duration).timeout
-	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+	if not await _wait_for_camp_combat_clear():
 		_cook_task_running.erase(character_id)
 		return
 	# The pan is now simmering. The companion can leave the hearth and return
@@ -379,7 +385,7 @@ func _begin_cook_hearth_task(character_id: String) -> void:
 	simulation.camp_simulation.assign_activity(character_id, "socialise", false)
 	if not bool(simulation.camp_simulation.environment.get("meal_cooking_complete", false)):
 		await simulation.camp_simulation.meal_cooking_completed
-	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+	if not await _wait_for_camp_combat_clear():
 		_cook_task_running.erase(character_id)
 		return
 	_cook_phase_by_character[character_id] = "return_to_hearth"
@@ -394,7 +400,7 @@ func _finish_cook_task(character_id: String) -> void:
 	var actor: Variant = _actor_for_id(character_id)
 	var finish_duration := _play_camp_interaction(actor, ["use_press"])
 	await get_tree().create_timer(finish_duration).timeout
-	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+	if not await _wait_for_camp_combat_clear():
 		_cook_task_running.erase(character_id)
 		return
 	if camp_presentation != null and is_instance_valid(camp_presentation):
@@ -408,7 +414,7 @@ func _finish_cook_task(character_id: String) -> void:
 
 
 func _on_meal_ready(summary: Dictionary) -> void:
-	if not _running or simulation == null or simulation.camp_simulation.phase != "evening" or _meal_serving_started:
+	if _meal_serving_started or not await _wait_for_camp_combat_clear():
 		return
 	_meal_serving_started = true
 	var recipients: Array = summary.get("recipient_ids", [])
@@ -421,7 +427,7 @@ func _on_meal_ready(summary: Dictionary) -> void:
 	if not _meal_cook_character_id.is_empty() and simulation.camp_simulation.assignments.has(_meal_cook_character_id):
 		simulation.camp_simulation.assign_activity(_meal_cook_character_id, "serve_meal", false)
 		await get_tree().create_timer(2.4).timeout
-		if _running and simulation != null and simulation.camp_simulation.phase == "evening":
+		if await _wait_for_camp_combat_clear():
 			simulation.camp_simulation.assign_activity(_meal_cook_character_id, "eat_meal", false)
 
 
