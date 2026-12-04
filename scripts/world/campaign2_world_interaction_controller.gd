@@ -22,37 +22,31 @@ func configure(
 	return {"ok": true}
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func handle_screen_click(screen_position: Vector2) -> bool:
 	if simulation == null or runtime_host == null or conversation_controller == null:
-		return
-	if not event is InputEventMouseButton:
-		return
-	var mouse_event := event as InputEventMouseButton
-	if mouse_event.button_index != MOUSE_BUTTON_LEFT or not mouse_event.pressed:
-		return
+		return false
 	if conversation_controller.session != null and conversation_controller.session.active:
-		return
+		return false
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
-		return
-	var ray_origin := camera.project_ray_origin(mouse_event.position)
-	var ray_end := ray_origin + camera.project_ray_normal(mouse_event.position) * 1000.0
+		return false
+	var ray_origin := camera.project_ray_origin(screen_position)
+	var ray_end := ray_origin + camera.project_ray_normal(screen_position) * 1000.0
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
 	query.collide_with_areas = true
 	query.collide_with_bodies = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return
+		return false
 	var collider: Object = hit.get("collider")
 	if collider == null or not collider.has_meta("campaign2_tile_object_id"):
-		return
+		return false
 	var object_id := String(collider.get_meta("campaign2_tile_object_id", ""))
 	var object_label := String(collider.get_meta("campaign2_tile_object_label", "Document"))
 	if object_id.is_empty():
-		return
+		return false
 	interact_with_object(object_id, object_label)
-	get_viewport().set_input_as_handled()
-
+	return true
 
 func interact_with_object(object_id: String, object_label: String = "Document") -> Dictionary:
 	if simulation == null or runtime_host == null or conversation_controller == null:
