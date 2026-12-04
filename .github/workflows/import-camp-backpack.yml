@@ -9,6 +9,7 @@ on:
       - .github/workflows/import-camp-backpack.yml
       - tools/import-camp-assets.py
       - tools/convert-camp-glb.mjs
+      - tests/test_camp_prop_assets.gd
 
 permissions:
   contents: write
