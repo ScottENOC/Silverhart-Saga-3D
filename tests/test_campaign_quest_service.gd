@@ -1960,7 +1960,7 @@ func _test_wizard_vendetta_three_resolutions() -> void:
 func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var simulation := WorldSimulation.new()
 	root.add_child(simulation)
-	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(-7, -480))
+	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(-7, -478))
 	simulation.register_character(player)
 	simulation.player_character_id = player.id
 	var registered := QUEST_REGISTRY.register_definitions(simulation)
