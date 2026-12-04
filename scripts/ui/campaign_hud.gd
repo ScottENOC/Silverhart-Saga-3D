@@ -49,10 +49,10 @@ var camp_sleep_button: Button
 var camp_status_label: Label
 var game_menu: PopupMenu
 var controls_dialog: AcceptDialog
-var settings_dialog: AcceptDialog
+var settings_dialog: Window
 var dev_teleport_button: Button
 var dev_level_up_button: Button
-var dev_level_up_dialog: ConfirmationDialog
+var dev_level_up_dialog: Window
 var dev_level_class_selector: OptionButton
 
 var save_load_menu: CanvasLayer
@@ -358,14 +358,22 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 
 
 func _build_settings_dialog(parent: Node) -> void:
-	settings_dialog = AcceptDialog.new()
+	settings_dialog = Window.new()
 	settings_dialog.name = "CampaignSettingsDialog"
 	settings_dialog.title = "Settings"
-	settings_dialog.dialog_text = ""
-	settings_dialog.min_size = Vector2i(440, 190)
+	settings_dialog.min_size = Vector2i(440, 210)
+	settings_dialog.size = Vector2i(440, 210)
+	settings_dialog.transient = true
+	settings_dialog.exclusive = true
+	settings_dialog.close_requested.connect(settings_dialog.hide)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 16)
+	settings_dialog.add_child(margin)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 10)
-	settings_dialog.add_child(content)
+	margin.add_child(content)
 	var heading := Label.new()
 	heading.text = "Developer options"
 	heading.add_theme_font_size_override("font_size", 18)
@@ -383,23 +391,52 @@ func _build_settings_dialog(parent: Node) -> void:
 	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	explanation.add_theme_color_override("font_color", Color(0.72, 0.76, 0.79))
 	content.add_child(explanation)
+	var close_button := Button.new()
+	close_button.text = "Close"
+	close_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	close_button.pressed.connect(settings_dialog.hide)
+	content.add_child(close_button)
 	parent.add_child(settings_dialog)
 
 
 func _build_dev_level_up_dialog(parent: Node) -> void:
-	dev_level_up_dialog = ConfirmationDialog.new()
+	dev_level_up_dialog = Window.new()
 	dev_level_up_dialog.name = "DevLevelUpDialog"
 	dev_level_up_dialog.title = "Developer Level Up"
-	dev_level_up_dialog.dialog_text = "Grant the player one level in this class?"
-	dev_level_up_dialog.min_size = Vector2i(380, 170)
+	dev_level_up_dialog.min_size = Vector2i(380, 190)
+	dev_level_up_dialog.size = Vector2i(380, 190)
+	dev_level_up_dialog.transient = true
+	dev_level_up_dialog.exclusive = true
+	dev_level_up_dialog.close_requested.connect(dev_level_up_dialog.hide)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 16)
+	dev_level_up_dialog.add_child(margin)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	margin.add_child(content)
+	var prompt := Label.new()
+	prompt.text = "Grant the player one level in this class?"
+	content.add_child(prompt)
 	dev_level_class_selector = OptionButton.new()
 	dev_level_class_selector.name = "DevLevelClassSelector"
 	dev_level_class_selector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for class_id in CHARACTER_CREATION_RULES.class_ids():
 		dev_level_class_selector.add_item(class_id.capitalize())
 		dev_level_class_selector.set_item_metadata(dev_level_class_selector.item_count - 1, class_id)
-	dev_level_up_dialog.add_child(dev_level_class_selector)
-	dev_level_up_dialog.confirmed.connect(_on_dev_level_up_confirmed)
+	content.add_child(dev_level_class_selector)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	content.add_child(actions)
+	var cancel_button := Button.new()
+	cancel_button.text = "Cancel"
+	cancel_button.pressed.connect(dev_level_up_dialog.hide)
+	actions.add_child(cancel_button)
+	var grant_button := Button.new()
+	grant_button.text = "Grant level"
+	grant_button.pressed.connect(_on_dev_level_up_confirmed)
+	actions.add_child(grant_button)
 	parent.add_child(dev_level_up_dialog)
 
 
@@ -430,6 +467,7 @@ func _on_dev_level_up_confirmed() -> void:
 	var index := dev_level_class_selector.selected
 	if index < 0:
 		return
+	dev_level_up_dialog.hide()
 	dev_level_up_requested.emit(String(dev_level_class_selector.get_item_metadata(index)))
 
 
