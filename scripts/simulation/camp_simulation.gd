@@ -10,6 +10,7 @@ signal morning_routine_completed(summary: Dictionary)
 signal animal_care_completed(animal_id: String, action: String, handler_id: String, care: Dictionary)
 signal food_consumed(person_days: int)
 signal meal_cooking_completed()
+signal meal_ready(summary: Dictionary)
 
 const EXPLORATION_SECONDS_PER_REAL_SECOND := 5.0
 const DEFAULT_NIGHT_HOURS := 8.0
@@ -28,7 +29,7 @@ const ACTIVITY_IDS: Array[String] = [
 	"gather_wood", "set_up_tents", "fetch_water", "start_fire", "cook", "repair_gear",
 	"study_map", "train", "socialise", "watch", "sleep",
 	"care_horse_water", "care_horse_feed", "care_horse_groom", "care_horse_tether",
-	"wake", "dress", "breakfast", "extinguish_fire", "pack_camp", "depart"
+	"wake", "dress", "breakfast", "extinguish_fire", "pack_camp", "depart", "serve_meal", "eat_meal"
 ]
 
 var phase: String = "inactive"
@@ -1273,10 +1274,17 @@ func _complete_evening_preparations() -> void:
 			remaining_ids.erase(hungriest_id)
 		environment["meal_recipient_ids"] = recipients
 		environment["meal_servings"] = servings
-		var cooked := bool(environment.get("fire_lit", false)) and _has_activity("cook")
+		var cooked := bool(environment.get("fire_lit", false)) and bool(environment.get("meal_cooking_complete", false))
 		environment["meal_is_cooked"] = cooked
 		environment["meal_prepared"] = cooked and servings >= party_ids.size()
+		environment["meal_ready"] = servings > 0
 	_preparations_completed = true
+	if int(environment.get("meal_servings", 0)) > 0:
+		meal_ready.emit({
+			"recipient_ids": environment.get("meal_recipient_ids", []).duplicate(),
+			"servings": int(environment.get("meal_servings", 0)),
+			"cooked": bool(environment.get("meal_is_cooked", false))
+		})
 
 
 func skip_to_morning(hours: float = DEFAULT_NIGHT_HOURS) -> Dictionary:
