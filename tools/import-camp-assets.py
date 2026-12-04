@@ -2,13 +2,13 @@
 """Fetch/import the CC0 camp props used by Silverhart Saga.
 
 Backpack: Tevy Canvas Backpack with Bedroll (pinned v1 GLB).
-Cookware: Polytus Cookware (download the GLB ZIP from itch.io, then pass it
-with --cookware-zip; itch.io's no-payment download flow is browser-mediated).
+Cookware: Innerscene cast-iron skillet (direct CC0 GLB download).
+Optional: Polytus Cookware pack (download its GLB ZIP from itch.io and pass
+with --cookware-zip).
 """
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 import urllib.request
 import zipfile
@@ -18,28 +18,30 @@ ROOT = Path(__file__).resolve().parents[1]
 CAMP_DIR = ROOT / "art" / "environment" / "camp"
 COOKWARE_DIR = CAMP_DIR / "cookware"
 BACKPACK_URL = "https://tevy.dev/models/canvas-backpack-bedroll/v1/lod0.glb"
+SKILLET_URL = "https://www.innerscene.com/api/library/cast-iron-skillet-dd43d836/download"
 BACKPACK_PATH = CAMP_DIR / "canvas_backpack_bedroll.glb"
+SKILLET_PATH = COOKWARE_DIR / "cast-iron-skillet.glb"
 
 
 def valid_glb(data: bytes) -> bool:
     return len(data) > 1024 and data[:4] == b"glTF"
 
 
-def fetch_backpack() -> None:
-    CAMP_DIR.mkdir(parents=True, exist_ok=True)
-    if BACKPACK_PATH.exists() and valid_glb(BACKPACK_PATH.read_bytes()):
-        print(f"Backpack already present: {BACKPACK_PATH.relative_to(ROOT)}")
+def download_glb(url: str, destination: Path, label: str) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists() and valid_glb(destination.read_bytes()):
+        print(f"{label} already present: {destination.relative_to(ROOT)}")
         return
     request = urllib.request.Request(
-        BACKPACK_URL,
+        url,
         headers={"User-Agent": "SilverhartSagaCampAssetImporter/1.0"},
     )
     with urllib.request.urlopen(request, timeout=60) as response:
         data = response.read()
     if not valid_glb(data):
-        raise RuntimeError("Tevy backpack download did not return a valid GLB file.")
-    BACKPACK_PATH.write_bytes(data)
-    print(f"Imported backpack: {BACKPACK_PATH.relative_to(ROOT)} ({len(data):,} bytes)")
+        raise RuntimeError(f"{label} download did not return a valid GLB file.")
+    destination.write_bytes(data)
+    print(f"Imported {label}: {destination.relative_to(ROOT)} ({len(data):,} bytes)")
 
 
 def import_cookware(zip_path: Path) -> None:
@@ -65,14 +67,9 @@ def import_cookware(zip_path: Path) -> None:
             imported.append(destination)
     if not imported:
         raise RuntimeError("No .glb files were found in the supplied cookware ZIP.")
-    print("Imported cookware models:")
+    print("Imported optional Polytus cookware models:")
     for path in imported:
         print(f"  {path.relative_to(ROOT)}")
-    preferred = [p for p in imported if "skillet" in p.name.lower() or "frying" in p.name.lower()]
-    if preferred:
-        print(f"Runtime will select: {preferred[0].name}")
-    else:
-        print("No skillet/frying filename found; runtime will keep the temporary pan until a matching GLB is added.")
 
 
 def main() -> int:
@@ -80,21 +77,18 @@ def main() -> int:
     parser.add_argument(
         "--cookware-zip",
         type=Path,
-        help="Polytus Cookware-glb.zip downloaded from https://polytus.itch.io/cookware",
+        help="Optional Polytus Cookware-glb.zip downloaded from https://polytus.itch.io/cookware",
     )
     parser.add_argument("--skip-backpack", action="store_true", help="Do not fetch the Tevy backpack.")
+    parser.add_argument("--skip-skillet", action="store_true", help="Do not fetch the Innerscene skillet.")
     args = parser.parse_args()
     try:
         if not args.skip_backpack:
-            fetch_backpack()
+            download_glb(BACKPACK_URL, BACKPACK_PATH, "Tevy backpack")
+        if not args.skip_skillet:
+            download_glb(SKILLET_URL, SKILLET_PATH, "Innerscene cast-iron skillet")
         if args.cookware_zip:
             import_cookware(args.cookware_zip.expanduser().resolve())
-        else:
-            print(
-                "Cookware not imported yet. Download Cookware-glb.zip from "
-                "https://polytus.itch.io/cookware (choose 'No thanks, just take me "
-                "to the downloads'), then rerun with --cookware-zip <path>."
-            )
     except Exception as exc:  # Keep a useful message for local setup failures.
         print(f"Camp asset import failed: {exc}", file=sys.stderr)
         return 1
