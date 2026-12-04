@@ -5,9 +5,11 @@ extends RefCounted
 
 const ARA_CHARACTER_ACTOR = preload("res://scripts/presentation/ara_character_actor.gd")
 const NPC_GARMENT_ALLOCATOR = preload("res://scripts/simulation/npc_garment_allocator.gd")
+const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const PLAYER_FEMALE_ASSET := "res://art/characters/ara_runtime/ara_player_female_body.glb"
 const PLAYER_MALE_ASSET := "res://art/characters/ara_runtime/ara_player_male_body.glb"
 const HOLLOWMERE_PROFILE_PATH := "res://art/characters/hollowmere/profiles.json"
+const WREN_PIERCING_CONFIG_PATH := "res://art/characters/companions/wren_runtime_piercing.json"
 const COMPANION_ASSETS := {
 	"wren_talbot": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
 	"wren": {"path": "res://art/characters/companions/wren.glb", "body_variant": "female"},
@@ -87,6 +89,8 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 	if state == null:
 		push_error("Settlement character '%s' requires authoritative CharacterState inventory/equipment." % character_id)
 		return null
+	if String(npc.get("profile_kind", "")) == "monster_npc":
+		return _create_monster_settlement_actor(npc, world_position, state)
 	var appearance: Dictionary = npc.get("appearance", {})
 	var body_variant := String(npc.get("body_base", npc.get("body_variant", appearance.get("body_variant", ""))))
 	if body_variant.is_empty():
@@ -139,9 +143,34 @@ static func create_settlement_actor(npc: Dictionary, world_position: Vector3, st
 		actor.set_meta("class_levels", npc.get("class_levels", []))
 		actor.set_meta("skill_picks", npc.get("skill_picks", []))
 		actor.set_meta("quest_hooks", npc.get("quest_hooks", []))
+		actor.set_meta("source_tags", npc.get("source_tags", []))
+		actor.set_meta("runtime_tags", npc.get("runtime_tags", []))
+		actor.set_meta("experience_value", int(npc.get("exp_value", 0)))
+		actor.set_meta("gold_value", int(npc.get("gold", 0)))
 		actor.set_meta("ambient_enabled", false)
 		actor.add_to_group("campaign2_npc")
 	_connect_equipment_refresh(actor, state)
+	return actor
+
+
+static func _create_monster_settlement_actor(npc: Dictionary, world_position: Vector3, state: CharacterState) -> Node3D:
+	var character_id := String(npc.get("id", state.id))
+	var monster_type := String(npc.get("monster_type", ""))
+	var actor := MONSTER_ACTOR_FACTORY.create_actor(state, monster_type)
+	if actor == null:
+		return null
+	actor.name = "NPC_" + character_id
+	actor.position = world_position
+	actor.set_meta("campaign2_npc_id", character_id)
+	actor.set_meta("dialogue_id", _safe_metadata_string(npc.get("dialogue_id", "")))
+	actor.set_meta("faction_id", _safe_metadata_string(npc.get("faction_id", "")))
+	actor.set_meta("side", _safe_metadata_string(npc.get("side", "neutral"), "neutral"))
+	actor.set_meta("title", _safe_metadata_string(npc.get("title", "")))
+	actor.set_meta("monster_type", monster_type)
+	actor.set_meta("runtime_tags", npc.get("runtime_tags", []))
+	actor.set_meta("experience_value", int(npc.get("exp_value", npc.get("monster_template", {}).get("exp_value", 0))))
+	actor.set_meta("ambient_enabled", false)
+	actor.add_to_group("campaign2_npc")
 	return actor
 
 
@@ -333,22 +362,16 @@ static func _create_actor_presentation(
 		var detail_profile: Dictionary = appearance_profile.get("params", appearance_profile).duplicate(true)
 		if appearance_profile.has("character_details"):
 			detail_profile.merge(appearance_profile.get("character_details", {}), true)
-		var companion_asset_name := model_path.get_file().get_basename().to_lower()
-		if model_path.contains("/characters/companions/"):
-			var piercing_config_path := "res://art/characters/companions/%s_runtime_piercing.json" % companion_asset_name
-			var piercing_file := FileAccess.open(piercing_config_path, FileAccess.READ)
+		if character_id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
+			var piercing_file := FileAccess.open(WREN_PIERCING_CONFIG_PATH, FileAccess.READ)
 			if piercing_file != null:
 				var piercing_config: Variant = JSON.parse_string(piercing_file.get_as_text())
 				if piercing_config is Dictionary:
+					var entry := String(piercing_config.get("profile_entry", "nipple_left"))
 					detail_profile["shaft_embed_percent"] = float(piercing_config.get("shaft_embed_percent", 80.0))
-					var configured_entries: Array = piercing_config.get("profile_entries", [])
-					if configured_entries.is_empty() and piercing_config.has("profile_entry"):
-						configured_entries.append(String(piercing_config.get("profile_entry", "")))
 					var piercings: Array = detail_profile.get("piercings", []).duplicate()
-					for entry_variant in configured_entries:
-						var entry := String(entry_variant)
-						if not entry.is_empty() and not piercings.has(entry):
-							piercings.append(entry)
+					if not piercings.has(entry):
+						piercings.append(entry)
 					detail_profile["piercings"] = piercings
 		if not detail_profile.get("piercings", []).is_empty() or not detail_profile.get("tattoos", []).is_empty():
 			ara_model.apply_character_details(detail_profile)
