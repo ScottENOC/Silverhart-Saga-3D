@@ -62,6 +62,7 @@ func _initialize() -> void:
 	_test_silver_accord_source_flow()
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
+	_test_sunken_cache_stealth_placeholder()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1920,4 +1921,44 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(int(player.skills.get(DRUID_GROVE_CONTENT.SUMMON_SKILL_ID, 0)) == 1)
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "completed")
 	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"}).get("ok", false)))
+	simulation.free()
+
+
+
+func _test_sunken_cache_stealth_placeholder() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	simulation.campaign_journal.seed_faction_reputation("thieves_guild", 20.0, 0.0)
+	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has("guild_sunken_cache"))
+
+	var fence_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "del_ashworth_human_male")
+	assert(_has_choice_prefix(fence_dialogue.get("choices", []), "del_ashworth_sunken_cache_offer"))
+	var offer := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "del_ashworth_sunken_cache_offer"})
+	var offer_dialogue: Dictionary = offer.get("dialogue", {})
+	assert(bool(offer.get("ok", false)))
+	assert(String(offer_dialogue.get("text", "")).contains("Rook Talvane"))
+	assert(String(offer_dialogue.get("text", "")).contains("sea-caves"))
+	assert(_has_choice_prefix(offer_dialogue.get("choices", []), "thieves_guild_sunken_cache_accept"))
+
+	var starting_gold := player.gold
+	var starting_experience := player.experience
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "thieves_guild_sunken_cache_accept"})
+	assert(bool(accepted.get("ok", false)) and bool(accepted.get("placeholder", false)))
+	assert(String(accepted.get("status_message", "")).contains("no stealth detection"))
+	var quest_state := simulation.campaign_journal.quest_state("guild_sunken_cache")
+	assert(String(quest_state.get("status", "")) == "completed")
+	assert(bool(simulation.campaign_journal.world_flag("stealth_placeholder:guild_sunken_cache", false)))
+	assert(player.gold == starting_gold + 60)
+	assert(player.experience == starting_experience + 150)
+	assert(is_equal_approx(simulation.campaign_journal.faction_standing("thieves_guild"), 40.0))
+	assert(not player.inventory.has("guild_cache_prize"), "The placeholder must not invent a physical evidence item.")
+
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "thieves_guild_sunken_cache_accept"})
+	assert(not bool(repeated.get("ok", false)), "The placeholder must not award the cache twice.")
+	assert(player.gold == starting_gold + 60)
+	assert(player.experience == starting_experience + 150)
 	simulation.free()
