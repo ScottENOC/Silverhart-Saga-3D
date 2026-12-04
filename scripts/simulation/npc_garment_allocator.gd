@@ -17,9 +17,15 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var wren_rng := RandomNumberGenerator.new()
 		wren_rng.seed = _stable_seed(state.id)
 		return _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
-	if state.tags.has("clothing_loadout_locked"):
-		return false
 	var body_variant := _body_variant_for(state, npc_profile)
+	if state.tags.has("clothing_loadout_locked"):
+		if body_variant != "female":
+			return false
+		var locked_rng := RandomNumberGenerator.new()
+		locked_rng.seed = _stable_seed(state.id)
+		var locked_changed := _ensure_slot(state, "underBottom", "female", "female", locked_rng)
+		locked_changed = _ensure_slot(state, "underTop", "female", "female", locked_rng) or locked_changed
+		return locked_changed
 	var wearer_category := "female" if body_variant == "female" else "male"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
