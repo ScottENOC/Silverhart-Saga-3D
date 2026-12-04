@@ -5,7 +5,6 @@ extends RefCounted
 ## remain owned by CompanionBondState.
 
 const CONTENT := preload("res://scripts/simulation/companion_contextual_banter_content.gd")
-const CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/camp_companion_dialogue_service.gd")
 const OPINION_FAMILIARITY_THRESHOLD := 18.0
 
 
