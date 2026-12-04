@@ -225,7 +225,7 @@ static func choose_pair(simulation: WorldSimulation) -> Dictionary:
 			var second_id := companions[second_index]
 			var first := simulation.get_character(first_id)
 			var second := simulation.get_character(second_id)
-			if first == null or second == null:
+			if first == null or second == null or not first.alive or not second.alive or not first.can_act() or not second.can_act():
 				continue
 			var names := [String(first.display_name), String(second.display_name)]
 			names.sort()
@@ -504,6 +504,9 @@ static func _most_connected_pair_companion(simulation: WorldSimulation, hurt_id:
 	var selected_score := -INF
 	for companion_id in _party_companion_ids(simulation):
 		if companion_id == hurt_id:
+			continue
+		var observer_state := simulation.get_character(companion_id)
+		if observer_state == null or not observer_state.alive or not observer_state.can_act():
 			continue
 		var pair := pair_state(simulation, companion_id, hurt_id)
 		var score := float(pair.get("familiarity", 0.0)) + float(pair.get("warmth", 0.0))
