@@ -166,6 +166,11 @@ func _test_starting_camp_inventory() -> void:
 	var planned_tent_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	var planned_sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])
 	_check(planned_tent_offsets.size() == 1, "The carried tent should receive a world position aligned to walkable map hexes.")
+	if planned_tent_offsets.size() == 1:
+		var visual_sleep_positions: Array = planned_tent_offsets[0].get("sleep_positions", [])
+		if visual_sleep_positions.size() == 2:
+			var visual_gap := absf((visual_sleep_positions[0] as Vector3).x - (visual_sleep_positions[1] as Vector3).x)
+			_check(visual_gap < 1.5 and visual_gap > 1.0, "The two bedrolls should be visibly closer without overlapping.")
 	_check(planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2, "The two-person party should receive two adjacent sleeping positions inside the tent.")
 	if planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2:
 		var tent_pair: Array = planned_sleep_hexes[0]
