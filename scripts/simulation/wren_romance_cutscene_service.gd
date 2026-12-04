@@ -108,7 +108,7 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 			"scene_id": "wren_love_attraction",
 			"speaker": "Wren Talbot",
 			"expression": "uncertain",
-			"text": "Wren is unusually quiet. When she finally speaks, she keeps looking away and then making herself meet your eyes.\n\n“I’ve always thought of myself as straight. I’ve wanted men. That part of me has never been confusing. And then there’s you. I love you — I know that much — and I keep finding myself wanting to be close to you in ways I can’t explain away as friendship. But I don’t really feel the kind of attraction I’ve always expected to feel. I don’t know what that means, or what I’m supposed to do with it.\n\n“I don’t want to be just friends. I don’t want to lose what’s happening between us. But I don’t know what I want, and it isn’t fair to ask you to wait while I work that out. I’m sorry. You deserve someone who knows they can offer you a whole relationship. I don’t know if I can.”",
+			"text": "Wren is unusually quiet. When she finally speaks, she keeps looking away and then making herself meet your eyes. Her voice catches; she looks angry with herself for being upset, then gives up trying to hide it.\n\n“I’ve always thought of myself as straight. I’ve wanted men. That part of me has never been confusing. And then there’s you. I love you — I know that much — and I keep finding myself wanting to be close to you in ways I can’t explain away as friendship. But I don’t really feel the kind of attraction I’ve always expected to feel. I don’t know what that means, or what I’m supposed to do with it.\n\n“I don’t want to be just friends. I don’t want to lose what’s happening between us. But I don’t know what I want, and it isn’t fair to ask you to wait while I work that out. I’m sorry. You deserve someone who knows they can offer you a whole relationship. I don’t know if I can.”",
 			"choices": [
 				{"id": LOVE_FRIENDS, "label": "“I couldn't handle half a relationship — we should just be friends.”"},
 				{"id": LOVE_ACCEPT, "label": "“I have feelings for you too. I don't need labels. Let's enjoy this and see what happens.”"},
@@ -206,7 +206,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 						"scene_id": "wren_intimacy_aftercare",
 						"speaker": "Wren Talbot",
 						"expression": "tender",
-						"text": "You kiss. The moment becomes private, and the scene fades away from view. Later, Wren draws back, uncertain and unhappy. “I'm sorry. I thought I wanted this, but I'm not enjoying it. Could you stop?” You stop immediately. She is not asked to continue, explain herself, or reassure you.",
+						"text": "You kiss. The scene fades as the two of you share private intimacy. When you begin to return that intimacy, Wren gently takes your hands and draws back, uncertain and unhappy. “I'm sorry. I thought I wanted this, but I'm not enjoying it. Could you stop?” You stop immediately. She is not asked to continue, explain herself, or reassure you.",
 						"choices": [{"id": CONTINUE, "label": "Stay with Wren."}]
 					}
 					state["active_payload"] = aftercare_payload
@@ -235,7 +235,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 						"scene_id": "wren_disguise_response",
 						"speaker": "Wren Talbot",
 						"expression": "pained",
-						"text": "You agree to consider the disguise. The spell's appearance is only a temporary image; it cannot change who you are or what either of you feels. Wren looks at you, then shakes her head. “I can imagine being attracted to a man. I think I could even imagine that man being you, if you looked different. But that isn't the same as being attracted to you as you are. I love you, and I still don't feel that kind of attraction to women. I shouldn't ask you to become someone else so I can avoid facing that.”",
+						"text": "You agree to consider the disguise. The spell's appearance is only a temporary image; it cannot change who you are or what either of you feels. Wren looks at you, then shakes her head. “I can picture you as a man, and I can feel attraction to that imagined man. But that isn't the same as being attracted to you as you are. I love you, and I still don't feel that kind of attraction to women. I shouldn't ask you to become someone else so I can avoid facing that.”",
 						"choices": [{"id": CONTINUE, "label": "“You don't have to apologise.”"}]
 					}
 					state["active_payload"] = disguise_try_response
