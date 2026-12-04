@@ -302,7 +302,7 @@ static func _complete_quest(simulation, resolution_id: String) -> Dictionary:
 
 
 static func _postquest_petra_dialogue(simulation) -> Dictionary:
-	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
+	var quest_state: Dictionary = simulation.campaign_journal.quest_state(QUEST_ID)
 	var text := "Petra has had the chapel and council records amended: Mara and Galen Talbot are no longer listed as unknown." if bool(quest_state.get("names_restored", false)) else "Petra keeps her voice low. “I’m sorry it took this long for the truth to come out.”"
 	return _dialogue(PETRA_NAME, text, [
 		{"id":"continue","label":"Thank you."}
@@ -310,13 +310,13 @@ static func _postquest_petra_dialogue(simulation) -> Dictionary:
 
 
 static func _has_clue(simulation, clue_id: String) -> bool:
-	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
+	var quest_state: Dictionary = simulation.campaign_journal.quest_state(QUEST_ID)
 	var clues: Dictionary = quest_state.get("clues", {})
 	return clues.has(clue_id)
 
 
 static func _evidence_summary(simulation) -> String:
-	var quest_state := simulation.campaign_journal.quest_state(QUEST_ID)
+	var quest_state: Dictionary = simulation.campaign_journal.quest_state(QUEST_ID)
 	var clues: Dictionary = quest_state.get("clues", {})
 	var definition: Dictionary = RUNTIME_STORE.quest_chain_state_for(simulation).prerequisite_for(QUEST_ID)
 	var clue_definitions: Dictionary = definition.get("clues", {})
