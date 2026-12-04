@@ -241,12 +241,19 @@ func _test_wood_search_radius() -> void:
 	world.register_character(wren)
 	world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, assessment.get("environment", {}))
 	world.camp_simulation.assign_activity("wren", "gather_wood", false)
+	var wood_probe := CampActivityProbe.new()
+	_camp_actor_probes["wren"] = wood_probe
 	var director := CampPartyActivityDirector.new()
-	director.configure(world)
+	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp(world.camp_simulation.site)
 	_check(director._choose_station("gather_wood", {}, "wren") == Vector2i(12, 0), "Wood gathering should route to the actual forest hex within twelve hexes.")
+	for _step in range(80):
+		director.process_activity_movement(0.5)
+	_check(wren.axial == Vector2i(12, 0), "The assigned companion should physically walk to the forest gathering hex twelve hexes away.")
+	_check(wood_probe.last_activity == "gather_wood", "The companion should begin the wood-gathering action after reaching the forest.")
 	director.stop()
 	director.free()
+	_camp_actor_probes.clear()
 
 
 func _test_activity_planning_and_player_override() -> void:
