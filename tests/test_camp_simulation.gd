@@ -231,12 +231,15 @@ func _test_wood_search_radius() -> void:
 			var hex := Vector2i(q, r)
 			if HexGrid.distance(Vector2i.ZERO, hex) <= 13:
 				world.map_data.add_cell(hex, 0.0, true, "forest" if hex == Vector2i(12, 0) else "grass")
+	world.set_authored_resource_at(Vector2i(12, 0), "forest", {"type": "timber_tree", "available": true, "regrow_at": 0.0})
 	var assessment := CampSiteEvaluator.evaluate(world, Vector2i.ZERO, false, Vector3.ZERO)
 	_check(bool(assessment.get("environment", {}).get("trees_nearby", false)), "A forest twelve hexes from camp should count as nearby wood.")
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.side = "player"
 	var wren := CharacterState.new("wren", "Wren", Vector2i(1, 0))
 	wren.side = "player"
+	var shared_axe := ItemCatalog.create_instance("axe", "camp_wood_test_axe")
+	_check(not shared_axe.is_empty() and player.add_inventory_item(shared_axe), "The party should have a shared axe available for timber harvesting.")
 	world.register_character(player)
 	world.register_character(wren)
 	world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, assessment.get("environment", {}))
@@ -251,6 +254,11 @@ func _test_wood_search_radius() -> void:
 		director.process_activity_movement(0.5)
 	_check(wren.axial == Vector2i(12, 0), "The assigned companion should physically walk to the forest gathering hex twelve hexes away.")
 	_check(wood_probe.last_activity == "gather_wood", "The companion should begin the wood-gathering action after reaching the forest.")
+	var harvested := world.harvest_camp_timber_tree("wren", Vector2i(12, 0))
+	_check(bool(harvested.get("ok", false)), "Camp gathering should harvest the persistent timber-tree resource node.")
+	_check(int(harvested.get("wood_gathered", 0)) >= 2, "A harvested timber tree should yield multiple units of wood.")
+	_check(not bool(world.ensure_resource_at(Vector2i(12, 0)).get("available", true)), "The timber-tree node should enter its regrowth period after harvesting.")
+	_check(int(world.camp_simulation.resources.get("wood", 0)) == int(harvested.get("wood_gathered", 0)), "Harvested timber should flow into the camp's shared firewood supply.")
 	director.stop()
 	director.free()
 	_camp_actor_probes.clear()
