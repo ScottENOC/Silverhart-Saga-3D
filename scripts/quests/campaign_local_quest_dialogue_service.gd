@@ -3,6 +3,7 @@ extends RefCounted
 
 const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
+const REDDALE_INNKEEPER_CONTENT := preload("res://scripts/simulation/reddale_innkeeper_content.gd")
 ## Routes local campaign quest choices through their existing content modules.
 ## World-specific consequences are returned as flags for the scene adapter; this
 ## service never creates actors, starts UI, or accesses scene nodes.
@@ -307,6 +308,9 @@ static func resolve_choice(
 	var choice_id := String(choice.get("id", ""))
 	if choice_id.begins_with("wren_price_"):
 		return WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
+	if choice_id.begins_with("nella_"):
+		var player: CharacterState = simulation.get_character(simulation.player_character_id)
+		return REDDALE_INNKEEPER_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
 	if choice_id.begins_with("wren_parents_"):
 		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
 	if choice_id.begins_with("aelwen_living_accord_"):
