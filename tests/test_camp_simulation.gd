@@ -259,8 +259,10 @@ func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 	_check(bool(camp.environment.get("fire_lit", false)), "Ignition should update authoritative camp fire state.")
 	_check(int(camp.resources.get("wood", 0)) == 1, "Lighting the fire should consume one unit of camp firewood.")
 	camp.assign_activity("wren", "cook", false)
-	camp.complete_meal_preparation_if_due()
-	_check(bool(camp.environment.get("meal_is_cooked", false)), "The meal should resolve as cooked only after the fire is lit and cooking is assigned.")
+	var cooking := camp.begin_meal_cooking()
+	_check(bool(cooking.get("ok", false)), "A cook should be able to start the meal once the fire is lit.")
+	camp.advance_real_time(12.0)
+	_check(bool(camp.environment.get("meal_is_cooked", false)), "The meal should resolve as cooked only after the fire is lit and the world cooking clock completes.")
 
 
 func _test_tent_capacity_and_relationship_matching() -> void:
@@ -548,6 +550,8 @@ func _test_night_resolution_and_save_load() -> void:
 	_check(bool(camp.ignite_campfire().get("ok", false)), "The test camp should light its fire through the explicit ignition action.")
 	camp.plan_sleeping_arrangements(1)
 	camp.assign_activity("wren", "cook", false)
+	_check(bool(camp.begin_meal_cooking().get("ok", false)), "The assigned cook should start the saved camp's meal.")
+	camp.advance_real_time(12.0)
 	var saved := camp.to_dict()
 	var restored := CampSimulation.new()
 	_check(restored.from_dict(saved), "Camp state should restore from a save snapshot")
