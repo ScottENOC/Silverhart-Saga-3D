@@ -76,7 +76,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		max_support_drift = maxf(max_support_drift, front_now.distance_to(front_start))
 		if actor.global_position.distance_to(root_at_swing_start) > 0.001:
 			_fail("Actor root moved during the rear-foot swing; the step is being masked by root translation")
-		_capture_frame()
+		await _capture_frame()
 
 	var planted := _foot_world(&"left")
 	var planted_front_projection := planted.dot(forward)
