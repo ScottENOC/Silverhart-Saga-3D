@@ -14,6 +14,7 @@ const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_li
 const ALDRIC_BROKEN_VIGIL_DIALOGUE := preload("res://scripts/simulation/aldric_broken_vigil_quest_dialogue_service.gd")
 const ALDRIC_MEASURE_OF_OATH_DIALOGUE := preload("res://scripts/simulation/aldric_measure_of_oath_quest_dialogue_service.gd")
 const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
+const PERSONALITY_DIALOGUE := preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -41,6 +42,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append({"id":"wren_personal:wizard","label":"(Ask what she thinks of magic.)"})
 		for arc_choice in arc.dialogue_topics(relationships, simulation.campaign_journal):
 			wren_choices.append(arc_choice)
+		for personality_choice in PERSONALITY_DIALOGUE.choices_for_companion(simulation, canonical_id):
+			wren_choices.append(personality_choice)
 		for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
 			wren_choices.append(contextual_choice)
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
@@ -126,6 +129,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			choices.append(measure_choice_value.duplicate(true))
 	for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
 		choices.append(contextual_choice)
+	for personality_choice in PERSONALITY_DIALOGUE.choices_for_companion(simulation, canonical_id):
+		choices.append(personality_choice)
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
@@ -274,6 +279,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
 	if bool(contextual_result.get("handled", false)):
 		return contextual_result
+	var personality_result := PERSONALITY_DIALOGUE.resolve_choice(simulation, choice)
+	if bool(personality_result.get("handled", false)):
+		return personality_result
 	if choice_id == "companion_chapter_start":
 		var chapter_id := String(choice.get("chapter_id", ""))
 		var start_result := start_chapter(simulation, chapter_id)
