@@ -780,7 +780,7 @@ func assign_activity(character_id: String, activity: String, player_instruction:
 		"player_override": player_instruction,
 		"override_remaining": PLAYER_OVERRIDE_SECONDS if player_instruction else 0.0
 	}
-	if activity == "cook" and phase == "evening" and int(resources.get("rations", 0)) > 0 and bool(environment.get("fire_lit", false)):
+	if activity == "cook" and phase == "evening" and int(resources.get("rations", 0)) > 0 and bool(environment.get("fire_lit", false)) and not bool(environment.get("meal_cooking_complete", false)):
 		environment["meal_cooking_pending"] = true
 	activity_assigned.emit(character_id, activity)
 	return {"ok": true, "assignment": assignments[character_id].duplicate(true)}
@@ -1232,9 +1232,15 @@ func _complete_evening_preparations() -> void:
 	# ignition task will retry preparation after the cook is assigned.
 	if (
 		int(resources.rations) > 0
-		and bool(environment.get("fire_lit", false))
-		and _has_activity("cook")
-		and not bool(environment.get("meal_cooking_complete", false))
+		and (
+			bool(environment.get("meal_cooking_pending", false))
+			or bool(environment.get("meal_cooking_in_progress", false))
+			or (
+				bool(environment.get("fire_lit", false))
+				and _has_activity("cook")
+				and not bool(environment.get("meal_cooking_complete", false))
+			)
+		)
 	):
 		return
 	if (
