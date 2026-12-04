@@ -1,19 +1,26 @@
 {
   "character": "mira-ashbrook",
   "garments": {
+    "bikini_bottom": {
+      "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
+      "cache_key": "d15ff564553fc5564341e49f2487cb42f0d9ad07a29c43c32636d695fc6f04a0",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom', '--bikini-bottom', '--rise', '0.6198871373291533', '--front-coverage', '0.5179556422484832', '--back-coverage', '0.4478640973790847', '--leg-cut', '0.5862706112611437']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
     "bikini_top": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "c8198ab83ef0a0d79373d3e710d69b614377f45887a36ff635f53eaaed1c2339",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "b7371c9c4989727ea16f3c2ef65a6ff5956f7f1eced7f256dfb25099b07d6315",
+      "cache_key": "586bcb51aa858abf5a4e251eb6ab082686c26caec4e2f6fec743b661300ffb50",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "2856456f63b4ef55ccdbc05cec062c6cc1da8bf75c09561009ac3e8aa86f1e82",
       "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "57b62647aa01b6226443a98126f5e75a4f4d3ca48207c608ee554d5deb6a6c06",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "1aa26b3c0b44c26b3f58c2a0111043d1d3b9af547f7684a2c2bc75a169a6515a",
+      "cache_key": "1594319f4a5ce851014280b9e55da240989b05843fe8727a2ba0518466588a85",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "5c1a19e6d37115de4b3d984b48457f3e3b11e1f64723cd046f348269bdb38bd8",
       "review_dir": "build/all-npc-garments/mira-ashbrook/skirt/review",
       "status": "built"
     }
