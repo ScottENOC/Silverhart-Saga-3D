@@ -52,7 +52,7 @@ func _verify_generic_fallbacks() -> void:
 	var body_skeleton := _find_skeleton(body_root)
 	assert(body_skeleton != null, "Generic female base body has no skeleton")
 	for garment_id in ["bikini_top", "bikini_bottom"]:
-		var path := "res://art/characters/ara_runtime/garments/female_" + garment_id + ".glb"
+		var path: String = "res://art/characters/ara_runtime/garments/female_" + String(garment_id) + ".glb"
 		assert(ResourceLoader.exists(path), "Generic female fallback is missing " + garment_id)
 		var garment_scene := load(path) as PackedScene
 		assert(garment_scene != null, "Generic female fallback could not load " + garment_id)
