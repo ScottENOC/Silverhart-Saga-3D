@@ -21,6 +21,28 @@ permissions:
   contents: read
 
 jobs:
+  topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare accepted companion topology with Ara MakeHuman base mesh
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/ara-topology
+          python3 tools/diagnostics/compare_ara_base_topology.py > artifacts/ara-topology/topology-report.log 2>&1
+          result=$?
+          cp tools/diagnostics/../diagnostics/topology-report.json artifacts/ara-topology/ 2>/dev/null || true
+          cat artifacts/ara-topology/topology-report.log
+          exit $result
+      - name: Upload topology report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-makehuman-topology-comparison
+          path: artifacts/ara-topology/
+          if-no-files-found: warn
+
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -37,12 +59,6 @@ jobs:
           use-dotnet: false
       - name: Import project
         run: godot --headless --editor --path . --quit
-      - name: Compare accepted companion topology with Ara MakeHuman base mesh
-        continue-on-error: true
-        run: |
-          mkdir -p artifacts/ara-topology
-          python3 tools/diagnostics/compare_ara_base_topology.py | tee artifacts/ara-topology/topology-report.log
-          cp artifacts/ara-topology/topology-report.json artifacts/ara-topology/ || true
       - name: Render Wren piercing views
         run: |
           mkdir -p artifacts/wren-piercing
@@ -53,7 +69,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wren-piercing-visual-diagnostic
-          path: |
-            artifacts/wren-piercing/
-            artifacts/ara-topology/
+          path: artifacts/wren-piercing/
           if-no-files-found: warn
