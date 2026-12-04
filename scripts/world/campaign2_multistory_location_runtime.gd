@@ -10,6 +10,7 @@ const TUNNEL_NETWORK = preload("res://scripts/world/campaign2_tunnel_network.gd"
 const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement_presentation.gd")
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
+const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 const FLOOR_HEIGHT: float = 3.2
@@ -655,7 +656,7 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		var character_id := String(actor_data.get("character_id", actor_data.get("id", ""))).strip_edges()
 		if character_id.is_empty():
 			continue
-		var character_definition := character_registry.get_character(character_id)
+		var character_definition := character_registry.get_npc_definition(character_id)
 		if character_definition.is_empty():
 			push_warning("Multi-story location %s references missing character %s." % [String(definition.get("id", "")), character_id])
 			continue
@@ -918,6 +919,17 @@ func _get_or_create_settlement_character_state(
 	if existing != null:
 		return existing
 
+	if String(character_definition.get("profile_kind", "")) == "monster_npc":
+		var monster_state := MONSTER_STATE_FACTORY.create_state(character_definition, spawn_hex)
+		if monster_state == null:
+			return null
+		simulation.register_character(monster_state)
+		var registered_monster := simulation.get_character(character_id)
+		if registered_monster != monster_state:
+			push_error("Could not register monster-backed CharacterState for %s at %s." % [character_id, spawn_hex])
+			return null
+		return registered_monster
+
 	var npc_profile := character_definition.duplicate(true)
 	var appearance: Dictionary = npc_profile.get("appearance", {})
 	var body_variant := String(npc_profile.get("body_variant", appearance.get("body_variant", ""))).to_lower()
@@ -954,6 +966,7 @@ func _get_or_create_settlement_character_state(
 		return null
 	state.gender_presentation = "Feminine" if body_variant == "female" else "Masculine"
 	state.side = String(npc_profile.get("side", "neutral"))
+	state.combat_dormant = state.side == "neutral"
 	simulation.register_character(state)
 	var registered := simulation.get_character(character_id)
 	if registered != state:
