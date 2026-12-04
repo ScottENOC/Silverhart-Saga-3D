@@ -67,7 +67,7 @@ func _initialize() -> void:
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
 	_test_wizard_vendetta_three_resolutions()
-	_test_wizard_vendetta_tower_ledger_interaction()
+	await _test_wizard_vendetta_tower_ledger_interaction()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -2006,8 +2006,17 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	var world_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
 	root.add_child(world_interaction)
 	assert(bool(world_interaction.configure(simulation, runtime_host, conversation_controller).get("ok", false)))
-	var read_result := world_interaction.interact_with_object("wizard_corruption_ledger", String(interaction_area.get_meta("campaign2_tile_object_label", "")))
-	assert(bool(read_result.get("ok", false)) and bool(read_result.get("item_granted", false)))
+	var camera := Camera3D.new()
+	camera.name = "WizardLedgerInteractionTestCamera"
+	root.add_child(camera)
+	var target_position := ledger_presenter.global_position + Vector3(0.0, 0.3, 0.0)
+	camera.global_position = target_position + Vector3(0.0, 5.0, 8.0)
+	camera.look_at(target_position, Vector3.UP)
+	camera.current = true
+	await process_frame
+	await physics_frame
+	var click_position := camera.unproject_position(target_position)
+	assert(world_interaction.handle_screen_click(click_position), "A physical screen click must ray-pick the ledger interaction area.")
 	assert(conversation_controller.session.active and dialogue_panel.visible)
 	assert(dialogue_panel.body_label.text.contains("Exactly the kind of thing"))
 	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
