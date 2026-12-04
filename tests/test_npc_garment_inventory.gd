@@ -335,6 +335,35 @@ func _test_fabric_patterns() -> void:
 	})
 	var applied := mesh.get_surface_override_material(0) as StandardMaterial3D
 	_check(applied != null and applied.albedo_texture == GarmentFabricPatterns.get_texture("denim"), "Equipped denim should use its generated pattern texture")
+	var companion_appearances := [
+		{"name": "Wren", "material": "lace", "colour": "#080808", "opacity": 1.0},
+		{"name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0},
+		{"name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0},
+		{"name": "Reyna", "material": "jersey", "colour": "#F2F0EA", "opacity": 0.7}
+	]
+	for appearance_value in companion_appearances:
+		var appearance: Dictionary = appearance_value
+		var material_id := String(appearance["material"])
+		var opacity := float(appearance["opacity"])
+		GarmentAppearance.apply_to([mesh], {
+			"material_id": material_id,
+			"colour": String(appearance["colour"]),
+			"opacity": opacity,
+			"regions": {"body": {
+				"material_id": material_id,
+				"colour": String(appearance["colour"]),
+				"opacity": opacity
+			}}
+		})
+		var runtime_material := mesh.get_surface_override_material(0) as StandardMaterial3D
+		var expected_colour := Color.from_string(String(appearance["colour"]), Color.WHITE)
+		_check(runtime_material != null, "%s should receive a runtime StandardMaterial3D" % appearance["name"])
+		if runtime_material != null:
+			_check(runtime_material.albedo_texture == GarmentFabricPatterns.get_texture(material_id), "%s should use the actual %s fabric swatch" % [appearance["name"], material_id])
+			_check(runtime_material.albedo_color.is_equal_approx(Color(expected_colour.r, expected_colour.g, expected_colour.b, opacity)), "%s should apply its authored colour and opacity" % appearance["name"])
+			_check(is_equal_approx(runtime_material.roughness, float(GarmentCatalog.get_material(material_id).get("roughness", -1.0))), "%s should use the catalogue %s roughness" % [appearance["name"], material_id])
+			var expected_transparency := BaseMaterial3D.TRANSPARENCY_ALPHA if opacity < 1.0 else BaseMaterial3D.TRANSPARENCY_DISABLED
+			_check(runtime_material.transparency == expected_transparency, "%s should use the correct transparency mode" % appearance["name"])
 	mesh.free()
 
 
