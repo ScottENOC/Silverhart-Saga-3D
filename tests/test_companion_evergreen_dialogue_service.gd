@@ -271,7 +271,7 @@ func _test_fenn_and_reyna_arc_dependent_followups() -> void:
 				reyna_topic = topic
 				break
 		var reyna_followup := SERVICE.resolve_topic(reyna_simulation, reyna_topic)
-		var expected := "Solo tracking is clean" if topic_id == "northwatch" else "Trust with records"
+		var expected := "Solo tracking is clean" if topic_id == "northwatch" else "More than before"
 		_check(String(reyna_followup.get("text", "")).contains(expected), "Reyna's %s follow-up reflects her companion arc" % topic_id)
 	reyna_simulation.free()
 
