@@ -56,7 +56,7 @@ func _test_prerequisite_and_two_positions() -> void:
 	var seraphine := QUEST.record_seraphine_position(journal)
 	_check(bool(seraphine.get("ok", false)), "Seraphine's position is recorded")
 	_check(QUEST.can_resolve(journal), "Aelwen's opening position and Seraphine's reply unlock the reckoning")
-	_check(not bool(QUEST.record_seraphine_position(journal).get("already_recorded", false)), "Repeated Seraphine consultation remains safe through journal decision idempotency")
+	_check(bool(QUEST.record_seraphine_position(journal).get("already_recorded", false)), "Repeated Seraphine consultation is explicitly idempotent")
 
 
 func _test_optional_counsel_is_idempotent() -> void:
