@@ -30,7 +30,6 @@ const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_c
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
-const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
 const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
@@ -2016,5 +2015,4 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	conversation_controller.free()
 	dialogue_panel.free()
 	runtime_host.free()
-	runtime.free()
 	simulation.free()
