@@ -1,0 +1,82 @@
+extends SceneTree
+
+const SERVICE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
+const STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+
+var failures := 0
+
+
+func _initialize() -> void:
+	_test_wren_evergreen_selection_and_cooldown()
+	_test_aldric_party_gates_and_persistence()
+	if failures > 0:
+		push_error("%d evergreen dialogue assertion(s) failed." % failures)
+		quit(1)
+		return
+	print("Companion evergreen dialogue tests passed.")
+	quit(0)
+
+
+func _check(value: bool, message: String) -> void:
+	if not value:
+		failures += 1
+		push_error(message)
+
+
+func _add_companion(simulation: WorldSimulation, id: String) -> void:
+	var character := CharacterState.new()
+	character.id = id
+	character.display_name = id
+	simulation.characters[id] = character
+	simulation.party_member_ids.append(id)
+
+
+func _test_wren_evergreen_selection_and_cooldown() -> void:
+	var simulation := WorldSimulation.new()
+	_add_companion(simulation, "wren_talbot")
+	_add_companion(simulation, "player")
+	var relationships := STORE.relationship_state_for(simulation)
+	relationships.ensure("wren_talbot", "feminine")
+	var topics := SERVICE.topics_for_companion(simulation, "wren_talbot")
+	var road_topic: Dictionary = {}
+	for topic in topics:
+		if String(topic.get("topic_id", "")) == "road_smalltalk":
+			road_topic = topic
+	_check(not road_topic.is_empty(), "Wren's evergreen road topic is available to a party companion")
+	var resolved := SERVICE.resolve_topic(simulation, road_topic)
+	_check(bool(resolved.get("ok", false)) and String(resolved.get("text", "")).contains("Feet hurt"), "Wren's road topic returns authored dialogue")
+	var topics_after := SERVICE.topics_for_companion(simulation, "wren_talbot")
+	for topic in topics_after:
+		_check(String(topic.get("topic_id", "")) != "road_smalltalk", "A used topic respects its in-world cooldown")
+	var saved := SERVICE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	_add_companion(restored, "wren_talbot")
+	_add_companion(restored, "player")
+	SERVICE.restore(restored, saved)
+	var restored_topics := SERVICE.topics_for_companion(restored, "wren_talbot")
+	for topic in restored_topics:
+		_check(String(topic.get("topic_id", "")) != "road_smalltalk", "Topic cooldown survives save/load")
+
+
+func _test_aldric_party_gates_and_persistence() -> void:
+	var simulation := WorldSimulation.new()
+	_add_companion(simulation, "ser_aldric_thorne")
+	_add_companion(simulation, "player")
+	var topics := SERVICE.topics_for_companion(simulation, "ser_aldric_thorne")
+	var wren_topic_found := false
+	for topic in topics:
+		if String(topic.get("topic_id", "")) == "wren":
+			wren_topic_found = true
+	_check(not wren_topic_found, "Aldric's opinion of Wren stays hidden when Wren is absent")
+	_add_companion(simulation, "wren_talbot")
+	topics = SERVICE.topics_for_companion(simulation, "ser_aldric_thorne")
+	for topic in topics:
+		if String(topic.get("topic_id", "")) == "wren":
+			wren_topic_found = true
+	_check(wren_topic_found, "Aldric's opinion of Wren unlocks when Wren joins the party")
+	var saved := STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	_add_companion(restored, "ser_aldric_thorne")
+	_add_companion(restored, "player")
+	_add_companion(restored, "wren_talbot")
+	_check(STORE.restore(restored, saved), "Campaign runtime store restores evergreen dialogue state")
