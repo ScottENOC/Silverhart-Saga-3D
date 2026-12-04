@@ -1,7 +1,7 @@
 # Hex-crpg NPC, companion and dialogue port audit
 
-**Audit date:** 2026-12-02  
-**Target branch:** `dev` at `4bd3ebbfc3ace4e7fd76ca225bca69e1d3c2faea`  
+**Audit date:** 2026-12-05  
+**Target branch:** `dev` at `75b9114e05f7f6b68a7261377c48695caabbee0b`  
 **Source baseline:** `ScottENOC/Hex-crpg` `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
 **Scope:** named NPC identities, companion story/relationship content, dialogue call-sites and runtime integration. This is an inventory and gap report, not a claim of end-to-end parity.
 
@@ -9,7 +9,7 @@
 
 | Area | Source inventory | Target evidence on `dev` | Assessment |
 |---|---:|---|---|
-| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 33 unique profile names, 57 unique non-empty settlement-placement names (58 placement entries), 2 names present in both | **83/120 source roster records (69%)** have a matching target profile or settlement placement by normalized display-name frequency. 37 have no match in those two runtime-facing datasets. |
+| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 35 unique profile names, 59 unique non-empty settlement-placement names (60 placement entries), 4 names present in both | **83/120 source roster records (69%)** have a matching target profile or settlement placement by normalized display-name frequency. 37 have no match in those two runtime-facing datasets. |
 | Hollowmere starting cast | 22 authored entries | 22 Hollowmere NPC entries | Starting cast has a full authored roster record; this does not by itself prove every actor or interaction is validated in-game. |
 | Companion relationship moments | 244 authored moments in source | Target relationship moment content/state integration | Substantially ported; needs branch-by-branch behavioural parity validation. |
 | Companion quest chapters | 9 authored chapters in source chain data | Target chapter definitions/state service | Chapter data exists; earlier prerequisites, individual dialogue and world triggers are not all complete. |
@@ -33,7 +33,7 @@ On the audited `dev` snapshot:
 - `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **33 unique non-empty display names**.
 - `campaign2_settlement_layouts.json` contains **58 NPC placement entries**, representing **57 unique non-empty names**, across its settlement layouts.
 - **2** names appear in both profile and placement datasets.
-- The target profile/placement union contains **88** unique names. By matching duplicate display names by frequency, **83 of the 120 source roster records** are represented; those are **81 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
+- The target profile/placement union contains **90** unique names. By matching duplicate display names by frequency, **83 of the 120 source roster records** are represented; those are **81 unique source display names**. Nine target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden, Snik Fangtooth, Crown Archivist Merra Vale and Elspeth Vane. Merra and Elspeth are quest-specific actors from `wrenCrownQuietHand.js`, not additions to the 98-record core roster or the 120 audited roster keys. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
 
 ### Core source names with no target profile or settlement placement match
 
@@ -67,6 +67,7 @@ The current Millbrook layout contains Petra Hollis and Quartermaster Rurik Voss;
 - **PR #616 – Commander Ysolde Hart:** merged; uses her existing identity and Northwatch placement/interaction rather than creating a duplicate.
 - **PR #617 – Fenn's The Living Boundary:** merged; adds Elder Nessa's profile/placement and wires Fenn's dialogue, clues, resolutions and follow-on unlock.
 - **PR #618 – Aldric's The Broken Vigil:** merged after all three latest-head workflows passed. Adds Aldric's post-recruitment quest and reuses existing Guildmaster Petra Voss and Baron Corwin Aldervale; no duplicate NPCs or placements.
+- **PR #750 – Wren's The Crown's Quiet Hand NPC preparation:** adds static supplemental profiles and Silverhart placements for Crown Archivist Merra Vale and Elspeth Vane. They remain outside the 98-core roster count; their detailed appearance profiles and individual GLBs are not yet authored.
 
 ## 2. Companion content inventory
 
