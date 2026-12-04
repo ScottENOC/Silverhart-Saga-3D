@@ -165,8 +165,8 @@ func _initialize() -> void:
 		for floor in location.get("floors", []):
 			for actor in floor.get("actors", []):
 				var actor_id := String(actor.get("character_id", actor.get("id", "")))
-				if actor_id.is_empty() or registry.get_character(actor_id).is_empty():
-					push_error("Multi-story floor actor %s in %s floor %s has no character definition." % [actor_id, String(location.get("id", "")), str(floor.get("floor", 0))])
+				if actor_id.is_empty() or registry.get_npc_definition(actor_id).is_empty():
+					push_error("Multi-story floor actor %s in %s floor %s has no authored NPC definition." % [actor_id, String(location.get("id", "")), str(floor.get("floor", 0))])
 					quit(1)
 					return
 	if registry.get_character("dwarf_king").get("race", "") != "dwarf" or registry.get_character("hall_guard_02").get("gender", "") != "female":
