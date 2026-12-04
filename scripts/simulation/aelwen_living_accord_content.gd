@@ -139,9 +139,14 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			var choices: Array[Dictionary] = []
 			for resolution_id in RESOLUTIONS:
 				choices.append({"id": "aelwen_living_accord_resolve", "resolution_id": resolution_id, "label": String(RESOLUTIONS[resolution_id].label)})
+			if simulation.is_party_member(FENN_ID) and not _decision_recorded(journal.quest_state(QUEST_ID), "fenn_counsel_heard"):
+				choices.append({"id": "aelwen_living_accord_fenn_counsel", "label": "[Fenn] Ask what he makes of the boundary."})
 			return _dialogue("Queen Aelwen", _resolution_prompt(journal), choices)
 		if status == "active":
-			return _dialogue("Queen Aelwen", "The old boundary has been crossed often enough that I would rather settle the practice now than let some frightened ranger settle it with an arrow. Hear Seraphine’s position, then return to me.", [{"id": "aelwen_living_accord_remind", "label": "I will speak with her."}])
+			var active_choices: Array[Dictionary] = [{"id": "aelwen_living_accord_remind", "label": "I will speak with her."}]
+			if simulation.is_party_member(FENN_ID) and not _decision_recorded(journal.quest_state(QUEST_ID), "fenn_counsel_heard"):
+				active_choices.append({"id": "aelwen_living_accord_fenn_counsel", "label": "[Fenn] Ask what he makes of the boundary."})
+			return _dialogue("Queen Aelwen", "The old boundary has been crossed often enough that I would rather settle the practice now than let some frightened ranger settle it with an arrow. Hear Seraphine’s position, then return to me.", active_choices)
 		if can_start(journal):
 			return _dialogue("Queen Aelwen", "Elarion’s Accord is useful. Seals usually are. The harder question is whether anyone behaves differently after the wax cools. Silverhart’s woodcutters have crossed the old forest boundary often enough that I would rather settle the practice now than let some frightened ranger settle it with an arrow.", [{"id": "aelwen_living_accord_start", "label": "I’ll hear both courts before proposing terms."}, {"id": "aelwen_living_accord_decline", "label": "Not yet."}])
 		return _dialogue("Queen Aelwen", "You come unannounced — the Sylvan halls are not warm to strangers. But you are welcome to rest before you go.", [{"id": "aelwen_living_accord_remind", "label": "Thank you, Your Majesty."}])
@@ -152,6 +157,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			return _dialogue("Queen Seraphine", "You have already carried my position to Aelwen. I will stand by the terms I gave you.", [{"id": "aelwen_living_accord_remind", "label": "I understand."}])
 		return _dialogue("Queen Seraphine", "Aelwen is not wrong about the trespass. I am also not repairing Northwatch after every raid. I can order a clearly marked no-cut buffer, or put my foresters beside her rangers and let them mark stormfall and a limited amount of greenwood together. What I will not do is pretend the disputed belt belongs entirely to whichever court needs it most that season.", [{"id": "aelwen_living_accord_hear_seraphine", "label": "I’ll take that back to Aelwen."}])
 	if npc_id in [NESSA_ID, "elder_nessa_wren_elf_female"] and status == "active":
+		if _decision_recorded(journal.quest_state(QUEST_ID), "nessa_counsel_heard"):
+			return {}
 		var choices: Array[Dictionary] = [{"id": "aelwen_living_accord_nessa_counsel", "label": "Ask Nessa what she thinks of the forest boundary."}]
 		return _dialogue("Elder Nessa Wren", "A boundary can be flexible without becoming meaningless. If the courts want that, make the flexibility explicit and make both sides responsible for it.", choices)
 	return {}
@@ -181,6 +188,8 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				return _failure("Elder Nessa Wren", "There is no active accord for us to discuss.")
 			return {"handled": true, "ok": true, "close": true, "status_message": "Nessa’s counsel recorded."}
 		"aelwen_living_accord_fenn_counsel":
+			if not (simulation.is_party_member(FENN_ID) or simulation.is_party_member("companion_" + FENN_ID)):
+				return _failure("Fenn Oakheart", "Fenn is not here to offer counsel.")
 			var fenn_counsel := record_fenn_counsel(journal)
 			if not bool(fenn_counsel.get("ok", false)):
 				return _failure("Fenn Oakheart", "Fenn is not here to offer counsel.")
@@ -198,7 +207,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 
 
 static func fenn_counsel_text(simulation: WorldSimulation) -> String:
-	if simulation != null and simulation.is_party_member(FENN_ID):
+	if simulation != null and (simulation.is_party_member(FENN_ID) or simulation.is_party_member("companion_" + FENN_ID)):
 		return "Fenn studies the old boundary stones. “A line only works if both sides know what it means. Mark stormfall first, and agree any greenwood harvest together. Neither side should quietly redefine the bargain alone.”"
 	return ""
 
