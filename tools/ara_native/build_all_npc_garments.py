@@ -40,6 +40,7 @@ def sha256_value(value) -> str:
 def stable_slider(wearer_id: str, slider_id: str) -> float:
     """Match NpcGarmentAllocator._stable_slider exactly (0.4..0.8)."""
     value = 2166136261
+    wearer_id = wearer_id.lower().replace("-", "_")
     for byte_value in (wearer_id + ":bikini_bottom:" + slider_id).encode("utf-8"):
         value = ((value ^ byte_value) * 16777619) & 0x7fffffff
     return 0.4 + 0.4 * value / 2147483647.0
@@ -198,6 +199,7 @@ def main():
                 manifest.setdefault("garments", {})[garment] = {
                     "cache_key": cache_key, "body_sha256": body_hash,
                     "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
+                    "settings": settings,
                     "review_dir": str((output_dir / "review").relative_to(root)),
                     "status": "built",
                 }
