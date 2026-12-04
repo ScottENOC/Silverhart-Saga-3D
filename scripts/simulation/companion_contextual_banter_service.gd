@@ -228,7 +228,9 @@ static func on_camp_started(simulation: WorldSimulation, _site: Dictionary = {})
 				if not state["seen"].has(seen_key):
 					state["seen"][seen_key] = true
 					queue(simulation, companion_id, "first_shared_tent", {"urgency": 2, "key": seen_key})
-		if String(camp.assignments.get(player_id, "")) == "watch" and String(camp.assignments.get(companion_id, "")) == "watch":
+		var player_assignment: Dictionary = camp.assignments.get(player_id, {})
+		var companion_assignment: Dictionary = camp.assignments.get(companion_id, {})
+		if String(player_assignment.get("activity", "")) == "watch" and String(companion_assignment.get("activity", "")) == "watch":
 			var watch_key := "shared_watch:%s" % companion_id
 			if not state["seen"].has(watch_key):
 				state["seen"][watch_key] = true
