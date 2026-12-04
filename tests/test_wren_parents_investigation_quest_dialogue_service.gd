@@ -50,7 +50,7 @@ func _test_promise_and_millbrook_arrival() -> void:
 	_check(is_equal_approx(float(after_promise.get("friendship", 0.0)), float(before_promise.get("friendship", 0.0)) + 2.0), "The promise applies Wren's authored friendship event")
 	_check(is_equal_approx(float(after_promise.get("romantic_bond", 0.0)), float(before_promise.get("romantic_bond", 0.0)) + 1.0), "The promise applies Wren's authored romantic-bond event")
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
-	_check(arc.to_dict().get("known_event_keys", []).has("parents_search_promise"), "The promise updates Wren's authored story axes")
+	_check(arc.to_dict().get("known_event_keys", []).has("story:parents_search_promise"), "The promise updates Wren's authored story axes")
 	var before_arrival: Dictionary = relationships.snapshot("wren_talbot")
 	var petra_prompt := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
 	_check(bool(petra_prompt.get("ok", false)), "Petra recognises the promised search when the party reaches Millbrook")
@@ -62,7 +62,7 @@ func _test_promise_and_millbrook_arrival() -> void:
 	_check(is_equal_approx(float(after_arrival.get("trust", 0.0)), float(before_arrival.get("trust", 0.0)) + 10.0), "Reaching Millbrook applies its source trust increase once")
 	_check(is_equal_approx(float(after_arrival.get("friendship", 0.0)), float(before_arrival.get("friendship", 0.0)) + 6.0), "Reaching Millbrook applies Wren's authored friendship event")
 	_check(is_equal_approx(float(after_arrival.get("romantic_bond", 0.0)), float(before_arrival.get("romantic_bond", 0.0)) + 4.0), "Reaching Millbrook applies Wren's authored romantic-bond event")
-	_check(arc.to_dict().get("known_event_keys", []).has("parents_search_reached_millbrook"), "The Millbrook promise fulfilment updates Wren's story axes")
+	_check(arc.to_dict().get("known_event_keys", []).has("story:parents_search_reached_millbrook"), "The Millbrook promise fulfilment updates Wren's story axes")
 	simulation.free()
 
 
@@ -114,7 +114,7 @@ func _test_shared_without_promise_and_partial_support() -> void:
 	_check(is_equal_approx(float(after_resolution.get("friendship", 0.0)), float(before_resolution.get("friendship", 0.0)) + 8.0), "Partial support applies Wren's authored friendship event")
 	_check(is_equal_approx(float(after_resolution.get("romantic_bond", 0.0)), float(before_resolution.get("romantic_bond", 0.0)) + 6.0), "Partial support applies Wren's authored romantic-bond event")
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
-	_check(arc.to_dict().get("known_event_keys", []).has("parents_investigation:support"), "The support resolution updates Wren's authored story axes")
+	_check(arc.to_dict().get("known_event_keys", []).has("story:parents_investigation:support"), "The support resolution updates Wren's authored story axes")
 	var postquest := DIALOGUE.conversation_for_companion(simulation, WREN_ID)
 	_check(_has_choice(postquest, "wren_arc_topic:parents_reflection"), "Completing The Long Silence unlocks Wren's parents reflection topic")
 	simulation.free()
@@ -148,7 +148,7 @@ func _test_closure_resolution() -> void:
 	_check(is_equal_approx(float(after_resolution.get("familiarity", 0.0)), float(before_resolution.get("familiarity", 0.0)) + 3.0), "Partial closure applies its source familiarity reward")
 	_check(is_equal_approx(float(after_resolution.get("friendship", 0.0)), float(before_resolution.get("friendship", 0.0)) + 6.0), "Closure applies Wren's authored friendship event")
 	_check(is_equal_approx(float(after_resolution.get("romantic_bond", 0.0)), float(before_resolution.get("romantic_bond", 0.0)) + 4.0), "Closure applies Wren's authored romantic-bond event")
-	_check(RUNTIME_STORE.wren_arc_state_for(simulation).to_dict().get("known_event_keys", []).has("parents_investigation:closure"), "Closure updates Wren's personal story axes")
+	_check(RUNTIME_STORE.wren_arc_state_for(simulation).to_dict().get("known_event_keys", []).has("story:parents_investigation:closure"), "Closure updates Wren's personal story axes")
 	simulation.free()
 
 
@@ -240,8 +240,8 @@ func _test_save_restore_and_duplicate_clues() -> void:
 	_check(RUNTIME_STORE.restore(restored, saved_runtime), "Wren's quest and companion arc restore from save data")
 	_check(restored.campaign_journal.quest_state(QUEST_ID).get("clues", {}).size() == 1, "The active investigation clue survives save/restore")
 	var arc = RUNTIME_STORE.wren_arc_state_for(restored)
-	_check(arc.to_dict().get("known_event_keys", []).has("parents_search_promise"), "The promise event survives save/restore")
-	_check(arc.to_dict().get("known_event_keys", []).has("parents_search_reached_millbrook"), "The Millbrook arrival event survives save/restore")
+	_check(arc.to_dict().get("known_event_keys", []).has("story:parents_search_promise"), "The promise event survives save/restore")
+	_check(arc.to_dict().get("known_event_keys", []).has("story:parents_search_reached_millbrook"), "The Millbrook arrival event survives save/restore")
 	simulation.free()
 	restored.free()
 
