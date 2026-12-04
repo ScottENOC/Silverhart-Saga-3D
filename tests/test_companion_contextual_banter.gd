@@ -101,6 +101,27 @@ func _initialize() -> void:
 	RUNTIME.handle_camp_started(simulation)
 	_check(RUNTIME.pending_for(simulation, wren.id).size() >= 3, "Shared tent, shared watch and rainy-camp reactions are queued from camp state.")
 
+	player.max_health = 100
+	player.health = 100
+	wren.max_health = 100
+	wren.health = 100
+	aldric.max_health = 100
+	aldric.health = 100
+	RUNTIME.handle_combat_started(simulation)
+	player.health = 30
+	aldric.health = 20
+	RUNTIME.handle_combat_ended(simulation)
+	var combat_events := RUNTIME.pending_for(simulation, wren.id)
+	var has_player_hurt := false
+	var has_companion_hurt := false
+	var has_camp_ambush := false
+	for event in combat_events:
+		var event_type := String(event.get("type", ""))
+		has_player_hurt = has_player_hurt or event_type == "player_badly_hurt"
+		has_companion_hurt = has_companion_hurt or event_type == "companion_badly_hurt"
+		has_camp_ambush = has_camp_ambush or event_type == "camp_ambush"
+	_check(has_player_hurt and has_companion_hurt and has_camp_ambush, "Combat events queue player injury, companion injury and camp ambush reactions.")
+
 	RUNTIME.queue_context(simulation, wren.id, "relationship_strain", {"key":"test:pending_save"})
 	var saved := RUNTIME_STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
