@@ -401,6 +401,10 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
             "coverage": round(sum(selected) / len(selected), 6) if selected else 0.0,
         }
     best = {key: value for key, value in best.items() if key != "mapped_flags"}
+    comparison_summary = {
+        name: {key: value for key, value in mapped.items() if key != "mapped_flags"}
+        for name, mapped in comparisons.items()
+    }
     exact_matches = sum((exact & source_counter).values())
 
     # Project texture landmarks onto the actual exported body triangles. Try
@@ -472,7 +476,7 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
             "body_triangles": len(body_triangles),
             "precision": round(exact_matches / len(body_triangles), 6) if body_triangles else 0.0,
         },
-        "uv_point_coverage_by_base_triangles": comparisons,
+        "uv_point_coverage_by_base_triangles": comparison_summary,
         "uv_coverage_by_normalized_body_height": height_bands,
         "body_height_bounds_m": [min_y, max_y],
         "best_orientation": best_name,
