@@ -76,17 +76,17 @@ for garment in "${garments[@]}"; do
     bikini) obj="$garment_dir/${character_key}_Ara_Bikini.obj"; kind="bikini_set" ;;
     skirt) obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"; kind="silverhart_skirt" ;;
   esac
-  (
-    cd tools/ara_native
-    npx tsx generate-ara-garment.ts "${generator_args[@]}"
-  )
-  test -s "$obj"
   if [[ "$garment" == "bikini_bottom" ]]; then
     [[ -z "$rise" ]] || generator_args+=(--rise "$rise")
     [[ -z "$front_coverage" ]] || generator_args+=(--front-coverage "$front_coverage")
     [[ -z "$back_coverage" ]] || generator_args+=(--back-coverage "$back_coverage")
     [[ -z "$leg_cut" ]] || generator_args+=(--leg-cut "$leg_cut")
   fi
+  (
+    cd tools/ara_native
+    npx tsx generate-ara-garment.ts "${generator_args[@]}"
+  )
+  test -s "$obj"
   python3 tools/garment_poc/clearance.py "$obj" "$surface"
   PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
     --python tools/blender/attach_ara_character_garment.py -- \
