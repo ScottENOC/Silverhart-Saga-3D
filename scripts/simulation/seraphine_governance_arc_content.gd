@@ -309,8 +309,7 @@ static func _surface_power(journal: CampaignJournal) -> float:
 		return 30.0
 	if journal.world_flags.has(SURFACE_POWER_FLAG):
 		return float(journal.world_flags[SURFACE_POWER_FLAG])
-	var influence := journal.merchant_influence_for("ironbond_company", "silverhart_kingdom")
-	return influence if influence > 0.0 else 30.0
+	return 40.0
 
 
 static func _influence(journal: CampaignJournal) -> float:
@@ -521,7 +520,7 @@ static func resolve(simulation: WorldSimulation, outcome: String, queen_decides:
 	journal.world_flags[ACTIVE_CHAPTER_FLAG] = ""
 	journal.world_flags["seraphine_arc_world_seconds"] = now
 	var delta: Dictionary = spec.get("delta", {}).duplicate(true)
-	if not queen_decides:
+	if queen_decides:
 		delta.erase("confidence")
 	record(journal, "resolution:%s:%s" % [quest_id, effective_outcome], delta, "Queen Seraphine resolved %s: %s" % [quest_id, effective_outcome])
 	if queen_decides:
@@ -556,7 +555,7 @@ static func _apply_outcome_effects(simulation: WorldSimulation, quest_id: String
 		journal.world_flags[SURFACE_POWER_FLAG] = surface
 		if not journal.merchant_influence.get("ironbond_company", {}).has("silverhart_kingdom"):
 			journal.seed_merchant_influence("ironbond_company", "silverhart_kingdom", 30.0)
-		journal.adjust_merchant_influence("ironbond_company", "silverhart_kingdom", roundi(power_delta * 0.7), "Seraphine's Crown and Company policy")
+		journal.adjust_merchant_influence("ironbond_company", "silverhart_kingdom", _js_round(power_delta * 0.7), "Seraphine's Crown and Company policy")
 		effects["ironbond_surface_power"] = surface
 	var ironbond_rep := float(spec.get("ironbond_rep", 0.0))
 	if not is_zero_approx(ironbond_rep):
@@ -587,7 +586,7 @@ static func _apply_companion_reactions(simulation: WorldSimulation, quest_id: St
 		if not simulation.is_party_member(companion_id) and not simulation.is_party_member("companion_" + companion_id):
 			continue
 		var approval := int(reactions[companion_id_value])
-		var changes := {"trust": approval, "friendship": int(round(float(approval) * 0.5))}
+		var changes := {"trust": approval, "friendship": _js_round(float(approval) * 0.5)}
 		var event_key := "seraphine_arc:%s:%s" % [quest_id, outcome]
 		var result := relationships.record_event(companion_id, event_key, changes, "reacted to Queen Seraphine's %s decision" % CHAPTERS[quest_id].get("title", quest_id))
 		applied[companion_id] = {"approval": approval, "relationship": result}
@@ -603,6 +602,7 @@ static func sync_existing_consequences(simulation: WorldSimulation) -> void:
 	if simulation == null or simulation.campaign_journal == null:
 		return
 	var journal := simulation.campaign_journal
+	journal.world_flags["seraphine_arc_world_seconds"] = _world_seconds(simulation)
 	var wizard := journal.quest_state("wizard_vendetta")
 	if String(wizard.get("status", "")) == "completed" and String(wizard.get("decisions", {}).get("resolution", "")) == "queen":
 		record(journal, "existing:wizard_evidence", {"confidence": 7, "centralisation": 2}, "trusted the Crown with evidence against its own Court Wizard")
@@ -613,7 +613,10 @@ static func sync_existing_consequences(simulation: WorldSimulation) -> void:
 		record(journal, "existing:phylactery", {"confidence": 9, "centralisation": 3}, "entrusted dangerous necromantic evidence to the Crown")
 	var wren := journal.quest_state("wren_crown_quiet_hand")
 	if String(wren.get("status", "")) == "completed":
-		var resolution := String(wren.get("decisions", {}).get("resolution", ""))
+		var wren_decisions: Dictionary = wren.get("decisions", {})
+		var resolution := String(wren_decisions.get("resolution", ""))
+		if resolution == "wren_decides":
+			resolution = String(wren_decisions.get("effective_resolution", wren_decisions.get("wren_decision", "wren_decides")))
 		if resolution == "public_inquiry":
 			record(journal, "existing:wren_inquiry", {"restraint": 10, "centralisation": -2}, "the Crown survived public scrutiny of an old cover-up")
 		elif resolution == "restore_names":
@@ -626,8 +629,6 @@ static func choose_alignment(simulation: WorldSimulation, alignment: String) -> 
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok": false, "reason": "missing_simulation"}
 	var journal := simulation.campaign_journal
-	if String(journal.quest_state(SECRETS_QUEST).get("status", "")) != "completed":
-		return {"ok": false, "reason": "final_chapter_incomplete"}
 	var state := ensure_state(journal)
 	if String(state.get("alignment", "independent")) != "independent":
 		return {"ok": false, "reason": "alignment_already_chosen"}
@@ -733,8 +734,11 @@ static func _alignment_line(alignment: String) -> String:
 			return "You remain an independent ally. Seraphine accepts the distinction."
 
 
+static func _js_round(value: float) -> int:
+	return int(floor(value + 0.5))
+
 static func _clamp_score(value: Variant) -> int:
-	return clampi(roundi(float(value)), -100, 100)
+	return clampi(_js_round(float(value)), -100, 100)
 
 
 static func _dialogue(speaker: String, text: String, choices: Array[Dictionary]) -> Dictionary:
