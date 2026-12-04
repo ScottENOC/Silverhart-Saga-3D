@@ -17,6 +17,8 @@ on:
   pull_request:
     branches: [dev]
     paths:
+      - "tools/ara/patch_nipple_socket_export.py"
+      - ".github/actions/character-build-setup/action.yml"
       - "character-preview/reyna-ara.json"
       - "tools/blender/add_character_details.py"
       - "tools/review/recolor_wren_glb.py"
@@ -69,10 +71,10 @@ jobs:
               params.pop(key, None)
           target.write_text(json.dumps(data, indent=2) + "\n")
           PY
-          npx --yes ara3d@0.7.4 export \
+          npm --prefix .cache/ara3d-source run export -- \
             --params build/reyna-native/ara-export-profile.json \
             --detail high --no-animations --formats glb,zip \
-            --out build/reyna-native/ara-export
+            --out "$GITHUB_WORKSPACE/build/reyna-native/ara-export"
           raw_glb="$(find build/reyna-native/ara-export -maxdepth 1 -type f -name '*.glb' -print -quit)"
           test -n "$raw_glb"
           test -s "$raw_glb"
