@@ -158,7 +158,12 @@ def main():
         for garment, garment_args in garment_specs:
             filename = garment + ".glb"
             output_path = target_dir / filename
-            settings = {"params": params, "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None}
+            settings = {
+                "params": params,
+                "wearer_id": str(entry.get("wearer_id", key)),
+                "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None,
+                "fit_sliders": {name: stable_slider(str(entry.get("wearer_id", key)), name) for name in ("rise", "front_coverage", "back_coverage", "leg_cut")} if garment == "bikini_bottom" else None,
+            }
             cache_key = sha256_value({
                 "body_sha256": body_hash, "garment": garment, "settings": settings,
                 "generator_sha256": generator_hash,
