@@ -51,3 +51,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_assemble_modular_glb.py' -v
       - name: Validate complete legacy NPC, enemy and Arena rosters
         run: python -m unittest discover -s tests -p 'test_legacy_character_rosters.py' -v
+
+# Re-run this workflow against the pinned Ara landmark/profile fixes in PR #717.
