@@ -9,6 +9,9 @@ var _cooking_visual_root: Node3D
 var _world_position_for_hex: Callable
 var _defer_gear_setup: bool = false
 var _pending_gear_nodes: Array[Node3D] = []
+var _rucksack_nodes: Array[Node3D] = []
+var _cooking_kit_pan: Node3D
+var _cooking_kit_ingredients: Node3D
 
 
 func configure(world_position_for_hex: Callable) -> void:
@@ -152,6 +155,9 @@ func clear_camp() -> void:
 	_campfire_flame_root = null
 	_cooking_visual_root = null
 	_pending_gear_nodes.clear()
+	_rucksack_nodes.clear()
+	_cooking_kit_pan = null
+	_cooking_kit_ingredients = null
 	_defer_gear_setup = false
 
 
@@ -274,8 +280,121 @@ func _find_camp_cookware_scene() -> PackedScene:
 	return null
 
 
+## Move the cookware and ingredients out of a visible rucksack and onto the
+## companion's hand bones. The director routes the actor from this storage
+## station to the hearth while the props remain attached to the moving actor.
+func take_cooking_kit(actor: Object) -> bool:
+	if _camp_root == null or not is_instance_valid(_camp_root):
+		return false
+	if actor == null or not is_instance_valid(actor) or not actor.has_method("attach_camp_carry_prop"):
+		return false
+	if _cooking_kit_pan != null or _cooking_kit_ingredients != null:
+		return false
+	var storage_position := _camp_root.global_position + Vector3(0.0, 0.18, 1.8)
+	if not _rucksack_nodes.is_empty() and is_instance_valid(_rucksack_nodes[0]):
+		storage_position = _rucksack_nodes[0].global_position + Vector3(0.0, 0.42, 0.18)
+	var pan := Node3D.new()
+	pan.name = "CampCookingPan"
+	pan.global_position = storage_position
+	_camp_root.add_child(pan)
+	var cookware_scene := _find_camp_cookware_scene()
+	if cookware_scene != null:
+		pan.add_child(cookware_scene.instantiate())
+	else:
+		var fallback_pan := MeshInstance3D.new()
+		fallback_pan.name = "CookingPanFallback"
+		var pan_mesh := CylinderMesh.new()
+		pan_mesh.top_radius = 0.17
+		pan_mesh.bottom_radius = 0.15
+		pan_mesh.height = 0.055
+		pan_mesh.radial_segments = 16
+		fallback_pan.mesh = pan_mesh
+		fallback_pan.material_override = _material(Color("#3d4244"), 0.45)
+		pan.add_child(fallback_pan)
+		var handle := _mesh_box(pan, "PanHandleFallback", Vector3(0.22, 0.0, 0.0), Vector3(0.30, 0.035, 0.055), _material(Color("#59402b")))
+	var ingredients := Node3D.new()
+	ingredients.name = "CampIngredients"
+	ingredients.global_position = storage_position + Vector3(0.20, 0.05, 0.12)
+	_camp_root.add_child(ingredients)
+	var ingredient_colours := [Color("#a84a36"), Color("#b97835"), Color("#667d45")]
+	var ingredient_names := ["Tomato", "RootVegetable", "Greens"]
+	for index in range(ingredient_names.size()):
+		var ingredient := MeshInstance3D.new()
+		ingredient.name = String(ingredient_names[index])
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.065 if index != 1 else 0.045
+		mesh.height = 0.12 if index != 1 else 0.18
+		ingredient.mesh = mesh
+		ingredient.position = Vector3(float(index - 1) * 0.085, 0.0, 0.0)
+		ingredient.material_override = _material(ingredient_colours[index])
+		ingredients.add_child(ingredient)
+	if not bool(actor.call("attach_camp_carry_prop", pan, "right")):
+		pan.queue_free()
+		ingredients.queue_free()
+		return false
+	if not bool(actor.call("attach_camp_carry_prop", ingredients, "left")):
+		# Some supported rigs expose only one usable hand alias. Keep the
+		# ingredients bundled with the pan rather than aborting the chore.
+		ingredients.reparent(pan, true)
+	_cooking_kit_pan = pan
+	_cooking_kit_ingredients = ingredients
+	return true
+
+
+## Place the carried kit over the fire while preserving the world-space
+## transforms inherited from the character's hand attachments.
+func place_cooking_kit(actor: Object) -> bool:
+	if _camp_root == null or not is_instance_valid(_camp_root):
+		return false
+	if actor == null or not is_instance_valid(actor) or not actor.has_method("release_camp_carry_props"):
+		return false
+	var released: Array = actor.call("release_camp_carry_props", _camp_root)
+	for prop_value in released:
+		if not prop_value is Node3D:
+			continue
+		var prop := prop_value as Node3D
+		if prop.name == "CampCookingPan":
+			_cooking_kit_pan = prop
+		elif prop.name == "CampIngredients":
+			_cooking_kit_ingredients = prop
+	if _cooking_kit_pan == null or not is_instance_valid(_cooking_kit_pan):
+		return false
+	if _cooking_visual_root != null and is_instance_valid(_cooking_visual_root):
+		_cooking_visual_root.queue_free()
+	_cooking_visual_root = Node3D.new()
+	_cooking_visual_root.name = "CampCookingSetup"
+	_cooking_visual_root.position = Vector3(0.0, 0.55, 0.0)
+	_camp_root.add_child(_cooking_visual_root)
+	_cooking_kit_pan.reparent(_cooking_visual_root, true)
+	_cooking_kit_pan.name = "CookingPanAsset"
+	var pan_tween := create_tween()
+	pan_tween.tween_property(_cooking_kit_pan, "position", Vector3(0.0, 0.16, 0.0), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _cooking_kit_ingredients != null and is_instance_valid(_cooking_kit_ingredients):
+		_cooking_kit_ingredients.reparent(_cooking_visual_root, true)
+		_cooking_kit_ingredients.name = "CampIngredients"
+		var food_tween := create_tween()
+		food_tween.tween_property(_cooking_kit_ingredients, "position", Vector3(0.0, 0.27, 0.0), 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_cooking_visual_root.visible = true
+	return true
+
+
+func finish_cooking_meal() -> void:
+	if _cooking_kit_ingredients == null or not is_instance_valid(_cooking_kit_ingredients):
+		return
+	_cooking_kit_ingredients.name = "CookedMeal"
+	for child in _cooking_kit_ingredients.get_children():
+		if child is MeshInstance3D:
+			var ingredient := child as MeshInstance3D
+			ingredient.scale *= 0.92
+			ingredient.position.y += 0.025
+			ingredient.material_override = _material(Color("#9a7445"))
+
+
 func set_cooking_setup_visible(is_visible: bool) -> void:
 	if _camp_root == null or not is_instance_valid(_camp_root):
+		return
+	if _cooking_visual_root != null and is_instance_valid(_cooking_visual_root):
+		_cooking_visual_root.visible = is_visible
 		return
 	if _cooking_visual_root == null or not is_instance_valid(_cooking_visual_root):
 		_cooking_visual_root = Node3D.new()
@@ -409,6 +528,7 @@ func _create_rucksacks(camp_inventory: Array) -> void:
 		pack.name = "Rucksack_%02d" % index
 		pack.position = owner_offset
 		_camp_root.add_child(pack)
+		_rucksack_nodes.append(pack)
 		if _defer_gear_setup:
 			pack.visible = false
 			_pending_gear_nodes.append(pack)
