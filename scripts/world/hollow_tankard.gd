@@ -1787,6 +1787,8 @@ func _create_dialogue_panel() -> void:
 		push_error("Campaign conversation controller could not configure: %s" % configured)
 		return
 	conversation_controller.conversation_finished.connect(_on_campaign_conversation_finished)
+	if conversation_controller.session != null:
+		conversation_controller.session.prompt_changed.connect(_on_campaign_conversation_prompt_changed)
 
 
 func _show_dialogue(speaker: String, body: String, choices: Array, expression: String = "neutral") -> void:
@@ -1818,6 +1820,11 @@ func _show_conversation(
 
 func _on_campaign_conversation_finished(_conversation_id: String, _reason: String) -> void:
 	dialogue_open = false
+
+
+func _on_campaign_conversation_prompt_changed(_prompt: Dictionary) -> void:
+	if conversation_controller != null and conversation_controller.session != null:
+		dialogue_open = conversation_controller.session.active
 
 
 func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
