@@ -103,7 +103,9 @@ func _on_camp_food_consumed(units: int) -> void:
 func begin_camp_with_party_supplies(site_data: Dictionary, member_ids: Array, environment_data: Dictionary = {}, resource_data: Dictionary = {}) -> Dictionary:
     var supplied := resource_data.duplicate(true)
     supplied["rations"] = world_loot.party_food_units(self, member_ids)
-    return camp_simulation.begin_camp(site_data, member_ids, environment_data, supplied)
+    var camp_environment := environment_data.duplicate(true)
+    camp_environment["player_character_id"] = player_character_id
+    return camp_simulation.begin_camp(site_data, member_ids, camp_environment, supplied)
 
 
 func add_food_to_character(character_id: String, item_id: String, person_days: int, instance_id: String) -> bool:
