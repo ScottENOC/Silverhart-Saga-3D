@@ -788,15 +788,17 @@ func next_essential_evening_activity() -> String:
 
 ## Resolve the visible wood-gathering chore. Wood is added only after the
 ## assigned companion reaches the gathering station and completes the action.
-func complete_wood_gathering(character_id: String) -> Dictionary:
+func complete_wood_gathering(character_id: String, wood_amount: int) -> Dictionary:
 	if phase != "evening":
 		return {"ok": false, "reason": "camp_not_in_evening"}
 	if String(assignments.get(character_id, {}).get("activity", "")) != "gather_wood":
 		return {"ok": false, "reason": "wood_gathering_not_assigned"}
 	if not bool(environment.get("trees_nearby", false)):
 		return {"ok": false, "reason": "no_trees_nearby"}
-	resources["wood"] = int(resources.get("wood", 0)) + 1
-	return {"ok": true, "wood_gathered": 1, "wood_total": int(resources.wood)}
+	if wood_amount <= 0:
+		return {"ok": false, "reason": "no_wood_harvested"}
+	resources["wood"] = int(resources.get("wood", 0)) + wood_amount
+	return {"ok": true, "wood_gathered": wood_amount, "wood_total": int(resources.wood)}
 
 
 func ignite_campfire() -> Dictionary:
