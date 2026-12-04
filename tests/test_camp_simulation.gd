@@ -261,6 +261,8 @@ func _test_wood_search_radius() -> void:
 	# Keep this focused movement test synchronous; the real director starts its
 	# timed chopping action after arrival when hosted in the live scene tree.
 	director._wood_gathering["wren"] = true
+	var before_arrival := world.harvest_camp_timber_tree("wren", Vector2i(12, 0))
+	_check(String(before_arrival.get("reason", "")) == "not_at_timber_tree", "The companion must physically reach the timber tree before harvesting it.")
 	for _step in range(80):
 		director.process_activity_movement(0.5)
 	_check(wren.axial == Vector2i(12, 0), "The assigned companion should physically walk to the forest gathering hex twelve hexes away.")
