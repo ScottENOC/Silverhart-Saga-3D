@@ -246,10 +246,12 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	# do not silently treat it as a zero-valued low-trait outcome and overwrite
 	# a resolution-specific first reflection.
 	if not followup_world_flag_trait.is_empty() and simulation.campaign_journal.world_flags.has(followup_flag_id):
-		var flag_arc: Dictionary = simulation.campaign_journal.world_flags.get(followup_flag_id, {})
-		var flag_trait_value := float(flag_arc.get(String(followup_world_flag_trait.get("trait", "")), 0.0))
-		var flag_variant := "high" if flag_trait_value >= float(followup_world_flag_trait.get("threshold", 0.0)) else "low"
-		text = String(followup_world_flag_trait.get(flag_variant, text))
+		var flag_arc: Variant = simulation.campaign_journal.world_flags.get(followup_flag_id, {})
+		var flag_trait_id := String(followup_world_flag_trait.get("trait", ""))
+		if flag_arc is Dictionary and flag_arc.has(flag_trait_id):
+			var flag_trait_value := float(flag_arc.get(flag_trait_id, 0.0))
+			var flag_variant := "high" if flag_trait_value >= float(followup_world_flag_trait.get("threshold", 0.0)) else "low"
+			text = String(followup_world_flag_trait.get(flag_variant, text))
 	var arc_variants: Dictionary = topic.get("arc_variants", {})
 	if not arc_variants.is_empty():
 		var arc_value := _arc_trait_value(simulation, id, String(arc_variants.get("trait", "")))
