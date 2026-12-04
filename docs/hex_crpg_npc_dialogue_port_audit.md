@@ -1,7 +1,7 @@
 # Hex-crpg NPC, companion and dialogue port audit
 
 **Audit date:** 2026-12-05  
-**Target branch:** `dev` at `75b9114e05f7f6b68a7261377c48695caabbee0b`  
+**Target baseline:** `dev` at `75b9114e05f7f6b68a7261377c48695caabbee0b`; the target-facing counts below include this PR's two supplemental NPC additions.  
 **Source baseline:** `ScottENOC/Hex-crpg` `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
 **Scope:** named NPC identities, companion story/relationship content, dialogue call-sites and runtime integration. This is an inventory and gap report, not a claim of end-to-end parity.
 
