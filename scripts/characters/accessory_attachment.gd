@@ -93,14 +93,18 @@ static func attach_piercing(
 	var surface_normal: Vector3 = surface_frame.normal
 	var tangent: Vector3 = surface_frame.tangent
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
-	var local_centre := surface_point - surface_normal * shaft_radius * resolved_embed_percent
-	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
+	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, surface_point)
+	var shaft_geometry := _embedded_barbell_shaft(shaft_radius, shaft_radius * shaft_length_scale, bead_radius, resolved_embed_percent)
 	assembly.set_meta("piercing_fit_mode", "skin_texture_uv" if has_texture_anchor else "body_surface_proportional")
 	assembly.set_meta("shaft_radius", shaft_radius)
-	assembly.set_meta("shaft_length", shaft_radius * 2.0 * shaft_length_scale)
+	assembly.set_meta("shaft_length", float(shaft_geometry.get("total_length", 0.0)))
 	assembly.set_meta("bead_offset", bead_offset)
 	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
-	assembly.set_meta("shaft_embed_depth", shaft_radius * resolved_embed_percent)
+	assembly.set_meta("shaft_embed_percent_actual", float(shaft_geometry.get("embed_percent", 0.0)))
+	assembly.set_meta("shaft_embed_depth", float(shaft_geometry.get("max_embed_depth", 0.0)))
+	assembly.set_meta("shaft_buried_length", float(shaft_geometry.get("buried_length", 0.0)))
+	assembly.set_meta("shaft_exposed_left_length", float(shaft_geometry.get("left_exposed_length", 0.0)))
+	assembly.set_meta("shaft_exposed_right_length", float(shaft_geometry.get("right_exposed_length", 0.0)))
 	assembly.set_meta("body_surface_point", surface_point)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
@@ -110,13 +114,7 @@ static func attach_piercing(
 
 	var shaft := MeshInstance3D.new()
 	shaft.name = "BarbellShaft"
-	var shaft_mesh := SphereMesh.new()
-	shaft_mesh.radius = shaft_radius
-	shaft_mesh.height = shaft_radius * 2.0
-	shaft_mesh.radial_segments = 24
-	shaft_mesh.rings = 12
-	shaft.mesh = shaft_mesh
-	shaft.scale = Vector3(shaft_length_scale, 1.0, 1.0)
+	shaft.mesh = shaft_geometry.get("mesh") as ArrayMesh
 	shaft.material_override = material
 	assembly.add_child(shaft)
 	for side in [-1.0, 1.0]:
@@ -129,7 +127,7 @@ static func attach_piercing(
 		bead_mesh.rings = 10
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		bead.position.x = side * bead_offset
+		bead.position = Vector3(side * bead_offset, 0.0, bead_radius)
 		assembly.add_child(bead)
 	return assembly
 
@@ -582,6 +580,127 @@ static func _curved_barbell_mesh(tube_radius: float, half_span: float) -> ArrayM
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+static func _embedded_barbell_shaft(
+	tube_radius: float,
+	half_span: float,
+	bead_radius: float,
+	embed_fraction: float
+) -> Dictionary:
+	var steps := 128
+	var sides := 10
+	var target_fraction := clampf(embed_fraction, 0.0, 1.0)
+	var embed_depth := tube_radius * 2.25
+	var low := 0.001
+	var high := 0.45
+	for _iteration in range(24):
+		var candidate := (low + high) * 0.5
+		var candidate_metrics := _barbell_path_metrics(_barbell_path_points(
+			half_span, bead_radius, embed_depth, candidate, steps
+		))
+		if float(candidate_metrics.embed_percent) > target_fraction:
+			low = candidate
+		else:
+			high = candidate
+	var end_fraction := (low + high) * 0.5
+	var points := _barbell_path_points(half_span, bead_radius, embed_depth, end_fraction, steps)
+	var metrics := _barbell_path_metrics(points)
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i in range(points.size()):
+		var previous := points[maxi(0, i - 1)]
+		var following := points[mini(points.size() - 1, i + 1)]
+		var tangent := (following - previous).normalized()
+		var axis_a := tangent.cross(Vector3.UP)
+		if axis_a.length_squared() < 0.000001:
+			axis_a = tangent.cross(Vector3.FORWARD)
+		axis_a = axis_a.normalized()
+		var axis_b := tangent.cross(axis_a).normalized()
+		for j in range(sides):
+			var angle := TAU * float(j) / float(sides)
+			var radial := (axis_a * cos(angle) + axis_b * sin(angle)).normalized()
+			vertices.append(points[i] + radial * tube_radius)
+			normals.append(radial)
+	for i in range(steps):
+		for j in range(sides):
+			var a := i * sides + j
+			var b := i * sides + (j + 1) % sides
+			var c := (i + 1) * sides + (j + 1) % sides
+			var d := (i + 1) * sides + j
+			indices.append_array(PackedInt32Array([a, b, c, a, c, d]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	metrics["mesh"] = mesh
+	metrics["max_embed_depth"] = embed_depth
+	metrics["end_fraction"] = end_fraction
+	return metrics
+
+
+static func _barbell_path_points(
+	half_span: float,
+	bead_radius: float,
+	embed_depth: float,
+	end_fraction: float,
+	steps: int
+) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for i in range(steps + 1):
+		var t := float(i) / float(steps)
+		var z := 0.0
+		if t < end_fraction:
+			var q := t / end_fraction
+			var smooth := q * q * (3.0 - 2.0 * q)
+			z = bead_radius * (1.0 - smooth)
+		elif t > 1.0 - end_fraction:
+			var q := (t - (1.0 - end_fraction)) / end_fraction
+			var smooth := q * q * (3.0 - 2.0 * q)
+			z = bead_radius * smooth
+		else:
+			var q := (t - end_fraction) / (1.0 - 2.0 * end_fraction)
+			z = -embed_depth * pow(sin(PI * q), 2.0)
+		points.append(Vector3(lerpf(-half_span, half_span, t), 0.0, z))
+	return points
+
+
+static func _barbell_path_metrics(points: PackedVector3Array) -> Dictionary:
+	var total_length := 0.0
+	var buried_length := 0.0
+	var left_exposed_length := 0.0
+	var right_exposed_length := 0.0
+	for i in range(points.size() - 1):
+		var a := points[i]
+		var b := points[i + 1]
+		var segment_length := a.distance_to(b)
+		total_length += segment_length
+		var buried_segment := 0.0
+		if a.z <= 0.0 and b.z <= 0.0:
+			buried_segment = segment_length
+		elif a.z > 0.0 and b.z < 0.0:
+			var crossing := a.z / (a.z - b.z)
+			buried_segment = segment_length * (1.0 - crossing)
+		elif a.z < 0.0 and b.z > 0.0:
+			var crossing := -a.z / (b.z - a.z)
+			buried_segment = segment_length * crossing
+		buried_length += buried_segment
+		var exposed_segment := segment_length - buried_segment
+		if i < (points.size() - 1) / 2:
+			left_exposed_length += exposed_segment
+		else:
+			right_exposed_length += exposed_segment
+	return {
+		"total_length": total_length,
+		"buried_length": buried_length,
+		"left_exposed_length": left_exposed_length,
+		"right_exposed_length": right_exposed_length,
+		"embed_percent": buried_length / total_length if total_length > 0.0 else 0.0
+	}
+
 
 static func remove_by_id(character_root: Node, accessory_id: String) -> bool:
 	if character_root == null:
