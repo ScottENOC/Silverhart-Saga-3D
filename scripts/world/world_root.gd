@@ -215,6 +215,10 @@ func _on_character_created(profile: Dictionary) -> void:
 	if not bool(interaction_configuration.get("ok", false)):
 		push_error("Campaign world-object interaction controller could not configure: %s" % interaction_configuration)
 		return
+	if not tavern.has_method("configure_world_interaction_controller"):
+		push_error("Campaign interior controller does not expose the shared world-interaction input hook.")
+		return
+	tavern.call("configure_world_interaction_controller", world_interaction_controller)
 
 	_set_loading_stage(
 		"Hollowmere is ready",
