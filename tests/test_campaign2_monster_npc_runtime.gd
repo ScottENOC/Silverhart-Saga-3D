@@ -73,6 +73,8 @@ func _initialize() -> void:
 			quit(1)
 			return
 
+		var equipment_before := state.equipped_item_data.duplicate(true)
+		var inventory_before := state.inventory.duplicate(true)
 		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(profile, Vector3(float(hex_index), 0.0, 0.0), state)
 		if actor == null or actor.name != "NPC_" + character_id:
 			push_error("Monster-backed NPC %s did not use the shared settlement actor entry point." % character_id)
@@ -92,6 +94,10 @@ func _initialize() -> void:
 			return
 		if not actor.is_in_group("campaign2_npc"):
 			push_error("Monster-backed NPC %s actor is not discoverable by proximity interaction." % character_id)
+			quit(1)
+			return
+		if state.equipped_item_data != equipment_before or state.inventory != inventory_before:
+			push_error("Monster-backed NPC %s was unexpectedly passed through humanoid Ara garment allocation." % character_id)
 			quit(1)
 			return
 		actor.free()
