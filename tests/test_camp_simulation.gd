@@ -239,10 +239,16 @@ func _test_wood_search_radius() -> void:
 	player.side = "player"
 	var wren := CharacterState.new("wren", "Wren", Vector2i(1, 0))
 	wren.side = "player"
+	var no_axe_worker := CharacterState.new("no_axe_worker", "Unarmed Worker", Vector2i(1, 0))
+	var no_axe_result := world.wilderness_resources.harvest_timber_tree_for_camp(
+		Vector2i(12, 0), "forest", no_axe_worker, world.clock.world_seconds
+	)
+	_check(String(no_axe_result.get("reason", "")) == "requires_axe", "Timber-tree harvesting should preserve the existing axe requirement.")
 	var shared_axe := ItemCatalog.create_instance("axe", "camp_wood_test_axe")
 	_check(not shared_axe.is_empty() and player.add_inventory_item(shared_axe), "The party should have a shared axe available for timber harvesting.")
 	world.register_character(player)
 	world.register_character(wren)
+	world.restore_party_members([player.id, wren.id])
 	world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, assessment.get("environment", {}))
 	world.camp_simulation.assign_activity("wren", "gather_wood", false)
 	var wood_probe := CampActivityProbe.new()
