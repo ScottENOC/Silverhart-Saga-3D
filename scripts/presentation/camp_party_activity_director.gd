@@ -699,32 +699,28 @@ func _on_activity_assigned(character_id: String, activity: String) -> void:
 		_play_actor_activity(character_id, activity)
 		return
 	if activity == "cook":
-		var state := simulation.get_character(character_id)
-		if state == null or not state.alive:
+		var cook_state := simulation.get_character(character_id)
+		if cook_state == null or not cook_state.alive:
 			return
-		var reserved: Dictionary = {}
+		var cook_reserved: Dictionary = {}
 		for other_id_value in _destination_by_character:
-			var other_id := String(other_id_value)
-			if other_id != character_id:
-				reserved[_destination_by_character[other_id_value]] = true
-		var phase := String(_cook_phase_by_character.get(character_id, ""))
-		var target_activity := "cook" if phase == "return_to_hearth" else "pack_camp"
-		if phase != "return_to_hearth":
+			var reserved_character_id := String(other_id_value)
+			if reserved_character_id != character_id:
+				cook_reserved[_destination_by_character[other_id_value]] = true
+		var cook_phase := String(_cook_phase_by_character.get(character_id, ""))
+		var cook_target_activity := "cook" if cook_phase == "return_to_hearth" else "pack_camp"
+		if cook_phase != "return_to_hearth":
 			_cook_phase_by_character[character_id] = "to_pack"
-		var target := _choose_station(target_activity, reserved, character_id)
-		if target != INVALID_HEX:
-			_destination_by_character[character_id] = target
+		var cook_target := _choose_station(cook_target_activity, cook_reserved, character_id)
+		if cook_target != INVALID_HEX:
+			_destination_by_character[character_id] = cook_target
 			_activity_by_character[character_id] = "cook"
 			_activity_reached_by_character[character_id] = false
-			if state.axial == target:
-				if phase == "return_to_hearth":
+			if cook_state.axial == cook_target:
+				if cook_phase == "return_to_hearth":
 					_finish_cook_task(character_id)
 				else:
 					_begin_cook_pickup_task(character_id)
-		return
-	if character_id == simulation.player_character_id:
-		if simulation.camp_simulation.phase == "morning":
-			_play_actor_activity(character_id, activity)
 		return
 	if not _destination_by_character.has(character_id):
 		return
