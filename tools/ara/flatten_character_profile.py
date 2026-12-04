@@ -64,7 +64,7 @@ def main() -> None:
     if params.get("underwear", False) is not False or params.get("accessories", []) != []:
         raise SystemExit("Expected underwear=false and no accessories for native base export")
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text(json.dumps(params, indent=2) + "\\n", encoding="utf-8")
+    Path(args.output).write_text(json.dumps(params, indent=2) + "\n", encoding="utf-8")
     print(f"ARA_PROFILE_FLATTENED name={params['name']!r} gender={actual_gender} age={params['age']:.4f} hair={params['hair']!r} outfit={params['outfit']!r} top={params['top']!r} bottom={params['bottom']!r}")
 
 if __name__ == "__main__":
