@@ -1,3 +1,4 @@
+class_name SettlementDefinitionSourceAdapters
 extends RefCounted
 ## Read-only migration adapters from legacy authored sources to the canonical
 ## settlement envelope. These are temporary source-boundary adapters; runtime
