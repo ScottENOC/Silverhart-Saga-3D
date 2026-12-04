@@ -40,15 +40,21 @@ def main() -> None:
     preset_name = source.get("preset")
     if preset_name not in PRESETS:
         raise SystemExit(f"Unsupported Ara preset {preset_name!r}; add its pinned values explicitly")
+    # Convert the profile's explicit age before merging preset defaults. Otherwise
+    # the preset's default age would mask ageYears and silently make every character 25.
+    profile_params = dict(source["params"])
+    if "age" not in profile_params and "ageYears" in profile_params:
+        years = profile_params["ageYears"]
+        if not isinstance(years, (int, float)) or not 1 <= years <= 90:
+            raise SystemExit(f"Invalid ageYears value: {years!r}")
+        profile_params["age"] = years_to_age(float(years))
+    profile_params.pop("ageYears", None)
     # Silverhart profile params override the named Ara preset, just as the
     # profile format intends. Ara's CLI itself accepts only flat HumanParams.
-    params = {**PRESETS[preset_name], **source["params"]}
+    params = {**PRESETS[preset_name], **profile_params}
     actual_gender = params.get("gender")
     if actual_gender not in (0, 1) or actual_gender != args.expect_gender:
         raise SystemExit(f"Profile gender mismatch: expected {args.expect_gender}, got {actual_gender!r}")
-    if "age" not in params and "ageYears" in params:
-        params["age"] = years_to_age(float(params["ageYears"]))
-    params.pop("ageYears", None)
     # Silverhart-only detail metadata is consumed after Ara exports the base mesh.
     params.pop("piercings", None)
     params.pop("tattoo_ink", None)
