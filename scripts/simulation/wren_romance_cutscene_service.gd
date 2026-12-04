@@ -21,6 +21,7 @@ const DEFAULT_STATE := {
 	"love_choice": "",
 	"proposition_status": "locked",
 	"proposition_retry_at": 0.0,
+	"proposition_available_at": 0.0,
 	"intimacy_scene_completed": false,
 	"disguise_scene_completed": false,
 	"active_scene": "",
@@ -121,7 +122,7 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 	var relationship_continues := bool(state.get("love_scene_seen", false)) and love_choice in ["accept_undefined", "try_relationship"]
 	if relationship_continues and not bool(state.get("intimacy_scene_completed", false)) and String(state.get("proposition_status", "locked")) != "declined_never":
 		var retry_at := float(state.get("proposition_retry_at", 0.0))
-		if simulation.clock.world_seconds >= retry_at and romantic_bond >= 60.0:
+		if simulation.clock.world_seconds >= maxf(retry_at, float(state.get("proposition_available_at", 0.0))) and romantic_bond >= 60.0:
 			return _begin_scene(simulation, "wren_intimacy_proposition", {
 				"scene_id": "wren_intimacy_proposition",
 				"speaker": "Wren Talbot",
@@ -170,12 +171,14 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				LOVE_ACCEPT:
 					state["love_scene_seen"] = true
 					state["love_choice"] = "accept_undefined"
+					state["proposition_available_at"] = simulation.clock.world_seconds + 86400.0
 					relationships.set_agreement("wren_talbot", {"state": "dating"}, simulation.clock.world_seconds)
 					relationships.set_romance_state("wren_talbot", "accepted_undefined", "the player accepted a relationship without demanding a label or promise of attraction")
 					return _continue_with_response(simulation, state, "wren_love_response", "Wren lets out a breath she seemed to be holding. “Thank you. I don't know what to call us yet. I only know I want to keep choosing this, honestly, and not pretend I can promise something I can't.”")
 				LOVE_TRY:
 					state["love_scene_seen"] = true
 					state["love_choice"] = "try_relationship"
+					state["proposition_available_at"] = simulation.clock.world_seconds + 86400.0
 					relationships.set_agreement("wren_talbot", {"state": "dating"}, simulation.clock.world_seconds)
 					relationships.set_romance_state("wren_talbot", "trying_attraction", "the pair agreed to try a relationship and see whether attraction develops")
 					return _continue_with_response(simulation, state, "wren_love_response", "Wren looks relieved, then serious. “All right. We can try. But if the attraction doesn't come, we have to be brave enough to admit it. I don't want either of us pretending forever.”")
