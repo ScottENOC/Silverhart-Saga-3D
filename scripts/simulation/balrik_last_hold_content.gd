@@ -62,9 +62,11 @@ static func register_definition(journal: CampaignJournal) -> Dictionary:
 
 
 static func can_start(journal: CampaignJournal) -> bool:
-	return journal != null \
-		and String(journal.quest_state(PREREQUISITE_ID).get("status", "")) == "completed" \
+	return (
+		journal != null
+		and String(journal.quest_state(PREREQUISITE_ID).get("status", "")) == "completed"
 		and bool(journal.world_flags.get(WARNING_FLAG, false))
+	)
 
 
 static func record_warning_read(simulation: WorldSimulation) -> Dictionary:
