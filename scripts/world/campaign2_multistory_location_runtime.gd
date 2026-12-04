@@ -395,7 +395,17 @@ func set_location_active(active: bool) -> void:
 		var group := floor_groups[floor_key] as Node3D
 		if group != null:
 			group.visible = false
+			_set_floor_interaction_areas_active(group, false)
 	_restore_active_map_cells()
+
+
+func _set_floor_interaction_areas_active(group: Node3D, active: bool) -> void:
+	if group == null:
+		return
+	for area_value in group.find_children("*", "Area3D", true, false):
+		var area := area_value as Area3D
+		if area != null and area.has_meta("campaign2_tile_object_id"):
+			area.collision_layer = 1 if active else 0
 
 ## Enter from a discovered surface passage into the matching tunnel stub.
 func enter_tunnel_node(character_id: String, target_runtime: Campaign2MultiStoryLocationRuntime, node_id: String) -> Dictionary:
@@ -813,7 +823,9 @@ func _wall_material() -> StandardMaterial3D:
 func _activate_floor(floor_number: int) -> void:
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
-		group.visible = int(floor_key) == floor_number
+		var floor_active := int(floor_key) == floor_number
+		group.visible = floor_active
+		_set_floor_interaction_areas_active(group, floor_active)
 	var active_map := floor_maps.get(floor_number) as HexMapData
 	if active_map == null:
 		_restore_active_map_cells()
