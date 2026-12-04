@@ -1903,8 +1903,12 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(accepted.get("encounter", {}).get("actor_ids", []).size() == 3)
 	var blocked := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
 	assert(not bool(blocked.get("ok", false)))
-	for actor_id in DRUID_GROVE_CONTENT.WOLF_IDS:
-		var wolf := CharacterState.new(actor_id, "Feral Wolf")
+	for wolf_index in range(DRUID_GROVE_CONTENT.WOLF_IDS.size()):
+		var wolf := CharacterState.new(
+			DRUID_GROVE_CONTENT.WOLF_IDS[wolf_index],
+			"Feral Wolf",
+			DRUID_GROVE_CONTENT.WOLF_SPAWNS[wolf_index]
+		)
 		wolf.alive = false
 		simulation.register_character(wolf)
 	var resolved := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "druid_grove_what_now"})
