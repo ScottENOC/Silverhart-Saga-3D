@@ -22,3 +22,5 @@ The current generator uses a fitted two-panel front/back brief with a connecting
 5. Attach the fitted mesh to the accepted character skeleton and render the review views.
 
 The game never performs Blender fitting at runtime; fitted, skinned GLBs are generated offline and attached through the ordinary equipment system.
+
+The NPC batch writes the exact slider values into each wearer's fit manifest and builds the matching mesh offline.
