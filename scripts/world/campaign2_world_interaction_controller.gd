@@ -39,7 +39,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var ray_end := ray_origin + camera.project_ray_normal(mouse_event.position) * 1000.0
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
 	query.collide_with_areas = true
-	query.collide_with_bodies = false
+	query.collide_with_bodies = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return
