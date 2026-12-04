@@ -3,6 +3,7 @@ extends RefCounted
 ## Campaign-persistent, automatically triggered Wren romance story scenes.
 ## Presentation is deliberately separate: the campaign HUD renders the returned dialogue.
 
+const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const META_KEY := "wren_romance_cutscene_state"
 const RELATIONSHIP_META_KEY := "companion_relationship_state"
 
@@ -156,7 +157,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	var state := state_for(simulation)
 	var active_scene := String(state.get("active_scene", ""))
 	var choice_id := String(choice.get("id", ""))
-	var relationships := RELATIONSHIP_STORE.relationship_state_for(simulation)
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if relationships == null:
 		return {"handled": true, "ok": false, "reason": "missing_relationship_state"}
 
