@@ -225,7 +225,7 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 	if choices.is_empty():
 		return base
 	if base.is_empty():
-		base = _dialogue(String(base.get("speaker", "")), "", [])
+		base = _npc_payload(String(base.get("speaker", "")), "", [])
 	var merged: Array[Dictionary] = []
 	for choice_value in base.get("choices", []):
 		if choice_value is Dictionary:
