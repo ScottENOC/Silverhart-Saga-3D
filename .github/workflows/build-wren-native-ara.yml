@@ -18,6 +18,7 @@ on:
     branches: [dev]
     paths:
       - "tools/ara/patch_nipple_socket_export.py"
+      - "tools/ara/flatten_character_profile.py"
       - ".github/actions/character-build-setup/action.yml"
       - "character-preview/wren-ara.json"
       - "tools/review/add_aldric_body_hair.py"
@@ -57,13 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/wren-native/ara-export
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          profile = json.loads(Path("character-preview/wren-ara.json").read_text())
-          profile.pop("character_details", None)
-          Path("build/wren-native/ara-export-profile.json").write_text(json.dumps(profile, indent=2) + "\n")
-          PY
+          python tools/ara/flatten_character_profile.py --input character-preview/wren-ara.json --output build/wren-native/ara-export-profile.json --expect-gender 0
           npm --prefix .cache/ara3d-source run export -- \
             --params "$GITHUB_WORKSPACE/build/wren-native/ara-export-profile.json" \
             --detail high --no-animations --formats glb,zip \
