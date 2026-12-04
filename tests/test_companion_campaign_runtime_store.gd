@@ -528,6 +528,9 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	restored.clock.world_seconds += 86400.0
 
 	var restored_player := restored.get_character("player")
+	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(restored).is_empty(), "The disguise cutscene still requires the learned Disguise Self spell")
+	var restored_relationships := RUNTIME_STORE.relationship_state_for(restored)
+	restored_relationships.adjust("wren_talbot", {"friendship": -100.0, "familiarity": -100.0, "trust": -100.0}, "verify later scene retains only its original prerequisites")
 	restored_player.unlocked_base_spells.append("disguise_self")
 	var disguise := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
 	_check(String(disguise.get("scene_id", "")) == "wren_disguise_self", "Disguise Self is gated behind the love scene, accepted romance, intimacy scene, feminine presentation and learned spell")
