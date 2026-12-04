@@ -186,6 +186,8 @@ func _build_characters() -> bool:
 	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 45.0):
 		return _fail("Could not configure Wren's 45-degree sword-block wrist roll")
 	wren_skeleton.add_child(_wren_wrist_modifier)
+	if not wren_director.register_post_pose_modifier(_wren_wrist_modifier):
+		return _fail("Could not place Wren's wrist-roll constraint after arm IK")
 	_wren_metrics = _measure_character_metrics(wren, wren_skeleton)
 	_aldric_metrics = _measure_character_metrics(aldric, aldric_skeleton)
 	if _wren_metrics.is_empty() or _aldric_metrics.is_empty():
