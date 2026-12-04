@@ -171,7 +171,7 @@ export function liftGrid(grid: Vec3[][], offset: number, outward: Vec3 | ((row: 
 }
 
 /** A quad mesh over a grid of points, with arc-length UVs tiling every `tile` metres. */
-export function gridMesh(g: Vec3[][], tile: number): PolyMesh {
+export function gridMesh(g: Vec3[][], tile: number, skipCell?: (row: number, column: number) => boolean): PolyMesh {
   const R = g.length, C = g[0].length;
   const uvs = new UVs();
   const uAt: number[][] = [], vAt: number[][] = [];
@@ -192,6 +192,7 @@ export function gridMesh(g: Vec3[][], tile: number): PolyMesh {
   const sizes: number[] = [], fv: number[] = [], fu: number[] = [];
   for (let i = 0; i < R - 1; i++)
     for (let j = 0; j < C - 1; j++) {
+      if (skipCell?.(i, j)) continue;
       const q = [i * C + j, i * C + j + 1, (i + 1) * C + j + 1, (i + 1) * C + j];
       sizes.push(4);
       fv.push(...q);

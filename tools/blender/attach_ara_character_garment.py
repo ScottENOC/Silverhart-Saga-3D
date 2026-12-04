@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Attach locally generated Silverhart garment geometry to any immutable accepted character GLB.
+"""Attach locally generated Silverhart garment geometry to any immutable accepted character GLB.\n\nThis is the wearer-specific diagnostic fitting path. Production shared garments\nare built against the canonical neutral body and receive reusable morph keys.
 
 The garment OBJ is in Ara's +Y-up/+Z-front coordinates and metres. Blender's
 glTF importer maps that frame to Z-up/-Y-front, so the OBJ vertices receive the
@@ -212,25 +212,59 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     if fit_data.get("totalGarmentVertices") != len(vertices):
         raise RuntimeError("Garment fit-data vertex count does not match generated OBJ")
     fit_points = [None] * len(vertices)
+    fit_part_labels = [None] * len(vertices)
+    fit_part_ranges = {}
     for part in fit_data.get("parts", []):
         start, count = int(part.get("vertexStart", -1)), int(part.get("vertexCount", -1))
         coords = part.get("skinAt", [])
         if start < 0 or count < 1 or len(coords) != count * 3 or start + count > len(vertices):
             raise RuntimeError("Invalid per-part skinAt lookup data")
+        label = "%s_part_%s" % (part.get("garment", "garment"), part.get("part", 0))
+        fit_part_ranges[label] = (start, count)
         for local_index in range(count):
             index = start + local_index
             if fit_points[index] is not None:
                 raise RuntimeError("Overlapping per-part garment skinAt ranges")
             x, y, z = coords[local_index * 3:local_index * 3 + 3]
             fit_points[index] = Vector((float(x) * 0.1, -float(z) * 0.1, float(y) * 0.1))
-    if any(point is None for point in fit_points):
+            fit_part_labels[index] = label
+    if any(point is None for point in fit_points) or any(label is None for label in fit_part_labels):
         raise RuntimeError("Garment fit-data does not cover every generated vertex")
 
     tree, body_vertices, vertex_weights, vertex_shape_deltas, triangles, reference, deform_bones, shape_names = build_skin_weight_source(body_meshes, armature)
+    # The string bikini bottom is a 51 x 25 ruled grid: front panel rows 0..19,
+    # gusset rows 20..30, and rear panel rows 31..50. The unsupported inter-leg
+    # gusset is deliberately a fabric bridge, so its weights and morph deltas are
+    # interpolated between the measured front/rear crotch boundary rows.
+    bridge_layout = None
+    bridge_vertex_indices = set()
+    bottom_panel = fit_part_ranges.get("bikini_bottom_part_0")
+    if bottom_panel:
+        start, count = bottom_panel
+        columns, rows = 25, 51
+        if count != columns * rows:
+            raise RuntimeError("Bikini bottom panel topology changed; update the gusset skin-weight bridge layout")
+        bridge_layout = {
+            "part": "bikini_bottom_part_0", "start": start, "columns": columns,
+            "front_boundary_row": 19, "back_boundary_row": 31,
+            "first_bridge_row": 20, "last_bridge_row": 30,
+        }
+        for row in range(20, 31):
+            for column in range(columns):
+                bridge_vertex_indices.add(start + row * columns + column)
+
     groups = {}
     assigned = 0
     influence_counts = []
     max_distance = 0.0
+    raw_max_distance = 0.0
+    distance_samples = []
+    raw_distance_samples = []
+    part_distance_samples = {}
+    raw_part_distance_samples = {}
+    weights_by_vertex = [None] * len(vertices)
+    max_lookup_detail = {"vertex_index": -1, "part": None, "query_m": None, "body_point_m": None}
+    raw_max_lookup_detail = {"vertex_index": -1, "part": None, "query_m": None, "body_point_m": None}
     garment_shape_deltas = {name: [] for name in shape_names}
     for index, query in enumerate(fit_points):
         location, _normal, face_index, distance = tree.find_nearest(query)
@@ -254,15 +288,95 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
         total = sum(weight for _name, weight in strongest)
         if total <= 1e-8:
             raise RuntimeError("Interpolated skin weights are empty for garment vertex %d" % index)
-        for bone_name, weight in strongest:
+        normalised_weights = [(name, weight / total) for name, weight in strongest]
+        weights_by_vertex[index] = normalised_weights
+        for bone_name, weight in normalised_weights:
             group = groups.get(bone_name)
             if group is None:
                 group = garment.vertex_groups.new(name=bone_name)
                 groups[bone_name] = group
-            group.add([index], weight / total, "REPLACE")
+            group.add([index], weight, "REPLACE")
         assigned += 1
-        influence_counts.append(len(strongest))
-        max_distance = max(max_distance, float(distance or 0.0))
+        influence_counts.append(len(normalised_weights))
+        distance_m = float(distance or 0.0)
+        raw_distance_samples.append(distance_m)
+        raw_part_distance_samples.setdefault(fit_part_labels[index], []).append(distance_m)
+        if distance_m > raw_max_distance:
+            raw_max_distance = distance_m
+            raw_max_lookup_detail = {
+                "vertex_index": index,
+                "part": fit_part_labels[index],
+                "query_m": [round(float(value), 6) for value in query],
+                "body_point_m": [round(float(value), 6) for value in location],
+            }
+        # Do not treat free-space gusset bridge points as nearest-surface skinning
+        # lookups; their final weights are blended from the two measured boundaries.
+        if index not in bridge_vertex_indices:
+            distance_samples.append(distance_m)
+            part_distance_samples.setdefault(fit_part_labels[index], []).append(distance_m)
+            if distance_m > max_distance:
+                max_distance = distance_m
+                max_lookup_detail = {
+                    "vertex_index": index,
+                    "part": fit_part_labels[index],
+                    "query_m": [round(float(value), 6) for value in query],
+                    "body_point_m": [round(float(value), 6) for value in location],
+                }
+
+    bridge_weight_transfer = None
+    if bridge_layout:
+        start = bridge_layout["start"]
+        columns = bridge_layout["columns"]
+        front_row = bridge_layout["front_boundary_row"]
+        back_row = bridge_layout["back_boundary_row"]
+        blended_count = 0
+        for row in range(bridge_layout["first_bridge_row"], bridge_layout["last_bridge_row"] + 1):
+            t = (row - front_row) / (back_row - front_row)
+            for column in range(columns):
+                index = start + row * columns + column
+                front_index = start + front_row * columns + column
+                back_index = start + back_row * columns + column
+                front_weights = weights_by_vertex[front_index]
+                back_weights = weights_by_vertex[back_index]
+                if front_weights is None or back_weights is None:
+                    raise RuntimeError("Bikini gusset boundary skin weights are unavailable")
+                combined = {}
+                for bone_name, weight in front_weights:
+                    combined[bone_name] = combined.get(bone_name, 0.0) + weight * (1.0 - t)
+                for bone_name, weight in back_weights:
+                    combined[bone_name] = combined.get(bone_name, 0.0) + weight * t
+                strongest = sorted(combined.items(), key=lambda item: item[1], reverse=True)[:4]
+                total = sum(weight for _name, weight in strongest)
+                if total <= 1e-8:
+                    raise RuntimeError("Interpolated bikini gusset skin weights are empty")
+                blended = [(name, weight / total) for name, weight in strongest]
+                for group in groups.values():
+                    try:
+                        group.remove([index])
+                    except RuntimeError:
+                        pass
+                for bone_name, weight in blended:
+                    group = groups.get(bone_name)
+                    if group is None:
+                        group = garment.vertex_groups.new(name=bone_name)
+                        groups[bone_name] = group
+                    group.add([index], weight, "REPLACE")
+                weights_by_vertex[index] = blended
+                influence_counts[index] = len(blended)
+                for shape_name in shape_names:
+                    front_delta = garment_shape_deltas[shape_name][front_index]
+                    back_delta = garment_shape_deltas[shape_name][back_index]
+                    garment_shape_deltas[shape_name][index] = front_delta * (1.0 - t) + back_delta * t
+                blended_count += 1
+        bridge_weight_transfer = {
+            "method": "linear blend of measured front/rear crotch-boundary weights and shape-key deltas",
+            "part": bridge_layout["part"],
+            "front_boundary_row": front_row,
+            "back_boundary_row": back_row,
+            "interior_rows": [bridge_layout["first_bridge_row"], bridge_layout["last_bridge_row"]],
+            "columns": columns,
+            "interpolated_vertex_count": blended_count,
+        }
 
     inverse = reference.matrix_world.inverted()
     for vertex in garment.data.vertices:
@@ -282,7 +396,22 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
     modifier.object = armature
     garment.matrix_world = reference.matrix_world.copy()
     garment["skinned_to_armature"] = armature.name
-    garment["skin_weight_source"] = "barycentric interpolation from nearest accepted anatomical skin triangle"
+    garment["skin_weight_source"] = "barycentric nearest-skin transfer; ruled bikini gusset weights blended between measured crotch boundaries"
+    def distance_summary(values):
+        ordered = sorted(values)
+        if not ordered:
+            return {"vertex_count": 0, "max_distance_m": 0.0, "p95_distance_m": 0.0,
+                    "vertices_over_2cm": 0, "vertices_over_5cm": 0, "vertices_over_10cm": 0}
+        p95_index = min(len(ordered) - 1, int((len(ordered) - 1) * 0.95))
+        return {
+            "vertex_count": len(ordered),
+            "max_distance_m": round(ordered[-1], 6),
+            "p95_distance_m": round(ordered[p95_index], 6),
+            "vertices_over_2cm": sum(value > 0.02 for value in ordered),
+            "vertices_over_5cm": sum(value > 0.05 for value in ordered),
+            "vertices_over_10cm": sum(value > 0.10 for value in ordered),
+        }
+
     return {
         "skinned_vertex_count": assigned,
         "unweighted_vertex_count": len(vertices) - assigned,
@@ -290,12 +419,20 @@ def transfer_skin_weights(garment, fit_data, vertices, body_meshes, armature):
         "max_influences_per_vertex": max(influence_counts, default=0),
         "average_influences_per_vertex": round(sum(influence_counts) / max(1, len(influence_counts)), 3),
         "max_weight_lookup_distance_m": round(max_distance, 6),
+        "max_weight_lookup_detail": max_lookup_detail,
+        "lookup_distance_by_part": {label: distance_summary(values) for label, values in sorted(part_distance_samples.items())},
+        "lookup_distance_all_vertices": distance_summary(distance_samples),
+        "max_raw_nearest_triangle_distance_m": round(raw_max_distance, 6),
+        "raw_nearest_triangle_lookup_detail": raw_max_lookup_detail,
+        "raw_nearest_triangle_distance_by_part": {label: distance_summary(values) for label, values in sorted(raw_part_distance_samples.items())},
+        "raw_nearest_triangle_distance_all_vertices": distance_summary(raw_distance_samples),
+        "bridge_weight_transfer": bridge_weight_transfer,
         "transferred_shape_keys": transferred_shape_names,
         "shape_key_count": len(transferred_shape_names),
         "source_skin_meshes": [obj.name for obj in body_meshes if obj in [reference] or any(slot.material and slot.material.name.lower() in {"skin_anatomy", "skin"} for slot in obj.material_slots)],
         "reference_mesh": reference.name,
         "armature": armature.name,
-        "method": "nearest accepted anatomical skin triangle; barycentric interpolation; strongest four deform-bone influences normalised",
+        "method": "nearest accepted anatomical skin triangle with barycentric interpolation; ruled bikini gusset weights and shape deltas blended from measured crotch boundaries; strongest four deform-bone influences normalised",
     }
 
 
@@ -361,8 +498,8 @@ def main():
     if opt.expected_kind == "bikini_bottom_only":
         if not garment_parts or any(x.get("garment") != "bikini_bottom" for x in garment_parts) or generation.get("bottomCut") == "brief":
             raise RuntimeError("Expected bikini-bottom components only; report contains a different garment set")
-    if generation.get("includedPiercingObjects") and generation.get("piercingGeometryUsedDuringGeneration") is not True:
-        raise RuntimeError("Available piercing geometry was not included in garment fitting")
+    if generation.get("piercingGeometryUsedDuringGeneration") is True:
+        raise RuntimeError("Piercing geometry must not deform or participate in bikini cup fitting")
     if generation.get("bodySurfaceSha256") != sha256(body_path):
         raise RuntimeError("Garment fitting surface does not match the supplied accepted character GLB")
     view_layer_names = {obj.name for obj in bpy.context.view_layer.objects}
@@ -376,6 +513,9 @@ def main():
     )
     if sorted(generation.get("includedPiercingObjects", [])) != piercing_objects:
         raise RuntimeError("The fitted surface piercing list does not match the supplied character GLB piercing meshes")
+    separately_preserved = sorted(generation.get("piercingGeometryPreservedSeparately", []))
+    if separately_preserved != piercing_objects:
+        raise RuntimeError("The report does not confirm separate preservation of every accepted piercing mesh")
     if armatures[0].name not in view_layer_names:
         raise RuntimeError("Accepted character armature is not available in the active view layer")
     bpy.ops.object.select_all(action="DESELECT")

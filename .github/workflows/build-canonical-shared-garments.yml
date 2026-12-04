@@ -1,0 +1,171 @@
+name: Build canonical shared Ara garments
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/build-canonical-shared-garments.yml"
+      - "tools/ara_native/build-canonical-female-garments.sh"
+      - "tools/ara_native/build-character-garments.sh"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/ara_native/generate-ara-garment.ts"
+      - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
+  workflow_dispatch:
+    inputs:
+      skirt_length_cm:
+        description: "Silverhart skirt length in centimetres"
+        required: true
+        default: "45"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  # Push and pull_request both fire for this feature branch; keep their runs separate.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Prepare Blender download cache
+        run: mkdir -p "${RUNNER_TEMP}/blender-cache"
+
+      - name: Restore cached Blender archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/blender-cache/blender-4.0.2-linux-x64.tar.xz
+          key: blender-linux-x64-4.0.2-v1
+
+      - name: Install verified portable Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="${RUNNER_TEMP}/blender-cache"
+          archive="$cache_dir/blender-4.0.2-linux-x64.tar.xz"
+          install_root="${RUNNER_TEMP}/blender-4.0.2-linux-x64"
+          base_url="https://download.blender.org/release/Blender4.0"
+
+          if [[ ! -s "$archive" ]]; then
+            curl --fail --location --retry 3 --retry-delay 2 \
+              "$base_url/blender-4.0.2-linux-x64.tar.xz" --output "$archive"
+            if ! curl --fail --location --retry 3 --retry-delay 2 \
+              "$base_url/blender-4.0.2.sha256" --output "$cache_dir/blender-4.0.2.sha256"; then
+              curl --fail --location --retry 3 --retry-delay 2 \
+                "https://ftp.blender.org/release/Blender4.0/blender-4.0.2.sha256" \
+                --output "$cache_dir/blender-4.0.2.sha256"
+            fi
+            grep -E '^[[:xdigit:]]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz' \
+              "$cache_dir/blender-4.0.2.sha256" > "$cache_dir/archive.sha256"
+            test -s "$cache_dir/archive.sha256"
+            (cd "$cache_dir" && sha256sum --check archive.sha256)
+          else
+            echo "Using previously SHA-256-verified Blender archive from GitHub Actions cache."
+          fi
+
+          if [[ ! -x "$install_root/blender" ]]; then
+            tar -xf "$archive" -C "${RUNNER_TEMP}"
+          fi
+          test -x "$install_root/blender"
+          echo "$install_root" >> "$GITHUB_PATH"
+          export PATH="$install_root:$PATH"
+          blender --background --python-expr \
+            "import bpy, numpy; print('BLENDER_PORTABLE_OK', bpy.app.version_string, 'NUMPY', numpy.__version__)"
+
+      - name: Install headless rendering runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1-mesa-dri
+
+      - name: Install pinned local Ara garment dependencies
+        working-directory: tools/ara_native
+        run: npm install --no-save --no-audit --no-fund tsx@4.23.0 typescript@5.9.3 @types/node@^22.15.30 fflate@0.8.3
+
+      - name: Build canonical female garments against the accepted anatomy body
+        env:
+          SKIRT_LENGTH_CM: ${{ inputs.skirt_length_cm }}
+        run: |
+          set -euo pipefail
+          bash tools/ara_native/build-canonical-female-garments.sh \
+            --output-dir "build/canonical-female-garments"
+          test -s build/canonical-female-garments/shared-garment-build-report.json
+
+      - name: Validate generated reports and independent runtime GLBs
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/canonical-female-garments")
+          report = json.loads((root / "shared-garment-build-report.json").read_text())
+          expected = {"bikini_top", "bikini_bottom", "skirt"}
+          if set(report.get("garments", {})) != expected:
+              raise SystemExit("Canonical garment report does not contain all expected garment families")
+          for name, item in report["garments"].items():
+              path = root / item["runtime_glb"]
+              if not path.is_file() or path.stat().st_size < 1000:
+                  raise SystemExit(f"Missing or undersized runtime GLB for {name}")
+              attachment = item["attachment"]
+              skinning = attachment.get("skinning", {})
+              if attachment.get("garment_vertex_count", 0) <= 0:
+                  raise SystemExit(f"Attachment report has no garment vertices for {name}")
+              if skinning.get("unweighted_vertex_count", 0) != 0 or not attachment.get("garment_is_skinned"):
+                  raise SystemExit(f"Garment is not fully skinned for {name}")
+              if attachment.get("runtime_asset_contains_body_meshes") or attachment.get("body_meshes_modified"):
+                  raise SystemExit(f"Garment output modified or bundled the canonical body for {name}")
+              generation_path = root / Path(item["attachment_report"]).parent / "generation-report.json"
+              generation = json.loads(generation_path.read_text())
+              if name == "bikini_top":
+                  trace = generation.get("diagnostics", {}).get("cupProjectionTrace", {})
+                  if trace.get("maxNearestFallbackCm", 0) > 2.0 or trace.get("minRetainedColumns", 0) < 9:
+                      raise SystemExit("Canonical bikini top exceeds bounded chest-surface fit limits")
+                  lookup = skinning.get("lookup_distance_by_part", {})
+                  for cup_part in ("bikini_top_part_0", "bikini_top_part_1"):
+                      if lookup.get(cup_part, {}).get("max_distance_m", 1.0) > 0.025:
+                          raise SystemExit(f"Canonical bikini cup skin weights are too distant: {cup_part}")
+                  strings = lookup.get("bikini_top_part_2", {})
+                  if strings.get("max_distance_m", 1.0) > 0.15 or strings.get("p95_distance_m", 1.0) > 0.10:
+                      raise SystemExit("Canonical bikini strings have an excessive skin-weight lookup distance")
+              if name == "bikini_bottom":
+                  projection = generation.get("diagnostics", {}).get("bikiniBottomProjection", {})
+                  gusset = generation.get("diagnostics", {}).get("gussetProjection", {})
+                  if projection.get("bottomCut") != "string" or not projection.get("frontPanelBuilt") or not projection.get("backPanelBuilt"):
+                      raise SystemExit("Canonical bikini bottom is not the intended string cut or lacks a panel")
+                  side_ties = generation.get("diagnostics", {}).get("stringSideTies", {})
+                  if (
+                      side_ties.get("count") != 2
+                      or side_ties.get("panelCut") != "continuous vertex grid with open hip cells and central gusset"
+                      or side_ties.get("hipGapFacesRemoved") is not True
+                      or side_ties.get("gussetColumnRange") != [3, 21]
+                      or side_ties.get("minHipCornerGapCm", 0) < 2.0
+                  ):
+                      raise SystemExit("Canonical bikini bottom lacks real open hip gaps, a central gusset and two side ties")
+                  if gusset.get("rayMisses", 0) != 0 or gusset.get("maxVerticalDeviationCm", 0) > 4 or gusset.get("maxRecoveryCm", 0) > 2.4:
+                      raise SystemExit("Canonical bikini gusset has an invalid underside projection")
+                  bridge = skinning.get("bridge_weight_transfer", {})
+                  if bridge.get("interpolated_vertex_count") != 275 or bridge.get("method") != "linear blend of measured front/rear crotch-boundary weights and shape-key deltas":
+                      raise SystemExit("Canonical bikini gusset skin weights are not blended across the measured crotch boundaries")
+          if report.get("runtime_assets_published"):
+              raise SystemExit("Staged garment build must not publish production runtime assets")
+          print("All three canonical garment GLBs are independently skinned and pass garment-specific fit checks.")
+          PY
+
+      - name: Upload canonical garment previews and runtime candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: canonical-female-shared-garments-${{ github.run_number }}
+          path: build/canonical-female-garments/
+          if-no-files-found: error
+          retention-days: 30

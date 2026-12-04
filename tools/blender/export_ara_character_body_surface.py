@@ -77,8 +77,30 @@ def vertex_regions(obj):
         out.append(best_region)
     return out
 
+def normalized_material_name(material):
+    if material is None:
+        return ""
+    name = material.name.lower().strip()
+    # Blender appends numeric suffixes when a GLB contains duplicated material
+    # datablocks (for example Skin_Anatomy.001). They are still the same
+    # semantic surface and must not disappear from fitting-body extraction.
+    parts = name.rsplit(".", 1)
+    if len(parts) == 2 and parts[1].isdigit():
+        name = parts[0]
+    return name
+
+def material_matches(material, wanted):
+    name = normalized_material_name(material)
+    if name in wanted:
+        return True
+    # Ara exports may suffix anatomy/detail material variants by source mesh.
+    return (
+        ("skin_anatomy" in wanted and name.startswith("skin_anatomy"))
+        or ("skin details" in wanted and name.startswith("skin details"))
+    )
+
 def has_material(obj, wanted):
-    return any(slot.material and slot.material.name.lower() in wanted for slot in obj.material_slots)
+    return any(material_matches(slot.material, wanted) for slot in obj.material_slots)
 
 def add_mesh(obj, coords, normals, regions, face_sizes, face_verts, forced_region=None, nearest_tree=None, nearest_regions=None, allowed_materials=None):
     mesh = obj.data
@@ -89,7 +111,7 @@ def add_mesh(obj, coords, normals, regions, face_sizes, face_verts, forced_regio
         or (
             poly.material_index < len(obj.material_slots)
             and obj.material_slots[poly.material_index].material is not None
-            and obj.material_slots[poly.material_index].material.name.lower() in allowed_materials
+            and material_matches(obj.material_slots[poly.material_index].material, allowed_materials)
         )
     ]
     if not polygons:
@@ -141,7 +163,15 @@ def main():
     ]
     anatomy_objects = [o for o in skin_objects if has_material(o, {"skin_anatomy", "skin"})]
     if not anatomy_objects:
-        raise RuntimeError("Accepted character GLB has no Skin_Anatomy surface")
+        material_names = sorted({
+            normalized_material_name(slot.material)
+            for obj in objects if obj.type == "MESH"
+            for slot in obj.material_slots if slot.material is not None
+        })
+        raise RuntimeError(
+            "Character GLB has no recognised Skin_Anatomy surface; "
+            f"available_materials={material_names}"
+        )
     piercing_objects = [
         o for o in objects if o.type == "MESH"
         and (o.name.lower().startswith("piercing")
@@ -215,20 +245,26 @@ def main():
         shoulder_x = (abs(bone_world(armature, "LeftArm")[0]) + abs(bone_world(armature, "RightArm")[0])) * 0.5
         target_y = hip_y + (neck_y - hip_y) * 0.62
         def chest_anchor(side):
+            min_lateral = max(0.15, shoulder_x * 0.12)  # at least 1.5 cm from the midline
             candidates = [
                 i for i in range(anatomy_count)
                 if regions[i] == REGION["torso"]
-                and coords[i * 3] * side > shoulder_x * 0.12
-                and abs(coords[i * 3]) < shoulder_x * 0.78
+                and coords[i * 3] * side > min_lateral
+                and abs(coords[i * 3]) < shoulder_x * 0.82
                 and abs(coords[i * 3 + 1] - target_y) < 0.8
             ]
             if not candidates:
+                # Some accepted rigs have sparse torso weights across the upper chest.
+                # Fall back to the frontmost torso surface on this side, but never to
+                # centreline vertices: those make left/right cup anchors collapse together.
                 candidates = [
                     i for i in range(anatomy_count)
-                    if regions[i] == REGION["torso"] and coords[i * 3] * side > 0
+                    if regions[i] == REGION["torso"]
+                    and coords[i * 3] * side > min_lateral
+                    and abs(coords[i * 3]) < shoulder_x * 0.82
                 ]
             if not candidates:
-                raise RuntimeError("Could not estimate a chest fitting landmark from accepted character skin geometry")
+                raise RuntimeError("Could not estimate a lateral chest fitting landmark from accepted character skin geometry")
             i = max(candidates, key=lambda v: coords[v * 3 + 2])
             return [coords[i * 3], coords[i * 3 + 1], coords[i * 3 + 2]]
         left_nipple = left_nipple or chest_anchor(1)

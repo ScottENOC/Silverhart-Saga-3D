@@ -1,0 +1,49 @@
+name: Extract original Ara bikini meshes
+
+on:
+  push:
+    branches: [world/clothing-morph-pipeline-20261202]
+    paths:
+      - "tools/ara/extract_ara_bikini_garments.py"
+      - "tools/ara/extract_garment_glb.py"
+      - "tools/ara/assemble_modular_glb.py"
+      - "art/characters/ara_runtime/ara_person_modular_underwear.glb"
+      - ".github/workflows/extract-ara-bikini-source.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Validate extraction tools
+        run: |
+          python -m py_compile \
+            tools/ara/extract_ara_bikini_garments.py \
+            tools/ara/extract_garment_glb.py \
+            tools/ara/assemble_modular_glb.py
+
+      - name: Extract Ara's original bikini top and string bottom
+        run: |
+          set -euo pipefail
+          python tools/ara/extract_ara_bikini_garments.py \
+            --source art/characters/ara_runtime/ara_person_modular_underwear.glb \
+            --output-dir build/ara-original-bikini
+          test -s build/ara-original-bikini/ara_bikini_top.glb
+          test -s build/ara-original-bikini/ara_bikini_bottom.glb
+          test -s build/ara-original-bikini/extraction-report.json
+
+      - name: Upload exact Ara garment source meshes
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara-original-bikini-source
+          path: build/ara-original-bikini/
+          if-no-files-found: error
+          retention-days: 14

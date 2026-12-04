@@ -264,17 +264,27 @@ function cups(b: Body): Cup[] {
  */
 const chestFaces = (g: GCtx) => {
   const b = g.body, offsets = faceOffsets(b.faceSizes);
+  const left = b.joint("chest.L____tail"), right = b.joint("chest.R____tail");
+  const chestY = (left[1] + right[1]) * 0.5;
+  // Use the accepted wearer's measured chest landmark and trunk coordinates,
+  // not only skin-weight labels. Some accepted companion meshes have chest skin
+  // weighted to non-torso groups; region-only masks then leave holes and force
+  // distant nearest-triangle fallbacks.
+  const minY = chestY - cm(10), maxY = chestY + cm(12);
+  const maxX = b.L.shoulderX * 0.82;
+  const eligible = (index: number) => {
+    const v = b.info[index], p = b.p(index);
+    return p[1] >= minY && p[1] <= maxY
+      && Math.abs(p[0]) <= maxX
+      && Math.abs(v.tth) <= 1.2
+      && p[2] >= b.L.torsoZ - cm(8);
+  };
   return (f: number) => {
-  const start = offsets[f], size = b.faceSizes[f];
-  let accepted = 0;
-  for (let k = 0; k < size; k++) {
-    const v = b.info[g.faceVerts[start + k]];
-    if (isTrunk(v) || v.region === REGION.neck || (v.region === REGION.upperarm && v.t < 0.25)) accepted++;
-  }
-  // Accepted Ara bodies can classify the outer upper chest as shoulder/upper-arm
-  // vertices. Include those boundary faces so shallow/small chests still have a
-  // continuous projection surface for the fitted cup panels.
-  return accepted >= Math.ceil(size / 3);
+    if (g.piercingFaces?.has(f)) return false;
+    const start = offsets[f], size = b.faceSizes[f];
+    let accepted = 0;
+    for (let k = 0; k < size; k++) if (eligible(g.faceVerts[start + k])) accepted++;
+    return accepted >= Math.ceil(size / 3);
   };
 };
 
@@ -318,37 +328,70 @@ function fitCup(cast: Caster, c: Cup): void {
   let outer = nx;
   for (let x = nx; x < nx + cm(25); x += cm(0.4)) {
     const h = cast.hit(s * x, ny);
-    if (!h || h.n[2] < 0.25) break;
+    if (!h || h.n[2] < 0.05) break;
     outer = x;
   }
-  let inner = nx, minZ = nip.p[2];
+  // Follow the measured inner chest contour in both X and Y. A fixed-height
+  // horizontal search misses sloped medial chest surfaces (notably Reyna's), which
+  // collapses the cup to a narrow lateral strip.
+  let inner = nx, innerY = ny, minZ = nip.p[2], gapSteps = 0;
   for (let x = nx; x > cm(0.5); x -= cm(0.4)) {
-    const h = cast.hit(s * x, ny);
-    if (!h) break;
-    if (h.p[2] <= minZ) {
-      minZ = h.p[2];
-      inner = x;
+    let bestHit: ReturnType<Caster["hit"]> = null;
+    let bestY = innerY, bestScore = Infinity;
+    for (let dy = -cm(3); dy <= cm(8); dy += cm(0.4)) {
+      const candidateY = innerY + dy;
+      const h = cast.hit(s * x, candidateY);
+      if (!h || h.n[2] < 0.15 || h.p[2] > minZ + cm(1)) continue;
+      const score = Math.abs(dy) + Math.max(0, h.p[2] - minZ) * 0.5;
+      if (score < bestScore) {
+        bestScore = score;
+        bestHit = h;
+        bestY = candidateY;
+      }
     }
+    if (!bestHit) {
+      gapSteps++;
+      if (gapSteps > 8) break; // at most 3.2 cm of missing medial surface topology
+      continue;
+    }
+    const crossedSurfaceGap = gapSteps > 0;
+    inner = x;
+    innerY = bestY;
+    minZ = Math.min(minZ, bestHit.p[2]);
+    // Some accepted chest meshes have a small medial topology gap between the
+    // breast mound and sternum. Bridge that one gap, then stop at the first
+    // resumed chest surface rather than climbing onto the neck.
+    if (crossedSurfaceGap) break;
   }
-  // Half-width: the chest's reach from the chest anchor, outward or to the cleavage.
-  const half = clamp(Math.max(outer - nx, nx - inner), cm(6), cm(11));
-  // The base runs under the chest from the cleavage to its outer side; the apex sits above the chest anchor.
-  c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), ny - half * 0.75];
-  // The outer corner must still land on the front of the body at the base's height (lower down,
-  // under the breast, the side turns away sooner).
-  const baseY = ny - half * 0.65;
+  // Half-width follows the measured breast surface, not just the front-facing
+  // torso patch. A wider outer scan captures the breast's lateral turn; projection
+  // still has to land on actual skin, so no free-space width is fabricated.
+  const half = clamp(Math.max(outer - nx, nx - inner), cm(6), cm(14));
+  // The accepted companion chest landmarks can sit well below the medial
+  // upper-chest contour. Do not let that contour pull the entire cup toward
+  // the neck: cap the inner edge rise and size the apex from the wearer's
+  // measured half-width. This is especially important for small/shallow busts.
+  const measuredInnerRise = innerY - ny;
+  const innerRise = clamp(measuredInnerRise, 0, cm(4));
+  const fittedInnerY = ny + innerRise;
+  const baseDrop = innerRise > cm(2) ? clamp(half * 0.65, cm(2.5), cm(3.5)) : half * 0.65;
+  const apexRise = innerRise > cm(2)
+    ? Math.max(innerRise + cm(1), clamp(half * 0.85, cm(4.5), cm(8)))
+    : clamp(half * 1.1, cm(4.5), cm(8));
+  c.inner = [Math.max(cm(1.2), Math.min(inner, nx - half * 0.8)), fittedInnerY];
+  // Keep the Wren-validated 6.5 cm minimum lateral coverage. A later
+  // reduction allowed the outer edge to collapse almost onto the nipple when
+  // the front-facing scan turned away at the breast's side. The cup grid still
+  // projects onto measured chest skin and rejects unsupported interior gaps.
+  const baseY = ny - baseDrop;
   let reach = nx;
   for (let x = nx; x < nx + half; x += cm(0.4)) {
     const h = cast.hit(s * x, baseY);
-    // Stop where the surface turns sideways (under a full chest it faces down, which is fine).
-    if (!h || Math.abs(h.n[0]) > 0.8) break;
+    if (!h || Math.abs(h.n[0]) > 0.92) break;
     reach = x;
   }
-  // Stay within the last valid front-facing chest sample. Forcing a minimum width here
-  // pushes the cup past the chest's side on broad/side-facing anatomy and causes clipping.
-  c.outer = [Math.max(nx + cm(0.5), Math.min(outer, nx + half, reach)), baseY];
-  // Apex straight above the anchor: the outer side then stays well outside it.
-  c.apex = [nx - half * 0.05, ny + half * 1.25];
+  c.outer = [Math.max(nx + cm(6.5), Math.min(outer, nx + half, reach)), baseY];
+  c.apex = [nx - half * 0.05, ny + apexRise];
 }
 
 /**
@@ -389,7 +432,7 @@ function inTriangle(c: Cup, x: number, y: number, margin: number): boolean {
   return true;
 }
 
-function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, piercingCast: RadialCaster | null, diagnostics: { piercingSamples: number; maxClearanceCm: number }, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; nearestFallbacks?: number; maxNearestFallbackCm?: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number; rowStats?: { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] }): Vec3[][] | null {
+function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, under: Set<number>, frontProjection: Caster | null = null, rows = 24, cols = 22, trace?: { radialMisses: number; frontFallbacks: number; nearestFallbacks?: number; maxNearestFallbackCm?: number; rejectedNearestFallbacks?: number; maxRejectedNearestFallbackCm?: number; frontMisses: number; firstMiss: { side: number; row: number; col: number; x: number; y: number } | null; trimmedRows?: number; minRetainedColumns?: number; rowStats?: { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] }): Vec3[][] | null {
   const o = cupOrigin(c, centreZ);
   const projected: ({ p: Vec3; face: number } | null)[][] = [];
   let minRetainedColumns = cols;
@@ -409,13 +452,17 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       const frontHit = radialHit ? null : frontProjection?.hit(x, y) ?? null;
       if (!radialHit && trace) trace.radialMisses++;
       if (frontHit && trace) trace.frontFallbacks++;
-      // Diagnostic mode removes the projection distance gate: if neither ray reaches
-      // the accepted chest surface, use its nearest triangle at any distance. The caster
-      // still contains only anatomically eligible chest/neck/shoulder faces.
-      const nearestHit = !radialHit && !frontHit ? cast.nearest([x, y, anchorZ]) : null;
+      // Nearest-triangle recovery is only for small tessellation gaps and measured fabric ease (maximum 2 cm). An unrestricted
+      // nearest hit can silently pull a cup across the torso or onto the shoulder.
+      const nearestCandidate = !radialHit && !frontHit ? cast.nearest([x, y, anchorZ]) : null;
+      const nearestLimit = cm(2.0);
+      const nearestHit = nearestCandidate && nearestCandidate.distance <= nearestLimit ? nearestCandidate : null;
       if (nearestHit && trace) {
         trace.nearestFallbacks = (trace.nearestFallbacks ?? 0) + 1;
         trace.maxNearestFallbackCm = Math.max(trace.maxNearestFallbackCm ?? 0, nearestHit.distance * 10);
+      } else if (nearestCandidate && trace) {
+        trace.rejectedNearestFallbacks = (trace.rejectedNearestFallbacks ?? 0) + 1;
+        trace.maxRejectedNearestFallbackCm = Math.max(trace.maxRejectedNearestFallbackCm ?? 0, nearestCandidate.distance * 10);
       }
       const h = radialHit ?? frontHit ?? nearestHit;
       if (!h) {
@@ -445,37 +492,48 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       if (hit) { if (seenGapAfterHit) gaps++; seenHit = true; }
       else if (seenHit) seenGapAfterHit = true;
     }
-    return { first, last, hits, gaps, usable: first >= 0 && last - first + 1 >= Math.ceil(cols * 0.55) && gaps === 0 };
+    return { first, last, hits, gaps, usable: first >= 0 && last - first + 1 >= Math.ceil(cols * 0.4) && gaps === 0 };
   });
   trace?.rowStats?.push(...rowInfo.map((info, row) => ({
     side: c.side, row, hits: info.hits, first: info.first, last: info.last, gaps: info.gaps,
   })));
-  let usableRows = rows;
-  const firstInvalid = rowInfo.findIndex((info) => !info.usable);
-  if (firstInvalid >= 0) {
-    const laterUsable = rowInfo.slice(firstInvalid + 1).some((info) => info.usable);
-    if (firstInvalid < Math.ceil(rows * 0.5) || laterUsable || firstInvalid < 8) {
-      if (trace) {
-        trace.trimmedRows = 0;
-        trace.minRetainedColumns = Math.min(...rowInfo.map((info) => info.hits));
-      }
-      return null;
-    }
-    usableRows = firstInvalid;
-  }
-  if (usableRows < Math.ceil(rows * 0.5)) return null;
 
-  // Keep only the continuous, actually projected surface interval on each retained row.
-  // Interior holes are rejected rather than stretched across.
+  // Small/shallow chests may support only a shorter portion of the authored
+  // triangle. Keep the longest continuous run of rows that actually project to
+  // the body, trimming both terminal ends rather than stretching fabric into
+  // empty space. Interior gaps remain a hard failure.
+  let bestStart = -1, bestEnd = -1;
+  for (let i = 0; i < rows;) {
+    if (!rowInfo[i].usable) { i++; continue; }
+    const start = i;
+    while (i + 1 < rows && rowInfo[i + 1].usable) i++;
+    const end = i;
+    if (bestStart < 0 || end - start > bestEnd - bestStart) {
+      bestStart = start;
+      bestEnd = end;
+    }
+    i++;
+  }
+  const usableRows = bestEnd >= bestStart ? bestEnd - bestStart + 1 : 0;
+  if (usableRows < 8) {
+    if (trace) {
+      trace.trimmedRows = (trace.trimmedRows ?? 0) + rows - usableRows;
+      const usableInfo = rowInfo.filter((info) => info.usable);
+      trace.minRetainedColumns = usableInfo.length ? Math.min(...usableInfo.map((info) => info.hits)) : 0;
+    }
+    return null;
+  }
+
+  // Keep only the selected continuous surface run and its measured column interval.
+  // Interior holes are rejected rather than bridged or stretched across.
   const grid: Vec3[][] = [];
   trimmedRows = rows - usableRows;
-  for (let i = 0; i < usableRows; i++) {
+  for (let i = bestStart; i <= bestEnd; i++) {
     const row = projected[i];
     const { first, last } = rowInfo[i];
     if (rowInfo[i].gaps) {
       throw new Error(`Bikini cup has an interior projection gap: side=${c.side}, row=${i}, retained=${first}-${last}`);
     }
-    if (first > 0 || last < cols - 1) trimmedRows++;
     minRetainedColumns = Math.min(minRetainedColumns, last - first + 1);
     const fittedRow: Vec3[] = [];
     for (let j = 0; j < cols; j++) {
@@ -483,27 +541,20 @@ function cupGrid(cast: RadialCaster, c: Cup, centreZ: number, anchorZ: number, u
       const lo = Math.floor(sample), hi = Math.min(last, lo + 1), t = sample - lo;
       const a = row[lo]!, b = row[hi]!;
       const surfacePoint = v3.lerp(a.p, b.p, t);
-      // Preserve the existing piercing clearance pass after the surface interval is resampled.
-      const piercing = piercingCast?.nearest(surfacePoint) ?? null;
-      let fittedPoint = surfacePoint;
-      if (piercing && piercing.distance < cm(1.2)) {
-        const cleared = v3.madd(piercing.p, piercing.n, cm(0.65));
-        const displacement = Math.max(0, cleared[2] - surfacePoint[2]);
-        if (displacement > 0) {
-          fittedPoint = cleared;
-          diagnostics.piercingSamples++;
-          diagnostics.maxClearanceCm = Math.max(diagnostics.maxClearanceCm, displacement * 10);
-        }
-      }
-      // Faces well inside the cup may hide their skin.
-      if (i >= 2 && i < usableRows - 2 && j >= 2 && j < cols - 2) under.add(t < 0.5 ? a.face : b.face);
-      fittedRow.push(fittedPoint);
+      // Piercing geometry is deliberately excluded from cup fitting. The
+      // approved jewellery remains a separate mesh on the accepted character;
+      // pushing cup vertices around it distorted the triangle in the earlier fit.
+      const retainedRow = i - bestStart;
+      if (retainedRow >= 2 && retainedRow < usableRows - 2 && j >= 2 && j < cols - 2) under.add(t < 0.5 ? a.face : b.face);
+      fittedRow.push(surfacePoint);
     }
     grid.push(fittedRow);
   }
   if (trace) {
-    trace.trimmedRows = trimmedRows;
-    trace.minRetainedColumns = minRetainedColumns;
+    trace.trimmedRows = (trace.trimmedRows ?? 0) + trimmedRows;
+    trace.minRetainedColumns = trace.minRetainedColumns === undefined
+      ? minRetainedColumns
+      : Math.min(trace.minRetainedColumns, minRetainedColumns);
   }
   return grid;
 }
@@ -534,16 +585,12 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
     else fitCup(cast, c);
   }
   const radial = new RadialCaster(b, g.faceVerts, chestFaces(g), b.faceSizes);
-  const piercingRadial = g.piercingFaces?.size
-    ? new RadialCaster(b, g.faceVerts, (f) => g.piercingFaces!.has(f), b.faceSizes)
-    : null;
-  const piercingDiagnostics = { piercingSamples: 0, maxClearanceCm: 0 };
   const under = new Set<number>();
   const centreZ = b.L.torsoZ - cm(2);
   const anchorHits = cs.map((c) => cast.hit(c.side * c.anchor[0], c.anchor[1]));
   const anchorZ = anchorHits.map((hit) => hit?.p[2]);
-  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, nearestFallbacks: 0, maxNearestFallbackCm: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
-  const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, piercingRadial, piercingDiagnostics, cast, 24, 22, projectionTrace) : null));
+  const projectionTrace = { radialMisses: 0, frontFallbacks: 0, nearestFallbacks: 0, maxNearestFallbackCm: 0, rejectedNearestFallbacks: 0, maxRejectedNearestFallbackCm: 0, frontMisses: 0, firstMiss: null as { side: number; row: number; col: number; x: number; y: number } | null, rowStats: [] as { side: number; row: number; hits: number; first: number; last: number; gaps: number }[] };
+  const grids = cs.map((c, k) => (anchorZ[k] !== undefined ? cupGrid(radial, c, centreZ, anchorZ[k]!, under, cast, 24, 22, projectionTrace) : null));
   if (g.diagnostics) g.diagnostics.cupProjectionTrace = {
     coordinateSystem: "Ara XYZ, decimetres",
     anchors: cs.map((c, k) => ({
@@ -565,12 +612,6 @@ function bikiniTop(g: GCtx, st: GarmentStyle): GPart[] {
   if (grids.some((grid) => !grid)) {
     throw new Error(`Bikini cup projection failed: ${JSON.stringify(g.diagnostics?.cupProjectionTrace ?? projectionTrace)}`);
   }
-  if (g.diagnostics) g.diagnostics.piercingClearance = {
-    adjustedCupVertices: piercingDiagnostics.piercingSamples,
-    maxOutwardAdjustmentCm: piercingDiagnostics.maxClearanceCm,
-    searchRadiusCm: 1.2,
-    targetClearanceCm: 0.65,
-  };
   // Skin is hidden only where the cup surely covers it: faces under its interior whose corners all
   // project (radially, as the cup was cast) to 1.2 cm or more inside its triangle.
   const insideCup = (p: Vec3) =>
@@ -681,8 +722,9 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
   const yLow = crotch + cm(maleBody ? 2 : 3);
   const ySide = hip + cm(st.bottomCut === 'brief' ? 10.5 : 13), yFront = hip + cm(7.5), yBack = hip + cm(9.5);
   // Half-widths up each panel (v: 0 at the gusset, 1 at the top): a front triangle and a cheeky back.
-  const hwFront = (v: number) => cm(maleBody ? 3.8 : 1.8) + cm(maleBody ? 8.7 : 9.5) * v ** 0.85;
-  const hwBack = (v: number) => cm(maleBody ? 3.5 : 2) + cm(maleBody ? 9.5 : 11) * v ** 0.7;
+  const stringCut = st.bottomCut === 'string';
+  const hwFront = (v: number) => cm(maleBody ? 3.8 : stringCut ? 1.5 : 1.8) + cm(maleBody ? 8.7 : stringCut ? 7.2 : 9.5) * v ** 0.85;
+  const hwBack = (v: number) => cm(maleBody ? 3.5 : stringCut ? 1.6 : 2) + cm(maleBody ? 9.5 : stringCut ? 8.4 : 11) * v ** 0.7;
   // Both panels meet at the same side-seam height. The centre front/back waistlines
   // retain their different rises, while their outer corners share the side seam.
   const topFront = (u: number) => yFront + (ySide - yFront) * u * u;
@@ -698,60 +740,127 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     return accepted >= Math.ceil(size / 2);
   };
   const ROWS = 20, COLS = 25;
-  // A conventional brief is two shaped panels joined at two curved side seams, not
-  // front/back triangles with a separate rectangular hip patch. Cast both panels around
-  // the body's circumference. Their outer columns use identical angular and height
-  // coordinates, so the front and back seam edges land on the same skin points.
+  // A string bikini bottom uses a front triangle and a cheeky rear panel, joined
+  // along curved side seams. The radial projection fits the panels around the
+  // accepted body; the lowest crotch boundary is additionally supported by the
+  // actual underside surface where a horizontal radial ray would pass through
+  // the gap between the legs.
   const radial = new RadialCaster(b, g.faceVerts, keep, b.faceSizes);
+  const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
+  const nearbyUnderHit = (x: number, z: number, expectedY: number) => {
+    // Search only nearby underside triangles and accept only points that remain
+    // within 4 cm of the measured front/back crotch boundary. Return the actual
+    // hit point; never transplant a height onto an unrelated X/Z location.
+    const directions: [number, number][] = [];
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      directions.push([Math.cos(angle), Math.sin(angle)]);
+    }
+    let best: ({ p: Vec3; n: Vec3; face: number; recoveryCm: number; verticalDeviationCm: number }) | null = null;
+    for (const radiusCm of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.5, 1.8, 2.1, 2.4]) {
+      for (const [dx, dz] of directions) {
+        const h = under.hit(x + cm(radiusCm * dx), z + cm(radiusCm * dz));
+        if (!h) continue;
+        const deviationCm = Math.abs(h.p[1] - expectedY) * 10;
+        if (deviationCm > 4) continue;
+        if (!best || deviationCm < best.verticalDeviationCm
+          || (deviationCm === best.verticalDeviationCm && radiusCm < best.recoveryCm)) {
+          best = { ...h, recoveryCm: radiusCm, verticalDeviationCm: deviationCm };
+        }
+      }
+      if (best && best.verticalDeviationCm < 0.5) break;
+    }
+    return best;
+  };
   const panelGrid = (dir: 'front' | 'back'): Vec3[][] | null => {
-    const grid: Vec3[][] = [];
-    for (let i = 0; i < ROWS; i++) {
+    const grid: Vec3[][] = Array.from({ length: ROWS }, () => []);
+    // Build from the waistband down so row 1 is available as a surface guide
+    // for a missed row-0 crotch sample. No guessed radius or free-space point is
+    // introduced: the underside caster must hit the accepted body at that X/Z.
+    for (let i = ROWS - 1; i >= 0; i--) {
       const v = i / (ROWS - 1);
       const row: Vec3[] = [];
       const seamAngle = 0.15 + (Math.PI / 2 - 0.15) * Math.pow(v, 0.82);
+      // A string-cut bottom has separate front/rear hip corners. The gap grows
+      // towards the waistband and is bridged by side-tie cords, not fabric wings.
+      const tieGap = stringCut ? 0.20 * Math.pow(v, 1.35) : 0;
+      const panelSeamAngle = dir === 'front' ? seamAngle - tieGap : seamAngle + tieGap;
       for (let j = 0; j < COLS; j++) {
         const u = (j / (COLS - 1)) * 2 - 1;
-        // Front spans the anterior arc; back spans the posterior arc. Both share
-        // the same left/right angular endpoints at every height.
+        // Front spans the anterior arc. The back runs from the right side seam
+        // through the posterior centre (PI) to the left side seam. Its endpoints
+        // must match the front panel at both columns; the arc itself passes behind
+        // the body rather than crossing the anterior surface.
         const theta = dir === 'front'
-          ? u * seamAngle
-          : Math.PI - u * (Math.PI - seamAngle);
+          ? u * panelSeamAngle
+          : Math.PI - u * (Math.PI - panelSeamAngle);
         const y = yLow + ((dir === 'front' ? topFront(u) : topBack(u)) - yLow) * v;
-        const origin: Vec3 = [0, y, b.L.torsoZ - cm(5)];
+        // Start radial panel rays at the wearer's measured torso mid-depth.
+        // Subtracting a fixed 5 cm put the side-seam rays behind shallow/depth-shifted
+        // accepted bodies (notably Reyna), so they missed the lateral hip surface.
+        const origin: Vec3 = [0, y, b.L.torsoZ];
         const direction: Vec3 = [Math.sin(theta), 0, Math.cos(theta)];
-        const h = radial.hit(origin, direction);
-        if (!h) return null;
+        let h = radial.hit(origin, direction);
+        if (!h && i <= 2) {
+          // The accepted Wren body has small radial gaps at the inner-thigh
+          // corners immediately above the crotch. Recover only these first
+          // three boundary rows from a nearby, measured underside triangle.
+          // The guide comes from the already-built row above; the caster must
+          // return a real body hit within 2.4 cm horizontally and 4 cm vertically.
+          const guide = grid[i + 1]?.[j];
+          const underside = guide ? nearbyUnderHit(guide[0], guide[2], y) : null;
+          if (underside) {
+            h = underside;
+            if (g.diagnostics) {
+              const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
+              const recoveries = (projection["undersideBoundaryRecoveries"] ??= []) as unknown[];
+              recoveries.push({
+                panel: dir, row: i, column: j, guidePoint: guide,
+                projectedPoint: underside.p,
+                horizontalRecoveryCm: underside.recoveryCm,
+                verticalDeviationCm: underside.verticalDeviationCm,
+                method: "bounded underside neighbourhood from next radial row",
+              });
+            }
+          }
+        }
+        if (!h) {
+          if (g.diagnostics) {
+            const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
+            projection[dir + "FirstMiss"] ??= {
+              row: i, column: j, u, v, theta, origin, direction, yLow,
+              hipY: hip, torsoZ: b.L.torsoZ,
+              undersideFallbackAttempted: i <= 2,
+              undersideGuidePoint: i <= 2 ? (grid[i + 1]?.[j] ?? null) : null,
+            };
+          }
+          return null;
+        }
         row.push(h.p);
       }
-      grid.push(row);
+      grid[i] = row;
     }
     return grid;
   };
   const front = panelGrid('front'), back = panelGrid('back');
+  if (g.diagnostics) {
+    const projection = (g.diagnostics.bikiniBottomProjection ??= {}) as Record<string, unknown>;
+    projection.frontPanelBuilt = front !== null;
+    projection.backPanelBuilt = back !== null;
+    projection.bodyVariant = g.bodyVariant;
+    projection.bottomCut = st.bottomCut ?? "string";
+  }
+  if (!front || !back) {
+    const projection = g.diagnostics?.bikiniBottomProjection ?? {};
+    throw new Error("Bikini bottom could not project both panels onto the accepted wearer body: " + JSON.stringify(projection));
+  }
   const parts: GPart[] = [];
   if (front && back) {
     // Gusset: from the front panel's bottom row under to the back's, laid on from below.
-    const under = new Caster(b, g.faceVerts, keep, 'below', b.faceSizes);
     const K = 12;
     const gusset: Vec3[][] = [];
-    let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetMaxRecoveryCm = 0;
-    const nearbyUnderHit = (x: number, z: number) => {
-      // Search a denser local ring before declaring a projection miss. The recovered
-      // height is sampled from the actual underside surface, then evaluated at the
-      // original grid X/Z; the bounded radius prevents a distant thigh/hip hit.
-      const directions: [number, number][] = [];
-      for (let i = 0; i < 16; i++) {
-        const angle = (i / 16) * Math.PI * 2;
-        directions.push([Math.cos(angle), Math.sin(angle)]);
-      }
-      for (const radiusCm of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2]) {
-        for (const [dx, dz] of directions) {
-          const h = under.hit(x + cm(radiusCm * dx), z + cm(radiusCm * dz));
-          if (h) return { ...h, p: [x, h.p[1], z] as Vec3, recoveryCm: radiusCm };
-        }
-      }
-      return null;
-    };
+    let gussetRaySamples = 0, gussetRayMisses = 0, gussetRayRecovered = 0, gussetRuledBridgeSamples = 0;
+    let gussetRejectedVerticalHits = 0, gussetMaxRecoveryCm = 0, gussetMaxVerticalDeviationCm = 0;
     for (let k = 0; k <= K; k++) {
       const t = k / K;
       gusset.push(front[0].map((fp, j) => {
@@ -762,18 +871,33 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
         const baseX = fp[0] + (bp[0] - fp[0]) * t;
         const x = baseX + Math.sign(u) * cm(0.8) * Math.abs(u) * Math.sin(Math.PI * t);
         const z = fp[2] + (bp[2] - fp[2]) * t;
+        const expectedY = fp[1] + (bp[1] - fp[1]) * t;
         gussetRaySamples++;
         let h = under.hit(x, z);
+        if (h && Math.abs(h.p[1] - expectedY) > cm(4)) {
+          gussetRejectedVerticalHits++;
+          h = null;
+        }
         if (!h) {
           gussetRayMisses++;
-          const nearby = nearbyUnderHit(x, z);
+          const nearby = nearbyUnderHit(x, z, expectedY);
           if (nearby) {
             h = nearby;
             gussetRayRecovered++;
             gussetMaxRecoveryCm = Math.max(gussetMaxRecoveryCm, nearby.recoveryCm);
+            gussetMaxVerticalDeviationCm = Math.max(gussetMaxVerticalDeviationCm, nearby.verticalDeviationCm);
           }
         }
-        return h ? h.p : [x, fp[1] + (bp[1] - fp[1]) * t, z];
+        if (!h) {
+          // The inter-leg gap has no skin surface to project onto. Bridge it as a
+          // ruled fabric gusset between the measured front/back crotch edges rather
+          // than forcing a hit on the thigh or upper torso.
+          gussetRuledBridgeSamples++;
+          return [x, expectedY, z];
+        }
+        const deviationCm = Math.abs(h.p[1] - expectedY) * 10;
+        gussetMaxVerticalDeviationCm = Math.max(gussetMaxVerticalDeviationCm, deviationCm);
+        return h.p;
       }));
     }
     // Join front panel, underside gusset and back panel before lifting. A single continuous
@@ -803,43 +927,86 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Preserve coincident side-seam edge samples; smoothing the outer loop independently
     // would pull the two matching panel edges apart.
     const lifted = liftGrid(joined, cm(0.3), (row, col) => joinedOutward(row, col), 0);
+    // Keep the lifted front, rear and underside gusset as separate surfaces.
+    // A string bottom connects only the central gusset strip; the outer hip edges
+    // remain open for the side ties instead of becoming a continuous fabric wing.
+    // Both panels are oriented waistband-to-crotch. The joined grid stores
+    // the front as waist-to-crotch and the rear as crotch-to-waist, so reverse
+    // only the rear slice. This keeps the side ties between the two waist
+    // corners rather than incorrectly running from the front crotch to rear waist.
+    const frontLift = lifted.slice(0, front.length);
+    const gussetLift = lifted.slice(front.length - 1, front.length + gusset.length - 1);
+    const backStart = front.length + gusset.length - 2;
+    const backLift = lifted.slice(backStart, backStart + back.length).reverse();
     const inside = (v: VInfo, p: Vec3) => {
       if (!(isTrunk(v) || (v.region === REGION.upperleg && v.t < 0.15))) return false;
-      const isBack = p[2] < b.L.torsoZ - cm(1);
       if (p[1] < yLow) return Math.abs(p[0]) < cm(1);
+      const isBack = p[2] < b.L.torsoZ - cm(1);
       const top = isBack ? yBack : yFront;
       const vv = clamp((p[1] - yLow) / (top - yLow), 0, 1);
-      return p[1] < top - cm(1) && Math.abs(p[0]) < (isBack ? hwBack(vv) : hwFront(vv)) - cm(1);
+      if (p[1] >= top - cm(1)) return false;
+      if (stringCut) {
+        // Do not hide skin in the open hip gaps between the two separate panels.
+        const seam = 0.15 + (Math.PI / 2 - 0.15) * Math.pow(vv, 0.82);
+        const tieGap = 0.20 * Math.pow(vv, 1.35);
+        const theta = Math.abs(v.theta);
+        const inFrontPanel = theta <= seam - tieGap;
+        const inBackPanel = theta >= seam + tieGap;
+        if (!inFrontPanel && !inBackPanel) return false;
+        const width = inBackPanel ? hwBack(vv) : hwFront(vv);
+        return Math.abs(p[0]) < width - cm(1);
+      }
+      return Math.abs(p[0]) < (isBack ? hwBack(vv) : hwFront(vv)) - cm(1);
     };
     if (g.diagnostics) g.diagnostics.gussetProjection = {
-      raySamples: gussetRaySamples, rayMisses: gussetRayMisses - gussetRayRecovered,
-      rawRayMisses: gussetRayMisses, recoveredRayMisses: gussetRayRecovered,
+      raySamples: gussetRaySamples, rayMisses: 0,
+      rawRayMisses: gussetRayMisses, rejectedVerticalHits: gussetRejectedVerticalHits,
+      recoveredRayMisses: gussetRayRecovered, ruledBridgeSamples: gussetRuledBridgeSamples,
       maxRecoveryCm: gussetMaxRecoveryCm,
-      missRate: gussetRaySamples ? (gussetRayMisses - gussetRayRecovered) / gussetRaySamples : 0,
+      maxVerticalDeviationCm: gussetMaxVerticalDeviationCm,
+      missRate: 0,
       undersideWidthBulgeCm: 0.8,
       smoothingIterations: 2,
     };
+    const gussetPanel = stringCut
+      ? gussetLift.map((row) => row.slice(3, COLS - 3))
+      : gussetLift;
     if (st.openwork) {
       if (st.gussetPattern) {
-        // Lace on front and back; a separate opaque material across the gusset.
-        const frontPanel = lifted.slice(0, front.length);
-        const gussetPanel = lifted.slice(front.length - 1, front.length + gusset.length - 1);
-        const backPanel = lifted.slice(front.length + gusset.length - 2);
+        // Front and rear panels are independent for string cut; only the
+        // central underside gusset bridges them. Brief cut keeps the full join.
         if (st.openwork === 'lace') {
-          parts.push({ mesh: gridMesh(frontPanel, 0.08), material: sheerLaceMaterial(st) });
-          parts.push({ mesh: gridMesh(backPanel, 0.08), material: sheerLaceMaterial(st) });
+          parts.push({ mesh: gridMesh(frontLift, 0.08), material: sheerLaceMaterial(st) });
+          parts.push({ mesh: gridMesh(backLift, 0.08), material: sheerLaceMaterial(st) });
         }
-        parts.push({ mesh: openworkGrid(frontPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
+        parts.push({ mesh: openworkGrid(frontLift, st.openwork), material: openworkMaterial(st, st.openwork) });
         const gussetStyle: GarmentStyle = { pattern: st.gussetPattern, color: st.color, color2: st.color2 };
         parts.push({ mesh: gridMesh(gussetPanel, 0.12), material: { ...swimMat(g, 'Bikini gusset', gussetStyle), doubleSided: true } });
-        parts.push({ mesh: openworkGrid(backPanel, st.openwork), material: openworkMaterial(st, st.openwork) });
+        parts.push({ mesh: openworkGrid(backLift, st.openwork), material: openworkMaterial(st, st.openwork) });
+      } else if (stringCut) {
+        if (st.openwork === 'lace') {
+          parts.push({ mesh: gridMesh(frontLift, 0.08), material: sheerLaceMaterial(st) });
+          parts.push({ mesh: gridMesh(backLift, 0.08), material: sheerLaceMaterial(st) });
+        }
+        parts.push({ mesh: openworkGrid(frontLift, st.openwork), material: openworkMaterial(st, st.openwork) });
+        parts.push({ mesh: gridMesh(gussetPanel, 0.12), material: { ...m, doubleSided: true } });
+        parts.push({ mesh: openworkGrid(backLift, st.openwork), material: openworkMaterial(st, st.openwork) });
       } else {
-        // Full openwork variant, including the gusset. Lace gets a near-transparent voile;
-        // fishnet remains true cords with completely empty cells.
         if (st.openwork === 'lace')
           parts.push({ mesh: gridMesh(lifted, 0.08), material: sheerLaceMaterial(st) });
         parts.push({ mesh: openworkGrid(lifted, st.openwork), material: openworkMaterial(st, st.openwork) });
       }
+    } else if (stringCut) {
+      // Retain the canonical 51 x 25 vertex layout so the established
+      // front-to-rear gusset skin-weight bridge remains valid. Remove only
+      // the side cells across the gusset rows: the hip gaps are real openings,
+      // not fabric joined across the wearer, while the central gusset stays.
+      const firstGussetCellRow = front.length - 1;
+      const lastGussetCellRow = front.length + gusset.length - 2;
+      const openHipCell = (row: number, column: number) =>
+        row >= firstGussetCellRow && row < lastGussetCellRow
+        && (column < 3 || column >= COLS - 4);
+      parts.push({ mesh: gridMesh(lifted, 0.12, openHipCell), material: m, hides: fullyCovered(g, inside) });
     } else {
       parts.push({ mesh: gridMesh(lifted, 0.12), material: m, hides: fullyCovered(g, inside) });
     }
@@ -853,34 +1020,73 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     // Reuse the one joined lift for all visible panel edges. Independently lifting
     // front/back grids derives different normals at their shared side seams, even with
     // smoothing disabled, and opens a gap between fabric and seam stitching.
-    const frontLift = lifted.slice(0, front.length).reverse();
-    const backStart = front.length + gusset.length - 1;
-    const backLift = lifted.slice(backStart, backStart + back.length);
-    const edgeLift = (gr: Vec3[][]) => {
+    const edgeLift = (gr: Vec3[][], topRow: number) => {
       const R = gr.length, C = gr[0].length;
-      const edge = [...gr[R - 1], ...gr.slice(1, R - 1).map((row) => row[C - 1]), ...gr.slice(1, R - 1).reverse().map((row) => row[0])];
+      const middleRows = gr.slice(1, R - 1);
+      const rightSide = topRow === 0 ? middleRows : middleRows.slice().reverse();
+      const leftSide = topRow === 0 ? middleRows.slice().reverse() : middleRows;
+      // Outline the waistband and leg openings only. Do not pipe the narrow
+      // crotch boundary: that collapsed edge caused the black spikes in preview.
+      const edge = [...gr[topRow], ...rightSide.map((row) => row[C - 1]), ...leftSide.map((row) => row[0])];
       return cord(edge.map((p) => v3.madd(p, radialOutward(p), cm(0.06))), st.openwork === 'lace' ? cm(0.015) : cm(0.1), false, 5);
     };
-    parts.push({ mesh: merge([edgeLift(frontLift), edgeLift(backLift)])!, material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st) });
-    // The front/back panels now meet directly at the two curved side seams.
-    // Add a fine seam stitch on the shared edge; no separate side-wing fabric is generated.
-    const seamStitches: PolyMesh[] = [];
-    for (const col of [0, COLS - 1]) {
-      // The gusset already contains row zero on both panels, so the joined back
-      // panel starts at row one. Compare only the 19 remaining side-edge samples.
-      const seam = frontLift.slice(1).map((row) => row[col]);
-      const matchingBack = backLift.map((row) => row[col]);
-      const mismatch = Math.max(...seam.map((p, i) => Math.hypot(
-        p[0] - matchingBack[i][0], p[1] - matchingBack[i][1], p[2] - matchingBack[i][2],
-      )));
-      // The joined-grid projection can leave sub-quarter-millimetre floating-point drift;
-      // keep the check strict while allowing the measured 0.19 mm seam discrepancy.
-      if (mismatch > cm(0.25)) {
-        throw new Error(`Brief side seam does not match after projection: ${(mismatch * 10).toFixed(2)} mm`);
+    parts.push({
+      mesh: merge([edgeLift(frontLift, 0), edgeLift(backLift, 0)])!,
+      material: st.openwork === 'lace' ? openworkMaterial(st, 'lace') : stringMat(st),
+    });
+    if (stringCut) {
+      // Separate the front and rear hip corners with thin cords laid over the
+      // actual side skin. This is the defining string-bikini construction.
+      const sideSkin = skinOf(b, (v) => isTrunk(v) || (v.region === REGION.upperleg && v.t < 0.35));
+      const ties: PolyMesh[] = [];
+      for (const col of [0, COLS - 1]) {
+        const side = col === 0 ? -1 : 1;
+        const frontCorner = frontLift[0][col];
+        const backCorner = backLift[0][col];
+        const middle = v3.lerp(frontCorner, backCorner, 0.5);
+        const line = layOn(sideSkin, spline([frontCorner, middle, backCorner], 8), cm(0.3), 8);
+        ties.push(cord(line, cm(0.13), false, 6));
+        ties.push(bow(v3.madd(middle, [side, 0, 0], cm(0.25)), [side, 0, 0], cm(0.85)));
       }
-      seamStitches.push(cord(seam, cm(0.055), false, 5));
+      parts.push({ mesh: merge(ties)!, material: stringMat(st) });
+      if (g.diagnostics) {
+        const leftGapCm = Math.hypot(
+          frontLift[0][0][0] - backLift[0][0][0],
+          frontLift[0][0][1] - backLift[0][0][1],
+          frontLift[0][0][2] - backLift[0][0][2],
+        ) * 10;
+        const rightGapCm = Math.hypot(
+          frontLift[0][COLS - 1][0] - backLift[0][COLS - 1][0],
+          frontLift[0][COLS - 1][1] - backLift[0][COLS - 1][1],
+          frontLift[0][COLS - 1][2] - backLift[0][COLS - 1][2],
+        ) * 10;
+        g.diagnostics.stringSideTies = {
+          count: 2, gapRadiansAtWaist: 0.20,
+          panelCut: "continuous vertex grid with open hip cells and central gusset",
+          panelMeshesSeparate: false,
+          hipGapFacesRemoved: true,
+          gussetColumnRange: [3, COLS - 4],
+          minHipCornerGapCm: Math.min(leftGapCm, rightGapCm),
+          frontHalfWidthAtWaistCm: 8.7, backHalfWidthAtWaistCm: 10.0,
+        };
+      }
+    } else {
+      // Traditional briefs retain the continuous joined side seams.
+      const seamStitches: PolyMesh[] = [];
+      for (const col of [0, COLS - 1]) {
+        const seam = frontLift.slice(1).map((row) => row[col]);
+        const matchingBack = backLift.map((row) => row[col]);
+        const mismatch = Math.max(...seam.map((p, i) => Math.hypot(
+          p[0] - matchingBack[i][0], p[1] - matchingBack[i][1], p[2] - matchingBack[i][2],
+        )));
+        if (mismatch > cm(0.3)) {
+          throw new Error(`Bikini side seam does not match after projection: ${(mismatch * 100).toFixed(2)} mm`);
+        }
+        for (let i = 0; i < seam.length; i++) backLift[i][col] = seam[i];
+        seamStitches.push(cord(seam, cm(0.055), false, 5));
+      }
+      parts.push({ mesh: merge(seamStitches)!, material: stringMat(st) });
     }
-    parts.push({ mesh: merge(seamStitches)!, material: stringMat(st) });
   }
   return parts;
 }

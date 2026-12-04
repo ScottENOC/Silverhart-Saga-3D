@@ -21,3 +21,57 @@ blender --background --python tools/blender/add_adult_anatomy.py -- --input adul
 ```
 
 The generated blockout is intended for review and refinement, not sexualised presentation.
+
+## Reusable Ara body and garment morphs
+
+`build_ara_shape_key_library.py` creates relative shape keys from separately
+generated Ara body variants. Every variant must use the same base character,
+detail level, anatomy options and topology. The tool verifies mesh identity and
+vertex correspondence (using exact topology or the dedicated Ara
+CorrespondenceID channel); it refuses an unconstrained nearest-vertex guess.
+
+For a detailed Ara modifier, generate the neutral body with that modifier
+omitted, then generate one variant with the modifier at -1 or +1:
+
+```bash
+blender --background --python tools/blender/build_ara_shape_key_library.py -- \
+  --base build/ara/neutral.glb \
+  --modifier-variant 'cheek/cheek-bones:decr|incr:negative=build/ara/cheek-low.glb' \
+  --modifier-variant 'cheek/cheek-bones:decr|incr:positive=build/ara/cheek-high.glb' \
+  --output art/characters/ara_runtime/ara_person_female_morphs.glb \
+  --report build/ara/morph-library-report.json
+```
+
+The resulting shape names are
+`ara_modifier__<normalised-slider-id>__negative` and
+`ara_modifier__<normalised-slider-id>__positive`. Runtime profiles keep the
+original Ara slider IDs and signed -1..1 values. The actor applies the matching
+directional key to both the body and every attached garment. The garment
+attachment step transfers all source body shape keys by barycentric
+interpolation, so garments share the same deformation controls.
+
+This is the detailed-modifier path; it does not claim that the six legacy
+`body_*` blockout keys cover Ara's complete macro morph lattice. Macro
+parameter targets (including age, gender, ethnicity, breast size/firmness,
+muscle, weight, height and proportions) need their own generated target set
+and range validation before the generic shared garment assets can replace
+wearer-specific fits.
+
+### Macro morph targets
+
+The same builder accepts named `--variant KEY=GLB` inputs for Ara macro
+parameters. Use keys `ara_macro__<parameter>__negative` and
+`ara_macro__<parameter>__positive`, for example
+`ara_macro__breast_size__positive`. Generate each variant from the same
+neutral base profile, changing only that one Ara macro parameter. Runtime
+profiles express macro parameters on Ara's 0..1 scale; the actor converts the
+neutral 0.5 midpoint into the corresponding negative/positive blend-shape
+weight. Current wired macro IDs include age, muscle, weight, height,
+proportions, breastSize and breastFirmness. Male and female base meshes need
+separate shape-key libraries; gender is a base selection, not a deformation
+applied across incompatible anatomy.
+
+The profile's original `modifiers` dictionary is passed through unchanged.
+Each modifier is clamped to Ara's documented -1..1 range and drives its
+matching directional key. The six old `body_*` keys remain compatibility
+blockouts and are not the source of truth for detailed character appearance.

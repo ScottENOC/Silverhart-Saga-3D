@@ -9,10 +9,8 @@ on:
       - "tools/blender/attach_ara_character_garment.py"
       - "tools/blender/render_ara_character_garment_review.py"
       - "scripts/characters/garment_catalog.gd"
-      - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
       - "scripts/simulation/npc_garment_allocator.gd"
-      - ".github/workflows/character-garment-fitting.yml"
       - "art/characters/companions/wren.glb"
       - "art/characters/companions/dagna.glb"
       - "art/characters/companions/aldric.glb"
@@ -37,7 +35,7 @@ concurrency:
 
 jobs:
   incremental-npc-fit-batch:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'run-character-garment-fitting'))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:

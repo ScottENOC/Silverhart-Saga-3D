@@ -1090,26 +1090,109 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	var applied := 0
 	var applied_parameters: Dictionary = {}
 	var height_morph_applied := false
+	var modifier_values: Dictionary = profile.get("modifiers", {})
+	var normalised_modifiers: Dictionary = {}
+	for modifier_key in modifier_values:
+		normalised_modifiers[_normalise_morph_identifier(String(modifier_key))] = clampf(float(modifier_values[modifier_key]), -1.0, 1.0)
+	var macro_values: Dictionary = profile.get("macro_parameters", {
+		"age": float(profile.get("age", 0.5)),
+		"muscle": float(profile.get("muscle", 0.5)),
+		"weight": float(profile.get("weight", 0.5)),
+		"height": float(profile.get("height", 0.5)),
+		"proportions": float(profile.get("proportions", 0.5)),
+		"breastSize": float(profile.get("breastSize", profile.get("breasts", 0.5))),
+		"breastFirmness": float(profile.get("breastFirmness", 0.5))
+	})
+	var normalised_macros: Dictionary = {}
+	for macro_key in macro_values:
+		normalised_macros[_normalise_morph_identifier(String(macro_key))] = clampf(float(macro_values[macro_key]), 0.0, 1.0)
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, meshes)
+	var garment_mesh_ids: Dictionary = {}
+	for attachment_id in garment_attachments:
+		for attached_mesh in garment_attachments[attachment_id]:
+			if attached_mesh is MeshInstance3D and is_instance_valid(attached_mesh):
+				garment_mesh_ids[attached_mesh.get_instance_id()] = true
+	var garment_fit_warnings: Dictionary = {}
+	# Attached garment meshes are children of model_root, so this single
+	# traversal applies each body and garment morph exactly once.
 	for mesh_instance in meshes:
+		var is_garment_mesh := garment_mesh_ids.has(mesh_instance.get_instance_id())
 		if mesh_instance.mesh == null or not (mesh_instance.mesh is ArrayMesh):
 			continue
 		for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
-			var shape_name: String = String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower().replace("_", "").replace("-", "").replace(" ", "")
+			var raw_shape_name := String(mesh_instance.mesh.get_blend_shape_name(shape_index)).to_lower()
+			var shape_name: String = _normalise_morph_identifier(raw_shape_name)
+			var matched := false
 			for parameter in aliases.keys():
 				for alias in aliases[parameter]:
 					if shape_name == alias or shape_name.ends_with(alias):
-						# Body shape keys are authored around the neutral
-						# midpoint (0.5); Godot's relative blend-shape values
-						# therefore run from -0.5 to +0.5.
+						# Legacy blockout keys are authored around neutral 0.5.
 						var shape_value: float = float(values[parameter]) - 0.5 if shape_name.begins_with("body") else float(values[parameter])
 						mesh_instance.set_blend_shape_value(shape_index, shape_value)
 						applied += 1
 						applied_parameters[parameter] = true
 						if parameter == "height":
 							height_morph_applied = true
+						matched = true
 						break
+				if matched:
+					break
+			# Real Ara detail controls are represented by paired shape keys:
+			# ara_modifier__<slider-id>__negative / __positive. The source
+			# slider ID is normalised identically, preserving its signed value.
+			if not matched and shape_name.begins_with("aramacro"):
+				var macro_shape := shape_name.trim_prefix("aramacro")
+				var direction := ""
+				if macro_shape.ends_with("negative"):
+					direction = "negative"
+					macro_shape = macro_shape.trim_suffix("negative")
+				elif macro_shape.ends_with("positive"):
+					direction = "positive"
+					macro_shape = macro_shape.trim_suffix("positive")
+				if not direction.is_empty():
+					var macro_value := 0.0
+					for macro_id in normalised_macros:
+						if String(macro_id) == macro_shape:
+							var requested_value := float(normalised_macros[macro_id])
+							var garment_value := requested_value
+							# The bikini top's cups have a practical minimum volume.
+							# Keep the character's requested body morph unchanged, but
+							# let the garment retain at least 0.2 breastSize so it does
+							# not collapse or become an invalid fit at tiny values.
+							if is_garment_mesh and String(macro_id) == "breastsize":
+								garment_value = maxf(requested_value, 0.2)
+								if requested_value < 0.2:
+									garment_fit_warnings["breast_size_minimum"] = {
+										"requested": requested_value,
+										"garment_applied": garment_value,
+										"message": "Bikini top fitted to its minimum breast-size setting; body proportions were not changed."
+									}
+							var signed_value := (garment_value - 0.5) * 2.0
+							macro_value = maxf(0.0, -signed_value) if direction == "negative" else maxf(0.0, signed_value)
+							applied_parameters["macro:" + String(macro_id)] = true
+							break
+					mesh_instance.set_blend_shape_value(shape_index, macro_value)
+					applied += 1
+			if not matched and shape_name.begins_with("aramodifier"):
+				var modifier_shape := shape_name.trim_prefix("aramodifier")
+				var direction := ""
+				if modifier_shape.ends_with("negative"):
+					direction = "negative"
+					modifier_shape = modifier_shape.trim_suffix("negative")
+				elif modifier_shape.ends_with("positive"):
+					direction = "positive"
+					modifier_shape = modifier_shape.trim_suffix("positive")
+				if not direction.is_empty():
+					var modifier_value := 0.0
+					for modifier_id in normalised_modifiers:
+						if String(modifier_id) == modifier_shape:
+							var raw_value := float(normalised_modifiers[modifier_id])
+							modifier_value = maxf(0.0, -raw_value) if direction == "negative" else maxf(0.0, raw_value)
+							applied_parameters["modifier:" + String(modifier_id)] = true
+							break
+					mesh_instance.set_blend_shape_value(shape_index, modifier_value)
+					applied += 1
 	# Some Ara exports do not expose a stature blend shape. Preserve the
 	# requested height variation with a modest vertical scale in that case.
 	var base_scale: Vector3 = get_meta("ara_base_model_scale", model_root.scale)
@@ -1121,9 +1204,28 @@ func apply_body_parameters(profile: Dictionary) -> void:
 		base_scale.y * lerpf(0.90, 1.10, values["height"]),
 		base_scale.z
 	)
+	values["modifiers"] = modifier_values.duplicate(true)
+	values["macro_parameters"] = macro_values.duplicate(true)
 	set_meta("body_parameters", values)
 	set_meta("body_morph_targets_applied", applied)
 	set_meta("body_morph_parameters_applied", applied_parameters)
+	set_meta("garment_fit_warnings", garment_fit_warnings)
+	if garment_fit_warnings.has("breast_size_minimum"):
+		var fit_warning: Dictionary = garment_fit_warnings["breast_size_minimum"]
+		push_warning("%s bikini top fit adjusted: requested breastSize %.2f; garment uses its minimum %.2f. Body proportions are unchanged." % [
+			name,
+			float(fit_warning.get("requested", 0.0)),
+			float(fit_warning.get("garment_applied", 0.2))
+		])
+
+
+func _normalise_morph_identifier(value: String) -> String:
+	var result := ""
+	for index in range(value.length()):
+		var character := value.substr(index, 1).to_lower()
+		if character >= "a" and character <= "z" or character >= "0" and character <= "9":
+			result += character
+	return result
 
 
 func apply_character_details(details: Dictionary) -> void:
@@ -1186,6 +1288,16 @@ func apply_npc_parameters(params: Dictionary) -> void:
 		"proportions": float(params.get("proportions", 0.5)),
 		"breasts": float(params.get("breasts", 0.5)),
 		"legs": float(params.get("legs", 0.5)),
+		"modifiers": params.get("modifiers", {}).duplicate(true),
+		"macro_parameters": {
+			"age": float(params.get("age", 0.5)),
+			"muscle": float(params.get("muscle", 0.5)),
+			"weight": float(params.get("weight", 0.5)),
+			"height": float(params.get("height", 0.5)),
+			"proportions": float(params.get("proportions", 0.5)),
+			"breastSize": float(params.get("breastSize", params.get("breasts", 0.5))),
+			"breastFirmness": float(params.get("breastFirmness", 0.5))
+		},
 		"body_variant": "male" if gender == 1 else "female",
 		"gender_presentation": "Masculine" if gender == 1 else "Feminine",
 		"pronouns": "they/them"

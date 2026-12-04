@@ -194,7 +194,11 @@ const report = {
   bottomCut: bottomCut ?? 'string',
   diagnostics,
   bodySkinPreserved: true,
-  piercingGeometryUsedDuringGeneration: (surface.piercingObjects ?? []).length > 0,
+  // Piercing meshes remain in the accepted preview GLB, but are excluded from
+  // cup ray-casting/clearance deformation. Their landmark may anchor the cup.
+  piercingGeometryUsedDuringGeneration: false,
+  piercingGeometryPreservedSeparately: surface.piercingObjects ?? [],
+  piercingLandmarksUsedForFitting: !!surface.piercingLandmarks?.leftNipple,
   araHidesMasksApplied: false,
 };
 if (garmentKind === "skirt") {

@@ -1,0 +1,190 @@
+name: Adapt canonical bikini top to four companions
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/adapt-companion-bikini-tops.yml"
+      - "tools/ara_native/build_companion_bikini_top_adaptations.py"
+      - "tools/ara_native/build-character-garments.sh"
+      - "tools/ara_native/generate-ara-garment.ts"
+      - "tools/ara_native/vendor/src/core/garments/swimwear.ts"
+      - "tools/blender/export_ara_character_body_surface.py"
+      - "tools/blender/attach_ara_character_garment.py"
+      - "art/characters/ara_runtime/ara_player_female_body.glb"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/dagna.glb"
+      - "art/characters/hollowmere/reyna_fletcher.glb"
+      - "art/characters/hollowmere/mirabel_quill.glb"
+      - "character-preview/wren-ara.json"
+      - "character-preview/dagna-ara.json"
+      - "art/characters/hollowmere/profiles.json"
+      - "tools/ara_native/build_companion_fitting_bodies.py"
+      - "tools/blender/align_ara_character_body_origin.py"
+      - "tools/blender/add_character_details.py"
+  workflow_dispatch:
+
+# Re-run companion fitting after the Ara material-name normalisation fix.
+permissions:
+  contents: read
+
+concurrency:
+  # Push and pull_request both fire for this feature branch; keep their runs separate.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  adapt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
+      - name: Prepare Blender download cache
+        run: mkdir -p "${RUNNER_TEMP}/blender-cache"
+
+      - name: Restore cached Blender archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/blender-cache/blender-4.0.2-linux-x64.tar.xz
+          key: blender-linux-x64-4.0.2-v1
+
+      - name: Install verified portable Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          cache_dir="${RUNNER_TEMP}/blender-cache"
+          archive="$cache_dir/blender-4.0.2-linux-x64.tar.xz"
+          install_root="${RUNNER_TEMP}/blender-4.0.2-linux-x64"
+          base_url="https://download.blender.org/release/Blender4.0"
+
+          if [[ ! -s "$archive" ]]; then
+            curl --fail --location --retry 3 --retry-delay 2 \
+              "$base_url/blender-4.0.2-linux-x64.tar.xz" --output "$archive"
+            if ! curl --fail --location --retry 3 --retry-delay 2 \
+              "$base_url/blender-4.0.2.sha256" --output "$cache_dir/blender-4.0.2.sha256"; then
+              curl --fail --location --retry 3 --retry-delay 2 \
+                "https://ftp.blender.org/release/Blender4.0/blender-4.0.2.sha256" \
+                --output "$cache_dir/blender-4.0.2.sha256"
+            fi
+            grep -E '^[[:xdigit:]]{64}[[:space:]]+blender-4.0.2-linux-x64.tar.xz' \
+              "$cache_dir/blender-4.0.2.sha256" > "$cache_dir/archive.sha256"
+            test -s "$cache_dir/archive.sha256"
+            (cd "$cache_dir" && sha256sum --check archive.sha256)
+          else
+            echo "Using previously SHA-256-verified Blender archive from GitHub Actions cache."
+          fi
+
+          if [[ ! -x "$install_root/blender" ]]; then
+            tar -xf "$archive" -C "${RUNNER_TEMP}"
+          fi
+          test -x "$install_root/blender"
+          echo "$install_root" >> "$GITHUB_PATH"
+          export PATH="$install_root:$PATH"
+          blender --background --python-expr \
+            "import bpy, numpy; print('BLENDER_PORTABLE_OK', bpy.app.version_string, 'NUMPY', numpy.__version__)"
+
+      - name: Install headless review rendering libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1-mesa-dri
+
+      - name: Install pinned Ara garment generator dependencies
+        working-directory: tools/ara_native
+        run: npm install --no-save --no-audit --no-fund tsx@4.23.0 typescript@5.9.3 @types/node@^22.15.30 fflate@0.8.3
+
+      - name: Validate adaptation scripts and accepted profiles
+        run: |
+          set -euo pipefail
+          bash -n tools/ara_native/build-character-garments.sh
+          python3 -m py_compile \
+            tools/ara_native/build_companion_fitting_bodies.py \
+            tools/blender/align_ara_character_body_origin.py \
+            tools/ara_native/build_companion_bikini_top_adaptations.py \
+            tools/blender/add_character_details.py \
+            tools/blender/export_ara_character_body_surface.py \
+            tools/blender/attach_ara_character_garment.py
+          for profile in wren dagna; do
+            python3 -m json.tool "character-preview/$profile-ara.json" >/dev/null
+          done
+          python3 -m json.tool art/characters/hollowmere/profiles.json >/dev/null
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          profiles = json.loads(Path("art/characters/hollowmere/profiles.json").read_text())
+          by_id = {item.get("id"): item for item in profiles.get("characters", [])}
+          for key in ("reyna_fletcher", "mirabel_quill"):
+              item = by_id.get(key)
+              if not item or item.get("params", {}).get("gender") != 0:
+                  raise SystemExit(f"Missing accepted female profile: {key}")
+          PY
+
+      - name: Restore pinned Ara source and generated anatomy assets
+        uses: actions/cache@v4
+        with:
+          path: /tmp/silverhart-ara3dgen-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          key: ara3dgen-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-assets-v1
+      - name: Prepare clean accepted-body fitting GLBs
+        run: python3 tools/ara_native/build_companion_fitting_bodies.py --output-dir build/companion-fitting-bodies
+
+      - name: Fit canonical bikini-top design to each accepted companion body
+        run: |
+          set -euo pipefail
+          python3 tools/ara_native/build_companion_bikini_top_adaptations.py \
+            --output-dir build/companion-bikini-top-adaptations
+          test -s build/companion-bikini-top-adaptations/companion-bikini-top-adaptation-report.json
+
+      - name: Validate all eligible adult companion GLBs
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/companion-bikini-top-adaptations")
+          report = json.loads((root / "companion-bikini-top-adaptation-report.json").read_text())
+          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
+          skipped = report.get("skipped", {})
+          if set(report.get("characters", {})) != expected or bool(skipped):
+              raise SystemExit(f"Expected all four adult companions with no skipped companions; successes={sorted(report.get('characters', {}))}, skipped={sorted(skipped)}")
+          for key, item in report["characters"].items():
+              for field in ("preview_character_with_top_glb", "garment_only_runtime_glb"):
+                  path = root / item[field]
+                  if not path.is_file() or path.stat().st_size < 1000:
+                      raise SystemExit(f"{key}: missing or undersized {field}: {path}")
+              if item["garment_vertex_count"] <= 0 or item["skinning"]["unweighted_vertex_count"] != 0:
+                  raise SystemExit(f"{key}: invalid geometry or unweighted garment vertices")
+              generation = json.loads((root / item["generation_report"]).read_text())
+              if generation.get("outputKind") != "bikini_top_only":
+                  raise SystemExit(f"{key}: output is not bikini-top-only")
+          print("All four adult companion GLBs and garment-only assets validated; Reyna is included using her authoritative adult character metadata.")
+          PY
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: companion-bikini-top-adaptations-${{ github.run_number }}
+          path: build/companion-bikini-top-adaptations/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Require all eligible adult companion tops to pass
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("build/companion-bikini-top-adaptations")
+          report = json.loads((root / "companion-bikini-top-adaptation-report.json").read_text())
+          expected = {"wren", "reyna-fletcher", "dagna", "mirabel-quill"}
+          successes = set(report.get("characters", {}))
+          failures = report.get("failures", {})
+          skipped = report.get("skipped", {})
+          if successes != expected or failures or skipped:
+              raise SystemExit(f"Adult companion top batch incomplete: successes={sorted(successes)}, failures={failures}, skipped={skipped}")
+          print("All four adult companions have validated bikini tops; Reyna is included using her authoritative adult character metadata.")
+          PY

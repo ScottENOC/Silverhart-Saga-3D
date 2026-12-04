@@ -15,6 +15,8 @@ include_bikini=0
 include_bikini_top=0
 include_bikini_bottom=0
 skirt_length_cm="45"
+bottom_cut="string"
+skip_review=0
 while (($#)); do
   case "$1" in
     --body-glb) body_glb="$2"; shift 2 ;;
@@ -26,11 +28,14 @@ while (($#)); do
     --bikini-top) include_bikini_top=1; shift ;;
     --bikini-bottom) include_bikini_bottom=1; shift ;;
     --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
+    --bottom-cut) bottom_cut="$2"; shift 2 ;;
+    --skip-review) skip_review=1; shift ;;
     *) usage ;;
   esac
 done
 [[ -n "$body_glb" && -n "$profile" && -n "$character_key" && -n "$display_name" && -n "$output_dir" ]] || usage
 [[ "$skirt_length_cm" =~ ^([1-9][0-9]?|1[01][0-9]|120)(\.[0-9]+)?$ ]] || { echo "Invalid skirt length in cm: $skirt_length_cm" >&2; exit 2; }
+[[ "$bottom_cut" == "brief" || "$bottom_cut" == "string" ]] || { echo "Invalid bikini bottom cut: $bottom_cut" >&2; exit 2; }
 [[ "$character_key" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Invalid character key: $character_key" >&2; exit 2; }
 body_glb="$(realpath "$body_glb")"
 profile="$(realpath "$profile")"
@@ -62,7 +67,14 @@ for garment in "${garments[@]}"; do
   generator_args=(--profile "$profile" --body-surface "$surface" --out "$garment_dir" --character-key "$character_key" --garment "$([[ "$garment" == "skirt" ]] && echo skirt || echo bikini)" --skirt-length-cm "$skirt_length_cm" --material jersey --color "#09090B" --accent "#17171C")
   case "$garment" in
     bikini_top) generator_args+=(--only-top); obj="$garment_dir/${character_key}_Ara_Bikini_Top.obj"; kind="bikini_top_only" ;;
-    bikini_bottom) generator_args+=(--only-bottom --bottom-cut string); obj="$garment_dir/${character_key}_Ara_Bikini_Bottom.obj"; kind="bikini_bottom_only" ;;
+    bikini_bottom)
+      generator_args+=(--only-bottom --bottom-cut "$bottom_cut")
+      if [[ "$bottom_cut" == "brief" ]]; then
+        obj="$garment_dir/${character_key}_Ara_Traditional_Briefs.obj"
+      else
+        obj="$garment_dir/${character_key}_Ara_Bikini_Bottom.obj"
+      fi
+      kind="bikini_bottom_only" ;;
     bikini) obj="$garment_dir/${character_key}_Ara_Bikini.obj"; kind="bikini_set" ;;
     skirt) obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"; kind="silverhart_skirt" ;;
   esac
@@ -81,9 +93,11 @@ for garment in "${garments[@]}"; do
     --report "$garment_dir/attachment-report.json" \
     --garment-name "${character_key}_${garment}_Garment" \
     --expected-kind "$kind"
-  PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
-    --python tools/blender/render_ara_character_garment_review.py -- \
-    --input-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
-    --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
-    --output-dir "$garment_dir/review"
+  if [[ "$skip_review" -eq 0 ]]; then
+    PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
+      --python tools/blender/render_ara_character_garment_review.py -- \
+      --input-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
+      --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
+      --output-dir "$garment_dir/review"
+  fi
 done

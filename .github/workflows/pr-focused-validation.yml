@@ -20,6 +20,7 @@ on:
       - "data/**"
       - "tests/**"
       - "tools/ci/**"
+      - "tools/ara_native/**"
       - ".github/workflows/**"
   workflow_dispatch:
   push:
@@ -56,6 +57,12 @@ jobs:
           else
             echo "No changed GDScript files to check."
           fi
+
+      - name: Compile Ara Blender morph tooling
+        run: python -m py_compile tools/blender/build_ara_shape_key_library.py tools/blender/build_ara_body_morphs.py tools/blender/attach_ara_character_garment.py
+
+      - name: Validate shared garment build shell scripts
+        run: bash -n tools/ara_native/build-character-garments.sh tools/ara_native/build-canonical-female-garments.sh
 
       - name: Validate changed JSON files
         env:
@@ -119,6 +126,28 @@ jobs:
 
       - name: Run focused Wren GLB piercing test
         run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
+
+  garment-morph-regression:
+    if: github.event_name == 'pull_request'
+    name: Ara detail morphs drive body and attached garments
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Test signed Ara modifier morphs on body and garment
+        run: timeout --signal=TERM --kill-after=5s 90s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_modifier_morph_runtime.gd
 
   campaign-regression:
     name: Focused campaign content and quest tests
