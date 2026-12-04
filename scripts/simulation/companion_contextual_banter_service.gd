@@ -132,7 +132,7 @@ static func tick(simulation: WorldSimulation, world_seconds: float) -> Dictionar
 	if minute_index != int(state.get("last_minute", -1)):
 		state["last_minute"] = minute_index
 		_process_relationship_transitions(simulation)
-		if _is_idle(simulation, world_seconds) and simulation.camp_simulation.phase == "inactive":
+		if _is_idle(simulation, world_seconds) and simulation.camp_simulation.phase in ["inactive", "resolved"]:
 			if world_seconds - float(state.get("last_banter_at", -999999.0)) >= IDLE_COOLDOWN:
 				var party_key := "|".join(party_companions(simulation))
 				if posmod(("idle:%d:%s" % [minute_index, party_key]).hash(), 6) == 0:
@@ -214,6 +214,7 @@ static func on_combat_ended(simulation: WorldSimulation) -> Dictionary:
 static func on_camp_started(simulation: WorldSimulation, _site: Dictionary = {}) -> Dictionary:
 	if simulation == null:
 		return {}
+	seed_party_bonds(simulation)
 	var camp := simulation.camp_simulation
 	var state := state_for(simulation)
 	var player_id := simulation.player_character_id
