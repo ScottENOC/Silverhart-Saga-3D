@@ -49,6 +49,8 @@ var camp_simulation: CampSimulation = CampSimulation.new()
 var world_loot: WorldLootSystem = WorldLootSystem.new()
 var companion_bonds: CompanionBondState = CompanionBondState.new()
 var campaign_dwellings: CampaignDwellingState = CampaignDwellingState.new()
+## One-time migration for campaigns created before the shared camp axe was part of starting gear.
+var camp_shared_axe_provisioned: bool = false
 
 signal multistory_transition_unlocked(location_id: String, quest_id: String, transitions: Array[Dictionary])
 
@@ -1971,6 +1973,21 @@ func remove_dwelling_furniture(dwelling_id: String, instance_id: String, actor_i
 
 ## Camp membership includes the controlled protagonist plus recruited party members.
 ## party_member_ids intentionally excludes the player character for party UI purposes.
+func _ensure_shared_camp_axe(member_ids: Array[String]) -> void:
+    if camp_shared_axe_provisioned:
+        return
+    for character_id in member_ids:
+        if WildernessResourceSystem.has_tool(get_character(character_id), "axe"):
+            camp_shared_axe_provisioned = true
+            return
+    var player := get_character(player_character_id)
+    if player != null:
+        var axe := ItemCatalog.create_instance("axe", "legacy_camp_axe_%s" % player.id)
+        if not axe.is_empty() and player.add_inventory_item(axe):
+            push_warning("Added the shared camp axe to this existing campaign's starting camp kit.")
+    camp_shared_axe_provisioned = true
+
+
 func _camp_party_member_ids() -> Array[String]:
     var member_ids: Array[String] = []
     if not player_character_id.is_empty() and get_character(player_character_id) != null:
@@ -2023,6 +2040,7 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
     # tracks recruited companions. Camp lodging, activities and sleep must
     # include the protagonist alongside those companions.
     var camp_member_ids := _camp_party_member_ids()
+    _ensure_shared_camp_axe(camp_member_ids)
     var companion_profiles: Dictionary = {}
     for character_id in camp_member_ids:
         var character := get_character(String(character_id))
@@ -2486,6 +2504,7 @@ func to_dict() -> Dictionary:
         "world_loot": world_loot.to_dict(),
         "companion_bonds": companion_bonds.to_dict(),
         "campaign_dwellings": campaign_dwellings.to_dict(),
+        "camp_shared_axe_provisioned": camp_shared_axe_provisioned,
     }
 
 func load_dict(data: Dictionary) -> void:
@@ -2498,6 +2517,7 @@ func load_dict(data: Dictionary) -> void:
     occupied_hexes.clear()
     party_member_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
+    camp_shared_axe_provisioned = bool(data.get("camp_shared_axe_provisioned", false))
     clock.load_dict(data.get("world_clock", {}))
     weather_state = WorldWeatherState.new()
     var saved_weather: Variant = data.get("world_weather", {})
