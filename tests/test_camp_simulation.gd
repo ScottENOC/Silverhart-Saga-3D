@@ -361,10 +361,13 @@ func _test_camp_chore_chain_after_tent_setup() -> void:
 	camp.begin_camp(
 		{"walkable": true},
 		["player", "wren"],
-		{"trees_nearby": true},
+		{"trees_nearby": true, "player_character_id": "player"},
 		{"wood": 0, "rations": 10, "tents": 1, "tent_capacity": 2, "tent_max_capacity": 2}
 	)
 	_check(String(camp.assignments.get("wren", {}).get("activity", "")) == "set_up_tents", "The only companion should erect the carried tent first.")
+	var tent_setup := camp.complete_tent_setup("wren")
+	_check(bool(tent_setup.get("ok", false)), "The tent worker should be able to complete erection after reaching the tent.")
+	_check(bool(camp.environment.get("tent_setup_complete", false)), "Completed tent erection should be recorded in camp state.")
 	_check(camp.next_essential_evening_activity() == "gather_wood", "The tent worker should be reassigned to gather wood once shelter is established.")
 	camp.assign_activity("wren", "gather_wood", false)
 	var gathered := camp.complete_wood_gathering("wren", 3)
