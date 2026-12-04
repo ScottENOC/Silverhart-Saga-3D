@@ -50,6 +50,7 @@ func _initialize() -> void:
 	_test_starting_camp_inventory()
 	_test_two_person_canvas_tent_capacity()
 	_test_site_validation()
+	_test_wood_search_radius()
 	_test_activity_planning_and_player_override()
 	_test_new_wilderness_camp_starts_unlit_and_lights_from_task()
 	_test_camp_chore_chain_after_tent_setup()
@@ -221,6 +222,31 @@ func _test_site_validation() -> void:
 	var started := camp.begin_camp({"walkable": true, "position": Vector3(1, 0, 2)}, ["player", "wren"])
 	_check(bool(started.ok))
 	_check(String(camp.phase) == "evening")
+
+
+func _test_wood_search_radius() -> void:
+	var world := WorldSimulation.new()
+	for q in range(-13, 14):
+		for r in range(-13, 14):
+			var hex := Vector2i(q, r)
+			if HexGrid.distance(Vector2i.ZERO, hex) <= 13:
+				world.map_data.add_cell(hex, 0.0, true, "forest" if hex == Vector2i(12, 0) else "grass")
+	var assessment := CampSiteEvaluator.evaluate(world, Vector2i.ZERO, false, Vector3.ZERO)
+	_check(bool(assessment.get("environment", {}).get("trees_nearby", false)), "A forest twelve hexes from camp should count as nearby wood.")
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	var wren := CharacterState.new("wren", "Wren", Vector2i(1, 0))
+	wren.side = "player"
+	world.register_character(player)
+	world.register_character(wren)
+	world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, assessment.get("environment", {}))
+	world.camp_simulation.assign_activity("wren", "gather_wood", false)
+	var director := CampPartyActivityDirector.new()
+	director.configure(world)
+	director.begin_camp(world.camp_simulation.site)
+	_check(director._choose_station("gather_wood", {}, "wren") == Vector2i(12, 0), "Wood gathering should route to the actual forest hex within twelve hexes.")
+	director.stop()
+	director.free()
 
 
 func _test_activity_planning_and_player_override() -> void:
@@ -1117,6 +1143,8 @@ func _test_bedroll_hex_alignment() -> void:
 	var director := CampPartyActivityDirector.new()
 	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp({"hex": Vector2i.ZERO})
+	world.camp_simulation.assign_activity("player", "sleep", false)
+	world.camp_simulation.assign_activity("wren", "sleep", false)
 	director._orient_sleeping_party(world.camp_simulation)
 	var expected_sleep_yaw := float(world.camp_simulation.site.get("tent_offsets", [])[0].get("rotation_y", 0.0))
 	_check(is_equal_approx((_camp_actor_probes["player"] as CampActivityProbe).last_sleep_yaw, expected_sleep_yaw), "The player must face along their assigned bedroll.")
@@ -1124,6 +1152,14 @@ func _test_bedroll_hex_alignment() -> void:
 	director.play_party_activity("sleep")
 	_check(String((_camp_actor_probes["player"] as CampActivityProbe).last_activity) == "sleep", "The controlled player must receive the lie-down/sleep activity.")
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "Wren must receive the lie-down/sleep activity.")
+	world.camp_simulation.assign_activity("wren", "watch", false)
+	(_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw = -999.0
+	director._orient_sleeping_party(world.camp_simulation)
+	_check(is_equal_approx((_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw, -999.0), "A night watcher must not be repositioned/oriented onto a tent bedroll.")
+	director.play_party_activity("sleep")
+	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "A watcher must not be re-issued the sleep animation when the sleep routine is replayed.")
+	director.play_party_activity("watch")
+	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "watch", "The watcher should receive the watch animation instead of sleeping.")
 	var planned_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	_check(planned_offsets.size() == 1, "A two-person sleeping arrangement should produce one tent layout.")
 	if planned_offsets.size() == 1:
