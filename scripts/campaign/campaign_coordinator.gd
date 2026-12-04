@@ -56,7 +56,9 @@ func _on_world_tick(_tick_index: int, world_seconds: float) -> void:
 	if simulation == null:
 		return
 	COMPANION_RUNTIME_STORE.tick_shared_familiarity(simulation, world_seconds)
-	CONTEXTUAL_BANTER.tick(simulation, world_seconds)
+	var banter := CONTEXTUAL_BANTER.tick(simulation, world_seconds)
+	if not banter.is_empty():
+		companion_banter_requested.emit(banter)
 	var cutscene := WREN_ROMANCE_CUTSCENES.next_cutscene(simulation)
 	if not cutscene.is_empty():
 		narrative_cutscene_requested.emit(cutscene)
@@ -89,3 +91,8 @@ func _on_camp_started(_site: Dictionary) -> void:
 	var banter: Dictionary = result.get("banter", {})
 	if not banter.is_empty():
 		companion_banter_requested.emit(banter)
+
+
+func notify_location(location_name: String) -> void:
+	if simulation != null:
+		CONTEXTUAL_BANTER.notify_location(simulation, location_name)
