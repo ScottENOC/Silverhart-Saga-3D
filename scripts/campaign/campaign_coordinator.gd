@@ -6,7 +6,6 @@ extends Node
 const QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
-const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 
 signal narrative_cutscene_requested(cutscene: Dictionary)
@@ -20,7 +19,10 @@ func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = 
 		return {"ok": false, "reason": "missing_campaign_simulation"}
 
 	simulation = world_simulation
-	_seed_companion_relationship_presentations(player_profile)
+	COMPANION_RUNTIME_STORE.seed_relationship_presentations(
+		simulation,
+		String(player_profile.get("gender_presentation", "Masculine"))
+	)
 	simulation.clock.set_world_seconds(11.0 * 3600.0)
 	var world_tick_callback := Callable(self, "_on_world_tick")
 	if not simulation.world_tick.is_connected(world_tick_callback):
@@ -63,21 +65,3 @@ func start_quest(quest_id: String) -> Dictionary:
 	return quest_service.start(quest_id)
 
 
-
-func _seed_companion_relationship_presentations(player_profile: Dictionary) -> void:
-	var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
-	if relationships == null:
-		return
-	var presentation := String(player_profile.get("gender_presentation", "Masculine")).strip_edges().to_lower()
-	if presentation in ["feminine", "female", "woman"]:
-		presentation = "feminine"
-	elif presentation in ["masculine", "male", "man"]:
-		presentation = "masculine"
-	elif presentation in ["androgynous", "nonbinary", "non-binary"]:
-		presentation = "androgynous"
-	else:
-		presentation = "masculine"
-	for companion_id_value in COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.values():
-		var companion_id := String(companion_id_value)
-		if relationships.has_profile(companion_id):
-			relationships.ensure(companion_id, presentation)
