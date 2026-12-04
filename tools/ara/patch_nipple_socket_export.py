@@ -25,7 +25,7 @@ SOCKET_INSERT = """    // SILVERHART_ARa_NIPPLE_JOINT_SOCKETS
       bones.push({
         name: `AraNipple_${side}`, parent: nippleParent, head, tail,
         // The Blender anatomy pass sets the final socket orientation from the measured skin normal.
-        rot: [-1, 0, 0, 0, 0, 1, 0, -1, 0],
+        rot: [-1, 0, 0, 0, 0, 1, 0, 1, 0],
       });
     }
 """
