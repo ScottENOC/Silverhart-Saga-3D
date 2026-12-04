@@ -647,7 +647,7 @@ func _aim_weapon_at_contact(actor: AraCharacterActor, skeleton: Skeleton3D, dire
 	var to_contact := contact_world - grip_world
 	var distance := to_contact.length()
 	# The measured blade length, not a shared assumed prop size, bounds this aim.
-	if measured_blade_length_m <= 0.10 or distance < 0.02 or distance > measured_blade_length_m:
+	if measured_blade_length_m <= 0.10 or distance < 0.02:
 		return false
 	var desired_axis := to_contact / distance
 	var bone_world_basis := skeleton.global_transform.basis * socket_pose.basis
