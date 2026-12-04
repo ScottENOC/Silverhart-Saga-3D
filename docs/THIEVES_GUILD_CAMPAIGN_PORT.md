@@ -15,6 +15,14 @@ Source: `Hex-crpg/campaign2Dialogue.js`, `thieves_guildmaster`, `thieves_guild_d
 3. **Blood Price** (`guild_blood_price`) — after the debt is settled, kill Silas Crane, the Crown's informant. Source success gives +40 gold, +20 Guild standing, -15 Silverhart Kingdom standing and 150 XP.
 4. **The Big Score** (`guild_big_score`) — after the first three quests, and only at 50+ Guild standing, steal Chancellor Merric Vane's strongbox in the council chamber without being seen. Source success gives +100 gold, +30 Guild standing and 400 XP. This also requires the stealth placeholder until the real system exists.
 
+## Optional side job — The Sunken Cache
+
+Source: `Hex-crpg/campaign2Dialogue.js`, `thieves_guild_fence` (offered independently of Corvin's four-rung chain).
+
+Tessa Nightshade, the capital fence, and Del Ashworth, an outlying fence, offer the job once Thieves' Guild standing reaches 20. Rook Talvane's rival smugglers are squatting in sea-caves west of Silverhart. The source allows either sneaking past Rook or fighting through the hideout. Recovering the cache gives +60 gold, +150 XP and +20 Thieves' Guild standing.
+
+**Temporary placeholder:** accepting the job records `stealth_placeholder_auto_success`, sets `stealth_placeholder:guild_sunken_cache`, completes the quest and applies those source rewards. It does not spawn Rook or his crew, build the sea-cave floors, run stealth detection or combat, or create the physical `guild_cache_prize` evidence item. The cave and its encounter remain world-integration work; the placeholder is not a playable stealth/combat mission.
+
 ## Placeholder rules
 
 - Keep the source quest IDs and prerequisite order; do not invent a parallel quest chain.
