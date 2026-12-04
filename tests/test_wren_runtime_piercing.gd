@@ -120,7 +120,7 @@ func _run() -> void:
 	var shaft_node := piercing.get_node_or_null("BarbellShaft") as MeshInstance3D
 	_expect(shaft_node != null and shaft_node.mesh is ArrayMesh, "Barbell shaft must be a curved tube with a measured buried section")
 	if shaft_node != null:
-		_expect(is_equal_approx(shaft_node.scale.length(), sqrt(3.0)), "Shaft geometry must be authored at its actual measured length")
+		_expect(is_equal_approx(shaft_node.scale.is_equal_approx(Vector3.ONE)), "Shaft geometry must be authored at its actual measured length")
 	var bead_positions: Array[float] = []
 	for child in piercing.get_children():
 		if child is MeshInstance3D and child != shaft_node:
