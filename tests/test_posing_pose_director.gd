@@ -22,6 +22,7 @@ func _run() -> void:
 		return
 	await _test_capabilities_and_partial_rig()
 	await _test_chain_order()
+	await _test_wrist_roll_preserves_fingertip_axis()
 	await _test_ownership()
 	await _test_bad_targets()
 	_test_script_validation()
@@ -99,6 +100,29 @@ func _test_chain_order() -> void:
 	_check(increasing and order[0] > children.find(late), "the core chain runs torso/look, arm reach and fingers after earlier modifiers %s" % [order])
 	_check(post_index > order[-1] and post_index < recorder_index, "equipment wrist constraints run after procedural IK and before final-pose recording")
 	_clear()
+
+
+
+func _test_wrist_roll_preserves_fingertip_axis() -> void:
+	const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
+	const WristRollModifier := preload("res://scripts/posing/wrist_roll_modifier.gd")
+	var c := _make()
+	var skeleton: Skeleton3D = c["skeleton"]
+	var bones := ArmRigBuilder.arm_bones(skeleton, &"right")
+	var hand := int(bones["hand"])
+	var tip := int(bones["finger_tip"])
+	var before_tip := skeleton.get_bone_global_pose(tip).origin
+	var before_rotation := skeleton.get_bone_pose_rotation(hand)
+	var modifier := WristRollModifier.new()
+	skeleton.add_child(modifier)
+	_check(modifier.configure_for_hand(skeleton, &"right", 35.0), "wrist roll configures from the actual hand-to-fingertip axis")
+	modifier._process_modification_with_delta(0.0)
+	var after_tip := skeleton.get_bone_global_pose(tip).origin
+	var after_rotation := skeleton.get_bone_pose_rotation(hand)
+	_check(before_tip.distance_to(after_tip) < 0.0001, "axial wrist roll preserves the fingertip position (%.5f m)" % before_tip.distance_to(after_tip))
+	_check(rad_to_deg(before_rotation.angle_to(after_rotation)) > 30.0, "axial wrist roll changes hand orientation")
+	_clear()
+
 
 
 func _test_ownership() -> void:
