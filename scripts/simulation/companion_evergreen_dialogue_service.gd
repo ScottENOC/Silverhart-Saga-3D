@@ -142,7 +142,7 @@ static func _topics_for_character(simulation: WorldSimulation, character_id: Str
 						break
 			if not found_source:
 				for world_flag_value in source_any.get("world_flags", []):
-					if bool(simulation.campaign_journal.world_flags.get(String(world_flag_value), false)):
+					if _world_flag_is_set(simulation.campaign_journal.world_flags.get(String(world_flag_value), false)):
 						found_source = true
 						break
 			if not found_source:
@@ -349,12 +349,25 @@ static func _line_index_for(id: String, topic_id: String, relationship: Dictiona
 static func _player_is_lich(simulation: WorldSimulation) -> bool:
 	if simulation == null:
 		return false
-	if simulation.campaign_journal != null and bool(simulation.campaign_journal.world_flag("player_is_lich", false)):
+	if simulation.campaign_journal != null and _world_flag_is_set(simulation.campaign_journal.world_flag("player_is_lich", false)):
 		return true
-	if bool(simulation.get_meta("player_is_lich", false)):
+	if _world_flag_is_set(simulation.get_meta("player_is_lich", false)):
 		return true
 	var player := simulation.get_character("player")
 	return player != null and (player.tags.has("lich") or player.tags.has("undead_lich"))
+
+
+static func _world_flag_is_set(value: Variant) -> bool:
+	if value is bool:
+		return value
+	if value is String:
+		var normalized := String(value).strip_edges().to_lower()
+		return not normalized in ["", "false", "0", "intact", "none", "null"]
+	if value is int or value is float:
+		return not is_zero_approx(float(value))
+	if value is Dictionary or value is Array:
+		return not value.is_empty()
+	return value != null
 
 
 static func _display_name(id: String) -> String:
