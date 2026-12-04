@@ -496,6 +496,8 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	restored.register_character(restored_wren)
 	restored.recruit_companion(restored_wren.id)
 	_check(RUNTIME_STORE.restore(restored, saved), "Wren cutscene state restores from a campaign save")
+	var resumed_scene := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
+	_check(String(resumed_scene.get("scene_id", "")) == "wren_love_response", "An in-progress Wren dialogue resumes after save/load")
 	var restored_continue := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
 	_check(bool(restored_continue.get("ok", false)), "The current scene can continue after save/load")
 	var proposition := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
