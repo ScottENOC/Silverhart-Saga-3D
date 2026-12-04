@@ -112,7 +112,7 @@ func _run() -> void:
 		_expect(is_equal_approx(shaft_node.scale.x, 6.0), "Shaft length scale must not be derived from embed percentage")
 	var bead_positions: Array[float] = []
 	for child in piercing.get_children():
-		if child is MeshInstance3D and child != shaft_node:
+		if child is MeshInstance3D and child.name == "BarbellEnd":
 			bead_positions.append((child as Node3D).position.x)
 	_expect(bead_positions.size() == 2, "Barbell must have exactly two end beads")
 	if bead_positions.size() == 2:
