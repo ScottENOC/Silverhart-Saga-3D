@@ -92,6 +92,15 @@ func _initialize() -> void:
 	var return_result := RUNTIME.resolve_context(simulation, return_choice)
 	_check(bool(return_result.get("ok", false)), "The return-home reaction resolves through the event queue.")
 
+	var camp := simulation.camp_simulation
+	camp.phase = "evening"
+	camp.site = {"hex": Vector2i(4, 5)}
+	camp.environment = {"rain_intensity": 0.6}
+	camp.sleeping_arrangements = [{"tent_index":0,"character_ids":[player.id,wren.id]}]
+	camp.night_watch_schedule = [{"watcher_ids":[player.id,wren.id]}]
+	RUNTIME.handle_camp_started(simulation)
+	_check(RUNTIME.pending_for(simulation, wren.id).size() >= 3, "Shared tent, shared watch and rainy-camp reactions are queued from camp state.")
+
 	RUNTIME.queue_context(simulation, wren.id, "relationship_strain", {"key":"test:pending_save"})
 	var saved := RUNTIME_STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
