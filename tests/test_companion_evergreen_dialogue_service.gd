@@ -2,6 +2,7 @@ extends SceneTree
 
 const SERVICE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 const STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const LOCAL_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 
 var failures := 0
 
@@ -10,6 +11,7 @@ func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
 	_test_aldric_party_gates_and_persistence()
 	_test_other_companion_evergreen_pools()
+	_test_fenn_and_alden_are_world_npc_dialogue_not_party_companions()
 	if failures > 0:
 		push_error("%d evergreen dialogue assertion(s) failed." % failures)
 		quit(1)
@@ -36,9 +38,7 @@ func _add_companion(simulation: WorldSimulation, id: String) -> void:
 func _test_other_companion_evergreen_pools() -> void:
 	var cases := [
 		{"id":"mirabel_quill","topic":"road_smalltalk","speaker":"Mirabel Quill"},
-		{"id":"fenn_oakheart","topic":"road_nature","speaker":"Fenn Oakheart"},
-		{"id":"reyna_fletcher","topic":"injury_check","speaker":"Reyna Fletcher"},
-		{"id":"brother_alden","topic":"silence","speaker":"Brother Alden"}
+		{"id":"reyna_fletcher","topic":"injury_check","speaker":"Reyna Fletcher"}
 	]
 	for case_value in cases:
 		var case_data: Dictionary = case_value
@@ -59,6 +59,38 @@ func _test_other_companion_evergreen_pools() -> void:
 		var resolved := SERVICE.resolve_topic(simulation, selected)
 		_check(bool(resolved.get("ok", false)), "%s evergreen topic resolves" % String(case_data.speaker))
 		_check(String(resolved.get("speaker", "")) == String(case_data.speaker), "%s speaker identity is preserved" % String(case_data.speaker))
+
+
+func _test_fenn_and_alden_are_world_npc_dialogue_not_party_companions() -> void:
+	for npc_data in [
+		{"id":"fenn_oakheart","name":"Fenn Oakheart"},
+		{"id":"brother_alden","name":"Brother Alden"}
+	]:
+		var simulation := WorldSimulation.new()
+		var npc := CharacterState.new()
+		npc.id = String(npc_data.id)
+		npc.display_name = String(npc_data.name)
+		simulation.characters[npc.id] = npc
+		_check(not simulation.is_party_member(npc.id), "%s remains a world NPC, not an approved party companion" % npc.display_name)
+		_check(SERVICE.topics_for_companion(simulation, npc.id).is_empty(), "%s is not exposed through the companion party UI" % npc.display_name)
+		var conversation := LOCAL_DIALOGUE.dialogue_for_npc(simulation, npc.id)
+		_check(String(conversation.get("speaker", "")) == npc.display_name, "%s evergreen dialogue is available through the NPC conversation route" % npc.display_name)
+		var selected: Dictionary = {}
+		for choice_value in conversation.get("choices", []):
+			var choice: Dictionary = choice_value
+			if String(choice.get("id", "")).begins_with("companion_evergreen:"):
+				selected = choice
+				break
+		_check(not selected.is_empty(), "%s exposes a source evergreen topic without joining the party" % npc.display_name)
+		var resolved := LOCAL_DIALOGUE.resolve_choice(simulation, selected)
+		var response: Dictionary = resolved.get("dialogue", {})
+		_check(bool(resolved.get("handled", false)) and bool(resolved.get("ok", false)), "%s NPC evergreen topic resolves through the shared dialogue service" % npc.display_name)
+		_check(String(response.get("speaker", "")) == npc.display_name and not String(response.get("text", "")).is_empty(), "%s retains source speaker identity and dialogue" % npc.display_name)
+		var after_use := LOCAL_DIALOGUE.dialogue_for_npc(simulation, npc.id)
+		for choice_value in after_use.get("choices", []):
+			var choice: Dictionary = choice_value
+			_check(String(choice.get("topic_id", "")) != String(selected.get("topic_id", "")), "%s NPC topic cooldown is respected" % npc.display_name)
+		simulation.free()
 
 
 func _test_wren_evergreen_selection_and_cooldown() -> void:
