@@ -173,7 +173,7 @@ static func offer(simulation: WorldSimulation, force: bool = false, from_camp: b
 		"scene_id": String(scene.id),
 		"a": String(scene.a),
 		"b": String(scene.b),
-		"message": "%s and %s have drifted into a discussion. You can join them while the party is stopped." % [String(scene.a_name), String(scene.b_name)]
+		"message": "%s and %s have drifted into a discussion. You can join them while the party is stopped." % [_first_name(String(scene.a_name)), _first_name(String(scene.b_name))]
 	}
 
 
