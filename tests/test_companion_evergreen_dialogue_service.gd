@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_other_companion_evergreen_pools()
 	_test_resolution_specific_milestone_reflections()
 	_test_legacy_world_flag_topic_gates()
+	_test_friendship_fallback_and_asexual_romance_variant()
 	_test_fenn_and_alden_are_world_npc_dialogue_not_party_companions()
 	if failures > 0:
 		push_error("%d evergreen dialogue assertion(s) failed." % failures)
@@ -155,6 +156,51 @@ func _test_legacy_world_flag_topic_gates() -> void:
 		var response := SERVICE.resolve_topic(simulation, selected)
 		_check(bool(response.get("ok", false)), "%s world-flag topic resolves" % character_id)
 		simulation.free()
+
+
+
+func _test_friendship_fallback_and_asexual_romance_variant() -> void:
+	for companion_id in ["mirabel_quill", "fenn_oakheart", "reyna_fletcher", "brother_alden"]:
+		var simulation := WorldSimulation.new()
+		if companion_id == "brother_alden":
+			var alden := CharacterState.new()
+			alden.id = companion_id
+			alden.display_name = "Brother Alden"
+			simulation.characters[companion_id] = alden
+		else:
+			_add_companion(simulation, companion_id)
+		_add_companion(simulation, "player")
+		var relationships := STORE.relationship_state_for(simulation)
+		var state := relationships.ensure(companion_id, "masculine")
+		state["familiarity"] = 0.0
+		state["friendship"] = 45.0
+		relationships.states[companion_id] = state
+		var topics := SERVICE.topics_for_character(simulation, companion_id) if companion_id == "brother_alden" else SERVICE.topics_for_companion(simulation, companion_id)
+		var found := false
+		for topic in topics:
+			if String(topic.get("topic_id", "")) == "relationship_checkin":
+				found = true
+		_check(found, "%s check-in unlocks through the source friendship fallback" % companion_id)
+		simulation.free()
+
+	var aldric_simulation := WorldSimulation.new()
+	_add_companion(aldric_simulation, "brother_alden")
+	_add_companion(aldric_simulation, "player")
+	var aldric_relationships := STORE.relationship_state_for(aldric_simulation)
+	var aldric_state := aldric_relationships.ensure("brother_alden", "masculine")
+	aldric_state["friendship"] = 60.0
+	aldric_state["romantic_bond"] = 60.0
+	aldric_relationships.states["brother_alden"] = aldric_state
+	var relationship := SERVICE.relationship_for(aldric_simulation, "brother_alden")
+	_check(String(relationship.get("mode", "")) == "asexual_romance", "Alden's asexual-romance mode is available to evergreen relationship selection")
+	var topic := {}
+	for item in SERVICE.topics_for_companion(aldric_simulation, "brother_alden"):
+		if String(item.get("topic_id", "")) == "relationship_checkin":
+			topic = item
+			break
+	var response := SERVICE.resolve_topic(aldric_simulation, topic)
+	_check(String(response.get("text", "")).contains("People ask whether love without desire") or String(response.get("text", "")).contains("Alden smiles softly"), "Alden receives romantic check-in text for asexual romance")
+	aldric_simulation.free()
 
 
 func _test_wren_evergreen_selection_and_cooldown() -> void:
