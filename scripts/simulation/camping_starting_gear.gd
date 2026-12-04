@@ -13,3 +13,15 @@ static func add_player_starting_gear(state: CharacterState) -> void:
 		var item := ITEM_CATALOG.create_instance(item_id, instance_id)
 		if item.is_empty() or not state.add_inventory_item(item):
 			push_error("Could not add starting camping item: %s" % item_id)
+			continue
+	# Ten individual person-day servings are carried as one stack. CampSimulation
+	# projects this inventory into its ration pool, and cooking consumes it.
+	var provisions := ITEM_CATALOG.create_instance("provisions", "start_%s_camping_provisions" % state.id)
+	if provisions.is_empty():
+		push_error("Could not create the player's starting provisions.")
+		return
+	provisions["quantity"] = 10
+	provisions["stackable"] = true
+	provisions["food_person_days_per_unit"] = 1
+	if not state.add_inventory_item(provisions):
+		push_error("Could not add the player's ten starting provisions.")
