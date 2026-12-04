@@ -212,7 +212,7 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 	elif npc_id in ["baron_corwin_aldervale","reddale_baron"]:
 		if not clues.has("baron_tariff_roll") and _evidence_count(state) >= 2:
 			choices.append({"id":"wren_price_baron_tariff_roll","label":"Ask to see the old tariff rolls for Venn’s Millbrook shipments."})
-		base = _dialogue("Baron Corwin Aldervale", "The Baron’s interest sharpens when he realises the question might embarrass Ironbond.", [{"id":"conversation_end","label":"Other business."}])
+		base = _npc_payload("Baron Corwin Aldervale", "The Baron’s interest sharpens when he realises the question might embarrass Ironbond.", [{"id":"wren_price_delegate","label":"Other business."}])
 	elif npc_id in ["petra_voss","reddale_guildmaster"]:
 		if _has_skill(simulation, ["insight"]) and not clues.has("petra_recognition"):
 			choices.append({"id":"wren_price_petra_recognition","label":"[Insight] Mention “Central Discretion” and watch Petra’s reaction."})
@@ -221,7 +221,7 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 			choices.append({"id":"wren_price_confront_petra","label":"Lay out the Reddale evidence and demand to see the old private ledger."})
 		if not clues.has("guild_archive") and _has_skill(simulation, ["persuasion"]) and (clues.has("baron_tariff_roll") or clues.has("petra_recognition") or _evidence_count(state) >= 2):
 			choices.append({"id":"wren_price_persuade_petra","label":"[Persuasion] Give Petra a chance to help expose the old cover-up."})
-		base = _dialogue("Guildmaster Petra Voss", "Petra Voss goes very still when Wren puts Venn’s old routing mark on her desk.", [{"id":"conversation_end","label":"Other business."}])
+		base = _npc_payload("Guildmaster Petra Voss", "Petra Voss goes very still when Wren puts Venn’s old routing mark on her desk.", [{"id":"wren_price_delegate","label":"Other business."}])
 	if choices.is_empty():
 		return base
 	if base.is_empty():
@@ -237,7 +237,7 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 
 
 static func _intro_dialogue() -> Dictionary:
-	return _dialogue("Wren Talbot", "Wren catches your sleeve before you get far into Reddale. “I kept looking at Venn’s figures. That little forked mark beside the payment? It’s here — Reddale Ironbond routing. If he paid people to kill Mum and Dad, somebody in this town moved the money. I don’t want to guess anymore. I want to know who knew.”", [
+	return _npc_payload("Wren Talbot", "Wren catches your sleeve before you get far into Reddale. “I kept looking at Venn’s figures. That little forked mark beside the payment? It’s here — Reddale Ironbond routing. If he paid people to kill Mum and Dad, somebody in this town moved the money. I don’t want to guess anymore. I want to know who knew.”", [
 		{"id":"wren_price_intro_proof","label":"“Then we follow the evidence, not our anger.”"},
 		{"id":"wren_price_intro_vengeance","label":"“If someone here helped kill them, we make them pay.”"},
 		{"id":"wren_price_intro_wren_leads","label":"“This is your investigation. Tell me what you need from me.”"}
@@ -472,12 +472,17 @@ static func _world_seconds(simulation: WorldSimulation) -> float:
 	return simulation.clock.world_seconds if simulation.clock != null else 0.0
 
 
+static func _npc_payload(speaker: String, text: String, choices: Array[Dictionary]) -> Dictionary:
+	return {"speaker":speaker,"text":text,"choices":choices.duplicate(true)}
+
+
 static func _dialogue(speaker: String, text: String, choices: Array[Dictionary], status_message: String = "") -> Dictionary:
-	var result := {"handled":true,"ok":true,"speaker":speaker,"text":text,"choices":choices.duplicate(true)}
+	var payload := _npc_payload(speaker, text, choices)
+	var result := {"handled":true,"ok":true,"dialogue":payload}
 	if not status_message.is_empty():
 		result["status_message"] = status_message
 	return result
 
 
 static func _failure(speaker: String, text: String) -> Dictionary:
-	return {"handled":true,"ok":false,"reason":"quest_dialogue_unavailable","speaker":speaker,"text":text,"choices":[{"id":"wren_price_continue","label":"Understood."}]}
+	return {"handled":true,"ok":false,"reason":"quest_dialogue_unavailable","dialogue":_npc_payload(speaker, text, [{"id":"wren_price_continue","label":"Understood."}])}
