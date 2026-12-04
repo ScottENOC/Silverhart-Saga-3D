@@ -3,16 +3,16 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "87c2262199217acb6905abd9448d20050dd6189f20c8542d4678861a7cc17577",
+      "cache_key": "adebfe0a2c485d171942c618c295e1477751aa9a6b2efe65807a9624b9ea0ede",
       "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
-      "output_sha256": "f52d6bd25daa0e08ba0af307c9b14fd8b6805eaa028637c64a24c2e3727d16ae",
+      "output_sha256": "87525cf7467012c3479ef1174b2b4413a5bd1cd331c8225c6fe7249468de4267",
       "review_dir": "build/all-npc-garments/companion-dagna/bikini_bottom/review",
       "settings": {
         "fit_sliders": {
-          "back_coverage": 0.6204682349322682,
-          "front_coverage": 0.6760411995817168,
-          "leg_cut": 0.5909863990689564,
-          "rise": 0.4343351867209818
+          "back_coverage": 0.8,
+          "front_coverage": 0.8,
+          "leg_cut": 0.8,
+          "rise": 0.8
         },
         "params": {
           "accessories": [],

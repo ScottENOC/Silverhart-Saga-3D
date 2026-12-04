@@ -3,16 +3,16 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "85b30ceb4f0e65fd59985533fedc56fdcd21e596cb2d5d76306701d7724b9127",
+      "cache_key": "89ef10ee39cde198c3cb054a2e3d73ad03ea3e6e763e01ff4f431a47ab22b578",
       "generator_sha256": "14f78951b031c6328268eccc33306b180344de082e15786faed94e9214af6887",
-      "output_sha256": "c9f3a848bdb317dffc5f52a4bbd29b51a8e6e6009fdfacfffef976a16d3d8f6a",
+      "output_sha256": "710bc1c73d33cee2cd0f1e797a24bd8d183783d9fe0825628364a90b2ae100de",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_bottom/review",
       "settings": {
         "fit_sliders": {
-          "back_coverage": 0.6209998100162484,
-          "front_coverage": 0.4012225078424544,
-          "leg_cut": 0.7041214478687018,
-          "rise": 0.7994096992534631
+          "back_coverage": 0.5,
+          "front_coverage": 0.5,
+          "leg_cut": 0.5,
+          "rise": 0.5
         },
         "params": {
           "accessories": [],
