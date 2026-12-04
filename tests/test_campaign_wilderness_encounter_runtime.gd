@@ -42,8 +42,14 @@ func _test_live_tam_wolf_rescue() -> void:
 	_check(tam != null and tam.side == "neutral" and tam.combat_dormant, "Tam must spawn as a non-combatant rescue target")
 	_check(wolf_one != null and wolf_two != null, "Both source wolf encounter actors must register")
 	_check(wolf_one.side == "enemy" and wolf_two.side == "enemy" and not wolf_one.combat_dormant and not wolf_two.combat_dormant, "Wolves must be hostile combatants rather than ambient wildlife")
-	_check(world_root.get_node_or_null("CampaignWildernessEncounters/NPC_tam_wells") != null, "Tam must have a visible talkable actor")
-	_check(world_root.get_node_or_null("CampaignWildernessEncounters/missing_child_wolf_01") != null, "First wolf must have a visible creature actor")
+	var tam_actor = world_root.get_node_or_null("CampaignWildernessEncounters/NPC_tam_wells")
+	_check(tam_actor != null, "Tam must have a visible talkable actor")
+	if tam_actor != null:
+		_check(String(tam_actor.get_meta("dialogue_id", "")) == "tam_wells", "Tam's visible actor must route to the rescue dialogue")
+	var wolf_actor = world_root.get_node_or_null("CampaignWildernessEncounters/missing_child_wolf_01")
+	_check(wolf_actor != null, "First wolf must have a visible creature actor")
+	if wolf_actor != null:
+		_check(String(wolf_actor.behaviour) == "predator", "Wolves must use the predator behaviour rather than ambient wildlife behaviour")
 	_check(world_root.get_node_or_null("CampaignWildernessEncounters/missing_child_wolf_02") != null, "Second wolf must have a visible creature actor")
 	simulation.character_moved.emit("player", Vector2i(-60, 26), Vector2i(-59, 26))
 	_check(world_root.get_node_or_null("CampaignWildernessEncounters/missing_child_wolf_01") != null, "Repeated proximity checks must not duplicate or remove the first wolf")
