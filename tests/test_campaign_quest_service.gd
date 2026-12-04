@@ -29,6 +29,10 @@ const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_m
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
+const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
+const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
 
 
 func _initialize() -> void:
@@ -63,6 +67,8 @@ func _initialize() -> void:
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
 	_test_sunken_cache_stealth_placeholder()
+	_test_wizard_vendetta_three_resolutions()
+	await _test_wizard_vendetta_tower_ledger_interaction()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -85,9 +91,10 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 37, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 38, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
+	assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
@@ -1992,4 +1999,111 @@ func _test_sunken_cache_stealth_placeholder() -> void:
 	assert(not bool(repeated.get("ok", false)), "The placeholder must not award the cache twice.")
 	assert(player.gold == starting_gold + 60)
 	assert(player.experience == starting_experience + 150)
+	simulation.free()
+
+
+func _test_wizard_vendetta_three_resolutions() -> void:
+	for resolution in ["noble", "wizard", "queen"]:
+		var simulation := WorldSimulation.new()
+		var player := CharacterState.new("player", "Player")
+		player.side = "player"
+		simulation.register_character(player)
+		simulation.player_character_id = "player"
+		var registration := QUEST_REGISTRY.register_definitions(simulation)
+		assert(bool(registration.get("ok", false)))
+		assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
+		var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.CORSTANE_ID)
+		assert(_has_choice_prefix(offer.get("choices", []), "wizard_vendetta_accept"))
+		var premature := LOCAL_QUEST_DIALOGUE.read_wizard_corruption_ledger(simulation)
+		assert(bool(premature.get("ok", false)) and not bool(premature.get("item_granted", false)))
+		var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "wizard_vendetta_accept"})
+		assert(bool(accepted.get("quest_started", false)))
+		var read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		assert(bool(read.get("ok", false)) and bool(read.get("item_granted", false)))
+		var repeat_read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		assert(bool(repeat_read.get("ok", false)) and bool(repeat_read.get("already_read", false)))
+		var choice_id := "wizard_vendetta_give_noble"
+		if resolution == "wizard":
+			choice_id = "wizard_vendetta_give_wizard"
+		elif resolution == "queen":
+			choice_id = "wizard_vendetta_give_queen"
+		var outcome := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": choice_id})
+		assert(bool(outcome.get("quest_completed", false)))
+		assert(String(outcome.get("resolution", "")) == resolution)
+		var state := simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID)
+		assert(String(state.get("status", "")) == "completed")
+		assert(String(state.get("decisions", {}).get(WIZARD_VENDETTA_CONTENT.RESOLUTION_DECISION, "")) == resolution)
+		assert(player.inventory.is_empty(), "The selected resolution must consume the evidence item.")
+		assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": choice_id}).get("ok", false)))
+		simulation.free()
+
+
+func _test_wizard_vendetta_tower_ledger_interaction() -> void:
+	var simulation := WorldSimulation.new()
+	root.add_child(simulation)
+	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(-7, -478))
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	var registered := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registered.get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("ok", false)))
+	var runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	root.add_child(runtime_host)
+	runtime_host.configure(simulation)
+	await process_frame
+	var activation := runtime_host.activate_location("silverhart_palace_wizard_tower")
+	assert(bool(activation.get("ok", false)), "Wizard's Tower must activate through the campaign runtime host.")
+	var runtime := runtime_host.get_active_runtime()
+	assert(runtime != null)
+	assert(runtime.has_floor_object(0, "wizard_corruption_ledger"))
+	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
+	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
+	player.axial = Vector2i(-7, -480)
+
+	var ledger_presenter := runtime.find_child("wizard_corruption_ledger", true, false) as Node3D
+	assert(ledger_presenter != null, "The ledger must have a physical presenter.")
+	var interaction_area := ledger_presenter.get_node_or_null("InteractionArea") as Area3D
+	assert(interaction_area != null and interaction_area.input_ray_pickable, "The physical ledger must expose a ray-pickable interaction area.")
+	assert(String(interaction_area.get_meta("campaign2_tile_object_id", "")) == "wizard_corruption_ledger")
+	assert(String(interaction_area.get_meta("campaign2_tile_object_label", "")) == "Thessaly's Ledger")
+	assert(interaction_area.get_node_or_null("InteractionCollision") is CollisionShape3D)
+
+	assert(interaction_area.collision_layer == 1)
+	runtime.set_location_active(false)
+	assert(interaction_area.collision_layer == 0, "Inactive locations must not leave hidden-floor click targets in the physics world.")
+	runtime.set_location_active(true)
+	assert(interaction_area.collision_layer == 1)
+	var dialogue_panel := CampaignDialoguePanel.new()
+	root.add_child(dialogue_panel)
+	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
+	root.add_child(conversation_controller)
+	assert(bool(conversation_controller.configure(dialogue_panel).get("ok", false)))
+	var world_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+	root.add_child(world_interaction)
+	assert(bool(world_interaction.configure(simulation, runtime_host, conversation_controller).get("ok", false)))
+	var camera := Camera3D.new()
+	camera.name = "WizardLedgerInteractionTestCamera"
+	root.add_child(camera)
+	var target_position := ledger_presenter.global_position + Vector3(0.0, 0.3, 0.0)
+	camera.global_position = target_position + Vector3(0.0, 5.0, 8.0)
+	camera.look_at(target_position, Vector3.UP)
+	camera.current = true
+	await process_frame
+	await physics_frame
+	var click_position := camera.unproject_position(target_position)
+	assert(world_interaction.handle_screen_click(click_position), "A physical screen click must ray-pick the ledger interaction area.")
+	assert(conversation_controller.session.active and dialogue_panel.visible)
+	assert(dialogue_panel.body_label.text.contains("Exactly the kind of thing"))
+	var evidence_granted := false
+	for item_variant in player.inventory:
+		if String(item_variant.get("id", "")) == WIZARD_VENDETTA_CONTENT.LEDGER_ITEM_ID:
+			evidence_granted = true
+	assert(evidence_granted, "The physical click must grant the ledger evidence item.")
+	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
+	conversation_controller.select_choice("conversation_end")
+	assert(not conversation_controller.session.active and not dialogue_panel.visible)
+	world_interaction.free()
+	conversation_controller.free()
+	dialogue_panel.free()
+	runtime_host.free()
 	simulation.free()
