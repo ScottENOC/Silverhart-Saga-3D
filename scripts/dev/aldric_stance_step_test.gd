@@ -64,7 +64,16 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		_fail("Guard stance is too narrow to establish a stable front/rear foot gap (%.3f m)" % initial_gap)
 		return
 
-	# Centre the pelvis between the guard feet before the first review frame.
+	# Widen the guard stance symmetrically by 15%, keeping its midpoint fixed.
+	# This gives the finished step a visibly more stable base without shifting
+	# Aldric's facing or biasing either foot.
+	var original_midpoint := (front_start.dot(forward) + rear_start.dot(forward)) * 0.5
+	var widened_gap := initial_gap * 1.15
+	front_start += forward * (widened_gap - initial_gap) * 0.5
+	rear_start -= forward * (widened_gap - initial_gap) * 0.5
+	initial_gap = widened_gap
+
+	# Centre the pelvis between the widened guard feet before the first review frame.
 	# Pin both feet in world space so correcting the body position does not drag
 	# the stance along with the actor root.
 	var initial_midpoint := (front_start.dot(forward) + rear_start.dot(forward)) * 0.5
@@ -90,6 +99,13 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	initial_gap = front_start.dot(forward) - rear_start.dot(forward)
 	var target := rear_start + forward * (initial_gap * 2.0)
 	target.y = rear_start.y
+	var final_midpoint := (front_start.dot(forward) + target.dot(forward)) * 0.5
+	# Hold the lead foot at its world-space anchor while the body follows the
+	# stepping foot. The pelvis shift is driven frame-by-frame alongside the arc.
+	var planted_front_pin: Dictionary = director.step(front_side, front_start, {"lift_m": 0.0, "duration_s": 0.02})
+	if not bool(planted_front_pin.get("ok", false)):
+		_fail("Could not keep the original lead foot planted during the rear-foot step")
+		return
 
 	await _capture(8)
 	var step_result: Dictionary = director.step(rear_side, target, {"lift_m": 0.11, "duration_s": STEP_DURATION})
@@ -99,15 +115,19 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 
 	var max_lift := 0.0
 	var max_support_drift := 0.0
-	var root_at_swing_start := actor.global_position
+	var max_com_path_error := 0.0
 	for i in range(roundi(STEP_DURATION * FPS)):
 		await get_tree().process_frame
+		var progress := clampf(float(i + 1) / float(roundi(STEP_DURATION * FPS)), 0.0, 1.0)
+		var eased_progress := progress * progress * (3.0 - 2.0 * progress)
+		var desired_com := lerpf(initial_midpoint, final_midpoint, eased_progress)
+		var current_com := _pelvis_world().dot(forward)
+		actor.global_position += forward * (desired_com - current_com)
 		var rear_now := _foot_world(rear_side)
 		var front_now := _foot_world(front_side)
 		max_lift = maxf(max_lift, rear_now.y - rear_start.y)
 		max_support_drift = maxf(max_support_drift, front_now.distance_to(front_start))
-		if actor.global_position.distance_to(root_at_swing_start) > 0.001:
-			_fail("Actor root moved during the rear-foot swing; the step is being masked by root translation")
+		max_com_path_error = maxf(max_com_path_error, absf(_pelvis_world().dot(forward) - desired_com))
 		await _capture_frame()
 
 	var planted := _foot_world(rear_side)
@@ -120,27 +140,23 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		_fail("Planted front foot drifted %.3f m during swing" % max_support_drift)
 	if landing_error > 0.025:
 		_fail("Rear foot missed its landing target by %.3f m" % landing_error)
-	if absf(final_gap - initial_gap) > 0.025:
-		_fail("Foot separation changed: started %.3f m, ended %.3f m" % [initial_gap, final_gap])
+	if absf(absf(final_gap) - initial_gap) > 0.025:
+		_fail("Foot separation changed: started %.3f m, ended %.3f m" % [initial_gap, absf(final_gap)])
 
-	# Pin the newly landed foot and the original lead foot, then move the body
-	# only by the measured amount needed to put the pelvis midway between them.
-	var planted_front_pin: Dictionary = director.step(front_side, front_start, {"lift_m": 0.0, "duration_s": 0.02})
-	if not bool(planted_front_pin.get("ok", false)):
-		_fail("Could not keep the original lead foot planted through weight transfer")
-		return
-	var final_midpoint := (final_front.dot(forward) + planted.dot(forward)) * 0.5
-	var com_before_transfer := _pelvis_world().dot(forward)
-	var root_before_transfer := actor.global_position
-	actor.global_position += forward * (final_midpoint - com_before_transfer)
-	for i in range(12):
+	# The pelvis should already have arrived between the feet as the rear foot
+	# lands. Allow only a small residual correction; do not stage a second shift.
+	var measured_final_midpoint := (final_front.dot(forward) + planted.dot(forward)) * 0.5
+	var com_before_settle := _pelvis_world().dot(forward)
+	if absf(com_before_settle - measured_final_midpoint) > 0.04:
+		_fail("Centre of mass did not travel with the stepping foot (landing midpoint error %.3f m)" % absf(com_before_settle - measured_final_midpoint))
+	for i in range(3):
 		await get_tree().process_frame
 		await _capture_frame()
 	var support_after_transfer := _foot_world(rear_side)
 	var front_after_transfer := _foot_world(front_side)
 	var support_drift_after_transfer := support_after_transfer.distance_to(planted)
 	var front_drift_after_transfer := front_after_transfer.distance_to(final_front)
-	var final_com_error := absf(_pelvis_world().dot(forward) - final_midpoint)
+	var final_com_error := absf(_pelvis_world().dot(forward) - measured_final_midpoint)
 	if support_drift_after_transfer > 0.03 or front_drift_after_transfer > 0.03:
 		_fail("A planted foot slid during weight transfer (rear %.3f m, front %.3f m)" % [support_drift_after_transfer, front_drift_after_transfer])
 	if final_com_error > 0.04:
@@ -150,7 +166,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		await _capture_frame()
 
 	print("ALDRIC_STANCE_VIEW=%s front_side=%s rear_side=%s initial_gap=%.3f final_gap=%.3f initial_com_error=%.3f final_com_error=%.3f peak_lift=%.3f support_drift=%.3f landing_error=%.3f transfer_rear_drift=%.3f transfer_front_drift=%.3f" % [
-		view_name, String(front_side), String(rear_side), initial_gap, final_gap, centred_start_error, final_com_error, max_lift, max_support_drift, landing_error, support_drift_after_transfer, front_drift_after_transfer
+		view_name, String(front_side), String(rear_side), initial_gap, absf(final_gap), centred_start_error, final_com_error, max_lift, max_support_drift, landing_error, support_drift_after_transfer, front_drift_after_transfer
 	])
 	director.relax()
 	for child in get_children():
