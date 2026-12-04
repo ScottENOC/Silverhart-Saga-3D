@@ -2203,6 +2203,7 @@ func resolve_lich_hunt_chapterhouse_destroyed() -> Dictionary:
 
 
 func _on_clock_ticked(tick_index: int, world_seconds: float) -> void:
+    world_loot.advance_world_time(world_seconds)
     var escalation: Dictionary = NECROMANCER_HUNT_CONTENT.process_delayed_escalation(self, world_seconds)
     if bool(escalation.get("newly_ready", false)):
         action_committed.emit(SimulationEvent.new("corvin_lichdom_news_arrived", "", player_character_id, {
@@ -2475,7 +2476,7 @@ func load_dict(data: Dictionary) -> void:
     world_loot = WorldLootSystem.new()
     var saved_loot: Variant = data.get("world_loot", {})
     if saved_loot is Dictionary and not saved_loot.is_empty():
-        if not world_loot.from_dict(saved_loot):
+        if not world_loot.from_dict(saved_loot, clock.world_seconds):
             push_warning("Save contains invalid ground-loot state; ground loot was reset.")
             world_loot = WorldLootSystem.new()
     camp_simulation = CampSimulation.new()

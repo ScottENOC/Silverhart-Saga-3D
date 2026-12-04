@@ -4,8 +4,13 @@ extends RefCounted
 ## World presentation owns the visible pickup objects; this class owns their data.
 
 const FOOD_ITEM_IDS := ["provisions", "game_meat", "fish", "fruit"]
+const DEFAULT_GROUND_LOOT_LIFETIME_SECONDS: float = 14.0 * 24.0 * 60.0 * 60.0
+const FOOD_GROUND_LOOT_LIFETIME_SECONDS: float = 3.0 * 24.0 * 60.0 * 60.0
+const GROUND_LOOT_CLEANUP_INTERVAL_SECONDS: float = 6.0 * 60.0 * 60.0
 var ground_items: Dictionary = {}
 var _next_ground_item_id: int = 1
+var current_world_seconds: float = 0.0
+var _last_cleanup_world_seconds: float = 0.0
 
 
 func drop_character_possessions(state: CharacterState, source: String = "character_death") -> Array[Dictionary]:
@@ -68,7 +73,7 @@ func drop_character_possessions(state: CharacterState, source: String = "charact
 	return dropped
 
 
-func add_ground_item(item_data: Dictionary, axial: Vector2i, source: String = "world", source_id: String = "") -> Dictionary:
+func add_ground_item(item_data: Dictionary, axial: Vector2i, source: String = "world", source_id: String = "", created_world_seconds: float = -1.0) -> Dictionary:
 	var item := item_data.duplicate(true)
 	var item_id := String(item.get("id", "")).strip_edges()
 	var instance_id := String(item.get("instance_id", "")).strip_edges()
@@ -83,7 +88,9 @@ func add_ground_item(item_data: Dictionary, axial: Vector2i, source: String = "w
 		"axial_q": axial.x,
 		"axial_r": axial.y,
 		"source": source,
-		"source_id": source_id
+		"source_id": source_id,
+		"created_world_seconds": current_world_seconds if created_world_seconds < 0.0 else created_world_seconds,
+		"lifetime_world_seconds": _lifetime_for_item(item)
 	}
 	ground_items[ground_id] = entry
 	return {"ok": true, "item": entry.duplicate(true)}
@@ -234,11 +241,54 @@ func drop_animal_harvest(state: CharacterState) -> Array[Dictionary]:
 	return dropped
 
 
+func _lifetime_for_item(item: Dictionary) -> float:
+	if FOOD_ITEM_IDS.has(String(item.get("id", ""))):
+		return FOOD_GROUND_LOOT_LIFETIME_SECONDS
+	return DEFAULT_GROUND_LOOT_LIFETIME_SECONDS
+
+
+func _is_persistent_ground_item(entry: Dictionary) -> bool:
+	var item: Dictionary = entry.get("item", {})
+	return bool(entry.get("persistent", false)) or bool(item.get("persistent_ground_loot", false)) or bool(item.get("quest_critical", false)) or bool(item.get("unique", false)) or String(item.get("type", "")).to_lower() == "quest_item"
+
+
+## Called by WorldSimulation as world time advances. Cleanup is deliberately
+## independent of serialization: saving never changes the world contents.
+func advance_world_time(world_seconds: float) -> Dictionary:
+	current_world_seconds = maxf(current_world_seconds, world_seconds)
+	if current_world_seconds - _last_cleanup_world_seconds < GROUND_LOOT_CLEANUP_INTERVAL_SECONDS:
+		return {"removed": 0, "remaining": ground_items.size()}
+	_last_cleanup_world_seconds = current_world_seconds
+	return collect_expired_ground_loot(current_world_seconds)
+
+
+func collect_expired_ground_loot(world_seconds: float) -> Dictionary:
+	current_world_seconds = maxf(current_world_seconds, world_seconds)
+	var expired_ids: Array[String] = []
+	for key in ground_items.keys():
+		var entry: Dictionary = ground_items[key]
+		if _is_persistent_ground_item(entry):
+			continue
+		var created := float(entry.get("created_world_seconds", current_world_seconds))
+		var item: Dictionary = entry.get("item", {})
+		var lifetime := maxf(0.0, float(entry.get("lifetime_world_seconds", _lifetime_for_item(item))))
+		if current_world_seconds - created >= lifetime:
+			expired_ids.append(String(key))
+	for ground_id in expired_ids:
+		ground_items.erase(ground_id)
+	return {"removed": expired_ids.size(), "remaining": ground_items.size(), "removed_ids": expired_ids}
+
+
 func to_dict() -> Dictionary:
-	return {"ground_items": ground_items.duplicate(true), "next_ground_item_id": _next_ground_item_id}
+	return {
+		"ground_items": ground_items.duplicate(true),
+		"next_ground_item_id": _next_ground_item_id,
+		"current_world_seconds": current_world_seconds,
+		"last_cleanup_world_seconds": _last_cleanup_world_seconds
+	}
 
 
-func from_dict(data: Dictionary) -> bool:
+func from_dict(data: Dictionary, restored_world_seconds: float = 0.0) -> bool:
 	var saved: Variant = data.get("ground_items", {})
 	if not saved is Dictionary:
 		return false
@@ -253,8 +303,17 @@ func from_dict(data: Dictionary) -> bool:
 			return false
 		if int(item.get("quantity", 1)) < 1:
 			return false
-		validated[String(key)] = entry.duplicate(true)
+		var restored_entry: Dictionary = entry.duplicate(true)
+		# Older saves predate loot aging. Give their drops a fresh lifetime on
+		# load rather than deleting them immediately due to a missing timestamp.
+		if not restored_entry.has("created_world_seconds"):
+			restored_entry["created_world_seconds"] = restored_world_seconds
+		if not restored_entry.has("lifetime_world_seconds"):
+			restored_entry["lifetime_world_seconds"] = _lifetime_for_item(item)
+		validated[String(key)] = restored_entry
 		highest_id = maxi(highest_id, int(String(key).trim_prefix("ground_loot_")))
 	ground_items = validated
+	current_world_seconds = maxf(restored_world_seconds, float(data.get("current_world_seconds", restored_world_seconds)))
+	_last_cleanup_world_seconds = float(data.get("last_cleanup_world_seconds", current_world_seconds))
 	_next_ground_item_id = maxi(highest_id + 1, int(data.get("next_ground_item_id", 1)))
 	return true
