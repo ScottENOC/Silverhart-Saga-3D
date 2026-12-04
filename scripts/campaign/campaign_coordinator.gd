@@ -6,6 +6,9 @@ extends Node
 const QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_service.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
+
+signal narrative_cutscene_requested(cutscene: Dictionary)
 
 var simulation: WorldSimulation
 var quest_service: CampaignQuestService
@@ -41,6 +44,9 @@ func _on_world_tick(_tick_index: int, world_seconds: float) -> void:
 	if simulation == null:
 		return
 	COMPANION_RUNTIME_STORE.tick_shared_familiarity(simulation, world_seconds)
+	var cutscene := WREN_ROMANCE_CUTSCENES.next_cutscene(simulation)
+	if not cutscene.is_empty():
+		narrative_cutscene_requested.emit(cutscene)
 
 
 func quest_state(quest_id: String) -> Dictionary:
