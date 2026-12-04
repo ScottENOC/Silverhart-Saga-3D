@@ -137,14 +137,37 @@ func _run() -> void:
 	var wren := CampaignCharacterFactory.create_npc_state("companion_wren_talbot", "Wren Talbot", Vector2i(7, 1), wren_profile, {})
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
 	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
-	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#171717", "Wren bikini should use black solid fabric")
-	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 1.0)), 0.5), "Wren's black bikini should retain its 50% transparency setting")
+	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bikini should use authored near-black")
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "lace", "Wren bikini should use lace")
+	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 1.0), "Wren's lace should be fully opaque")
+	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
 	simulation.register_character(wren)
 	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
+
+	var companion_overrides := [
+		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
+		{"id": "companion_dagna", "name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0, "slider": 0.8},
+		{"id": "companion_reyna_fletcher", "name": "Reyna", "material": "jersey", "colour": "#F2F0EA", "opacity": 0.7, "slider": 0.5}
+	]
+	for override_value in companion_overrides:
+		var override: Dictionary = override_value
+		var companion_state := CampaignCharacterFactory.create_npc_state(
+			String(override["id"]), String(override["name"]), Vector2i(9, 1),
+			{"params": {"gender": 0}}, {}
+		)
+		var top_appearance: Dictionary = companion_state.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
+		var bottom_appearance: Dictionary = companion_state.equipped_item_data.get("underBottom", {}).get("garment_appearance", {})
+		_check(String(top_appearance.get("material_id", "")) == String(override["material"]), "%s should use the authored fabric" % override["name"])
+		_check(String(top_appearance.get("colour", "")) == String(override["colour"]), "%s should use the authored colour" % override["name"])
+		_check(is_equal_approx(float(top_appearance.get("opacity", -1.0)), float(override["opacity"])), "%s should use the authored opacity" % override["name"])
+		for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+			_check(is_equal_approx(float(bottom_appearance.get("fit_sliders", {}).get(slider_name, -1.0)), float(override["slider"])), "%s %s slider should use its authored value" % [override["name"], slider_name])
 
 	var legacy_wren_simulation := WorldSimulation.new()
 	var legacy_wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 1))
