@@ -370,8 +370,9 @@ static func build_exchange(
 	# The Hex-crpg contextual exchange is one of two alternating authored
 	# sources for these pairs; preserve Silverhart's existing topic-specific
 	# exchanges on the intervening turns.
-	if not contextual_rows.is_empty() and posmod(sequence, 2) == 1:
-		var row: Array = contextual_rows[posmod(int(floor(float(sequence) / 2.0)), contextual_rows.size())]
+	if not contextual_rows.is_empty() and bool(camp_context.get("use_contextual_banter", posmod(sequence, 2) == 1)):
+		var contextual_sequence := int(camp_context.get("contextual_sequence", int(floor(float(sequence) / 2.0)))
+		var row: Array = contextual_rows[posmod(contextual_sequence, contextual_rows.size())]
 		var contextual_lines: Array[Dictionary] = []
 		for line_index in range(0, row.size(), 2):
 			var speaker_key := String(row[line_index])
