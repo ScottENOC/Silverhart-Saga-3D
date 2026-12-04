@@ -339,7 +339,7 @@ func _test_wren_and_aldric_source_specific_variants() -> void:
 		if String(topic.get("topic_id", "")) == "relationship_checkin":
 			relationship_topic = topic
 	var insecure_line := SERVICE.resolve_topic(wren_simulation, relationship_topic)
-	_check(String(insecure_line.get("text", "")).contains("check whether you’re angry"), "Wren's low-security romance uses its insecure relationship dialogue")
+	_check(String(insecure_line.get("text", "")).contains("loose thread around one finger"), "Wren's low-security romance uses its insecure relationship dialogue")
 	var aldric_opinion: Dictionary = {}
 	for topic in SERVICE.topics_for_companion(wren_simulation, "wren_talbot"):
 		if String(topic.get("topic_id", "")) == "aldric":
