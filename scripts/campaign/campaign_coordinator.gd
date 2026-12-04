@@ -35,6 +35,10 @@ func initialize(world_simulation: WorldSimulation, player_profile: Dictionary = 
 	wilderness_encounter_runtime.name = "CampaignWildernessEncounterRuntime"
 	add_child(wilderness_encounter_runtime)
 	var presentation_root := get_parent() as Node3D
+	if presentation_root == null:
+		presentation_root = Node3D.new()
+		presentation_root.name = "CampaignEncounterPresentationRoot"
+		add_child(presentation_root)
 	var encounter_runtime_result := wilderness_encounter_runtime.configure(simulation, presentation_root)
 	if not bool(encounter_runtime_result.get("ok", false)):
 		return encounter_runtime_result
