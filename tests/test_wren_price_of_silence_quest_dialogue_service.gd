@@ -124,6 +124,7 @@ func _test_stealth_placeholder() -> void:
 	var result := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_price_begin_infiltration"})
 	_check(bool(result.get("ok", false)), "The documented stealth placeholder can complete")
 	_check(bool(simulation.campaign_journal.world_flag("stealth_placeholder:" + "wren_price_infiltration", false)), "The placeholder is explicitly recorded")
+	_check(bool(simulation.campaign_journal.quest_state("wren_price_infiltration").get("hidden", false)), "The infiltration bookkeeping remains hidden from the visible quest log")
 	_check(String(simulation.campaign_journal.quest_state("wren_price_infiltration").get("resolution", "")) == "stealth_placeholder_auto_success", "The hidden infiltration subquest records its placeholder resolution")
 	_check(simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("guild_archive"), "The placeholder grants only the archive clue, not a fabricated item")
 	var status := String(result.get("status_message", ""))
