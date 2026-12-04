@@ -16,10 +16,19 @@
 - `resolve_favour` now applies the source-authored kingdom/goblin reputation changes for scouting, stealing supplies and raiding Emberlode; each favour is keyed in the quest journal to prevent repeat farming. It returns explicit region, reward and Aldric-attitude effect descriptors.
 - `resolve_threat` now applies the mutually exclusive diplomacy, permanent-alliance, assault, stealth-succession and betrayal reputation outcomes, completes `goblin_threat`, and returns the source-authored region/XP/Aldric consequence descriptors. Diplomacy requires goblin standing 40; alliance requires the recorded 60-gold gift.
 
-## Remaining work
-- Wire the content into the future Skarn-tooth camp interaction and apply the gift transaction to player gold.
-- Apply the returned region-stat, XP, gold, Aldric rescue/attitude/departure effect descriptors in the campaign runtime; the content layer deliberately does not mutate scene-owned or CharacterState resources.
-- Connect the camp's chief, Nix, guards, Grondle, captive Ser Aldric and scout-note prop to the streamed world actor/interaction system. Nix's branching dialogue and recruitment profile, Grondle's alliance-gated stock, Aldric's captive dialogue/recruitment profile and the scout note's first-read security effect are now represented and tested as content.
-- Extend the post-Northwatch war-mission branch after its required siege systems are available.
+## Live dialogue routing and remaining work
 
-This is a content/state layer, not a claim that the Skarn-tooth camp is already a playable 3D location.
+- PR #710 (stacked on #707) routes Chief Skarnub's live greeting through the shared local dialogue service. The route now exposes the 60-gold gift, favour negotiation/menu, relationship read, threat response, high-standing diplomacy and permanent-alliance branches.
+- The gift transaction now deducts player gold exactly once and persists the chief's trust/familiarity milestone through `PersistentCharacterRelationshipStore`. The gift unlocks the alliance choice.
+- Favour choices now apply their source reputation and journal consequences, region effects, XP and mine-raid gold. The 25-standing Hollowmere raid remains a distinct betrayal resolution.
+- Alliance/diplomacy choices now apply their campaign rewards, Aldric relationship changes and the persistent `ser_aldric_rescued` world flag. A pending-departure flag is recorded for the betrayal path when the source consequence requires Aldric to leave.
+- The allied chief's mine-raid and scout-note/Northwatch follow-up dialogue remains routed through the existing shared service.
+
+Still outstanding:
+- End-to-end in-world interaction validation for the streamed chief actor after #707 lands.
+- The source's dynamic `readTheRoom` / `getLeverageOptions` skill/leverage text is represented by a persistent relationship read, not yet a full context-sensitive skill check.
+- The captive Aldric's physical camp presentation and captive-to-recruitment transition remain separate from the party companion record; the rescue flag is not proof that the actor has been physically freed or recruited.
+- Nix's richer follow-up still needs its live NPC interaction route reconciled with the existing companion first-contact/recruitment path.
+- Connect the camp's guards, finite patrols and scout-note prop to the streamed world actor/interaction system, and extend the post-Northwatch war-mission branch after its required siege systems are available.
+
+This is a content/state and dialogue-routing milestone, not a claim that the Skarn-tooth camp is already a fully playable 3D location.

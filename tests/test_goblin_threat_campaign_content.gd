@@ -8,6 +8,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_opening_dialogue_and_gift()
+	_test_live_chief_dialogue_routing()
 	_test_favour_negotiation_and_options()
 	_test_alliance_follow_up_dialogue()
 	_test_threat_resolution_paths()
@@ -35,8 +36,9 @@ func _test_opening_dialogue_and_gift() -> void:
 	_check(bool(opening.get("ok", false)))
 	_check(str(opening.get("text", "")) == GoblinThreatCampaignContent.OPENING_GREETING)
 	var options: Array = opening.get("choices", [])
-	_check(options.size() == 4)
-	_check(str(options[0].get("id", "")) == "skarnub_offer_favour")
+	_check(options.size() == 5)
+	_check(str(options[0].get("id", "")) == "skarnub_gift_60_gold")
+	_check(str(options[1].get("id", "")) == "skarnub_offer_favour")
 	_check(not relationships.has_recorded_event("chief_skarnub", GoblinThreatCampaignContent.GIFT_EVENT_KEY))
 
 	var short := content.give_chief_gift(relationships, 59)
@@ -63,6 +65,69 @@ func _test_opening_dialogue_and_gift() -> void:
 	var read := content.read_chief(relationships)
 	_check(bool(read.get("ok", false)))
 	_check(str(read.get("text", "")).contains("suspicion has eased"))
+
+
+func _test_live_chief_dialogue_routing() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.gold = 100
+	simulation.register_character(player)
+	var registration := REGISTRY.register_definitions(simulation)
+	_check(bool(registration.get("ok", false)))
+
+	var opening := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "chief_skarnub")
+	var opening_choices: Array = opening.get("choices", [])
+	_check(str(opening.get("speaker", "")) == "Chief Skarnub")
+	_check(opening_choices.size() == 5, "The live chief route exposes the gift, favour, read, threat and leave branches")
+
+	var gift := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_gift_60_gold"})
+	_check(bool(gift.get("ok", false)))
+	_check(player.gold == 40, "The 60-gold gift is charged exactly once")
+	_check(int(PersistentCharacterRelationshipStore.state_for(simulation).snapshot("chief_skarnub").get("trust", -1)) == 20)
+	var after_gift: Dictionary = gift.get("dialogue", {})
+	_check(str(after_gift.get("choices", [])[0].get("id", "")) == "skarnub_offer_alliance", "The gift unlocks the permanent-alliance choice")
+
+	var alliance := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": "skarnub_offer_alliance"})
+	_check(bool(alliance.get("quest_completed", false)))
+	_check(str(simulation.campaign_journal.quest_state("goblin_threat").get("decisions", {}).get("resolution", "")) == "goblin_alliance")
+	_check(is_equal_approx(simulation.campaign_journal.region_stat_value("hollowmere", "security"), -10.0))
+	_check(player.experience == 100)
+	_check(bool(simulation.campaign_journal.world_flags.get("ser_aldric_rescued", false)), "The alliance branch preserves the source captive-rescue consequence")
+	_check(not alliance.get("dialogue", {}).is_empty(), "The chief immediately presents the allied follow-up")
+
+	simulation.free()
+
+	var favour_simulation := WorldSimulation.new()
+	var favour_player := CharacterState.new("player", "Player")
+	favour_simulation.register_character(favour_player)
+	_check(bool(REGISTRY.register_definitions(favour_simulation).get("ok", false)))
+	var offer := LOCAL_DIALOGUE.resolve_choice(favour_simulation, {"id": "skarnub_offer_favour"})
+	_check(bool(offer.get("quest_started", false)))
+	_check(str(offer.get("dialogue", {}).get("choices", [])[0].get("id", "")) == "skarnub_offer_favours")
+	var menu := LOCAL_DIALOGUE.resolve_choice(favour_simulation, {"id": "skarnub_offer_favours"})
+	_check(str(menu.get("dialogue", {}).get("choices", [])[0].get("id", "")) == "skarnub_favour_scout")
+	var scout := LOCAL_DIALOGUE.resolve_choice(favour_simulation, {"id": "skarnub_favour_scout"})
+	_check(bool(scout.get("ok", false)))
+	_check(favour_player.experience == 40)
+	_check(is_equal_approx(favour_simulation.campaign_journal.region_stat_value("hollowmere", "security"), -4.0))
+	var read := LOCAL_DIALOGUE.resolve_choice(favour_simulation, {"id": "skarnub_read_chief"})
+	_check(str(read.get("dialogue", {}).get("text", "")).contains("watches you carefully"))
+	var threat := LOCAL_DIALOGUE.resolve_choice(favour_simulation, {"id": "skarnub_threaten"})
+	_check(str(threat.get("status_message", "")).contains("bares his teeth"))
+	favour_simulation.free()
+
+	var diplomacy_simulation := WorldSimulation.new()
+	var diplomacy_player := CharacterState.new("player", "Player")
+	diplomacy_simulation.register_character(diplomacy_player)
+	_check(bool(REGISTRY.register_definitions(diplomacy_simulation).get("ok", false)))
+	diplomacy_simulation.campaign_journal.seed_faction_reputation("goblin_tribe", 45.0)
+	var diplomacy_offer := LOCAL_DIALOGUE.dialogue_for_npc(diplomacy_simulation, "chief_skarnub")
+	_check(str(diplomacy_offer.get("choices", [])[0].get("id", "")) == "skarnub_offer_diplomacy")
+	var diplomacy := LOCAL_DIALOGUE.resolve_choice(diplomacy_simulation, {"id": "skarnub_offer_diplomacy"})
+	_check(bool(diplomacy.get("quest_completed", false)))
+	_check(str(diplomacy_simulation.campaign_journal.quest_state("goblin_threat").get("decisions", {}).get("resolution", "")) == "goblin_diplomacy")
+	_check(diplomacy_player.experience == 150)
+	diplomacy_simulation.free()
 
 
 func _test_favour_negotiation_and_options() -> void:
