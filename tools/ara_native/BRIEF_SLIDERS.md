@@ -9,7 +9,7 @@ The Ara-native bikini bottom generator accepts four optional normalized controls
 | `--back-coverage` | thong strip | full seat cover | 0.4–0.8 |
 | `--leg-cut` | string-high leg openings | low, modest leg openings | 0.4–0.8 |
 
-NPC slider values are stable per character ID and independently salted per slider, so rebuilds retain the same fit while different NPCs get different cuts.
+NPC slider values are stable per canonical runtime character ID and independently salted per slider, so rebuilds retain the same fit while different NPCs get different cuts.
 
 The current generator uses a fitted two-panel front/back brief with a connecting underside gusset. Boy-leg hems are not implemented; they require separate leg sleeves.
 
