@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fetch/import the CC0 camp props used by Silverhart Saga.
 
-Backpack: Tevy Canvas Backpack with Bedroll (pinned v1 GLB).
+The Tevy backpack source uses Meshopt compression and quantized attributes.
+It is converted to an uncompressed GLB for Godot 4.7.2 compatibility.
 Cookware: Innerscene cast-iron skillet (direct CC0 GLB download).
 Optional: Polytus Cookware pack (download its GLB ZIP from itch.io and pass
 with --cookware-zip).
@@ -9,6 +10,7 @@ with --cookware-zip).
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 import urllib.request
 import zipfile
@@ -21,6 +23,13 @@ BACKPACK_URL = "https://tevy.dev/models/canvas-backpack-bedroll/v1/lod0.glb"
 SKILLET_URL = "https://www.innerscene.com/api/library/cast-iron-skillet-dd43d836/download"
 BACKPACK_PATH = CAMP_DIR / "canvas_backpack_bedroll.glb"
 SKILLET_PATH = COOKWARE_DIR / "cast-iron-skillet.glb"
+CONVERTER_PATH = ROOT / "tools" / "convert-camp-glb.mjs"
+GLTF_PACKAGES = [
+    "@gltf-transform/core@4.5.1",
+    "@gltf-transform/extensions@4.5.1",
+    "@gltf-transform/functions@4.5.1",
+    "meshoptimizer@0.23.0",
+]
 
 
 def valid_glb(data: bytes) -> bool:
@@ -29,9 +38,6 @@ def valid_glb(data: bytes) -> bool:
 
 def download_glb(url: str, destination: Path, label: str) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and valid_glb(destination.read_bytes()):
-        print(f"{label} already present: {destination.relative_to(ROOT)}")
-        return
     request = urllib.request.Request(
         url,
         headers={"User-Agent": "SilverhartSagaCampAssetImporter/1.0"},
@@ -41,7 +47,30 @@ def download_glb(url: str, destination: Path, label: str) -> None:
     if not valid_glb(data):
         raise RuntimeError(f"{label} download did not return a valid GLB file.")
     destination.write_bytes(data)
-    print(f"Imported {label}: {destination.relative_to(ROOT)} ({len(data):,} bytes)")
+    print(f"Downloaded {label}: {len(data):,} bytes")
+
+
+def convert_backpack() -> None:
+    source_path = CAMP_DIR / "canvas_backpack_bedroll_source.glb"
+    download_glb(BACKPACK_URL, source_path, "Tevy backpack source")
+    try:
+        subprocess.run(
+            [
+                "npm", "install", "--no-save", "--package-lock=false",
+                "--no-audit", "--no-fund", *GLTF_PACKAGES,
+            ],
+            cwd=ROOT,
+            check=True,
+        )
+        subprocess.run(
+            ["node", str(CONVERTER_PATH), str(source_path), str(BACKPACK_PATH)],
+            cwd=ROOT,
+            check=True,
+        )
+    finally:
+        source_path.unlink(missing_ok=True)
+    if not valid_glb(BACKPACK_PATH.read_bytes()):
+        raise RuntimeError("Converted Tevy backpack is not a valid GLB.")
 
 
 def import_cookware(zip_path: Path) -> None:
@@ -84,7 +113,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if not args.skip_backpack:
-            download_glb(BACKPACK_URL, BACKPACK_PATH, "Tevy backpack")
+            convert_backpack()
         if not args.skip_skillet:
             download_glb(SKILLET_URL, SKILLET_PATH, "Innerscene cast-iron skillet")
         if args.cookware_zip:
