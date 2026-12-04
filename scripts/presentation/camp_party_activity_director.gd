@@ -190,6 +190,8 @@ func _process_companion_step(character_id: String) -> void:
 			if cook_phase == "return_to_hearth":
 				_finish_cook_task(character_id)
 				return
+			if cook_phase == "retrieving" or cook_phase == "preparing":
+				return
 		# Keep requesting the semantic activity so multi-clip actions can advance
 		# from pick-up to use-press; emit the arrival event only once.
 		_play_actor_activity(character_id, activity)
@@ -397,7 +399,6 @@ func _finish_cook_task(character_id: String) -> void:
 		return
 	if camp_presentation != null and is_instance_valid(camp_presentation):
 		camp_presentation.finish_cooking_meal()
-	simulation.camp_simulation.complete_meal_preparation_if_due()
 	activity_reached.emit(character_id, "cook")
 	_cook_phase_by_character.erase(character_id)
 	_cook_task_running.erase(character_id)
