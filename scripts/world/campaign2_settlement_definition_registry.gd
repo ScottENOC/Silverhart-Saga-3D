@@ -63,7 +63,7 @@ func configure(manifest: Dictionary) -> Dictionary:
 		var arguments: Array = []
 		if source.has("source_path"):
 			var source_record := _read_source_record(source)
-			if not bool(source_record.get("ok", false)):
+			if source_record.get("ok", false) != true:
 				validation_errors.append(String(source_record.get("error", "Settlement source record could not be read.")))
 				continue
 			arguments.append(source_record.get("record", {}))
@@ -76,7 +76,7 @@ func configure(manifest: Dictionary) -> Dictionary:
 			validation_errors.append("Canonical settlement ID does not match catalogue entry: %s" % settlement_id)
 			continue
 		var validation: Dictionary = VALIDATOR.validate(definition)
-		if not bool(validation.get("ok", false)):
+		if validation.get("ok", false) != true:
 			for message in validation.get("errors", []):
 				validation_errors.append("%s: %s" % [settlement_id, String(message)])
 			continue
