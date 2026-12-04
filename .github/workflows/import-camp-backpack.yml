@@ -1,6 +1,7 @@
 name: Import CC0 camp props
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/visual-camp-fire-and-cooking
