@@ -501,6 +501,7 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	var restored_wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
 	restored.register_character(restored_wren)
 	restored.recruit_companion(restored_wren.id)
+	restored.clock.world_seconds = simulation.clock.world_seconds
 	_check(RUNTIME_STORE.restore(restored, saved), "Wren cutscene state restores from a campaign save")
 	var resumed_scene := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
 	_check(String(resumed_scene.get("scene_id", "")) == "wren_love_response", "An in-progress Wren dialogue resumes after save/load")
