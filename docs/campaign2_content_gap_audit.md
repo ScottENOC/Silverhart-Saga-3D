@@ -153,7 +153,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `crimson_court`
 - [ ] `deepholds_infestation`
 - [ ] `druid_grove`
-- [ ] `guild_sunken_cache`
+- [x] `guild_sunken_cache` — exact quest ID and source fence offer ported in PR #730; sea-cave location, Rook Talvane encounter and stealth/combat integration remain pending.
 - [ ] `kragmoor_runesmith_teach`
 - [ ] `kragmoor_runesmith_trust`
 - [ ] `millbrook_dragon`
