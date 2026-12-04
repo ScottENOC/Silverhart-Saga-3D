@@ -24,9 +24,9 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		return null
 	var socket_name := ""
 	var shaft_radius := 0.0018
-	var shaft_length_scale := 3.2
-	var bead_radius := 0.0028
-	var bead_offset := 0.0062
+	var shaft_length_scale := 6.0
+	var bead_radius := 0.0035
+	var bead_offset := 0.0
 	var default_embed_percent := 0.8
 	var colour := Color(0.78, 0.80, 0.83, 1.0)
 	match accessory_id:
@@ -68,30 +68,29 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	socket.add_child(assembly)
 	assembly.transform = Transform3D.IDENTITY
 	# The socket locates the anatomical region; the measured body triangle
-	# supplies the skin contact point and outward normal. Embed depth is a
-	# proportion of this barbell's own radius, never an absolute distance.
+	# supplies the skin contact point and outward normal. The configured 80%
+	# is the fraction of the bar's total length buried beneath the skin.
 	var surface_point: Vector3 = surface_frame.position
 	var surface_normal: Vector3 = surface_frame.normal
 	var tangent: Vector3 = surface_frame.tangent
 	var local_basis := Basis(tangent, surface_normal.cross(tangent).normalized(), surface_normal).orthonormalized()
-	var local_centre := surface_point - surface_normal * shaft_radius * resolved_embed_percent
-	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, local_centre)
-	assembly.set_meta("piercing_fit_mode", "body_surface_proportional")
+	var shaft_length := shaft_radius * 2.0 * shaft_length_scale
+	var half_span := shaft_length * 0.5
+	var end_exposure := (1.0 - resolved_embed_percent) * 0.5
+	var embed_depth := shaft_radius * 1.25
+	assembly.global_transform = character_root.global_transform * Transform3D(local_basis, surface_point)
+	assembly.set_meta("piercing_fit_mode", "bar_length_embedded")
 	assembly.set_meta("shaft_radius", shaft_radius)
+	assembly.set_meta("shaft_length", shaft_length)
 	assembly.set_meta("shaft_embed_percent", resolved_embed_percent)
-	assembly.set_meta("shaft_embed_depth", shaft_radius * resolved_embed_percent)
+	assembly.set_meta("shaft_buried_length", shaft_length * resolved_embed_percent)
+	assembly.set_meta("shaft_exposed_end_length", shaft_length * end_exposure)
 	assembly.set_meta("body_surface_point", surface_point)
 	assembly.set_meta("body_surface_normal", surface_normal)
 	assembly.set_meta("body_surface_reference_normal", surface_frame.reference_normal)
 	var shaft := MeshInstance3D.new()
 	shaft.name = "BarbellShaft"
-	var shaft_mesh := SphereMesh.new()
-	shaft_mesh.radius = shaft_radius
-	shaft_mesh.height = shaft_radius * 2.0
-	shaft_mesh.radial_segments = 24
-	shaft_mesh.rings = 12
-	shaft.mesh = shaft_mesh
-	shaft.scale = Vector3(shaft_length_scale, 1.0, 1.0)
+	shaft.mesh = _curved_barbell_mesh(shaft_radius, shaft_length, resolved_embed_percent, embed_depth)
 	shaft.material_override = material
 	assembly.add_child(shaft)
 	for side in [-1.0, 1.0]:
@@ -104,7 +103,7 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 		bead_mesh.rings = 10
 		bead.mesh = bead_mesh
 		bead.material_override = material
-		bead.position.x = side * bead_offset
+		bead.position = Vector3(side * half_span, 0.0, embed_depth)
 		assembly.add_child(bead)
 	return assembly
 
@@ -320,22 +319,33 @@ static func _closest_point_on_triangle(point: Vector3, a: Vector3, b: Vector3, c
 	return a + ab * v + ac * w
 
 
-static func _curved_barbell_mesh(tube_radius: float, half_span: float) -> ArrayMesh:
+static func _curved_barbell_mesh(tube_radius: float, total_length: float, buried_ratio: float, embed_depth: float) -> ArrayMesh:
+	# The shaft follows a shallow bow through the skin. Its centreline crosses
+	# the local skin plane at the two points that leave the requested fraction
+	# of its length buried between them.
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
-	var steps := 16
-	var sides := 8
+	var steps := 32
+	var sides := 10
+	var half_span := total_length * 0.5
+	var exposed_fraction := (1.0 - clampf(buried_ratio, 0.0, 1.0)) * 0.5
+	var crossing_x := half_span * (1.0 - 2.0 * exposed_fraction)
+	var crossing_t := crossing_x / maxf(half_span, 0.000001)
+	var crossing_q := crossing_t * crossing_t
 	for i in range(steps + 1):
 		var t := float(i) / float(steps)
-		var x: float = lerpf(-half_span, half_span, t)
-		var y := 0.0018 * sin(PI * t)
-		var centre := Vector3(x, y, 0.0)
-		var tangent := Vector3(1.0, 0.0018 * PI * cos(PI * t) / (2.0 * half_span), 0.0).normalized()
-		var side := Vector3(-tangent.y, tangent.x, 0.0).normalized()
+		var x := lerpf(-half_span, half_span, t)
+		var normalized_x := x / maxf(half_span, 0.000001)
+		var q := normalized_x * normalized_x
+		var curve_z := embed_depth * (q - crossing_q) / maxf(1.0 - crossing_q, 0.000001)
+		var dz_dx := 2.0 * embed_depth * normalized_x / maxf(half_span * (1.0 - crossing_q), 0.000001)
+		var tangent := Vector3(1.0, 0.0, dz_dx).normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x).normalized()
+		var centre := Vector3(x, 0.0, curve_z)
 		for j in range(sides):
-			var a := TAU * float(j) / float(sides)
-			var radial := side * cos(a) + Vector3.BACK * sin(a)
+			var angle := TAU * float(j) / float(sides)
+			var radial := side * cos(angle) + Vector3.UP * sin(angle)
 			vertices.append(centre + radial * tube_radius)
 			normals.append(radial)
 	for i in range(steps):
