@@ -10,6 +10,7 @@ var failures := 0
 func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
 	_test_aldric_party_gates_and_persistence()
+	_test_personality_conversation_pools()
 	_test_other_companion_evergreen_pools()
 	_test_resolution_specific_milestone_reflections()
 	_test_legacy_world_flag_topic_gates()
@@ -201,6 +202,41 @@ func _test_friendship_fallback_and_asexual_romance_variant() -> void:
 	var response := SERVICE.resolve_topic(aldric_simulation, topic)
 	_check(String(response.get("text", "")).contains("People ask whether love without desire") or String(response.get("text", "")).contains("Alden smiles softly"), "Alden receives romantic check-in text for asexual romance")
 	aldric_simulation.free()
+
+
+
+func _test_personality_conversation_pools() -> void:
+	var cases := [
+		{"id":"wren_talbot","topic":"values_mercy_truth","speaker":"Wren Talbot","npc":false},
+		{"id":"ser_aldric_thorne","topic":"values_duty_mercy","speaker":"Ser Aldric Thorne","npc":false},
+		{"id":"mirabel_quill","topic":"values_knowledge","speaker":"Mirabel Quill","npc":false},
+		{"id":"fenn_oakheart","topic":"values_stewardship","speaker":"Fenn Oakheart","npc":true},
+		{"id":"reyna_fletcher","topic":"values_trust","speaker":"Reyna Fletcher","npc":false},
+		{"id":"brother_alden","topic":"values_compassion","speaker":"Brother Alden","npc":true}
+	]
+	for case_value in cases:
+		var case_data: Dictionary = case_value
+		var simulation := WorldSimulation.new()
+		var character_id := String(case_data.id)
+		if bool(case_data.npc):
+			var npc := CharacterState.new()
+			npc.id = character_id
+			npc.display_name = String(case_data.speaker)
+			simulation.characters[character_id] = npc
+		else:
+			_add_companion(simulation, character_id)
+		_add_companion(simulation, "player")
+		var topics := SERVICE.topics_for_character(simulation, character_id)
+		var selected: Dictionary = {}
+		for topic in topics:
+			if String(topic.get("topic_id", "")) == String(case_data.topic):
+				selected = topic
+				break
+		_check(not selected.is_empty(), "%s exposes its authored personality conversation" % String(case_data.speaker))
+		var response := SERVICE.resolve_topic(simulation, selected)
+		_check(bool(response.get("ok", false)), "%s personality conversation resolves" % String(case_data.speaker))
+		_check(String(response.get("speaker", "")) == String(case_data.speaker) and not String(response.get("text", "")).is_empty(), "%s retains personality conversation speaker and text" % String(case_data.speaker))
+		simulation.free()
 
 
 func _test_wren_evergreen_selection_and_cooldown() -> void:
