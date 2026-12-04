@@ -1,6 +1,7 @@
 extends SceneTree
 
 const QUEST := preload("res://scripts/simulation/aelwen_living_accord_content.gd")
+const PERSISTENT_RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 
 var _failures := 0
 
@@ -9,12 +10,44 @@ func _initialize() -> void:
 	_test_prerequisite_and_two_positions()
 	_test_optional_counsel_is_idempotent()
 	_test_all_three_resolutions()
+	_test_persistent_relationship_effects()
 	if _failures > 0:
 		push_error("%d Living Accord assertion(s) failed." % _failures)
 		quit(1)
 		return
 	print("The Living Accord quest tests passed.")
 	quit(0)
+
+
+func _test_persistent_relationship_effects() -> void:
+	var simulation := WorldSimulation.new()
+	var journal := simulation.campaign_journal
+	var prerequisite := journal.register_quest_definition({
+		"id": "silver_accord",
+		"title": "The Silver Accord",
+		"objectives": [{"id": "seal", "description": "Return the seal.", "target": 1.0, "required": true}]
+	})
+	_check(bool(prerequisite.get("ok", false)), "Silver Accord registers for relationship integration test")
+	journal.start_quest("silver_accord")
+	journal.set_objective_progress("silver_accord", "seal", 1.0)
+	journal.complete_quest("silver_accord")
+	QUEST.register_definition(journal)
+	_check(bool(QUEST.start_quest(journal, simulation).get("ok", false)), "Starting the accord records Aelwen's authored relationship event")
+	var relationships := PERSISTENT_RELATIONSHIPS.state_for(simulation)
+	var aelwen_start := relationships.snapshot("aelwen_silthandriel")
+	_check(int(aelwen_start.get("familiarity", 0)) == 4 and int(aelwen_start.get("trust", 0)) == 7 and int(aelwen_start.get("friendship", 0)) == 1, "Aelwen receives the source opening relationship gains")
+	QUEST.record_seraphine_position(journal, simulation)
+	QUEST.record_nessa_counsel(journal, simulation)
+	QUEST.record_nessa_counsel(journal, simulation)
+	var nessa_state := relationships.snapshot("nessa_wren")
+	_check(int(nessa_state.get("familiarity", 0)) == 6 and int(nessa_state.get("trust", 0)) == 9 and int(nessa_state.get("friendship", 0)) == 4, "Nessa's optional counsel grants its source relationship gains only once")
+	var result := QUEST.resolve(journal, "joint_stewardship", simulation)
+	_check(bool(result.get("ok", false)), "Joint stewardship resolves with simulation context")
+	var aelwen_final := relationships.snapshot("aelwen_silthandriel")
+	var seraphine_final := relationships.snapshot("seraphine_corrin")
+	_check(int(aelwen_final.get("trust", 0)) == 16 and int(aelwen_final.get("friendship", 0)) == 7 and int(aelwen_final.get("familiarity", 0)) == 7, "Aelwen receives the source joint-stewardship relationship gains")
+	_check(int(seraphine_final.get("trust", 0)) == 17 and int(seraphine_final.get("friendship", 0)) == 3 and int(seraphine_final.get("familiarity", 0)) == 7, "Seraphine receives the source joint-stewardship relationship gains")
+	simulation.free()
 
 
 func _check(condition: bool, message: String) -> void:
