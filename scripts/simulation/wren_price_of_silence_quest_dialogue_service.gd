@@ -100,6 +100,13 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			if not _has_skill(simulation, ["stealth_rogue","stealth_agility"]):
 				return _failure("Wren Talbot", "You need Stealth training to plan this route.")
 			return _start_infiltration_placeholder(simulation)
+		"wren_price_plan_infiltration":
+			return _dialogue("Wren Talbot", "Wren waits until Petra is out of earshot. “There’s a private archive behind the guildhouse office. If we go in quietly, we might find the ledger without warning Petra how close we are.”", [
+				{"id":"wren_price_begin_infiltration","label":"[Stealth] Plan the archive entry."},
+				{"id":"wren_price_continue","label":"Not yet."}
+			])
+		"wren_price_delegate":
+			return {"handled":false,"ok":true,"reason":"delegate_to_base_dialogue"}
 		"wren_price_resolve":
 			return _reckoning_dialogue(simulation)
 		"wren_price_resolution_proof":
@@ -221,6 +228,8 @@ static func _npc_dialogue(simulation: WorldSimulation, npc_id: String) -> Dictio
 			choices.append({"id":"wren_price_confront_petra","label":"Lay out the Reddale evidence and demand to see the old private ledger."})
 		if not clues.has("guild_archive") and _has_skill(simulation, ["persuasion"]) and (clues.has("baron_tariff_roll") or clues.has("petra_recognition") or _evidence_count(state) >= 2):
 			choices.append({"id":"wren_price_persuade_petra","label":"[Persuasion] Give Petra a chance to help expose the old cover-up."})
+		if not clues.has("guild_archive") and _has_skill(simulation, ["stealth_rogue","stealth_agility"]):
+			choices.append({"id":"wren_price_plan_infiltration","label":"[Stealth] Leave without showing Petra how much you know."})
 		base = _npc_payload("Guildmaster Petra Voss", "Petra Voss goes very still when Wren puts Venn’s old routing mark on her desk.", [{"id":"wren_price_delegate","label":"Other business."}])
 	if choices.is_empty():
 		return base
