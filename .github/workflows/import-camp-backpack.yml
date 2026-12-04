@@ -58,7 +58,7 @@ jobs:
                   raise SystemExit(f"Downloaded asset is not a valid GLB: {path}")
               if path.name == "canvas_backpack_bedroll.glb":
                   json_length = int.from_bytes(data[12:16], "little")
-                  document = json.loads(data[20:20 + json_length].decode("utf-8").rstrip("\\0 "))
+                  document = json.loads(data[20:20 + json_length].decode("utf-8").rstrip("\0 "))
                   unsupported = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
                   remaining = unsupported.intersection(document.get("extensionsUsed", []))
                   if remaining:
