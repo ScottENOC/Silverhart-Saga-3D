@@ -43,6 +43,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
+		for contextual_choice in CONTEXTUAL_BANTER.topics_for_companion(simulation, canonical_id):
+			wren_choices.append(contextual_choice)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
@@ -124,6 +126,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	var moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 	if not moment_choice.is_empty():
 		choices.append(moment_choice)
+	for contextual_choice in CONTEXTUAL_BANTER.topics_for_companion(simulation, canonical_id):
+		choices.append(contextual_choice)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
@@ -266,6 +270,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	var contextual_result := CONTEXTUAL_BANTER.resolve_dialogue_choice(simulation, choice)
+	if bool(contextual_result.get("handled", false)):
+		return contextual_result
 	if choice_id == "companion_chapter_start":
 		var chapter_id := String(choice.get("chapter_id", ""))
 		var start_result := start_chapter(simulation, chapter_id)
