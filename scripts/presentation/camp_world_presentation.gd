@@ -390,6 +390,45 @@ func finish_cooking_meal() -> void:
 			ingredient.material_override = _material(Color("#9a7445"))
 
 
+## Present one separate bowl at the recipient's current camp position.
+## The director assigns that character the eat_meal animation independently.
+func place_meal_serving(actor: Node3D, recipient_id: String) -> bool:
+	if _camp_root == null or not is_instance_valid(_camp_root):
+		return false
+	if actor == null or not is_instance_valid(actor) or recipient_id.is_empty():
+		return false
+	var serving_name := "MealServing_" + recipient_id
+	if _camp_root.has_node(serving_name):
+		return true
+	var serving := Node3D.new()
+	serving.name = serving_name
+	_camp_root.add_child(serving)
+	serving.global_position = actor.global_position + Vector3(0.0, 0.12, 0.48)
+	var bowl := MeshInstance3D.new()
+	bowl.name = "WoodenBowl"
+	var bowl_mesh := CylinderMesh.new()
+	bowl_mesh.top_radius = 0.14
+	bowl_mesh.bottom_radius = 0.10
+	bowl_mesh.height = 0.065
+	bowl_mesh.radial_segments = 16
+	bowl.mesh = bowl_mesh
+	bowl.material_override = _material(Color("#765235"))
+	serving.add_child(bowl)
+	var food := MeshInstance3D.new()
+	food.name = "MealPortion"
+	var food_mesh := SphereMesh.new()
+	food_mesh.radius = 0.095
+	food_mesh.height = 0.07
+	food.mesh = food_mesh
+	food.position.y = 0.045
+	food.material_override = _material(Color("#a47c45"))
+	serving.add_child(food)
+	serving.scale = Vector3.ONE * 0.75
+	var tween := create_tween()
+	tween.tween_property(serving, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return true
+
+
 func set_cooking_setup_visible(is_visible: bool) -> void:
 	if _camp_root == null or not is_instance_valid(_camp_root):
 		return
