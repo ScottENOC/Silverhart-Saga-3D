@@ -7,6 +7,7 @@ const MOMENT_CONTENT = preload("res://scripts/simulation/companion_relationship_
 const REYNA_BEAR = preload("res://scripts/simulation/reyna_bear_recruitment_content.gd")
 const SHAKEDOWN_SERVICE = preload("res://scripts/quests/hollowmere_shakedown_dialogue_service.gd")
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
+const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 
 var _failures: int = 0
 
@@ -17,6 +18,7 @@ func _initialize() -> void:
 	_test_wren_authored_event_runtime_store()
 	_test_wren_character_development_and_persistence()
 	_test_wren_personal_conversation_topics()
+	_test_wren_romance_cutscene_sequence()
 	_test_companion_conversation_packaging()
 	_test_shared_party_familiarity_runtime()
 	_test_companion_relationship_moments()
@@ -457,3 +459,80 @@ func _test_reyna_grain_bear_recruitment() -> void:
 			tessa_offer_found = true
 	_check(tessa_offer_found, "The Tessa quest remains a separate optional story rather than a recruitment prerequisite")
 	simulation.free()
+
+
+
+func _test_wren_romance_cutscene_sequence() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.gender_presentation = "Feminine"
+	simulation.register_character(player)
+	var wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	simulation.register_character(wren)
+
+	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(simulation).is_empty(), "Wren's personal cutscenes do not trigger before she joins the party")
+	_check(simulation.recruit_companion(wren.id).get("ok", false), "Wren joins the party for the cutscene eligibility test")
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	relationships.set_presentation("wren_talbot", "feminine")
+	relationships.adjust("wren_talbot", {
+		"friendship": 22.0,
+		"romantic_bond": 60.0,
+		"familiarity": 10.0,
+		"trust": 10.0
+	}, "prepare Wren romance cutscene test")
+	var eligible := WREN_ROMANCE_CUTSCENES.next_cutscene(simulation)
+	_check(String(eligible.get("scene_id", "")) == "wren_love_attraction", "The love-versus-attraction scene triggers at all five authored thresholds")
+	_check(String(eligible.get("choices", [])[0].get("id", "")) == "wren_cutscene:love_friends", "The player can explicitly choose friendship")
+	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(simulation).is_empty(), "An active scene is not emitted repeatedly")
+
+	var accepted := WREN_ROMANCE_CUTSCENES.resolve_choice(simulation, {"id":"wren_cutscene:love_accept_undefined"})
+	_check(bool(accepted.get("ok", false)) and String(relationships.snapshot("wren_talbot").get("romance_state", "")) == "accepted_undefined", "The accepting choice records a label-free romantic relationship")
+	var saved := RUNTIME_STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	restored.register_character(CharacterState.new("player", "Player"))
+	_check(RUNTIME_STORE.restore(restored, saved), "Wren cutscene state restores from a campaign save")
+	var restored_continue := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
+	_check(bool(restored_continue.get("ok", false)), "The current scene can continue after save/load")
+	var proposition := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
+	_check(String(proposition.get("scene_id", "")) == "wren_intimacy_proposition", "The intimacy proposition follows the love conversation, not a click-to-talk option")
+
+	var deferred := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:proposition_not_now"})
+	_check(bool(deferred.get("ok", false)), "The player can defer intimacy without rejecting Wren")
+	WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
+	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(restored).is_empty(), "A deferred proposition does not immediately repeat")
+	restored.clock.world_seconds += 86400.0
+	var retried := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
+	_check(String(retried.get("scene_id", "")) == "wren_intimacy_proposition", "A deferred proposition can be offered again after its cooldown")
+	var intimacy := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:proposition_consent"})
+	_check(bool(intimacy.get("ok", false)) and String(intimacy.get("dialogue", {}).get("choices", [])[0].get("id", "")) == "wren_cutscene:continue", "Consent starts the non-graphic intimacy scene and its aftercare beat")
+	_check(String(intimacy.get("dialogue", {}).get("text", "")).contains("stop immediately"), "Wren's request to stop is respected immediately")
+	WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
+	_check(bool(WREN_ROMANCE_CUTSCENES.to_dict(restored).get("intimacy_scene_completed", false)), "The intimacy cutscene is recorded only after its aftercare beat")
+
+	var restored_player := restored.get_character("player")
+	restored_player.unlocked_base_spells.append("disguise_self")
+	var disguise := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
+	_check(String(disguise.get("scene_id", "")) == "wren_disguise_self", "Disguise Self is gated behind the love scene, accepted romance, intimacy scene, feminine presentation and learned spell")
+	var disguise_result := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:disguise_try"})
+	_check(bool(disguise_result.get("ok", false)) and String(disguise_result.get("dialogue", {}).get("text", "")).contains("doesn't feel that kind of attraction to women"), "The disguise scene preserves Wren's underlying orientation and attraction mismatch")
+	WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
+	_check(bool(WREN_ROMANCE_CUTSCENES.to_dict(restored).get("disguise_scene_completed", false)), "The disguise scene is a one-time campaign event")
+
+	var friends_simulation := WorldSimulation.new()
+	var friends_player := CharacterState.new("player", "Player")
+	friends_player.gender_presentation = "Feminine"
+	friends_simulation.register_character(friends_player)
+	var friends_wren := CharacterState.new("companion_wren_talbot", "Wren Talbot", Vector2i(1, 0))
+	friends_simulation.register_character(friends_wren)
+	friends_simulation.recruit_companion(friends_wren.id)
+	var friends_relationships := RUNTIME_STORE.relationship_state_for(friends_simulation)
+	friends_relationships.set_presentation("wren_talbot", "feminine")
+	friends_relationships.adjust("wren_talbot", {"friendship":22.0,"romantic_bond":60.0,"familiarity":10.0,"trust":10.0})
+	WREN_ROMANCE_CUTSCENES.next_cutscene(friends_simulation)
+	WREN_ROMANCE_CUTSCENES.resolve_choice(friends_simulation, {"id":"wren_cutscene:love_friends"})
+	WREN_ROMANCE_CUTSCENES.resolve_choice(friends_simulation, {"id":"wren_cutscene:continue"})
+	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(friends_simulation).is_empty(), "Choosing friendship permanently closes the later romance/intimacy/disguise sequence")
+
+	simulation.free()
+	restored.free()
+	friends_simulation.free()
