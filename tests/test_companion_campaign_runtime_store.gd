@@ -473,7 +473,8 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	_check(WREN_ROMANCE_CUTSCENES.next_cutscene(simulation).is_empty(), "Wren's personal cutscenes do not trigger before she joins the party")
 	_check(simulation.recruit_companion(wren.id).get("ok", false), "Wren joins the party for the cutscene eligibility test")
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	relationships.set_presentation("wren_talbot", "feminine")
+	var initial_wren_relationship := relationships.ensure("wren_talbot", "feminine")
+	_check(float(initial_wren_relationship.get("attraction", 0.0)) == 5.0, "Wren's initial attraction is seeded against the feminine-presentation cap")
 	relationships.adjust("wren_talbot", {
 		"friendship": 22.0,
 		"romantic_bond": 60.0,
