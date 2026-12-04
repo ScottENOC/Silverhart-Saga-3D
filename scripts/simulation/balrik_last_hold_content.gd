@@ -65,7 +65,7 @@ static func can_start(journal: CampaignJournal) -> bool:
 	return (
 		journal != null
 		and String(journal.quest_state(PREREQUISITE_ID).get("status", "")) == "completed"
-		and bool(journal.world_flags.get(WARNING_FLAG, false))
+		and journal.world_flags.get(WARNING_FLAG, false) == true
 	)
 
 
@@ -88,13 +88,13 @@ static func start_quest(simulation: WorldSimulation) -> Dictionary:
 	if String(existing.get("status", "")) == "completed":
 		return {"ok": false, "reason": "already_completed"}
 	var registered := register_definition(journal)
-	if not bool(registered.get("ok", false)):
+	if not registered.get("ok", false) == true:
 		return registered
 	var started := journal.start_quest(QUEST_ID)
-	if not bool(started.get("ok", false)):
+	if not started.get("ok", false) == true:
 		return started
 	var progress := journal.set_objective_progress(QUEST_ID, OBJECTIVE_ID, 1.0)
-	if not bool(progress.get("ok", false)):
+	if not progress.get("ok", false) == true:
 		return progress
 	_record_npc_event(simulation, "balrik_deepholm", "last_hold:warning_reported", {"familiarity": 3, "trust": 4, "friendship": 2})
 	return {"ok": true, "quest_started": true, "quest_id": QUEST_ID}
@@ -105,10 +105,10 @@ static func note_thrain_counsel(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "quest_not_active"}
 	var journal := simulation.campaign_journal
 	var state := journal.quest_state(QUEST_ID)
-	if bool(state.get("decisions", {}).get("thrain_counsel_heard", false)):
+	if state.get("decisions", {}).get("thrain_counsel_heard", false) == true:
 		return {"ok": true, "already_recorded": true}
 	var result := journal.record_decision(QUEST_ID, "thrain_counsel_heard", "Thrain Emberhand")
-	if bool(result.get("ok", false)):
+	if result.get("ok", false) == true:
 		_record_npc_event(simulation, "thrain_emberhand", "last_hold:asked_for_counsel", {"familiarity": 2, "trust": 3, "friendship": 2})
 	return result
 
@@ -120,10 +120,10 @@ static func note_mirabel_counsel(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "mirabel_not_in_party"}
 	var journal := simulation.campaign_journal
 	var state := journal.quest_state(QUEST_ID)
-	if bool(state.get("decisions", {}).get("mirabel_counsel_heard", false)):
+	if state.get("decisions", {}).get("mirabel_counsel_heard", false) == true:
 		return {"ok": true, "already_recorded": true}
 	var result := journal.record_decision(QUEST_ID, "mirabel_counsel_heard", "Mirabel Quill")
-	if bool(result.get("ok", false)):
+	if result.get("ok", false) == true:
 		var relationships := COMPANION_RUNTIME.relationship_state_for(simulation)
 		if relationships != null:
 			relationships.note_conversation(MIRABEL_ID, "mirabel:balrik_last_hold", 2.0)
@@ -142,10 +142,10 @@ static func resolve(simulation: WorldSimulation, resolution_id: String) -> Dicti
 	var journal := simulation.campaign_journal
 	var spec: Dictionary = RESOLUTIONS[resolution_id]
 	var decision := journal.record_decision(QUEST_ID, "resolution", resolution_id)
-	if not bool(decision.get("ok", false)):
+	if not decision.get("ok", false) == true:
 		return decision
 	var completed := journal.complete_quest(QUEST_ID)
-	if not bool(completed.get("ok", false)):
+	if not completed.get("ok", false) == true:
 		return completed
 	var policy: Dictionary = spec.get("world", {}).duplicate(true)
 	policy["resolution"] = resolution_id
@@ -185,15 +185,15 @@ static func dialogue_for_king(simulation: WorldSimulation) -> Dictionary:
 		return {}
 	if status == "active":
 		var choices: Array[Dictionary] = []
-		if _mirabel_is_present(simulation) and not bool(state.get("decisions", {}).get("mirabel_counsel_heard", false)):
+		if _mirabel_is_present(simulation) and not state.get("decisions", {}).get("mirabel_counsel_heard", false) == true:
 			choices.append({"id": "balrik_last_hold_mirabel_counsel", "label": "[Mirabel] Ask how she would approach the old warning."})
 		for resolution_id in RESOLUTIONS:
 			var spec: Dictionary = RESOLUTIONS[resolution_id]
 			choices.append({"id": "balrik_last_hold_resolve:" + resolution_id, "label": String(spec.get("label", resolution_id))})
 		var counsel := PackedStringArray()
-		if bool(state.get("decisions", {}).get("thrain_counsel_heard", false)):
+		if state.get("decisions", {}).get("thrain_counsel_heard", false) == true:
 			counsel.append("Thrain’s caution is part of the discussion.")
-		if bool(state.get("decisions", {}).get("mirabel_counsel_heard", false)):
+		if state.get("decisions", {}).get("mirabel_counsel_heard", false) == true:
 			counsel.append("Mirabel’s assessment is part of the discussion.")
 		var suffix := "\n\n" + " ".join(counsel) if not counsel.is_empty() else ""
 		return _dialogue("King Balrik Deepholm", "Balrik has the warning rubbing beside the mine plans. “Keeping one hold alive is not the same as never opening another door. But I want a policy I can explain to the grandchildren of the folk I send below.”" + suffix, choices)
@@ -214,7 +214,7 @@ static func dialogue_for_thrain(simulation: WorldSimulation) -> Dictionary:
 	if not _is_active(simulation):
 		return {}
 	var state := simulation.campaign_journal.quest_state(QUEST_ID)
-	if bool(state.get("decisions", {}).get("thrain_counsel_heard", false)):
+	if state.get("decisions", {}).get("thrain_counsel_heard", false) == true:
 		return _dialogue("Thrain Emberhand", "Thrain nods toward the rubbing. “I have said my piece. Three careful folk, not thirty hungry ones. Measure. Ward. Stop when the mountain tells you to stop.”", [{"id": "conversation_end", "label": "Understood."}])
 	return _dialogue("Thrain Emberhand", "Thrain turns the warning over in silence before answering. “A smith who never tests a seam becomes a museum keeper. A miner who ignores a warning becomes a memorial.” He taps the old transcription. “If Balrik asks me: send three careful folk, not thirty hungry ones. Measure. Ward. Stop the instant the mountain tells you to stop.”", [
 		{"id": "balrik_last_hold_thrain_counsel", "label": "Carry that advice to King Balrik."}
@@ -235,7 +235,7 @@ static func mirabel_counsel_text(simulation: WorldSimulation) -> String:
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
 	if choice_id == "balrik_last_hold_read_warning":
 		var recorded := record_warning_read(simulation)
-		if not bool(recorded.get("ok", false)):
+		if not recorded.get("ok", false) == true:
 			return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "warning_read_failed"))}
 		return {
 			"handled": true,
@@ -245,23 +245,23 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		}
 	if choice_id == "balrik_last_hold_report":
 		var started := start_quest(simulation)
-		if not bool(started.get("ok", false)):
+		if not started.get("ok", false) == true:
 			return {"handled": true, "ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
 		return {"handled": true, "ok": true, "quest_started": true, "dialogue": dialogue_for_king(simulation)}
 	if choice_id == "balrik_last_hold_thrain_counsel":
 		var noted := note_thrain_counsel(simulation)
-		if not bool(noted.get("ok", false)):
+		if not noted.get("ok", false) == true:
 			return {"handled": true, "ok": false, "reason": String(noted.get("reason", "counsel_failed"))}
 		return {"handled": true, "ok": true, "dialogue": _dialogue("Thrain Emberhand", "Thrain nods. “Then make sure Balrik hears it as advice, not a command. It is his hold to answer for.”", [{"id": "conversation_end", "label": "I will."}])}
 	if choice_id == "balrik_last_hold_mirabel_counsel":
 		var noted := note_mirabel_counsel(simulation)
-		if not bool(noted.get("ok", false)):
+		if not noted.get("ok", false) == true:
 			return {"handled": true, "ok": false, "reason": String(noted.get("reason", "counsel_failed"))}
 		return {"handled": true, "ok": true, "dialogue": _dialogue("Mirabel Quill", mirabel_counsel_text(simulation), [{"id": "conversation_end", "label": "I’ll carry that to Balrik."}])}
 	if choice_id.begins_with("balrik_last_hold_resolve:"):
 		var resolution_id := choice_id.trim_prefix("balrik_last_hold_resolve:")
 		var result := resolve(simulation, resolution_id)
-		if not bool(result.get("ok", false)):
+		if not result.get("ok", false) == true:
 			return {"handled": true, "ok": false, "reason": String(result.get("reason", "resolution_failed"))}
 		return {
 			"handled": true,
