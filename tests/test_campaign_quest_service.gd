@@ -30,6 +30,7 @@ const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_c
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
+const MULTISTORY_LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 
 
 func _initialize() -> void:
@@ -64,6 +65,7 @@ func _initialize() -> void:
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
 	_test_wizard_vendetta_three_resolutions()
+	_test_wizard_vendetta_tower_ledger_interaction()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1953,3 +1955,26 @@ func _test_wizard_vendetta_three_resolutions() -> void:
 		assert(player.inventory.is_empty(), "The selected resolution must consume the evidence item.")
 		assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": choice_id}).get("ok", false)))
 		simulation.free()
+
+
+func _test_wizard_vendetta_tower_ledger_interaction() -> void:
+	var simulation := WorldSimulation.new()
+	root.add_child(simulation)
+	var player := CharacterState.new("wizard_ledger_test_player", "Ledger Test Player", Vector2i(-7, -480))
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	var registered := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registered.get("ok", false)))
+	assert(bool(simulation.campaign_journal.start_quest(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("ok", false)))
+	var loaded := MULTISTORY_LOCATION_LOADER.load_multistory_location(root, "silverhart_palace_wizard_tower", simulation)
+	assert(bool(loaded.get("ok", false)), "Wizard's Tower must load for the source-authored ledger interaction test.")
+	var runtime := loaded.get("runtime") as Campaign2MultiStoryLocationRuntime
+	assert(runtime != null and runtime.has_floor_object(0, "wizard_corruption_ledger"))
+	var far_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
+	assert(not bool(far_result.get("ok", false)) and String(far_result.get("reason", "")) == "object_not_nearby")
+	player.axial = Vector2i(-7, -480)
+	var read_result := runtime.interact_with_tile_object(player.id, "wizard_corruption_ledger")
+	assert(bool(read_result.get("ok", false)) and bool(read_result.get("item_granted", false)))
+	assert(float(simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID).get("objectives", {}).get(WIZARD_VENDETTA_CONTENT.OBJECTIVE_ID, {}).get("progress", 0.0)) >= 1.0)
+	runtime.free()
+	simulation.free()
