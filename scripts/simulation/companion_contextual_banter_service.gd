@@ -96,9 +96,9 @@ static func seed_party_bonds(simulation: WorldSimulation) -> void:
 			var second_id := members[j]
 			var first_state := simulation.companion_bonds.snapshot(first_id, second_id)
 			var second_state := simulation.companion_bonds.snapshot(second_id, first_id)
-			if float(first_state.get("familiarity", 0.0)) > 0.0 or float(first_state.get("friendship", 0.0)) > 0.0 or float(first_state.get("trust", 0.0)) > 0.0:
+			if float(first_state.get("familiarity", 0.0)) > 0.0 or float(first_state.get("friendship", 0.0)) > 0.0 or float(first_state.get("trust", 0.0)) > 0.0 or float(first_state.get("romantic_bond", 0.0)) > 0.0 or float(first_state.get("attraction", 0.0)) > 0.0:
 				continue
-			if float(second_state.get("familiarity", 0.0)) > 0.0 or float(second_state.get("friendship", 0.0)) > 0.0 or float(second_state.get("trust", 0.0)) > 0.0:
+			if float(second_state.get("familiarity", 0.0)) > 0.0 or float(second_state.get("friendship", 0.0)) > 0.0 or float(second_state.get("trust", 0.0)) > 0.0 or float(second_state.get("romantic_bond", 0.0)) > 0.0 or float(second_state.get("attraction", 0.0)) > 0.0:
 				continue
 			var warmth := float(CONTENT.BASE_WARMTH.get(_pair_key(first_id, second_id), 5.0))
 			var initial := {
@@ -231,7 +231,10 @@ static func on_camp_started(simulation: WorldSimulation, _site: Dictionary = {})
 			if not state["seen"].has(watch_key):
 				state["seen"][watch_key] = true
 				queue(simulation, companion_id, "first_shared_watch", {"urgency": 2, "key": watch_key})
-	var weather := camp.conditions.duplicate(true)
+	var weather := camp.environment.duplicate(true)
+	for key in camp.conditions:
+		if not weather.has(key):
+			weather[key] = camp.conditions[key]
 	var weather_label := String(weather.get("weather_type", weather.get("weather_label", ""))).to_lower()
 	var rainy := float(weather.get("rain_intensity", 0.0)) > 0.05 or bool(weather.get("storm", false)) or bool(weather.get("heavy_rain", false)) or weather_label.contains("rain") or weather_label.contains("storm")
 	if rainy:
