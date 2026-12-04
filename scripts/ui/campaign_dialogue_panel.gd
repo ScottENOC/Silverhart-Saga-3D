@@ -186,18 +186,22 @@ func _refresh_dev_relationship_inspector(speaker_id: String) -> void:
 		return
 	if not OS.is_debug_build() or not DevModeSettings.is_enabled() or _dev_simulation == null:
 		_dev_relationship_box.visible = false
+		offset_top = -300.0
 		return
 	var companion_id := _resolve_companion_id(speaker_id)
 	if companion_id.is_empty():
 		_dev_relationship_box.visible = false
+		offset_top = -300.0
 		return
 	var relationships := RELATIONSHIP_RUNTIME_STORE.relationship_state_for(_dev_simulation)
 	if relationships == null:
 		_dev_relationship_box.visible = false
+		offset_top = -300.0
 		return
 	var state: Dictionary = relationships.snapshot(companion_id)
 	if state.is_empty():
 		_dev_relationship_box.visible = false
+		offset_top = -300.0
 		return
 	_dev_relationship_companion_id = companion_id
 	_dev_relationship_heading.text = "DEV RELATIONSHIPS — " + String(RELATIONSHIP_STATE_SCRIPT.PROFILES[companion_id].get("name", companion_id))

@@ -236,7 +236,7 @@ func _on_dev_level_up_requested(class_id: String) -> void:
 		push_warning("Developer level-up failed: player character is not registered.")
 		return
 	_dev_level_grant_sequence += 1
-	var grant_id := "developer_level_%06d" % _dev_level_grant_sequence
+	var grant_id := "developer_level_%d_%s_%06d" % [player.level + 1, class_id, _dev_level_grant_sequence]
 	var result: Dictionary = SKILL_PROGRESSION_SCRIPT.grant_level(player, class_id, grant_id)
 	if not bool(result.get("ok", false)):
 		push_warning("Developer level-up failed: %s" % result)

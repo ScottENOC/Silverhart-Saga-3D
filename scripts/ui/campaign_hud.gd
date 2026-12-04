@@ -66,6 +66,7 @@ var nearby_interaction_panel: NearbyInteractionPanel
 var merchant_panel: CampaignMerchantPanel
 
 var _configured: bool = false
+var _simulation: WorldSimulation
 
 
 func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> Dictionary:
@@ -73,6 +74,7 @@ func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_c
 		return {"ok": false, "reason": "campaign_hud_already_configured"}
 	if simulation == null or camera_rig == null:
 		return {"ok": false, "reason": "campaign_hud_requires_simulation_and_camera"}
+	_simulation = simulation
 	_world_clock = simulation.clock
 	_create_interface(simulation, camera_rig, active_character_id)
 	_configured = true
@@ -412,6 +414,13 @@ func _open_settings_dialog() -> void:
 func _open_dev_level_up_dialog() -> void:
 	if not DevModeSettings.is_enabled() or dev_level_up_dialog == null:
 		return
+	if _simulation != null and dev_level_class_selector != null:
+		var player := _simulation.get_character("player")
+		if player != null:
+			for index in range(dev_level_class_selector.item_count):
+				if String(dev_level_class_selector.get_item_metadata(index)) == player.character_class:
+					dev_level_class_selector.select(index)
+					break
 	dev_level_up_dialog.popup_centered()
 
 
