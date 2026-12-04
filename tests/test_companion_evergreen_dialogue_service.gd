@@ -431,6 +431,13 @@ func _test_wren_and_aldric_source_specific_variants() -> void:
 	var aldric_relationship_line := SERVICE.resolve_topic(aldric_simulation, aldric_relationship_topic)
 	_check(String(aldric_relationship_line.get("text", "")).contains("We are well. And if we are not"), "Aldric's romantic relationship check-in uses its romantic branch")
 	aldric_simulation.campaign_journal.world_flags["aldric_character_arc"] = {"shared_burden":15}
+	aldric_simulation.clock.world_seconds += 6.0 * 24.0 * 3600.0
+	var measure_followup: Dictionary = {}
+	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
+		if String(topic.get("topic_id", "")) == "measure_aftermath":
+			measure_followup = topic
+	var measure_followup_line := SERVICE.resolve_topic(aldric_simulation, measure_followup)
+	_check(String(measure_followup_line.get("text", "")).contains("carry the whole burden alone"), "Aldric's Measure follow-up uses the high shared-burden world-flag branch")
 	var shared_topic: Dictionary = {}
 	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
 		if String(topic.get("topic_id", "")) == "shared_burden":
