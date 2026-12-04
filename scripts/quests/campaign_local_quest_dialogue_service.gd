@@ -115,6 +115,16 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		if living_accord_status in ["active", "completed"] or AELWEN_LIVING_ACCORD_CONTENT.can_start(simulation.campaign_journal):
 			var living_accord_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
 			if not living_accord_dialogue.is_empty():
+				# Aelwen owns both the Living Accord and the Queen resolution for
+				# A Noble's Grudge. Keep both conversations reachable when they overlap.
+				var wizard_queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
+				if not wizard_queen_dialogue.is_empty():
+					var combined_choices: Array = living_accord_dialogue.get("choices", [])
+					combined_choices.append({
+						"id": "wizard_vendetta_open_queen",
+						"label": "I have another matter concerning Court Wizard Thessaly."
+					})
+					living_accord_dialogue["choices"] = combined_choices
 				return living_accord_dialogue
 	if npc_id in ["fenn_oakheart", "brother_alden"]:
 		var npc_state := simulation.get_character(npc_id)
@@ -304,6 +314,11 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "wizard_vendetta_open_queen":
+		var queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
+		if queen_dialogue.is_empty():
+			return {"handled": true, "ok": false, "reason": "queen_evidence_dialogue_unavailable"}
+		return {"handled": true, "ok": true, "dialogue": queen_dialogue}
 	if choice_id.begins_with("wizard_vendetta_"):
 		return WIZARD_VENDETTA_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("aelwen_living_accord_"):
