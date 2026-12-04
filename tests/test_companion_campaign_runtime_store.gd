@@ -532,7 +532,7 @@ func _test_wren_romance_cutscene_sequence() -> void:
 	var disguise := WREN_ROMANCE_CUTSCENES.next_cutscene(restored)
 	_check(String(disguise.get("scene_id", "")) == "wren_disguise_self", "Disguise Self is gated behind the love scene, accepted romance, intimacy scene, feminine presentation and learned spell")
 	var disguise_result := WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:disguise_try"})
-	_check(bool(disguise_result.get("ok", false)) and String(disguise_result.get("dialogue", {}).get("text", "")).contains("doesn't feel that kind of attraction to women"), "The disguise scene preserves Wren's underlying orientation and attraction mismatch")
+	_check(bool(disguise_result.get("ok", false)) and String(disguise_result.get("dialogue", {}).get("text", "")).contains("don't feel that kind of attraction to women"), "The disguise scene preserves Wren's underlying orientation and attraction mismatch")
 	WREN_ROMANCE_CUTSCENES.resolve_choice(restored, {"id":"wren_cutscene:continue"})
 	_check(bool(WREN_ROMANCE_CUTSCENES.to_dict(restored).get("disguise_scene_completed", false)), "The disguise scene is a one-time campaign event")
 
