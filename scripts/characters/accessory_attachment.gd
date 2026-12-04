@@ -46,6 +46,8 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 			push_warning("Unknown piercing accessory id: " + accessory_id)
 			return null
 	var socket := character_root.find_child(socket_name, true, false) as Node3D
+	if socket == null and socket_name.begins_with("SOCKET_Nipple_"):
+		socket = _create_mirrored_nipple_socket(character_root, socket_name)
 	if socket == null:
 		push_warning("Character is missing piercing socket: " + socket_name)
 		return null
@@ -107,6 +109,28 @@ static func attach_piercing(character_root: Node3D, accessory_id: String, embed_
 	return assembly
 
 
+## Older accepted companion GLBs may contain only one authored nipple locator.
+## Reuse that locator's rig parent and mirror its position across the character
+## root to seed the missing side. The actual body triangle and outward normal
+## are still measured independently on the requested side before fitting.
+static func _create_mirrored_nipple_socket(character_root: Node3D, wanted_name: String) -> Node3D:
+	var source_name := "SOCKET_Nipple_L" if wanted_name.ends_with("_R") else "SOCKET_Nipple_R"
+	var source := character_root.find_child(source_name, true, false) as Node3D
+	if source == null:
+		return null
+	var mirrored_local := character_root.to_local(source.global_position)
+	mirrored_local.x = -mirrored_local.x
+	var mirrored_world := character_root.to_global(mirrored_local)
+	var socket := Node3D.new()
+	socket.name = wanted_name
+	var socket_parent := source.get_parent() as Node3D
+	if socket_parent == null:
+		socket_parent = character_root
+	socket_parent.add_child(socket)
+	socket.global_transform = Transform3D(source.global_basis, mirrored_world)
+	socket.set_meta("generated_from_mirrored_opposite_socket", source_name)
+	return socket
+
 
 static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> Dictionary:
 	var meshes: Array[MeshInstance3D] = []
@@ -152,17 +176,14 @@ static func _find_body_surface_frame(character_root: Node3D, socket: Node3D) -> 
 				var triangle_normal := (b - a).cross(c - a).normalized()
 				if triangle_normal.length_squared() < 0.5:
 					continue
-				# Prefer the GLB's authored vertex normals to orient the triangle.
-				# Socket axes are anatomical locators, not guaranteed surface normals.
 				var reference_normal := Vector3.ZERO
 				if normals.size() == vertices.size():
 					reference_normal = (normal_to_root * (normals[ia] + normals[ib] + normals[ic])).normalized()
 				if reference_normal.length_squared() > 0.5:
 					if triangle_normal.dot(reference_normal) < 0.0:
 						triangle_normal = -triangle_normal
-				else:
-					if triangle_normal.dot(outward_hint) < 0.0:
-						triangle_normal = -triangle_normal
+				elif triangle_normal.dot(outward_hint) < 0.0:
+					triangle_normal = -triangle_normal
 				var closest := _closest_point_on_triangle(socket_point, a, b, c)
 				var distance := socket_point.distance_squared_to(closest)
 				if distance < best_distance:
@@ -191,9 +212,6 @@ static func _mesh_for_current_body_pose(instance: MeshInstance3D) -> Mesh:
 	var array_mesh := source_mesh as ArrayMesh
 	var has_blend_shapes := array_mesh != null and array_mesh.get_blend_shape_count() > 0
 	var skeleton_path := instance.get_skeleton_path()
-	# A GLTFDocument-generated scene can carry a Skin resource and path before
-	# Godot has resolved/registered the Skeleton3D. Only bake when the live
-	# MeshInstance3D reports a valid skeleton; otherwise use its current mesh.
 	var skin_reference := instance.get_skin_reference()
 	var has_registered_skin := (
 		skin_reference != null
@@ -286,14 +304,14 @@ static func _closest_point_on_triangle(point: Vector3, a: Vector3, b: Vector3, c
 	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
 		return a + ab * (d1 / (d1 - d3))
 	var cp := point - c
-	var d5 := ab.dot(cp)
-	var d6 := ac.dot(cp)
+	var d5 := ab.dot(ap)
+	var d6 := ac.dot(ap)
 	if d6 >= 0.0 and d5 <= d6:
 		return c
 	var vb := d5 * d2 - d1 * d6
 	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
 		return a + ac * (d2 / (d2 - d6))
-	var va := d3 * d6 - d5 * d4
+	var va := d3 * d6 - d1 * d4
 	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
 		return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
 	var denominator := 1.0 / (va + vb + vc)
@@ -303,7 +321,6 @@ static func _closest_point_on_triangle(point: Vector3, a: Vector3, b: Vector3, c
 
 
 static func _curved_barbell_mesh(tube_radius: float, half_span: float) -> ArrayMesh:
-	# A shallow curved bar following the surface, with separate end beads.
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
