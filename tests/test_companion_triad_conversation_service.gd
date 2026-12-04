@@ -1,0 +1,134 @@
+extends SceneTree
+
+const SERVICE := preload("res://scripts/simulation/companion_triad_conversation_service.gd")
+const CONTENT := preload("res://scripts/simulation/companion_triad_conversation_content.gd")
+const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	_test_full_source_scene_catalogue()
+	_test_pair_familiarity_gate_and_join_flow()
+	_test_relationship_effect_and_scene_exhaustion()
+	_test_pending_scene_save_restore()
+	if _failures > 0:
+		push_error("%d triad conversation assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("Companion triad conversation tests passed.")
+	quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _simulation_with_party() -> WorldSimulation:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var ids := ["wren_talbot", "ser_aldric_thorne", "mirabel_quill", "reyna_fletcher"]
+	var index := 0
+	for companion_id in ids:
+		var character_id := "companion_" + companion_id
+		var companion := CharacterState.new(character_id, companion_id, Vector2i(index + 1, 0))
+		index += 1
+		simulation.register_character(companion)
+		_check(bool(simulation.recruit_companion(character_id).get("ok", false)), "%s joins the triad test party" % character_id)
+	CONTEXTUAL_BANTER.seed_party_bonds(simulation)
+	return simulation
+
+
+func _set_pair_familiarity(simulation: WorldSimulation, first_id: String, second_id: String, familiarity: float, friendship: float = 30.0) -> void:
+	simulation.companion_bonds.set_relationship(first_id, second_id, {
+		"familiarity": familiarity,
+		"friendship": friendship,
+		"trust": 25.0,
+		"romantic_bond": 0.0,
+		"attraction": 0.0
+	})
+	simulation.companion_bonds.set_relationship(second_id, first_id, {
+		"familiarity": familiarity,
+		"friendship": friendship,
+		"trust": 25.0,
+		"romantic_bond": 0.0,
+		"attraction": 0.0
+	})
+
+
+func _test_full_source_scene_catalogue() -> void:
+	_check(CONTENT.SCENES.size() == 15, "All fifteen authored source triad discussions are present")
+	var ids: Dictionary = {}
+	for scene_value in CONTENT.SCENES:
+		var scene: Dictionary = scene_value
+		ids[String(scene.id)] = true
+		_check(not String(scene.get("opening_a", "")).is_empty() and not String(scene.get("opening_b", "")).is_empty(), "%s has both authored opening positions" % String(scene.id))
+		_check(not String(scene.get("option_a", "")).is_empty() and not String(scene.get("option_b", "")).is_empty() and not String(scene.get("option_mediate", "")).is_empty(), "%s has all three authored player responses" % String(scene.id))
+	_check(ids.size() == 15, "Triad scene IDs are unique")
+
+
+func _test_pair_familiarity_gate_and_join_flow() -> void:
+	var simulation := _simulation_with_party()
+	var ineligible := SERVICE.offer(simulation, true)
+	_check(ineligible.is_empty(), "A pair cannot start a triad discussion before the familiarity threshold")
+	_set_pair_familiarity(simulation, "wren_talbot", "ser_aldric_thorne", 12.0)
+	var offer := SERVICE.offer(simulation, true)
+	_check(bool(offer.get("offered", false)), "An eligible companion pair can offer a triad discussion")
+	_check(String(offer.get("scene_id", "")) == "wren_aldric_authority", "The most familiar eligible authored pair is selected")
+	var wren_choices := SERVICE.choices_for_companion(simulation, "wren_talbot")
+	var join_choice: Dictionary = {}
+	for choice in wren_choices:
+		if String(choice.get("id", "")) == "companion_triad:join":
+			join_choice = choice
+	_check(not join_choice.is_empty(), "The pending discussion appears in Wren's existing talk menu")
+	var nonparticipant_choices := SERVICE.choices_for_companion(simulation, "mirabel_quill")
+	_check(nonparticipant_choices.is_empty(), "A companion outside the pair does not receive the join option")
+	join_choice["companion_id"] = "mirabel_quill"
+	var rejected := SERVICE.resolve_choice(simulation, join_choice)
+	_check(not bool(rejected.get("ok", false)), "A non-participant cannot join another pair's discussion")
+	join_choice["companion_id"] = "wren_talbot"
+	var joined := SERVICE.resolve_choice(simulation, join_choice)
+	_check(bool(joined.get("ok", false)), "The participant can open the pending discussion")
+	var dialogue: Dictionary = joined.get("dialogue", {})
+	_check(String(dialogue.get("speaker", "")).contains("Wren") and String(dialogue.get("text", "")).contains("Aldric"), "The opening dialogue names both companions")
+	_check(Array(dialogue.get("choices", [])).size() == 4, "The player receives side, mediation and listen options")
+	simulation.free()
+
+
+func _test_relationship_effect_and_scene_exhaustion() -> void:
+	var simulation := _simulation_with_party()
+	_set_pair_familiarity(simulation, "wren_talbot", "ser_aldric_thorne", 12.0, 30.0)
+	SERVICE.offer(simulation, true)
+	var join := SERVICE.resolve_choice(simulation, {"id":"companion_triad:join","companion_id":"wren_talbot"})
+	var options: Array = join.get("dialogue", {}).get("choices", [])
+	var mediate: Dictionary = {}
+	for choice in options:
+		if String(choice.get("id", "")).ends_with(":mediate"):
+			mediate = choice
+	_check(not mediate.is_empty(), "The authored mediation option is present")
+	var resolved := SERVICE.resolve_choice(simulation, mediate)
+	_check(bool(resolved.get("ok", false)), "The mediation choice resolves")
+	_check(String(resolved.get("dialogue", {}).get("text", "")).contains("argument has moved"), "Mediation produces the authored outcome")
+	var first := simulation.companion_bonds.snapshot("wren_talbot", "ser_aldric_thorne")
+	var second := simulation.companion_bonds.snapshot("ser_aldric_thorne", "wren_talbot")
+	_check(is_equal_approx(float(first.friendship), 31.0) and is_equal_approx(float(second.friendship), 31.0), "Mediation modestly improves both directional friendship bonds")
+	_check(SERVICE.eligible_scenes(simulation).all(func(scene: Dictionary) -> bool: return String(scene.id) != "wren_aldric_authority"), "A completed triad scene is not offered again")
+	simulation.free()
+
+
+func _test_pending_scene_save_restore() -> void:
+	var simulation := _simulation_with_party()
+	_set_pair_familiarity(simulation, "wren_talbot", "ser_aldric_thorne", 12.0)
+	SERVICE.offer(simulation, true)
+	var saved := RUNTIME_STORE.to_dict(simulation)
+	var restored := _simulation_with_party()
+	_check(RUNTIME_STORE.restore(restored, saved), "Triad pending state restores through the campaign runtime store")
+	var pending := SERVICE.pending(restored)
+	_check(String(pending.get("scene", {}).get("id", "")) == "wren_aldric_authority", "The same pending discussion survives save/load")
+	_check(not SERVICE.choices_for_companion(restored, "wren_talbot").is_empty(), "The restored discussion remains available from the companion menu")
+	simulation.free()
+	restored.free()
