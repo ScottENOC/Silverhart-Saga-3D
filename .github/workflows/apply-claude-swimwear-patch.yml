@@ -1,0 +1,36 @@
+name: Apply Claude swimwear fitting patch
+
+on:
+  push:
+    paths:
+      - "tools/ara_native/swimwear-integration.patch.gz.b64"
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    if: ${{ hashFiles('tools/ara_native/swimwear-integration.patch.gz.b64') != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Apply the uploaded swimwear source patch
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, gzip
+          from pathlib import Path
+          encoded = Path("tools/ara_native/swimwear-integration.patch.gz.b64").read_bytes()
+          Path("/tmp/swimwear.patch").write_bytes(gzip.decompress(base64.b64decode(encoded)))
+          PY
+          git apply --check /tmp/swimwear.patch
+          git apply /tmp/swimwear.patch
+          rm tools/ara_native/swimwear-integration.patch.gz.b64
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/ara_native/vendor/src/core/garments/swimwear.ts
+          git commit -m "Apply Claude bikini cup and brief panel fitting"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
