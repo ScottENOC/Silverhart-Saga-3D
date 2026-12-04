@@ -162,6 +162,7 @@ var elder_locket_visual: Node3D
 var dialogue_open: bool = false
 var active_merchant_id: String = ""
 var dialogue_panel: CampaignDialoguePanel
+var world_interaction_controller: Campaign2WorldInteractionController
 var conversation_controller: CampaignConversationController
 var combat_hud: CampaignCombatHud
 var combat_controller: CombatEncounterController
@@ -1767,6 +1768,10 @@ func _apply_save_data(data: Dictionary) -> void:
 	_refresh_resource_visuals()
 
 
+func configure_world_interaction_controller(controller: Campaign2WorldInteractionController) -> void:
+	world_interaction_controller = controller
+
+
 func _create_dialogue_panel() -> void:
 	dialogue_panel = campaign_hud.dialogue_panel
 
@@ -3351,6 +3356,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			if world_interaction_controller != null and world_interaction_controller.handle_screen_click(mouse_event.position):
+				get_viewport().set_input_as_handled()
+				return
 			var quest_prop_id := _quest_prop_id_at_screen_position(mouse_event.position)
 			if not quest_prop_id.is_empty():
 				_interact_with_quest_prop(quest_prop_id)
