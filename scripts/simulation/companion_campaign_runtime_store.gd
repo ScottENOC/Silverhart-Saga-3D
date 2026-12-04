@@ -8,6 +8,7 @@ const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
+const PERSONALITY_DIALOGUE = preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
 
 
 static func relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
@@ -84,7 +85,8 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
 		"wren_character_arc": wren_arc.to_dict(),
-		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation)
+		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation),
+		"personality_dialogue": PERSONALITY_DIALOGUE.to_dict(simulation)
 	}
 
 
@@ -108,6 +110,9 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 		quest_chain.from_dict(quest_chain_data)
 	if wren_arc_data is Dictionary:
 		wren_arc.from_dict(wren_arc_data)
+	var personality_data: Variant = saved_state.get("personality_dialogue", {})
+	if personality_data is Dictionary:
+		PERSONALITY_DIALOGUE.restore(simulation, personality_data)
 	var contextual_banter_data: Variant = saved_state.get("companion_contextual_banter", {})
 	if contextual_banter_data is Dictionary:
 		CONTEXTUAL_BANTER.restore(simulation, contextual_banter_data)
