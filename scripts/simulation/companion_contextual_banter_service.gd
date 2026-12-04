@@ -19,6 +19,7 @@ const DEFAULT_STATE := {
 	"visits": {},
 	"relationship_states": {},
 	"pair_last_at": {},
+	"pair_interactions": {},
 	"last_banter_at": -999999.0,
 	"last_banter_pair": "",
 	"last_hour": -1,
@@ -168,7 +169,6 @@ static func on_combat_ended(simulation: WorldSimulation) -> Dictionary:
 	if simulation == null:
 		return {}
 	var state := state_for(simulation)
-	var before: Dictionary = state.get("pre_combat_health", {})
 	var current: Dictionary = {}
 	for member_id in simulation.get_party_member_ids():
 		var member := simulation.get_character(String(member_id))
@@ -385,14 +385,17 @@ static func run_banter(simulation: WorldSimulation, force: bool = false, context
 	var pair_rows: Array = CONTENT.BANTER.get(String(chosen.key), [])
 	if pair_rows.is_empty():
 		return {}
-	var interactions := int(simulation.companion_bonds.snapshot(String(chosen.first_id), String(chosen.second_id)).get("interactions", 0))
+	var interactions := int(state.get("pair_interactions", {}).get(String(chosen.key), 0))
 	var row_index := posmod(("%s:%d:%s:%d" % [context, int(floor(now / MINUTE)), String(chosen.key), interactions]).hash(), pair_rows.size())
 	var row: Array = pair_rows[row_index]
 	var parts: Array[String] = []
 	for index in range(0, row.size(), 2):
 		parts.append("%s: %s" % [String(row[index]), String(row[index + 1])])
-	var text := "  ".join(parts)
+	var text := PackedStringArray(parts).join("  ")
 	state["last_banter_at"] = now
+	var pair_interactions: Dictionary = state.get("pair_interactions", {})
+	pair_interactions[String(chosen.key)] = interactions + 1
+	state["pair_interactions"] = pair_interactions
 	state["last_banter_pair"] = String(chosen.key)
 	var pair_last: Dictionary = state.get("pair_last_at", {})
 	pair_last[String(chosen.key)] = now
@@ -470,7 +473,8 @@ static func _context_label(event: Dictionary) -> String:
 
 
 static func _context_text(companion_id: String, event: Dictionary) -> String:
-	var rows: Array = CONTENT.CONTEXT.get(display_name(companion_id), {}).get(String(event.get("type", "")), [])
+	var companion_context: Dictionary = CONTENT.CONTEXT.get(display_name(companion_id), {})
+	var rows: Array = companion_context.get(String(event.get("type", "")), [])
 	if rows.is_empty():
 		return ""
 	var index := posmod(String(event.get("key", "")).hash(), rows.size())
