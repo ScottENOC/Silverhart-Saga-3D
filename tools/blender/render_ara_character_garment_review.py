@@ -121,23 +121,10 @@ def apply_review_appearance(objects, appearance):
                 anisotropic_input = principled.inputs.get("Anisotropic") or principled.inputs.get("Anisotropic IOR Level")
                 if anisotropic_input is not None:
                     anisotropic_input.default_value = 0.28
-            elif material_id == "lace":
-                # Fine crossed relief gives the opaque Ara lace pattern a
-                # distinct woven appearance without falsely making it see-through.
-                wave_a = nodes.new("ShaderNodeTexWave")
-                wave_b = nodes.new("ShaderNodeTexWave")
-                wave_a.inputs["Scale"].default_value = 115.0
-                wave_b.inputs["Scale"].default_value = 115.0
-                # Blender 4.0 has no Wave Texture Direction socket; rotate
-                # the second texture coordinates instead of addressing a
-                # version-specific socket by name.
-                wave_b.inputs["Scale"].default_value = 115.0
-                mix = nodes.new("ShaderNodeMixRGB")
-                mix.blend_type = "MULTIPLY"
-                mix.inputs[0].default_value = 0.5
-                links.new(wave_a.outputs["Color"], mix.inputs[1])
-                links.new(wave_b.outputs["Color"], mix.inputs[2])
-                links.new(mix.outputs["Color"], bump.inputs["Height"])
+            # The exact lace grid is already present in the generated
+            # grayscale pattern texture. Avoid Blender-version-specific
+            # Wave Texture sockets here; the common noise bump remains the
+            # subtle fabric relief for every material.
             if appearance["opacity"] < 1.0:
                 if hasattr(material, "surface_render_method"):
                     material.surface_render_method = "DITHERED"
