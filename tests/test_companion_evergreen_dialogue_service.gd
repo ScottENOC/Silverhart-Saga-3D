@@ -37,7 +37,7 @@ func _test_other_companion_evergreen_pools() -> void:
 	var cases := [
 		{"id":"mirabel_quill","topic":"road_smalltalk","speaker":"Mirabel Quill"},
 		{"id":"fenn_oakheart","topic":"road_nature","speaker":"Fenn Oakheart"},
-		{"id":"reyna_fletcher","topic":"northwatch","speaker":"Reyna Fletcher"},
+		{"id":"reyna_fletcher","topic":"injury_check","speaker":"Reyna Fletcher"},
 		{"id":"brother_alden","topic":"silence","speaker":"Brother Alden"}
 	]
 	for case_value in cases:
@@ -45,6 +45,10 @@ func _test_other_companion_evergreen_pools() -> void:
 		var simulation := WorldSimulation.new()
 		_add_companion(simulation, String(case_data.id))
 		_add_companion(simulation, "player")
+		if String(case_data.id) == "reyna_fletcher":
+			var injured_player := simulation.get_character("player")
+			injured_player.max_health = 100
+			injured_player.health = 40
 		var topics := SERVICE.topics_for_companion(simulation, String(case_data.id))
 		var selected: Dictionary = {}
 		for topic in topics:
