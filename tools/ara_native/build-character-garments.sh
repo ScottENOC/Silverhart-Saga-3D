@@ -102,5 +102,5 @@ for garment in "${garments[@]}"; do
     --python tools/blender/render_ara_character_garment_review.py -- \
     --input-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
     --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
-    --output-dir "$garment_dir/review"
+    --output-dir "$garment_dir/review" --character-key "$character_key"
 done
