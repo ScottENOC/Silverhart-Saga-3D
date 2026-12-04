@@ -33,7 +33,7 @@ permissions:
 
 concurrency:
   group: female-npc-skirt-bikini-rollout
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   incremental-npc-fit-batch:
@@ -45,6 +45,20 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
+
+      - name: Apply Claude bikini cup and brief panel source patch
+        if: ${{ hashFiles('tools/ara_native/swimwear-integration.patch.gz.b64') != '' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64, gzip
+          from pathlib import Path
+          payload = Path("tools/ara_native/swimwear-integration.patch.gz.b64").read_bytes()
+          Path("/tmp/swimwear.patch").write_bytes(gzip.decompress(base64.b64decode(payload)))
+          PY
+          git apply --check /tmp/swimwear.patch
+          git apply /tmp/swimwear.patch
+          rm tools/ara_native/swimwear-integration.patch.gz.b64
 
       # Cache package archives in the runner workspace. Save immediately after
       # installation (not at job teardown), so a later fitting failure cannot
@@ -117,6 +131,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f art/characters/ara_runtime/garments/characters/
+          git add tools/ara_native/vendor/src/core/garments/swimwear.ts
+          git add -u tools/ara_native/swimwear-integration.patch.gz.b64
           if git diff --cached --quiet; then
             echo "No new fitted assets or manifest changes in this batch."
             exit 0
