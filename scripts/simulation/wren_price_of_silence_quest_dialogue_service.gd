@@ -88,12 +88,17 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		"wren_price_confront_petra":
 			return _confront_petra(simulation, false)
 		"wren_price_persuade_petra":
+			var current_clues: Dictionary = simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {})
+			if not (current_clues.has("baron_tariff_roll") or current_clues.has("petra_recognition") or _evidence_count(simulation.campaign_journal.quest_state(QUEST_ID)) >= 2):
+				return _failure("Guildmaster Petra Voss", "Bring Petra the Baron’s tariff record, her recognition of the old code, or two independent clues first.")
 			return _confront_petra(simulation, true)
 		"wren_price_read_archive":
 			return _reveal_archive(simulation, "Petra Voss, confronted with the evidence")
 		"wren_price_read_archive_persuaded":
 			return _reveal_archive(simulation, "Petra Voss, persuaded to open the archive")
 		"wren_price_begin_infiltration":
+			if not _has_skill(simulation, ["stealth_rogue","stealth_agility"]):
+				return _failure("Wren Talbot", "You need Stealth training to plan this route.")
 			return _start_infiltration_placeholder(simulation)
 		"wren_price_resolve":
 			return _reckoning_dialogue(simulation)
@@ -108,20 +113,24 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		"wren_price_aftercare_give_space":
 			var space_relationships = RUNTIME_STORE.relationship_state_for(simulation)
 			space_relationships.record_event(COMPANION_ID, "wren_price:aftermath_give_space", {"trust":2,"friendship":2,"romantic_bond":1}, "gave Wren room to speak about complicated feelings in her own time")
-			return _dialogue("Wren Talbot", "Wren nods. “Thanks. I know you’re here. I just need a little time to work out what I’m trying to say.”", [{"id":"continue","label":"Stay beside her."}])
+			return _dialogue("Wren Talbot", "Wren nods. “Thanks. I know you’re here. I just need a little time to work out what I’m trying to say.”", [{"id":"wren_price_continue","label":"Stay beside her."}])
 		"wren_price_aftercare_tell_me":
 			simulation.campaign_journal.set_world_flag("wren_price_conflict_conversation_pending", true)
 			return _dialogue("Wren Talbot", "Wren takes your hand, then hesitates. “I know what I feel for you. Knowing what to do with it is the difficult part. I want to talk about it properly — not make it another thing we rush through because the day has been hard.”", [
 				{"id":"wren_price_aftercare_give_space","label":"“You don’t have to tonight.”"},
-				{"id":"continue","label":"“Whenever you’re ready.”"}
+				{"id":"wren_price_continue","label":"“Whenever you’re ready.”"}
 			])
 		"wren_price_aftercare_kiss_yes":
 			var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 			relationships.set_romance_state(COMPANION_ID, "mutual_interest", "Wren and the player acknowledged mutual romantic interest after Reddale")
 			relationships.record_event(COMPANION_ID, "wren_price:first_kiss", {"romantic_bond":4,"attraction":2}, "shared a first acknowledged romantic moment")
-			return _dialogue("Wren Talbot", "Wren smiles, nervous for perhaps the first time you have ever seen, and kisses you. When she draws back: “Right. Good. Definitely should have done that before investigating murder accounts.”", [{"id":"continue","label":"Probably."}])
+			return _dialogue("Wren Talbot", "Wren smiles, nervous for perhaps the first time you have ever seen, and kisses you. When she draws back: “Right. Good. Definitely should have done that before investigating murder accounts.”", [{"id":"wren_price_continue","label":"Probably."}])
 		"wren_price_aftercare_kiss_no":
-			return _dialogue("Wren Talbot", "Wren nods immediately. “Not tonight.” She stays beside you anyway.", [{"id":"continue","label":"Stay a while."}])
+			return _dialogue("Wren Talbot", "Wren nods immediately. “Not tonight.” She stays beside you anyway.", [{"id":"wren_price_continue","label":"Stay a while."}])
+		"wren_price_keep_asking":
+			return {"handled":true,"ok":true,"close":true,"status_message":"Nella, Bram, the Baron and Petra each know a different part of the freight trail."}
+		"wren_price_continue":
+			return {"handled":true,"ok":true,"close":true}
 		_:
 			return {"handled":false,"ok":false,"reason":"unknown_choice"}
 
@@ -247,7 +256,7 @@ static func _wren_hub(simulation: WorldSimulation) -> Dictionary:
 	]
 	if _has_skill(simulation, ["stealth_rogue","stealth_agility"]) and not state.get("clues", {}).has("guild_archive"):
 		choices.append({"id":"wren_price_begin_infiltration","label":"[Stealth] We can get into the Ironbond archive ourselves."})
-	choices.append({"id":"continue","label":"Keep asking around Reddale."})
+	choices.append({"id":"wren_price_continue","label":"Keep asking around Reddale."})
 	return _dialogue("Wren Talbot", "“Somebody in Reddale moved Venn’s money. We keep pulling until we know where the other end of the rope goes.”", choices)
 
 
@@ -266,7 +275,7 @@ static func _confront_petra(simulation: WorldSimulation, persuaded: bool) -> Dic
 	var clues: Dictionary = state.get("clues", {})
 	var evidence_ready := clues.has("petra_recognition") or (clues.has("nella_drover") and clues.has("night_watch") and clues.has("baron_tariff_roll")) or _evidence_count(state) >= 4
 	if not persuaded and not evidence_ready:
-		return _dialogue("Guildmaster Petra Voss", "Petra’s expression closes. “You have a routing mark and a dead man’s accusation. Bring me something that actually ties this office to it.”", [{"id":"continue","label":"We will."}])
+		return _dialogue("Guildmaster Petra Voss", "Petra’s expression closes. “You have a routing mark and a dead man’s accusation. Bring me something that actually ties this office to it.”", [{"id":"wren_price_continue","label":"We will."}])
 	var lead := "You give Petra a way out: help expose a predecessor’s records instead of becoming part of the cover-up herself." if persuaded else "You lay the independent pieces out one by one until denial would require Petra to call half of Reddale liars."
 	return _dialogue("Guildmaster Petra Voss", lead + " She swears under her breath, unlocks a narrow iron cabinet, and pulls out a ledger wrapped in oilcloth. “This is older than my tenure. You did not get it from me.”", [
 		{"id":"wren_price_read_archive_persuaded" if persuaded else "wren_price_read_archive","label":"Read the old ledger."}
@@ -376,18 +385,18 @@ static func _aftermath_dialogue(simulation: WorldSimulation) -> Dictionary:
 		var state: Dictionary = relationships.snapshot(COMPANION_ID)
 		var agreement: Dictionary = state.get("agreement", {})
 		if String(agreement.get("state", "")) in ["dating","committed"]:
-			return _dialogue("Wren Talbot", "Wren catches your hand as you turn away. “Not solving anything else tonight. Just stay here a minute.” For once, she doesn’t make a joke out of needing you close.", [{"id":"continue","label":"Stay with her."}])
+			return _dialogue("Wren Talbot", "Wren catches your hand as you turn away. “Not solving anything else tonight. Just stay here a minute.” For once, she doesn’t make a joke out of needing you close.", [{"id":"wren_price_continue","label":"Stay with her."}])
 		return _dialogue("Wren Talbot", "Wren looks at you for a long moment. “You keep being the person I want beside me when things are worst. And I’m getting tired of pretending I don’t want you beside me when they aren’t.” She swallows. “Can I kiss you?”", [
 			{"id":"wren_price_aftercare_kiss_yes","label":"“Yes.”"},
 			{"id":"wren_price_aftercare_kiss_no","label":"“Not tonight.”"}
 		])
 	if mode == "attracted":
-		return _dialogue("Wren Talbot", "Wren exhales and bumps her shoulder against yours. “There is a thing between us. I’m not blind. But I’m not turning today into some stupid, desperate tumble just because I’m angry and you’re attractive. If it ever means something, I want it to mean something.”", [{"id":"continue","label":"Fair."}])
+		return _dialogue("Wren Talbot", "Wren exhales and bumps her shoulder against yours. “There is a thing between us. I’m not blind. But I’m not turning today into some stupid, desperate tumble just because I’m angry and you’re attractive. If it ever means something, I want it to mean something.”", [{"id":"wren_price_continue","label":"Fair."}])
 	if mode == "close_friend" or float(interpretation.get("friendship", 0.0)) >= 50.0:
-		return _dialogue("Wren Talbot", "Wren is quiet, then leans into you for a brief, fierce hug. “You’re the person I wanted here for this. That’s all. Just… thanks for being here.”", [{"id":"continue","label":"Always."}])
+		return _dialogue("Wren Talbot", "Wren is quiet, then leans into you for a brief, fierce hug. “You’re the person I wanted here for this. That’s all. Just… thanks for being here.”", [{"id":"wren_price_continue","label":"Always."}])
 	if mode == "romantic_low_desire":
-		return _dialogue("Wren Talbot", "Wren starts to say something, stops, and gives you a crooked smile instead. “There are things I want to tell you when I’ve worked out whether they’re real or just today talking. Give me a little time.”", [{"id":"continue","label":"Take it."}])
-	return _dialogue("Wren Talbot", "Wren folds the copied ledger page carefully. “Thanks for helping me get this far. I need some quiet before we go chasing the next name.”", [{"id":"continue","label":"I’ll give you space."}])
+		return _dialogue("Wren Talbot", "Wren starts to say something, stops, and gives you a crooked smile instead. “There are things I want to tell you when I’ve worked out whether they’re real or just today talking. Give me a little time.”", [{"id":"wren_price_continue","label":"Take it."}])
+	return _dialogue("Wren Talbot", "Wren folds the copied ledger page carefully. “Thanks for helping me get this far. I need some quiet before we go chasing the next name.”", [{"id":"wren_price_continue","label":"I’ll give you space."}])
 
 
 static func _sync_existing_evidence(simulation: WorldSimulation) -> void:
@@ -471,4 +480,4 @@ static func _dialogue(speaker: String, text: String, choices: Array[Dictionary],
 
 
 static func _failure(speaker: String, text: String) -> Dictionary:
-	return {"handled":true,"ok":false,"reason":"quest_dialogue_unavailable","speaker":speaker,"text":text,"choices":[{"id":"continue","label":"Understood."}]}
+	return {"handled":true,"ok":false,"reason":"quest_dialogue_unavailable","speaker":speaker,"text":text,"choices":[{"id":"wren_price_continue","label":"Understood."}]}
