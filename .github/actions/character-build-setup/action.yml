@@ -13,7 +13,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: .cache/ara3d-source
-        key: ara3d-source-1e1a90a9cb2010493f3cdc8c2dda5e732f13e086-nipple-joints-v1
+        key: ara3d-source-b60b5bece6d383d2cbb7067fd50e7c8e68b5a395-nipple-joints-v1
 
     - name: Install pinned Ara source and expose its breast joint landmarks
       shell: bash
@@ -24,7 +24,7 @@ runs:
           git clone https://github.com/olatunde85/3d-gen.git .cache/ara3d-source
         fi
         git -C .cache/ara3d-source fetch origin
-        git -C .cache/ara3d-source checkout --detach 1e1a90a9cb2010493f3cdc8c2dda5e732f13e086
+        git -C .cache/ara3d-source checkout --detach b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
         corepack enable
         corepack prepare pnpm@10.19.0 --activate
         cd .cache/ara3d-source
