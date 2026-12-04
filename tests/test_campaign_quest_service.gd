@@ -1425,6 +1425,7 @@ func _test_silver_flame_lich_hunt_pressure() -> void:
 	var player := CharacterState.new("player", "Player")
 	player.side = "player"
 	simulation.register_character(player)
+	simulation.player_character_id = player.id
 	var journal := simulation.campaign_journal
 	journal.set_world_flag("player_is_lich", true)
 	journal.set_world_flag("lich_became_known_at", 0.0)
