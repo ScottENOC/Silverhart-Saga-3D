@@ -9,7 +9,7 @@ func _run() -> void:
 	_verify_character(
 		"Generic female player",
 		"res://art/characters/ara_runtime/ara_player_female_body.glb",
-		"ara_player_female_body"
+		"player"
 	)
 	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
 	assert(profile_file != null, "Hollowmere profiles are required for fitted-garment coverage")
@@ -22,16 +22,23 @@ func _run() -> void:
 		if int(params.get("gender", 1)) != 0 or String(profile.get("game_id", "")) == "player":
 			continue
 		var model_name := String(profile.get("model", ""))
-		var key := model_name.get_file().get_basename().to_lower()
+		var key := String(profile.get("game_id", profile.get("id", model_name.get_file().get_basename()))).to_lower().replace("-", "_")
 		var body_path := "res://art/characters/hollowmere/" + model_name
-		if String(profile.get("id", "")) == "wren_talbot":
-			key = "wren"
-			body_path = "res://art/characters/companions/wren.glb"
+		match String(profile.get("id", "")):
+			"wren_talbot":
+				key = "companion_wren_talbot"
+				body_path = "res://art/characters/companions/wren.glb"
+			"reyna_fletcher":
+				key = "companion_reyna_fletcher"
+				body_path = "res://art/characters/companions/reyna.glb"
+			"mirabel_quill":
+				key = "companion_mirabel_quill"
+				body_path = "res://art/characters/companions/mirabel.glb"
 		_verify_character(String(profile.get("name", key)), body_path, key)
 	_verify_character(
 		"Dagna Stoneward",
 		"res://art/characters/companions/dagna.glb",
-		"dagna"
+		"companion_dagna"
 	)
 	print("FEMALE_CHARACTER_GARMENT_FITS_TEST: PASS")
 	quit(0)
