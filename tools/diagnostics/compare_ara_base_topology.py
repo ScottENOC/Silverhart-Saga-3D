@@ -197,7 +197,8 @@ def build_uv_grid(uvs, triangles, flip_v=False, cells=256):
 
 
 def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
-    source_tris, grid = build_uv_grid(source_uvs, source_faces, flip_v)
+    # Keep the source UV atlas fixed; test flipping only the exported GLB UVs.
+    source_tris, grid = build_uv_grid(source_uvs, source_faces, False)
     covered = 0
     ambiguous = 0
     flags = []
@@ -226,7 +227,9 @@ def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
 
 
 def project_uv_anchor(uvs, positions, triangles, anchor, flip_v=False):
-    indexed, grid = build_uv_grid(uvs, triangles, flip_v)
+    # The body UVs are the coordinate system used by the embedded image.
+    # Flip only the image-derived anchor when testing the alternate convention.
+    indexed, grid = build_uv_grid(uvs, triangles, False)
     p = uv_key(anchor, flip_v)
     cell = (math.floor(p[0] * 256), math.floor(p[1] * 256))
     hits = []
