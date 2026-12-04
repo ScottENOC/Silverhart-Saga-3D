@@ -26,6 +26,7 @@ const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_to
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
+const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
@@ -100,8 +101,21 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
+		return AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
-		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
+		var nessa_dialogue := DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
+		var accord_nessa_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not accord_nessa_dialogue.is_empty():
+			var nessa_choices: Array[Dictionary] = []
+			for choice_value in nessa_dialogue.get("choices", []):
+				if choice_value is Dictionary:
+					nessa_choices.append(choice_value.duplicate(true))
+			for choice_value in accord_nessa_dialogue.get("choices", []):
+				if choice_value is Dictionary:
+					nessa_choices.append(choice_value.duplicate(true))
+			nessa_dialogue["choices"] = nessa_choices
+		return nessa_dialogue
 	if npc_id in [DRUID_GROVE_CONTENT.UNICORN_ID, "wild_unicorn_monster"]:
 		return DRUID_GROVE_CONTENT.dialogue_for_unicorn(simulation)
 	if npc_id in [DEL_ASHWORTH_DIALOGUE.NPC_ID, DEL_ASHWORTH_DIALOGUE.TESSA_ID, "del_ashworth", "thieves_guild_fence"]:
@@ -266,6 +280,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("aelwen_living_accord_"):
+		return AELWEN_LIVING_ACCORD_CONTENT.resolve_choice(simulation, choice)
 	if choice_id == "conversation_end":
 		return {"handled": true, "ok": true, "close": true}
 	if choice_id.begins_with("druid_grove_") or choice_id.begins_with("unicorn_tracking_"):
