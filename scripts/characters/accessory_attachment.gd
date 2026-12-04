@@ -56,16 +56,23 @@ static func attach_piercing(
 		and uv_anchor.x >= 0.0 and uv_anchor.x <= 1.0
 		and uv_anchor.y >= 0.0 and uv_anchor.y <= 1.0
 	)
-	var socket := character_root.find_child(socket_name, true, false) as Node3D
-	if socket == null and has_texture_anchor:
+	var socket: Node3D = null
+	if has_texture_anchor:
+		# A texture anchor is authoritative. Replace any older locator with a
+		# UV-projected, bone-following socket rather than silently reusing it.
+		var previous_socket := character_root.find_child(socket_name, true, false) as Node3D
+		if previous_socket != null:
+			previous_socket.free()
 		socket = _create_texture_uv_nipple_socket(character_root, socket_name, uv_anchor, accessory_id)
 		if socket == null:
 			push_warning("Cannot fit piercing '%s': skin-texture UV anchor %s did not map to the accepted body mesh" % [accessory_id, str(uv_anchor)])
 			return null
-	elif socket == null and socket_name.begins_with("SOCKET_Nipple_"):
-		# Retain this legacy path for non-companion player models that do not
-		# carry a texture-derived anatomical anchor.
-		socket = _create_mirrored_nipple_socket(character_root, socket_name)
+	else:
+		socket = character_root.find_child(socket_name, true, false) as Node3D
+		if socket == null and socket_name.begins_with("SOCKET_Nipple_"):
+			# Retain this legacy path for non-companion player models that do not
+			# carry a texture-derived anatomical anchor.
+			socket = _create_mirrored_nipple_socket(character_root, socket_name)
 	if socket == null:
 		push_warning("Character is missing piercing socket: " + socket_name)
 		return null
