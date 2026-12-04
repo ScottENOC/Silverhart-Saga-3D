@@ -16,6 +16,7 @@ on:
       - 'scripts/presentation/ara_character_actor.gd'
       - 'scripts/presentation/campaign_character_actor_factory.gd'
       - 'tests/test_companion_texture_piercing_anchors.gd'
+      - 'tests/test_wren_runtime_piercing.gd'
       - 'scripts/presentation/ara_character_details.gd'
       - 'tests/render_wren_piercing_diagnostic.gd'
       - 'tests/render_companion_piercing_diagnostics.gd'
