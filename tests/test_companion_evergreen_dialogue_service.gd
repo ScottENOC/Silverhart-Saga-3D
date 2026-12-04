@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
 	_test_aldric_party_gates_and_persistence()
 	_test_other_companion_evergreen_pools()
+	_test_resolution_specific_milestone_reflections()
 	_test_fenn_and_alden_are_world_npc_dialogue_not_party_companions()
 	if failures > 0:
 		push_error("%d evergreen dialogue assertion(s) failed." % failures)
@@ -90,6 +91,36 @@ func _test_fenn_and_alden_are_world_npc_dialogue_not_party_companions() -> void:
 		for choice_value in after_use.get("choices", []):
 			var choice: Dictionary = choice_value
 			_check(String(choice.get("topic_id", "")) != String(selected.get("topic_id", "")), "%s NPC topic cooldown is respected" % npc.display_name)
+		simulation.free()
+
+
+
+func _test_resolution_specific_milestone_reflections() -> void:
+	var cases := [
+		{"companion":"mirabel_quill","quest":"mirabel_unquiet_concordance","resolution":"preserve_open","expected":"dangerous pages"},
+		{"companion":"fenn_oakheart","quest":"fenn_living_boundary","resolution":"managed_spillway","expected":"spillway still feels right"},
+		{"companion":"reyna_fletcher","quest":"reyna_empty_blind","resolution":"witness_deal","expected":"Tamsin is alive"},
+		{"companion":"brother_alden","quest":"alden_uncounted","resolution":"restore_names","expected":"individual names"}
+	]
+	for case_value in cases:
+		var case_data: Dictionary = case_value
+		var simulation := WorldSimulation.new()
+		_add_companion(simulation, String(case_data.companion))
+		_add_companion(simulation, "player")
+		simulation.campaign_journal.quests[String(case_data.quest)] = {
+			"status":"completed",
+			"decisions":{"resolution":String(case_data.resolution)}
+		}
+		var topics := SERVICE.topics_for_companion(simulation, String(case_data.companion))
+		var milestone: Dictionary = {}
+		for topic in topics:
+			if String(topic.get("topic_id", "")) in ["concordance_aftermath","boundary_aftermath","empty_blind_aftermath","uncounted_aftermath"]:
+				milestone = topic
+				break
+		_check(not milestone.is_empty(), "%s milestone appears after its quest is completed" % String(case_data.companion))
+		var response := SERVICE.resolve_topic(simulation, milestone)
+		_check(bool(response.get("ok", false)), "%s milestone reflection resolves" % String(case_data.companion))
+		_check(String(response.get("text", "")).contains(String(case_data.expected)), "%s receives the reflection for %s" % [String(case_data.companion), String(case_data.resolution)])
 		simulation.free()
 
 
