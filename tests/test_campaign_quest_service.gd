@@ -1976,6 +1976,14 @@ func _test_sunken_cache_stealth_placeholder() -> void:
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing("thieves_guild"), 40.0))
 	assert(not player.inventory.has("guild_cache_prize"), "The placeholder must not invent a physical evidence item.")
 
+	simulation.campaign_journal.adjust_faction_reputation("thieves_guild", 10.0, 0.0, "Fence tier regression")
+	var trusted_tessa := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "tessa_nightshade")
+	assert(String(trusted_tessa.get("text", "")).contains("Corvin vouches"))
+	var tessa_member_shop := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "tessa_fence_open_shop"})
+	assert(String(tessa_member_shop.get("merchant_id", "")) == "tessa_nightshade_member")
+	var trusted_del_shop := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "del_ashworth_open_shop"})
+	assert(String(trusted_del_shop.get("merchant_id", "")) == "del_ashworth", "Outlying fences do not receive the capital member stock.")
+
 	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "thieves_guild_sunken_cache_accept"})
 	assert(not bool(repeated.get("ok", false)), "The placeholder must not award the cache twice.")
 	assert(player.gold == starting_gold + 60)
