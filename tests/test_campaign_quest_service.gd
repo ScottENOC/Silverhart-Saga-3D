@@ -1937,11 +1937,11 @@ func _test_sunken_cache_stealth_placeholder() -> void:
 
 	var tessa_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "tessa_nightshade")
 	assert(String(tessa_dialogue.get("speaker", "")) == "Tessa Nightshade")
-	assert(_has_choice_prefix(tessa_dialogue.get("choices", []), "del_ashworth_sunken_cache_offer"))
+	assert(_has_choice_prefix(tessa_dialogue.get("choices", []), "tessa_sunken_cache_offer"))
 	var del_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "del_ashworth_human_male")
 	assert(String(del_dialogue.get("speaker", "")) == "Del Ashworth")
 	assert(_has_choice_prefix(del_dialogue.get("choices", []), "del_ashworth_sunken_cache_offer"))
-	var offer := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "del_ashworth_sunken_cache_offer"})
+	var offer := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "tessa_sunken_cache_offer"})
 	var offer_dialogue: Dictionary = offer.get("dialogue", {})
 	assert(bool(offer.get("ok", false)))
 	assert(String(offer_dialogue.get("text", "")).contains("Rook Talvane"))
