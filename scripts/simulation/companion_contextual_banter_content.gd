@@ -583,3 +583,13 @@ const CONTEXT := {
     ]
   }
 }
+
+
+const ROLLOUT_PATTERNS := {
+	"Wren Talbot": {"home": "hollowmere|millbrook"},
+	"Ser Aldric Thorne": {"home": "silverhart|vigil"},
+	"Mirabel Quill": {"home": "archive|library|academy|silverhart"},
+	"Fenn Oakheart": {"home": "grove|forest|greenwood|wildwood"},
+	"Reyna Fletcher": {"home": "northwatch|watchpost|ranger"},
+	"Brother Alden": {"home": "temple|monastery|abbey|sanctuary"}
+}
