@@ -66,7 +66,7 @@ static func topics_for_companion(simulation: WorldSimulation, companion_id: Stri
 				continue
 		if String(topic.get("reactive", "")) == "injury" and not _party_has_injury(simulation):
 			continue
-		if String(topic.get("reactive", "")) == "lich" and not bool(simulation.get_meta("player_is_lich", false)):
+		if String(topic.get("reactive", "")) == "lich" and not _player_is_lich(simulation):
 			continue
 		var label := String(topic.label)
 		if uses > 0 and topic_id in ["crown_aftermath", "measure_aftermath"]:
@@ -150,9 +150,16 @@ static func _is_in_party(simulation: WorldSimulation, id: String) -> bool:
 static func _party_has_injury(simulation: WorldSimulation) -> bool:
 	for value in simulation.get_party_member_ids():
 		var character := simulation.get_character(String(value))
-		if character != null and character.max_hp > 0 and float(character.current_hp) / float(character.max_hp) < 0.45:
+		if character != null and character.max_health > 0 and float(character.health) / float(character.max_health) < 0.45:
 			return true
 	return false
+
+
+static func _player_is_lich(simulation: WorldSimulation) -> bool:
+	if bool(simulation.get_meta("player_is_lich", false)):
+		return true
+	var player := simulation.get_character("player")
+	return player != null and (player.tags.has("lich") or player.tags.has("undead_lich"))
 
 
 static func _display_name(id: String) -> String:
