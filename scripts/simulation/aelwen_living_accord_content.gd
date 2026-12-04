@@ -179,8 +179,11 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if npc_id in [NESSA_ID, "elder_nessa_wren_elf_female"] and status == "active":
 		if _decision_recorded(journal.quest_state(QUEST_ID), "nessa_counsel_heard"):
 			return {}
-		var choices: Array[Dictionary] = [{"id": "aelwen_living_accord_nessa_counsel", "label": "Ask Nessa what she thinks of the forest boundary."}]
-		return _dialogue("Elder Nessa Wren", "A boundary can be flexible without becoming meaningless. If the courts want that, make the flexibility explicit and make both sides responsible for it.", choices)
+		var fenn_state := journal.quest_state("fenn_living_boundary")
+		var nessa_line := "A boundary can be flexible without becoming meaningless. If the courts want that, make the flexibility explicit and make both sides responsible for it."
+		if String(fenn_state.get("resolution", "")) == "managed_spillway":
+			 nessa_line = "Nessa gives a small, knowing smile. “You have already seen that a boundary can move without becoming meaningless. The marsh changed because water changed. This border changes only if people agree to change it. Those are not the same thing.”"
+		return _dialogue("Elder Nessa Wren", nessa_line, [{"id": "aelwen_living_accord_nessa_counsel", "label": "Ask Nessa what she thinks of the forest boundary."}])
 	return {}
 
 
@@ -231,17 +234,15 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 
 
 static func fenn_counsel_text(simulation: WorldSimulation) -> String:
-	if simulation == null or not (simulation.is_party_member(FENN_ID) or simulation.is_party_member("companion_" + FENN_ID)):
+	if simulation == null or simulation.campaign_journal == null or not (simulation.is_party_member(FENN_ID) or simulation.is_party_member("companion_" + FENN_ID)):
 		return ""
-	var fenn_quest := simulation.campaign_journal.quest_state("fenn_living_boundary")
-	var previous_resolution := String(fenn_quest.get("resolution", ""))
-	match previous_resolution:
-		"preserve_marsh":
-			return "Fenn folds his arms. “Some places need a line people simply do not cross. If the Court keeps having to renegotiate every time Silverhart wants another tree, that is not much of a boundary.”"
-		"drain_marsh":
-			return "Fenn looks from Aelwen to the map. “Managed use is still management. Mark stormfall first, agree a greenwood quota if you truly need one, and have both sides choose the trees. The important part is that neither side gets to quietly redefine the bargain alone.”"
-		"compensate_preserve", "managed_spillway":
-			return "Fenn looks from Aelwen to the map. “Managed use is still management. Mark stormfall first, agree a greenwood quota if you truly need one, and have both sides choose the trees. The important part is that neither side gets to quietly redefine the bargain alone.”"
+	var chain := COMPANION_RUNTIME_STORE.quest_chain_state_for(simulation)
+	var arc_state: Dictionary = chain.arc_states.get(FENN_ID, {}) if chain != null else {}
+	var stewardship := float(arc_state.get("stewardship", 0.0))
+	if stewardship <= -40.0:
+		return "Fenn folds his arms. “Some places need a line people simply do not cross. If the Court keeps having to renegotiate every time Silverhart wants another tree, that is not much of a boundary.”"
+	if stewardship >= 10.0:
+		return "Fenn looks from Aelwen to the map. “Managed use is still management. Mark stormfall first, agree a greenwood quota if you truly need one, and have both sides choose the trees. The important part is that neither side gets to quietly redefine the bargain alone.”"
 	return "Fenn taps the edge of the map. “You can preserve a forest and still admit people live beside it. I would start with stormfall, mark anything else together, and make the boundary something both sides have to maintain.”"
 
 
