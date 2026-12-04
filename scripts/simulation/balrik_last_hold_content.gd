@@ -105,7 +105,7 @@ static func note_thrain_counsel(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "quest_not_active"}
 	var journal := simulation.campaign_journal
 	var state := journal.quest_state(QUEST_ID)
-	if state.get("decisions", {}).get("thrain_counsel_heard", false) == true:
+	if state.get("decisions", {}).has("thrain_counsel_heard"):
 		return {"ok": true, "already_recorded": true}
 	var result := journal.record_decision(QUEST_ID, "thrain_counsel_heard", "Thrain Emberhand")
 	if result.get("ok", false) == true:
@@ -120,7 +120,7 @@ static func note_mirabel_counsel(simulation: WorldSimulation) -> Dictionary:
 		return {"ok": false, "reason": "mirabel_not_in_party"}
 	var journal := simulation.campaign_journal
 	var state := journal.quest_state(QUEST_ID)
-	if state.get("decisions", {}).get("mirabel_counsel_heard", false) == true:
+	if state.get("decisions", {}).has("mirabel_counsel_heard"):
 		return {"ok": true, "already_recorded": true}
 	var result := journal.record_decision(QUEST_ID, "mirabel_counsel_heard", "Mirabel Quill")
 	if result.get("ok", false) == true:
@@ -185,15 +185,15 @@ static func dialogue_for_king(simulation: WorldSimulation) -> Dictionary:
 		return {}
 	if status == "active":
 		var choices: Array[Dictionary] = []
-		if _mirabel_is_present(simulation) and not state.get("decisions", {}).get("mirabel_counsel_heard", false) == true:
+		if _mirabel_is_present(simulation) and not state.get("decisions", {}).has("mirabel_counsel_heard"):
 			choices.append({"id": "balrik_last_hold_mirabel_counsel", "label": "[Mirabel] Ask how she would approach the old warning."})
 		for resolution_id in RESOLUTIONS:
 			var spec: Dictionary = RESOLUTIONS[resolution_id]
 			choices.append({"id": "balrik_last_hold_resolve:" + resolution_id, "label": String(spec.get("label", resolution_id))})
 		var counsel := PackedStringArray()
-		if state.get("decisions", {}).get("thrain_counsel_heard", false) == true:
+		if state.get("decisions", {}).has("thrain_counsel_heard"):
 			counsel.append("Thrain’s caution is part of the discussion.")
-		if state.get("decisions", {}).get("mirabel_counsel_heard", false) == true:
+		if state.get("decisions", {}).has("mirabel_counsel_heard"):
 			counsel.append("Mirabel’s assessment is part of the discussion.")
 		var suffix := "\n\n" + " ".join(counsel) if not counsel.is_empty() else ""
 		return _dialogue("King Balrik Deepholm", "Balrik has the warning rubbing beside the mine plans. “Keeping one hold alive is not the same as never opening another door. But I want a policy I can explain to the grandchildren of the folk I send below.”" + suffix, choices)
@@ -214,7 +214,7 @@ static func dialogue_for_thrain(simulation: WorldSimulation) -> Dictionary:
 	if not _is_active(simulation):
 		return {}
 	var state := simulation.campaign_journal.quest_state(QUEST_ID)
-	if state.get("decisions", {}).get("thrain_counsel_heard", false) == true:
+	if state.get("decisions", {}).has("thrain_counsel_heard"):
 		return _dialogue("Thrain Emberhand", "Thrain nods toward the rubbing. “I have said my piece. Three careful folk, not thirty hungry ones. Measure. Ward. Stop when the mountain tells you to stop.”", [{"id": "conversation_end", "label": "Understood."}])
 	return _dialogue("Thrain Emberhand", "Thrain turns the warning over in silence before answering. “A smith who never tests a seam becomes a museum keeper. A miner who ignores a warning becomes a memorial.” He taps the old transcription. “If Balrik asks me: send three careful folk, not thirty hungry ones. Measure. Ward. Stop the instant the mountain tells you to stop.”", [
 		{"id": "balrik_last_hold_thrain_counsel", "label": "Carry that advice to King Balrik."}
