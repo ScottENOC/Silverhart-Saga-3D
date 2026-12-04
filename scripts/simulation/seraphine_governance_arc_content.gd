@@ -221,11 +221,11 @@ static func ensure_state(journal: CampaignJournal) -> Dictionary:
 	state["restraint"] = _clamp_score(state.get("restraint", 10))
 	state["centralisation"] = _clamp_score(state.get("centralisation", 5))
 	state["confidence"] = _clamp_score(state.get("confidence", 0))
-	if not state.get("known_keys", []) is Array:
+	if not (state.get("known_keys", []) is Array):
 		state["known_keys"] = []
-	if not state.get("history", []) is Array:
+	if not (state.get("history", []) is Array):
 		state["history"] = []
-	if not state.get("policies", {}) is Dictionary:
+	if not (state.get("policies", {}) is Dictionary):
 		state["policies"] = {}
 	journal.world_flags[STATE_FLAG] = state
 	return state
@@ -445,7 +445,7 @@ static func dialogue_for_queen(simulation: WorldSimulation) -> Dictionary:
 			choices.append({"id": "seraphine_arc_queen_decides", "label": "You have heard everyone. Make the decision you think the Crown can live with."})
 			return _dialogue("Queen Seraphine Corrin", String(chapter.get("decision", "")), choices)
 		var missing := _missing_counsel(journal, quest_id)
-		return _dialogue("Queen Seraphine Corrin", String(chapter.get("intro", "")) + "\n\nYou still need to hear: " + " and ".join(missing) + ".", [
+		return _dialogue("Queen Seraphine Corrin", String(chapter.get("intro", "")) + "\n\nYou still need to hear: " + " and ".join(PackedStringArray(missing)) + ".", [
 			{"id": "conversation_end", "label": "I’ll bring you their counsel."}
 		])
 	for candidate in [COMPANY_QUEST, BORDER_QUEST, SECRETS_QUEST]:
@@ -614,7 +614,7 @@ static func sync_existing_consequences(simulation: WorldSimulation) -> void:
 	var wren := journal.quest_state("wren_crown_quiet_hand")
 	if String(wren.get("status", "")) == "completed":
 		var wren_decisions: Dictionary = wren.get("decisions", {})
-		var resolution := String(wren_decisions.get("resolution", ""))
+		var resolution := String(wren_decisions.get("resolution", wren.get("effective_resolution", "")))
 		if resolution == "wren_decides":
 			resolution = String(wren_decisions.get("effective_resolution", wren_decisions.get("wren_decision", "wren_decides")))
 		if resolution == "public_inquiry":
