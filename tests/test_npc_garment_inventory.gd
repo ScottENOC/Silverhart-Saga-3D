@@ -13,7 +13,12 @@ func _run() -> void:
 	_test_all_female_profiles()
 	_check(GarmentCatalog.validate_catalogue().is_empty(), "Garment catalogue should validate")
 	var material_ids := GarmentCatalog.get_material_ids()
-	_check(material_ids.size() == 33, "Catalogue should expose exactly 33 materials")
+	_check(material_ids.size() == 33, "Catalogue should expose 31 fabric patterns plus two openwork materials")
+	var fabric_pattern_count := 0
+	for material_id in material_ids:
+		if String(GarmentCatalog.get_material(material_id).get("kind", "")) == "fabric_pattern":
+			fabric_pattern_count += 1
+	_check(fabric_pattern_count == 31, "NPC fabric selection should cover all 31 Ara fabric patterns")
 	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
 	for material_id in material_ids:
 		_check(float(GarmentCatalog.get_material(material_id).get("npc_weight", 0.0)) > 0.0, "Every catalogue material should be eligible for NPC skirts: " + material_id)
@@ -68,6 +73,12 @@ func _run() -> void:
 	var female_skirt: Dictionary = female.equipped_item_data.get("pants", {})
 	_check(String(female_bottom.get("npc_wear_category", "")) in ["female", "unisex"], "Female NPC bottom garment should be category-compatible")
 	_check(String(female_top.get("id", "")) == "bikini_top", "Female NPC top garment should be the completed bikini top")
+	_check(String(female_bottom.get("id", "")) == "bikini_bottom", "Female NPC bottom garment should be fitted bikini briefs")
+	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+		var slider_value := float(fit_sliders.get(slider_name, -1.0))
+		_check(slider_value >= 0.4 and slider_value <= 0.8, "Female NPC brief slider %s should be between 0.4 and 0.8" % slider_name)
+	_check(String(female_bottom.get("garment_appearance", {}).get("material_id", "")) in material_ids, "Female NPC briefs should select a catalogue fabric")
 	_check(not String(female_skirt.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC skirt should persist its material selection")
 	_check([35, 45, 55, 65].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a supported length")
 	_check(not female_skirt.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC skirt should persist per-region appearance")
@@ -114,6 +125,7 @@ func _run() -> void:
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 1.0)), 0.5), "Wren's black bikini should retain its 50% transparency setting")
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
+	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive the fitted bikini briefs as her underwear bottom")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
 	simulation.register_character(wren)
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
@@ -211,6 +223,7 @@ func _test_all_female_profiles() -> void:
 		simulation.register_character(state)
 		_check(state.gender_presentation == "Feminine", "%s should retain female body presentation from its authored profile (got %s)" % [character_id, state.gender_presentation])
 		_check(String(state.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "%s should receive the bikini top" % character_id)
+		_check(String(state.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "%s should receive fitted bikini briefs" % character_id)
 		_check(String(state.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "%s should receive the skirt" % character_id)
 		checked += 1
 	_check(checked >= 7, "All seven female Hollowmere/companion profiles should be covered by the allocator test")
