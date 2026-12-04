@@ -397,16 +397,17 @@ static func _tick_pair_familiarity(simulation: WorldSimulation, hour: int) -> vo
 			var pair_key := String(names[0]) + "|" + String(names[1])
 			var first_state := simulation.companion_bonds.snapshot(first_id, second_id)
 			var second_state := simulation.companion_bonds.snapshot(second_id, first_id)
-			var initial_gain := 1.0
+			var first_gain := 1.0
+			var second_gain := 1.0
 			if not bool(initialized.get(pair_key, false)):
 				if String(first_state.get("last_event_key", "")).is_empty() and float(first_state.get("familiarity", 0.0)) <= 0.0:
-					initial_gain += 10.0
+					first_gain += 10.0
 				if String(second_state.get("last_event_key", "")).is_empty() and float(second_state.get("familiarity", 0.0)) <= 0.0:
-					initial_gain += 10.0
+					second_gain += 10.0
 				initialized[pair_key] = true
 			var event_key := "shared_party_hour:%d:%s:%s" % [hour, first_id, second_id]
-			simulation.companion_bonds.adjust(first_id, second_id, {"familiarity": initial_gain}, event_key, "spent another hour travelling together")
-			simulation.companion_bonds.adjust(second_id, first_id, {"familiarity": initial_gain}, event_key + ":reverse", "spent another hour travelling together")
+			simulation.companion_bonds.adjust(first_id, second_id, {"familiarity": first_gain}, event_key, "spent another hour travelling together")
+			simulation.companion_bonds.adjust(second_id, first_id, {"familiarity": second_gain}, event_key + ":reverse", "spent another hour travelling together")
 	state["initialized_pairs"] = initialized
 	simulation.set_meta(META_KEY, state)
 
