@@ -2297,6 +2297,10 @@ func harvest_camp_timber_tree(character_id: String, hex: Vector2i) -> Dictionary
     if not bool(camp_simulation.environment.get("trees_nearby", false)):
         return {"ok": false, "reason": "no_trees_nearby"}
     var worker := get_character(character_id)
+    if worker == null:
+        return {"ok": false, "reason": "character_unavailable"}
+    if worker.axial != hex:
+        return {"ok": false, "reason": "not_at_timber_tree"}
     var shared_axe := false
     for party_member_id_value in camp_simulation.party_ids:
         var party_member := get_character(String(party_member_id_value))
