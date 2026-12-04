@@ -382,7 +382,12 @@ static func run_banter(simulation: WorldSimulation, force: bool = false, context
 			var last_at := float(state.get("pair_last_at", {}).get(key, -999999.0))
 			if now - last_at < PAIR_COOLDOWN:
 				continue
-			var score := simulation.companion_bonds.compatibility_score(first_id, second_id)
+			var first_bond := simulation.companion_bonds.snapshot(first_id, second_id)
+			var second_bond := simulation.companion_bonds.snapshot(second_id, first_id)
+			var familiarity := (float(first_bond.get("familiarity", 0.0)) + float(second_bond.get("familiarity", 0.0))) * 0.5
+			var friendship := (float(first_bond.get("friendship", 0.0)) + float(second_bond.get("friendship", 0.0))) * 0.5
+			var trust := (float(first_bond.get("trust", 0.0)) + float(second_bond.get("trust", 0.0))) * 0.5
+			var score := familiarity + friendship * 0.3 + trust * 0.15
 			if key != String(state.get("last_banter_pair", "")):
 				score += 8.0
 			candidates.append({"first_id": first_id, "second_id": second_id, "key": key, "score": score})
