@@ -21,6 +21,15 @@ BASE_OBJ_URL = (
     "master/makehuman/data/3dobjs/base.obj"
 )
 COMPANIONS = ("wren", "dagna", "reyna", "mirabel", "aldric")
+# Pixel centres measured from each accepted GLB's own embedded Skin texture.
+# These are UV landmarks, not 3D-space search windows.
+TEXTURE_NIPPLE_CENTRES = {
+    "wren": {"image_left": (665, 613), "image_right": (895, 613)},
+    "dagna": {"image_left": (666, 616), "image_right": (893, 616)},
+    "reyna": {"image_left": (666, 616), "image_right": (890, 616)},
+    "mirabel": {"image_left": (666, 616), "image_right": (893, 616)},
+    "aldric": {"image_left": (663, 621), "image_right": (895, 618)},
+}
 COMPANION_DIR = ROOT / "art" / "characters" / "companions"
 OUT = ROOT / "artifacts" / "ara-topology"
 COMPONENTS = {
@@ -216,6 +225,54 @@ def map_uv_points_to_base(glb_uvs, source_uvs, source_faces, flip_v=False):
     }
 
 
+def project_uv_anchor(uvs, positions, triangles, anchor, flip_v=False):
+    indexed, grid = build_uv_grid(uvs, triangles, flip_v)
+    p = uv_key(anchor, flip_v)
+    cell = (math.floor(p[0] * 256), math.floor(p[1] * 256))
+    hits = []
+    for tri_index in grid.get(cell, []):
+        tri_uv = indexed[tri_index]
+        bary = uv_barycentric(p, tri_uv[0], tri_uv[1], tri_uv[2])
+        if bary is None:
+            continue
+        tri = triangles[tri_index]
+        a, b, c = (positions[i] for i in tri)
+        pos = tuple(bary[0] * a[k] + bary[1] * b[k] + bary[2] * c[k] for k in range(3))
+        ab = tuple(b[k] - a[k] for k in range(3))
+        ac = tuple(c[k] - a[k] for k in range(3))
+        normal = (
+            ab[1] * ac[2] - ab[2] * ac[1],
+            ab[2] * ac[0] - ab[0] * ac[2],
+            ab[0] * ac[1] - ab[1] * ac[0],
+        )
+        length = math.sqrt(sum(v * v for v in normal)) or 1.0
+        normal = tuple(v / length for v in normal)
+        hits.append({"triangle_index": tri_index, "barycentric": [round(v, 6) for v in bary],
+                     "position": [round(v, 6) for v in pos], "normal": [round(v, 6) for v in normal]})
+    return hits
+
+
+def image_dimensions(data, mime):
+    if mime == "image/png" and data[:8] == b"\x89PNG\r\n\x1a\n":
+        return struct.unpack(">II", data[16:24])
+    if mime in ("image/jpeg", "image/jpg"):
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                i += 1
+                continue
+            marker = data[i + 1]
+            i += 2
+            if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+                continue
+            length = struct.unpack_from(">H", data, i)[0]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                height, width = struct.unpack_from(">HH", data, i + 3)
+                return width, height
+            i += length
+    return None
+
+
 def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
     doc, binary = glb_chunks(path)
     meshes = body_mesh_candidates(doc, binary)
@@ -284,10 +341,12 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
                     digest = hashlib.sha256(image_bytes).hexdigest()[:12]
                     texture_path = OUT / f"skin_texture_{path.stem}_{digest}.{extension}"
                     texture_path.write_bytes(image_bytes)
+                    dimensions = image_dimensions(image_bytes, mime)
                     skin_texture_info = {
                         "status": "extracted",
                         "material": skin_material.get("name", ""),
                         "mime_type": mime,
+                        "dimensions": list(dimensions) if dimensions else None,
                         "bytes": len(image_bytes),
                         "sha256": hashlib.sha256(image_bytes).hexdigest(),
                         "artifact_file": texture_path.name,
@@ -322,10 +381,27 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
         }
     best = {key: value for key, value in best.items() if key != "mapped_flags"}
     exact_matches = sum((exact & source_counter).values())
+
+    # Project texture landmarks onto the actual exported body triangles. Try
+    # both UV vertical conventions and let the resulting 3D chest position
+    # distinguish them; no world-space breast rectangle is involved.
+    texture_anchors = {}
+    dimensions = skin_texture_info.get("dimensions")
+    if dimensions:
+        width, height = dimensions
+        for label, (px, py) in TEXTURE_NIPPLE_CENTRES.get(path.stem, {}).items():
+            uv_anchor = (px / width, py / height)
+            texture_anchors[label] = {
+                "pixel": [px, py],
+                "uv": [round(uv_anchor[0], 7), round(uv_anchor[1], 7)],
+                "direct": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, False),
+                "v_flipped": project_uv_anchor(body_uvs, body_positions, body_triangles, uv_anchor, True),
+            }
     return {
         "file": path.name,
         "generator": doc.get("asset", {}).get("generator"),
         "skin_base_colour_texture": skin_texture_info,
+        "texture_nipple_landmark_projection": texture_anchors,
         "selected_mesh": {
             "name": chosen["name"],
             "triangle_count_all_materials": chosen["triangles"],
