@@ -287,7 +287,7 @@ func _complete_fire_starting_task(character_id: String) -> void:
 	_fire_starting[character_id] = true
 	await get_tree().create_timer(3.5).timeout
 	_fire_starting.erase(character_id)
-	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+	if not await _wait_for_camp_combat_clear():
 		return
 	var result: Dictionary = simulation.camp_simulation.ignite_campfire()
 	if not bool(result.get("ok", false)):
@@ -330,7 +330,8 @@ func _begin_cook_pickup_task(character_id: String) -> void:
 	var actor: Variant = _actor_for_id(character_id)
 	var pickup_duration := _play_camp_interaction(actor, ["pick_up"])
 	await get_tree().create_timer(pickup_duration).timeout
-	if not await _wait_for_camp_combat_clear():
+	var can_resume_cook := await _wait_for_camp_combat_clear()
+	if not can_resume_cook:
 		_cook_task_running.erase(character_id)
 		return
 	var kit_taken := false
@@ -414,7 +415,10 @@ func _finish_cook_task(character_id: String) -> void:
 
 
 func _on_meal_ready(summary: Dictionary) -> void:
-	if _meal_serving_started or not await _wait_for_camp_combat_clear():
+	if _meal_serving_started:
+		return
+	var can_serve_meal := await _wait_for_camp_combat_clear()
+	if not can_serve_meal:
 		return
 	_meal_serving_started = true
 	var recipients: Array = summary.get("recipient_ids", [])
@@ -427,7 +431,8 @@ func _on_meal_ready(summary: Dictionary) -> void:
 	if not _meal_cook_character_id.is_empty() and simulation.camp_simulation.assignments.has(_meal_cook_character_id):
 		simulation.camp_simulation.assign_activity(_meal_cook_character_id, "serve_meal", false)
 		await get_tree().create_timer(2.4).timeout
-		if await _wait_for_camp_combat_clear():
+		var can_eat_meal := await _wait_for_camp_combat_clear()
+		if can_eat_meal:
 			simulation.camp_simulation.assign_activity(_meal_cook_character_id, "eat_meal", false)
 
 
