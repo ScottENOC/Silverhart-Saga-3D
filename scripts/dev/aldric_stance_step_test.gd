@@ -8,7 +8,6 @@ const RIG := preload("res://scripts/posing/leg_rig_builder.gd")
 const ALDRIC_MODEL := "res://art/characters/companions/aldric.glb"
 const FPS := 24
 const STEP_DURATION := 0.80
-const FOLLOW_THROUGH_M := 0.10
 
 var failures: Array[String] = []
 var capture_frames := true
@@ -140,6 +139,8 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		_fail("Planted front foot drifted %.3f m during swing" % max_support_drift)
 	if landing_error > 0.025:
 		_fail("Rear foot missed its landing target by %.3f m" % landing_error)
+	if max_com_path_error > 0.04:
+		_fail("Centre of mass lagged its foot-synchronised path by %.3f m" % max_com_path_error)
 	if absf(absf(final_gap) - initial_gap) > 0.025:
 		_fail("Foot separation changed: started %.3f m, ended %.3f m" % [initial_gap, absf(final_gap)])
 
@@ -165,8 +166,8 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		await get_tree().process_frame
 		await _capture_frame()
 
-	print("ALDRIC_STANCE_VIEW=%s front_side=%s rear_side=%s initial_gap=%.3f final_gap=%.3f initial_com_error=%.3f final_com_error=%.3f peak_lift=%.3f support_drift=%.3f landing_error=%.3f transfer_rear_drift=%.3f transfer_front_drift=%.3f" % [
-		view_name, String(front_side), String(rear_side), initial_gap, absf(final_gap), centred_start_error, final_com_error, max_lift, max_support_drift, landing_error, support_drift_after_transfer, front_drift_after_transfer
+	print("ALDRIC_STANCE_VIEW=%s front_side=%s rear_side=%s initial_gap=%.3f final_gap=%.3f initial_com_error=%.3f final_com_error=%.3f peak_lift=%.3f support_drift=%.3f landing_error=%.3f com_path_error=%.3f transfer_rear_drift=%.3f transfer_front_drift=%.3f" % [
+		view_name, String(front_side), String(rear_side), initial_gap, absf(final_gap), centred_start_error, final_com_error, max_lift, max_support_drift, landing_error, max_com_path_error, support_drift_after_transfer, front_drift_after_transfer
 	])
 	director.relax()
 	for child in get_children():
