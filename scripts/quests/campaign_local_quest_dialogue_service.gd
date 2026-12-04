@@ -105,7 +105,9 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	if npc_id in [WIZARD_VENDETTA_CONTENT.CORSTANE_ID, "lady_corstane", WIZARD_VENDETTA_CONTENT.THESSALY_ID, "court_wizard_thessaly", WIZARD_VENDETTA_CONTENT.QUEEN_ID, "elf_queen"]:
-		return WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var wizard_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not wizard_dialogue.is_empty():
+			return wizard_dialogue
 	if npc_id in DRUID_GROVE_CONTENT.NESSA_IDS:
 		return DRUID_GROVE_CONTENT.dialogue_for_nessa(simulation)
 	if npc_id in [DRUID_GROVE_CONTENT.UNICORN_ID, "wild_unicorn_monster"]:
