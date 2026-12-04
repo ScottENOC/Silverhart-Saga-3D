@@ -203,16 +203,32 @@ def main():
                 source = output_dir / garment / (key + "-" + garment + "-runtime.glb")
                 if not source.is_file() or source.stat().st_size < 1000:
                     raise RuntimeError("Missing fitted runtime output: " + str(source))
-                temporary = output_path.with_suffix(".glb.tmp")
-                shutil.copy2(source, temporary)
-                temporary.replace(output_path)
-                manifest.setdefault("garments", {})[garment] = {
-                    "cache_key": cache_key, "body_sha256": body_hash,
-                    "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
-                    "settings": settings,
-                    "review_dir": str((output_dir / "review").relative_to(root)),
-                    "status": "built",
-                }
+                preserve_accepted_wren_top = (
+                    key == "companion-wren-talbot"
+                    and garment == "bikini_top"
+                    and output_path.is_file()
+                )
+                if preserve_accepted_wren_top:
+                    # Generate and render a review candidate, but never replace
+                    # Wren's accepted production top before explicit visual approval.
+                    manifest.setdefault("review_candidates", {})[garment] = {
+                        "candidate_sha256": sha256_file(source),
+                        "settings": settings,
+                        "review_dir": str((output_dir / "review").relative_to(root)),
+                        "status": "built_not_deployed",
+                    }
+                    print("PRESERVED_ACCEPTED_WREN_TOP", str(output_path), flush=True)
+                else:
+                    temporary = output_path.with_suffix(".glb.tmp")
+                    shutil.copy2(source, temporary)
+                    temporary.replace(output_path)
+                    manifest.setdefault("garments", {})[garment] = {
+                        "cache_key": cache_key, "body_sha256": body_hash,
+                        "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
+                        "settings": settings,
+                        "review_dir": str((output_dir / "review").relative_to(root)),
+                        "status": "built",
+                    }
                 manifest["updated_by"] = "build_all_npc_garments.py"
                 write_json_atomic(manifest_path, manifest)
                 completed.append(f"{key}/{garment}")
