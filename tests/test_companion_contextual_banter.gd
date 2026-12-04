@@ -4,6 +4,7 @@ const CONTENT := preload("res://scripts/simulation/companion_contextual_banter_c
 const SERVICE := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const RUNTIME := preload("res://scripts/simulation/companion_contextual_banter_runtime_service.gd")
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DIALOGUE_SERVICE := preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 
 var _failures := 0
 
@@ -38,7 +39,13 @@ func _initialize() -> void:
 	simulation.companion_bonds.adjust(wren.id, aldric.id, {"familiarity": 7.0}, "opinion unlock test")
 	var available_choices := SERVICE.opinion_choices(simulation, wren.id)
 	_check(available_choices.size() == 1, "Wren's opinion of Aldric unlocks at the authored pair-familiarity threshold.")
-	var opinion := SERVICE.resolve_opinion(simulation, available_choices[0])
+	var wren_menu := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
+	var opinion_choice_found := false
+	for choice_value in wren_menu.get("choices", []):
+		if String(choice_value.get("id", "")) == "companion_opinion:" + aldric.id:
+			opinion_choice_found = true
+	_check(opinion_choice_found, "The opinion topic is surfaced in Wren's ordinary dialogue menu.")
+	var opinion := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, available_choices[0])
 	_check(bool(opinion.get("ok", false)), "The unlocked opinion resolves through the companion dialogue service.")
 	_check(String(opinion.get("dialogue", {}).get("text", "")).contains("exhausting"), "Wren's authored opinion of Aldric is preserved.")
 
@@ -61,9 +68,13 @@ func _initialize() -> void:
 	_check(RUNTIME.choose_pair(simulation).is_empty(), "The four-hour source pair cooldown prevents immediate repetition.")
 
 	_check(RUNTIME.queue_context(simulation, wren.id, "hard_fight", {"key":"test:hard_fight","urgency":3.0}), "A hard-fight reaction can be queued for Wren.")
-	var context_choice := RUNTIME.context_choice_for_companion(simulation, wren.id)
+	var context_menu := DIALOGUE_SERVICE.conversation_for_companion(simulation, wren.id)
+	var context_choice: Dictionary = {}
+	for choice_value in context_menu.get("choices", []):
+		if String(choice_value.get("id", "")).begins_with("companion_context:"):
+			context_choice = choice_value
 	_check(String(context_choice.get("id", "")).begins_with("companion_context:"), "Queued contextual reactions become ordinary companion dialogue topics.")
-	var context_result := RUNTIME.resolve_context(simulation, context_choice)
+	var context_result := DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, context_choice)
 	var context_text := String(context_result.get("dialogue", {}).get("text", ""))
 	_check(bool(context_result.get("ok", false)) and (context_text.contains("too close") or context_text.contains("still breathing")), "The queued hard-fight topic resolves to one of Wren's authored reactions.")
 	_check(RUNTIME.context_choice_for_companion(simulation, wren.id).is_empty(), "A resolved contextual reaction is consumed once.")
