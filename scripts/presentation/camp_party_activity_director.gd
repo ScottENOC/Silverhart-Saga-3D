@@ -989,10 +989,10 @@ func _process_social_exchanges(delta: float) -> void:
 						"contextual_sequence": contextual_sequence
 					}
 				)
-				var camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
-				var camp_identity := "camp"
-				if camp_hex is Vector2i:
-					camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
+				var contextual_camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
+				var contextual_camp_identity := "camp"
+				if contextual_camp_hex is Vector2i:
+					contextual_camp_identity = "%d,%d" % [contextual_camp_hex.x, contextual_camp_hex.y]
 				event_key = "camp_contextual_banter:%s:%d:%s:%d" % [
 					contextual_camp_identity,
 					int(simulation.clock.world_seconds),
