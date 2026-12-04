@@ -125,8 +125,20 @@ static func topics_for_companion(simulation: WorldSimulation, companion_id: Stri
 			if chain == null or not chain.arc_states.has(ALDRIC):
 				continue
 		var label := String(topic.label)
-		if uses > 0 and topic_id in ["crown_aftermath", "measure_aftermath"]:
-			label = "Does knowing the truth feel different now?" if id == WREN else "Has your idea of duty changed?"
+		if uses > 0:
+			match topic_id:
+				"crown_aftermath":
+					label = "Does knowing the truth feel different now?"
+				"measure_aftermath":
+					label = "Has your idea of duty changed?"
+				"concordance_aftermath":
+					label = "Do you still think about the Concordance?"
+				"boundary_aftermath":
+					label = "Has the marsh changed how you think about stewardship?"
+				"empty_blind_aftermath":
+					label = "Has Tamsin changed how you think about relying on people?"
+				"uncounted_aftermath":
+					label = "Has “The Uncounted” changed how you think about attachment?"
 		result.append({"id":"companion_evergreen:%s:%s" % [id, topic_id], "label":label, "priority":int(topic.priority), "topic_id":topic_id, "companion_id":id})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.priority) > int(b.priority))
 	return result
