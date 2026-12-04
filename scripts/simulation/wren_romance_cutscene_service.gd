@@ -175,6 +175,8 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			if choice_id != CONTINUE:
 				return {"handled": true, "ok": false, "reason": "invalid_continue"}
 			state["active_scene"] = ""
+			state["active_payload"] = {}
+			state["scene_pending"] = false
 			simulation.set_meta(META_KEY, state)
 			return {"handled": true, "ok": true, "close": true}
 
@@ -191,17 +193,17 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				PROPOSITION_CONSENT:
 					state["proposition_status"] = "consented"
 					state["active_scene"] = "wren_intimacy_aftercare"
-					simulation.set_meta(META_KEY, state)
-					return {
-						"handled": true,
-						"ok": true,
-						"dialogue": {
-							"speaker": "Wren Talbot",
-							"expression": "tender",
-							"text": "You kiss. The moment becomes private, and the scene fades away from view. Later, Wren draws back, uncertain and unhappy. “I'm sorry. I thought I wanted this, but I'm not enjoying it. Could you stop?” You stop immediately. She is not asked to continue, explain herself, or reassure you.",
-							"choices": [{"id": CONTINUE, "label": "Stay with Wren."}]
-						}
+					var aftercare_payload := {
+						"scene_id": "wren_intimacy_aftercare",
+						"speaker": "Wren Talbot",
+						"expression": "tender",
+						"text": "You kiss. The moment becomes private, and the scene fades away from view. Later, Wren draws back, uncertain and unhappy. “I'm sorry. I thought I wanted this, but I'm not enjoying it. Could you stop?” You stop immediately. She is not asked to continue, explain herself, or reassure you.",
+						"choices": [{"id": CONTINUE, "label": "Stay with Wren."}]
 					}
+					state["active_payload"] = aftercare_payload
+					state["scene_pending"] = false
+					simulation.set_meta(META_KEY, state)
+					return {"handled": true, "ok": true, "dialogue": aftercare_payload}
 			return {"handled": true, "ok": false, "reason": "invalid_proposition_choice"}
 
 		"wren_intimacy_aftercare":
@@ -209,6 +211,8 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				return {"handled": true, "ok": false, "reason": "invalid_continue"}
 			state["intimacy_scene_completed"] = true
 			state["active_scene"] = ""
+			state["active_payload"] = {}
+			state["scene_pending"] = false
 			relationships.set_romance_state("wren_talbot", "intimacy_mismatch", "Wren asked to stop and the player immediately respected that boundary")
 			simulation.set_meta(META_KEY, state)
 			return {"handled": true, "ok": true, "close": true}
@@ -218,37 +222,39 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				DISGUISE_TRY:
 					state["disguise_scene_completed"] = true
 					state["active_scene"] = "wren_disguise_response"
-					simulation.set_meta(META_KEY, state)
-					return {
-						"handled": true,
-						"ok": true,
-						"dialogue": {
-							"speaker": "Wren Talbot",
-							"expression": "pained",
-							"text": "You agree to consider the disguise. The spell's appearance is only a temporary image; it cannot change who you are or what either of you feels. Wren looks at you, then shakes her head. “I can imagine being attracted to a man. I think I could even imagine that man being you, if you looked different. But that isn't the same as being attracted to you as you are. I love you, and I still don't feel that kind of attraction to women. I shouldn't ask you to become someone else so I can avoid facing that.”",
-							"choices": [{"id": CONTINUE, "label": "“You don't have to apologise.”"}]
-						}
+					var disguise_response := {
+						"scene_id": "wren_disguise_response",
+						"speaker": "Wren Talbot",
+						"expression": "pained",
+						"text": "You agree to consider the disguise. The spell's appearance is only a temporary image; it cannot change who you are or what either of you feels. Wren looks at you, then shakes her head. “I can imagine being attracted to a man. I think I could even imagine that man being you, if you looked different. But that isn't the same as being attracted to you as you are. I love you, and I still don't feel that kind of attraction to women. I shouldn't ask you to become someone else so I can avoid facing that.”",
+						"choices": [{"id": CONTINUE, "label": "“You don't have to apologise.”"}]
 					}
+					state["active_payload"] = disguise_response
+					state["scene_pending"] = false
+					simulation.set_meta(META_KEY, state)
+					return {"handled": true, "ok": true, "dialogue": disguise_response}
 				DISGUISE_DECLINE:
 					state["disguise_scene_completed"] = true
 					state["active_scene"] = "wren_disguise_response"
-					simulation.set_meta(META_KEY, state)
-					return {
-						"handled": true,
-						"ok": true,
-						"dialogue": {
-							"speaker": "Wren Talbot",
-							"expression": "sad",
-							"text": "Wren nods. “You're right. I think I wanted the spell to answer a question it can't answer. I love you. But I can't make myself feel attraction by changing the shape of the person in front of me, and I won't ask you to keep pretending.”",
-							"choices": [{"id": CONTINUE, "label": "“We'll be honest with each other.”"}]
-						}
+					var disguise_response := {
+						"scene_id": "wren_disguise_response",
+						"speaker": "Wren Talbot",
+						"expression": "sad",
+						"text": "Wren nods. “You're right. I think I wanted the spell to answer a question it can't answer. I love you. But I can't make myself feel attraction by changing the shape of the person in front of me, and I won't ask you to keep pretending.”",
+						"choices": [{"id": CONTINUE, "label": "“We'll be honest with each other.”"}]
 					}
+					state["active_payload"] = disguise_response
+					state["scene_pending"] = false
+					simulation.set_meta(META_KEY, state)
+					return {"handled": true, "ok": true, "dialogue": disguise_response}
 			return {"handled": true, "ok": false, "reason": "invalid_disguise_choice"}
 
 		"wren_disguise_response":
 			if choice_id != CONTINUE:
 				return {"handled": true, "ok": false, "reason": "invalid_continue"}
 			state["active_scene"] = ""
+			state["active_payload"] = {}
+			state["scene_pending"] = false
 			relationships.set_romance_state("wren_talbot", "disguise_did_not_resolve_mismatch", "the disguise conversation acknowledged that appearance cannot resolve incompatible attraction")
 			simulation.set_meta(META_KEY, state)
 			return {"handled": true, "ok": true, "close": true}
