@@ -75,7 +75,11 @@ func _run() -> void:
 	var details := DETAILS.new() as Node3D
 	details.name = "CharacterAppearanceDetails"
 	root.add_child(details)
-	details.call("configure", model, {"piercings": [profile_entry], "shaft_embed_percent": embed_percent})
+	details.call("configure", model, {
+		"piercings": [profile_entry],
+		"shaft_embed_percent": embed_percent,
+		"piercing_uv_anchors": profile.get("piercing_uv_anchors", {})
+	})
 	await process_frame
 
 	var right_socket := model.find_child("SOCKET_Nipple_R", true, false) as Node3D
@@ -103,13 +107,20 @@ func _run() -> void:
 	var embed_depth := float(piercing.get_meta("shaft_embed_depth", -1.0))
 	_expect(is_equal_approx(shaft_radius, 0.0018), "Nipple barbell must retain its 1.8 mm shaft radius")
 	_expect(is_equal_approx(embed_ratio, 0.8), "Runtime fitting must receive Wren's 80 percent setting")
-	_expect(is_equal_approx(embed_depth, shaft_radius * 0.8), "80 percent embed must move the assembly inward by 80 percent of one shaft radius")
-	_expect(is_equal_approx(shaft_length, shaft_radius * 2.0 * 6.0), "Shaft length must remain independently controlled by its length scale")
+	var actual_embed_ratio := float(piercing.get_meta("shaft_embed_percent_actual", -1.0))
+	var buried_length := float(piercing.get_meta("shaft_buried_length", 0.0))
+	var left_exposed_length := float(piercing.get_meta("shaft_exposed_left_length", 0.0))
+	var right_exposed_length := float(piercing.get_meta("shaft_exposed_right_length", 0.0))
+	_expect(embed_depth > shaft_radius * 2.0, "The shaft centreline must be buried by more than its full diameter")
+	_expect(is_equal_approx(actual_embed_ratio, 0.8), "Exactly 80 percent of total shaft centreline length must be buried")
+	_expect(is_equal_approx(buried_length / shaft_length, 0.8), "Buried shaft length must be 80 percent of total measured length")
+	_expect(is_equal_approx(left_exposed_length / shaft_length, 0.1), "Left exposed shaft end must be 10 percent of total length")
+	_expect(is_equal_approx(right_exposed_length / shaft_length, 0.1), "Right exposed shaft end must be 10 percent of total length")
 	_expect(is_equal_approx(bead_offset, 0.0105), "Bead separation must retain its independent offset")
 	var shaft_node := piercing.get_node_or_null("BarbellShaft") as MeshInstance3D
-	_expect(shaft_node != null and shaft_node.mesh is SphereMesh, "Barbell shaft must retain its elongated sphere geometry")
+	_expect(shaft_node != null and shaft_node.mesh is ArrayMesh, "Barbell shaft must be a curved tube with a measured buried section")
 	if shaft_node != null:
-		_expect(is_equal_approx(shaft_node.scale.x, 6.0), "Shaft length scale must not be derived from embed percentage")
+		_expect(is_equal_approx(shaft_node.scale.length(), sqrt(3.0)), "Shaft geometry must be authored at its actual measured length")
 	var bead_positions: Array[float] = []
 	for child in piercing.get_children():
 		if child is MeshInstance3D and child != shaft_node:
@@ -130,7 +141,11 @@ func _run() -> void:
 	_expect(float(piercing.get_meta("dominant_bone_weight", 0.0)) > 0.95, "Texture landmark should have a strong dominant torso-bone weight")
 	_expect(right_socket.has_meta("piercing_anchor_mode") and String(right_socket.get_meta("piercing_anchor_mode")) == "skin_texture_uv", "Generated right socket must record its texture-UV fitting mode")
 
-	details.call("configure", model, {"piercings": [profile_entry], "shaft_embed_percent": embed_percent})
+	details.call("configure", model, {
+		"piercings": [profile_entry],
+		"shaft_embed_percent": embed_percent,
+		"piercing_uv_anchors": profile.get("piercing_uv_anchors", {})
+	})
 	await process_frame
 	_expect(_count_accessory(right_socket, "nipple_piercing_right") == 1, "Refreshing appearance details must not duplicate the right barbell")
 	_expect(_count_accessory(left_socket, "nipple_piercing_left") == 0, "Refreshing details must not add a left runtime duplicate")
