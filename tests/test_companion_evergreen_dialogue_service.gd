@@ -147,7 +147,7 @@ func _test_legacy_world_flag_topic_gates() -> void:
 	var cases := [
 		{"id":"mirabel_quill","flag":"campaign2_court_wizard_present","quest":"mirabel_unquiet_concordance","quest_status":"completed","topic":"thessaly","npc":false},
 		{"id":"reyna_fletcher","flag":"campaign2_northwatch_center_unlocked","quest":"eyes_on_border","topic":"northwatch","npc":false},
-		{"id":"brother_alden","flag":"phylactery_returned","quest":"necromancer_hunt","topic":"death_and_necromancy","npc":true}
+		{"id":"brother_alden","flag":"lich_phylactery_state","flag_value":"destroyed","quest":"necromancer_hunt","topic":"death_and_necromancy","npc":true}
 	]
 	for case_value in cases:
 		var case_data: Dictionary = case_value
@@ -161,7 +161,7 @@ func _test_legacy_world_flag_topic_gates() -> void:
 		else:
 			_add_companion(simulation, character_id)
 		_add_companion(simulation, "player")
-		simulation.campaign_journal.world_flags[String(case_data.flag)] = true
+		simulation.campaign_journal.world_flags[String(case_data.flag)] = case_data.get("flag_value", true)
 		var topics := SERVICE.topics_for_character(simulation, character_id) if bool(case_data.npc) else SERVICE.topics_for_companion(simulation, character_id)
 		var selected: Dictionary = {}
 		for topic in topics:
