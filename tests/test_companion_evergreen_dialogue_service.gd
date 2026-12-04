@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_legacy_world_flag_topic_gates()
 	_test_friendship_fallback_and_asexual_romance_variant()
 	_test_fenn_and_reyna_arc_dependent_followups()
+	_test_wren_and_aldric_source_specific_variants()
 	_test_fenn_and_alden_are_world_npc_dialogue_not_party_companions()
 	if failures > 0:
 		push_error("%d evergreen dialogue assertion(s) failed." % failures)
@@ -274,6 +275,118 @@ func _test_fenn_and_reyna_arc_dependent_followups() -> void:
 		var expected := "Solo tracking is clean" if topic_id == "northwatch" else "More than before"
 		_check(String(reyna_followup.get("text", "")).contains(expected), "Reyna's %s follow-up reflects her companion arc" % topic_id)
 	reyna_simulation.free()
+
+
+
+func _test_wren_and_aldric_source_specific_variants() -> void:
+	var wren_simulation := WorldSimulation.new()
+	_add_companion(wren_simulation, "wren_talbot")
+	_add_companion(wren_simulation, "ser_aldric_thorne")
+	_add_companion(wren_simulation, "player")
+	var wren_relationships := STORE.relationship_state_for(wren_simulation)
+	var wren_state := wren_relationships.ensure("wren_talbot", "feminine")
+	wren_state["familiarity"] = 55.0
+	wren_state["friendship"] = 60.0
+	wren_state["trust"] = 40.0
+	wren_state["romantic_bond"] = 60.0
+	wren_state["attraction"] = 0.0
+	wren_relationships.states["wren_talbot"] = wren_state
+	var wren_arc := STORE.wren_arc_state_for(wren_simulation)
+	wren_arc.wren["security"] = 35.0
+	wren_simulation.campaign_journal.quests["wren_crown_quiet_hand"] = {
+		"status":"completed",
+		"resolution":"public_truth",
+		"decisions":{"resolution":"public_truth"}
+	}
+	var wren_topics := SERVICE.topics_for_companion(wren_simulation, "wren_talbot")
+	var crown_topic: Dictionary = {}
+	var relationship_topic: Dictionary = {}
+	for topic in wren_topics:
+		match String(topic.get("topic_id", "")):
+			"crown_aftermath": crown_topic = topic
+			"relationship_checkin": relationship_topic = topic
+	_check(not crown_topic.is_empty(), "Wren's Crown reflection unlocks only after its quest is complete")
+	var crown_first := SERVICE.resolve_topic(wren_simulation, crown_topic)
+	_check(String(crown_first.get("text", "")).contains("hearing the Crown admit it"), "Wren's Crown reflection matches the public-truth resolution")
+	wren_simulation.clock.world_seconds += 5.0 * 24.0 * 3600.0
+	crown_topic = {}
+	for topic in SERVICE.topics_for_companion(wren_simulation, "wren_talbot"):
+		if String(topic.get("topic_id", "")) == "crown_aftermath":
+			crown_topic = topic
+	var crown_followup := SERVICE.resolve_topic(wren_simulation, crown_topic)
+	_check(String(crown_followup.get("text", "")).contains("Mum and Dad didn’t leave"), "Wren's later Crown reflection uses her high-security arc")
+	_check(not relationship_topic.is_empty(), "Wren's relationship check-in unlocks through friendship as well as familiarity")
+	var wren_relationship_line := SERVICE.resolve_topic(wren_simulation, relationship_topic)
+	_check(String(wren_relationship_line.get("text", "")).contains("Missing you when you walk ten paces"), "Wren's love-desire-conflict relationship uses its secure-romance dialogue")
+	wren_arc.wren["security"] = 0.0
+	wren_simulation.clock.world_seconds += 8.0 * 24.0 * 3600.0
+	relationship_topic = {}
+	for topic in SERVICE.topics_for_companion(wren_simulation, "wren_talbot"):
+		if String(topic.get("topic_id", "")) == "relationship_checkin":
+			relationship_topic = topic
+	var insecure_line := SERVICE.resolve_topic(wren_simulation, relationship_topic)
+	_check(String(insecure_line.get("text", "")).contains("check whether you’re angry"), "Wren's low-security romance uses its insecure relationship dialogue")
+	var aldric_opinion: Dictionary = {}
+	for topic in SERVICE.topics_for_companion(wren_simulation, "wren_talbot"):
+		if String(topic.get("topic_id", "")) == "aldric":
+			aldric_opinion = topic
+	wren_simulation.campaign_journal.quests["aldric_measure_of_oath"] = {"status":"completed"}
+	var aldric_opinion_line := SERVICE.resolve_topic(wren_simulation, aldric_opinion)
+	_check(String(aldric_opinion_line.get("text", "")).contains("better since that business with the Vigil"), "Wren's opinion of Aldric changes after his oath quest")
+	wren_simulation.free()
+
+	var aldric_simulation := WorldSimulation.new()
+	_add_companion(aldric_simulation, "ser_aldric_thorne")
+	_add_companion(aldric_simulation, "wren_talbot")
+	_add_companion(aldric_simulation, "player")
+	var aldric_relationships := STORE.relationship_state_for(aldric_simulation)
+	var aldric_state := aldric_relationships.ensure("ser_aldric_thorne", "masculine")
+	aldric_state["familiarity"] = 50.0
+	aldric_state["friendship"] = 60.0
+	aldric_state["romantic_bond"] = 60.0
+	aldric_relationships.states["ser_aldric_thorne"] = aldric_state
+	aldric_simulation.campaign_journal.quests["aldric_measure_of_oath"] = {
+		"status":"completed",
+		"resolution":"bounded_service",
+		"decisions":{"resolution":"bounded_service"}
+	}
+	var aldric_topics := SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne")
+	var measure_topic: Dictionary = {}
+	var aldric_relationship_topic: Dictionary = {}
+	for topic in aldric_topics:
+		match String(topic.get("topic_id", "")):
+			"measure_aftermath": measure_topic = topic
+			"relationship_checkin": aldric_relationship_topic = topic
+	_check(not measure_topic.is_empty(), "Aldric's Measure of an Oath reflection unlocks after quest completion")
+	var measure_line := SERVICE.resolve_topic(aldric_simulation, measure_topic)
+	_check(String(measure_line.get("text", "")).contains("The hospice will have service"), "Aldric's reflection matches the bounded-service resolution")
+	_check(not aldric_relationship_topic.is_empty(), "Aldric's relationship check-in unlocks through friendship")
+	var aldric_relationship_line := SERVICE.resolve_topic(aldric_simulation, aldric_relationship_topic)
+	_check(String(aldric_relationship_line.get("text", "")).contains("I do not need reassurance every day"), "Aldric's romantic relationship check-in uses its romantic branch")
+	aldric_simulation.campaign_journal.world_flags["aldric_character_arc"] = {"shared_burden":15}
+	var shared_topic: Dictionary = {}
+	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
+		if String(topic.get("topic_id", "")) == "shared_burden":
+			shared_topic = topic
+	_check(not shared_topic.is_empty(), "Aldric's shared-burden reflection requires his authored character arc")
+	var shared_high := SERVICE.resolve_topic(aldric_simulation, shared_topic)
+	_check(String(shared_high.get("text", "")).contains("Delegation"), "Aldric's high shared-burden arc uses the developed dialogue")
+	aldric_simulation.campaign_journal.world_flags["aldric_character_arc"] = {"shared_burden":0}
+	aldric_simulation.clock.world_seconds += 7.0 * 24.0 * 3600.0
+	shared_topic = {}
+	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
+		if String(topic.get("topic_id", "")) == "shared_burden":
+			shared_topic = topic
+	var shared_low := SERVICE.resolve_topic(aldric_simulation, shared_topic)
+	_check(String(shared_low.get("text", "")).contains("volunteered for three watches"), "Aldric's low shared-burden arc retains the unresolved dialogue")
+	aldric_simulation.campaign_journal.quests["wren_crown_quiet_hand"] = {"status":"completed"}
+	var wren_opinion: Dictionary = {}
+	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
+		if String(topic.get("topic_id", "")) == "wren":
+			wren_opinion = topic
+	var wren_opinion_line := SERVICE.resolve_topic(aldric_simulation, wren_opinion)
+	_check(String(wren_opinion_line.get("text", "")).contains("She is stronger now"), "Aldric's opinion of Wren changes after her Crown quest")
+	aldric_simulation.free()
 
 
 func _test_wren_evergreen_selection_and_cooldown() -> void:
