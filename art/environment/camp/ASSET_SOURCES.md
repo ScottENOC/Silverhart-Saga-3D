@@ -14,6 +14,16 @@ python tools/import-camp-assets.py --cookware-zip ~/Downloads/Cookware-glb.zip
 
 Open the project in Godot after the download so the editor imports the GLBs. Keep these source and licence records with the assets. The selected backpack, skillet and optional Polytus pack are published as CC0.
 
+## Godot compatibility conversion
+
+The Tevy source GLB uses `EXT_meshopt_compression` and `KHR_mesh_quantization`, which the project's Godot 4.7.2 import pipeline does not currently support. Keep the source licence and source URL above, but convert the downloaded file before committing it:
+
+- `tools/convert-camp-glb.mjs` decodes Meshopt and dequantizes the vertex attributes with glTF-Transform.
+- `tools/import-camp-assets.py` installs the pinned converter dependencies and performs this conversion automatically.
+- The GitHub import workflow performs the same conversion and validates that the resulting GLB no longer requires either unsupported extension.
+
+The converted game asset remains a GLB and preserves the model's scene, materials and textures; it is not a hand-built replacement.
+
 ## Runtime fallback
 
 Before external files are installed, the camp presenter keeps procedural fallback meshes so the camp remains usable. Once the GLBs exist at the paths above, the real canvas backpack replaces the box-built rucksack and the cast-iron skillet replaces the temporary pan. Food ingredients remain procedural until a visually compatible food prop is selected.
