@@ -17,6 +17,9 @@ var skeleton: Skeleton3D
 var director: Variant
 var _frame_index := 0
 var _output_dir := ""
+var _root_start := Vector3.ZERO
+var _hips_bone := -1
+var _hips_pose_start := Vector3.ZERO
 
 func _ready() -> void:
 	for view in [
@@ -42,6 +45,12 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		await get_tree().process_frame
 	actor.animation_player.pause()
 
+	_hips_bone = RIG.find_bone(skeleton, RIG.ALIASES["hips"])
+	if _hips_bone < 0:
+		_fail("Accepted Aldric rig has no hips/pelvis bone for body-centre control")
+		return
+	_root_start = actor.global_position
+	_hips_pose_start = skeleton.get_bone_pose_position(_hips_bone)
 	var left_rig := RIG.from_skeleton(skeleton, &"left")
 	var right_rig := RIG.from_skeleton(skeleton, &"right")
 	if left_rig.is_empty() or right_rig.is_empty():
@@ -77,7 +86,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	# the stance along with the actor root.
 	var initial_midpoint := (front_start.dot(forward) + rear_start.dot(forward)) * 0.5
 	var initial_com := _pelvis_world().dot(forward)
-	actor.global_position += forward * (initial_midpoint - initial_com)
+	_shift_pelvis_world(forward * (initial_midpoint - initial_com))
 	var front_pin: Dictionary = director.step(front_side, front_start, {"lift_m": 0.0, "duration_s": 0.02})
 	var rear_pin: Dictionary = director.step(rear_side, rear_start, {"lift_m": 0.0, "duration_s": 0.02})
 	if not bool(front_pin.get("ok", false)) or not bool(rear_pin.get("ok", false)):
@@ -121,7 +130,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		var eased_progress := progress * progress * (3.0 - 2.0 * progress)
 		var desired_com := lerpf(initial_midpoint, final_midpoint, eased_progress)
 		var current_com := _pelvis_world().dot(forward)
-		actor.global_position += forward * (desired_com - current_com)
+		_shift_pelvis_world(forward * (desired_com - current_com))
 		var rear_now := _foot_world(rear_side)
 		var front_now := _foot_world(front_side)
 		max_lift = maxf(max_lift, rear_now.y - rear_start.y)
@@ -141,6 +150,9 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		_fail("Rear foot missed its landing target by %.3f m" % landing_error)
 	if max_com_path_error > 0.04:
 		_fail("Centre of mass lagged its foot-synchronised path by %.3f m" % max_com_path_error)
+	var root_drift := actor.global_position.distance_to(_root_start)
+	if root_drift > 0.001:
+		_fail("Actor root translated during the stance/step test (%.3f m)" % root_drift)
 	if absf(absf(final_gap) - initial_gap) > 0.025:
 		_fail("Foot separation changed: started %.3f m, ended %.3f m" % [initial_gap, absf(final_gap)])
 
@@ -222,11 +234,19 @@ func _build_aldric() -> bool:
 	return true
 
 func _pelvis_world() -> Vector3:
-	var hips := RIG.find_bone(skeleton, RIG.ALIASES["hips"])
-	if hips < 0:
-		_fail("Accepted Aldric rig has no hips/pelvis bone for centre-of-mass measurement")
+	if _hips_bone < 0:
 		return actor.global_position
-	return skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin
+	return skeleton.global_transform * skeleton.get_bone_global_pose(_hips_bone).origin
+
+
+## Translate the pelvis bone in skeleton-local space, not the actor root. The leg IK
+## modifier runs after the animation pose and re-solves both legs against their world
+## anchors, so body COM can travel without dragging the planted support foot.
+func _shift_pelvis_world(world_delta: Vector3) -> void:
+	if _hips_bone < 0:
+		return
+	var local_delta := skeleton.global_transform.basis.inverse() * world_delta
+	skeleton.set_bone_pose_position(_hips_bone, skeleton.get_bone_pose_position(_hips_bone) + local_delta)
 
 
 func _foot_world(side: StringName) -> Vector3:
