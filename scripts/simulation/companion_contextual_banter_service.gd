@@ -10,7 +10,7 @@ const OPINION_FAMILIARITY_THRESHOLD := 18.0
 
 static func opinion_choices(simulation: WorldSimulation, speaker_id: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if simulation == null or speaker_id.is_empty() or simulation.companion_bonds == null:
+	if simulation == null or speaker_id.is_empty() or simulation.companion_bonds == null or not simulation.is_party_member(speaker_id):
 		return result
 	var speaker := simulation.get_character(speaker_id)
 	if speaker == null:
