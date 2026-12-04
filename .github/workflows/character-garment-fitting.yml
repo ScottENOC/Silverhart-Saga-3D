@@ -24,6 +24,7 @@ on:
       - "art/characters/companions/reyna.glb"
       - "art/characters/companions/mirabel.glb"
       - "art/characters/hollowmere/*.glb"
+      - "art/characters/hollowmere/profiles.json"
       - "art/characters/ara_runtime/ara_player_female_body.glb"
       - "art/characters/ara_runtime/ara_player_male_body.glb"
       - "character-preview/wren-ara.json"
