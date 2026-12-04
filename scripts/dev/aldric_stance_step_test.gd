@@ -59,7 +59,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	var target := rear_start + forward * stride
 	target.y = rear_start.y
 
-	_capture(8)
+	await _capture(8)
 	var step_result: Dictionary = director.step(&"left", target, {"lift_m": 0.11, "duration_s": STEP_DURATION})
 	if not bool(step_result.get("ok", false)):
 		_fail("Aldric's rear left foot could not start its step: " + String(step_result.get("reason", "unknown")))
@@ -97,7 +97,7 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 	actor.global_position += forward * FOLLOW_THROUGH_M
 	for i in range(12):
 		await get_tree().process_frame
-		_capture_frame()
+		await _capture_frame()
 	var support_after_transfer := _foot_world(&"left")
 	var support_drift_after_transfer := support_after_transfer.distance_to(planted)
 	if actor.global_position.distance_to(root_before_transfer) < FOLLOW_THROUGH_M * 0.95:
@@ -112,8 +112,8 @@ func _run_view(view_name: String, camera_position: Vector3) -> void:
 		view_name, max_lift, max_support_drift, landing_error, support_drift_after_transfer
 	])
 	director.relax()
-	actor.queue_free()
-	camera.queue_free()
+	for child in get_children():
+		child.queue_free()
 	await get_tree().process_frame
 
 func _build_stage(camera_position: Vector3) -> void:
