@@ -54,7 +54,7 @@ jobs:
           import base64, gzip
           from pathlib import Path
           payload = Path("tools/ara_native/swimwear-integration.patch.gz.b64").read_bytes()
-          Path("/tmp/swimwear.patch").write_bytes(gzip.decompress(base64.b64decode(payload)))
+          Path("/tmp/swimwear.patch").write_bytes(gzip.decompress(base64.b64decode(payload)) + b"\n")
           PY
           git apply --check /tmp/swimwear.patch
           git apply /tmp/swimwear.patch
