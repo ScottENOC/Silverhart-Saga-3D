@@ -677,7 +677,11 @@ func present_campaign_npc(placement: Dictionary) -> Dictionary:
 	var state := _get_or_create_settlement_character_state(character_definition, character_id, anchor + local_hex)
 	if state == null or not state.alive:
 		return {"ok": false, "reason": "character_state_unavailable", "character_id": character_id}
-	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(state, character_definition)
+	var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(
+		character_definition,
+		HexGrid.axial_to_world(state.axial - anchor, HEX_RADIUS, 0.1),
+		state
+	)
 	if actor == null:
 		return {"ok": false, "reason": "actor_creation_failed", "character_id": character_id}
 	actor.name = "NPC_" + character_id
