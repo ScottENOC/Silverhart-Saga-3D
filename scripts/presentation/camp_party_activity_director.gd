@@ -8,6 +8,7 @@ const CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/camp_companion_
 const CAMPAIGN_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const ROWAN_CAMP_DIALOGUE_SERVICE := preload("res://scripts/simulation/rowan_fletcher_camp_dialogue_service.gd")
 const ROWAN_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const CONTEXTUAL_BANTER_RUNTIME := preload("res://scripts/simulation/companion_contextual_banter_runtime_service.gd")
 ## Drives visible companion movement for the in-world camp.
 ## Character movement remains authoritative in WorldSimulation; HollowTankard's
 ## existing character_moved signal supplies the normal locomotion animation.
@@ -677,24 +678,57 @@ func _process_social_exchanges(delta: float) -> void:
 		if already_recorded:
 			exchange = {}
 	if exchange.is_empty():
-		exchange = CAMP_DIALOGUE_SERVICE.build_exchange(
-			first_id,
-			second_id,
-			_exchange_index,
-			simulation.companion_bonds,
-			first_state.display_name,
-			second_state.display_name,
-			{"layout_id": _layout_id, "dwelling_id": String(simulation.camp_simulation.lodging_profile.get("dwelling_id", ""))}
-		)
-		var camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
-		var camp_identity := "camp"
-		if camp_hex is Vector2i:
-			camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
-		event_key = "camp_banter:%s:%d:%d" % [
-			camp_identity,
-			int(simulation.clock.world_seconds),
-			_exchange_index
-		]
+		var contextual_pair := CONTEXTUAL_BANTER_RUNTIME.choose_pair(simulation)
+		if not contextual_pair.is_empty():
+			first_id = String(contextual_pair.get("first_id", ""))
+			second_id = String(contextual_pair.get("second_id", ""))
+			first_state = simulation.get_character(first_id)
+			second_state = simulation.get_character(second_id)
+			if first_state != null and second_state != null:
+				var contextual_sequence := int(contextual_pair.get("sequence", 0))
+				exchange = CAMP_DIALOGUE_SERVICE.build_exchange(
+					first_id,
+					second_id,
+					_exchange_index,
+					simulation.companion_bonds,
+					first_state.display_name,
+					second_state.display_name,
+					{
+						"layout_id": _layout_id,
+						"dwelling_id": String(simulation.camp_simulation.lodging_profile.get("dwelling_id", "")),
+						"use_contextual_banter": true,
+						"contextual_sequence": contextual_sequence
+					}
+				)
+				var camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
+				var camp_identity := "camp"
+				if camp_hex is Vector2i:
+					camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
+				event_key = "camp_contextual_banter:%s:%d:%s:%d" % [
+					camp_identity,
+					int(simulation.clock.world_seconds),
+					String(contextual_pair.get("key", "")),
+					contextual_sequence
+				]
+		if exchange.is_empty():
+			exchange = CAMP_DIALOGUE_SERVICE.build_exchange(
+				first_id,
+				second_id,
+				_exchange_index,
+				simulation.companion_bonds,
+				first_state.display_name,
+				second_state.display_name,
+				{"layout_id": _layout_id, "dwelling_id": String(simulation.camp_simulation.lodging_profile.get("dwelling_id", ""))}
+			)
+			var camp_hex: Variant = simulation.camp_simulation.site.get("hex", null)
+			var camp_identity := "camp"
+			if camp_hex is Vector2i:
+				camp_identity = "%d,%d" % [camp_hex.x, camp_hex.y]
+			event_key = "camp_banter:%s:%d:%d" % [
+				camp_identity,
+				int(simulation.clock.world_seconds),
+				_exchange_index
+			]
 	if exchange.is_empty() or event_key.is_empty():
 		return
 	CAMP_DIALOGUE_SERVICE.record_exchange(
@@ -703,6 +737,12 @@ func _process_social_exchanges(delta: float) -> void:
 		exchange,
 		event_key
 	)
+	if String(exchange.get("kind", "")) == "contextual_pair_banter":
+		CONTEXTUAL_BANTER_RUNTIME.record_pair_banter(
+			simulation,
+			String(exchange.get("first_id", "")),
+			String(exchange.get("second_id", ""))
+		)
 	_exchange_index += 1
 	_present_social_exchange(exchange)
 
