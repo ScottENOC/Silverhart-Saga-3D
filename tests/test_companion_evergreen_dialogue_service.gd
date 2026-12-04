@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_wren_evergreen_selection_and_cooldown()
 	_test_aldric_party_gates_and_persistence()
 	_test_other_companion_evergreen_pools()
+	_test_source_topic_inventory()
 	_test_resolution_specific_milestone_reflections()
 	_test_legacy_world_flag_topic_gates()
 	_test_friendship_fallback_and_asexual_romance_variant()
@@ -113,6 +114,23 @@ func _test_fenn_and_alden_are_world_npc_dialogue_not_party_companions() -> void:
 
 
 
+
+func _test_source_topic_inventory() -> void:
+	var expected := {
+		"wren_talbot":["crown_aftermath","injury_check","relationship_checkin","hollowmere","road_smalltalk","aldric","mirabel","old_hollowmere_stories","lich_tension"],
+		"ser_aldric_thorne":["measure_aftermath","broken_vigil","injury_watch","relationship_checkin","road_discipline","wren","alden","vigil_stories","shared_burden","lich_response"],
+		"mirabel_quill":["concordance_aftermath","relationship_checkin","road_smalltalk","thessaly","wren","old_stories","lich_response"],
+		"fenn_oakheart":["boundary_aftermath","relationship_checkin","injury_check","nessa","road_nature","grove_stories","aelwen_accord"],
+		"reyna_fletcher":["empty_blind_aftermath","relationship_checkin","injury_check","northwatch","wren","hunting_stories","institutions"],
+		"brother_alden":["uncounted_aftermath","relationship_checkin","injury_check","aldric","silence","monastery_stories","death_and_necromancy","lich_response"]
+	}
+	for companion_id in expected:
+		var actual: Array[String] = []
+		for topic_value in SERVICE.TOPICS.get(companion_id, []):
+			actual.append(String(topic_value.get("id", "")))
+		_check(actual == expected[companion_id], "%s retains the complete source evergreen topic inventory" % companion_id)
+
+
 func _test_resolution_specific_milestone_reflections() -> void:
 	var cases := [
 		{"companion":"mirabel_quill","quest":"mirabel_unquiet_concordance","resolution":"preserve_open","expected":"dangerous pages"},
@@ -123,13 +141,20 @@ func _test_resolution_specific_milestone_reflections() -> void:
 	for case_value in cases:
 		var case_data: Dictionary = case_value
 		var simulation := WorldSimulation.new()
-		_add_companion(simulation, String(case_data.companion))
+		var companion_id := String(case_data.companion)
+		if companion_id == "brother_alden":
+			var alden := CharacterState.new()
+			alden.id = companion_id
+			alden.display_name = "Brother Alden"
+			simulation.characters[companion_id] = alden
+		else:
+			_add_companion(simulation, companion_id)
 		_add_companion(simulation, "player")
 		simulation.campaign_journal.quests[String(case_data.quest)] = {
 			"status":"completed",
 			"decisions":{"resolution":String(case_data.resolution)}
 		}
-		var topics := SERVICE.topics_for_companion(simulation, String(case_data.companion))
+		var topics := SERVICE.topics_for_character(simulation, companion_id) if companion_id == "brother_alden" else SERVICE.topics_for_companion(simulation, companion_id)
 		var milestone: Dictionary = {}
 		for topic in topics:
 			if String(topic.get("topic_id", "")) in ["concordance_aftermath","boundary_aftermath","empty_blind_aftermath","uncounted_aftermath"]:
