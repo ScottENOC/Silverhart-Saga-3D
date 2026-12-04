@@ -287,7 +287,8 @@ func _complete_fire_starting_task(character_id: String) -> void:
 	_fire_starting[character_id] = true
 	await get_tree().create_timer(3.5).timeout
 	_fire_starting.erase(character_id)
-	if not await _wait_for_camp_combat_clear():
+	var can_resume_fire := await _wait_for_camp_combat_clear()
+	if not can_resume_fire:
 		return
 	var result: Dictionary = simulation.camp_simulation.ignite_campfire()
 	if not bool(result.get("ok", false)):
@@ -378,7 +379,8 @@ func _begin_cook_hearth_task(character_id: String) -> void:
 		simulation.camp_simulation.assign_activity(character_id, "socialise", false)
 		return
 	await get_tree().create_timer(stir_duration).timeout
-	if not await _wait_for_camp_combat_clear():
+	var can_resume_stir := await _wait_for_camp_combat_clear()
+	if not can_resume_stir:
 		_cook_task_running.erase(character_id)
 		return
 	# The pan is now simmering. The companion can leave the hearth and return
@@ -386,7 +388,8 @@ func _begin_cook_hearth_task(character_id: String) -> void:
 	simulation.camp_simulation.assign_activity(character_id, "socialise", false)
 	if not bool(simulation.camp_simulation.environment.get("meal_cooking_complete", false)):
 		await simulation.camp_simulation.meal_cooking_completed
-	if not await _wait_for_camp_combat_clear():
+	var can_return_to_hearth := await _wait_for_camp_combat_clear()
+	if not can_return_to_hearth:
 		_cook_task_running.erase(character_id)
 		return
 	_cook_phase_by_character[character_id] = "return_to_hearth"
@@ -401,7 +404,8 @@ func _finish_cook_task(character_id: String) -> void:
 	var actor: Variant = _actor_for_id(character_id)
 	var finish_duration := _play_camp_interaction(actor, ["use_press"])
 	await get_tree().create_timer(finish_duration).timeout
-	if not await _wait_for_camp_combat_clear():
+	var can_finish_cook := await _wait_for_camp_combat_clear()
+	if not can_finish_cook:
 		_cook_task_running.erase(character_id)
 		return
 	if camp_presentation != null and is_instance_valid(camp_presentation):
