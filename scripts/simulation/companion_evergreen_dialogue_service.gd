@@ -198,7 +198,7 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	var relationship_variants: Dictionary = topic.get("relationship_variants", {})
 	if topic_id == "relationship_checkin" and not relationship_variants.is_empty():
 		var relationship_group := "early"
-		if float(relationship.get("romantic_bond", 0.0)) >= 50.0:
+		if String(relationship.get("mode", "")) in ["romantic", "asexual_romance"] or float(relationship.get("romantic_bond", 0.0)) >= 50.0:
 			relationship_group = "romantic"
 		elif float(relationship.get("friendship", 0.0)) >= 55.0:
 			relationship_group = "friend"
@@ -276,12 +276,12 @@ static func _party_has_injury(simulation: WorldSimulation) -> bool:
 
 static func relationship_for(simulation: WorldSimulation, id: String) -> Dictionary:
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	return relationships.snapshot(id) if relationships != null else {}
+	return relationships.interpret_relationship(id) if relationships != null else {}
 
 
 static func _line_index_for(id: String, topic_id: String, relationship: Dictionary, uses: int, line_count: int) -> int:
 	if topic_id == "relationship_checkin" and line_count >= 3:
-		if float(relationship.get("romantic_bond", 0.0)) >= 50.0:
+		if String(relationship.get("mode", "")) in ["romantic", "asexual_romance"] or float(relationship.get("romantic_bond", 0.0)) >= 50.0:
 			return line_count - 1
 		var early_count := 2 if line_count >= 5 else 1
 		if float(relationship.get("friendship", 0.0)) >= 55.0:
