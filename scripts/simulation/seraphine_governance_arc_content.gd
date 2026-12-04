@@ -402,7 +402,7 @@ static func mark_consultation(simulation: WorldSimulation, key: String) -> Dicti
 	if recorded.get("ok", false) != true:
 		return recorded
 	var count := 0
-	var updated := journal.quest_state(quest_id).get("decisions", {})
+	var updated: Dictionary = journal.quest_state(quest_id).get("decisions", {})
 	for required_key in CHAPTERS[quest_id].consult:
 		if updated.has(_counsel_decision_id(required_key)):
 			count += 1
