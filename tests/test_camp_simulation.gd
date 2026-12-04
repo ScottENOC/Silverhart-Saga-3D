@@ -261,8 +261,11 @@ func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 	camp.assign_activity("wren", "cook", false)
 	var cooking := camp.begin_meal_cooking()
 	_check(bool(cooking.get("ok", false)), "A cook should be able to start the meal once the fire is lit.")
+	_check(not bool(camp.begin_night().get("ok", false)), "The party should not skip to sleep while the assigned meal is still cooking.")
 	camp.advance_real_time(12.0)
+	_check(bool(camp.environment.get("meal_cooking_complete", false)), "The meal should finish after 60 in-world cooking seconds.")
 	_check(bool(camp.environment.get("meal_is_cooked", false)), "The meal should resolve as cooked only after the fire is lit and the world cooking clock completes.")
+	_check(bool(camp.environment.get("meal_ready", false)), "A completed meal should become ready for individual servings.")
 
 
 func _test_tent_capacity_and_relationship_matching() -> void:
@@ -954,6 +957,12 @@ func _test_dwelling_station_presentation() -> void:
 	wilderness_presenter.set_cooking_setup_visible(true)
 	var cooking_setup := wilderness_presenter.get_node_or_null("InWorldCampsite/CampCookingSetup")
 	_check(cooking_setup != null and (cooking_setup.has_node("CookingPan") or cooking_setup.has_node("CookingPanAsset")), "The cook assignment should show imported cookware or the temporary fallback pan at the fire.")
+	var serving_actor := Node3D.new()
+	serving_actor.position = Vector3(21.0, 0.0, 0.0)
+	get_root().add_child(serving_actor)
+	_check(wilderness_presenter.place_meal_serving(serving_actor, "wren"), "The camp presenter should create a separate bowl for a meal recipient.")
+	_check(wilderness_presenter.has_node("InWorldCampsite/MealServing_wren"), "Each meal recipient should receive an individual visible serving.")
+	serving_actor.queue_free()
 	_check(not wilderness_presenter.has_node("InWorldCampsite/DwellingStations"), "A wilderness camp should not receive permanent dwelling furniture.")
 
 
