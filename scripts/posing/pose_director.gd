@@ -42,6 +42,7 @@ var reach_layer: Node
 var finger_layer: Node
 var leg_layer: Node
 var anchor_recorder: SkeletonModifier3D
+var post_pose_modifiers: Array[SkeletonModifier3D] = []
 
 var _caps := {}
 var _owners := {}
@@ -89,6 +90,7 @@ func teardown() -> void:
 		if registry != null:
 			registry.remove(name)
 	_registered.clear()
+	post_pose_modifiers.clear()
 	for layer in [head_layer, reach_layer, finger_layer, leg_layer, _look_proxy, anchor_recorder]:
 		if is_instance_valid(layer):
 			layer.queue_free()
@@ -125,10 +127,25 @@ func ensure_chain() -> void:
 	for layer in [head_layer, reach_layer, leg_layer, finger_layer]:
 		if layer != null:
 			order.append_array(layer.chain_nodes())
+	for modifier in post_pose_modifiers:
+		if is_instance_valid(modifier):
+			order.append(modifier)
 	if anchor_recorder != null:
 		order.append(anchor_recorder)
 	for node in order:
 		skeleton.move_child(node, skeleton.get_child_count() - 1)
+
+
+## Register a specialised SkeletonModifier3D that runs after procedural limb IK
+## (for example, an equipment grip's wrist-roll constraint) and before the final-pose recorder.
+## The director orders it but does not own or free the modifier.
+func register_post_pose_modifier(modifier: SkeletonModifier3D) -> bool:
+	if skeleton == null or modifier == null or modifier.get_parent() != skeleton:
+		return false
+	if not post_pose_modifiers.has(modifier):
+		post_pose_modifiers.append(modifier)
+	ensure_chain()
+	return true
 
 
 ## Which action holds each limb right now ({} entries are free): {"arm_right": "reach", ...}.
