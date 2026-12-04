@@ -67,7 +67,10 @@ The current Millbrook layout contains Petra Hollis and Quartermaster Rurik Voss;
 - **PR #616 – Commander Ysolde Hart:** merged; uses her existing identity and Northwatch placement/interaction rather than creating a duplicate.
 - **PR #617 – Fenn's The Living Boundary:** merged; adds Elder Nessa's profile/placement and wires Fenn's dialogue, clues, resolutions and follow-on unlock.
 - **PR #618 – Aldric's The Broken Vigil:** merged after all three latest-head workflows passed. Adds Aldric's post-recruitment quest and reuses existing Guildmaster Petra Voss and Baron Corwin Aldervale; no duplicate NPCs or placements.
-- **PR #750 – Wren's The Crown's Quiet Hand NPC preparation:** adds static supplemental profiles and Silverhart placements for Crown Archivist Merra Vale and Elspeth Vane. They remain outside the 98-core roster count; their detailed appearance profiles and individual GLBs are not yet authored.
+- **PR #748 – Wren's The Long Silence:** merged; ports the parents investigation, eight evidence paths, four-clue threshold, three resolutions and persistent Wren relationship/story consequences.
+- **PR #749 – Wren's The Price of Silence:** open; ports the Reddale investigation, clue/skill gates, four outcomes and Silverhart lead. Its stealth infiltration remains an explicitly labelled auto-success placeholder with physical mission requirements documented as pending.
+- **PR #750 – Wren's The Crown's Quiet Hand NPC preparation:** open; adds static supplemental profiles and Silverhart placements for Crown Archivist Merra Vale and Elspeth Vane. They remain outside the 98-core roster count; their detailed appearance profiles and individual GLBs are not yet authored.
+- **PR #746 – Queen Seraphine's governance arc:** open; ports the three policy chapters and companion-review navigation. Learned-trait inference remains a separate shared personality-knowledge follow-up.
 
 ## 2. Companion content inventory
 
@@ -83,8 +86,9 @@ The target has shared foundations for companion campaign content, relationship s
 
 ### Character-specific quest status known from the current port stream
 
-- **Merged:** Alden – *The Uncounted* (#613); Fenn – *The Living Boundary* (#617); Aldric – *The Broken Vigil* (#618).
-- **Earlier target companion quests already present:** examples include Wren's *Parents*, *Price of Silence* and *Crown's Quiet Hand*; Mirabel's *Unquiet Concordance*; Reyna's *Empty Blind*; Balrik's *Last Hold*; Aelwen's *Living Accord*.
+- **Merged:** Alden – *The Uncounted* (#613); Fenn – *The Living Boundary* (#617); Aldric – *The Broken Vigil* (#618); Wren – *The Long Silence* (#748).
+- **In progress:** Wren – *The Price of Silence* (#749); Wren – *The Crown's Quiet Hand* actor preparation (#750), with the chapter port still pending.
+- **Other existing target companion quests:** examples include Mirabel's *Unquiet Concordance*, Reyna's *Empty Blind*, Balrik's *Last Hold* and Aelwen's *Living Accord*. Their source branch/effect parity still needs systematic reconciliation.
 - **Still requiring systematic reconciliation:** the remaining chapter prerequisites, source event triggers, dialogue choices, relationship consequences, party departure/retention outcomes, rewards, and post-completion conversations for every companion.
 
 Do not count a quest as fully ported solely because its ID, chapter data or a regression test exists. The completion bar is source branch/effect parity plus runtime access.
