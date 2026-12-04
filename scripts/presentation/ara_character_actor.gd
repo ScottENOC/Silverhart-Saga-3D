@@ -992,6 +992,10 @@ static func camp_activity_animation_hints(activity: String) -> PackedStringArray
 			return PackedStringArray(["crouch_idle", "pick_up"])
 		"cook":
 			return PackedStringArray(["use_press"])
+		"serve_meal":
+			return PackedStringArray(["pick_up", "use_press"])
+		"eat_meal":
+			return PackedStringArray(["sit", "use_press", "idle"])
 		"repair_gear":
 			return PackedStringArray(["use_press"])
 		"study_map":
@@ -1047,6 +1051,28 @@ func play_camp_activity(activity: String) -> bool:
 			clip = follow_up
 		else:
 			clip = pickup
+	elif activity == "serve_meal":
+		var pickup := _find_animation_clip(["pick_up"])
+		var serving := _find_animation_clip(["use_press"])
+		if pickup.is_empty():
+			clip = serving
+		elif current == pickup.to_lower() and current_playing:
+			return true
+		elif current == serving.to_lower() and current_playing:
+			return true
+		else:
+			clip = serving if current == pickup.to_lower() else pickup
+	elif activity == "eat_meal":
+		var sit := _find_animation_clip(["sit"])
+		var eating := _find_animation_clip(["use_press"])
+		if sit.is_empty():
+			clip = eating
+		elif current == sit.to_lower() and current_playing:
+			return true
+		elif current == eating.to_lower() and current_playing:
+			return true
+		else:
+			clip = eating if current == sit.to_lower() else sit
 	elif activity == "start_fire" or activity == "extinguish_fire":
 		var crouch := _find_animation_clip(["crouch_idle"])
 		if not crouch.is_empty() and current == crouch.to_lower() and current_playing:
