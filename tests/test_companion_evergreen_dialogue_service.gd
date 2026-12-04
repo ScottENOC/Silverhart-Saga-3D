@@ -415,7 +415,7 @@ func _test_wren_and_aldric_source_specific_variants() -> void:
 	_check(String(measure_line.get("text", "")).contains("The hospice will have service"), "Aldric's reflection matches the bounded-service resolution")
 	_check(not aldric_relationship_topic.is_empty(), "Aldric's relationship check-in unlocks through friendship")
 	var aldric_relationship_line := SERVICE.resolve_topic(aldric_simulation, aldric_relationship_topic)
-	_check(String(aldric_relationship_line.get("text", "")).contains("I do not need reassurance every day"), "Aldric's romantic relationship check-in uses its romantic branch")
+	_check(String(aldric_relationship_line.get("text", "")).contains("We are well. And if we are not"), "Aldric's romantic relationship check-in uses its romantic branch")
 	aldric_simulation.campaign_journal.world_flags["aldric_character_arc"] = {"shared_burden":15}
 	var shared_topic: Dictionary = {}
 	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
@@ -423,7 +423,7 @@ func _test_wren_and_aldric_source_specific_variants() -> void:
 			shared_topic = topic
 	_check(not shared_topic.is_empty(), "Aldric's shared-burden reflection requires his authored character arc")
 	var shared_high := SERVICE.resolve_topic(aldric_simulation, shared_topic)
-	_check(String(shared_high.get("text", "")).contains("impulse to take the heaviest part"), "Aldric's high shared-burden arc uses the developed dialogue")
+	_check(String(shared_high.get("text", "")).contains("carry the whole burden alone"), "Aldric's high shared-burden arc uses the developed dialogue")
 	aldric_simulation.campaign_journal.world_flags["aldric_character_arc"] = {"shared_burden":0}
 	aldric_simulation.clock.world_seconds += 7.0 * 24.0 * 3600.0
 	shared_topic = {}
@@ -431,7 +431,7 @@ func _test_wren_and_aldric_source_specific_variants() -> void:
 		if String(topic.get("topic_id", "")) == "shared_burden":
 			shared_topic = topic
 	var shared_low := SERVICE.resolve_topic(aldric_simulation, shared_topic)
-	_check(String(shared_low.get("text", "")).contains("Ask me after"), "Aldric's low shared-burden arc retains the unresolved dialogue")
+	_check(String(shared_low.get("text", "")).contains("asking for help is not the first step"), "Aldric's low shared-burden arc retains the unresolved dialogue")
 	aldric_simulation.campaign_journal.quests["wren_crown_quiet_hand"] = {"status":"completed"}
 	var wren_opinion: Dictionary = {}
 	for topic in SERVICE.topics_for_companion(aldric_simulation, "ser_aldric_thorne"):
