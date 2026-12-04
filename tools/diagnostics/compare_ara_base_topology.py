@@ -8,6 +8,7 @@ from the Ara/MakeHuman base mesh to the exported body without a bounding-box gue
 from __future__ import annotations
 
 import collections
+import hashlib
 import json
 import math
 import struct
@@ -232,6 +233,7 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
     body_positions = []
     body_triangles = []
     body_primitive_materials = []
+    body_material_indices = []
     exact = collections.Counter()
     for prim in doc["meshes"][chosen["mesh_index"]].get("primitives", []):
         attrs = prim.get("attributes", {})
@@ -256,10 +258,46 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
         tris = [tuple(indices[i:i + 3]) for i in range(0, len(indices) - 2, 3)]
         body_triangles.extend(tuple(offset + v for v in tri) for tri in tris)
         body_primitive_materials.append({"material": material_name, "triangles": len(tris), "uv_vertices": len(uvs)})
+        if material_index is not None:
+            body_material_indices.append(material_index)
         exact.update(triangle_counter(uvs, tris))
 
     if not body_uvs:
         raise ValueError(f"{path.name}: no Skin_Anatomy/Skin body primitive found in {chosen['name']}")
+
+    skin_texture_info = {"status": "not_embedded"}
+    if body_material_indices:
+        skin_material = materials[body_material_indices[0]]
+        pbr = skin_material.get("pbrMetallicRoughness", {})
+        texture_index = pbr.get("baseColorTexture", {}).get("index")
+        textures = doc.get("textures", [])
+        images = doc.get("images", [])
+        if texture_index is not None and texture_index < len(textures):
+            image_index = textures[texture_index].get("source")
+            if image_index is not None and image_index < len(images):
+                image_entry = images[image_index]
+                if "bufferView" in image_entry:
+                    view = doc["bufferViews"][image_entry["bufferView"]]
+                    image_bytes = binary[view.get("byteOffset", 0):view.get("byteOffset", 0) + view["byteLength"]]
+                    mime = image_entry.get("mimeType", "image/png")
+                    extension = "jpg" if "jpeg" in mime or "jpg" in mime else "png"
+                    digest = hashlib.sha256(image_bytes).hexdigest()[:12]
+                    texture_path = OUT / f"skin_texture_{path.stem}_{digest}.{extension}"
+                    texture_path.write_bytes(image_bytes)
+                    skin_texture_info = {
+                        "status": "extracted",
+                        "material": skin_material.get("name", ""),
+                        "mime_type": mime,
+                        "bytes": len(image_bytes),
+                        "sha256": hashlib.sha256(image_bytes).hexdigest(),
+                        "artifact_file": texture_path.name,
+                    }
+                else:
+                    skin_texture_info = {
+                        "status": "external_uri",
+                        "material": skin_material.get("name", ""),
+                        "uri": image_entry.get("uri", ""),
+                    }
 
     comparisons = {}
     for flip in (False, True):
@@ -287,6 +325,7 @@ def analyse_glb(path: Path, source_uvs, source_faces, source_counter):
     return {
         "file": path.name,
         "generator": doc.get("asset", {}).get("generator"),
+        "skin_base_colour_texture": skin_texture_info,
         "selected_mesh": {
             "name": chosen["name"],
             "triangle_count_all_materials": chosen["triangles"],
