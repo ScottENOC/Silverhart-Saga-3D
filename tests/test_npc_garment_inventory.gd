@@ -125,9 +125,9 @@ func _run() -> void:
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 1.0)), 0.5), "Wren's black bikini should retain its 50% transparency setting")
 	_check(wren.inventory.size() >= 2, "Replaced clothing remains carried in Wren's inventory")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt" and not wren.equipped_item_data.has("armour"), "Wren's black bikini should be her visible clothing outfit")
-	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive the fitted bikini briefs as her underwear bottom")
 	_check(wren.tags.has("clothing_loadout_locked"), "Wren's authored swimwear outfit should be protected from bulk NPC allocation")
 	simulation.register_character(wren)
+	_check(String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Wren should receive fitted bikini briefs during registration")
 	_check(not wren.equipped_item_data.has("shirt") and String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Registering Wren must not refill her unequipped outer clothing slots")
 
 	var legacy_wren_simulation := WorldSimulation.new()
