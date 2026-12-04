@@ -1,5 +1,7 @@
 # Combat animation contract
 
+This is the combat-specific profile of the broader [character performance and interaction contract](character_performance_contract.md). The shared actor capabilities, time-based performance timeline, equipment geometry, contact solving, balance, and capture principles apply equally to combat, dialogue, romance, and ordinary world actions. Keep combat rules here; do not create a separate combat-only posing or interaction framework.
+
 This is the shared authoring and runtime contract for combat animation. The Wren/Aldric sword clash is the first reference interaction. New attack, defence, reaction, and weapon-specific animations should follow these rules rather than inventing their own timing or stance conventions.
 
 ## 1. Combat action boundaries
