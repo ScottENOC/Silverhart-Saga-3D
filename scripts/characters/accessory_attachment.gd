@@ -262,12 +262,13 @@ static func _find_body_surface_frame_by_uv(
 				var side_matches := point_root.x * expected_x_sign > 0.0
 				var score := normal_root.dot(Vector3.BACK) + (0.25 if side_matches else -0.25)
 				var bone_weight_totals: Dictionary = {}
-				if source_vertices.size() == vertices.size() and source_bones.size() == source_vertices.size() * 4 and source_weights.size() == source_bones.size():
+				var influences_per_vertex := int(source_bones.size() / source_vertices.size()) if not source_vertices.is_empty() else 0
+				if source_vertices.size() == vertices.size() and influences_per_vertex > 0 and source_weights.size() == source_bones.size():
 					var triangle_vertices := PackedInt32Array([ia, ib, ic])
 					for corner in range(3):
 						var vertex_index: int = triangle_vertices[corner]
-						for influence in range(4):
-							var influence_index := vertex_index * 4 + influence
+						for influence in range(influences_per_vertex):
+							var influence_index := vertex_index * influences_per_vertex + influence
 							var bone := int(source_bones[influence_index])
 							var weight := float(source_weights[influence_index]) * bary[corner]
 							if weight > 0.0:
