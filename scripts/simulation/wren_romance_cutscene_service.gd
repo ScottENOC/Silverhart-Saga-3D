@@ -136,7 +136,7 @@ static func next_cutscene(simulation: WorldSimulation) -> Dictionary:
 				]
 			})
 
-	if relationship_continues and bool(state.get("intimacy_scene_completed", false)) and simulation.clock.world_seconds >= float(state.get("disguise_available_at", 0.0)) and not bool(state.get("disguise_scene_completed", false)) and feminine and simulation.clock.world_seconds >= float(state.get("disguise_not_before", 0.0)) and _knows_disguise_self(player):
+	if relationship_continues and bool(state.get("intimacy_scene_completed", false)) and simulation.clock.world_seconds >= float(state.get("disguise_available_at", 0.0)) and not bool(state.get("disguise_scene_completed", false)) and feminine and romantic_bond >= 60.0 and simulation.clock.world_seconds >= float(state.get("disguise_not_before", 0.0)) and _knows_disguise_self(player):
 		return _begin_scene(simulation, "wren_disguise_self", {
 			"scene_id": "wren_disguise_self",
 			"speaker": "Wren Talbot",
