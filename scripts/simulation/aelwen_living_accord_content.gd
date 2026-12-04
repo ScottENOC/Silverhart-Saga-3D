@@ -10,6 +10,8 @@ const AELWEN_ID := "elf_queen"
 const SERAPHINE_ID := "silverhart_queen"
 const NESSA_ID := "elder_nessa_wren"
 const FENN_ID := "fenn_oakheart"
+const PERSISTENT_RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const AELWEN_OBJECTIVE := "hear_aelwen_terms"
 const SERAPHINE_OBJECTIVE := "hear_seraphine_terms"
 
@@ -58,7 +60,7 @@ static func can_start(journal: CampaignJournal) -> bool:
 	return journal != null and String(journal.quest_state(PREREQUISITE_QUEST_ID).get("status", "")) == "completed"
 
 
-static func start_quest(journal: CampaignJournal) -> Dictionary:
+static func start_quest(journal: CampaignJournal, simulation: WorldSimulation = null) -> Dictionary:
 	if journal == null:
 		return {"ok": false, "reason": "missing_journal"}
 	if not can_start(journal):
@@ -74,17 +76,26 @@ static func start_quest(journal: CampaignJournal) -> Dictionary:
 	var started := journal.start_quest(QUEST_ID)
 	if not bool(started.get("ok", false)):
 		return started
-	return _record_position(journal, AELWEN_OBJECTIVE, "aelwen_position_heard", "Queen Aelwen")
+	var position_result := _record_position(journal, AELWEN_OBJECTIVE, "aelwen_position_heard", "Queen Aelwen")
+	if bool(position_result.get("ok", false)) and simulation != null:
+		_record_npc_event(simulation, "aelwen_silthandriel", "living_accord:raised_terms", {"familiarity": 2, "trust": 2, "friendship": 1})
+	return position_result
 
 
-static func record_seraphine_position(journal: CampaignJournal) -> Dictionary:
+static func record_seraphine_position(journal: CampaignJournal, simulation: WorldSimulation = null) -> Dictionary:
 	if not _is_active(journal):
 		return {"ok": false, "reason": "quest_not_active"}
-	return _record_position(journal, SERAPHINE_OBJECTIVE, "seraphine_position_heard", "Queen Seraphine")
+	var position_result := _record_position(journal, SERAPHINE_OBJECTIVE, "seraphine_position_heard", "Queen Seraphine")
+	if bool(position_result.get("ok", false)) and simulation != null:
+		_record_npc_event(simulation, "seraphine_corrin", "living_accord:heard_aelwen_terms", {"familiarity": 2, "trust": 2, "friendship": 1})
+	return position_result
 
 
-static func record_nessa_counsel(journal: CampaignJournal) -> Dictionary:
-	return _record_optional_counsel(journal, "nessa_counsel_heard", "Elder Nessa Wren")
+static func record_nessa_counsel(journal: CampaignJournal, simulation: WorldSimulation = null) -> Dictionary:
+	var result := _record_optional_counsel(journal, "nessa_counsel_heard", "Elder Nessa Wren")
+	if bool(result.get("ok", false)) and simulation != null:
+		_record_npc_event(simulation, "nessa_wren", "living_accord:asked_for_counsel", {"familiarity": 2, "trust": 2, "friendship": 2})
+	return result
 
 
 static func record_fenn_counsel(journal: CampaignJournal) -> Dictionary:
@@ -98,7 +109,7 @@ static func can_resolve(journal: CampaignJournal) -> bool:
 	return _decision_recorded(state, "aelwen_position_heard") and _decision_recorded(state, "seraphine_position_heard")
 
 
-static func resolve(journal: CampaignJournal, resolution_id: String) -> Dictionary:
+static func resolve(journal: CampaignJournal, resolution_id: String, simulation: WorldSimulation = null) -> Dictionary:
 	if journal == null:
 		return {"ok": false, "reason": "missing_journal"}
 	if not RESOLUTIONS.has(resolution_id):
@@ -118,6 +129,15 @@ static func resolve(journal: CampaignJournal, resolution_id: String) -> Dictiona
 	var world_state: Dictionary = spec.get("world", {}).duplicate(true)
 	world_state["resolution"] = resolution_id
 	journal.world_flags["campaign2_forest_accord_state"] = world_state
+	if simulation != null:
+		var relationship_changes: Dictionary = {
+			"marked_buffer": {"aelwen_silthandriel": {"trust": 7, "friendship": 4, "familiarity": 2}, "seraphine_corrin": {"trust": 3, "friendship": 1}},
+			"joint_stewardship": {"aelwen_silthandriel": {"trust": 9, "friendship": 6, "familiarity": 3}, "seraphine_corrin": {"trust": 5, "friendship": 2}},
+			"press_silverhart": {"aelwen_silthandriel": {"trust": -10, "friendship": -5, "familiarity": 2}, "seraphine_corrin": {"trust": -1}}
+		}
+		var changes: Dictionary = relationship_changes.get(resolution_id, {})
+		for character_id in changes:
+			_record_npc_event(simulation, String(character_id), "living_accord:resolution:" + resolution_id, changes[character_id])
 	return {
 		"ok": true,
 		"quest_completed": true,
@@ -173,17 +193,17 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	var journal := simulation.campaign_journal
 	match choice_id:
 		"aelwen_living_accord_start":
-			var started := start_quest(journal)
+			var started := start_quest(journal, simulation)
 			if not bool(started.get("ok", false)):
 				return _failure("Queen Aelwen", "The Accord must first be secured before we can settle its terms.")
 			return {"handled": true, "ok": true, "quest_started": true, "close": true, "status_message": "Quest added: The Living Accord."}
 		"aelwen_living_accord_hear_seraphine":
-			var heard := record_seraphine_position(journal)
+			var heard := record_seraphine_position(journal, simulation)
 			if not bool(heard.get("ok", false)):
 				return _failure("Queen Seraphine", "I cannot record those terms just now.")
 			return {"handled": true, "ok": true, "close": true, "status_message": "Queen Seraphine’s position recorded."}
 		"aelwen_living_accord_nessa_counsel":
-			var counsel := record_nessa_counsel(journal)
+			var counsel := record_nessa_counsel(journal, simulation)
 			if not bool(counsel.get("ok", false)):
 				return _failure("Elder Nessa Wren", "There is no active accord for us to discuss.")
 			return {"handled": true, "ok": true, "close": true, "status_message": "Nessa’s counsel recorded."}
@@ -191,12 +211,16 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			if not (simulation.is_party_member(FENN_ID) or simulation.is_party_member("companion_" + FENN_ID)):
 				return _failure("Fenn Oakheart", "Fenn is not here to offer counsel.")
 			var fenn_counsel := record_fenn_counsel(journal)
+			if bool(fenn_counsel.get("ok", false)):
+				var relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+				if relationships != null:
+					relationships.note_personal_dialogue(FENN_ID, "fenn:aelwen_living_accord")
 			if not bool(fenn_counsel.get("ok", false)):
 				return _failure("Fenn Oakheart", "Fenn is not here to offer counsel.")
 			return {"handled": true, "ok": true, "dialogue": {"speaker": "Fenn Oakheart", "text": fenn_counsel_text(simulation), "choices": [{"id": "aelwen_living_accord_remind", "label": "Something to carry into the negotiation.", "text": ""}]}}
 		"aelwen_living_accord_resolve":
 			var resolution_id := String(choice.get("resolution_id", ""))
-			var result := resolve(journal, resolution_id)
+			var result := resolve(journal, resolution_id, simulation)
 			if not bool(result.get("ok", false)):
 				return _failure("Queen Aelwen", "We cannot settle the boundary that way: %s." % String(result.get("reason", "unknown reason")).replace("_", " "))
 			return {"handled": true, "ok": true, "quest_completed": true, "close": true, "dialogue": {"speaker": "Queen Aelwen", "text": String(result.get("text", "")), "choices": [{"id": "aelwen_living_accord_done", "label": "Then we have terms.", "text": ""}]}, "world_effects": result.get("world_effects", {})}
@@ -219,6 +243,14 @@ static func fenn_counsel_text(simulation: WorldSimulation) -> String:
 		"compensate_preserve", "managed_spillway":
 			return "Fenn looks from Aelwen to the map. “Managed use is still management. Mark stormfall first, agree a greenwood quota if you truly need one, and have both sides choose the trees. The important part is that neither side gets to quietly redefine the bargain alone.”"
 	return "Fenn taps the edge of the map. “You can preserve a forest and still admit people live beside it. I would start with stormfall, mark anything else together, and make the boundary something both sides have to maintain.”"
+
+
+static func _record_npc_event(simulation: WorldSimulation, character_id: String, event_key: String, delta: Dictionary) -> void:
+	if simulation == null:
+		return
+	var relationships := PERSISTENT_RELATIONSHIPS.state_for(simulation)
+	if relationships != null:
+		relationships.record_event(character_id, event_key, delta)
 
 
 static func _record_position(journal: CampaignJournal, objective_id: String, decision_id: String, source: String) -> Dictionary:
