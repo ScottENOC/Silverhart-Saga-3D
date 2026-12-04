@@ -138,7 +138,8 @@ func _new_simulation() -> WorldSimulation:
 
 
 func _has_choice(dialogue: Dictionary, choice_id: String) -> bool:
-	for choice_value in dialogue.get("choices", []):
+	var payload: Dictionary = dialogue.get("dialogue", dialogue)
+	for choice_value in payload.get("choices", []):
 		if choice_value is Dictionary and String(choice_value.get("id", "")) == choice_id:
 			return true
 	return false
