@@ -69,3 +69,9 @@ func _on_combat_started() -> void:
 
 func _on_combat_ended() -> void:
 	CONTEXTUAL_BANTER_RUNTIME.handle_combat_ended(simulation)
+
+
+## Called by the world-location host when the party enters an authored settlement or region.
+func notify_location_entered(location_name: String) -> void:
+	if simulation != null:
+		CONTEXTUAL_BANTER_RUNTIME.notify_location_entered(simulation, location_name)
