@@ -193,7 +193,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			var fenn_counsel := record_fenn_counsel(journal)
 			if not bool(fenn_counsel.get("ok", false)):
 				return _failure("Fenn Oakheart", "Fenn is not here to offer counsel.")
-			return {"handled": true, "ok": true, "close": true, "status_message": "Fenn’s counsel recorded."}
+			return {"handled": true, "ok": true, "dialogue": {"speaker": "Fenn Oakheart", "text": fenn_counsel_text(simulation), "choices": [{"id": "aelwen_living_accord_remind", "label": "Something to carry into the negotiation.", "text": ""}]}}
 		"aelwen_living_accord_resolve":
 			var resolution_id := String(choice.get("resolution_id", ""))
 			var result := resolve(journal, resolution_id)
@@ -207,9 +207,18 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 
 
 static func fenn_counsel_text(simulation: WorldSimulation) -> String:
-	if simulation != null and (simulation.is_party_member(FENN_ID) or simulation.is_party_member("companion_" + FENN_ID)):
-		return "Fenn studies the old boundary stones. “A line only works if both sides know what it means. Mark stormfall first, and agree any greenwood harvest together. Neither side should quietly redefine the bargain alone.”"
-	return ""
+	if simulation == null or not (simulation.is_party_member(FENN_ID) or simulation.is_party_member("companion_" + FENN_ID)):
+		return ""
+	var fenn_quest := simulation.campaign_journal.quest_state("fenn_living_boundary")
+	var previous_resolution := String(fenn_quest.get("resolution", ""))
+	match previous_resolution:
+		"preserve_marsh":
+			return "Fenn folds his arms. “Some places need a line people simply do not cross. If the Court keeps having to renegotiate every time Silverhart wants another tree, that is not much of a boundary.”"
+		"drain_marsh":
+			return "Fenn looks from Aelwen to the map. “Managed use is still management. Mark stormfall first, agree a greenwood quota if you truly need one, and have both sides choose the trees. The important part is that neither side gets to quietly redefine the bargain alone.”"
+		"compensate_preserve", "managed_spillway":
+			return "Fenn looks from Aelwen to the map. “Managed use is still management. Mark stormfall first, agree a greenwood quota if you truly need one, and have both sides choose the trees. The important part is that neither side gets to quietly redefine the bargain alone.”"
+	return "Fenn taps the edge of the map. “You can preserve a forest and still admit people live beside it. I would start with stormfall, mark anything else together, and make the boundary something both sides have to maintain.”"
 
 
 static func _record_position(journal: CampaignJournal, objective_id: String, decision_id: String, source: String) -> Dictionary:
