@@ -48,7 +48,13 @@ func _test_imported_asset(asset_path: String) -> void:
 		for child in current.get_children():
 			pending.append(child)
 	_check(mesh_count > 0, "%s should contain at least one imported mesh." % asset_path)
-	_check(largest_extent > 0.05 and largest_extent < 2.0, "%s should have plausible metre-scale world dimensions (largest extent: %.3f)." % [asset_path, largest_extent])
+	var min_extent := 0.15
+	var max_extent := 0.65
+	if asset_path.contains("backpack"):
+		min_extent = 0.30
+		max_extent = 0.90
+	_check(largest_extent >= min_extent and largest_extent <= max_extent, "%s should have plausible asset-specific metre-scale dimensions (largest extent: %.3f m; expected %.2f–%.2f m)." % [asset_path, largest_extent, min_extent, max_extent])
+	print("Camp prop dimensions: %s = %.3f m max extent (%d meshes)." % [asset_path, largest_extent, mesh_count])
 	instance.free()
 
 
