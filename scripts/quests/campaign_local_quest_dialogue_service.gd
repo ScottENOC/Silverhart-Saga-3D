@@ -33,6 +33,7 @@ const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmas
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const DEEPHOLDS_INFESTATION_CONTENT = preload("res://scripts/simulation/deepholds_infestation_content.gd")
+const BALRIK_LAST_HOLD_CONTENT = preload("res://scripts/simulation/balrik_last_hold_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -173,21 +174,34 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
 		var infestation_state := simulation.campaign_journal.quest_state(DEEPHOLDS_INFESTATION_CONTENT.QUEST_ID)
+		var king_dialogue: Dictionary = {}
 		if not infestation_state.is_empty():
-			return DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
-		var king_dialogue := DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
-		var infestation_offer := DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
+			king_dialogue = DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
+		else:
+			king_dialogue = DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+			var infestation_offer := DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_king(simulation)
+			if king_dialogue.is_empty():
+				king_dialogue = infestation_offer
+			elif not infestation_offer.is_empty():
+				var combined_choices: Array = king_dialogue.get("choices", []).duplicate(true)
+				for offer_choice in infestation_offer.get("choices", []):
+					if String(offer_choice.get("id", "")) != "conversation_end":
+						combined_choices.append(offer_choice)
+				king_dialogue["choices"] = combined_choices
+		var last_hold_dialogue := BALRIK_LAST_HOLD_CONTENT.dialogue_for_king(simulation)
 		if king_dialogue.is_empty():
-			return infestation_offer
-		if not infestation_offer.is_empty():
-			var combined_choices: Array = king_dialogue.get("choices", []).duplicate(true)
-			for offer_choice in infestation_offer.get("choices", []):
-				if String(offer_choice.get("id", "")) != "conversation_end":
-					combined_choices.append(offer_choice)
-			king_dialogue["choices"] = combined_choices
+			return last_hold_dialogue
+		if not last_hold_dialogue.is_empty():
+			var combined_last_hold_choices: Array = king_dialogue.get("choices", []).duplicate(true)
+			for last_hold_choice in last_hold_dialogue.get("choices", []):
+				if String(last_hold_choice.get("id", "")) != "conversation_end":
+					combined_last_hold_choices.append(last_hold_choice)
+			king_dialogue["choices"] = combined_last_hold_choices
 		return king_dialogue
 	if npc_id in ["deepholds_foreman", "foreman_dornik_coalbeard"]:
 		return DEEPHOLDS_INFESTATION_CONTENT.dialogue_for_foreman(simulation)
+	if npc_id in ["deepholds_runesmith", "thrain_emberhand"]:
+		return BALRIK_LAST_HOLD_CONTENT.dialogue_for_thrain(simulation)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -240,6 +254,8 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
+	if object_id in ["sunken_warning", "sunken_deep_warning"]:
+		return BALRIK_LAST_HOLD_CONTENT.dialogue_for_warning()
 	return {}
 
 ## Single world/battle integration point for both sides of the Northwatch siege.
@@ -299,6 +315,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("balrik_last_hold_"):
+		return BALRIK_LAST_HOLD_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("deepholds_infestation_"):
 		return DEEPHOLDS_INFESTATION_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "conversation_end":
