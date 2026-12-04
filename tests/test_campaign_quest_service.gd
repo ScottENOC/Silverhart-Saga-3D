@@ -29,6 +29,7 @@ const COMPANION_MAJOR_REACTIVITY = preload("res://scripts/simulation/companion_m
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 
 
 func _initialize() -> void:
@@ -62,6 +63,7 @@ func _initialize() -> void:
 	_test_silver_accord_source_flow()
 	_test_elf_archivist_source_dialogue()
 	_test_druid_grove_and_unicorn_quest_source_flow()
+	_test_wizard_vendetta_three_resolutions()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -1915,3 +1917,39 @@ func _test_druid_grove_and_unicorn_quest_source_flow() -> void:
 	assert(simulation.campaign_journal.quest_state(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID).get("status", "") == "completed")
 	assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "unicorn_tracking_approach_slowly"}).get("ok", false)))
 	simulation.free()
+
+
+func _test_wizard_vendetta_three_resolutions() -> void:
+	for resolution in ["noble", "wizard", "queen"]:
+		var simulation := WorldSimulation.new()
+		var player := CharacterState.new("player", "Player")
+		player.side = "player"
+		simulation.register_character(player)
+		simulation.player_character_id = "player"
+		var registration := QUEST_REGISTRY.register_definitions(simulation)
+		assert(bool(registration.get("ok", false)))
+		assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
+		var offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.CORSTANE_ID)
+		assert(_has_choice_prefix(offer.get("choices", []), "wizard_vendetta_accept"))
+		var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "wizard_vendetta_accept"})
+		assert(bool(accepted.get("quest_started", false)))
+		var premature := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		assert(bool(premature.get("ok", false)) and not bool(premature.get("item_granted", false)))
+		var read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		assert(bool(read.get("ok", false)) and bool(read.get("item_granted", false)))
+		var repeat_read := WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
+		assert(bool(repeat_read.get("ok", false)) and bool(repeat_read.get("already_read", false)))
+		var choice_id := "wizard_vendetta_give_noble"
+		if resolution == "wizard":
+			choice_id = "wizard_vendetta_give_wizard"
+		elif resolution == "queen":
+			choice_id = "wizard_vendetta_give_queen"
+		var outcome := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": choice_id})
+		assert(bool(outcome.get("quest_completed", false)))
+		assert(String(outcome.get("resolution", "")) == resolution)
+		var state := simulation.campaign_journal.quest_state(WIZARD_VENDETTA_CONTENT.QUEST_ID)
+		assert(String(state.get("status", "")) == "completed")
+		assert(String(state.get("decisions", {}).get(WIZARD_VENDETTA_CONTENT.RESOLUTION_DECISION, "")) == resolution)
+		assert(not WIZARD_VENDETTA_CONTENT._has_evidence(player))
+		assert(not bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": choice_id}).get("ok", false)))
+		simulation.free()
