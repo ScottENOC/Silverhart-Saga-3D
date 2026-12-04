@@ -9,6 +9,7 @@ const FEATURE_COMPOSER = preload("res://scripts/world/world_settlement_feature_c
 const VEGETATION_GENERATOR = preload("res://scripts/world/world_vegetation_generator.gd")
 const CREATURE_ACTOR_SCRIPT = preload("res://scripts/presentation/creature_actor.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const INTERIOR_LINK_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_interior_exterior_link_registry.gd")
 const LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const LOCATION_STATE_SCRIPT = preload("res://scripts/simulation/campaign2_multistory_location_state.gd")
@@ -298,7 +299,7 @@ func _add_creatures_in_chunk(
 		parent.add_child(actor)
 
 func _add_character(parent: Node3D, character_id: String, world_hex: Vector2i) -> void:
-	var character := character_registry.get_character(character_id)
+	var character := character_registry.get_npc_definition(character_id)
 	if character.is_empty():
 		push_warning("Settlement placement references missing character definition: %s" % character_id)
 		return
@@ -377,6 +378,8 @@ func _create_streamed_npc_state(character: Dictionary, character_id: String, wor
 	if spawn_hex == Vector2i(2147483647, 2147483647):
 		push_warning("No free simulation hex is available for streamed NPC %s." % character_id)
 		return null
+	if String(character.get("profile_kind", "")) == "monster_npc":
+		return MONSTER_STATE_FACTORY.create_state(character, spawn_hex)
 	var state := CampaignCharacterFactory.create_npc_state(
 		character_id,
 		str(character.get("name", character_id)),
@@ -393,7 +396,9 @@ func _create_streamed_npc_state(character: Dictionary, character_id: String, wor
 	state.gender_presentation = str(character.get("appearance", {}).get("gender_presentation", "Masculine" if str(character.get("gender", "male")) == "male" else "Feminine"))
 	state.pronouns = str(character.get("appearance", {}).get("pronouns", "they/them"))
 	state.tags.append("campaign2_streamed_npc")
-	state.tags.append("faction:" + str(character.get("faction_id", "")))
+	var faction_id := str(character.get("faction_id", "")).strip_edges()
+	if not faction_id.is_empty() and not state.tags.has("faction:" + faction_id):
+		state.tags.append("faction:" + faction_id)
 	return state
 
 
