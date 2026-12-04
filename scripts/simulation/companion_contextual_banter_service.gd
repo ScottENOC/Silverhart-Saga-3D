@@ -19,6 +19,7 @@ const DEFAULT_STATE := {
 	"relationship_states": {},
 	"pair_last_at": {},
 	"pair_interactions": {},
+	"opinion_last_at": {},
 	"last_banter_at": -999999.0,
 	"last_banter_pair": "",
 	"last_hour": -1,
@@ -318,7 +319,10 @@ static func choices_for_companion(simulation: WorldSimulation, companion_id: Str
 			continue
 		var familiarity := _pair_familiarity(simulation, canonical, other_id)
 		var other_name := display_name(other_id)
-		if familiarity >= 18.0 and CONTENT.OPINIONS.get(display_name(canonical), {}).has(other_name):
+		var opinion_key := canonical + ">" + other_id
+		var opinion_last_at: Dictionary = state_for(simulation).get("opinion_last_at", {})
+		var opinion_cooldown_elapsed := simulation.clock.world_seconds - float(opinion_last_at.get(opinion_key, -999999.0)) >= 2.0 * 86400.0
+		if familiarity >= 18.0 and opinion_cooldown_elapsed and CONTENT.OPINIONS.get(display_name(canonical), {}).has(other_name):
 			choices.append({"id": "companion_context:opinion:" + other_id, "label": "What do you make of %s?" % other_name, "companion_id": canonical})
 	return choices
 
@@ -348,6 +352,11 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		var line := String(CONTENT.OPINIONS.get(display_name(speaker_id), {}).get(display_name(other_id), ""))
 		if line.is_empty():
 			return {"handled": true, "ok": false, "reason": "missing_opinion"}
+		var state := state_for(simulation)
+		var opinion_last_at: Dictionary = state.get("opinion_last_at", {})
+		opinion_last_at[speaker_id + ">" + other_id] = simulation.clock.world_seconds
+		state["opinion_last_at"] = opinion_last_at
+		simulation.set_meta(META_KEY, state)
 		return {"handled": true, "ok": true, "dialogue": {"speaker": display_name(speaker_id), "text": line, "choices": [{"id": "continue", "label": "Continue.", "text": ""}]}}
 	return {"handled": false, "ok": false, "reason": "unhandled_choice"}
 
@@ -373,7 +382,12 @@ static func run_banter(simulation: WorldSimulation, force: bool = false, context
 			var last_at := float(state.get("pair_last_at", {}).get(key, -999999.0))
 			if now - last_at < PAIR_COOLDOWN:
 				continue
-			var score := simulation.companion_bonds.compatibility_score(first_id, second_id)
+			var first_bond := simulation.companion_bonds.snapshot(first_id, second_id)
+			var second_bond := simulation.companion_bonds.snapshot(second_id, first_id)
+			var familiarity := (float(first_bond.get("familiarity", 0.0)) + float(second_bond.get("familiarity", 0.0))) * 0.5
+			var friendship := (float(first_bond.get("friendship", 0.0)) + float(second_bond.get("friendship", 0.0))) * 0.5
+			var trust := (float(first_bond.get("trust", 0.0)) + float(second_bond.get("trust", 0.0))) * 0.5
+			var score := familiarity + friendship * 0.3 + trust * 0.15
 			if key != String(state.get("last_banter_pair", "")):
 				score += 8.0
 			candidates.append({"first_id": first_id, "second_id": second_id, "key": key, "score": score})
