@@ -62,6 +62,7 @@ var _cook_phase_by_character: Dictionary = {}
 var _cook_task_running: Dictionary = {}
 var _meal_cook_character_id: String = ""
 var _meal_serving_started: bool = false
+var _meal_servings_presented: Dictionary = {}
 var _actor_lookup: Callable
 var _camp_hex: Vector2i = Vector2i.ZERO
 var _layout_id: String = ""
@@ -133,6 +134,7 @@ func stop() -> void:
 	_cook_task_running.clear()
 	_meal_cook_character_id = ""
 	_meal_serving_started = false
+	_meal_servings_presented.clear()
 	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
 	_step_accumulator = 0.0
@@ -179,6 +181,11 @@ func _process_companion_step(character_id: String) -> void:
 	var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
 	if state.axial == destination:
 		var activity := String(_activity_by_character.get(character_id, "socialise"))
+		if activity == "eat_meal" and not _meal_servings_presented.has(character_id):
+			var serving_actor: Variant = _actor_for_id(character_id)
+			if camp_presentation != null and is_instance_valid(camp_presentation) and serving_actor is Node3D:
+				camp_presentation.place_meal_serving(serving_actor as Node3D, character_id)
+			_meal_servings_presented[character_id] = true
 		if activity == "cook":
 			var cook_phase := String(_cook_phase_by_character.get(character_id, "to_pack"))
 			if cook_phase == "to_pack":
@@ -428,9 +435,11 @@ func _on_meal_ready(summary: Dictionary) -> void:
 	var recipients: Array = summary.get("recipient_ids", [])
 	for recipient_value in recipients:
 		var recipient_id := String(recipient_value)
-		var actor: Variant = _actor_for_id(recipient_id)
-		if camp_presentation != null and is_instance_valid(camp_presentation) and actor is Node3D:
-			camp_presentation.place_meal_serving(actor as Node3D, recipient_id)
+		if recipient_id == simulation.player_character_id:
+			var player_actor: Variant = _actor_for_id(recipient_id)
+			if camp_presentation != null and is_instance_valid(camp_presentation) and player_actor is Node3D:
+				camp_presentation.place_meal_serving(player_actor as Node3D, recipient_id)
+			_meal_servings_presented[recipient_id] = true
 		simulation.camp_simulation.assign_activity(recipient_id, "eat_meal", false)
 	if not _meal_cook_character_id.is_empty() and simulation.camp_simulation.assignments.has(_meal_cook_character_id):
 		simulation.camp_simulation.assign_activity(_meal_cook_character_id, "serve_meal", false)
