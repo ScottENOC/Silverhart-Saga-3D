@@ -215,6 +215,20 @@ func _test_legacy_world_flag_topic_gates() -> void:
 		simulation.free()
 		quest_simulation.free()
 
+	var intact_simulation := WorldSimulation.new()
+	var intact_alden := CharacterState.new()
+	intact_alden.id = "brother_alden"
+	intact_alden.display_name = "Brother Alden"
+	intact_simulation.characters["brother_alden"] = intact_alden
+	_add_companion(intact_simulation, "player")
+	intact_simulation.campaign_journal.world_flags["lich_phylactery_state"] = "intact"
+	var intact_topics := SERVICE.topics_for_character(intact_simulation, "brother_alden")
+	var intact_topic_unlocked := false
+	for intact_topic in intact_topics:
+		if String(intact_topic.get("topic_id", "")) == "death_and_necromancy":
+			intact_topic_unlocked = true
+	_check(not intact_topic_unlocked, "an intact phylactery does not unlock Alden's resolution topic")
+	intact_simulation.free()
 
 
 func _test_friendship_fallback_and_asexual_romance_variant() -> void:
