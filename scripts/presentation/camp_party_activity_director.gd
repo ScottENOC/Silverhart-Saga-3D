@@ -57,6 +57,8 @@ const ACTIVITY_STATION_ROLES := {
 var simulation: WorldSimulation
 var camp_presentation: CampWorldPresentation
 var _fire_starting: Dictionary = {}
+var _cook_phase_by_character: Dictionary = {}
+var _cook_task_running: Dictionary = {}
 var _actor_lookup: Callable
 var _camp_hex: Vector2i = Vector2i.ZERO
 var _layout_id: String = ""
@@ -121,6 +123,8 @@ func stop() -> void:
 	_activity_by_character.clear()
 	_activity_reached_by_character.clear()
 	_fire_starting.clear()
+	_cook_phase_by_character.clear()
+	_cook_task_running.clear()
 	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
 	_step_accumulator = 0.0
@@ -167,6 +171,17 @@ func _process_companion_step(character_id: String) -> void:
 	var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
 	if state.axial == destination:
 		var activity := String(_activity_by_character.get(character_id, "socialise"))
+		if activity == "cook":
+			var cook_phase := String(_cook_phase_by_character.get(character_id, "to_pack"))
+			if cook_phase == "to_pack":
+				_begin_cook_pickup_task(character_id)
+				return
+			if cook_phase == "to_hearth":
+				_begin_cook_hearth_task(character_id)
+				return
+			if cook_phase == "return_to_hearth":
+				_finish_cook_task(character_id)
+				return
 		# Keep requesting the semantic activity so multi-clip actions can advance
 		# from pick-up to use-press; emit the arrival event only once.
 		_play_actor_activity(character_id, activity)
@@ -197,9 +212,12 @@ func _build_companion_destinations() -> void:
 			continue
 		var assignment: Dictionary = camp.assignments.get(character_id, {})
 		var activity := String(assignment.get("activity", "socialise"))
-		var target := _choose_station(activity, reserved, character_id)
+		var target_activity := "pack_camp" if activity == "cook" else activity
+		var target := _choose_station(target_activity, reserved, character_id)
 		if target == INVALID_HEX:
 			continue
+		if activity == "cook":
+			_cook_phase_by_character[character_id] = "to_pack"
 		reserved[target] = true
 		_active_character_ids.append(character_id)
 		_destination_by_character[character_id] = target
@@ -268,7 +286,113 @@ func _complete_fire_starting_task(character_id: String) -> void:
 		camp_presentation.set_fire_lit(true)
 	var next_activity := "cook" if int(simulation.camp_simulation.resources.get("rations", 0)) > 0 else "socialise"
 	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
+
+
+func _actor_for_id(character_id: String) -> Variant:
+	if not _actor_lookup.is_valid():
+		return null
+	return _actor_lookup.call(character_id)
+
+
+func _play_camp_interaction(actor: Variant, tokens: Array[String]) -> float:
+	if actor == null or not is_instance_valid(actor):
+		return 0.8
+	if actor.has_method("start_interaction_animation"):
+		var result: Dictionary = actor.call("start_interaction_animation", tokens)
+		if bool(result.get("ok", false)):
+			return maxf(0.4, float(result.get("duration", 0.8)))
+	if actor.has_method("play_camp_activity"):
+		actor.call("play_camp_activity", "cook")
+	return 0.8
+
+
+func _begin_cook_pickup_task(character_id: String) -> void:
+	if _cook_task_running.has(character_id):
+		return
+	_cook_task_running[character_id] = true
+	_cook_phase_by_character[character_id] = "retrieving"
+	var actor: Variant = _actor_for_id(character_id)
+	var pickup_duration := _play_camp_interaction(actor, ["pick_up"])
+	await get_tree().create_timer(pickup_duration).timeout
+	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+		_cook_task_running.erase(character_id)
+		return
+	var kit_taken := false
+	if camp_presentation != null and is_instance_valid(camp_presentation) and actor != null and is_instance_valid(actor):
+		kit_taken = camp_presentation.take_cooking_kit(actor)
+	if not kit_taken and camp_presentation != null and is_instance_valid(camp_presentation):
+		# Missing actor rigs or absent packs should not strand the meal system.
+		camp_presentation.set_cooking_setup_visible(true)
+	if kit_taken and actor.has_method("start_interaction_animation"):
+		actor.call("start_interaction_animation", ["carry_idle"])
+	_cook_phase_by_character[character_id] = "to_hearth"
+	var reserved: Dictionary = {}
+	for other_id_value in _destination_by_character:
+		var other_id := String(other_id_value)
+		if other_id != character_id:
+			reserved[_destination_by_character[other_id_value]] = true
+	var target := _choose_station("cook", reserved, character_id)
+	if target != INVALID_HEX:
+		_destination_by_character[character_id] = target
+		_activity_by_character[character_id] = "cook"
+		_activity_reached_by_character[character_id] = false
+	else:
+		_cook_phase_by_character[character_id] = "to_hearth"
+		_destination_by_character[character_id] = _camp_hex
+	_cook_task_running.erase(character_id)
+
+
+func _begin_cook_hearth_task(character_id: String) -> void:
+	if _cook_task_running.has(character_id):
+		return
+	_cook_task_running[character_id] = true
+	_cook_phase_by_character[character_id] = "preparing"
+	var actor: Variant = _actor_for_id(character_id)
+	var stir_duration := _play_camp_interaction(actor, ["use_press"])
+	var placed := false
+	if camp_presentation != null and is_instance_valid(camp_presentation) and actor != null and is_instance_valid(actor):
+		placed = camp_presentation.place_cooking_kit(actor)
+	if not placed and camp_presentation != null and is_instance_valid(camp_presentation):
+		camp_presentation.set_cooking_setup_visible(true)
+	var cooking := simulation.camp_simulation.begin_meal_cooking()
+	if not bool(cooking.get("ok", false)):
+		_cook_task_running.erase(character_id)
+		_cook_phase_by_character.erase(character_id)
+		simulation.camp_simulation.assign_activity(character_id, "socialise", false)
+		return
+	await get_tree().create_timer(stir_duration).timeout
+	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+		_cook_task_running.erase(character_id)
+		return
+	# The pan is now simmering. The companion can leave the hearth and return
+	# to other evening activity while the authoritative world clock runs down.
+	simulation.camp_simulation.assign_activity(character_id, "socialise", false)
+	await simulation.camp_simulation.meal_cooking_completed
+	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+		_cook_task_running.erase(character_id)
+		return
+	_cook_phase_by_character[character_id] = "return_to_hearth"
+	simulation.camp_simulation.assign_activity(character_id, "cook", false)
+	_cook_task_running.erase(character_id)
+
+
+func _finish_cook_task(character_id: String) -> void:
+	if _cook_task_running.has(character_id):
+		return
+	_cook_task_running[character_id] = true
+	var actor: Variant = _actor_for_id(character_id)
+	var finish_duration := _play_camp_interaction(actor, ["use_press"])
+	await get_tree().create_timer(finish_duration).timeout
+	if not _running or simulation == null or simulation.is_in_combat or simulation.camp_simulation.phase != "evening":
+		_cook_task_running.erase(character_id)
+		return
+	if camp_presentation != null and is_instance_valid(camp_presentation):
+		camp_presentation.finish_cooking_meal()
 	simulation.camp_simulation.complete_meal_preparation_if_due()
+	activity_reached.emit(character_id, "cook")
+	_cook_phase_by_character.erase(character_id)
+	_cook_task_running.erase(character_id)
+	simulation.camp_simulation.assign_activity(character_id, "socialise", false)
 
 
 func _adjacent_to_terrain(hex: Vector2i, terrain_id: String) -> bool:
@@ -570,8 +694,30 @@ func _play_actor_activity(character_id: String, activity: String) -> void:
 func _on_activity_assigned(character_id: String, activity: String) -> void:
 	if not _running:
 		return
-	if activity == "cook" and camp_presentation != null and is_instance_valid(camp_presentation):
-		camp_presentation.set_cooking_setup_visible(true)
+	if activity == "cook":
+		var state := simulation.get_character(character_id)
+		if state == null or not state.alive:
+			return
+		var reserved: Dictionary = {}
+		for other_id_value in _destination_by_character:
+			var other_id := String(other_id_value)
+			if other_id != character_id:
+				reserved[_destination_by_character[other_id_value]] = true
+		var phase := String(_cook_phase_by_character.get(character_id, ""))
+		var target_activity := "cook" if phase == "return_to_hearth" else "pack_camp"
+		if phase != "return_to_hearth":
+			_cook_phase_by_character[character_id] = "to_pack"
+		var target := _choose_station(target_activity, reserved, character_id)
+		if target != INVALID_HEX:
+			_destination_by_character[character_id] = target
+			_activity_by_character[character_id] = "cook"
+			_activity_reached_by_character[character_id] = false
+			if state.axial == target:
+				if phase == "return_to_hearth":
+					_finish_cook_task(character_id)
+				else:
+					_begin_cook_pickup_task(character_id)
+		return
 	if character_id == simulation.player_character_id:
 		if simulation.camp_simulation.phase == "morning":
 			_play_actor_activity(character_id, activity)
