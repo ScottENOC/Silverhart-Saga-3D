@@ -27,6 +27,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
+const SERAPHINE_GOVERNANCE_ARC = preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
@@ -102,7 +103,8 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
-	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
+	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
+	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine", "queen_seraphine_corrin"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
 		var living_accord_status := String(living_accord_state.get("status", ""))
 		# The elf queen also owns the earlier Silver Accord seal hand-off. Do not
@@ -110,7 +112,16 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		if living_accord_status in ["active", "completed"] or AELWEN_LIVING_ACCORD_CONTENT.can_start(simulation.campaign_journal):
 			var living_accord_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
 			if not living_accord_dialogue.is_empty():
+				if not seraphine_arc_dialogue.is_empty():
+					var merged_choices: Array = living_accord_dialogue.get("choices", []).duplicate(true)
+					for arc_choice in seraphine_arc_dialogue.get("choices", []):
+						var arc_choice_id := String(arc_choice.get("id", ""))
+						if arc_choice_id != "conversation_end" and not merged_choices.any(func(existing): return String(existing.get("id", "")) == arc_choice_id):
+							merged_choices.append(arc_choice)
+					living_accord_dialogue["choices"] = merged_choices
 				return living_accord_dialogue
+	if not seraphine_arc_dialogue.is_empty():
+		return seraphine_arc_dialogue
 	if npc_id in ["fenn_oakheart", "brother_alden"]:
 		var npc_state := simulation.get_character(npc_id)
 		var evergreen_choices := EVERGREEN_DIALOGUE.topics_for_character(simulation, npc_id)
@@ -295,6 +306,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("seraphine_arc_"):
+		return SERAPHINE_GOVERNANCE_ARC.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("aelwen_living_accord_"):
 		return AELWEN_LIVING_ACCORD_CONTENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("companion_evergreen:"):
