@@ -6,12 +6,20 @@ on:
     paths:
       - "scripts/dev/combat_sword_clash_test.gd"
       - "scripts/posing/**"
+      - "scripts/presentation/ara_character_actor.gd"
       - "scenes/dev/combat_sword_clash_test.tscn"
       - "tools/review/capture_combat_sword_clash.gd"
+      - "art/characters/companions/wren.glb"
+      - "art/characters/companions/aldric.glb"
       - ".github/workflows/combat-sword-clash-preview.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: combat-sword-clash-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   render-combat-sword-clash:
@@ -19,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
       - name: Generate the same grip-origin Ara sword used by equipment
         shell: bash
@@ -61,6 +69,7 @@ jobs:
         with:
           version: 4.7.2
           use-dotnet: false
+          include-templates: false
 
       - name: Install display and rendering dependencies
         run: |
@@ -76,28 +85,37 @@ jobs:
       - name: Render sequence frames
         run: |
           set -euo pipefail
+          mkdir -p build/combat-sword-clash/frames
           xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_sword_clash.gd
 
       - name: Assemble GIF
+        if: always()
         run: |
           set -euo pipefail
-          ffmpeg -y -framerate 24 -i build/combat-sword-clash/frames/frame_%03d.png \
-            -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" \
-            build/combat-sword-clash/palette.png
-          ffmpeg -y -framerate 24 -i build/combat-sword-clash/frames/frame_%03d.png \
-            -i build/combat-sword-clash/palette.png \
-            -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" \
-            -loop 0 build/combat-sword-clash/wren-aldric-sword-clash.gif
+          FRAME_DIR="build/combat-sword-clash/frames"
+          FIRST_FRAME="$FRAME_DIR/frame_000.png"
+          if [[ -s "$FIRST_FRAME" ]]; then
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
+              -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" \
+              build/combat-sword-clash/palette.png
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
+              -i build/combat-sword-clash/palette.png \
+              -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" \
+              -loop 0 build/combat-sword-clash/wren-aldric-sword-clash.gif
+          else
+            echo "No rendered PNG frames were produced; preserving logs and any validation report."
+          fi
 
-      - name: Upload GIF and source frames
-        uses: actions/upload-artifact@v7
+      - name: Upload GIF, validation report and source frames
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: wren-aldric-sword-clash-preview
           path: |
             build/combat-sword-clash/wren-aldric-sword-clash.gif
             build/combat-sword-clash/validation.txt
             build/combat-sword-clash/frames/*.png
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Validate sword contact geometry (after preserving diagnostics)
@@ -107,5 +125,4 @@ jobs:
           REPORT="build/combat-sword-clash/validation.txt"
           test -f "$REPORT"
           cat "$REPORT"
-          grep -q '^COMBAT_SWORD_CLASH_VALIDATION=passed
- "$REPORT"
+          grep -q '^COMBAT_SWORD_CLASH_VALIDATION=passed$' "$REPORT"
