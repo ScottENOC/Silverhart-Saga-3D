@@ -12,10 +12,13 @@ raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 parser = argparse.ArgumentParser()
 parser.add_argument("--input-glb", required=True)
 parser.add_argument("--output-dir", required=True)
+parser.add_argument("--extra-glb", nargs="*", default=[], help="additional garment GLBs, such as briefs under a skirt")
 options = parser.parse_args(raw)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=os.path.abspath(options.input_glb))
+for extra in options.extra_glb:
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(extra))
 scene = bpy.context.scene
 meshes = [obj for obj in scene.objects if obj.type == "MESH"]
 body = max(meshes, key=lambda obj: len(obj.data.polygons))
@@ -67,6 +70,13 @@ views = {
     "pelvis_side": (pelvis + Vector((distance * 0.4, 0, 0)), pelvis, height * 0.40),
     "pelvis_under": (pelvis + Vector((0, -0.35, -distance * 0.22)), pelvis, height * 0.40),
 }
+legs = Vector((cx, cy, low.z + height * 0.40))
+views.update({
+    "skirt_front": (legs + Vector((0, -distance * 0.4, 0)), legs, height * 0.62),
+    "skirt_side": (legs + Vector((distance * 0.4, 0, 0)), legs, height * 0.62),
+    "skirt_back": (legs + Vector((0, distance * 0.4, 0)), legs, height * 0.62),
+    "skirt_front_left": (legs + Vector((distance * 0.3, -distance * 0.3, 0)), legs, height * 0.62),
+})
 selected = os.environ.get("VIEWS")
 os.makedirs(options.output_dir, exist_ok=True)
 for name, (position, target, scale) in views.items():
