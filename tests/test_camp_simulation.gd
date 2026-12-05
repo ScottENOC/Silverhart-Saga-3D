@@ -8,7 +8,7 @@ var _camp_animal_care_events := 0
 var _camp_night_events := 0
 
 
-class CampActivityProbe extends RefCounted:
+class CampActivityProbe extends Node3D:
 	var last_activity: String = ""
 	var activity_count: int = 0
 	var equipment_stowed: Dictionary = {}
@@ -1214,6 +1214,18 @@ func _test_bedroll_hex_alignment() -> void:
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "watch", "A watcher must not be re-issued the sleep animation when the sleep routine is replayed.")
 	director.play_party_activity("watch")
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "watch", "The watcher should receive the watch animation instead of sleeping.")
+	# Watch duty must visibly scan, then occasionally move to another safe
+	# perimeter post rather than remaining frozen at one hex all night.
+	director._destination_by_character["wren"] = wren.axial
+	var initial_watch_yaw := (_camp_actor_probes["wren"] as CampActivityProbe).rotation.y
+	director._process_watch_routines(CampPartyActivityDirector.WATCH_SCAN_INTERVAL + 0.1)
+	_check(not is_equal_approx((_camp_actor_probes["wren"] as CampActivityProbe).rotation.y, initial_watch_yaw), "A watcher should periodically turn to scan the surroundings.")
+	director._watch_patrol_elapsed["wren"] = CampPartyActivityDirector.WATCH_PATROL_INTERVAL - 0.1
+	director._process_watch_routines(0.2)
+	var patrol_destination: Vector2i = director._destination_by_character.get("wren", wren.axial)
+	_check(patrol_destination != wren.axial, "A watcher should periodically patrol to another available perimeter post.")
+	_check(not reserved_tent_hexes.has(patrol_destination), "A watch patrol must never cross or stop on a tent sleeping hex.")
+	_check(String(director._activity_by_character.get("wren", "")) == "watch", "Patrolling must preserve the watch activity and alert posture.")
 	var planned_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	_check(planned_offsets.size() == 1, "A two-person sleeping arrangement should produce one tent layout.")
 	if planned_offsets.size() == 1:
