@@ -1451,7 +1451,7 @@ func _test_watch_and_weather_comfort_tradeoffs() -> void:
 
 	var tent_camp := CampSimulation.new()
 	tent_camp.begin_camp({"walkable": true, "site_id": "tent_storm"}, ["a", "b"], {
-		"night_seed": 12, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
+		"night_seed": 12, "danger": 0.0, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
 	}, {"tents": 1})
 	tent_camp.begin_night()
 	tent_camp.night_watch_schedule.clear()
@@ -1463,7 +1463,7 @@ func _test_watch_and_weather_comfort_tradeoffs() -> void:
 	dwelling_camp.begin_camp({"walkable": true, "dwelling_profile": {
 		"dwelling_id": "weather_test_house", "is_sheltered": true, "sleeping_capacity": 2
 	}}, ["a", "b"], {
-		"night_seed": 12, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
+		"night_seed": 12, "danger": 0.0, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
 	}, {})
 	dwelling_camp.begin_night()
 	dwelling_camp.night_watch_schedule.clear()
