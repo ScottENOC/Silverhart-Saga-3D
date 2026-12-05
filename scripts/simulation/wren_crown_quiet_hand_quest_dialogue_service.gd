@@ -382,6 +382,18 @@ static func _complete(simulation: WorldSimulation, requested: String) -> Diction
 	return {"handled":true,"ok":true,"quest_completed":true,"quest_id":QUEST_ID,"resolution":requested,"effective_resolution":effective,"xp_reward":350,"status_message":"Companion quest complete: The Crown’s Quiet Hand.","dialogue":_aftermath(simulation, requested)}
 
 
+static func _max_skill(simulation: WorldSimulation, skill_id: String) -> int:
+	if simulation == null:
+		return 0
+	var highest := 0
+	for character_id in simulation.get_party_member_ids():
+		var character := simulation.get_character(String(character_id))
+		if character == null:
+			continue
+		highest = maxi(highest, int(character.skills.get(skill_id, 0)))
+	return highest
+
+
 static func _aftermath(simulation: WorldSimulation, outcome: String) -> Dictionary:
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
 	var secure := float(arc.wren.get("security", 0.0)) >= 15.0 if arc != null else false
