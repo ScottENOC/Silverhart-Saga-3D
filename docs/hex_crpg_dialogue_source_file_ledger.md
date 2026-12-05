@@ -208,3 +208,6 @@ A second pass inspected the previously listed secondary candidates and found one
 | `worldChunkStreaming.js`, `hollowmereSocialFabric.js`, `silverhartAvenueDetours.js`, `silverhartCapitalCompletion.js`, `millbrookExpansion.js`, `questLog.js` | 0 | No dialogue/conversation/speaker/label markers in the selected scan | Not dialogue-bearing based on this pass; retain only as world/NPC/quest dependencies where referenced. |
 
 This confirms that the initial inventory was not yet complete: `campaign2World.js` contains a significant authored dialogue surface in addition to `campaign2Dialogue.js`. Its 34 direct calls must be added to the source-to-target branch audit as a distinct ledger, not folded into the 376 central-tree call-sites. The combined direct-call count across those two files is 410, but that is still not a unique-line count and excludes keyed dialogue and conversation pools.
+
+
+The 34 direct `campaign2World.js` calls now have their own [line-level call-site ledger](campaign2_world_dialogue_callsite_ledger.md). All 34 rows begin unreconciled. This is deliberately separate from the 376-row `campaign2Dialogue.js` ledger: the two source files together account for 410 direct `showDialogue(...)` call-sites before keyed dialogue and authored conversation pools are considered.
