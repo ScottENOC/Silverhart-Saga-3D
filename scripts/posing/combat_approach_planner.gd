@@ -100,3 +100,37 @@ static func validate_front_forward_boundary(
 	if com_flat.distance_to(support_flat) > balance_tolerance:
 		errors.append("projected centre of mass is outside the stance support tolerance")
 	return {"ok": errors.is_empty(), "errors": errors}
+
+
+## Build a bounded approach plan from measured grip-to-target distance and actor reach.
+## A small clearance keeps the arrival just outside full extension rather than forcing a locked elbow.
+## Returns stride lengths in metres; callers execute each placement through the shared leg-step layer.
+static func build_approach_plan(
+	grip_to_target_m: float,
+	arm_reach_m: float,
+	usable_blade_length_m: float,
+	max_stride_m: float = DEFAULT_MAX_STRIDE_M,
+	reach_fraction: float = 0.90
+) -> Dictionary:
+	var grip_distance := maxf(0.0, grip_to_target_m)
+	var arm_reach := maxf(0.0, arm_reach_m)
+	var blade_length := maxf(0.0, usable_blade_length_m)
+	var stride_limit := maxf(0.0, max_stride_m)
+	var usable_reach := (arm_reach + blade_length) * clampf(reach_fraction, 0.0, 1.0)
+	var closure := maxf(0.0, grip_distance - usable_reach)
+	var strides: Array[float] = []
+	if stride_limit > 0.0:
+		var remaining := closure
+		while remaining > 0.001:
+			var stride := minf(stride_limit, remaining)
+			strides.append(stride)
+			remaining -= stride
+	return {
+		"ok": stride_limit > 0.0 and arm_reach > 0.0 and blade_length > 0.0,
+		"initial_grip_distance_m": grip_distance,
+		"usable_weapon_reach_m": usable_reach,
+		"approach_distance_m": closure,
+		"stride_limit_m": stride_limit,
+		"strides_m": strides,
+		"step_count": strides.size()
+	}
