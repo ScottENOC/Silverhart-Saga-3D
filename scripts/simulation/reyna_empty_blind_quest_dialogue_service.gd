@@ -3,6 +3,7 @@ extends RefCounted
 ## first personal quest. Quest state and persistence remain in CompanionQuestChainState.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const REYNA_EMPTY_BLIND_QUEST_ID := "reyna_empty_blind"
 
@@ -203,6 +204,7 @@ static func _reyna_resolution_dialogue(simulation: WorldSimulation) -> Dictionar
 			"view_id": String(view.get("id", "")),
 			"label": String(view.get("label", "Ask for their view."))
 		})
+	choices.append({"id":"reyna_empty_blind_consider_party","label":"Consider what we have learned about the party."})
 	choices.append({"id": "continue", "label": "Not yet."})
 	return {
 		"text": "Reyna keeps her voice low. “Tamsin and the others got people killed. They were also prisoners when this started, and now they know the raiders’ routes better than half the garrison. There is no version where I get my old hunting partner back untouched. So: what do we do with the person she is now?”",
@@ -329,6 +331,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled":true,"ok":false,"reason":"missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "reyna_empty_blind_consider_party":
+		return DECISION_ANTICIPATION.review_menu(simulation, REYNA_EMPTY_BLIND_QUEST_ID, "reyna_empty_blind_reopen_resolution")
+	if choice_id == "reyna_empty_blind_reopen_resolution":
+		return {"handled":true,"ok":true,"dialogue":_reyna_resolution_dialogue(simulation)}
 	var journal := simulation.campaign_journal
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
