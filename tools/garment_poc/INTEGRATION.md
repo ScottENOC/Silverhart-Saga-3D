@@ -1,23 +1,23 @@
-# NPC bikini fitting integration
+# Garment fitting integration
 
-The fitted bikini system is additive to the existing Ara-native garment pipeline and runtime inventory/equipment model.
+The fitted bikini and skirt assets are generated offline from each accepted Ara body. The accepted body GLBs and their skeletons remain unchanged.
 
-## Offline fitting pipeline
+## Per-character build order
 
-1. Export the accepted wearer's own body surface.
-2. Cap open fitting-surface loops in a temporary surface copy.
-3. Generate the bikini top or brief against that wearer-specific surface.
-4. Run the clearance/bridging pass on the generated OBJ.
-5. Transfer skin weights to the accepted character skeleton, export the garment-only GLB, and render front/side/back/underside review views.
+1. Export the accepted body surface.
+2. Cap open loops in a temporary fitting-surface copy.
+3. Generate fitted bikini briefs, including rise, front/back coverage, leg-cut and fabric-tension controls.
+4. Run body clearance and cloth bridging on the brief OBJ.
+5. Generate the parametric skirt from the same accepted body.
+6. Run body clearance, then clear the skirt against the actual briefs OBJ twice. The pair validator fails the build if a nearby skirt vertex remains within 0.5 mm of the briefs along the local body normal.
+7. Generate the bikini top, attach each garment to the accepted skeleton, and render diagnostic views.
 
-`build-character-garments.sh` now runs the surface-cap and clearance steps. The NPC batch builder creates separate top, bottom and skirt assets per accepted female body. It uses stable per-character brief sliders and records the settings in the cache key.
+The batch builder generates briefs before skirts and includes the briefs output hash in the skirt cache key. A changed brief fit therefore invalidates and rebuilds the skirt. Wearers without briefs use `--skirt-over none`.
 
 ## Runtime
 
-NPCs receive the bikini top in `underTop` and bikini briefs in `underBottom` through `NpcGarmentAllocator`. The items remain ordinary inventory/equipment instances. `AraCharacterActor` loads the per-character skinned GLBs when available, with the existing catalogue fallback.
+The game loads the per-character skinned GLBs through the existing garment catalogue and equipment slots. No new equipment slot or runtime Blender fitting is introduced.
 
-Material and colour selection remains per-item runtime appearance data. NPC fabric selection covers all 31 Ara fabric patterns; the two additional catalogue entries are Silverhart openwork constructions. Common NPC colours remain weighted toward white/off-white, black, grey and brown, with muted accent colours uncommon.
+## Known limits
 
-## Validation
-
-The character garment workflow checks GDScript inventory allocation, TypeScript generation, Python fitting helpers, body preservation, skeleton compatibility, skinning and review renders. A passing structural check is not visual approval; the generated per-character views still need inspection.
+Skirts currently use plain colour rather than the 31 game fabric textures. Slit edges are not hemmed and skirts do not have cloth physics. Bikini boy-leg hems are not implemented.
