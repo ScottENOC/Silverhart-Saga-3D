@@ -147,8 +147,8 @@ export function buildParametricSkirt(g: GCtx, partial: Partial<SkirtParams>): {
   const Rx = cm(P.hemWidthCm) / 2, Rz = Rx * clamp(P.hemDepthRatio, 0.3, 1.5);
   for (let i = 0; i <= K; i++) {
     const [cx, cz] = centres[i], m = profileAt(P, i / K);
-    rows.push(dirs[i].map((d) => {
-      const [ex, ez] = d, rb = rBody[i][dirs[i].indexOf(d)] * (1 - lam) + rTaut[i][dirs[i].indexOf(d)] * lam;
+    rows.push(dirs[i].map((d, j) => {
+      const [ex, ez] = d, rb = rBody[i][j] * (1 - lam) + rTaut[i][j] * lam;
       const re = 1 / Math.sqrt((ex / Rx) ** 2 + (ez / Rz) ** 2);
       const r = Math.max(d[2], rb, rb + (re - rb) * m);
       return [cx + ex * r, ys[i], cz + ez * r] as Vec3;
