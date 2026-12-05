@@ -387,8 +387,14 @@ Pinned source files: [campaign2Content.js](https://github.com/ScottENOC/Hex-crpg
 
 ## Dialogue source-file ledger — 2026-12-06
 
-The source-file inventory is now tracked in [hex_crpg_dialogue_source_file_ledger.md](hex_crpg_dialogue_source_file_ledger.md). Use it alongside, not instead of, the [376-call-site ledger](campaign2_dialogue_callsite_ledger.md): the latter covers only direct `showDialogue(...)` call-sites in `campaign2Dialogue.js`, while the new ledger identifies the wider dialogue surface across keyed dialogue, companion arcs, evergreen/personality topics, ambient pools, contextual banter and quest-specific modules.
+The full source inventory is tracked in [hex_crpg_dialogue_source_file_ledger.md](hex_crpg_dialogue_source_file_ledger.md), with detailed secondary source-to-target comparisons in [hex_crpg_secondary_dialogue_port_ledger.md](hex_crpg_secondary_dialogue_port_ledger.md). Use these alongside the two direct call-site ledgers:
+- [376-call-site `campaign2Dialogue.js` ledger](campaign2_dialogue_callsite_ledger.md)
+- [34-call-site `campaign2World.js` ledger](campaign2_world_dialogue_callsite_ledger.md)
 
-PR #752 is merged. The Wren *Crown's Quiet Hand* and Mirabel *Unquiet Concordance* chapter content is now marked as chapter-level branch-tested in the file-level ledger. This does not close the rest of Wren's evergreen dialogue or Mirabel's separate Disguise Self conversation, and it does not establish full NPC dialogue parity.
+The two large Campaign 2 files contain 410 direct `showDialogue(...)` call-sites combined. The full root-level source scan covered all 212 root JavaScript files. The wider source tree contains 278 nested JavaScript files; utility scripts were checked and dialogue-relevant source tests inventoried, but the nested test suite has not been exhaustively audited.
 
-The file-level ledger explicitly records uncertainty where a source module may contain supporting dialogue-selection mechanics rather than authored speech. The remaining work is to scan those candidates, expand call-site/branch ledgers beyond `campaign2Dialogue.js`, and attach target resource/test evidence to each source tree. No aggregate dialogue completion percentage should be inferred from string or call-site counts.
+The deeper `campaign2World.js` comparison has two fully mapped/tested interactions (Chief Skarnub's gift response and the Thieves' Guild tunnel junction), nine rows with partial target content/route/presentation evidence, and 23 rows with no target mapping established. Corvin's phylactery-core content/effects are present but need focused branch tests; the active goblin scout-note route currently presents a summary rather than the full source note.
+
+PR #752 is merged. Wren *Crown's Quiet Hand* and Mirabel *Unquiet Concordance* remain chapter-level branch-tested, not whole-source-file completion. The nine companion quest-chain chapter IDs and 63 checked authored text strings match the target JSON, but the target state test exercises Aldric only and four generic source stage labels are replaced by simplified target prompts.
+
+The secondary ledger identifies further unproven/missing dialogue surfaces including Wren romance scenes, physical-affection topics, ordinary/party reaction pools, triad conversations, fashion-vendor dialogue and persistent roadside incidents. Target state models and presentation services are not counted as authored dialogue parity without source-to-target branch evidence. No aggregate dialogue completion percentage should be inferred.
