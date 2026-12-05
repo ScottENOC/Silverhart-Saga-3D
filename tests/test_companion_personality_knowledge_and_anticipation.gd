@@ -74,7 +74,7 @@ func _test_authored_topics_teach_traits() -> void:
 	_check(_has_choice(wren_menu, "companion_personality:values_loyalty_independence"), "Wren exposes the authored loyalty conversation")
 	var result := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"companion_personality:values_mercy_truth","companion_id":"wren_talbot"})
 	_check(bool(result.get("ok", false)), "The Wren values conversation resolves")
-	_check(String(result.get("dialogue", {}).get("text", "")).contains("Mercy"), "The authored Wren dialogue is shown")
+	_check(String(result.get("dialogue", {}).get("text", "")).contains("Wren thinks"), "The authored Wren dialogue is shown")
 	_check(int(KNOWLEDGE.get_knowledge(simulation.campaign_journal, "Wren Talbot", "mercy").get("level", 0)) == 1, "The Wren conversation teaches the mercy trait")
 	var history: Dictionary = simulation.campaign_journal.world_flags.get(CONVERSATIONS.HISTORY_FLAG, {})
 	_check(int(history.get("Wren Talbot", {}).get("values_mercy_truth", {}).get("uses", 0)) == 1, "Conversation use is persisted for cooldown and exhaustion")
@@ -146,10 +146,10 @@ func _test_interactive_reviews_in_companion_decisions() -> void:
 
 
 func _test_decision_anticipation_uses_only_learned_clues() -> void:
-	var simulation := _new_simulation(["wren_talbot", "aldric_thorne", "mirabel_quill"])
+	var simulation := _new_simulation(["wren_talbot", "ser_aldric_thorne", "mirabel_quill"])
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	relationships.adjust("wren_talbot", {"friendship":20,"trust":20}, "snapshot baseline")
-	relationships.adjust("aldric_thorne", {"friendship":20,"trust":20}, "snapshot baseline")
+	relationships.adjust("ser_aldric_thorne", {"friendship":20,"trust":20}, "snapshot baseline")
 	var wren_before: Dictionary = relationships.snapshot("wren_talbot")
 	var unknown := ANTICIPATION.impressions_for_choice(simulation, "wren_crown_quiet_hand", "public_inquiry")
 	_check(unknown.size() == 1 and bool(unknown[0].get("unknown", false)), "Unlearned personality produces only an honest unknown reading for the primary companion")
