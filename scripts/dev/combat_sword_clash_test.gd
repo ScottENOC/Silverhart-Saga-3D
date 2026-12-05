@@ -92,7 +92,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		_fail("Approach-only probe has no horizontal path to Wren")
 		return
 	approach_direction = approach_direction.normalized()
-	aldric.global_position -= approach_direction * 1.5
+	aldric.global_position -= approach_direction * 2.3
 	camera.size = 5.0
 	var wren_start := wren.position
 	var aldric_start := aldric.position
