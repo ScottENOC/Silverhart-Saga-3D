@@ -196,3 +196,12 @@ The follow-up target trace found:
 - The abandoned-house journal action and disciple evidence-item route exist, but their original source note text/variants are not reproduced.
 
 See the [34-row Campaign 2 world ledger](campaign2_world_dialogue_callsite_ledger.md) for the row-by-row status.
+
+
+### Wilderness dialogue gap found — 2026-12-06
+
+The continued source scan found two further dialogue-bearing modules: `wildernessIncidents.js` and `wildernessConsequences.js`. Together they add two direct `showDialogue(...)` presenter call-sites, but their content pools contain multiple selectable incident and factional encounter branches. `wildernessFactionBeliefs.js` supplies the gating/choice logic and is tracked as a dependency rather than separate dialogue content.
+
+The current Silverhart `dev` tree contains wilderness harvesting/spawning and several scripted encounter resolvers, but the targeted audit did not find a general roadside/ruin/camp incident content service or a factional traveller/merchant conversation service. This is a likely unported content area and is now called out in the source ledger. It still needs an explicit port decision and a dedicated implementation/validation plan; no target parity is claimed.
+
+The inspected direct-call count is now 412 across four files: `campaign2Dialogue.js` (376), `campaign2World.js` (34), `wildernessIncidents.js` (1) and `wildernessConsequences.js` (1). This is not a unique-line or total-dialogue count.
