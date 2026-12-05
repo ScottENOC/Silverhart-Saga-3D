@@ -1,7 +1,7 @@
 # Hex-crpg NPC, companion and dialogue port audit
 
-**Audit date:** 2026-12-02  
-**Target branch:** `dev` at `4bd3ebbfc3ace4e7fd76ca225bca69e1d3c2faea`  
+**Audit date:** 2026-12-05  
+**Target baseline:** `dev` at `75b9114e05f7f6b68a7261377c48695caabbee0b`; the target-facing counts below include this PR's two supplemental NPC additions.  
 **Source baseline:** `ScottENOC/Hex-crpg` `main` at `4de96f16889d43cae91e03832c8eb1c1b4b00e42`  
 **Scope:** named NPC identities, companion story/relationship content, dialogue call-sites and runtime integration. This is an inventory and gap report, not a claim of end-to-end parity.
 
@@ -9,14 +9,14 @@
 
 | Area | Source inventory | Target evidence on `dev` | Assessment |
 |---|---:|---|---|
-| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 33 unique profile names, 57 unique non-empty settlement-placement names (58 placement entries), 2 names present in both | **83/120 source roster records (69%)** have a matching target profile or settlement placement by normalized display-name frequency. 37 have no match in those two runtime-facing datasets. |
+| Named NPCs | 98 core roster records + 22 Millbrook/Emberlode expansion residents = **120** | 35 unique profile names, 59 unique non-empty settlement-placement names (60 placement entries), 4 names present in both | **120/120 source roster records (100%)** have a matching target profile or settlement placement by normalized display-name frequency. 14 additional target-only names sit outside the source roster. |
 | Hollowmere starting cast | 22 authored entries | 22 Hollowmere NPC entries | Starting cast has a full authored roster record; this does not by itself prove every actor or interaction is validated in-game. |
 | Companion relationship moments | 244 authored moments in source | Target relationship moment content/state integration | Substantially ported; needs branch-by-branch behavioural parity validation. |
 | Companion quest chapters | 9 authored chapters in source chain data | Target chapter definitions/state service | Chapter data exists; earlier prerequisites, individual dialogue and world triggers are not all complete. |
 | Campaign 2 conversation trees | 376 `showDialogue(...)` call-sites and 570 `label:` choice declarations in `campaign2Dialogue.js` | Multiple target conversation/quest services; no proven one-to-one call-site ledger | **Not fully reconciled.** Do not turn raw string counts into a completion percentage. |
 | Static keyed dialogue | 16 keyed entries in `dialogue.js` | Target dialogue services/presentation pipeline | Needs key-by-key mapping and in-game verification. |
 
-The 83/120 NPC figure is deliberately conservative and mechanical: it counts an exact normalized display-name match in either `data/characters/campaign2_named_npc_profiles.json`, `data/characters/hollowmere_npcs.json`, or `data/world/campaign2_settlement_layouts.json`. It does **not** count a source-only legacy appearance record as an active target profile. It also does not claim the matched NPC is fully integrated or playable.
+The 120/120 NPC figure is deliberately mechanical: it counts exact normalized display-name matches in `data/characters/campaign2_named_npc_profiles.json`, `data/characters/hollowmere_npcs.json`, or `data/world/campaign2_settlement_layouts.json`. A profile and a settlement placement for the same actor count as one target identity; duplicate source display names are matched by frequency across the two target datasets. It does **not** count a source-only legacy appearance record as an active target profile, and it does not prove that every dialogue branch, quest trigger, family/home routine or runtime interaction is complete.
 
 ## 1. Named NPC reconciliation
 
@@ -30,43 +30,25 @@ The 120 source/audit keys comprise:
 ### Current target-facing records
 
 On the audited `dev` snapshot:
-- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **33 unique non-empty display names**.
-- `campaign2_settlement_layouts.json` contains **58 NPC placement entries**, representing **57 unique non-empty names**, across its settlement layouts.
-- **2** names appear in both profile and placement datasets.
-- The target profile/placement union contains **88** unique names. By matching duplicate display names by frequency, **83 of the 120 source roster records** are represented; those are **81 unique source display names**. Seven target-only names sit outside the source roster: Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
+- `campaign2_named_npc_profiles.json` and `hollowmere_npcs.json` contain **78 unique non-empty display names**.
+- `campaign2_settlement_layouts.json` contains **61 NPC placement entries**, representing **60 unique non-empty names**, across its settlement layouts.
+- **6** names appear in both profile and placement datasets.
+- The target profile/placement union contains **132** unique names. By matching duplicate display names by frequency, **all 120 of the 120 source roster records** are represented; those are **118 unique source display names** (two names are intentionally duplicated in the source roster, and both occurrences have target matches).
+- **No source roster names remain unmatched** in these three audited runtime-facing datasets. Fourteen target-only names sit outside the 120 source roster keys: Preceptor Garran Vey, Queen Aelwen Sil'thandriel, Inquisitor Halden Voss, Witch Hunter Perren, Witch Hunter Oswin, Crown Archivist Merra Vale, Elspeth Vane, Wren Talbot, Bram Fenwick, Player Character, Nix Sharpear, Warlord Grukk Ironhide, Brother Alden and Snik Fangtooth. Merra and Elspeth are quest-specific actors from `wrenCrownQuietHand.js`, not additions to the 98-record core roster or the 120 audited roster keys. The source's 98 core records contain 96 unique display names (two duplicate names are intentionally retained as separate actor records).
 
-### Core source names with no target profile or settlement placement match
+### Remaining source-roster gaps
 
-These 15 core names remain unmatched in the audited runtime-facing datasets:
-1. Tavern Patron
-2. Guild Assassin
-3. Tomas Wren
-4. Del Ashworth
-5. The Bone Trader
-6. Old Hessa
-7. Fort Soldier Halric
-8. Fort Soldier Wenna
-9. Fort Soldier Dunstan
-10. Fort Soldier Ysolt
-11. Fort Soldier Bram
-12. Fort Soldier Cadha
-13. Sentinel Ilyndra
-14. Sentinel Thaeril
-15. Loremaster Faelan
-
-### Expansion residents with no target placement/profile match
-
-**Millbrook (12):** Edda Crowl, Bran Tallow, Brother Cale, Marda Pell, Iven Noll, Rilla Noll, Tom Ewer, Mae Ewer, Elsin Ward, Pate Durn, Sella Durn and Nim Orrel.
-
-**Emberlode (10):** Mara Quill, Hobb Fen, Dorrin Slate, Tansy Pike, Sister Anwen, Jory Kest, Elka Marrow, Perrin Doss, Nessa Vane and Cal Wren.
-
-The current Millbrook layout contains Petra Hollis and Quartermaster Rurik Voss; the current Emberlode layout contains Corran Vale, Bettina Marrow and Rennik Coalmarrow. Those are not substitutes for the 22 named expansion residents above.
+No named NPC identities from the 98 core records or the 22 Millbrook/Emberlode expansion residents remain unmatched by name in the audited profile/placement datasets. This is identity coverage only; it does not certify dialogue, schedules, homes, family relationships, quests or runtime behaviour.
 
 ### Recent additions already accounted for
 
 - **PR #616 – Commander Ysolde Hart:** merged; uses her existing identity and Northwatch placement/interaction rather than creating a duplicate.
 - **PR #617 – Fenn's The Living Boundary:** merged; adds Elder Nessa's profile/placement and wires Fenn's dialogue, clues, resolutions and follow-on unlock.
 - **PR #618 – Aldric's The Broken Vigil:** merged after all three latest-head workflows passed. Adds Aldric's post-recruitment quest and reuses existing Guildmaster Petra Voss and Baron Corwin Aldervale; no duplicate NPCs or placements.
+- **PR #748 – Wren's The Long Silence:** merged; ports the parents investigation, eight evidence paths, four-clue threshold, three resolutions and persistent Wren relationship/story consequences.
+- **PR #749 – Wren's The Price of Silence:** open; ports the Reddale investigation, clue/skill gates, four outcomes and Silverhart lead. Its stealth infiltration remains an explicitly labelled auto-success placeholder with physical mission requirements documented as pending.
+- **PR #750 – Wren's The Crown's Quiet Hand NPC preparation:** open; adds static supplemental profiles and Silverhart placements for Crown Archivist Merra Vale and Elspeth Vane. They remain outside the 98-core roster count; their detailed appearance profiles and individual GLBs are not yet authored.
+- **PR #746 – Queen Seraphine's governance arc:** open; ports the three policy chapters and companion-review navigation. Learned-trait inference remains a separate shared personality-knowledge follow-up.
 
 ## 2. Companion content inventory
 
@@ -82,8 +64,9 @@ The target has shared foundations for companion campaign content, relationship s
 
 ### Character-specific quest status known from the current port stream
 
-- **Merged:** Alden – *The Uncounted* (#613); Fenn – *The Living Boundary* (#617); Aldric – *The Broken Vigil* (#618).
-- **Earlier target companion quests already present:** examples include Wren's *Parents*, *Price of Silence* and *Crown's Quiet Hand*; Mirabel's *Unquiet Concordance*; Reyna's *Empty Blind*; Balrik's *Last Hold*; Aelwen's *Living Accord*.
+- **Merged:** Alden – *The Uncounted* (#613); Fenn – *The Living Boundary* (#617); Aldric – *The Broken Vigil* (#618); Wren – *The Long Silence* (#748).
+- **In progress:** Wren – *The Price of Silence* (#749); Wren – *The Crown's Quiet Hand* actor preparation (#750), with the chapter port still pending.
+- **Other existing target companion quests:** examples include Mirabel's *Unquiet Concordance*, Reyna's *Empty Blind*, Balrik's *Last Hold* and Aelwen's *Living Accord*. Their source branch/effect parity still needs systematic reconciliation.
 - **Still requiring systematic reconciliation:** the remaining chapter prerequisites, source event triggers, dialogue choices, relationship consequences, party departure/retention outcomes, rewards, and post-completion conversations for every companion.
 
 Do not count a quest as fully ported solely because its ID, chapter data or a regression test exists. The completion bar is source branch/effect parity plus runtime access.

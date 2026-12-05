@@ -488,6 +488,28 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var merra := registry.get_character("crown_archivist_merra_vale")
+	var elspeth := registry.get_character("elspeth_vane")
+	for profile in [merra, elspeth]:
+		if profile.is_empty() or String(profile.get("race", "")) != "human" or String(profile.get("gender", "")) != "female" or String(profile.get("faction_id", "")) != "silverhart_kingdom":
+			push_error("Wren's Crown chapter archivist and former comptroller must resolve as named Silverhart NPCs.")
+			quit(1)
+			return
+		if profile.get("appearance", {}).is_empty() or not placed_ids.has(String(profile.get("id", ""))):
+			push_error("Wren's Crown chapter NPCs need character-owned appearance and authored Silverhart placements.")
+			quit(1)
+			return
+	var merra_position: Dictionary = merra.get("position", {})
+	var elspeth_position: Dictionary = elspeth.get("position", {})
+	if String(merra.get("name", "")) != "Crown Archivist Merra Vale" or String(merra.get("dialogue_id", "")) != "wren_crown_archivist" or int(merra_position.get("q", 999999)) != 20 or int(merra_position.get("r", 999999)) != -535:
+		push_error("Merra Vale must retain her source identity, archivist dialogue ID and civic-quarter placement.")
+		quit(1)
+		return
+	if String(elspeth.get("name", "")) != "Elspeth Vane" or String(elspeth.get("dialogue_id", "")) != "wren_former_comptroller" or int(elspeth_position.get("q", 999999)) != 44 or int(elspeth_position.get("r", 999999)) != -508:
+		push_error("Elspeth Vane must retain her source identity, comptroller dialogue ID and wealthy-quarter placement.")
+		quit(1)
+		return
+
 	print("Campaign 2 character definition registry tests passed.")
 	quit(0)
 
