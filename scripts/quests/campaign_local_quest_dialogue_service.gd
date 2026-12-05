@@ -3,6 +3,8 @@ extends RefCounted
 
 const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
+const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
+const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
 const REDDALE_INNKEEPER_CONTENT := preload("res://scripts/simulation/reddale_innkeeper_content.gd")
 ## Routes local campaign quest choices through their existing content modules.
 ## World-specific consequences are returned as flags for the scene adapter; this
@@ -106,6 +108,30 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+	if not wren_crown_dialogue.is_empty():
+		return wren_crown_dialogue
+	var mirabel_dialogue := MIRABEL_CONCORDANCE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+	if not mirabel_dialogue.is_empty():
+		var base_dialogue: Dictionary = {}
+		if npc_id == THIEVES_GUILD_CONTENT.CORVIN_ID or npc_id in ["corvin_ashe", "thieves_guildmaster"]:
+			base_dialogue = THIEVES_GUILD_CONTENT.dialogue_for_npc(simulation, npc_id)
+		elif npc_id == "mirella_thorn":
+			base_dialogue = DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
+		if base_dialogue.is_empty():
+			return mirabel_dialogue
+		var merged_dialogue: Dictionary = base_dialogue.duplicate(true)
+		var merged_choices: Array = merged_dialogue.get("choices", []).duplicate(true)
+		for quest_choice in mirabel_dialogue.get("choices", []):
+			var exists := false
+			for existing_choice in merged_choices:
+				if String(existing_choice.get("id", "")) == String(quest_choice.get("id", "")):
+					exists = true
+					break
+			if not exists:
+				merged_choices.append(quest_choice.duplicate(true))
+		merged_dialogue["choices"] = merged_choices
+		return merged_dialogue
 	var wren_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
@@ -306,6 +332,10 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("mirabel_concordance_"):
+		return MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
+	if choice_id.begins_with("wren_crown_"):
+		return WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_price_"):
 		return WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("nella_"):
