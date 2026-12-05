@@ -64,6 +64,7 @@ func _initialize() -> void:
 	_test_scheduled_horse_care_routine()
 	_test_night_resolution_and_save_load()
 	_test_night_watch_rotation_and_detection()
+	_test_watch_and_weather_comfort_tradeoffs()
 	_test_world_simulation_integration()
 	_test_companions_walk_to_camp_stations()
 	_test_dwelling_layout_station_selection()
@@ -1411,3 +1412,63 @@ func _test_livable_dwelling_avoids_unneeded_tent_setup() -> void:
 	)
 	_check(not camp._has_activity("set_up_tents"), "A livable dwelling with enough indoor beds should not send companions to pitch redundant tents.")
 	_check(camp.plan_sleeping_arrangements(2).size() == 3, "The party should be allocated indoor beds before outdoor tents.")
+
+
+func _test_watch_and_weather_comfort_tradeoffs() -> void:
+	var watch_camp := CampSimulation.new()
+	watch_camp.begin_camp({"walkable": true, "site_id": "watch_comfort"}, ["watcher", "sleeper"], {"night_seed": 11}, {})
+	watch_camp.begin_night()
+	watch_camp.night_watch_schedule = [{
+		"shift_index": 0, "start_hour": 0.0, "end_hour": 8.0, "watcher_ids": ["watcher"]
+	}]
+	var watch_result := watch_camp.resolve_night()
+	var watch_rows: Dictionary = watch_result.summary.characters
+	var watcher_row: Dictionary = watch_rows.watcher
+	var sleeper_row: Dictionary = watch_rows.sleeper
+	_check(is_equal_approx(float(watcher_row.watch_duty_penalty), 12.0), "A full-night watch should apply the maximum personal comfort penalty.")
+	_check(float(watcher_row.comfort) < float(sleeper_row.comfort), "The watcher should sleep less comfortably than a companion who slept through the night.")
+	_check(is_equal_approx(float(watcher_row.security), float(sleeper_row.security)), "Watch duty should improve shared camp security without giving the watcher a personal security penalty.")
+	_check(float(watcher_row.fatigue_recovered) < float(sleeper_row.fatigue_recovered), "The watcher's lower comfort should reduce fatigue recovery without a second hidden watch penalty.")
+
+	var clear_camp := CampSimulation.new()
+	clear_camp.begin_camp({"walkable": true, "site_id": "clear_comfort"}, ["a", "b"], {"night_seed": 12}, {})
+	clear_camp.begin_night()
+	clear_camp.night_watch_schedule.clear()
+	var clear_result := clear_camp.resolve_night()
+	var clear_row: Dictionary = clear_result.summary.characters.a
+
+	var storm_camp := CampSimulation.new()
+	storm_camp.begin_camp({"walkable": true, "site_id": "storm_comfort"}, ["a", "b"], {
+		"night_seed": 12, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
+	}, {})
+	storm_camp.begin_night()
+	storm_camp.night_watch_schedule.clear()
+	var storm_result := storm_camp.resolve_night()
+	var storm_row: Dictionary = storm_result.summary.characters.a
+	_check(float(storm_row.weather_comfort_penalty) > 0.0, "Rain and wind should directly reduce exposed sleeping comfort.")
+	_check(float(storm_row.weather_warmth_penalty) > 0.0, "Rain and wind should also reduce warmth during exposed sleep.")
+	_check(float(storm_row.comfort) < float(clear_row.comfort), "An exposed sleeper should be less comfortable in a storm than in clear weather.")
+
+	var tent_camp := CampSimulation.new()
+	tent_camp.begin_camp({"walkable": true, "site_id": "tent_storm"}, ["a", "b"], {
+		"night_seed": 12, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
+	}, {"tents": 1})
+	tent_camp.begin_night()
+	tent_camp.night_watch_schedule.clear()
+	var tent_result := tent_camp.resolve_night()
+	var tent_row: Dictionary = tent_result.summary.characters.a
+	_check(float(tent_row.weather_comfort_penalty) < float(storm_row.weather_comfort_penalty), "A tent should materially reduce wind and rain exposure compared with sleeping in the open.")
+
+	var dwelling_camp := CampSimulation.new()
+	dwelling_camp.begin_camp({"walkable": true, "dwelling_profile": {
+		"dwelling_id": "weather_test_house", "is_sheltered": true, "sleeping_capacity": 2
+	}}, ["a", "b"], {
+		"night_seed": 12, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
+	}, {})
+	dwelling_camp.begin_night()
+	dwelling_camp.night_watch_schedule.clear()
+	var dwelling_result := dwelling_camp.resolve_night()
+	var dwelling_row: Dictionary = dwelling_result.summary.characters.a
+	_check(float(dwelling_row.weather_comfort_penalty) < float(tent_row.weather_comfort_penalty), "A sheltered dwelling should protect sleepers better than a tent in the same storm.")
+
+	_check(float(clear_row.sleep_quality) >= float(clear_row.warmth), "Sleeping arrangement quality should no longer be a second copy of warmth, food, water and security.")
