@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "eab63d762c296a9a80782fb070e501bb46e146fe7823203d4d12ea18e37a586e",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "bc16f46a870f31912a468e08b19a5121fb03645f9a5bf66d55f02d10a725ef1d",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "28102ae643cd29f036e6c93a0261dbb4424768fd51521b9c8e8ca95c7c727356",
       "review_dir": "build/all-npc-garments/companion-wren-talbot/bikini_bottom/review",
       "settings": {
@@ -81,9 +81,9 @@
     },
     "skirt": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "0b7772920e74000017d9d98df96e83dedfcfec691c0ff20d8b6e1eb87db354a9",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "583bd66fd6adcbf3fc89418f1f0bbdf25454a7aa1c8e68978457847308c9bbbc",
+      "cache_key": "cae08a7cf244c2f7165ac7e13793cfef764634f30cc10f7736d3669a767e715a",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
+      "output_sha256": "f76817e099951079259384c10bee75c7254dad995ebc4a408052482bd1f31991",
       "review_dir": "build/all-npc-garments/companion-wren-talbot/skirt/review",
       "settings": {
         "fit_sliders": null,

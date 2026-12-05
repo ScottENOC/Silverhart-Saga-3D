@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "5a83dd19a038e38a202c8abaaa920e76f0f281ded228d29bd0cbc890571f6c35",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "bcf754b1c44019890bf4e51905b305617719c13c379566d99e61308990968b8f",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "3ef881d0112fbdfb26c88269eabe3e86f3b111c095c25fb0e2a9e1a8f762e62b",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_bottom/review",
       "settings": {
@@ -77,8 +77,8 @@
     },
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "2984248b389f84c17fa90be7082f232fa3dba0c45ae86e72481cd8a8ae41e3ef",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "0f55613b417a52ed4c44d1008fccba3af411c203864b010eabee9cf6dadf6e6f",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "02352e128cb7f43da6137100bbfe9de4123a65635f810b2d9369536e21ea144e",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_top/review",
       "settings": {
@@ -146,9 +146,9 @@
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "953d6fb5e728df4ea2743b0c0e428bf76c16d38e1ddbbbb8403d940ca4762a4a",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "0a030ddc4bbcd1c1e33f14ecc8f4bede7c53b07965391e7efa71f6e1ac80c52d",
+      "cache_key": "abf7d9f546ffe855b59b1c0285eafdac930b8c58902d21e7ba5ae99fb77d49fb",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
+      "output_sha256": "49509766d8a0288a5055c5af08fe85a8a1ba0117fbd4c6637a17a92816290468",
       "review_dir": "build/all-npc-garments/marta-wynfield/skirt/review",
       "settings": {
         "fit_sliders": null,

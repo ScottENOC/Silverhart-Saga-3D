@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "e5721873a2097596e76bd3ea29bf5a20fb8938e52a0a25ab862cdf47d7bc0121",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "f9405d04df8531621b8ee9b9176c95a3627295466635e9eadd83d705aab428a6",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "0e99e5ba499399052165b3c215d541c4d15afbbc56ec9fff10419100233e85f5",
       "review_dir": "build/all-npc-garments/player/bikini_bottom/review",
       "settings": {
@@ -31,9 +31,9 @@
     },
     "bikini_top": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "819e008fc631dd7e9dc082954275ee5e2e432ee39c90ca90d551bdfeeb6ae5e8",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "63ba20ada8f30a40d3b0e8285093824af3cde7475b5f3ae6706a8c4d89648e4f",
+      "cache_key": "6a2afb313b73bab490536d7a17002942ccafbd4cb9510c16d9569bfda794376d",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
+      "output_sha256": "8398a52fa0cc218ecce467be656c7080cc7b0009a6baf013844a5cec21a9cc9f",
       "review_dir": "build/all-npc-garments/player/bikini_top/review",
       "settings": {
         "fit_sliders": null,
@@ -54,9 +54,9 @@
     },
     "skirt": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "3f6992442fb072cf9205958539770bb7f85b49a0604ad5630bbab8e886177267",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "f94bd166b6ab3dc045852c6e073e3fa789ad3a675cd77c0e416f3a954d171d94",
+      "cache_key": "fbabe9f358d97a2bdaf11165281cf086ec879707d470a829f19f6d1b94b27f03",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
+      "output_sha256": "1bda1027ab38cca3e4f3ce7e96f86e5554ef68087142e98ed547ecebdce38e9f",
       "review_dir": "build/all-npc-garments/player/skirt/review",
       "settings": {
         "fit_sliders": null,

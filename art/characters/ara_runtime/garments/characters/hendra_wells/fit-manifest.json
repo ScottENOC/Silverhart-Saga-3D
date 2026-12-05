@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "701c8c5c321c81f98208492ef284c4e340ddf3fcdba11fcf63a7144b3ad85cac",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "f36778eb209396db9c0a6c79d44d6d1cf22e795eedaf0c446036f2bc2eb9d7c1",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "89cac45d55cf00439a6f618d5a6985be5b6050676c12cfd0df4d34134caab616",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_bottom/review",
       "settings": {
@@ -77,8 +77,8 @@
     },
     "bikini_top": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "8c77a62530a6e237121aee4f3987e87041971a172e50e4b26e89a0e0f7f4c96d",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "f510987cc1d7ca068d61fea0ac134348b34bab92ca262a285ed004f8ca93c353",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "55edff13617f038d45c1d96b88356b5763a04b56c4fe560e71e15fae0cc3ec8c",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_top/review",
       "settings": {
@@ -146,9 +146,9 @@
     },
     "skirt": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "656a9dd74e5a78a3bcf955c727538aabfcfc2d9b11800a652b011d32464ebe37",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "b51852021c7c7f60cc4abb70c67431ee94628cf3dbc79c201c9810a74f5ea525",
+      "cache_key": "62d58142e5eec6420a440a537fd38a5ae43a88f67ba37df089c81102910fb7c9",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
+      "output_sha256": "7fa483529152ef512badc817979ba69bbb8c2adb070a2d174120fadf7387646a",
       "review_dir": "build/all-npc-garments/hendra-wells/skirt/review",
       "settings": {
         "fit_sliders": null,

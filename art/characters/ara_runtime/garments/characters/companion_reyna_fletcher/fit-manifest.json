@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "e5ae0bda199ea9172f47a02fbeab6547b232d449dda31fd8fc44d8df60b60151",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "b95828a0dfe3e592fd8c0c899aa5de55ca7a9d99d9bbe1e4dbb077f51779fa14",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "710bc1c73d33cee2cd0f1e797a24bd8d183783d9fe0825628364a90b2ae100de",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_bottom/review",
       "settings": {
@@ -65,8 +65,8 @@
     },
     "bikini_top": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "8c9c6257cbad5252fa606e84ec8cad2fdbfe74b8a6baf9bdb1930aace7a5e301",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "cache_key": "9b3f6b339af748e5cdc4e67b0a921431a4c16655ad86d210824b99fc123337ed",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
       "output_sha256": "a3dccc5c54a1754694d2e9358bb2c1020366de035fbfa6a3d675d31c7842bf42",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_top/review",
       "settings": {
@@ -122,9 +122,9 @@
     },
     "skirt": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "c8a88989f2cfd06910bec37ea895662d2c7f4c84185a46b04a305604038931d1",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "9865861a80e09899ed5d4cf45fa492c5d11b5b102864037df7d99812026f90a7",
+      "cache_key": "702222fda13f0896dc384f97158f2034a07c414eab9eee21d1e6e5dc9cbadb17",
+      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
+      "output_sha256": "f8fefc95912e1dbd114a06387b8df70124a70bbaff8abfc2d494ce9b1e2931a5",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/skirt/review",
       "settings": {
         "fit_sliders": null,
