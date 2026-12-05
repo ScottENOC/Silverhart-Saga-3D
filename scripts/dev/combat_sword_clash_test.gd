@@ -34,6 +34,7 @@ const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
 var approach_only := false
+var approach_metrics: Dictionary = {}
 var failures: Array[String] = []
 var camera: Camera3D
 var wren: AraCharacterActor
@@ -178,6 +179,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 			await get_tree().process_frame
 			await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
+	approach_metrics = {"initial_grip_target_m": initial_distance, "final_grip_target_m": final_distance, "usable_reach_m": allowed_reach, "planned_travel_m": travelled, "steps": stride_values.size(), "root_travel_error_m": root_travel_error, "root_lateral_error_m": root_lateral_error}
 	print("COMBAT_APPROACH_ONLY initial_grip_target_m=%.3f final_grip_target_m=%.3f usable_reach_m=%.3f planned_travel_m=%.3f steps=%d root_travel_error_m=%.3f root_lateral_error_m=%.3f" % [
 		initial_distance, final_distance, allowed_reach, travelled, stride_values.size(), root_travel_error, root_lateral_error
 	])
