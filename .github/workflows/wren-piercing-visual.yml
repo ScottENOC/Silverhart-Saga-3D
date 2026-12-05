@@ -40,14 +40,14 @@ jobs:
             art/characters/companions/reyna.glb
             art/characters/companions/mirabel.glb
             art/characters/companions/aldric.glb
+            art/characters/companions/*_runtime_piercing.json
             tools/diagnostics/compare_ara_base_topology.py
           sparse-checkout-cone-mode: false
       - name: Compare accepted companion topology with Ara MakeHuman base mesh
-        continue-on-error: true
         run: |
           mkdir -p artifacts/ara-topology
-          python3 tools/diagnostics/compare_ara_base_topology.py > artifacts/ara-topology/topology-report.log 2>&1
-          result=$?
+          result=0
+          python3 tools/diagnostics/compare_ara_base_topology.py > artifacts/ara-topology/topology-report.log 2>&1 || result=$?
           cat artifacts/ara-topology/topology-report.log
           exit $result
       - name: Upload topology report
