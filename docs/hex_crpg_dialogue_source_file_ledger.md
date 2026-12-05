@@ -225,6 +225,29 @@ All **212 root-level JavaScript files** at the pinned source commit have now bee
 The detailed target comparison—including confirmed exact data parity for the nine companion quest-chain chapters, newly identified content gaps, and support-only files—is in [the secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md). The root-level scan does not include the 278 JavaScript files in subdirectories; those remain the next source-tree pass.
 
 
+### Additional verified files: wilderness incident dialogue
+
+The continued scan found two more authored dialogue-bearing source modules that were absent from the original inventory:
+
+| Source file | Direct `showDialogue(...)` calls | Other markers | Audit implication |
+|---|---:|---|---|
+| `wildernessIncidents.js` | 1 | 20 `label:` declarations | Dynamic roadside/ruin/camp incidents: investigate, salvage, follow tracks, help or rob travellers, disable snares, tend memorials, etc. The single call presents a selected incident template; the content pool and resolution branches are the real audit surface. |
+| `wildernessConsequences.js` | 1 | 15 `label:` declarations | Faction-specific traveller/merchant encounters and consequence choices, including goblin, thieves' guild, necromancer and lich outcomes. |
+| `wildernessFactionBeliefs.js` | 0 | 10 `label:` declarations | Selector/choice-gating support for faction beliefs and access. Treat as a dependency of wilderness consequence dialogue, not an additional spoken-content module. |
+
+The source also contains supporting systems which should not be miscounted as dialogue:
+- `leverage.js` builds persuasion hints and payment-choice labels; it references `dialogueId` but has no direct dialogue presenter call.
+- `ironbondArc.js` creates mission titles and generic `showMessage` notifications; it has no authored conversation tree.
+- `trapSystem.js` has trap descriptions and action-menu labels, not NPC dialogue.
+- `expeditionSystem.js` and `campSystem.js` contain status/action labels, not dialogue trees in this scan.
+
+### Target-side gap check
+
+The current `dev` tree has encounter and wilderness systems (including `combat_encounter_service.gd`, `hollowmere_encounter.gd`, `campaign_lich_hunt_encounter_resolver.gd`, wilderness resource harvesting and creature spawning). However, the targeted search did not find a general roadside/ruin/camp incident content service or a factional traveller/merchant conversation service corresponding to `wildernessIncidents.js` and `wildernessConsequences.js`. This is a **likely unported content area**, not a proven absence across every runtime entry point; it needs a deliberate content-port decision and target design rather than being silently marked complete.
+
+The two files add two direct `showDialogue(...)` call-sites. Across `campaign2Dialogue.js`, `campaign2World.js`, `wildernessIncidents.js`, and `wildernessConsequences.js`, the inspected files now account for **412 direct call-sites** (376 + 34 + 1 + 1). This remains a call-site count, not a unique dialogue-line count.
+
+
 ## Optional-chain dialogue call-site follow-up
 
 A focused reinspection found 70 optional-chain `showDialogue?.(...)` invocations across 11 dialogue-bearing modules that a plain `showDialogue(...)` regex misses. The separate [optional dialogue call-site ledger](hex_crpg_optional_dialogue_callsite_ledger.md) lists each file, source line and count. It also clarifies the Queen Seraphine gap: her target persistent-character topics exist, but the source's three-chapter governance arc remains unported/unverified. Future counts must include both ordinary and optional-chain calls.
