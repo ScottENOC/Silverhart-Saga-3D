@@ -277,7 +277,7 @@ static func impression_text(impression: Dictionary) -> String:
 	evidence.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("level", 0)) > int(b.get("level", 0)))
 	var max_level := int(impression.get("max_level", 0))
 	var limit := 2 if max_level >= 3 else 1
-	var learned_lines: Array[String] = []
+	var learned_lines := PackedStringArray()
 	for index in mini(limit, evidence.size()):
 		var text := String(evidence[index].get("text", ""))
 		if not text.is_empty():
@@ -299,7 +299,7 @@ static func impression_text(impression: Dictionary) -> String:
 
 static func review_text(simulation: WorldSimulation, quest_id: String, outcome: String) -> String:
 	var impressions := impressions_for_choice(simulation, quest_id, outcome)
-	var lines: Array[String] = []
+	var lines := PackedStringArray()
 	for impression in impressions:
 		lines.append(impression_text(impression))
 	var body := "
