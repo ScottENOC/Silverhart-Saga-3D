@@ -7,7 +7,7 @@
 
 ## How this ledger is meant to work
 
-This file answers **which source files must be audited**. It does not claim every line or branch in them has been mapped.
+This file answers **which source files must be audited**. It does not claim every line or branch in them has been mapped. The full root-level scan and source-to-target findings for secondary modules are recorded in [the secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
 
 Use the following statuses:
 
@@ -34,11 +34,11 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 
 | Hex-crpg source file | Dialogue surface | Current Silverhart target evidence | Status / remaining audit |
 |---|---|---|---|
-| `companionQuestChains.js` | Nine companion quest chapters, authored scenes, choices and resolutions | Companion quest-chain state/content and chapter-specific services | `ported_partial`. Track each chapter separately; chapter definitions do not prove every source trigger, NPC scene or outcome is integrated. |
+| `companionQuestChains.js` | Nine companion quest chapters, authored scenes, choices and resolutions | `data/quests/companion_quest_chains.json`, `CompanionQuestChainState`, `CompanionCampaignDialogueService` | `ported_partial`: all nine chapter IDs and 63/63 checked authored text strings match the target JSON; the four generic stage labels are replaced by simplified target prompts. Current state tests cover one Aldric chapter, not every chapter's branches or in-world actor route. See the [secondary port ledger](hex_crpg_secondary_dialogue_port_ledger.md). |
 | `companionRelationshipMoments.js` | Repeatable relationship, camp, watch, weather and affection dialogue pools | `companion_relationship_moment_content.gd` and relationship/camp selection services | `ported_partial`. Audit each companion's pools, selector eligibility, cooldowns and save/load. |
 | `companionRelationships.js` | Relationship dialogue state, thresholds and relationship-triggered responses | Companion relationship state and dialogue services | `ported_partial`. Verify threshold parity and all dialogue-facing consequences. |
 | `companionAffinity.js` | Affinity/attraction state that gates or changes conversations | Companion relationship/affinity state | `needs_scope_review`. Mostly supporting state; enumerate any direct spoken content separately. |
-| `companionRomance.js` | Romance conversations, conflict scenes, choice branches and relationship outcomes | Companion relationship state and shared dialogue services | `ported_partial`. Character-specific scene parity is not implied by the shared romance model. |
+| `companionRomance.js` | Romance conversations, conflict scenes, choice branches and relationship outcomes | Companion relationship state stores attraction/romantic bond and agreements; no matching authored romance conversation service found | `inventory_only` for the authored scenes. The relationship model is not proof that Wren's source conflict/commitment scenes have been ported. |
 | `companionPersonalityConversations.js` | Repeatable personality topics and character-specific authored responses | Companion campaign dialogue service / personality data | `ported_partial`. Reconcile topic registrations and every character's variants. |
 | `companionEvergreenPersonalityClues.js` | Persistent personality clues surfaced through conversation | Personality-knowledge state and companion dialogue services | `inventory_only`. Trace all topic sources, eligibility and effects. |
 | `companionConversationMemory.js` | Conversation memory, prior-topic tracking and repeat/cooldown behaviour | Companion runtime/campaign state | `needs_scope_review`. Separate storage mechanics from the authored conversation inventory. |
@@ -46,8 +46,8 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | `companionTriadConversations.js` | Three-person companion conversations | No complete target mapping established | `inventory_only`. |
 | `partyConversationDynamics.js` | Player voice, party expertise, companion interjections and deferred private conversations | Party/camp dialogue presentation and conversation services | `inventory_only`. Scan confirms authored speaker/conversation records; map selector gates and every outcome. |
 | `partyConversationRollout.js` | Companion reactions across authored campaign outcomes | Campaign dialogue and companion reaction services | `inventory_only`. Map all event keys and speaker variants; do not assume rollout logic equals content parity. |
-| `partyConversationDynamics.js` | Party conversation selection, dynamics and contextual dialogue | Party/camp dialogue services | `needs_scope_review`. Identify authored lines separately from selection rules. |
-| `partyConversationRollout.js` | Rollout/selection of party conversation features | No direct authored-content parity claim | `needs_scope_review`. Likely infrastructure; inspect for embedded dialogue pools. |
+
+
 | `otherCompanionEvergreenDialogue.js` | Evergreen topics for companions other than Wren | Companion dialogue service and companion-specific content | `ported_partial`. Reconcile character/topic by character/topic. |
 | `wrenAldricEvergreenDialogue.js` | Wren and Aldric repeatable conversation-memory topics | Wren/Aldric companion dialogue services | `ported_partial`. Wren's Crown aftermath and other topic coverage must be reconciled against merged #748/#749/#752 work; remaining evergreen topics are not assumed complete. |
 | `wrenCharacterArc.js` | Wren's character-development talk topics and state evolution | Wren character-arc state and companion campaign dialogue service | `ported_partial`. Verify all original prompts, variants and idempotent state effects. |
@@ -65,7 +65,7 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | `ambientChatterRelationships.js` | Relationship-sensitive ambient chatter | Relationship state foundations | `inventory_only`. |
 | `persistentCharacterCrossReactivity.js` | NPC/companion reactions to prior dialogue and campaign events | Persistent-character dialogue content and relationship state | `ported_partial`. Map every reaction hook and state dependency. |
 | `persistentCharacterRelationships.js` | Persistent NPC relationship state and conversation consequences | Persistent relationship state | `needs_scope_review`. Audit authored dialogue separately from relationship mechanics. |
-| `persistentCharacterCrossReactivity.js` | Cross-character reactions to persistent NPC/companion events | Persistent-character dialogue content and relationship state | `inventory_only`. Source scan confirms authored reaction text/labels; map each event and reaction. |
+| `persistentCharacterCrossReactivity.js` | Cross-character reactions to persistent NPC/companion events | Persistent-character dialogue content and relationship state | `inventory_only`. Source scan confirms authored reaction text/labels; no complete source event/reaction mapping established. |
 | `companionMajorQuestReactivity.js` | Companion reactions to major campaign events | `companion_major_quest_reactivity_content.gd` | `ported_partial`. Verify each companion and each event stage. |
 
 ## D. Character- and quest-specific authored dialogue modules
@@ -183,7 +183,7 @@ These files do not all use `showDialogue`; several expose authored topic pools, 
 
 ### Supporting systems that need content/mechanics separation
 
-- `companionAffinity.js`, `companionRelationships.js`, `companionRomance.js`, `companionRelationshipProgression.js`, `companionDecisionAnticipation.js`, `companionObservedPersonality.js`, `companionPersonalityKnowledge.js`, `companionEvergreenPersonalityClues.js`, `companionPhysicalAffection.js`, `companionFashionPreferences.js`, `companionWorldAgency.js`, and `companionProgression.js` are real source modules. Some contain authored labels, dialogue references or reaction text, while others primarily manage state/eligibility/progression. Do not count every occurrence of the word `dialogue` as spoken content; split the authored payloads from state and selector code before marking them complete.
+- `companionAffinity.js`, `companionRelationships.js`, `companionRomance.js`, `companionRelationshipProgression.js`, `companionDecisionAnticipation.js`, `companionObservedPersonality.js`, `companionPersonalityKnowledge.js`, `companionEvergreenPersonalityClues.js`, `companionPhysicalAffection.js`, `companionFashionPreferences.js`, `companionWorldAgency.js`, and `companionProgression.js` are real source modules. Their authored dialogue versus state/eligibility/selection responsibilities are now separated in the [secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
 - `dialogueHearing.js` is an audibility/overhearing system and `disguiseDialogueSystem.js` contains disguise-related dialogue consequences; both need line-level classification.
 - `espionageQuests.js` and `lichHunt.js` are quest-mechanics modules; the current scan did not establish standalone authored dialogue payloads in them. Their referenced dialogue in other modules still needs to be followed.
 
@@ -197,7 +197,7 @@ These files do not all use `showDialogue`; several expose authored topic pools, 
 
 ### Limits of this scan
 
-This pass fetched the files listed above and counted selected source markers. It has **not** yet scanned all 212 root JavaScript files, parsed the source AST, followed every dynamic registration, or proven target runtime parity. The next pass should scan the remaining root files for dialogue APIs and literal text pools, then build key/function-level source-to-target rows for the newly confirmed modules. The source baseline remains pinned to `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.
+The follow-up pass fetched and scanned **all 212 root-level JavaScript files** and recorded secondary source-to-target findings in [the secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md). This remains a marker scan, not an AST census; it has not yet covered the 278 JavaScript files in subdirectories, followed every dynamic registration, or proven target runtime parity. The source baseline remains pinned to `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.
 
 
 ### Additional source scan: world and disguise dependencies
@@ -216,3 +216,10 @@ This confirms that the initial inventory was not yet complete: `campaign2World.j
 
 
 The 34 direct `campaign2World.js` calls now have their own [line-level call-site ledger](campaign2_world_dialogue_callsite_ledger.md). All 34 rows begin unreconciled. This is deliberately separate from the 376-row `campaign2Dialogue.js` ledger: the two source files together account for 410 direct `showDialogue(...)` call-sites before keyed dialogue and authored conversation pools are considered.
+
+
+## I. Full root-level scan completion — 2026-12-06
+
+All **212 root-level JavaScript files** at the pinned source commit have now been fetched and scanned. The scan confirmed additional dialogue-bearing content in `companionRomance.js`, `companionProgression.js`, `companionRelationshipProgression.js`, `companionRelationships.js`, `companionWorldAgency.js`, `fashionMarket.js`, `wildernessIncidents.js`, `wildernessConsequences.js`, `partyConversationDynamics.js`, `partyConversationRollout.js`, `ordinaryDialogueConsequences.js`, and the roadside/object-interaction modules. It also distinguished these from support files that only register `dialogueId` values, call `showMessage` for system notifications, or present generic UI.
+
+The detailed target comparison—including confirmed exact data parity for the nine companion quest-chain chapters, newly identified content gaps, and support-only files—is in [the secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md). The root-level scan does not include the 278 JavaScript files in subdirectories; those remain the next source-tree pass.
