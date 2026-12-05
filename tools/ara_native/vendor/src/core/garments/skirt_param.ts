@@ -23,7 +23,8 @@ export interface SkirtSlit {
 export interface SkirtParams {
   top: number;
   lengthCm: number;
-  hemWidthCm: number;
+  /** Hem full-width as a multiple of the wearer's measured hip width. */
+  hemWidthRatio: number;
   hemDepthRatio: number;
   flareStart: number;
   flareCurve: number;
@@ -35,7 +36,7 @@ export interface SkirtParams {
 }
 
 export const SKIRT_DEFAULTS: SkirtParams = {
-  top: 0.5, lengthCm: 45, hemWidthCm: 46, hemDepthRatio: 0.9,
+  top: 0.5, lengthCm: 45, hemWidthRatio: 1.12, hemDepthRatio: 0.9,
   flareStart: 0.0, flareCurve: 1.1, easeCm: 0.35, topEaseCm: 0.2,
   looseness: 0.2, slits: [],
 };
@@ -131,6 +132,14 @@ export function buildParametricSkirt(g: GCtx, partial: Partial<SkirtParams>): {
     baseRings.push(base); centres.push([cx, cz]);
   }
   const NJ = baseRings[0].length;
+  // Measure the wearer's own hip cross-section; a fixed centimetre hem is
+  // disproportionately wide on smaller bodies and restrictive on broader ones.
+  const hipRing = hullRing(src, hplane(b, hip), { samples: N, offset: 0, slab: cm(0.9) })
+    ?? hullRing(src, hplane(b, hip), { samples: N, offset: 0, slab: cm(2.5) })
+    ?? hullRing(src, hplane(b, hip), { samples: N, offset: 0, slab: cm(5) })
+    ?? hullRing(src, hplane(b, hip), { samples: N, offset: 0, slab: cm(7.5), nearestFallback: true });
+  const hipWidth = hipRing && hipRing.length ? Math.max(...hipRing.map((p) => p[0])) - Math.min(...hipRing.map((p) => p[0])) : cm(34);
+  const hemWidth = Math.max(cm(8), hipWidth * clamp(P.hemWidthRatio, 0.8, 2.5));
   const dirs = baseRings.map((ring, i) => ring.map((p) => {
     const dx = p[0] - centres[i][0], dz = p[2] - centres[i][1], r = Math.hypot(dx, dz) || 1e-6;
     return [dx / r, dz / r, r] as [number, number, number];
@@ -146,7 +155,7 @@ export function buildParametricSkirt(g: GCtx, partial: Partial<SkirtParams>): {
     }
   }
   const lam = clamp(P.looseness, 0, 1), rows: Vec3[][] = [];
-  const Rx = cm(P.hemWidthCm) / 2, Rz = Rx * clamp(P.hemDepthRatio, 0.3, 1.5);
+  const Rx = hemWidth / 2, Rz = Rx * clamp(P.hemDepthRatio, 0.3, 1.5);
   for (let i = 0; i <= K; i++) {
     const [cx, cz] = centres[i], m = profileAt(P, i / K);
     rows.push(dirs[i].map((d, j) => {
@@ -227,5 +236,5 @@ export function buildParametricSkirt(g: GCtx, partial: Partial<SkirtParams>): {
     }
   }
   if (cursor !== mesh.positions.length) throw new Error("Skirt skinAt ring mapping does not match loft vertex order");
-  return { mesh, waistband, skinAt, info: { yTopDm: yTop, yBotDm: yBot, lengthCm, lengthClamped, rows: K + 1, columns: expanded[0].length, ringFallbacks, slits: plans.length, skinAtReference: "body-cross-section-rings", topRangeDm: range } };
+  return { mesh, waistband, skinAt, info: { yTopDm: yTop, yBotDm: yBot, lengthCm, lengthClamped, rows: K + 1, columns: expanded[0].length, ringFallbacks, hipWidthCm: hipWidth / cm(1), hemWidthCm: hemWidth / cm(1), hemWidthRatio: P.hemWidthRatio, slits: plans.length, skinAtReference: "body-cross-section-rings", topRangeDm: range } };
 }
