@@ -33,6 +33,7 @@ rise=""
 front_coverage=""
 back_coverage=""
 leg_cut=""
+fabric_tension=""
 while (($#)); do
   case "$1" in
     --body-glb) body_glb="$2"; shift 2 ;;
@@ -62,6 +63,7 @@ while (($#)); do
     --front-coverage) front_coverage="$2"; shift 2 ;;
     --back-coverage) back_coverage="$2"; shift 2 ;;
     --leg-cut) leg_cut="$2"; shift 2 ;;
+    --fabric-tension) fabric_tension="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -125,6 +127,7 @@ for garment in "${garments[@]}"; do
     [[ -z "$front_coverage" ]] || generator_args+=(--front-coverage "$front_coverage")
     [[ -z "$back_coverage" ]] || generator_args+=(--back-coverage "$back_coverage")
     [[ -z "$leg_cut" ]] || generator_args+=(--leg-cut "$leg_cut")
+    [[ -z "$fabric_tension" ]] || generator_args+=(--fabric-tension "$fabric_tension")
   fi
   (
     cd tools/ara_native
