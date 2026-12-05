@@ -5,6 +5,7 @@ const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_in
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
 const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
+const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const REDDALE_INNKEEPER_CONTENT := preload("res://scripts/simulation/reddale_innkeeper_content.gd")
 ## Routes local campaign quest choices through their existing content modules.
 ## World-specific consequences are returned as flags for the scene adapter; this
@@ -132,6 +133,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 				merged_choices.append(quest_choice.duplicate(true))
 		merged_dialogue["choices"] = merged_choices
 		return merged_dialogue
+	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 	var wren_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
@@ -139,7 +141,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not wren_parents_dialogue.is_empty():
 			return wren_parents_dialogue
-	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
+	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine", "queen_seraphine_corrin"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
 		var living_accord_status := String(living_accord_state.get("status", ""))
 		# The elf queen also owns the earlier Silver Accord seal hand-off. Do not
@@ -147,7 +149,21 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		if living_accord_status in ["active", "completed"] or AELWEN_LIVING_ACCORD_CONTENT.can_start(simulation.campaign_journal):
 			var living_accord_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
 			if not living_accord_dialogue.is_empty():
+				if not seraphine_arc_dialogue.is_empty():
+					var merged_choices: Array = living_accord_dialogue.get("choices", []).duplicate(true)
+					for arc_choice in seraphine_arc_dialogue.get("choices", []):
+						var arc_choice_id := String(arc_choice.get("id", ""))
+						var already_present := false
+						for existing_choice in merged_choices:
+							if String(existing_choice.get("id", "")) == arc_choice_id:
+								already_present = true
+								break
+						if arc_choice_id != "conversation_end" and not already_present:
+							merged_choices.append(arc_choice)
+					living_accord_dialogue["choices"] = merged_choices
 				return living_accord_dialogue
+	if not seraphine_arc_dialogue.is_empty():
+		return seraphine_arc_dialogue
 	if npc_id in ["fenn_oakheart", "brother_alden"]:
 		var npc_state := simulation.get_character(npc_id)
 		var evergreen_choices := EVERGREEN_DIALOGUE.topics_for_character(simulation, npc_id)
@@ -332,6 +348,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("seraphine_arc_"):
+		return SERAPHINE_GOVERNANCE_ARC.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("mirabel_concordance_"):
 		return MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_crown_"):
