@@ -27,3 +27,9 @@ The scene holds all three sleeping poses for inspection. Replay restarts the seq
 - The production transition advances into the looping sleep pose.
 
 This is a visual integration scene, not a claim that all body/bedroll intersections have already passed visual acceptance. Inspect the final poses from the fixed three-quarter camera. No custom pose correction or substitute animation is applied.
+
+## GIF preview
+
+The `Camp lie-down GIF preview` GitHub Actions workflow automatically renders the scene at 12 fps using the real Godot scene and Ara character assets. It uploads a phone-friendly 720 px looping GIF plus the source PNG frames as the `camp-three-character-lie-down-gif` workflow artifact (7-day retention).
+
+The capture exits unsuccessfully if any character cannot be created, walk, complete the Ara lie-down transition, or enter the sleep hold. This prevents a broken sequence from being reported as a successful preview.
