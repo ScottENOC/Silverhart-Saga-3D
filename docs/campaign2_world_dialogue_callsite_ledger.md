@@ -48,37 +48,37 @@ A row is only reconciled when its target dialogue node/service, complete text, o
 | 33 | 5672 | `readDeepholdsMineLedger` | `window.showDialogue({ name: 'Ledger', customImage: 'journal' },` | unreconciled |
 | 34 | 5676 | `readDeepholdsMineLedger` | `window.showDialogue({ name: 'Ledger', customImage: 'journal' },` | unreconciled |
 
-## Important content clusters to map
+## Remaining source content clusters without complete parity
 
-- Goblin chief bribe-success response.
 - Sunken Deep warning plaque and crypt entrance note.
-- Corvin Ashgrave phylactery: already-destroyed/bound state, two active choices and defer option.
-- Thessaly's tower tome and ledger: clue text and inventory-dependent outcomes.
-- Sunken Cave smuggler ledger and tunnel junction dynamic destinations.
-- Vampire grave discovery and ashen-fang pickup.
-- Signpost text assembled from current landmark names.
-- Reddale guard/steward bribe-success responses.
-- Ironbond arc endgame dynamic scene text.
-- Necromancer journal knowledge-gated variants, disciple note, phylactery altar branches and ritual responses.
-- Goblin scout note and mine ledger state variants.
-- Silverhart bounty board: completed/active/unstarted states and quest activation.
+- Thessaly's tower tome and corruption-ledger text, including the active-quest evidence item.
+- Sunken Cave smuggler ledger and its Rook clue.
+- Vampire grave journal text, fang pickup and follow-up interaction (physical grave presentation is present).
+- Signpost text assembled from the current landmark names.
+- Reddale guard and manor-steward bribe-success dialogue.
+- Ironbond arc endgame scene text and its battle-stage branches.
+- Abandoned-house journal's Knowledge: Religion and non-specialist text variants.
+- Disciple note's authored letter text (the evidence item/acquisition route exists).
+- Ritual altar shard pickup/return/bind dialogue branches, which are distinct from the barrow phylactery-core interaction.
+- Emberlode production-ledger state variants.
+- Silverhart Commons bounty-board states and Nix the Cutpurse quest activation/completion.
+- Deepholds mine-ledger state variants.
+
+## Confirmed and partial target mapping — 2026-12-06
+
+| Source area | Target evidence on `dev` | Assessment |
+|---|---|---|
+| Chief Skarnub gift response (source line 859) | `GoblinThreatCampaignContent.GIFT_RESPONSE` is the exact source sentence. `give_chief_gift` returns it after the one-time 60-gold gift and relationship update; `tests/test_goblin_threat_campaign_content.gd` checks the one-time gift and alliance unlock. | **Text, gate and effect mapped; focused target test exists.** |
+| Tunnel junction (source line 3498) | `Campaign2TunnelInteractionContent.junction_prompt` uses the exact source body and builds destination/return choices from the live network. `tests/test_campaign2_tunnel_interaction_content.gd`, `test_campaign2_tunnel_network.gd` and `test_campaign2_tunnel_network_runtime.gd` cover choices, graph and travel. | **Mapped and regression-tested.** |
+| Corvin's phylactery core (source lines 1940–1973) | `CampaignLocalQuestDialogueService` routes object ID `lich_phylactery_core` to `NecromancerHuntQuestContent.dialogue_for_phylactery_core`. Active/spent text, destroy/bind/leave choices, faction/region effects, skills and lich flags match the source behaviour. | **Content, choice and effect mapping found.** The target runtime test currently checks the physical prop placement, not the dialogue branches/effects; add focused branch regression coverage. |
+| Goblin scout note (source line 5613) | The exact source note text exists as `GoblinThreatFollowupContent.SCOUT_NOTE_TEXT`, but the active world-object route goes through `ReddaleWatchQuestContent.dialogue_for_goblin_scout_note`, which presents a shorter summary. `tests/test_goblin_scout_note_world_interaction.gd` covers the clicked prop route, one-time read flag and -3 Hollowmere security effect. | **Route/effect tested; active text is not source-faithful.** Reconcile the route to the full authored note or explicitly accept the summary as a deliberate rewrite. |
+| Vampire grave (source lines 3602–3608) | `WorldVampireGravePresentation` builds the source-described shallow earth, sheep carcass, throat punctures, fang and journal at the canonical coordinate. `tests/test_world_vampire_grave_presentation.gd` verifies those visuals. | **Physical presentation mapped; read dialogue, fang pickup and interaction effects are not mapped.** |
+| Abandoned-house journal (source lines 5520–5524) | `AbandonedHouseDialogueService` supports the encounter and a journal-read action. | **Route/action partial only.** The source's two Knowledge: Religion-dependent journal texts are not present in the target service; the current read action is a placeholder prompt. |
+| Disciple note (source lines 5536–5541) | `CampaignLocalQuestDialogueService.grant_disciple_evidence` and `DiscipleExposedQuestContent.grant_evidence` provide a one-time quest-evidence item route. | **Evidence acquisition partial.** The source folded-letter presentation/text is not reproduced by the target note route. |
+| Remaining 23 call-sites | No specific target method/route with matching content was established in this pass. | **Unmapped.** Keep all rows open; do not close them based on related quest state or nearby NPC dialogue. |
+
+The 34 source call-sites now divide into **one fully mapped/tested interaction**, **ten with some target content/route/presentation evidence but incomplete parity or branch tests**, and **23 with no target mapping established**. These are mapping statuses, not completion percentages.
 
 ## Notes
 
-The direct call count is not a unique-line count: several calls are mutually exclusive state variants or repeated terminal responses. The 22 label declarations also include non-dialogue destination metadata in the tunnel junction, so each option must be classified rather than counted as a player choice by regex alone. The initial source scan counted 34 direct calls; this ledger is the line-level checklist for that separate file.
-
-
-## Initial target comparison — 2026-12-06
-
-A first target-side trace confirms some of this file is already represented, but not all 34 rows have a proven destination:
-
-| Source area | Target evidence found on `dev` | Current assessment |
-|---|---|---|
-| Corvin's phylactery core (source lines 1940–1973) | `CampaignLocalQuestDialogueService` routes object ID `lich_phylactery_core` to `NecromancerHuntQuestContent.dialogue_for_phylactery_core`; target exposes destroy/bind/leave choices and the same core description. | **Confirmed content/choice mapping** for this interaction. Still verify the in-world prop route and all post-choice effects against the source callbacks. |
-| Goblin scout note (source line 5613) | `CampaignLocalQuestDialogueService` routes `goblin_scout_note` to the Reddale Watch content. | **Route found**; exact text and effect parity still need a direct source-to-target comparison. |
-| Disciple note/evidence (source lines 5536–5541) | `CampaignLocalQuestDialogueService` grants/serves Disciple Exposed content and routes disciple dialogue. | **Related target content found**; confirm the note's source text, one-time acquisition and evidence effects. |
-| Corvin's wider lich-hunt dialogue | `NecromancerHuntQuestContent` contains the phylactery scene, decisions, quest state and aftermath. | **Partial mapping**; source's read-note variants, journal clues and all outcomes still need reconciliation. |
-| Thessaly's tome/ledger and persistent reactions | Persistent-character dialogue content includes Thessaly state/reaction handling. | **Related character state found**, but no direct evidence yet that the two source prop interactions and their full texts are ported. |
-| Remaining world calls | Candidate target services exist for local quest dialogue, Emberlode/Millbrook residents, Ironbond, and persistent characters. | **Unreconciled** until each call-site is assigned to a specific target method/test. |
-
-Important: a keyword hit or a related quest service is not proof of parity. The source's literal wording often differs from target wording; the confirmed phylactery interaction is the one clear exact-content/choice match from this first pass. Keep the other rows open until their target method and regression evidence are recorded.
+The direct call count is not a unique-line count: several calls are mutually exclusive state variants or repeated terminal responses. The 22 label declarations also include non-dialogue destination metadata in the tunnel junction, so each option must be classified rather than counted as a player choice by regex alone. The source baseline remains pinned to `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.
