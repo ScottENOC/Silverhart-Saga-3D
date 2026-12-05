@@ -1416,7 +1416,7 @@ func _test_livable_dwelling_avoids_unneeded_tent_setup() -> void:
 
 func _test_watch_and_weather_comfort_tradeoffs() -> void:
 	var watch_camp := CampSimulation.new()
-	watch_camp.begin_camp({"walkable": true, "site_id": "watch_comfort"}, ["watcher", "sleeper"], {"night_seed": 11}, {})
+	watch_camp.begin_camp({"walkable": true, "site_id": "watch_comfort"}, ["watcher", "sleeper"], {"night_seed": 11, "danger": 0.0}, {})
 	watch_camp.begin_night()
 	watch_camp.night_watch_schedule = [{
 		"shift_index": 0, "start_hour": 0.0, "end_hour": 8.0, "watcher_ids": ["watcher"]
@@ -1431,7 +1431,7 @@ func _test_watch_and_weather_comfort_tradeoffs() -> void:
 	_check(float(watcher_row.fatigue_recovered) < float(sleeper_row.fatigue_recovered), "The watcher's lower comfort should reduce fatigue recovery without a second hidden watch penalty.")
 
 	var clear_camp := CampSimulation.new()
-	clear_camp.begin_camp({"walkable": true, "site_id": "clear_comfort"}, ["a", "b"], {"night_seed": 12}, {})
+	clear_camp.begin_camp({"walkable": true, "site_id": "clear_comfort"}, ["a", "b"], {"night_seed": 12, "danger": 0.0}, {})
 	clear_camp.begin_night()
 	clear_camp.night_watch_schedule.clear()
 	var clear_result := clear_camp.resolve_night()
@@ -1439,7 +1439,7 @@ func _test_watch_and_weather_comfort_tradeoffs() -> void:
 
 	var storm_camp := CampSimulation.new()
 	storm_camp.begin_camp({"walkable": true, "site_id": "storm_comfort"}, ["a", "b"], {
-		"night_seed": 12, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
+		"night_seed": 12, "danger": 0.0, "wind_speed": 60.0, "rain_intensity": 0.9, "heavy_rain": true
 	}, {})
 	storm_camp.begin_night()
 	storm_camp.night_watch_schedule.clear()
