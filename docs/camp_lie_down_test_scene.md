@@ -1,0 +1,29 @@
+# Three-character Ara lie-down test scene
+
+Scene: `res://scenes/prototypes/camp_lie_down_test_scene.tscn`
+
+## Run
+
+Open the project in Godot 4.7.2 and run this scene directly (F6). It is deliberately independent of the main menu and campaign world.
+
+## Sequence
+
+The scene creates three authored companion actors through `CampaignCharacterActorFactory`:
+
+1. Wren Talbot
+2. Ser Aldric Thorne
+3. Mirabel Quill
+
+Each actor enters from the same marked approach, walks to their own bedroll using the production `HexActorPresentation.present_move_to` movement path, and starts `AraCharacterActor.play_camp_activity("sleep")`. The production sleep path plays Ara's one-shot `lie_down` transition and then the looping `sleep` clip. The next character is not spawned until the previous character has completed that transition.
+
+The scene holds all three sleeping poses for inspection. Replay restarts the sequence; Pause/Resume freezes the scene tree.
+
+## What it checks
+
+- The three accepted companion GLBs can be created through the production actor factory.
+- Each actor exposes an AnimationPlayer with walk, lie-down and sleep clips.
+- The production walking presentation reaches the assigned bedroll.
+- The real Ara lie-down transition completes before the next actor enters.
+- The production transition advances into the looping sleep pose.
+
+This is a visual integration scene, not a claim that all body/bedroll intersections have already passed visual acceptance. Inspect the final poses from the fixed three-quarter camera. No custom pose correction or substitute animation is applied.
