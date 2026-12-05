@@ -315,6 +315,9 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	var best_sample: Dictionary = {}
 	var arm_limit_samples := 0
 	var min_arm_extension := INF
+	var min_shoulder_to_grip := INF
+	var max_measured_arm_length := 0.0
+	var min_measured_arm_length := INF
 	var min_elbow_flexion := INF
 	var best_retreat_clearance := INF
 	var best_contact_clearance := INF
@@ -341,6 +344,9 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var shoulder_to_grip := shoulder.distance_to(grip)
 		var arm_hand_extension_fraction := shoulder_to_grip / measured_arm_max
 		min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
+		min_shoulder_to_grip = minf(min_shoulder_to_grip, shoulder_to_grip)
+		min_measured_arm_length = minf(min_measured_arm_length, measured_arm_max)
+		max_measured_arm_length = maxf(max_measured_arm_length, measured_arm_max)
 		min_elbow_flexion = minf(min_elbow_flexion, elbow_flexion_deg)
 		# Reject poses that use more than two-thirds of the measured arm's
 		# shoulder-to-grip extension, even if the elbow is not quite locked.
@@ -391,7 +397,7 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	if best_sample.is_empty():
-		return {"ok": false, "reason": "no Sword slash sample meets contact envelope; min_arm_extension=%.3f limit=%.3f eligible_arm_samples=%d min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [min_arm_extension, ARM_HAND_EXTENSION_FRACTION, arm_limit_samples, min_elbow_flexion, best_contact_clearance, best_retreat_clearance]}
+		return {"ok": false, "reason": "no Sword slash sample meets contact envelope; min_arm_extension=%.3f limit=%.3f eligible_arm_samples=%d min_shoulder_grip_m=%.3f measured_arm_length_range_m=%.3f..%.3f min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [min_arm_extension, ARM_HAND_EXTENSION_FRACTION, arm_limit_samples, min_shoulder_to_grip, min_measured_arm_length, max_measured_arm_length, min_elbow_flexion, best_contact_clearance, best_retreat_clearance]}
 	best_sample["ok"] = true
 	best_sample["root_reach_m"] = best_root_reach
 	best_sample["target_capsule_a"] = target_a
