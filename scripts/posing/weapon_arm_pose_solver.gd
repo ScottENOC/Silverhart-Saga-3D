@@ -125,5 +125,8 @@ func _failure(reason: String, details: Dictionary = {}) -> Dictionary:
 		"reasons": [reason],
 	}
 	for key in details:
-		result[key] = details[key]
+		if key == "reason":
+			result["detail_reason"] = details[key]
+		else:
+			result[key] = details[key]
 	return result
