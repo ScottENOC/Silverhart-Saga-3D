@@ -167,12 +167,12 @@ jobs:
           set -euo pipefail
           FRAME_DIR="build/combat-approach/frames"
           if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
-            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \\
-              -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" \\
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
+              -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" \
               "build/combat-approach/palette.png"
-            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \\
-              -i "build/combat-approach/palette.png" \\
-              -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" \\
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
+              -i "build/combat-approach/palette.png" \
+              -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" \
               -loop 0 "build/combat-approach/aldric-approaches-wren.gif"
           else
             echo "No approach frames were captured."
