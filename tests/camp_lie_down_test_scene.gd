@@ -30,7 +30,6 @@ var _sequence_generation := 0
 var _is_paused := false
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_stage()
 	_build_ui()
 	call_deferred("_run_sequence")
