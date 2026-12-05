@@ -66,7 +66,7 @@ func _test_gate_and_story_route() -> void:
 	_check(_has_choice(archivist, "wren_crown_index_found"), "Merra Vale exposes the Crown Transport index")
 	var index := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_crown_index_found"})
 	_check(bool(index.get("ok", false)), "The Central Discretion index clue is recorded")
-	var queen := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "queen_seraphine_corrin")
+	var queen := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "silverhart_queen")
 	_check(_has_choice(queen, "wren_crown_royal_access"), "Queen Seraphine is routed to the sealed-docket authorisation")
 	var access := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_crown_royal_access"})
 	_check(bool(access.get("ok", false)), "The Queen's access authorisation is recorded")
