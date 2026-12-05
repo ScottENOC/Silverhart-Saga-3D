@@ -9,7 +9,7 @@ const PREVIOUS_ID := "wren_price_of_silence"
 const WREN_ID := "wren_talbot"
 const ARCHIVIST_ID := "crown_archivist_merra_vale"
 const COMPTROLLER_ID := "elspeth_vane"
-const QUEEN_IDS := ["queen_seraphine_corrin", "silverhart_queen_human_female", "queen_seraphine"]
+const QUEEN_IDS := ["silverhart_queen", "queen_seraphine_corrin", "silverhart_queen_human_female", "queen_seraphine"]
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 const CLUES := {
