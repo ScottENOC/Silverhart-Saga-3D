@@ -216,7 +216,7 @@ static func impressions_for_choice(simulation: WorldSimulation, quest_id: String
 	var result: Array[Dictionary] = []
 	var decision: Dictionary = DECISIONS.get(quest_id, {})
 	var themes: Array = decision.get("choices", {}).get(outcome, [])
-	if simulation == null or themes.is_empty():
+	if simulation == null or simulation.campaign_journal == null or themes.is_empty():
 		return result
 	var primary_name := String(decision.get("companion", ""))
 	for party_id in simulation.get_party_member_ids():
@@ -311,6 +311,8 @@ These are inferences from what you have actually learned, not guarantees of how 
 
 
 static func review_menu(simulation: WorldSimulation, quest_id: String, back_choice_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled":true,"ok":false,"reason":"missing_campaign"}
 	var decision: Dictionary = DECISIONS.get(quest_id, {})
 	if decision.is_empty():
 		return {"handled":true,"ok":false,"reason":"unknown_decision"}
