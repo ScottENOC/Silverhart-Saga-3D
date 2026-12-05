@@ -5,6 +5,8 @@ const CONVERSATIONS = preload("res://scripts/simulation/companion_personality_co
 const ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 const EVERGREEN = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
+const WREN_CROWN = preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
+const MIRABEL = preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 var failures := 0
@@ -15,6 +17,7 @@ func _initialize() -> void:
 	_test_authored_topics_teach_traits()
 	_test_learned_wren_aftermath_clue()
 	_test_decision_anticipation_uses_only_learned_clues()
+	_test_interactive_reviews_in_companion_decisions()
 	if failures > 0:
 		push_error("%d companion personality assertion(s) failed." % failures)
 		quit(1)
@@ -104,6 +107,42 @@ func _test_learned_wren_aftermath_clue() -> void:
 			_check(int(KNOWLEDGE.get_knowledge(simulation.campaign_journal, "Wren Talbot", "authority").get("level", 0)) == 2, "Wren's buried-truth resolution teaches the authority clue")
 			_check(int(KNOWLEDGE.get_knowledge(simulation.campaign_journal, "Wren Talbot", "pragmatism").get("level", 0)) == 3, "Wren's buried-truth resolution teaches the pragmatism clue")
 		simulation.free()
+
+
+func _test_interactive_reviews_in_companion_decisions() -> void:
+	var wren_simulation := _new_simulation(["wren_talbot"])
+	wren_simulation.campaign_journal.quests["wren_crown_quiet_hand"] = {
+		"status":"active",
+		"stage":"reckoning",
+		"clues":{"confession":{"found":true}}
+	}
+	KNOWLEDGE.learn(wren_simulation.campaign_journal, "Wren Talbot", "authority", 2, "test", 1.0)
+	var wren_hub := COMPANION_DIALOGUE.resolve_dialogue_choice(wren_simulation, {"id":"wren_crown_hub"})
+	_check(_has_choice(wren_hub.get("dialogue", {}), "wren_crown_consider_party"), "Wren's final decision offers a party-review detour")
+	var wren_review := COMPANION_DIALOGUE.resolve_dialogue_choice(wren_simulation, {"id":"wren_crown_consider_party"})
+	_check(_has_choice(wren_review.get("dialogue", {}), "companion_decision_review:wren_crown_quiet_hand:public_inquiry"), "Wren's review menu lists the source resolutions")
+	var wren_impression := COMPANION_DIALOGUE.resolve_dialogue_choice(wren_simulation, {
+		"id":"companion_decision_review:wren_crown_quiet_hand:public_inquiry",
+		"back_choice_id":"wren_crown_hub"
+	})
+	_check(String(wren_impression.get("dialogue", {}).get("text", "")).contains("accountable authority"), "Wren's decision review uses the learned personality clue")
+	var another := COMPANION_DIALOGUE.resolve_dialogue_choice(wren_simulation, {
+		"id":"companion_decision_review_menu:wren_crown_quiet_hand:wren_crown_hub",
+		"back_choice_id":"wren_crown_hub"
+	})
+	_check(_has_choice(another.get("dialogue", {}), "companion_decision_review:wren_crown_quiet_hand:bury_for_stability"), "The player can review another outcome without losing the decision")
+	wren_simulation.free()
+
+	var mirabel_simulation := _new_simulation(["mirabel_quill"])
+	MIRABEL.resolve_choice(mirabel_simulation, {"id":"mirabel_concordance_open"})
+	var q := mirabel_simulation.campaign_journal.quest_state(MIRABEL.QUEST_ID)
+	q["clues"]["restricted_appendix"] = {"found":true}
+	mirabel_simulation.campaign_journal.quests[MIRABEL.QUEST_ID] = q
+	var mirabel_resolution := MIRABEL.resolve_choice(mirabel_simulation, {"id":"mirabel_concordance_hub"})
+	_check(_has_choice(mirabel_resolution.get("dialogue", {}), "mirabel_concordance_consider_party"), "Mirabel's final decision offers the same learned-party review")
+	var mirabel_review := COMPANION_DIALOGUE.resolve_dialogue_choice(mirabel_simulation, {"id":"mirabel_concordance_consider_party"})
+	_check(_has_choice(mirabel_review.get("dialogue", {}), "companion_decision_review:mirabel_unquiet_concordance:preserve_open"), "Mirabel's review menu lists her four source resolutions")
+	mirabel_simulation.free()
 
 
 func _test_decision_anticipation_uses_only_learned_clues() -> void:
