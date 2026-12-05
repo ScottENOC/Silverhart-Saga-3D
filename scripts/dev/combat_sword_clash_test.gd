@@ -83,9 +83,8 @@ func _capture_approach_only() -> void:
 
 
 func _run_approach_only(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
-	# The showcase scene normally places the actors on adjacent hexes, already
-	# inside weapon reach. Move Aldric back for this isolated approach milestone
-	# so the capture demonstrates real footwork rather than a zero-step pass.
+	# The showcase scene normally places the actors on adjacent hexes. Move
+	# Aldric back for this isolated capture so the measured approach has footfalls.
 	var approach_direction := wren.global_position - aldric.global_position
 	approach_direction.y = 0.0
 	if approach_direction.length_squared() < 0.001:
@@ -101,59 +100,59 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	await get_tree().process_frame
 	var target := _head_neck_target(wren, wren_skeleton, _wren_metrics)
 	var grip_start := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
-	var initial_distance := grip_start.distance_to(target)
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	if wren.animation_player != null:
 		wren.animation_player.pause()
+
+	# Measure the actual slash clip with the equipped sword attached to Aldric's
+	# real hand. The contact point is two-thirds down the measured usable blade.
+	# The sampled pose itself supplies the shoulder/elbow/wrist bend: no straight-
+	# arm reach estimate and no arm-length-plus-blade-length shortcut is used.
+	var strike_envelope: Dictionary = await _measure_attack_contact_envelope(target, approach_direction)
+	if not bool(strike_envelope.get("ok", false)):
+		_fail("Could not derive a 1 cm retreat-safe strike envelope from Aldric's Sword slash: %s" % str(strike_envelope.get("reason", "no feasible contact sample")))
+		return
+	var initial_root_distance := (target - aldric.global_position).dot(approach_direction)
 	var arm_reach := float(_aldric_metrics.get("arm_reach_m", 0.0))
 	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
 	var leg_length := float(_aldric_metrics.get("leg_length_m", 0.0))
-	var diagnostic_plan := COMBAT_PLANNER.build_approach_plan(
-		initial_distance, arm_reach, blade_length,
-		maxf(0.0, leg_length * APPROACH_STRIDE_LEG_RATIO), 0.90, target.y - grip_start.y
+	var stride_limit := maxf(0.0, leg_length * APPROACH_STRIDE_LEG_RATIO)
+	var plan: Dictionary = COMBAT_PLANNER.build_measured_approach_plan(
+		initial_root_distance,
+		float(strike_envelope.get("root_reach_m", 0.0)),
+		stride_limit
 	)
 	approach_metrics = {
-		"aldric_root_after_reposition": aldric.global_position,
-		"wren_root": wren.global_position,
-		"grip_world": grip_start,
-		"target_world": target,
-		"initial_grip_target_m": initial_distance,
-		"vertical_offset_m": target.y - grip_start.y,
-		"arm_reach_m": arm_reach,
+		"initial_root_target_m": initial_root_distance,
+		"measured_attack_root_reach_m": strike_envelope.get("root_reach_m", -1.0),
+		"measured_strike_time_s": strike_envelope.get("sample_time_s", -1.0),
+		"elbow_flexion_deg": strike_envelope.get("elbow_flexion_deg", -1.0),
+		"blade_contact_fraction_from_grip": BLADE_CONTACT_FRACTION,
+		"contact_clearance_m": strike_envelope.get("contact_clearance_m", 999.0),
+		"clearance_after_target_retreat_1cm_m": strike_envelope.get("retreated_clearance_m", 999.0),
+		"arm_segment_length_m": arm_reach,
 		"blade_length_m": blade_length,
 		"leg_length_m": leg_length,
-		"planner_horizontal_distance_m": diagnostic_plan.get("horizontal_distance_m", -1.0),
-		"planner_horizontal_reach_m": diagnostic_plan.get("usable_horizontal_reach_m", -1.0),
-		"planner_approach_distance_m": diagnostic_plan.get("approach_distance_m", -1.0),
-		"planner_step_count": diagnostic_plan.get("step_count", -1)
+		"planned_approach_distance_m": plan.get("approach_distance_m", -1.0),
+		"planned_step_count": plan.get("step_count", -1)
 	}
-	print("COMBAT_APPROACH_GEOMETRY root=%s wren=%s grip=%s target=%s distance=%.3f vertical=%.3f arm=%.3f blade=%.3f leg=%.3f horizontal_distance=%.3f horizontal_reach=%.3f closure=%.3f steps=%d" % [
-		aldric.global_position, wren.global_position, grip_start, target, initial_distance,
-		target.y - grip_start.y, arm_reach, blade_length, leg_length,
-		float(diagnostic_plan.get("horizontal_distance_m", -1.0)),
-		float(diagnostic_plan.get("usable_horizontal_reach_m", -1.0)),
-		float(diagnostic_plan.get("approach_distance_m", -1.0)),
-		int(diagnostic_plan.get("step_count", -1))
+	print("COMBAT_APPROACH_GEOMETRY root=%s target=%s initial_root_target=%.3f measured_attack_reach=%.3f strike_time=%.3f elbow_flexion=%.1f contact_clearance=%.3f retreat_1cm_clearance=%.3f arm_segment_sum=%.3f blade=%.3f leg=%.3f closure=%.3f steps=%d" % [
+		aldric.global_position, target, initial_root_distance,
+		float(strike_envelope.get("root_reach_m", -1.0)),
+		float(strike_envelope.get("sample_time_s", -1.0)),
+		float(strike_envelope.get("elbow_flexion_deg", -1.0)),
+		float(strike_envelope.get("contact_clearance_m", 999.0)),
+		float(strike_envelope.get("retreated_clearance_m", 999.0)),
+		arm_reach, blade_length, leg_length,
+		float(plan.get("approach_distance_m", -1.0)),
+		int(plan.get("step_count", -1))
 	])
-	if arm_reach <= 0.1 or blade_length <= 0.1 or leg_length <= 0.1:
-		_fail("Approach-only probe could not measure Aldric's arm, blade and leg from the accepted runtime rig")
+	if stride_limit <= 0.1 or not bool(plan.get("ok", false)):
+		_fail("Approach-only planner rejected the sampled strike envelope or measured leg geometry")
 		return
-	var stride_limit := leg_length * APPROACH_STRIDE_LEG_RATIO
-	var plan: Dictionary = COMBAT_PLANNER.build_approach_plan(
-		initial_distance, arm_reach, blade_length, stride_limit, 0.90, target.y - grip_start.y
-	)
-	if not bool(plan.get("ok", false)):
-		_fail("Approach-only planner rejected measured actor/equipment geometry")
-		return
-	var approach_vector := (wren.global_position - aldric.global_position)
-	approach_vector.y = 0.0
-	if approach_vector.length_squared() < 0.001:
-		_fail("Approach-only probe has no horizontal path to Wren")
-		return
-	approach_vector = approach_vector.normalized()
 	var actor_forward := (aldric.global_transform.basis * Vector3.FORWARD).normalized()
-	if actor_forward.dot(approach_vector) < 0.90:
+	if actor_forward.dot(approach_direction) < 0.90:
 		_fail("Aldric's guard-facing direction is not aligned with Wren; refusing a sideways root slide")
 		return
 	var stride_duration := maxf(0.46, stride_limit / maxf(0.1, leg_length * APPROACH_SPEED_LEG_RATIO))
@@ -161,15 +160,13 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var frame_cursor := frame_offset
 	var travelled := 0.0
 	var stride_values: Array = plan.get("strides_m", [])
-	if stride_values.is_empty():
-		_fail("Approach-only capture did not require any footfalls; refusing a zero-motion pass (distance %.3f m, usable reach %.3f m, horizontal closure %.3f m)" % [
-			initial_distance, float(plan.get("usable_weapon_reach_m", -1.0)), float(plan.get("approach_distance_m", -1.0))
-		])
+	if stride_values.is_empty() and float(plan.get("approach_distance_m", 0.0)) > 0.02:
+		_fail("Approach-only planner returned no footfalls for a required %.3f m closure" % float(plan.get("approach_distance_m", 0.0)))
 		return
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
-		var landing_target := _foot_world_position(aldric_skeleton, side) + approach_vector * stride
+		var landing_target := _foot_world_position(aldric_skeleton, side) + approach_direction * stride
 		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
 		# First swing the stepping foot while the root stays put. Then advance
 		# the whole body while that newly planted foot remains pinned in world space.
@@ -184,7 +181,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		for frame in range(stride_frames):
 			var t := float(frame + 1) / float(stride_frames)
 			var eased := t * t * (3.0 - 2.0 * t)
-			aldric.global_position = root_origin + approach_vector * stride * eased
+			aldric.global_position = root_origin + approach_direction * stride * eased
 			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
 			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
 			await get_tree().process_frame
@@ -197,35 +194,67 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		var planted_error := _foot_world_position(aldric_skeleton, side).distance_to(landing_target)
 		if planted_error > 0.025:
 			_fail("%s planted foot drifted %.3f m during approach stride %d" % [side, planted_error, step_index + 1])
-		# Let the planted foot constraint settle before the next alternating step.
 		for settle in range(3):
 			await get_tree().process_frame
 			if capture:
 				await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
-	var final_target := _head_neck_target(wren, wren_skeleton, _wren_metrics)
-	var final_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
-	var final_distance := final_grip.distance_to(final_target)
-	var allowed_reach := (arm_reach + blade_length) * 0.90
-	var expected_grip := grip_start + approach_vector * travelled
-	var expected_distance := expected_grip.distance_to(target)
+
+	var final_root_distance := (target - aldric.global_position).dot(approach_direction)
 	var root_delta := aldric.global_position - aldric_start
 	var root_travel_error := absf(root_delta.length() - travelled)
-	var root_lateral_error := (root_delta - approach_vector * root_delta.dot(approach_vector)).length()
-	if absf(final_distance - expected_distance) > 0.08:
-		_fail("Approach final grip-to-target distance differs from root travel (%.3f m vs %.3f m)" % [final_distance, expected_distance])
-	if final_distance > allowed_reach + 0.04:
-		_fail("Aldric stopped outside measured striking reach (%.3f m > %.3f m)" % [final_distance, allowed_reach])
+	var root_lateral_error := (root_delta - approach_direction * root_delta.dot(approach_direction)).length()
+	if absf(final_root_distance - float(strike_envelope.get("root_reach_m", -1.0))) > 0.05:
+		_fail("Aldric did not stop at the animation-measured strike distance (%.3f m vs %.3f m)" % [final_root_distance, float(strike_envelope.get("root_reach_m", -1.0))])
 	if root_travel_error > 0.015 or root_lateral_error > 0.015:
 		_fail("Aldric root path differs from planned approach (distance error %.3f m, lateral error %.3f m)" % [root_travel_error, root_lateral_error])
+
+	# Re-sample the selected real animation pose at the final root position.
+	# Check the actual point on the blade against Wren's head capsule, then move
+	# that capsule backwards 1 cm and require contact to remain.
+	var slash_player := aldric.animation_player
+	slash_player.play("Sword slash")
+	slash_player.pause()
+	slash_player.seek(float(strike_envelope.get("sample_time_s", 0.0)), true)
+	await get_tree().process_frame
+	var final_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var final_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+	var final_contact := final_grip + final_axis * blade_length * BLADE_CONTACT_FRACTION
+	var head_a: Vector3 = strike_envelope["target_capsule_a"]
+	var head_b: Vector3 = strike_envelope["target_capsule_b"]
+	var head_radius := float(strike_envelope["target_capsule_radius_m"])
+	var final_clearance := _point_segment_distance(final_contact, head_a, head_b) - head_radius
+	var retreat_clearance := _point_segment_distance(final_contact, head_a + approach_direction * 0.01, head_b + approach_direction * 0.01) - head_radius
+	if final_clearance > 0.0:
+		_fail("Selected Sword slash contact misses Wren's head capsule by %.3f m" % final_clearance)
+	if retreat_clearance > 0.0:
+		_fail("Selected Sword slash contact loses head-capsule intersection after a 1 cm retreat (clearance %.3f m)" % retreat_clearance)
 	if capture:
+		_play_clip(aldric, "Sword idle (guard)")
+		await get_tree().process_frame
+		if aldric.animation_player != null:
+			aldric.animation_player.pause()
 		for hold in range(12):
 			await get_tree().process_frame
 			await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
-	approach_metrics = {"initial_grip_target_m": initial_distance, "final_grip_target_m": final_distance, "usable_reach_m": allowed_reach, "planned_travel_m": travelled, "steps": stride_values.size(), "root_travel_error_m": root_travel_error, "root_lateral_error_m": root_lateral_error}
-	print("COMBAT_APPROACH_ONLY initial_grip_target_m=%.3f final_grip_target_m=%.3f usable_reach_m=%.3f planned_travel_m=%.3f steps=%d root_travel_error_m=%.3f root_lateral_error_m=%.3f" % [
-		initial_distance, final_distance, allowed_reach, travelled, stride_values.size(), root_travel_error, root_lateral_error
+	approach_metrics = {
+		"initial_root_target_m": initial_root_distance,
+		"final_root_target_m": final_root_distance,
+		"measured_attack_root_reach_m": strike_envelope.get("root_reach_m", -1.0),
+		"strike_time_s": strike_envelope.get("sample_time_s", -1.0),
+		"elbow_flexion_deg": strike_envelope.get("elbow_flexion_deg", -1.0),
+		"contact_clearance_m": final_clearance,
+		"clearance_after_target_retreat_1cm_m": retreat_clearance,
+		"planned_travel_m": travelled,
+		"steps": stride_values.size(),
+		"root_travel_error_m": root_travel_error,
+		"root_lateral_error_m": root_lateral_error
+	}
+	print("COMBAT_APPROACH_ONLY initial_root_target_m=%.3f final_root_target_m=%.3f measured_attack_reach_m=%.3f strike_time_s=%.3f elbow_flexion_deg=%.1f contact_clearance_m=%.3f retreat_1cm_clearance_m=%.3f planned_travel_m=%.3f steps=%d" % [
+		initial_root_distance, final_root_distance, float(strike_envelope.get("root_reach_m", -1.0)),
+		float(strike_envelope.get("sample_time_s", -1.0)), float(strike_envelope.get("elbow_flexion_deg", -1.0)),
+		final_clearance, retreat_clearance, travelled, stride_values.size()
 	])
 	# Restore actor transforms so this diagnostic mode is repeatable.
 	aldric.global_position = aldric_start
@@ -237,6 +266,96 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	aldric_director.stop_step(&"right")
 	aldric_director.stop_step(&"left")
 	await get_tree().process_frame
+
+
+## Sample Aldric's real Sword slash clip and the equipped sword at 60 temporal
+## samples. For each sample, project the two-thirds-blade contact point onto the
+## approach line and test it against Wren's measured head capsule. The chosen
+## range must retain contact after the target capsule moves 10 mm backwards.
+func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vector3) -> Dictionary:
+	if aldric.animation_player == null or not aldric.animation_player.has_animation("Sword slash"):
+		return {"ok": false, "reason": "accepted Ara animation source has no Sword slash clip"}
+	var target_arm: RefCounted = ARM_RIG_BUILDER.from_skeleton(wren_skeleton, &"right")
+	if target_arm == null:
+		return {"ok": false, "reason": "Wren's measured head proxy is unavailable"}
+	var head_proxy: Dictionary = {}
+	for proxy in target_arm.proxies:
+		if StringName(proxy.get("id", &"")) == &"head":
+			head_proxy = proxy
+			break
+	if head_proxy.is_empty():
+		return {"ok": false, "reason": "Wren's measured head capsule is missing"}
+	var target_a: Vector3 = wren_skeleton.global_transform * head_proxy["a"]
+	var target_b: Vector3 = wren_skeleton.global_transform * head_proxy["b"]
+	var scale_basis := wren_skeleton.global_transform.basis
+	var target_scale := (scale_basis.x.length() + scale_basis.y.length() + scale_basis.z.length()) / 3.0
+	var target_radius := float(head_proxy["radius"]) * target_scale
+	var arm_bones := ARM_RIG_BUILDER.arm_bones(aldric_skeleton, &"right")
+	if arm_bones.is_empty():
+		return {"ok": false, "reason": "Aldric's shoulder/elbow/wrist chain is incomplete"}
+	var slash_player := aldric.animation_player
+	var slash := slash_player.get_animation("Sword slash")
+	if slash == null or slash.length <= 0.0:
+		return {"ok": false, "reason": "Sword slash clip has no duration"}
+	slash_player.speed_scale = 1.0
+	slash_player.play("Sword slash")
+	slash_player.pause()
+	var best_root_reach := -INF
+	var best_sample: Dictionary = {}
+	for sample_index in range(61):
+		var sample_time := slash.length * float(sample_index) / 60.0
+		slash_player.seek(sample_time, true)
+		await get_tree().process_frame
+		var shoulder := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(int(arm_bones["upper"])).origin
+		var elbow := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(int(arm_bones["fore"])).origin
+		var wrist := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(int(arm_bones["hand"])).origin
+		var elbow_angle := (shoulder - elbow).angle_to(wrist - elbow)
+		var elbow_flexion_deg := 180.0 - rad_to_deg(elbow_angle)
+		# Exclude numerically straight/locked-elbow samples. The selected pose is
+		# otherwise left exactly as authored by the accepted Ara animation.
+		if elbow_flexion_deg <= 0.5:
+			continue
+		var grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		var blade_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+		if grip == Vector3.ZERO or blade_axis.length_squared() < 0.99:
+			continue
+		var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
+		var contact := grip + blade_axis * blade_length * BLADE_CONTACT_FRACTION
+		var signed_closure := (target - contact).dot(approach_direction)
+		var aligned_contact := contact + approach_direction * signed_closure
+		var contact_clearance := _point_segment_distance(aligned_contact, target_a, target_b) - target_radius
+		var retreat_clearance := _point_segment_distance(aligned_contact, target_a + approach_direction * 0.01, target_b + approach_direction * 0.01) - target_radius
+		if contact_clearance > -0.01 or retreat_clearance > 0.0:
+			continue
+		var candidate_root_reach := (target - (aldric.global_position + approach_direction * signed_closure)).dot(approach_direction)
+		if candidate_root_reach > best_root_reach:
+			best_root_reach = candidate_root_reach
+			best_sample = {
+				"sample_time_s": sample_time,
+				"elbow_flexion_deg": elbow_flexion_deg,
+				"contact_clearance_m": contact_clearance,
+				"retreated_clearance_m": retreat_clearance,
+				"contact_world": contact,
+				"signed_closure_m": signed_closure
+			}
+	_play_clip(aldric, "Sword idle (guard)")
+	await get_tree().process_frame
+	if aldric.animation_player != null:
+		aldric.animation_player.pause()
+	if best_sample.is_empty():
+		return {"ok": false, "reason": "no non-locked-elbow Sword slash sample reaches the measured head capsule with 10 mm retreat tolerance"}
+	best_sample["ok"] = true
+	best_sample["root_reach_m"] = best_root_reach
+	best_sample["target_capsule_a"] = target_a
+	best_sample["target_capsule_b"] = target_b
+	best_sample["target_capsule_radius_m"] = target_radius
+	return best_sample
+
+
+func _point_segment_distance(point: Vector3, segment_a: Vector3, segment_b: Vector3) -> float:
+	var segment := segment_b - segment_a
+	var fraction := clampf((point - segment_a).dot(segment) / maxf(segment.length_squared(), 1e-8), 0.0, 1.0)
+	return point.distance_to(segment_a + segment * fraction)
 
 
 func _build_stage() -> void:
