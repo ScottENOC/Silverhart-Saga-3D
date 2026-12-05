@@ -103,7 +103,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		return
 	var stride_limit := leg_length * APPROACH_STRIDE_LEG_RATIO
 	var plan: Dictionary = COMBAT_PLANNER.build_approach_plan(
-		initial_distance, arm_reach, blade_length, stride_limit, 0.90
+		initial_distance, arm_reach, blade_length, stride_limit, 0.90, target.y - grip_start.y
 	)
 	if not bool(plan.get("ok", false)):
 		_fail("Approach-only planner rejected measured actor/equipment geometry")
@@ -164,7 +164,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var final_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var final_distance := final_grip.distance_to(final_target)
 	var allowed_reach := (arm_reach + blade_length) * 0.90
-	var expected_distance := initial_distance - travelled
+	var expected_grip := grip_start + approach_vector * travelled
+	var expected_distance := expected_grip.distance_to(target)
 	var root_delta := aldric.global_position - aldric_start
 	var root_travel_error := absf(root_delta.length() - travelled)
 	var root_lateral_error := (root_delta - approach_vector * root_delta.dot(approach_vector)).length()
