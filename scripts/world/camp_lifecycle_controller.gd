@@ -220,7 +220,7 @@ static func format_morning_report(summary: Dictionary, profiles: Dictionary = {}
 		if weather_penalty > 0.1:
 			causes.append("wind/rain exposure (−%d comfort, −%d warmth)" % [roundi(weather_penalty), roundi(warmth_penalty)])
 		if arrangement_penalty > 0.1:
-			causes.append("crowded sleeping space (−%d sleep quality)" % roundi(arrangement_penalty))
+			causes.append("sleeping arrangement (−%d sleep quality)" % roundi(arrangement_penalty))
 		if float(row.get("nutrition", 100.0)) < 60.0:
 			causes.append("insufficient food")
 		if float(row.get("hydration", 100.0)) < 60.0:
