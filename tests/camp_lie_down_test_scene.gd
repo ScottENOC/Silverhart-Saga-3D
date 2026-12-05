@@ -14,6 +14,13 @@ const BEDROLL_POSITIONS := [
 ]
 const WALK_SPEED := 1.65
 const TRANSITION_TIMEOUT := 8.0
+const CAPTURE_FPS := 12
+const CAPTURE_DIR := "res://artifacts/camp-lie-down-frames"
+
+var _capture_mode := false
+var _capture_active := false
+var _capture_frame_index := 0
+var _capture_directory := ""
 
 const CHARACTERS := [
 	{"id": "wren_talbot", "name": "Wren Talbot", "gender": 0},
@@ -32,6 +39,16 @@ var _is_paused := false
 func _ready() -> void:
 	_build_stage()
 	_build_ui()
+	_capture_mode = OS.get_environment("CAMP_LIE_DOWN_CAPTURE") == "1"
+	if _capture_mode:
+		_capture_directory = ProjectSettings.globalize_path(CAPTURE_DIR)
+		var directory_error := DirAccess.make_dir_recursive_absolute(_capture_directory)
+		if directory_error != OK:
+			push_error("Could not create camp lie-down capture directory: %s" % _capture_directory)
+			get_tree().quit(2)
+			return
+		_capture_active = true
+		call_deferred("_capture_frames")
 	call_deferred("_run_sequence")
 
 func _build_stage() -> void:
@@ -315,6 +332,34 @@ func _on_pause_pressed() -> void:
 func _finish_sequence() -> void:
 	_sequence_running = false
 	_set_controls_enabled(true)
+	if _capture_mode:
+		call_deferred("_finish_capture")
+
+func _capture_frames() -> void:
+	while _capture_active:
+		await RenderingServer.frame_post_draw
+		var frame := get_viewport().get_texture().get_image()
+		if frame.is_empty():
+			push_error("Camp lie-down capture produced an empty viewport frame.")
+			_capture_active = false
+			get_tree().quit(3)
+			return
+		var frame_path := "%s/frame_%04d.png" % [_capture_directory, _capture_frame_index]
+		var save_error := frame.save_png(frame_path)
+		if save_error != OK:
+			push_error("Could not save camp lie-down capture frame %s (error %d)." % [frame_path, save_error])
+			_capture_active = false
+			get_tree().quit(4)
+			return
+		_capture_frame_index += 1
+		await get_tree().create_timer(1.0 / float(CAPTURE_FPS), false).timeout
+
+func _finish_capture() -> void:
+	await get_tree().create_timer(1.5, false).timeout
+	_capture_active = false
+	await RenderingServer.frame_post_draw
+	print("[CampLieDownTest] Captured %d frames to %s" % [_capture_frame_index, _capture_directory])
+	get_tree().quit(0)
 
 func _set_controls_enabled(enabled: bool) -> void:
 	if _replay_button != null:
