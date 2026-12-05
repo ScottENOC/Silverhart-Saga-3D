@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "body_asset": "dagna.glb",
+  "piercing_mode": "runtime",
+  "profile_entries": [
+    "nipple_left",
+    "nipple_right"
+  ],
+  "fitting": "AccessoryAttachment",
+  "shaft_embed_percent": 80,
+  "skin_texture_sha256": "acca080289f614ae896e47201c6a68efbcb1a27f1c24774696b9482f50f290ab",
+  "piercing_uv_anchors": {
+    "nipple_left": [
+      0.4360352,
+      0.3007812
+    ],
+    "nipple_right": [
+      0.3251953,
+      0.3007812
+    ]
+  }
+}

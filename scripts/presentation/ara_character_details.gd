@@ -51,8 +51,13 @@ func _build_details() -> void:
 
 func clear() -> void:
 	for piercing in _piercing_nodes:
+		if not is_instance_valid(piercing):
+			continue
+		var accessory_id := String(piercing.get_meta("accessory_id", ""))
+		if _target != null and not accessory_id.is_empty():
+			ACCESSORY_ATTACHMENT.remove_by_id(_target, accessory_id)
 		if is_instance_valid(piercing):
-			piercing.free()
+			piercing.queue_free()
 	_piercing_nodes.clear()
 	for child in get_children():
 		child.queue_free()
@@ -109,7 +114,17 @@ func _add_runtime_piercing(accessory_id: String) -> void:
 	var embed_percent := float(_details.get("shaft_embed_percent", 80.0))
 	if embed_percent > 1.0:
 		embed_percent /= 100.0
-	var piercing := ACCESSORY_ATTACHMENT.attach_piercing(_target, accessory_id, embed_percent)
+	var profile_entry := ""
+	if accessory_id == "nipple_piercing_left":
+		profile_entry = "nipple_left"
+	elif accessory_id == "nipple_piercing_right":
+		profile_entry = "nipple_right"
+	var uv_anchor := Vector2(-1.0, -1.0)
+	var anchors: Dictionary = _details.get("piercing_uv_anchors", {})
+	var anchor_variant: Variant = anchors.get(profile_entry, [])
+	if anchor_variant is Array and anchor_variant.size() >= 2:
+		uv_anchor = Vector2(float(anchor_variant[0]), float(anchor_variant[1]))
+	var piercing := ACCESSORY_ATTACHMENT.attach_piercing(_target, accessory_id, embed_percent, uv_anchor)
 	if piercing != null:
 		_piercing_nodes.append(piercing)
 
