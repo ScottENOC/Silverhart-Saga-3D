@@ -322,6 +322,10 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
 		var contact := grip + blade_axis * blade_length * BLADE_CONTACT_FRACTION
 		var signed_closure := (target - contact).dot(approach_direction)
+		# This probe is for an advancing attacker. A sample that would require
+		# stepping backwards is not a valid maximum approach range.
+		if signed_closure < -0.005:
+			continue
 		var aligned_contact := contact + approach_direction * signed_closure
 		var contact_clearance := _point_segment_distance(aligned_contact, target_a, target_b) - target_radius
 		var retreat_clearance := _point_segment_distance(aligned_contact, target_a + approach_direction * 0.01, target_b + approach_direction * 0.01) - target_radius
