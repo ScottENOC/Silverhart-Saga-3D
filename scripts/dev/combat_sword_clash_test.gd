@@ -1206,15 +1206,25 @@ func _reach_weapon_grip(
 	var hand_axis_model: Vector3 = (model_basis * hand_axis_world).normalized()
 	var current_blade_axis_model: Vector3 = (model_basis * current_blade_axis_world).normalized()
 	var desired_blade_axis_model: Vector3 = (model_basis * blade_axis_world).normalized()
-	var desired_hand_axis_model: Vector3 = (model_basis * desired_hand_axis_world).normalized()
+	var desired_hand_axis_model := (model_basis * desired_hand_axis_world).normalized()
+	# Rotate the measured wrist-to-grip offset with the hand's aim rotation.
+	# It is not generally parallel to the finger axis, so using the latter as
+	# the end-effector offset incorrectly places the solved wrist.
+	var hand_aim_rotation := Quaternion(hand_axis_world.normalized(), desired_hand_axis_world)
+	var desired_grip_direction_world := (hand_aim_rotation * current_grip_offset_world.normalized()).normalized()
+	var desired_grip_direction_model := (model_basis * desired_grip_direction_world).normalized()
 	var weapon_pose: Dictionary = WEAPON_ARM_POSE_SOLVER.new().solve(
 		rig,
 		grip_target_model,
-		desired_hand_axis_model,
+		desired_grip_direction_model,
 		grip_offset_model.length(),
 		hand_axis_model,
 		current_blade_axis_model,
-		desired_blade_axis_model
+		desired_blade_axis_model,
+		[],
+		0.0,
+		WEAPON_ARM_POSE_SOLVER.DEFAULT_AXIS_TOLERANCE,
+		desired_hand_axis_model
 	)
 	if not bool(weapon_pose.get("valid", false)) or not bool(weapon_pose.get("weapon_valid", false)):
 		return {
