@@ -104,6 +104,10 @@ func _test_learned_wren_aftermath_clue() -> void:
 		var result := EVERGREEN.resolve_topic(simulation, {"companion_id":"wren_talbot","topic_id":"crown_aftermath"})
 		_check(bool(result.get("ok", false)), "Wren's Crown aftermath conversation resolves")
 		if resolution == "wren_decides":
+			_check(String(result.get("text", "")).contains("You made me choose"), "Wren's delegated resolution selects its matching aftermath dialogue")
+		else:
+			_check(String(result.get("text", "")).contains("Grain moved"), "Wren's buried resolution selects its matching aftermath dialogue")
+		if resolution == "wren_decides":
 			_check(int(KNOWLEDGE.get_knowledge(simulation.campaign_journal, "Wren Talbot", "authority").get("level", 0)) == 3, "Wren's agency resolution teaches the highest authority clue")
 		else:
 			_check(int(KNOWLEDGE.get_knowledge(simulation.campaign_journal, "Wren Talbot", "authority").get("level", 0)) == 2, "Wren's buried-truth resolution teaches the authority clue")
