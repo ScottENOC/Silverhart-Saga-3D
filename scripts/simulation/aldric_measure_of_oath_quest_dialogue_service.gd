@@ -4,6 +4,7 @@ extends RefCounted
 ## must be completed first; CampaignJournal owns all durable quest decisions.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 const QUEST_ID := "aldric_measure_of_oath"
 const PREVIOUS_ID := "aldric_broken_vigil"
 const COMPANION_ID := "ser_aldric_thorne"
@@ -185,6 +186,8 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 		choices.clear()
 		for resolution_id in RESOLUTIONS:
 			choices.append({"id": "aldric_measure_of_oath_resolve", "resolution_id": resolution_id, "label": String(RESOLUTIONS[resolution_id].label)})
+	if ready_to_resolve(journal):
+		choices.append({"id":"aldric_measure_of_oath_consider_party","label":"Consider what we have learned about the party."})
 	return {"body": body, "choices": choices}
 
 
@@ -229,6 +232,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "aldric_measure_of_oath_consider_party":
+		return DECISION_ANTICIPATION.review_menu(simulation, QUEST_ID, "aldric_measure_of_oath_reopen")
+	if choice_id == "aldric_measure_of_oath_reopen":
+		return {"handled":true,"ok":true,"dialogue":dialogue_for_companion(simulation, COMPANION_ID)}
 	if not choice_id.begins_with("aldric_measure_of_oath_"):
 		return {"handled": false}
 	var journal := simulation.campaign_journal
