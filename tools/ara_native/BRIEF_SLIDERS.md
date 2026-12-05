@@ -7,6 +7,7 @@ The Ara-native bikini bottom generator accepts four optional normalized controls
 | `--rise` | low-rise waist | high-rise waist | 0.4–0.8 |
 | `--front-coverage` | small front triangle | full front | 0.4–0.8 |
 | `--back-coverage` | thong strip | full seat cover | 0.4–0.8 |
+| `--fabric-tension` | Bridges narrow concave notches instead of following skin | 0.6 |
 | `--leg-cut` | string-high leg openings | low, modest leg openings | 0.4–0.8 |
 
 NPC slider values are stable per canonical runtime character ID and independently salted per slider, so rebuilds retain the same fit while different NPCs get different cuts.
