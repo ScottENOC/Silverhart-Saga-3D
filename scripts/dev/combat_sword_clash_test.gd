@@ -372,9 +372,10 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		# attachment node, then measure the prop origin in the attachment's frame.
 		var recorded_socket_world := aldric_skeleton.global_transform * socket_pose if attachment != null else Transform3D.IDENTITY
 		var socket_node_error := recorded_socket_world.origin.distance_to(attachment.global_transform.origin) if attachment != null else 0.0
+		var prop_root := attachment.get_child(0) as Node3D if attachment != null and attachment.get_child_count() > 0 else null
 		var grip_reconstruction_error := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director).distance_to(
-			attachment.global_transform * (attachment.get_child(0) as Node3D).transform.origin
-		) if attachment != null and attachment.get_child_count() > 0 and attachment.get_child(0) is Node3D else INF
+			prop_root.global_transform.origin
+		) if prop_root != null else INF
 		var arm_hand_extension_fraction := shoulder_to_wrist / maxf(arm_chain_length, 0.05)
 		min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
 		min_shoulder_to_grip = minf(min_shoulder_to_grip, shoulder_to_grip)
