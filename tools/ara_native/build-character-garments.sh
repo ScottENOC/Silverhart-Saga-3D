@@ -29,6 +29,7 @@ skirt_slit_right=""
 skirt_slit_front=""
 skirt_slit_back=""
 skirt_profile=""
+under_garment_obj=""
 rise=""
 front_coverage=""
 back_coverage=""
@@ -59,6 +60,7 @@ while (($#)); do
     --skirt-slit-front) skirt_slit_front="$2"; shift 2 ;;
     --skirt-slit-back) skirt_slit_back="$2"; shift 2 ;;
     --skirt-profile) skirt_profile="$2"; shift 2 ;;
+    --under-garment-obj) under_garment_obj="$2"; shift 2 ;;
     --rise) rise="$2"; shift 2 ;;
     --front-coverage) front_coverage="$2"; shift 2 ;;
     --back-coverage) back_coverage="$2"; shift 2 ;;
@@ -135,6 +137,13 @@ for garment in "${garments[@]}"; do
   )
   test -s "$obj"
   "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface"
+  if [[ "$garment" == "skirt" && "$skirt_over" == "briefs" ]]; then
+    [[ -n "$under_garment_obj" && -s "$under_garment_obj" ]] || { echo "Skirt-over-briefs requested but --under-garment-obj is missing" >&2; exit 2; }
+    under_garment_obj="$(realpath "$under_garment_obj")"
+    "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface"
+    "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface"
+    "${GARMENT_PYTHON:-python3}" tools/garment_poc/check_pair.py "$obj" "$under_garment_obj" "$surface" "$character_key"
+  fi
   PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
     --python tools/blender/attach_ara_character_garment.py -- \
     --input-glb "$body_glb" --garment-obj "$obj" \
