@@ -1,0 +1,54 @@
+name: Weapon arm IK validation
+
+on:
+  pull_request:
+    branches: [dev, physics, "feature/**", "feat/**"]
+    paths:
+      - "scripts/posing/weapon_arm_pose_solver.gd"
+      - "scripts/posing/weapon_pose_applier.gd"
+      - "scripts/posing/arm_pose_solver.gd"
+      - "scripts/posing/pose_applier.gd"
+      - "scripts/posing/arm_rig*.gd"
+      - "scripts/posing/ik_two_bone.gd"
+      - "scripts/posing/equipment_grip_solver.gd"
+      - "tests/test_posing_weapon_arm_solver.gd"
+      - ".github/workflows/weapon-arm-ik-validation.yml"
+  push:
+    branches: [dev, physics, "feature/**", "feat/**"]
+    paths:
+      - "scripts/posing/weapon_arm_pose_solver.gd"
+      - "scripts/posing/weapon_pose_applier.gd"
+      - "scripts/posing/arm_pose_solver.gd"
+      - "scripts/posing/pose_applier.gd"
+      - "scripts/posing/arm_rig*.gd"
+      - "scripts/posing/ik_two_bone.gd"
+      - "scripts/posing/equipment_grip_solver.gd"
+      - "tests/test_posing_weapon_arm_solver.gd"
+      - ".github/workflows/weapon-arm-ik-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weapon-arm-ik-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  weapon-arm-ik:
+    name: Weapon arm IK (Godot 4.7.2 headless)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check GDScript indentation
+        run: python tools/ci/check_gdscript_indentation.py scripts/posing/*.gd tests/test_posing_weapon_arm_solver.gd
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+      - name: Import project and build global script class cache
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --editor --quit
+      - name: Run weapon arm IK regression tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --fixed-fps 60 --path . --script res://tests/test_posing_weapon_arm_solver.gd
