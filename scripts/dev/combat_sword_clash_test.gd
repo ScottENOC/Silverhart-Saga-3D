@@ -304,6 +304,12 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	var arm_bones := ARM_RIG_BUILDER.arm_bones(aldric_skeleton, &"right")
 	if arm_bones.is_empty():
 		return {"ok": false, "reason": "Aldric's shoulder/elbow/wrist chain is incomplete"}
+	# The weapon grip comes from PoseAnchorRecorder, which stores the final
+	# post-modifier model-space pose. Track the whole arm chain and measure every
+	# point from that same pose; mixing pre-modifier Skeleton3D reads for the
+	# shoulder/elbow with the post-modifier hand can produce impossible reach.
+	for bone_key in ["upper", "fore", "hand"]:
+		aldric_director.anchor_recorder.track(int(arm_bones[bone_key]))
 	var slash_player := aldric.animation_player
 	var slash := slash_player.get_animation("Sword slash")
 	if slash == null or slash.length <= 0.0:
@@ -327,9 +333,12 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var sample_time := slash.length * float(sample_index) / 60.0
 		slash_player.seek(sample_time, true)
 		await get_tree().process_frame
-		var shoulder := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(int(arm_bones["upper"])).origin
-		var elbow := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(int(arm_bones["fore"])).origin
-		var wrist := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(int(arm_bones["hand"])).origin
+		var shoulder_pose: Transform3D = aldric_director.anchor_recorder.poses.get(int(arm_bones["upper"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["upper"])))
+		var elbow_pose: Transform3D = aldric_director.anchor_recorder.poses.get(int(arm_bones["fore"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["fore"])))
+		var wrist_pose: Transform3D = aldric_director.anchor_recorder.poses.get(int(arm_bones["hand"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["hand"])))
+		var shoulder := aldric_skeleton.global_transform * shoulder_pose.origin
+		var elbow := aldric_skeleton.global_transform * elbow_pose.origin
+		var wrist := aldric_skeleton.global_transform * wrist_pose.origin
 		var elbow_angle := (shoulder - elbow).angle_to(wrist - elbow)
 		var elbow_flexion_deg := 180.0 - rad_to_deg(elbow_angle)
 		var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
