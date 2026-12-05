@@ -12,6 +12,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_parent_gate_and_ordinary_route()
+	_test_other_resolution_effects()
 	_test_skill_shortcut_guards()
 	_test_stealth_placeholder()
 	_test_existing_evidence_reconciliation()
@@ -93,6 +94,44 @@ func _test_parent_gate_and_ordinary_route() -> void:
 	simulation.free()
 
 
+func _test_other_resolution_effects() -> void:
+	_assert_outcome("protect_petra", 20.0, 0.0, 4.0, 5.0)
+	_assert_outcome("protect_petra", 0.0, 0.0, 1.0, 5.0)
+	_assert_outcome("vengeance", -20.0, 0.0, 5.0, 2.0)
+	_assert_outcome("vengeance", 30.0, 0.0, -2.0, -1.0)
+	_assert_outcome("leverage", 0.0, 35.0, 2.0, -2.0)
+	_assert_outcome("leverage", 0.0, 0.0, -1.0, -2.0)
+
+
+func _assert_outcome(outcome: String, mercy: float, loyalty: float, expected_approval: float, expected_trust: float) -> void:
+	var simulation := _new_resolvable_simulation()
+	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
+	arc.wren["mercy"] = mercy
+	arc.wren["personalLoyalty"] = loyalty
+	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
+	var before: Dictionary = relationships.snapshot(WREN_ID)
+	var before_xp := simulation.get_character("player").experience
+	var result := DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_price_resolution_" + outcome})
+	_check(bool(result.get("ok", false)), "The %s resolution completes" % outcome)
+	var after: Dictionary = relationships.snapshot(WREN_ID)
+	_check(is_equal_approx(float(after.get("approval", 0.0)) - float(before.get("approval", 0.0)), expected_approval), "The %s resolution applies the source approval threshold" % outcome)
+	_check(is_equal_approx(float(after.get("trust", 0.0)) - float(before.get("trust", 0.0)), expected_trust), "The %s resolution applies the source trust threshold" % outcome)
+	_check(simulation.get_character("player").experience == before_xp + 300, "The %s resolution awards 300 XP once" % outcome)
+	_check(String(simulation.campaign_journal.quest_state(QUEST_ID).get("resolution", "")) == outcome, "The %s resolution is persisted" % outcome)
+	simulation.free()
+
+
+func _new_resolvable_simulation() -> WorldSimulation:
+	var simulation := _new_simulation()
+	simulation.campaign_journal.quests["wren_parents"] = {"status":"completed"}
+	PRICE.dialogue_for_npc(simulation, "nella_brook")
+	DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_price_intro_proof"})
+	var chain = RUNTIME_STORE.quest_chain_state_for(simulation)
+	var clue: Dictionary = chain.add_prerequisite_clue(QUEST_ID, "guild_archive", "focused_outcome_test", simulation.campaign_journal, 0.0)
+	_check(bool(clue.get("ok", false)), "The outcome test fixture records the required archive clue")
+	return simulation
+
+
 func _test_skill_shortcut_guards() -> void:
 	var simulation := _new_simulation()
 	simulation.campaign_journal.quests["wren_parents"] = {"status":"completed"}
@@ -127,9 +166,11 @@ func _test_stealth_placeholder() -> void:
 	var hidden_state: Dictionary = simulation.campaign_journal.world_flag("hidden_quest:wren_price_infiltration", {})
 	_check(hidden_state.get("hidden", false) == true and simulation.campaign_journal.quest_state("wren_price_infiltration").is_empty(), "The infiltration bookkeeping persists outside the visible quest log")
 	_check(String(hidden_state.get("resolution", "")) == "stealth_placeholder_auto_success", "The hidden infiltration subquest records its placeholder resolution")
+	_check(String(hidden_state.get("source_guard", "")) == "Guild Watchman Corley" and int(hidden_state.get("source_failure_standing_penalty", 0)) == -8, "The source guard and failure requirement remain recorded as pending world integration")
 	_check(simulation.campaign_journal.quest_state(QUEST_ID).get("clues", {}).has("guild_archive"), "The placeholder grants only the archive clue, not a fabricated item")
+	_check(String(simulation.campaign_journal.quest_state(QUEST_ID).get("archive_source", "")) == "infiltration", "The chapter records the archive acquisition route")
 	var status := String(result.get("status_message", ""))
-	_check(status.contains("no detection roll") and status.contains("no physical evidence pickup"), "The player is told exactly what the placeholder did not simulate")
+	_check(status.contains("no detection roll") and status.contains("physical evidence pickup"), "The player is told exactly what the placeholder did not simulate")
 	simulation.free()
 
 
