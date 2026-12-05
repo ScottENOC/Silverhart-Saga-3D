@@ -11,6 +11,7 @@ const WRIST_ROLL_MODIFIER := preload("res://scripts/posing/wrist_roll_modifier.g
 const COMBAT_PLANNER := preload("res://scripts/posing/combat_approach_planner.gd")
 const ARM_RIG_BUILDER := preload("res://scripts/posing/arm_rig_builder.gd")
 const EQUIPMENT_GRIP_SOLVER := preload("res://scripts/posing/equipment_grip_solver.gd")
+const WEAPON_ARM_POSE_SOLVER := preload("res://scripts/posing/weapon_arm_pose_solver.gd")
 
 const WREN_MODEL := "res://art/characters/companions/wren.glb"
 const ALDRIC_MODEL := "res://art/characters/companions/aldric.glb"
@@ -351,6 +352,7 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	var min_measured_arm_length := INF
 	var max_measured_arm_length := 0.0
 	var min_elbow_flexion := INF
+	var targeted_failure_counts: Dictionary = {}
 	var best_retreat_clearance := INF
 	var best_contact_clearance := INF
 	var previous_animated_wrist := Vector3.ZERO
@@ -414,6 +416,8 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 				desired_grip, direction
 			)
 			if not bool(targeted.get("ok", false)):
+				var targeted_reason := str(targeted.get("reason", "unspecified target-grip failure"))
+				targeted_failure_counts[targeted_reason] = int(targeted_failure_counts.get(targeted_reason, 0)) + 1
 				closure += maxf(0.05, float(targeted.get("shortfall_m", 0.0)))
 				if closure > axial_distance + 0.5:
 					break
@@ -517,7 +521,7 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 			min_arm_extension, ARM_HAND_EXTENSION_FRACTION, arm_limit_samples,
 			min_measured_arm_length, max_measured_arm_length, min_elbow_flexion,
 			best_contact_clearance, best_retreat_clearance
-		]}
+		] + (" targeted_failures=" + JSON.stringify(targeted_failure_counts) if not targeted_failure_counts.is_empty() else "")}
 	best_sample["ok"] = true
 	best_sample["target_capsule_a"] = target_a
 	best_sample["target_capsule_b"] = target_b
@@ -548,9 +552,7 @@ func _apply_targeted_weapon_grip(
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {"ok": false, "reason": str(command.get("reason", "arm reach command rejected"))}
 
-	# The shared planner limits each bone's turn per frame. Keep its plan state
-	# alive while it converges; restarting reach every frame would reset that
-	# limit and make a large but reachable retarget impossible.
+	# Keep the reach planner's turn-limited plan state alive while it converges.
 	var reach_result: Dictionary = {}
 	var arm_converged := false
 	var grip_world := Vector3.ZERO
@@ -571,20 +573,17 @@ func _apply_targeted_weapon_grip(
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {
 			"ok": false,
-			"reason": "shared arm IK did not converge to the target grip without clamping",
+			"reason": "shared arm reach did not converge to the weapon grip without clamping (valid=%s clamped=%s reasons=%s)" % [
+				str(reach_result.get("valid", false)), str(reach_result.get("clamped", false)),
+				str(reach_result.get("reasons", []))
+			],
 			"shortfall_m": shortfall
 		}
 
-	var roll_result: Dictionary = EQUIPMENT_GRIP_SOLVER.axial_roll_delta(
-		_sword_blade_axis(actor, skeleton, director),
-		blade_direction_world,
-		_hand_finger_axis_world(skeleton)
-	)
-	if not bool(roll_result.get("valid", false)):
-		reach_layer.goal_speed_m_s = previous_goal_speed
-		reach_layer.blend_seconds = previous_blend_seconds
-		return {"ok": false, "reason": str(roll_result.get("reason", "wrist roll is unreachable"))}
-	wrist_modifier.set_angle_radians(float(roll_result["delta_radians"]))
+	# The analytic weapon-arm solver supplies the permitted wrist roll. The
+	# live arm reach layer has already placed the measured grip; now rotate the
+	# hand about its own finger axis so the rigid sword follows the wrist.
+	wrist_modifier.set_angle_radians(float(command.get("hand_roll_rad", 0.0)))
 	await get_tree().process_frame
 	grip_world = _weapon_grip_world_position(actor, skeleton, director)
 	var blade_axis_world := _sword_blade_axis(actor, skeleton, director)
@@ -1165,33 +1164,80 @@ func _reach_weapon_grip(
 	var rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
 	if rig == null:
 		return {"ok": false, "reason": "right arm rig unavailable"}
-	var blade_axis := blade_direction_world.normalized()
-	var hand_axis := _hand_finger_axis_world(skeleton)
-	var current_blade_axis := _sword_blade_axis(actor, skeleton, director)
-	if hand_axis.length_squared() < 1e-8 or current_blade_axis.length_squared() < 1e-8:
-		return {"ok": false, "reason": "equipped grip or hand finger axis is unavailable"}
-	# Preserve the sword's measured angle to the fingers. Arm IK positions the
-	# hand axis so the desired blade axis is reachable by axial wrist roll alone.
-	var blade_to_fingers := clampf(current_blade_axis.normalized().dot(hand_axis), -1.0, 1.0)
-	var perpendicular := hand_axis - blade_axis * hand_axis.dot(blade_axis)
-	if perpendicular.length_squared() < 1e-8:
-		perpendicular = blade_axis.cross(Vector3.UP)
-		if perpendicular.length_squared() < 1e-8:
-			perpendicular = blade_axis.cross(Vector3.RIGHT)
-	perpendicular = perpendicular.normalized()
-	var finger_direction := blade_axis * blade_to_fingers + perpendicular * sqrt(maxf(0.0, 1.0 - blade_to_fingers * blade_to_fingers))
-	finger_direction = finger_direction.normalized()
 	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
-	var hand_origin_world := skeleton.global_transform * skeleton.get_bone_global_pose(int(bones["hand"])).origin
+	var hand_origin_model: Vector3 = skeleton.get_bone_global_pose(int(bones["hand"])).origin
+	var hand_origin_world: Vector3 = skeleton.global_transform * hand_origin_model
 	var current_grip_world := _weapon_grip_world_position(actor, skeleton, director)
-	var current_grip_offset := current_grip_world - hand_origin_world
-	var hand_turn := Quaternion(hand_axis, finger_direction)
-	var target_hand_origin := grip_target_world - hand_turn * current_grip_offset
-	var fingertip_target := target_hand_origin + finger_direction * float(rig.hand_len)
-	return director.reach(
-		&"right", fingertip_target,
-		{"hand_dir": finger_direction, "clamp_to_reach": false}
+	var current_grip_offset_world := current_grip_world - hand_origin_world
+	if current_grip_offset_world.length_squared() < 1e-8:
+		return {"ok": false, "reason": "measured wrist-to-weapon-grip offset is degenerate"}
+
+	# Some accepted rigs do not expose a middle-finger chain under the aliases
+	# used by ArmRigBuilder. In that case the live wrist-to-grip vector is the
+	# measured hand axis; do not reject an otherwise valid weapon attachment.
+	var hand_axis_world := _hand_finger_axis_world(skeleton)
+	if hand_axis_world.length_squared() < 1e-8:
+		hand_axis_world = current_grip_offset_world.normalized()
+	var current_blade_axis_world := _sword_blade_axis(actor, skeleton, director)
+	if hand_axis_world.length_squared() < 1e-8 or current_blade_axis_world.length_squared() < 1e-8:
+		return {"ok": false, "reason": "equipped grip or hand/blade axis is unavailable"}
+
+	var blade_axis_world := blade_direction_world.normalized()
+	var blade_to_hand := clampf(current_blade_axis_world.normalized().dot(hand_axis_world.normalized()), -1.0, 1.0)
+	var perpendicular := hand_axis_world - blade_axis_world * hand_axis_world.dot(blade_axis_world)
+	if perpendicular.length_squared() < 1e-8:
+		perpendicular = blade_axis_world.cross(Vector3.UP)
+		if perpendicular.length_squared() < 1e-8:
+			perpendicular = blade_axis_world.cross(Vector3.RIGHT)
+	perpendicular = perpendicular.normalized()
+	var desired_hand_axis_world := (
+		blade_axis_world * blade_to_hand
+		+ perpendicular * sqrt(maxf(0.0, 1.0 - blade_to_hand * blade_to_hand))
+	).normalized()
+
+	# WeaponArmPoseSolver operates in skeleton model space, using the actual
+	# attachment offset and blade axes. Its output is then handed to the live
+	# turn-limited reach layer, which applies the same solved wrist target over
+	# several frames rather than teleporting the arm bones.
+	var world_to_model := skeleton.global_transform.affine_inverse()
+	var model_basis := skeleton.global_transform.basis.inverse()
+	var grip_target_model: Vector3 = world_to_model * grip_target_world
+	var grip_offset_model: Vector3 = model_basis * current_grip_offset_world
+	var hand_axis_model: Vector3 = (model_basis * hand_axis_world).normalized()
+	var current_blade_axis_model: Vector3 = (model_basis * current_blade_axis_world).normalized()
+	var desired_blade_axis_model: Vector3 = (model_basis * blade_axis_world).normalized()
+	var desired_hand_axis_model: Vector3 = (model_basis * desired_hand_axis_world).normalized()
+	var weapon_pose: Dictionary = WEAPON_ARM_POSE_SOLVER.new().solve(
+		rig,
+		grip_target_model,
+		desired_hand_axis_model,
+		grip_offset_model.length(),
+		hand_axis_model,
+		current_blade_axis_model,
+		desired_blade_axis_model
 	)
+	if not bool(weapon_pose.get("valid", false)) or not bool(weapon_pose.get("weapon_valid", false)):
+		return {
+			"ok": false,
+			"reason": "weapon arm IK rejected target: %s" % str(weapon_pose.get("reason", "invalid pose"))
+		}
+
+	# ArmReachLayer's end effector is the rig's measured fingertip (or its
+	# established fallback length). Aim that point so the resulting wrist
+	# lands at the solver's grip-derived wrist position.
+	var fingertip_target_model: Vector3 = weapon_pose["wrist"] + weapon_pose["hand_dir"] * float(rig.hand_len)
+	var fingertip_target_world: Vector3 = skeleton.global_transform * fingertip_target_model
+	var hand_direction_world: Vector3 = (skeleton.global_transform.basis * weapon_pose["hand_dir"]).normalized()
+	var reach_command: Dictionary = director.reach(
+		&"right",
+		fingertip_target_world,
+		{"hand_dir": hand_direction_world, "clamp_to_reach": false}
+	)
+	if not bool(reach_command.get("ok", false)):
+		return reach_command
+	reach_command["hand_roll_rad"] = float(weapon_pose.get("hand_roll_rad", 0.0))
+	reach_command["weapon_pose"] = weapon_pose
+	return reach_command
 
 
 func _hand_finger_axis_world(skeleton: Skeleton3D) -> Vector3:
