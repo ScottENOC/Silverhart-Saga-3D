@@ -11,6 +11,7 @@ var status_label: Label
 var return_rowan: Callable
 var encounter_active: Callable
 var sleep_duration_menu: PopupMenu
+var morning_report_dialog: AcceptDialog
 
 func configure(
 	world_simulation: WorldSimulation,
@@ -35,8 +36,14 @@ func configure(
 		sleep_duration_menu.add_item("%d hour%s" % [hours, "" if hours == 1 else "s"], hours)
 	sleep_duration_menu.id_pressed.connect(_on_sleep_duration_selected)
 	add_child(sleep_duration_menu)
+	morning_report_dialog = AcceptDialog.new()
+	morning_report_dialog.name = "CampMorningReport"
+	morning_report_dialog.title = "Morning report"
+	morning_report_dialog.dialog_text = ""
+	add_child(morning_report_dialog)
 	if simulation != null and not simulation.camp_simulation.camp_started.is_connected(_on_camp_started):
 		simulation.camp_simulation.camp_started.connect(_on_camp_started)
+
 
 func restore_saved_camp() -> void:
 	if simulation == null or simulation.camp_simulation.phase not in ["evening", "night", "interrupted", "morning", "resolved"]:
@@ -46,6 +53,7 @@ func restore_saved_camp() -> void:
 	if simulation.camp_simulation.phase == "evening":
 		camp_activity_director.begin_camp(simulation.camp_simulation.site)
 	sync_sleep_button_state()
+
 
 func sync_sleep_button_state() -> void:
 	if sleep_button == null or simulation == null:
@@ -67,8 +75,10 @@ func sync_sleep_button_state() -> void:
 		"inactive":
 			sleep_button.text = ""
 
+
 func camp_established() -> void:
 	sync_sleep_button_state()
+
 
 func sleep_or_pack() -> void:
 	if simulation == null or simulation.is_in_combat:
@@ -129,6 +139,7 @@ func _sleep_for_hours(hours: float) -> void:
 		roundi(float(summary.get("average_comfort", 0.0))),
 		roundi(float(summary.get("ambush_chance", 0.0)) * 100.0)
 	]
+	_show_morning_report(summary)
 	sync_sleep_button_state()
 
 
@@ -146,6 +157,8 @@ func _continue_interrupted_sleep() -> void:
 	camp_activity_director.play_party_activity("wake")
 	camp_activity_director.begin_camp(simulation.camp_simulation.site)
 	status_label.text = "Rest resumed: another %.1f hours completed." % float(resumed_summary.get("hours", 0.0))
+	if not bool(resumed_summary.get("sleep_interrupted", false)):
+		_show_morning_report(resumed_summary)
 	sync_sleep_button_state()
 
 
@@ -164,6 +177,95 @@ func pack_after_ambush() -> void:
 	camp_activity_director.begin_camp(simulation.camp_simulation.site)
 	status_label.text = "The party stays awake through the remaining planned rest period. Pack camp when ready."
 	sync_sleep_button_state()
+
+
+func _show_morning_report(summary: Dictionary) -> void:
+	if morning_report_dialog == null or not is_instance_valid(morning_report_dialog):
+		return
+	morning_report_dialog.dialog_text = format_morning_report(summary, simulation.camp_simulation.companion_profiles)
+	morning_report_dialog.popup_centered(Vector2i(620, 560))
+
+
+static func format_morning_report(summary: Dictionary, profiles: Dictionary = {}) -> String:
+	var lines: PackedStringArray = []
+	var hours := float(summary.get("hours", summary.get("elapsed_hours", 0.0)))
+	var average := roundi(float(summary.get("average_comfort", 0.0)))
+	var risk := roundi(float(summary.get("ambush_chance", 0.0)) * 100.0)
+	lines.append("Rest: %.1f hours  ·  Camp comfort: %d/100  ·  Estimated ambush risk: %d%%" % [hours, average, risk])
+	lines.append("")
+	lines.append("PARTY REST")
+	var characters: Dictionary = summary.get("characters", {})
+	for character_id_value in characters.keys():
+		var character_id := String(character_id_value)
+		var row: Dictionary = characters[character_id]
+		var display_name := _report_character_name(character_id, profiles)
+		var comfort := roundi(float(row.get("comfort", 0.0)))
+		var warmth := roundi(float(row.get("warmth", 0.0)))
+		var recovery := float(row.get("fatigue_recovered", 0.0))
+		var sleep_quality := roundi(float(row.get("sleep_quality", 0.0)))
+		lines.append("%s — comfort %d/100 · warmth %d/100 · fatigue recovered %.1f" % [display_name, comfort, warmth, recovery])
+		lines.append("  Shelter: %s · surface: %s · sleep quality: %d/100" % [
+			String(row.get("shelter_type", "unknown")).replace("_", " ").capitalize(),
+			String(row.get("sleeping_surface", "ground")).replace("_", " "),
+			sleep_quality
+		])
+		var causes: PackedStringArray = []
+		var watch_hours := float(row.get("watch_hours", 0.0))
+		var watch_penalty := float(row.get("watch_duty_penalty", 0.0))
+		var weather_penalty := float(row.get("weather_comfort_penalty", 0.0))
+		var warmth_penalty := float(row.get("weather_warmth_penalty", 0.0))
+		var arrangement_penalty := float(row.get("sleep_arrangement_penalty", 0.0))
+		if watch_penalty > 0.1:
+			causes.append("watch %.1fh (−%d comfort)" % [watch_hours, roundi(watch_penalty)])
+		if weather_penalty > 0.1:
+			causes.append("wind/rain exposure (−%d comfort, −%d warmth)" % [roundi(weather_penalty), roundi(warmth_penalty)])
+		if arrangement_penalty > 0.1:
+			causes.append("crowded sleeping space (−%d sleep quality)" % roundi(arrangement_penalty))
+		if float(row.get("nutrition", 100.0)) < 60.0:
+			causes.append("insufficient food")
+		if float(row.get("hydration", 100.0)) < 60.0:
+			causes.append("insufficient water")
+		if causes.is_empty():
+			lines.append("  No major personal comfort penalties recorded.")
+		else:
+			lines.append("  Factors: " + "; ".join(causes) + ".")
+		var advice: PackedStringArray = []
+		if weather_penalty > 0.1 and String(row.get("shelter_type", "open_air")) == "open_air":
+			advice.append("pitch a tent or use indoor shelter")
+		if watch_penalty > 0.1:
+			advice.append("rotate watch shifts")
+		if arrangement_penalty > 0.1:
+			advice.append("spread sleepers across more space")
+		if float(row.get("nutrition", 100.0)) < 60.0:
+			advice.append("prepare a meal")
+		if float(row.get("hydration", 100.0)) < 60.0:
+			advice.append("fetch water")
+		if not advice.is_empty():
+			lines.append("  Next time: " + "; ".join(advice) + ".")
+		lines.append("")
+	var guests: Dictionary = summary.get("overnight_guests", {})
+	if not guests.is_empty():
+		lines.append("OVERNIGHT GUESTS")
+		for guest_id_value in guests.keys():
+			var guest_id := String(guest_id_value)
+			var guest: Dictionary = guests[guest_id]
+			lines.append("%s — comfort %d/100 · warmth %d/100 · fatigue recovered %.1f" % [
+				_report_character_name(guest_id, profiles),
+				roundi(float(guest.get("comfort", 0.0))),
+				roundi(float(guest.get("warmth", 0.0))),
+				float(guest.get("fatigue_recovered", 0.0))
+			])
+	return "\n".join(lines)
+
+
+static func _report_character_name(character_id: String, profiles: Dictionary) -> String:
+	var profile: Variant = profiles.get(character_id, {})
+	if profile is Dictionary:
+		for key in ["display_name", "name", "character_name"]:
+			var candidate := String(profile.get(key, "")).strip_edges()
+			if not candidate.is_empty():
+				return candidate
+	return character_id.replace("_", " ").capitalize()
 
 
 func _on_camp_started(site: Dictionary) -> void:
