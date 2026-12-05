@@ -222,6 +222,8 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Wren Talbot", "“This time, you decide what we do when we find them.”", [{"id":"conversation_end","label":"Then we will decide together."}])}
 		"wren_crown_hub":
 			return {"handled":true,"ok":true,"dialogue":_hub(simulation)}
+		"wren_crown_consider_party":
+			return DECISION_ANTICIPATION.review_menu(simulation, QUEST_ID, "wren_crown_hub")
 		"wren_crown_index_found":
 			_add_clue(simulation, "office_index", ARCHIVIST_ID)
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Crown Archivist Merra Vale", "“The monarch, the Chancellor, or a court order. For a file this old, the Queen is the cleanest route. If she says open it, I open it.”", [{"id":"conversation_end","label":"Then we ask her."}]),"status_message":"Clue found: The Central Discretion index survives."}
@@ -283,7 +285,8 @@ static func _reckoning(simulation: WorldSimulation) -> Dictionary:
 		{"id":"wren_crown_resolve_public_inquiry","label":"“We put everything before the Queen and ask for a public inquiry.”"},
 		{"id":"wren_crown_resolve_restore_names","label":"“Make Vane swear the truth into the record. Restore your parents’ names. Punishment does not have to be the only point.”"},
 		{"id":"wren_crown_resolve_wren_decides","label":"“This is your family. You decide, and I will stand beside the choice.”"},
-		{"id":"wren_crown_resolve_bury_for_stability","label":"“Exposing this now could damage relief work that has nothing to do with Vane. We know the truth; we can leave the institution intact.”"}
+		{"id":"wren_crown_resolve_bury_for_stability","label":"“Exposing this now could damage relief work that has nothing to do with Vane. We know the truth; we can leave the institution intact.”"},
+		{"id":"wren_crown_consider_party","label":"Consider what we have learned about the party."}
 	])
 
 
