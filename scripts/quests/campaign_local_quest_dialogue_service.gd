@@ -114,7 +114,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var mirabel_dialogue := MIRABEL_CONCORDANCE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not mirabel_dialogue.is_empty():
 		var base_dialogue: Dictionary = {}
-		if npc_id in THIEVES_GUILD_CONTENT.CORVIN_ID or npc_id in ["corvin_ashe", "thieves_guildmaster"]:
+		if npc_id == THIEVES_GUILD_CONTENT.CORVIN_ID or npc_id in ["corvin_ashe", "thieves_guildmaster"]:
 			base_dialogue = THIEVES_GUILD_CONTENT.dialogue_for_npc(simulation, npc_id)
 		elif npc_id == "mirella_thorn":
 			base_dialogue = DISCIPLE_EXPOSED_CONTENT.dialogue_for_disciple(simulation)
