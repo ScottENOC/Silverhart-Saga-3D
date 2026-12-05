@@ -35,9 +35,9 @@ export interface SkirtParams {
 }
 
 export const SKIRT_DEFAULTS: SkirtParams = {
-  top: 0.5, lengthCm: 45, hemWidthCm: 72, hemDepthRatio: 0.9,
-  flareStart: 0.25, flareCurve: 1.2, easeCm: 0.6, topEaseCm: 0.35,
-  looseness: 0.7, slits: [],
+  top: 0.5, lengthCm: 45, hemWidthCm: 56, hemDepthRatio: 0.9,
+  flareStart: 0.0, flareCurve: 1.35, easeCm: 0.6, topEaseCm: 0.35,
+  looseness: 0.45, slits: [],
 };
 
 const smooth = (x: number) => x * x * (3 - 2 * x);
