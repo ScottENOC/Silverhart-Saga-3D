@@ -54,7 +54,7 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | `wrenParentsInvestigation.js` | Wren's parents investigation, evidence dialogue and resolutions | Wren quest content and campaign dialogue services | `ported_partial`; merged #748. Recheck exact line/branch parity and live world interaction separately. |
 | `wrenPriceOfSilence.js` | Wren's Reddale investigation, evidence gates and resolutions | Wren quest content and campaign dialogue services | `ported_partial`; merged before this audit refresh. Stealth remains a documented auto-success placeholder; do not count physical infiltration parity. |
 | `wrenCrownQuietHand.js` | Wren's Crown archive investigation, Queen's authorisation, Elspeth Vane confrontation and final decisions | Wren Crown chapter and local NPC dialogue routes | `ported_chapter_branch_tested` for the chapter content in merged PR #752. Continue to verify live actor availability and presentation; unrelated Wren evergreen dialogue in other files remains open. |
-| `wrenAldricEvergreenDialogue.js` | Wren/Aldric evergreen topics and reactions | Shared companion dialogue services | `ported_partial`. This overlaps the combined row above; retain this named source module as an explicit audit item, not a separate completion claim. |
+
 
 ## C. Ambient, personality and persistent-character conversation pools
 
@@ -63,7 +63,7 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | `ambientChatterExpansion.js` | Ambient NPC/party chatter pools | No complete source-to-target line map | `inventory_only`. |
 | `ambientChatterPersonality.js` | Personality-weighted ambient chatter | Personality/companion state foundations | `inventory_only`. |
 | `ambientChatterRelationships.js` | Relationship-sensitive ambient chatter | Relationship state foundations | `inventory_only`. |
-| `persistentCharacterCrossReactivity.js` | NPC/companion reactions to prior dialogue and campaign events | Persistent-character dialogue content and relationship state | `ported_partial`. Map every reaction hook and state dependency. |
+
 | `persistentCharacterRelationships.js` | Persistent NPC relationship state and conversation consequences | Persistent relationship state | `needs_scope_review`. Audit authored dialogue separately from relationship mechanics. |
 | `persistentCharacterCrossReactivity.js` | Cross-character reactions to persistent NPC/companion events | Persistent-character dialogue content and relationship state | `inventory_only`. Source scan confirms authored reaction text/labels; no complete source event/reaction mapping established. |
 | `companionMajorQuestReactivity.js` | Companion reactions to major campaign events | `companion_major_quest_reactivity_content.gd` | `ported_partial`. Verify each companion and each event stage. |
