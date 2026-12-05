@@ -75,11 +75,11 @@ func _test_authored_topics_teach_traits() -> void:
 	_check(int(KNOWLEDGE.get_knowledge(simulation.campaign_journal, "Wren Talbot", "mercy").get("level", 0)) == 1, "The Wren conversation teaches the mercy trait")
 	var history: Dictionary = simulation.campaign_journal.world_flags.get(CONVERSATIONS.HISTORY_FLAG, {})
 	_check(int(history.get("Wren Talbot", {}).get("values_mercy_truth", {}).get("uses", 0)) == 1, "Conversation use is persisted for cooldown and exhaustion")
-	var ald en_menu := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
-	_check(not _has_choice(ald en_menu, "companion_personality:values_names"), "Alden's names conversation stays gated until his quest exists")
+	var alden_menu := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
+	_check(not _has_choice(alden_menu, "companion_personality:values_names"), "Alden's names conversation stays gated until his quest exists")
 	simulation.campaign_journal.quests["alden_uncounted"] = {"status":"active"}
-	var ald en_after := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
-	_check(_has_choice(ald en_after, "companion_personality:values_names"), "Alden's names conversation appears once his quest is present")
+	var alden_after := COMPANION_DIALOGUE.conversation_for_companion(simulation, "brother_alden")
+	_check(_has_choice(alden_after, "companion_personality:values_names"), "Alden's names conversation appears once his quest is present")
 	simulation.free()
 
 
@@ -90,7 +90,12 @@ func _test_learned_wren_aftermath_clue() -> void:
 		var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 		relationships.adjust("wren_talbot", {"familiarity":60,"friendship":60,"trust":60}, "test topic eligibility")
 		var topics := EVERGREEN.topics_for_companion(simulation, "wren_talbot")
-		_check(topics.any(func(item: Dictionary) -> bool: return String(item.get("topic_id", "")) == "crown_aftermath"), "Wren's Crown aftermath conversation is available after the chapter")
+		var aftermath_available := false
+		for topic in topics:
+			if String(topic.get("topic_id", "")) == "crown_aftermath":
+				aftermath_available = true
+				break
+		_check(aftermath_available, "Wren's Crown aftermath conversation is available after the chapter")
 		var result := EVERGREEN.resolve_topic(simulation, {"companion_id":"wren_talbot","topic_id":"crown_aftermath"})
 		_check(bool(result.get("ok", false)), "Wren's Crown aftermath conversation resolves")
 		if resolution == "wren_decides":
