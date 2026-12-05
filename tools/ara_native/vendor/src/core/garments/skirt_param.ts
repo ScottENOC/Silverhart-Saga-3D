@@ -35,9 +35,9 @@ export interface SkirtParams {
 }
 
 export const SKIRT_DEFAULTS: SkirtParams = {
-  top: 0.5, lengthCm: 45, hemWidthCm: 56, hemDepthRatio: 0.9,
-  flareStart: 0.0, flareCurve: 1.35, easeCm: 0.6, topEaseCm: 0.35,
-  looseness: 0.45, slits: [],
+  top: 0.5, lengthCm: 45, hemWidthCm: 46, hemDepthRatio: 0.9,
+  flareStart: 0.0, flareCurve: 1.1, easeCm: 0.35, topEaseCm: 0.2,
+  looseness: 0.2, slits: [],
 };
 
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -54,8 +54,10 @@ function profileAt(p: SkirtParams, u: number): number {
     }
     return clamp(pts[pts.length - 1][1], 0, 1);
   }
+  // Use a progressive A-line ramp. Smoothstep delayed too much of the width change
+  // until the lower skirt, producing a tight tube that suddenly bell-flared at the hem.
   const s = clamp((u - p.flareStart) / Math.max(1e-6, 1 - p.flareStart), 0, 1);
-  return Math.pow(smooth(s), Math.max(0.1, p.flareCurve));
+  return Math.pow(s, Math.max(0.1, p.flareCurve));
 }
 
 export function skirtTopRange(g: GCtx): { low: number; high: number } {
