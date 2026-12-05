@@ -360,5 +360,37 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	# Mirabel's source-authored Reddale placement is a distant world NPC,
+	# not a companion created at the player's default origin. Exercise the same
+	# production settlement/chunk path used by Campaign2CampaignTerrainStream.
+	var mirabel_simulation := WorldSimulation.new()
+	var distant_player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	mirabel_simulation.register_character(distant_player)
+	var mirabel_builder = SETTLEMENT_BUILDER.new(terrain.settlement_layouts, null, mirabel_simulation)
+	var mirabel_chunk := Node3D.new()
+	root.add_child(mirabel_chunk)
+	mirabel_builder.add_settlements_in_chunk(mirabel_chunk, Vector2i(144, 24), 24)
+	var mirabel_actor := mirabel_chunk.get_node_or_null("NPC_mirabel_quill") as Node3D
+	var mirabel_state := mirabel_simulation.get_character("mirabel_quill") as CharacterState
+	var mirabel_authored_hex := Vector2i(156, 26)
+	if mirabel_actor == null or mirabel_state == null:
+		push_error("Mirabel must be instantiated by the Reddale chunk that owns her authored world placement.")
+		quit(1)
+		return
+	if mirabel_state.axial != mirabel_authored_hex:
+		push_error("Mirabel's persistent simulation position must retain her authored Reddale hex; expected %s, got %s." % [mirabel_authored_hex, mirabel_state.axial])
+		quit(1)
+		return
+	if mirabel_actor.position.distance_to(HexGrid.axial_to_world(mirabel_authored_hex, HexGrid.DEFAULT_RADIUS_M)) > 0.01:
+		push_error("Mirabel's streamed actor must render at her authored Reddale world position.")
+		quit(1)
+		return
+	if mirabel_state.axial == distant_player.axial:
+		push_error("Chunk-loaded Mirabel must not spawn on the player's origin hex.")
+		quit(1)
+		return
+	mirabel_chunk.free()
+	mirabel_simulation.free()
+
 	print("Campaign 2 canonical settlement builder tests passed.")
 	quit(0)
