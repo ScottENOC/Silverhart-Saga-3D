@@ -81,6 +81,7 @@ def main():
         builder,
         root / "tools/ara_native/generate-ara-garment.ts",
         root / "tools/ara_native/vendor/src/core/garments/skirt.ts",
+        root / "tools/ara_native/vendor/src/core/garments/skirt_param.ts",
         root / "tools/ara_native/vendor/src/core/garments/kit.ts",
         root / "tools/ara_native/vendor/src/core/garments/swimwear.ts",
         root / "tools/garment_poc/patch_surface_holes.py",
