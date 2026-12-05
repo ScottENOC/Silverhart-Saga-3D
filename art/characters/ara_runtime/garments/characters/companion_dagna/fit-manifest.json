@@ -3,11 +3,12 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "54c67c91ce9f898c22517e9c0f95995735ba07eb32c3e86b57d4e1d47bb51dfc",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "87525cf7467012c3479ef1174b2b4413a5bd1cd331c8225c6fe7249468de4267",
+      "cache_key": "40b8bba16f75e6c35030712dcd8a40f74ebdcf37776997974ff340734c8ba20f",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "190e6fb32010a60448fbd675a4124633d8f6d80e6c6ccb4296eebbf4dd79f71b",
       "review_dir": "build/all-npc-garments/companion-dagna/bikini_bottom/review",
       "settings": {
+        "fabric_tension": 0.6,
         "fit_sliders": {
           "back_coverage": 0.8,
           "front_coverage": 0.8,
@@ -58,17 +59,19 @@
           "weight": 0.68
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "companion_dagna"
       },
       "status": "built"
     },
     "bikini_top": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "ddec6709214aff63e92eea7d5f91abf5dbef76d4af649c9c4dc68ca8a065bc34",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "3cd83434a9fef1805009399ef0eb262d47e3467a78d03f64809de0d1f15db0bf",
+      "cache_key": "27c54fea0aa92a9e0c4a8c70873e13c2b0739d3743502f055de5ff1bb142fe0d",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "2e03b7a2447f46e6c66c8f2f60fc62ebb71074f1de990bcc2a51e44f490ba568",
       "review_dir": "build/all-npc-garments/companion-dagna/bikini_top/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [],
@@ -114,65 +117,17 @@
           "weight": 0.68
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "companion_dagna"
       },
       "status": "built"
     },
     "skirt": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "aa11237c3b11a5fd789b85d782d9cb8e6454e54efe6e4077ea71154abbb8c97d",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "23f48921d900ecf96ee271a6463cc3c825ba8765ed231499dc3a0f98965afda0",
-      "review_dir": "build/all-npc-garments/companion-dagna/skirt/review",
-      "settings": {
-        "fit_sliders": null,
-        "params": {
-          "accessories": [],
-          "ageYears": 45,
-          "animations": false,
-          "bottom": "none",
-          "breastFirmness": 0.2,
-          "breastSize": 0.88,
-          "detail": "high",
-          "expression": "neutral",
-          "eyes": "brown",
-          "faceBones": true,
-          "faceShapes": true,
-          "facialHair": "none",
-          "gender": 0,
-          "hair": "short02",
-          "hairColor": "#C65A32",
-          "hairTint": "#C65A32",
-          "hat": "none",
-          "height": 0.24,
-          "jacket": "none",
-          "modifiers": {
-            "buttocks/buttocks-volume": 0.55,
-            "hip/hip-scale-depth": 0.35,
-            "hip/hip-scale-horiz": 0.42
-          },
-          "muscle": 0.3,
-          "name": "Dagna Stoneward",
-          "outfit": "none",
-          "proportions": 0.72,
-          "restPose": "A",
-          "rig": "game",
-          "seed": 6382,
-          "shoes": "none",
-          "skin": "auto",
-          "skinTint": "#A66B50",
-          "speechShapes": true,
-          "tattoos": [],
-          "teeth": "teeth_base",
-          "tongue": true,
-          "top": "none",
-          "underwear": false,
-          "weight": 0.68
-        },
-        "skirt_length_cm": "55",
-        "wearer_id": "companion_dagna"
-      },
-      "status": "built"
+      "cache_key": "6fc10e59fff1de8abef6ab4f11c49c0ef1adb972e2a2e724b0016f385aa5142b",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/dagna.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/companion-dagna.json', '--character-key', 'companion-dagna', '--display-name', 'Dagna Stoneward', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/companion-dagna/skirt', '--skirt-length-cm', '55', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/companion-dagna/bikini_bottom/bikini_bottom/companion-dagna_Ara_Traditional_Briefs.obj']' returned non-zero exit status 1.",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "status": "failed"
     }
   },
   "schema": 1,

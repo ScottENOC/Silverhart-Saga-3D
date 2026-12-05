@@ -3,11 +3,12 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "f36778eb209396db9c0a6c79d44d6d1cf22e795eedaf0c446036f2bc2eb9d7c1",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "89cac45d55cf00439a6f618d5a6985be5b6050676c12cfd0df4d34134caab616",
+      "cache_key": "24d090c05d89df62cfca9c861763e3dee67b78cbde83bea657c76fe8b4640020",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "7e613547edc22561f2c8bda9f3eda0fe239db60ea8c681ecabc8a16e145743db",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_bottom/review",
       "settings": {
+        "fabric_tension": 0.6,
         "fit_sliders": {
           "back_coverage": 0.6473417959396457,
           "front_coverage": 0.5684945250714638,
@@ -71,17 +72,19 @@
           "weight": 0.58
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "hendra_wells"
       },
       "status": "built"
     },
     "bikini_top": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "f510987cc1d7ca068d61fea0ac134348b34bab92ca262a285ed004f8ca93c353",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "55edff13617f038d45c1d96b88356b5763a04b56c4fe560e71e15fae0cc3ec8c",
+      "cache_key": "bfc616ab4797cec297b8812ffa8b03733e9b7dc610bd3daf22c6e4d42168b378",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "27342f267456d85857761bd81393f6b826531857264ca22997f791addaf10ce5",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_top/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [
@@ -140,17 +143,19 @@
           "weight": 0.58
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "hendra_wells"
       },
       "status": "built"
     },
     "skirt": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "62d58142e5eec6420a440a537fd38a5ae43a88f67ba37df089c81102910fb7c9",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "7fa483529152ef512badc817979ba69bbb8c2adb070a2d174120fadf7387646a",
+      "cache_key": "0f05cf997c6104607c25b6ac25525c04040c5c19204c896d56623e5531ffee58",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "bb36bf1286b2b3e94ffdd7ec983c6d619eb63662be953ff2c968f0312b6d4488",
       "review_dir": "build/all-npc-garments/hendra-wells/skirt/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [
@@ -209,6 +214,7 @@
           "weight": 0.58
         },
         "skirt_length_cm": "45",
+        "under_garment_sha256": "7e613547edc22561f2c8bda9f3eda0fe239db60ea8c681ecabc8a16e145743db",
         "wearer_id": "hendra_wells"
       },
       "status": "built"

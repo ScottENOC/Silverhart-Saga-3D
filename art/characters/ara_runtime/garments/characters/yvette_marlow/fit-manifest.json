@@ -3,11 +3,12 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "135709dc358c4582c24ea0143c8c7e8377b9b3c44d80bc4923371e81c3d3ac39",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "1469b16b7e2091da9824f6e7b6ef59d3beb2c6b8405cdbc56ec3f588d1c55dd1",
+      "cache_key": "ee7ed215be49ba2a9ffa526557648ec3f358107f980c9ceedce8b011065ade29",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "5e4c803e34774b0f1257f5a236f5948a1e4e13710024a67ba35e339de4ce3e92",
       "review_dir": "build/all-npc-garments/yvette-marlow/bikini_bottom/review",
       "settings": {
+        "fabric_tension": 0.6,
         "fit_sliders": {
           "back_coverage": 0.590224232426949,
           "front_coverage": 0.7749533977242902,
@@ -74,17 +75,19 @@
           "weight": 0.4
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "yvette_marlow"
       },
       "status": "built"
     },
     "bikini_top": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "8f1a3e8111d2e34323fdac9dc4ea54c67519a8621eef5b66987242f58a20294e",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "ea7df62d2473ed4397461e585e82611d1140d4908162bcf4ddbe3e9786a28b24",
+      "cache_key": "3101d14a1790703e7b9c60cbe15961fd36c3f61137d2d909e4d83617c07e45d5",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "e3dfaef80a7600cf39f97c63911029030f161bd4ded4ea2407942ec0b1aec834",
       "review_dir": "build/all-npc-garments/yvette-marlow/bikini_top/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [
@@ -146,17 +149,19 @@
           "weight": 0.4
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "yvette_marlow"
       },
       "status": "built"
     },
     "skirt": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "8762aad3babcbadb5abfd6e9000802f250a9ae658ec49312c589be855a5c7ba2",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "5f8d111a74152a6e44cfff42cf3d1c9f7fd422ce14e50de29c9d6b0cc8276269",
+      "cache_key": "d58951924f056857bb9059224e7a556a6f89a0d0b38042273bde8a254408a9d9",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "0db765e08a3dd3949f785f8489af9787277689dd26308949f9300290bbb8da2a",
       "review_dir": "build/all-npc-garments/yvette-marlow/skirt/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [
@@ -218,6 +223,7 @@
           "weight": 0.4
         },
         "skirt_length_cm": "45",
+        "under_garment_sha256": "5e4c803e34774b0f1257f5a236f5948a1e4e13710024a67ba35e339de4ce3e92",
         "wearer_id": "yvette_marlow"
       },
       "status": "built"

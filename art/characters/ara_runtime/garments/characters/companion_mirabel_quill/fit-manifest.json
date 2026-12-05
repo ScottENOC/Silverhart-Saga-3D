@@ -3,11 +3,12 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5",
-      "cache_key": "1096833b2f82748c65f775282ea30a96b6de412acb6ebf209a9bfabdca40cf70",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "58af9dd4a48639d128093b1aba1ff10c1a8b34f1a681a01e60a06acf61bb34a6",
+      "cache_key": "5a38d925f3ca22d425da471ffa2cba92853528ac0a282d390bff4ed5b71ae6bc",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "761f178805e48960971ff7ecb955f08ba8521b2b6ef503f1dddfee67c17c0429",
       "review_dir": "build/all-npc-garments/companion-mirabel-quill/bikini_bottom/review",
       "settings": {
+        "fabric_tension": 0.6,
         "fit_sliders": {
           "back_coverage": 0.1,
           "front_coverage": 0.1,
@@ -65,17 +66,19 @@
           "weight": 0.25
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "companion_mirabel_quill"
       },
       "status": "built"
     },
     "bikini_top": {
       "body_sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5",
-      "cache_key": "5389c0dd849d76777e7bf32b991bda0495e5633ea1ccff1b832ed9a5e4d7c97d",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "949006a9de5e7e9638dd40b9e622d0569d25c1772e42b95d8ca3b52dad4959fc",
+      "cache_key": "03e21d2a165c4cf52f8bb92c515bcdebc335da2331491aa3577fe6cf1c1e530d",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "d7fa4e25b20f05bd7ce8536ad4a9b1ca6a71b2e9744717ce255e920b0e453033",
       "review_dir": "build/all-npc-garments/companion-mirabel-quill/bikini_top/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [],
@@ -128,17 +131,19 @@
           "weight": 0.25
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "companion_mirabel_quill"
       },
       "status": "built"
     },
     "skirt": {
       "body_sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5",
-      "cache_key": "91f40209bc173a7839b9786b0691c55cd6d5d339256f998c313b5b8b0021f8e9",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "c08e385b6535f35d75d642f2866570694ff350f3bb7d382e187d4884545dfa2f",
+      "cache_key": "0ab260789baaea55dae69f0448104b04dc590a07e3a5974267dc8fe54e19438d",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "7c291b6b1c08e86e09a3b846938964d5c8a9178a8e1e01397e1dfbf4772736ee",
       "review_dir": "build/all-npc-garments/companion-mirabel-quill/skirt/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [],
@@ -191,6 +196,7 @@
           "weight": 0.25
         },
         "skirt_length_cm": "45",
+        "under_garment_sha256": "761f178805e48960971ff7ecb955f08ba8521b2b6ef503f1dddfee67c17c0429",
         "wearer_id": "companion_mirabel_quill"
       },
       "status": "built"

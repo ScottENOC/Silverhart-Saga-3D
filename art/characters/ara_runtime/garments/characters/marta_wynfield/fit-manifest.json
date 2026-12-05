@@ -3,11 +3,12 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "bcf754b1c44019890bf4e51905b305617719c13c379566d99e61308990968b8f",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "3ef881d0112fbdfb26c88269eabe3e86f3b111c095c25fb0e2a9e1a8f762e62b",
+      "cache_key": "f0e46f9d5d86b590936de9b198e6b6e12e86bc9be94df5870fdfe51a18e0bad8",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "9e0d9633481e17cc75244496d28c7e768a7a6e6f9d63787274206c65d5704e54",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_bottom/review",
       "settings": {
+        "fabric_tension": 0.6,
         "fit_sliders": {
           "back_coverage": 0.735834742307586,
           "front_coverage": 0.6257973025673057,
@@ -71,17 +72,19 @@
           "weight": 0.48
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "marta_wynfield"
       },
       "status": "built"
     },
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "0f55613b417a52ed4c44d1008fccba3af411c203864b010eabee9cf6dadf6e6f",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "02352e128cb7f43da6137100bbfe9de4123a65635f810b2d9369536e21ea144e",
+      "cache_key": "c6c4a07ae3c210dd9d999f197e09feefa46ab51070fd55c33546b86dc54bbd0a",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "58c8989621fdd01885d2d127f46e92faf69992ba4ccacdba2016e7256374868a",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_top/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [
@@ -140,17 +143,19 @@
           "weight": 0.48
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "marta_wynfield"
       },
       "status": "built"
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "abf7d9f546ffe855b59b1c0285eafdac930b8c58902d21e7ba5ae99fb77d49fb",
-      "generator_sha256": "39c3d7c8e243fd99a4ac0417e05ed594da99b33daf8e44e5de3f18b650a38e64",
-      "output_sha256": "49509766d8a0288a5055c5af08fe85a8a1ba0117fbd4c6637a17a92816290468",
+      "cache_key": "141c578304bc2d7130f1f68e126d0628fa3510fa397dd44b90f69d98ca0f3d9a",
+      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "output_sha256": "92eb0a745079128c0fc9b8d0a4e5fff413cd4652983115aafc6d6f8262df586e",
       "review_dir": "build/all-npc-garments/marta-wynfield/skirt/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [
@@ -209,6 +214,7 @@
           "weight": 0.48
         },
         "skirt_length_cm": "45",
+        "under_garment_sha256": "9e0d9633481e17cc75244496d28c7e768a7a6e6f9d63787274206c65d5704e54",
         "wearer_id": "marta_wynfield"
       },
       "status": "built"
