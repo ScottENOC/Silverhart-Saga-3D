@@ -83,6 +83,17 @@ func _capture_approach_only() -> void:
 
 
 func _run_approach_only(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
+	# The showcase scene normally places the actors on adjacent hexes, already
+	# inside weapon reach. Move Aldric back for this isolated approach milestone
+	# so the capture demonstrates real footwork rather than a zero-step pass.
+	var approach_direction := wren.global_position - aldric.global_position
+	approach_direction.y = 0.0
+	if approach_direction.length_squared() < 0.001:
+		_fail("Approach-only probe has no horizontal path to Wren")
+		return
+	approach_direction = approach_direction.normalized()
+	aldric.global_position -= approach_direction * 1.5
+	camera.size = 5.0
 	var wren_start := wren.position
 	var aldric_start := aldric.position
 	_play_clip(wren, "Sword idle (guard)")
@@ -123,6 +134,9 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var frame_cursor := frame_offset
 	var travelled := 0.0
 	var stride_values: Array = plan.get("strides_m", [])
+	if stride_values.is_empty():
+		_fail("Approach-only capture did not require any footfalls; refusing a zero-motion pass")
+		return
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
