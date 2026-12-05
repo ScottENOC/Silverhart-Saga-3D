@@ -101,6 +101,13 @@ static func _companion_name(simulation: WorldSimulation, companion_id: String) -
 	return member.display_name if member != null else ""
 
 
+static func _is_in_party(simulation: WorldSimulation, companion_name: String) -> bool:
+	for party_id in simulation.get_party_member_ids():
+		if _companion_name(simulation, String(party_id)) == companion_name:
+			return true
+	return false
+
+
 static func _history(journal: CampaignJournal) -> Dictionary:
 	var history: Dictionary = journal.world_flags.get(HISTORY_FLAG, {})
 	return history
@@ -111,7 +118,7 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 	if simulation == null or simulation.campaign_journal == null:
 		return result
 	var companion_name := _companion_name(simulation, companion_id)
-	if companion_name.is_empty() or not TOPICS.has(companion_name):
+	if companion_name.is_empty() or not TOPICS.has(companion_name) or not _is_in_party(simulation, companion_name):
 		return result
 	var history := _history(simulation.campaign_journal)
 	var companion_history: Dictionary = history.get(companion_name, {})
