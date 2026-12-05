@@ -118,7 +118,9 @@ func _test_all_resolutions() -> void:
 			"bury_for_stability":{"friendship":-8,"romantic_bond":-6}
 		}
 		for axis in expected_affinity[outcome]:
-			_check(is_equal_approx(float(after_relationship.get(axis, 0.0)) - float(before_relationship.get(axis, 0.0)), float(expected_affinity[outcome][axis])), "%s applies the source %s affinity" % [outcome, axis])
+			var before_value := float(before_relationship.get(axis, 0.0))
+			var expected_value := maxf(0.0, before_value + float(expected_affinity[outcome][axis]))
+			_check(is_equal_approx(float(after_relationship.get(axis, 0.0)), expected_value), "%s applies the source %s affinity within the relationship system's 0..100 bounds" % [outcome, axis])
 		if outcome == "wren_decides":
 			_check(String(final_state.get("wrenDecision", "")) == String(final_state.get("effective_resolution", "")), "Wren's delegated decision records its effective resolution")
 		_check(bool(final_state.get("parents_officially_restored", false)) == (outcome != "bury_for_stability"), "%s preserves the official-name outcome" % outcome)
