@@ -30,6 +30,7 @@ const ARM_REACH_SAFETY_RATIO := 0.94
 const HEAD_TARGET_FRACTION := 0.82
 const SWORD_TRAVEL_TIME_S := 0.30
 const BLADE_CONTACT_FRACTION := 2.0 / 3.0
+const ARM_HAND_EXTENSION_FRACTION := 2.0 / 3.0
 const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
@@ -128,6 +129,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		"measured_attack_root_reach_m": strike_envelope.get("root_reach_m", -1.0),
 		"measured_strike_time_s": strike_envelope.get("sample_time_s", -1.0),
 		"elbow_flexion_deg": strike_envelope.get("elbow_flexion_deg", -1.0),
+		"shoulder_to_grip_m": strike_envelope.get("shoulder_to_grip_m", -1.0),
+		"arm_hand_extension_fraction": strike_envelope.get("arm_hand_extension_fraction", -1.0),
 		"blade_contact_fraction_from_grip": BLADE_CONTACT_FRACTION,
 		"contact_clearance_m": strike_envelope.get("contact_clearance_m", 999.0),
 		"clearance_after_target_retreat_1cm_m": strike_envelope.get("retreated_clearance_m", 999.0),
@@ -246,6 +249,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		"measured_attack_root_reach_m": strike_envelope.get("root_reach_m", -1.0),
 		"strike_time_s": strike_envelope.get("sample_time_s", -1.0),
 		"elbow_flexion_deg": strike_envelope.get("elbow_flexion_deg", -1.0),
+		"shoulder_to_grip_m": strike_envelope.get("shoulder_to_grip_m", -1.0),
+		"arm_hand_extension_fraction": strike_envelope.get("arm_hand_extension_fraction", -1.0),
 		"contact_clearance_m": final_clearance,
 		"clearance_after_target_retreat_1cm_m": retreat_clearance,
 		"planned_travel_m": travelled,
@@ -270,10 +275,11 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	await get_tree().process_frame
 
 
-## Sample Aldric's real Sword slash clip and the equipped sword at 60 temporal
-## samples. For each sample, project the two-thirds-blade contact point onto the
-## approach line and test it against Wren's measured head capsule. The chosen
-## range must retain contact after the target capsule moves 10 mm backwards.
+## Sample Aldric's real Sword slash clip and equipped sword at 60 temporal
+## samples. Keep only poses where the shoulder-to-grip distance is no more than
+## two-thirds of the measured shoulder/upper-arm/forearm/hand reach. This is the
+## bent-arm allowance; the contact point is separately two-thirds down the blade.
+## Test the sampled contact point against Wren's head capsule and a 10 mm retreat.
 func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vector3) -> Dictionary:
 	if aldric.animation_player == null or not aldric.animation_player.has_animation("Sword slash"):
 		return {"ok": false, "reason": "accepted Ara animation source has no Sword slash clip"}
@@ -315,11 +321,23 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var wrist := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(int(arm_bones["hand"])).origin
 		var elbow_angle := (shoulder - elbow).angle_to(wrist - elbow)
 		var elbow_flexion_deg := 180.0 - rad_to_deg(elbow_angle)
-		# Exclude numerically straight/locked-elbow samples. The selected pose is
-		# otherwise left exactly as authored by the accepted Ara animation.
-		if elbow_flexion_deg <= 0.5:
+		var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
+		if arm_rig == null:
+			continue
+		var scale_basis := aldric_skeleton.global_transform.basis
+		var world_scale := (scale_basis.x.length() + scale_basis.y.length() + scale_basis.z.length()) / 3.0
+		var measured_arm_max := (float(arm_rig.upper_len) + float(arm_rig.fore_len) + float(arm_rig.hand_len)) * world_scale
+		if measured_arm_max <= 0.05:
 			continue
 		var grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		var shoulder_to_grip := shoulder.distance_to(grip)
+		var arm_hand_extension_fraction := shoulder_to_grip / measured_arm_max
+		# Reject poses that use more than two-thirds of the measured arm's
+		# shoulder-to-grip extension, even if the elbow is not quite locked.
+		if arm_hand_extension_fraction > ARM_HAND_EXTENSION_FRACTION:
+			continue
+		if elbow_flexion_deg <= 0.5:
+			continue
 		var blade_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
 		if grip == Vector3.ZERO or blade_axis.length_squared() < 0.99:
 			continue
@@ -347,6 +365,9 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 			best_sample = {
 				"sample_time_s": sample_time,
 				"elbow_flexion_deg": elbow_flexion_deg,
+				"shoulder_to_grip_m": shoulder_to_grip,
+				"arm_hand_extension_fraction": arm_hand_extension_fraction,
+				"arm_max_length_m": measured_arm_max,
 				"contact_clearance_m": contact_clearance,
 				"retreated_clearance_m": retreat_clearance,
 				"contact_world": contact,
@@ -357,7 +378,7 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	if best_sample.is_empty():
-		return {"ok": false, "reason": "no non-locked-elbow Sword slash sample reaches the measured head capsule with 10 mm retreat tolerance"}
+		return {"ok": false, "reason": "no Sword slash sample reaches the measured head capsule with a two-thirds arm-extension limit and 10 mm retreat tolerance"}
 	best_sample["ok"] = true
 	best_sample["root_reach_m"] = best_root_reach
 	best_sample["target_capsule_a"] = target_a
