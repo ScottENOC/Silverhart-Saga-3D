@@ -205,3 +205,10 @@ The continued source scan found two further dialogue-bearing modules: `wildernes
 The current Silverhart `dev` tree contains wilderness harvesting/spawning and several scripted encounter resolvers, but the targeted audit did not find a general roadside/ruin/camp incident content service or a factional traveller/merchant conversation service. This is a likely unported content area and is now called out in the source ledger. It still needs an explicit port decision and a dedicated implementation/validation plan; no target parity is claimed.
 
 The inspected direct-call count is now 412 across four files: `campaign2Dialogue.js` (376), `campaign2World.js` (34), `wildernessIncidents.js` (1) and `wildernessConsequences.js` (1). This is not a unique-line or total-dialogue count.
+
+
+### Focused follow-up: two further confirmed companion/vendor gaps — 2026-12-06
+
+A direct re-open of the source and target implementations confirms that Wren's romance dialogue remains missing even though the target relationship state supports attraction, romantic bonds and agreements. The source has six direct dialogue call-sites and meaningful accept/end/defer branches; no corresponding target romance conversation service or branch test was found.
+
+The Silverhart fashion-market source also remains unported as a feature. Its four named vendor NPCs and five dialogue-tree keys are absent from the target merchant catalogue. The target merchant service supports static stock and purchases, but not the source's daily colour/opacity/metal variants, bespoke garment/armour design or delayed commissions. The source-to-target detail is recorded in the [secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
