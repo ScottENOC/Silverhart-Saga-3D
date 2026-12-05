@@ -172,7 +172,11 @@ static func _has_wizard_training(simulation: WorldSimulation) -> bool:
 
 
 static func _has_religion_training(simulation: WorldSimulation) -> bool:
-	return _max_skill(simulation, "knowledge_religion") > 0.0
+	for character_id in simulation.get_party_member_ids():
+		var member := simulation.get_character(String(character_id))
+		if member != null and (int(member.class_levels.get("cleric", 0)) > 0 or float(member.skills.get("knowledge_religion", 0.0)) > 0.0):
+			return true
+	return false
 
 
 static func _has_stealth_training(simulation: WorldSimulation) -> bool:
@@ -183,7 +187,8 @@ static func _cult_evidence_present(simulation: WorldSimulation) -> bool:
 	var journal := _journal(simulation)
 	if journal == null:
 		return false
-	return bool(journal.world_flags.get("phylactery_returned", false)) or String(journal.world_flags.get("lich_phylactery_state", "")) == "returned"
+	var phylactery_state := String(journal.world_flags.get("lich_phylactery_state", "intact"))
+	return bool(journal.world_flags.get("phylactery_returned", false)) or phylactery_state in ["destroyed", "bound", "returned"]
 
 
 static func _sync_existing_evidence(simulation: WorldSimulation) -> void:
