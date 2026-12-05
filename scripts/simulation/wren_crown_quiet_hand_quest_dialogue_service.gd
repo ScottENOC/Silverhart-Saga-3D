@@ -309,20 +309,21 @@ static func _complete(simulation: WorldSimulation, requested: String) -> Diction
 			arc_delta = {"personalLoyalty":-4,"mercy":4}
 			reason = "chose a public record and institutional accountability for the Talbots’ cover-up"
 			line = "The Crown opens a formal inquiry into the old Transport Office cover-up. Mara and Galen Talbot are restored to the record as murdered witnesses, not missing travellers."
-			journal.world_flags["wren_crown_public_inquiry"] = true
-			journal.world_flags["crown_transport_scandal_exposed"] = true
-		"restore_names", "wren_decides":
-			rel_delta = {"approval":7 if requested == "wren_decides" else 6,"trust":12 if requested == "wren_decides" else 10,"familiarity":6 if requested == "wren_decides" else 5}
+		"restore_names":
+			rel_delta = {"approval":6,"trust":10,"familiarity":5}
 			arc_delta = {"personalLoyalty":-2,"mercy":8}
 			reason = "put the Talbots’ names and a sworn confession ahead of maximum punishment"
 			line = "Elspeth Vane gives a sworn confession and the Crown corrects the Talbots’ record. Wren chose truth and restoration without demanding the harshest possible punishment."
-			journal.world_flags["wren_crown_sworn_confession"] = true
+		"wren_decides":
+			rel_delta = {"approval":7,"trust":12,"familiarity":6}
+			arc_delta = {"mercy":3}
+			reason = "trusted Wren to choose what justice for her parents meant once she finally had the truth"
+			line = "Wren makes the final choice herself. The Crown records the truth about Mara and Galen, without pretending the decision can undo what happened."
 		"bury_for_stability":
 			rel_delta = {"approval":-12,"trust":-14,"familiarity":4}
 			arc_delta = {"personalLoyalty":2,"mercy":-3}
 			reason = "accepted institutional stability as a reason to keep the Talbots’ cover-up out of the record"
 			line = "You chose not to expose the old Crown Transport cover-up. Wren finally knows what happened, but the official record remains a lie."
-			journal.world_flags["wren_crown_coverup_continues"] = true
 	if relationships != null:
 		relationships.record_event(WREN_ID, "wren_crown:resolution:" + requested, rel_delta, reason)
 	if arc != null:
@@ -344,6 +345,14 @@ static func _complete(simulation: WorldSimulation, requested: String) -> Diction
 	q["description"] = line
 	journal.quests[QUEST_ID] = q
 	journal.world_flags["wren_talbot_names_restored"] = requested != "bury_for_stability"
+	if effective == "public_inquiry":
+		journal.world_flags["wren_crown_public_inquiry"] = true
+		journal.world_flags["crown_transport_scandal_exposed"] = true
+		journal.adjust_faction_reputation("silverhart_kingdom", 3.0, 6.0, "opened a formal inquiry into the Crown Transport Office cover-up")
+	elif effective == "restore_names":
+		journal.world_flags["wren_crown_sworn_confession"] = true
+	elif effective == "bury_for_stability":
+		journal.world_flags["wren_crown_coverup_continues"] = true
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.experience += 350
@@ -356,8 +365,8 @@ static func _aftermath(simulation: WorldSimulation, outcome: String) -> Dictiona
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	var romantic := false
 	if relationships != null:
-		var snapshot: Dictionary = relationships.snapshot(WREN_ID)
-		romantic = String(snapshot.get("romance_state", "")) in ["mutual_interest","romantic"]
+		var interpretation: Dictionary = relationships.interpret_relationship(WREN_ID)
+		romantic = String(interpretation.get("mode", "")) == "romantic" or float(interpretation.get("romanticBond", 0.0)) >= 45.0
 	var opening := "Later, Wren turns Mara and Galen’s corrected record over in her hands. “They didn’t leave me.” She says it carefully, as if testing every word. “I know that sounds obvious now. But I spent years treating being left and having someone taken from you like they were the same thing. Like if I held on hard enough, I could stop either one happening.”"
 	var ending := " She looks at you. “If I ever ask you to stay, I want it to be because we both choose it. Not because leaving would make you them, and not because staying proves you love me.”" if romantic and secure else (" Her fingers find yours. “I know loving somebody is not a contract against losing them. Knowing it and feeling it are apparently two different bloody skills. I’m working on the second one.”" if romantic else (" She gives a small, tired smile. “People can leave and still have loved you. People can stay and still fail you. I think I’m finally allowed to judge the actual thing instead of the fear underneath it.”" if secure else " She exhales. “I know what happened now. I’m not promising that fixes every stupid thing I learned from not knowing. But at least I’m arguing with the truth instead of a ghost.”"))
 	return _dialogue("Wren Talbot", opening + ending, [{"id":"conversation_end","label":"Stay with her a while."}])
