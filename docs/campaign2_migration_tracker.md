@@ -209,7 +209,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `millbrook_dragon` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `mirabel_borrowed_voice` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `mirabel_place_for_dangerous_books` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `mirabel_unquiet_concordance` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `mirabel_unquiet_concordance` | content_recorded_unverified | adapter_pending | PR #752 / `tests/test_mirabel_unquiet_concordance_content.gd` | Spider-ruin folio, Corvin/Thessaly/Mirella evidence, restricted appendix access and four resolutions are ported; focused Godot validation pending |
 | `missing_child` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `necromancer_hunt` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `necromancer_lichdom` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -223,7 +223,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `reyna_shared_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `seraphine_border_decree` | content_recorded_unverified | adapter_pending | PR #753 / `tests/test_seraphine_governance_arc_content.gd` | Equal law, temporary security zones and collective penalties are ported with faction and Aldervale security effects; Godot validation pending |
 | `seraphine_crown_and_company` | content_recorded_unverified | adapter_pending | PR #753 / `tests/test_seraphine_governance_arc_content.gd` | Public audit, emergency seizure and brokered limits are ported; Godot validation pending; policy-to-world consequences remain to be consumed by world systems |
-| `seraphine_what_crown_may_hide` | content_recorded_unverified | adapter_pending | PR #753 / `tests/test_seraphine_governance_arc_content.gd` | Charter review, narrow seals and royal secrets are ported; companion-review navigation is present; learned-trait inference awaits the shared personality-knowledge service |
+| `seraphine_what_crown_may_hide` | content_recorded_unverified | adapter_pending | PR #753 / `tests/test_seraphine_governance_arc_content.gd`; PR #754 / `tests/test_companion_personality_knowledge_and_anticipation.gd` | Charter review, narrow seals and royal secrets are ported; learned-trait inference now uses explicit player-learned companion clues, not hidden relationship scores |
 | `silver_accord` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `silverleaf_tonic` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `spy_on_baron` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -234,7 +234,7 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `toll_ogre` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `unicorn_tracking` | content_recorded_unverified | adapter_pending | PR #722 / `tests/test_campaign_quest_service.gd` | PR #722 ports the source quest definitions and dialogue/choice flow; the three wolf spawn descriptors are source-derived, but their world actor adapter is not connected. Elder Nessa has no confirmed live placement; unicorn patrol actor and Knowledge: Nature tracking interaction remain pending. Not playable yet. |
 | `wizard_vendetta` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `wren_crown_quiet_hand` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `wren_crown_quiet_hand` | content_recorded_unverified | adapter_pending | PR #752 / `tests/test_wren_crown_quiet_hand_quest_dialogue_service.gd` | Queen-authorised Crown Transport docket, Vane confession, Wren agency and four resolutions are ported; focused Godot validation pending |
 | `wren_parents` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `wren_price_of_silence` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 
