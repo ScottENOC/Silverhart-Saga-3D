@@ -366,9 +366,15 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var attachment: BoneAttachment3D = aldric.equipment_attachments.get("weapon") as BoneAttachment3D
 		var socket_bone := aldric_skeleton.find_bone(attachment.bone_name) if attachment != null else -1
 		var socket_pose: Transform3D = aldric_director.anchor_recorder.poses.get(socket_bone, aldric_skeleton.get_bone_global_pose(socket_bone)) if socket_bone >= 0 else Transform3D.IDENTITY
-		var reconstructed_grip := aldric_skeleton.global_transform * (socket_pose * attachment.transform.origin) if attachment != null else Vector3.ZERO
-		var actual_attachment_grip := attachment.global_transform.origin if attachment != null else Vector3.ZERO
-		var grip_reconstruction_error := reconstructed_grip.distance_to(actual_attachment_grip) if attachment != null else 0.0
+		# BoneAttachment3D already follows its bone. Its local transform is therefore
+		# NOT a static grip offset: multiplying it by the recorded bone pose applies
+		# the bone transform twice. Compare the recorded socket pose with the live
+		# attachment node, then measure the prop origin in the attachment's frame.
+		var recorded_socket_world := aldric_skeleton.global_transform * socket_pose if attachment != null else Transform3D.IDENTITY
+		var socket_node_error := recorded_socket_world.origin.distance_to(attachment.global_transform.origin) if attachment != null else 0.0
+		var grip_reconstruction_error := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director).distance_to(
+			attachment.global_transform * (attachment.get_child(0) as Node3D).transform.origin
+		) if attachment != null and attachment.get_child_count() > 0 and attachment.get_child(0) is Node3D else INF
 		var arm_hand_extension_fraction := shoulder_to_wrist / maxf(arm_chain_length, 0.05)
 		min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
 		min_shoulder_to_grip = minf(min_shoulder_to_grip, shoulder_to_grip)
@@ -381,12 +387,12 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		min_measured_arm_length = minf(min_measured_arm_length, measured_arm_max)
 		max_measured_arm_length = maxf(max_measured_arm_length, measured_arm_max)
 		if sample_index == 0 or sample_index == 30 or sample_index == 60:
-			print("COMBAT_ARM_SOCKET_DIAGNOSTIC sample=%d upper_bone=%s fore_bone=%s hand_bone=%s socket_bone=%s shoulder_wrist_m=%.3f wrist_grip_m=%.3f shoulder_grip_m=%.3f arm_chain_m=%.3f socket_reconstruction_error_m=%.4f" % [
+			print("COMBAT_ARM_SOCKET_DIAGNOSTIC sample=%d upper_bone=%s fore_bone=%s hand_bone=%s socket_bone=%s shoulder_wrist_m=%.3f wrist_grip_m=%.3f shoulder_grip_m=%.3f arm_chain_m=%.3f recorded_socket_node_error_m=%.4f grip_reconstruction_error_m=%.4f" % [
 				sample_index, aldric_skeleton.get_bone_name(int(arm_bones["upper"])),
 				aldric_skeleton.get_bone_name(int(arm_bones["fore"])),
 				aldric_skeleton.get_bone_name(int(arm_bones["hand"])),
 				attachment.bone_name if attachment != null else &"<missing>",
-				shoulder_to_wrist, wrist_to_grip, shoulder_to_grip, arm_chain_length, grip_reconstruction_error
+				shoulder_to_wrist, wrist_to_grip, shoulder_to_grip, arm_chain_length, socket_node_error, grip_reconstruction_error
 			])
 		if arm_chain_overrun > 0.025:
 			return {"ok": false, "reason": "skeleton arm invariant failed at sample %d: shoulder_to_wrist=%.3fm exceeds upper+forearm chain=%.3fm by %.3fm (wrist_to_grip=%.3fm shoulder_to_grip=%.3fm)" % [
@@ -1197,14 +1203,18 @@ func _weapon_attachment_pose(skeleton: Skeleton3D, director: Variant, attachment
 	return director.anchor_recorder.poses.get(bone, skeleton.get_bone_global_pose(bone))
 
 
-func _weapon_grip_world_position(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> Vector3:
+func _weapon_grip_world_position(actor: AraCharacterActor, _skeleton: Skeleton3D, _director: Variant) -> Vector3:
 	if actor == null or not actor.equipment_attachments.has("weapon"):
 		return Vector3.ZERO
 	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
-	if attachment == null:
+	if attachment == null or attachment.get_child_count() == 0:
 		return Vector3.ZERO
-	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
-	return skeleton.global_transform * (socket_pose * attachment.transform.origin)
+	var prop_root := attachment.get_child(0) as Node3D
+	if prop_root == null:
+		return Vector3.ZERO
+	# BoneAttachment3D.global_transform already contains the live bone pose.
+	# The prop root's local origin is the authored grip pivot inside that frame.
+	return attachment.global_transform * prop_root.transform.origin
 
 
 func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
@@ -1213,9 +1223,11 @@ func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, direc
 	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
 	if attachment == null:
 		return false
-	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
-	var grip_world := skeleton.global_transform * (socket_pose * attachment.transform.origin)
-	var blade_axis := (skeleton.global_transform.basis * socket_pose.basis * attachment.transform.basis * _weapon_axis_in_attachment(attachment)).normalized()
+	var prop_root := attachment.get_child(0) as Node3D if attachment.get_child_count() > 0 else null
+	if prop_root == null:
+		return false
+	var grip_world := attachment.global_transform * prop_root.transform.origin
+	var blade_axis := (attachment.global_transform.basis * prop_root.transform.basis * Vector3.UP).normalized()
 	var to_contact := contact_world - grip_world
 	var along_blade := to_contact.dot(blade_axis)
 	var lateral_error := (to_contact - blade_axis * along_blade).length()
@@ -1237,8 +1249,10 @@ func _sword_blade_axis(actor: AraCharacterActor, skeleton: Skeleton3D, director:
 	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
 	if attachment == null:
 		return Vector3.ZERO
-	var socket_pose := _weapon_attachment_pose(skeleton, director, attachment)
-	return (skeleton.global_transform.basis * socket_pose.basis * attachment.transform.basis * _weapon_axis_in_attachment(attachment)).normalized()
+	var prop_root := attachment.get_child(0) as Node3D if attachment.get_child_count() > 0 else null
+	if prop_root == null:
+		return Vector3.ZERO
+	return (attachment.global_transform.basis * prop_root.transform.basis * Vector3.UP).normalized()
 
 
 func _reset_weapon_attachment(actor: AraCharacterActor, rest_transform: Transform3D) -> void:
