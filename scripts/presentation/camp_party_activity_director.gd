@@ -79,6 +79,13 @@ var _activity_by_character: Dictionary = {}
 var _activity_reached_by_character: Dictionary = {}
 var _player_banter_has_fired: bool = false
 var _social_pause_remaining: Dictionary = {}
+# Watch duty is an active routine, not a static idle pose. Scan turns are
+# deliberately paced, with occasional short perimeter walks between safe posts.
+var _watch_scan_elapsed: Dictionary = {}
+var _watch_patrol_elapsed: Dictionary = {}
+const WATCH_SCAN_INTERVAL := 2.8
+const WATCH_PATROL_INTERVAL := 22.0
+const WATCH_SCAN_TURN_RADIANS := PI / 3.0
 var _step_accumulator: float = 0.0
 var _social_accumulator: float = 0.0
 var _exchange_index: int = 0
@@ -172,6 +179,8 @@ func stop() -> void:
 	_meal_servings_presented.clear()
 	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
+	_watch_scan_elapsed.clear()
+	_watch_patrol_elapsed.clear()
 	_step_accumulator = 0.0
 	_social_accumulator = 0.0
 	_exchange_index = 0
@@ -194,6 +203,7 @@ func process_activity_movement(delta: float) -> void:
 	if simulation.is_in_combat or simulation.has_pending_reaction() or simulation.clock.paused:
 		return
 	_advance_social_pauses(delta)
+	_process_watch_routines(delta)
 	_step_accumulator += delta
 	if _step_accumulator >= STEP_INTERVAL:
 		_step_accumulator = 0.0
@@ -203,6 +213,56 @@ func process_activity_movement(delta: float) -> void:
 			_process_companion_step(character_id)
 	_process_social_exchanges(delta)
 	_process_pending_cook_return()
+
+
+## Watchers visibly scan their surroundings and periodically patrol between
+## clear perimeter stations. This runs independently of the movement cadence,
+## so scanning remains visible even when a watcher has reached a post.
+func _process_watch_routines(delta: float) -> void:
+	if simulation == null or simulation.camp_simulation.phase != "evening":
+		return
+	var camp := simulation.camp_simulation
+	for character_id_value in camp.party_ids:
+		var character_id := String(character_id_value)
+		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "watch":
+			_watch_scan_elapsed.erase(character_id)
+			_watch_patrol_elapsed.erase(character_id)
+			continue
+		var state := simulation.get_character(character_id)
+		if state == null or not state.alive or not state.can_act():
+			continue
+		var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
+		if state.axial != destination:
+			continue
+		# Keep the alert idle/guard animation active at every post.
+		_play_actor_activity(character_id, "watch")
+		var scan_elapsed := float(_watch_scan_elapsed.get(character_id, 0.0)) + delta
+		if scan_elapsed >= WATCH_SCAN_INTERVAL:
+			scan_elapsed = fmod(scan_elapsed, WATCH_SCAN_INTERVAL)
+			var actor: Variant = _actor_for_id(character_id)
+			if actor is Node3D:
+				(actor as Node3D).rotation.y = wrapf((actor as Node3D).rotation.y + WATCH_SCAN_TURN_RADIANS, -PI, PI)
+		_watch_scan_elapsed[character_id] = scan_elapsed
+		var patrol_elapsed := float(_watch_patrol_elapsed.get(character_id, 0.0)) + delta
+		if patrol_elapsed >= WATCH_PATROL_INTERVAL:
+			patrol_elapsed = 0.0
+			var reserved: Dictionary = {}
+			for other_id_value in _destination_by_character:
+				var other_id := String(other_id_value)
+				if other_id != character_id:
+					reserved[_destination_by_character[other_id_value]] = true
+			reserved[state.axial] = true
+			for tent_hexes_value in camp.site.get("tent_sleep_hexes", []):
+				if tent_hexes_value is Array:
+					for tent_hex_value in tent_hexes_value:
+						if tent_hex_value is Vector2i:
+							reserved[tent_hex_value] = true
+			var next_post := _choose_station("watch", reserved, character_id)
+			if next_post != INVALID_HEX and next_post != state.axial:
+				_destination_by_character[character_id] = next_post
+				_activity_by_character[character_id] = "watch"
+				_activity_reached_by_character[character_id] = false
+		_watch_patrol_elapsed[character_id] = patrol_elapsed
 
 
 func _process_pending_cook_return() -> void:
