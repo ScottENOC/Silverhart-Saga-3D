@@ -1457,13 +1457,12 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 		# Sleep quality measures the sleeping arrangement itself. Warmth, food,
 		# water and security already have their own weighted inputs above; folding
 		# them into this term as well unintentionally double-counted them.
-		var sleep_quality := clampf(100.0 - tent_penalty, 0.0, 100.0)
+		var sleep_quality := clampf(70.0 + (10.0 if in_tent else 0.0) + (25.0 if sleeping_surface == "bed" else 0.0) + (8.0 if has_sleeping_bag else 0.0) - tent_penalty, 0.0, 100.0)
 		var dwelling_comfort := float(lodging_profile.get("comfort_bonus", 0.0)) if in_dwelling else 0.0
-		var surface_comfort := 10.0 if sleeping_surface == "bed" else (3.0 if has_sleeping_bag else 0.0)
 		var watched_hours := float(watch_hours_by_character.get(character_id, 0.0))
 		var watch_penalty := clampf(watched_hours / maxf(1.0, night_planned_hours) * 12.0, 0.0, 12.0)
 		var weather_comfort_penalty := float(weather_penalties.comfort)
-		var comfort := clampf((warmth * 0.23 + nutrition * 0.18 + hydration * 0.14 + security * 0.15 + sleep_quality * 0.20 + social * 0.10) + dwelling_comfort + surface_comfort - watch_penalty - weather_comfort_penalty, 0.0, 100.0)
+		var comfort := clampf((warmth * 0.23 + nutrition * 0.18 + hydration * 0.14 + security * 0.15 + sleep_quality * 0.20 + social * 0.10) + dwelling_comfort - watch_penalty - weather_comfort_penalty, 0.0, 100.0)
 		# Watch duty's fatigue cost is represented through its personal comfort
 		# penalty, avoiding a second independent penalty to the same rest outcome.
 		var fatigue_recovered := minf(float(condition.fatigue), maxf(0.0, (20.0 + comfort * 0.35) * sleep_fraction))
