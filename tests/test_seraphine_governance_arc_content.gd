@@ -54,7 +54,7 @@ func _hear_counsel(simulation: WorldSimulation, quest_id: String) -> void:
 	for key in CONTENT.CHAPTERS[quest_id].consult:
 		var npc_id := String(CONTENT.COUNSEL[key].ids[0])
 		var dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, npc_id)
-		var choice_id := "seraphine_arc_counsel:" + key
+		var choice_id: String = "seraphine_arc_counsel:" + String(key)
 		_check(_has_choice(dialogue, choice_id), "%s is offered the required %s counsel." % [quest_id, key])
 		var result := LOCAL_DIALOGUE.resolve_choice(simulation, {"id": choice_id})
 		_check(result.get("ok", false) == true, "%s counsel is recorded once." % key)
@@ -152,7 +152,7 @@ func _test_existing_consequences_are_idempotent() -> void:
 	simulation.campaign_journal.world_flags["lich_phylactery_state"] = "returned"
 	CONTENT.sync_existing_consequences(simulation)
 	var first: Dictionary = CONTENT.ensure_state(simulation.campaign_journal)
-	var first_history_size := first.history.size()
+	var first_history_size: int = first.history.size()
 	var first_confidence := int(first.confidence)
 	CONTENT.sync_existing_consequences(simulation)
 	var second: Dictionary = CONTENT.ensure_state(simulation.campaign_journal)
