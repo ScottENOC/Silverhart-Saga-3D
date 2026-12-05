@@ -59,7 +59,7 @@ func _test_gate_and_story_route() -> void:
 	var started := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_crown_start"})
 	_check(bool(started.get("ok", false)), "The Crown's Quiet Hand starts through Wren's companion conversation")
 	_check(String(simulation.campaign_journal.quest_state(QUEST_ID).get("status", "")) == "active", "The chapter is persisted as active")
-	var intro := started.get("dialogue", {})
+	var intro: Dictionary = started.get("dialogue", {})
 	_check(_has_choice(intro, "wren_crown_intro_record") and _has_choice(intro, "wren_crown_intro_agency"), "Both source-authored opening responses are offered")
 	COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"wren_crown_intro_record"})
 	var archivist := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "crown_archivist_merra_vale")
@@ -100,10 +100,10 @@ func _test_all_resolutions() -> void:
 		}
 		q["stage"] = "reckoning"
 		simulation.campaign_journal.quests[QUEST_ID] = q
-		var before_xp := simulation.get_character("player").experience
+		var before_xp: int = simulation.get_character("player").experience
 		var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 		var before_relationship: Dictionary = relationships.snapshot("wren_talbot")
-		var result := CROWN.resolve_choice(simulation, {"id":"wren_crown_resolve_" + outcome})
+		var result: Dictionary = CROWN.resolve_choice(simulation, {"id":"wren_crown_resolve_" + outcome})
 		_check(bool(result.get("quest_completed", false)), "%s completes the chapter" % outcome)
 		_check(simulation.get_character("player").experience == before_xp + 350, "%s grants 350 XP" % outcome)
 		var final_state: Dictionary = simulation.campaign_journal.quest_state(QUEST_ID)
