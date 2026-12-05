@@ -42,7 +42,7 @@ const garmentKind = arg("--garment", "bikini");
 const skirtLengthCm = Number(arg("--skirt-length-cm", "45"));
 const skirtNumber = (flag: string, fallback: number): number => args.includes(flag) ? Number(arg(flag)) : fallback;
 const skirtTop = skirtNumber("--skirt-top", 0.5);
-const skirtHemWidth = skirtNumber("--skirt-hem-width-cm", 72);
+const skirtHemWidthRatio = skirtNumber("--skirt-hem-width-ratio", 1.12);
 const skirtHemDepth = skirtNumber("--skirt-hem-depth-ratio", 0.9);
 const skirtFlareStart = skirtNumber("--skirt-flare-start", 0.25);
 const skirtFlareCurve = skirtNumber("--skirt-flare-curve", 1.2);
@@ -58,7 +58,7 @@ if (!["bikini", "skirt"].includes(garmentKind)) throw new Error("Unsupported gar
 if (!Number.isFinite(skirtOpacity) || skirtOpacity < 0 || skirtOpacity > 1) throw new Error("--opacity must be between 0 and 1");
 if (!Number.isFinite(skirtLengthCm) || skirtLengthCm < 8 || skirtLengthCm > 120) throw new Error("--skirt-length-cm must be between 8 and 120");
 if (!["briefs","none"].includes(skirtOver)) throw new Error("--skirt-over must be briefs or none");
-for (const [flag, value] of [["--skirt-top",skirtTop],["--skirt-hem-width-cm",skirtHemWidth],["--skirt-hem-depth-ratio",skirtHemDepth],["--skirt-flare-start",skirtFlareStart],["--skirt-flare-curve",skirtFlareCurve],["--skirt-ease-cm",skirtEase],["--skirt-looseness",skirtLooseness]] as const) if (!Number.isFinite(value)) throw new Error(flag+" must be finite");
+for (const [flag, value] of [["--skirt-top",skirtTop],["--skirt-hem-width-ratio",skirtHemWidthRatio],["--skirt-hem-depth-ratio",skirtHemDepth],["--skirt-flare-start",skirtFlareStart],["--skirt-flare-curve",skirtFlareCurve],["--skirt-ease-cm",skirtEase],["--skirt-looseness",skirtLooseness]] as const) if (!Number.isFinite(value)) throw new Error(flag+" must be finite");
 if ((onlyBottom || onlyTop) && garmentKind !== "bikini") throw new Error("--only-top/--only-bottom are only valid for bikini generation");
 if (onlyBottom && onlyTop) throw new Error("--only-top and --only-bottom cannot be combined");
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
@@ -114,7 +114,7 @@ let parts: any[];
 try {
   parts = garmentKind === "skirt"
     ? (() => {
-        const built = buildParametricSkirt(g, {top:skirtTop,lengthCm:skirtLengthCm,hemWidthCm:skirtHemWidth,hemDepthRatio:skirtHemDepth,flareStart:skirtFlareStart,flareCurve:skirtFlareCurve,easeCm:skirtEase,looseness:skirtLooseness,topEaseCm:skirtOver==="none"?0.2:0.6,profile:skirtProfile,slits:skirtSlits});
+        const built = buildParametricSkirt(g, {top:skirtTop,lengthCm:skirtLengthCm,hemWidthRatio:skirtHemWidthRatio,hemDepthRatio:skirtHemDepth,flareStart:skirtFlareStart,flareCurve:skirtFlareCurve,easeCm:skirtEase,looseness:skirtLooseness,topEaseCm:skirtOver==="none"?0.2:0.6,profile:skirtProfile,slits:skirtSlits});
         return [
           { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: skirtOpacity < 1 ? "blend" : "opaque", opacity: skirtOpacity, doubleSided: true }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true, skinAt: built.skinAt },
           { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: skirtOpacity < 1 ? "blend" : "opaque", opacity: skirtOpacity, doubleSided: true }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
