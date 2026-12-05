@@ -66,3 +66,19 @@ A row is only reconciled when its target dialogue node/service, complete text, o
 ## Notes
 
 The direct call count is not a unique-line count: several calls are mutually exclusive state variants or repeated terminal responses. The 22 label declarations also include non-dialogue destination metadata in the tunnel junction, so each option must be classified rather than counted as a player choice by regex alone. The initial source scan counted 34 direct calls; this ledger is the line-level checklist for that separate file.
+
+
+## Initial target comparison — 2026-12-06
+
+A first target-side trace confirms some of this file is already represented, but not all 34 rows have a proven destination:
+
+| Source area | Target evidence found on `dev` | Current assessment |
+|---|---|---|
+| Corvin's phylactery core (source lines 1940–1973) | `CampaignLocalQuestDialogueService` routes object ID `lich_phylactery_core` to `NecromancerHuntQuestContent.dialogue_for_phylactery_core`; target exposes destroy/bind/leave choices and the same core description. | **Confirmed content/choice mapping** for this interaction. Still verify the in-world prop route and all post-choice effects against the source callbacks. |
+| Goblin scout note (source line 5613) | `CampaignLocalQuestDialogueService` routes `goblin_scout_note` to the Reddale Watch content. | **Route found**; exact text and effect parity still need a direct source-to-target comparison. |
+| Disciple note/evidence (source lines 5536–5541) | `CampaignLocalQuestDialogueService` grants/serves Disciple Exposed content and routes disciple dialogue. | **Related target content found**; confirm the note's source text, one-time acquisition and evidence effects. |
+| Corvin's wider lich-hunt dialogue | `NecromancerHuntQuestContent` contains the phylactery scene, decisions, quest state and aftermath. | **Partial mapping**; source's read-note variants, journal clues and all outcomes still need reconciliation. |
+| Thessaly's tome/ledger and persistent reactions | Persistent-character dialogue content includes Thessaly state/reaction handling. | **Related character state found**, but no direct evidence yet that the two source prop interactions and their full texts are ported. |
+| Remaining world calls | Candidate target services exist for local quest dialogue, Emberlode/Millbrook residents, Ironbond, and persistent characters. | **Unreconciled** until each call-site is assigned to a specific target method/test. |
+
+Important: a keyword hit or a related quest service is not proof of parity. The source's literal wording often differs from target wording; the confirmed phylactery interaction is the one clear exact-content/choice match from this first pass. Keep the other rows open until their target method and regression evidence are recorded.
