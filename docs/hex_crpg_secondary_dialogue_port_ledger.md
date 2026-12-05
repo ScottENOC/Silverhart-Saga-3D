@@ -135,3 +135,23 @@ The separate [34-row `campaign2World.js` ledger](campaign2_world_dialogue_callsi
 - **Disciple note:** target evidence-item acquisition exists, but the source folded-letter text is absent from the active world-object route.
 
 These examples show why the call-site ledger distinguishes exact text, interaction route, effects, and regression tests. A physical prop or a related quest service alone does not close a dialogue row.
+
+
+## G. Focused follow-up: romance and fashion-market gaps
+
+The source files and target merchant/relationship services were re-opened for a direct comparison after the wider root-file scan.
+
+### Wren romance dialogue (companionRomance.js)
+
+- Source contains six direct showDialogue(...) call-sites. The reviewed Wren path includes the love/attraction mismatch conversation, the secure versus insecure breakup response, a commitment choice, a strained-mismatch branch, and a defer/uncertain branch. The source changes relationship agreement/state as the player responds; these are not merely flavour lines.
+- Target CompanionRelationshipState and test_companion_relationship_state.gd cover relationship axes, attraction caps, romantic bond/agreement state and persistence. The target tree has no dedicated romance conversation service, Wren mismatch/commitment scene content, or dialogue branch test corresponding to those six calls.
+- **Conclusion: source romance conversation content remains unported/unverified.** Existing relationship-state parity must not close this row. A future port needs the authored dialogue, state transitions, all three major player paths (accept the mismatch, end it, defer), and idempotent/save-load tests.
+
+### Silverhart fashion market (fashionMarket.js)
+
+- Source has four named staff NPCs: Sera Pell (garment seller), Ilyra Vane (master tailor), Maela Darr (armourer), and Garran Kest (master armourer). The module installs five dialogue-tree keys: silverhart_clothier, silverhart_fashion_stock, silverhart_tailor, silverhart_armour_stock, and silverhart_armourer.
+- The dialogue distinguishes commerce shunning, shop/workshop closed hours, daily stock, bespoke garment/armour commissions, pending/ready commissions, and the player returning later. The same source module owns daily seeded colour/opacity/metal variants and delayed commission state, so porting only the opening lines would not reproduce the vendor interaction.
+- Target campaign2_merchants.json currently defines eight merchant entries (Bone Trader, Del Ashworth/Tessa, Wick Hallow, Nella Brook, Perrin Vance and Hollis Vane). It contains none of the four fashion-market staff or five fashion dialogue IDs. CampaignMerchantService supports static item lists and purchases; it does not implement source daily variants, opacity/colour selection, bespoke design, or delayed commissions. test_campaign_merchant_service.gd tests current static merchant stock and purchase transactions only.
+- **Conclusion: fashion-market dialogue and its associated stock/commission interaction remain unported.** Reusing the merchant service may be useful for the basic purchase transaction, but it is not a port of the source fashion-market feature.
+
+These are independently confirmed gaps, not just files awaiting a generic scan. They should remain explicit port candidates rather than being counted as covered by the target relationship-state or merchant foundations.
