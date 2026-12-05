@@ -121,6 +121,7 @@ static func _start(simulation: WorldSimulation) -> Dictionary:
 		q["clue_order"] = []
 		journal.quests[QUEST_ID] = q
 	_ensure_mirabel_start(simulation)
+	_arc(simulation)
 	var q := journal.quest_state(QUEST_ID)
 	if not Dictionary(q.get("clues", {})).has("ruin_folio"):
 		_add_clue(simulation, "ruin_folio", "book recovered from the spider ruin")
@@ -182,7 +183,7 @@ static func _cult_evidence_present(simulation: WorldSimulation) -> bool:
 	var journal := _journal(simulation)
 	if journal == null:
 		return false
-	return bool(journal.world_flags.get("phylactery_returned", false)) or String(journal.world_flags.get("lich_phylactery_state", "")) == "returned" or bool(journal.world_flags.get("disciple_suspected", false)) or bool(journal.world_flags.get("vessel_seeker_suspected", false))
+	return bool(journal.world_flags.get("phylactery_returned", false)) or String(journal.world_flags.get("lich_phylactery_state", "")) == "returned"
 
 
 static func _sync_existing_evidence(simulation: WorldSimulation) -> void:
