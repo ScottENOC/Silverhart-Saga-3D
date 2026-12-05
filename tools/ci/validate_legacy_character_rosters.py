@@ -55,7 +55,7 @@ def main():
             raise SystemExit("Arena progression unlock is invalid")
 
     if len(npcs) != 98:
-        raise SystemExit(f"Expected 98 core source NPC records, found {len(npcs)}")
+        raise SystemExit(f"Expected 98 source NPC records, found {len(npcs)}")
     if len(enemies) != 35:
         raise SystemExit(f"Expected 35 source monster templates, found {len(enemies)}")
     if len(pool) != 18:
