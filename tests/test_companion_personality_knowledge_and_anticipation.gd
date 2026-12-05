@@ -7,6 +7,10 @@ const COMPANION_DIALOGUE = preload("res://scripts/simulation/companion_campaign_
 const EVERGREEN = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 const WREN_CROWN = preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 const MIRABEL = preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
+const ALDRIC = preload("res://scripts/simulation/aldric_measure_of_oath_quest_dialogue_service.gd")
+const FENN = preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
+const REYNA = preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
+const ALDEN = preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 var failures := 0
@@ -149,6 +153,19 @@ func _test_interactive_reviews_in_companion_decisions() -> void:
 	var mirabel_review := COMPANION_DIALOGUE.resolve_dialogue_choice(mirabel_simulation, {"id":"mirabel_concordance_consider_party"})
 	_check(_has_choice(mirabel_review.get("dialogue", {}), "companion_decision_review:mirabel_unquiet_concordance:preserve_open"), "Mirabel's review menu lists her four source resolutions")
 	mirabel_simulation.free()
+	var party_simulation := _new_simulation(["wren_talbot", "ser_aldric_thorne", "fenn_oakheart", "reyna_fletcher", "brother_alden"])
+	var service_reviews := [
+		ALDRIC.resolve_dialogue_choice(party_simulation, {"id":"aldric_measure_of_oath_consider_party"}),
+		FENN.resolve_dialogue_choice(party_simulation, {"id":"fenn_living_boundary_consider_party"}),
+		REYNA.resolve_dialogue_choice(party_simulation, {"id":"reyna_empty_blind_consider_party"}),
+		ALDEN.resolve_dialogue_choice(party_simulation, {"id":"alden_uncounted_consider_party"})
+	]
+	for review in service_reviews:
+		_check(bool(review.get("ok", false)) and not review.get("dialogue", {}).get("choices", []).is_empty(), "Every companion quest resolution service routes into learned decision review")
+	for quest_id in ANTICIPATION.DECISIONS:
+		var menu := ANTICIPATION.review_menu(party_simulation, String(quest_id), "continue")
+		_check(bool(menu.get("ok", false)), "Decision anticipation has a review menu for %s" % String(quest_id))
+	party_simulation.free()
 
 
 func _test_decision_anticipation_uses_only_learned_clues() -> void:
