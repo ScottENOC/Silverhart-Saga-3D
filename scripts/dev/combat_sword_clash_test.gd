@@ -109,6 +109,33 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var arm_reach := float(_aldric_metrics.get("arm_reach_m", 0.0))
 	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
 	var leg_length := float(_aldric_metrics.get("leg_length_m", 0.0))
+	var diagnostic_plan := COMBAT_PLANNER.build_approach_plan(
+		initial_distance, arm_reach, blade_length,
+		maxf(0.0, leg_length * APPROACH_STRIDE_LEG_RATIO), 0.90, target.y - grip_start.y
+	)
+	approach_metrics = {
+		"aldric_root_after_reposition": aldric.global_position,
+		"wren_root": wren.global_position,
+		"grip_world": grip_start,
+		"target_world": target,
+		"initial_grip_target_m": initial_distance,
+		"vertical_offset_m": target.y - grip_start.y,
+		"arm_reach_m": arm_reach,
+		"blade_length_m": blade_length,
+		"leg_length_m": leg_length,
+		"planner_horizontal_distance_m": diagnostic_plan.get("horizontal_distance_m", -1.0),
+		"planner_horizontal_reach_m": diagnostic_plan.get("usable_horizontal_reach_m", -1.0),
+		"planner_approach_distance_m": diagnostic_plan.get("approach_distance_m", -1.0),
+		"planner_step_count": diagnostic_plan.get("step_count", -1)
+	}
+	print("COMBAT_APPROACH_GEOMETRY root=%s wren=%s grip=%s target=%s distance=%.3f vertical=%.3f arm=%.3f blade=%.3f leg=%.3f horizontal_distance=%.3f horizontal_reach=%.3f closure=%.3f steps=%d" % [
+		aldric.global_position, wren.global_position, grip_start, target, initial_distance,
+		target.y - grip_start.y, arm_reach, blade_length, leg_length,
+		float(diagnostic_plan.get("horizontal_distance_m", -1.0)),
+		float(diagnostic_plan.get("usable_horizontal_reach_m", -1.0)),
+		float(diagnostic_plan.get("approach_distance_m", -1.0)),
+		int(diagnostic_plan.get("step_count", -1))
+	])
 	if arm_reach <= 0.1 or blade_length <= 0.1 or leg_length <= 0.1:
 		_fail("Approach-only probe could not measure Aldric's arm, blade and leg from the accepted runtime rig")
 		return
@@ -135,7 +162,9 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var travelled := 0.0
 	var stride_values: Array = plan.get("strides_m", [])
 	if stride_values.is_empty():
-		_fail("Approach-only capture did not require any footfalls; refusing a zero-motion pass")
+		_fail("Approach-only capture did not require any footfalls; refusing a zero-motion pass (distance %.3f m, usable reach %.3f m, horizontal closure %.3f m)" % [
+			initial_distance, allowed_reach, float(plan.get("approach_distance_m", -1.0))
+		])
 		return
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
