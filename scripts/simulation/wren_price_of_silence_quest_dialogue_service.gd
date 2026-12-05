@@ -318,6 +318,12 @@ static func _start_infiltration_placeholder(simulation: WorldSimulation) -> Dict
 	if state.get("clues", {}).has("guild_archive"):
 		return _failure("Wren Talbot", "You already have the Reddale archive evidence.")
 	var journal := simulation.campaign_journal
+	var added := RUNTIME_STORE.quest_chain_state_for(simulation).add_prerequisite_clue(QUEST_ID, "guild_archive", "Stealth placeholder: Reddale guildhouse archive", journal, _world_seconds(simulation))
+	if not bool(added.get("ok", false)):
+		return _failure("Wren Talbot", "The archive placeholder could not record its evidence.")
+	var quest_state: Dictionary = journal.quest_state(QUEST_ID)
+	quest_state["archive_source"] = "infiltration"
+	journal.quests[QUEST_ID] = quest_state
 	var hidden_state_key := "hidden_quest:" + INFILTRATION_ID
 	var substate: Dictionary = journal.world_flag(hidden_state_key, {})
 	if substate.is_empty():
@@ -333,9 +339,6 @@ static func _start_infiltration_placeholder(simulation: WorldSimulation) -> Dict
 	substate["source_failure_standing_penalty"] = -8
 	journal.set_world_flag(hidden_state_key, substate)
 	journal.set_world_flag("stealth_placeholder:" + INFILTRATION_ID, true)
-	var added := RUNTIME_STORE.quest_chain_state_for(simulation).add_prerequisite_clue(QUEST_ID, "guild_archive", "Stealth placeholder: Reddale guildhouse archive", journal, _world_seconds(simulation))
-	if not bool(added.get("ok", false)):
-		return _failure("Wren Talbot", "The archive placeholder could not record its evidence.")
 	return _dialogue("Wren Talbot", "Wren scans the copied page twice. “Witness settlement. That’s what they called Mum and Dad.” Her thumb stops on the Silverhart reimbursement code. “And there. Somebody above Reddale paid them back for it.”", [
 		{"id":"wren_price_hub","label":"We have our next lead."}
 	], "The infiltration used a labelled auto-success placeholder: no detection roll, stealth traversal, combat, or physical evidence pickup was simulated.")
