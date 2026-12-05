@@ -140,11 +140,14 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		"planned_approach_distance_m": plan.get("approach_distance_m", -1.0),
 		"planned_step_count": plan.get("step_count", -1)
 	}
-	print("COMBAT_APPROACH_GEOMETRY root=%s target=%s initial_root_target=%.3f measured_attack_reach=%.3f strike_time=%.3f elbow_flexion=%.1f contact_clearance=%.3f retreat_1cm_clearance=%.3f arm_segment_sum=%.3f blade=%.3f leg=%.3f closure=%.3f steps=%d" % [
+	print("COMBAT_APPROACH_GEOMETRY root=%s target=%s initial_root_target=%.3f measured_attack_reach=%.3f strike_time=%.3f elbow_flexion=%.1f shoulder_grip=%.3f arm_extension=%.3f blade_contact_fraction=%.3f contact_clearance=%.3f retreat_1cm_clearance=%.3f arm_segment_sum=%.3f blade=%.3f leg=%.3f closure=%.3f steps=%d" % [
 		aldric.global_position, target, initial_root_distance,
 		float(strike_envelope.get("root_reach_m", -1.0)),
 		float(strike_envelope.get("sample_time_s", -1.0)),
 		float(strike_envelope.get("elbow_flexion_deg", -1.0)),
+		float(strike_envelope.get("shoulder_to_grip_m", -1.0)),
+		float(strike_envelope.get("arm_hand_extension_fraction", -1.0)),
+		BLADE_CONTACT_FRACTION,
 		float(strike_envelope.get("contact_clearance_m", 999.0)),
 		float(strike_envelope.get("retreated_clearance_m", 999.0)),
 		arm_reach, blade_length, leg_length,
@@ -910,7 +913,10 @@ func _measure_weapon_blade_length(actor: AraCharacterActor) -> float:
 			for y in [bounds.position.y, bounds.end.y]:
 				for z in [bounds.position.z, bounds.end.z]:
 					var corner := mesh_to_attachment * Vector3(x, y, z)
-					maximum_projection = maxf(maximum_projection, corner.dot(axis))
+					# Measure from the actual hand grip, not the attachment/socket origin.
+					# The latter can be offset to place the palm correctly on the hilt.
+					var from_grip := corner - attachment.transform.origin
+					maximum_projection = maxf(maximum_projection, from_grip.dot(axis))
 	return maximum_projection
 
 
