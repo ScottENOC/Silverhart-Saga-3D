@@ -322,6 +322,12 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	var arm_limit_samples := 0
 	var min_arm_extension := INF
 	var min_shoulder_to_grip := INF
+	var min_shoulder_to_wrist := INF
+	var max_shoulder_to_wrist := 0.0
+	var min_wrist_to_grip := INF
+	var max_wrist_to_grip := 0.0
+	var max_arm_chain_overrun := 0.0
+	var max_grip_reconstruction_error := 0.0
 	var max_measured_arm_length := 0.0
 	var min_measured_arm_length := INF
 	var min_elbow_flexion := INF
@@ -350,12 +356,42 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		if measured_arm_max <= 0.05:
 			continue
 		var grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		# Keep the arm invariant independent of the equipment socket. Wrist is
+		# the arm-chain endpoint; the weapon's grip offset is measured separately.
+		var shoulder_to_wrist := shoulder.distance_to(wrist)
+		var wrist_to_grip := wrist.distance_to(grip)
 		var shoulder_to_grip := shoulder.distance_to(grip)
-		var arm_hand_extension_fraction := shoulder_to_grip / measured_arm_max
+		var arm_chain_length := (float(arm_rig.upper_len) + float(arm_rig.fore_len)) * world_scale
+		var arm_chain_overrun := maxf(0.0, shoulder_to_wrist - arm_chain_length)
+		var attachment: BoneAttachment3D = aldric.equipment_attachments.get("weapon") as BoneAttachment3D
+		var socket_bone := aldric_skeleton.find_bone(attachment.bone_name) if attachment != null else -1
+		var socket_pose: Transform3D = aldric_director.anchor_recorder.poses.get(socket_bone, aldric_skeleton.get_bone_global_pose(socket_bone)) if socket_bone >= 0 else Transform3D.IDENTITY
+		var reconstructed_grip := aldric_skeleton.global_transform * (socket_pose * attachment.transform.origin) if attachment != null else Vector3.ZERO
+		var actual_attachment_grip := attachment.global_transform.origin if attachment != null else Vector3.ZERO
+		var grip_reconstruction_error := reconstructed_grip.distance_to(actual_attachment_grip) if attachment != null else 0.0
+		var arm_hand_extension_fraction := shoulder_to_wrist / measured_arm_max
 		min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
 		min_shoulder_to_grip = minf(min_shoulder_to_grip, shoulder_to_grip)
+		min_shoulder_to_wrist = minf(min_shoulder_to_wrist, shoulder_to_wrist)
+		max_shoulder_to_wrist = maxf(max_shoulder_to_wrist, shoulder_to_wrist)
+		min_wrist_to_grip = minf(min_wrist_to_grip, wrist_to_grip)
+		max_wrist_to_grip = maxf(max_wrist_to_grip, wrist_to_grip)
+		max_arm_chain_overrun = maxf(max_arm_chain_overrun, arm_chain_overrun)
+		max_grip_reconstruction_error = maxf(max_grip_reconstruction_error, grip_reconstruction_error)
 		min_measured_arm_length = minf(min_measured_arm_length, measured_arm_max)
 		max_measured_arm_length = maxf(max_measured_arm_length, measured_arm_max)
+		if sample_index == 0 or sample_index == 30 or sample_index == 60:
+			print("COMBAT_ARM_SOCKET_DIAGNOSTIC sample=%d upper_bone=%s fore_bone=%s hand_bone=%s socket_bone=%s shoulder_wrist_m=%.3f wrist_grip_m=%.3f shoulder_grip_m=%.3f arm_chain_m=%.3f socket_reconstruction_error_m=%.4f" % [
+				sample_index, aldric_skeleton.get_bone_name(int(arm_bones["upper"])),
+				aldric_skeleton.get_bone_name(int(arm_bones["fore"])),
+				aldric_skeleton.get_bone_name(int(arm_bones["hand"])),
+				attachment.bone_name if attachment != null else &"<missing>",
+				shoulder_to_wrist, wrist_to_grip, shoulder_to_grip, arm_chain_length, grip_reconstruction_error
+			])
+		if arm_chain_overrun > 0.025:
+			return {"ok": false, "reason": "skeleton arm invariant failed at sample %d: shoulder_to_wrist=%.3fm exceeds upper+forearm chain=%.3fm by %.3fm (wrist_to_grip=%.3fm shoulder_to_grip=%.3fm)" % [
+				sample_index, shoulder_to_wrist, arm_chain_length, arm_chain_overrun, wrist_to_grip, shoulder_to_grip
+			]}
 		min_elbow_flexion = minf(min_elbow_flexion, elbow_flexion_deg)
 		# Reject poses that use more than two-thirds of the measured arm's
 		# shoulder-to-grip extension, even if the elbow is not quite locked.
@@ -406,7 +442,7 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	if best_sample.is_empty():
-		return {"ok": false, "reason": "no Sword slash sample meets contact envelope; min_arm_extension=%.3f limit=%.3f eligible_arm_samples=%d min_shoulder_grip_m=%.3f measured_arm_length_range_m=%.3f..%.3f min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [min_arm_extension, ARM_HAND_EXTENSION_FRACTION, arm_limit_samples, min_shoulder_to_grip, min_measured_arm_length, max_measured_arm_length, min_elbow_flexion, best_contact_clearance, best_retreat_clearance]}
+		return {"ok": false, "reason": "no Sword slash sample meets contact envelope; min_shoulder_wrist_m=%.3f max_shoulder_wrist_m=%.3f min_wrist_grip_m=%.3f min_shoulder_grip_m=%.3f arm_extension_ratio=%.3f limit=%.3f max_arm_chain_overrun_m=%.3f max_grip_reconstruction_error_m=%.4f eligible_arm_samples=%d arm_length_range_m=%.3f..%.3f min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [min_shoulder_to_wrist, max_shoulder_to_wrist, min_wrist_to_grip, min_shoulder_to_grip, min_arm_extension, ARM_HAND_EXTENSION_FRACTION, max_arm_chain_overrun, max_grip_reconstruction_error, arm_limit_samples, min_measured_arm_length, max_measured_arm_length, min_elbow_flexion, best_contact_clearance, best_retreat_clearance]}
 	best_sample["ok"] = true
 	best_sample["root_reach_m"] = best_root_reach
 	best_sample["target_capsule_a"] = target_a
