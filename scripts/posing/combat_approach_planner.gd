@@ -19,6 +19,37 @@ static func required_approach_steps(
 	return int(ceil(gap / max_stride_m))
 
 
+## Build an approach from a measured attack-trajectory contact envelope.
+## The reach value is the greatest root-to-target separation at which the sampled
+## attack animation contacts the target proxy with the requested clearance margin.
+## No arm-length/blade-length sum or reach multiplier is involved.
+static func build_measured_approach_plan(
+	current_root_to_target_m: float,
+	measured_attack_root_reach_m: float,
+	max_stride_m: float = DEFAULT_MAX_STRIDE_M
+) -> Dictionary:
+	var current_distance := maxf(0.0, current_root_to_target_m)
+	var measured_reach := maxf(0.0, measured_attack_root_reach_m)
+	var stride_limit := maxf(0.0, max_stride_m)
+	var closure := maxf(0.0, current_distance - measured_reach)
+	var strides: Array[float] = []
+	if stride_limit > 0.0:
+		var remaining := closure
+		while remaining > 0.001:
+			var stride := minf(stride_limit, remaining)
+			strides.append(stride)
+			remaining -= stride
+	return {
+		"ok": measured_reach > 0.0 and stride_limit > 0.0,
+		"initial_root_target_m": current_distance,
+		"measured_attack_root_reach_m": measured_reach,
+		"approach_distance_m": closure,
+		"stride_limit_m": stride_limit,
+		"strides_m": strides,
+		"step_count": strides.size()
+	}
+
+
 ## Start the swing while approaching so its contact time coincides with arrival.
 ## The returned delay is measured from approach start. A negative result means
 ## the swing must already be underway (caller should clamp to zero and report late).
