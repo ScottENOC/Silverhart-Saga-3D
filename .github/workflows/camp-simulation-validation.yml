@@ -7,9 +7,12 @@ on:
       - "scripts/simulation/camp_simulation.gd"
       - "scripts/simulation/camp_site_evaluator.gd"
       - "scripts/world/hollow_tankard.gd"
+      - "scripts/simulation/camp_night_ambush_spawn_selector.gd"
       - "scripts/simulation/world_simulation.gd"
       - "tests/test_camp_simulation.gd"
       - "tests/test_camp_site_evaluator.gd"
+      - "tests/test_camp_night_ambush_encounter.gd"
+      - "tests/test_camp_night_ambush_spawn_selector.gd"
       - ".github/workflows/camp-simulation-validation.yml"
       - "project.godot"
   workflow_dispatch:
@@ -51,3 +54,5 @@ jobs:
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_simulation.gd
       - name: Run camp site evaluator regression tests
         run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_site_evaluator.gd
+      - name: Run camp night ambush and spawn-selection regression tests
+        run: bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_night_ambush_encounter.gd && bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_camp_night_ambush_spawn_selector.gd
