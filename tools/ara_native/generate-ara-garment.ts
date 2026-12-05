@@ -36,7 +36,7 @@ const onlyBottom = args.includes("--only-bottom");
 const debugColors = args.includes("--debug-colors");
 const noGusset = args.includes("--no-gusset");
 const slider = (flag: string): number | undefined => (args.includes(flag) ? Number(arg(flag)) : undefined);
-const rise = slider("--rise"), frontCoverage = slider("--front-coverage"), backCoverage = slider("--back-coverage"), legCut = slider("--leg-cut");
+const rise = slider("--rise"), frontCoverage = slider("--front-coverage"), backCoverage = slider("--back-coverage"), legCut = slider("--leg-cut"), fabricTension = slider("--fabric-tension");
 const onlyTop = args.includes("--only-top");
 const garmentKind = arg("--garment", "bikini");
 const skirtLengthCm = Number(arg("--skirt-length-cm", "45"));
@@ -62,7 +62,7 @@ if (onlyBottom && onlyTop) throw new Error("--only-top and --only-bottom cannot 
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
 if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
 if (bottomCut && !["brief", "string"].includes(bottomCut)) throw new Error("Unsupported bikini bottom cut: " + bottomCut);
-for (const [name, value] of [["rise", rise], ["front-coverage", frontCoverage], ["back-coverage", backCoverage], ["leg-cut", legCut]] as const) {
+for (const [name, value] of [["rise", rise], ["front-coverage", frontCoverage], ["back-coverage", backCoverage], ["leg-cut", legCut], ["fabric-tension", fabricTension]] as const) {
   if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 1)) throw new Error("--" + name + " must be between 0 and 1");
 }
 if (!PATTERNS.includes(selectedPattern)) throw new Error("Unsupported fabric material: " + selectedPattern);
@@ -104,7 +104,7 @@ const g: GCtx = {
   },
 };
 const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, debugColors };
-const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut };
+const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut, fabricTension };
 const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
