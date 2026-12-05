@@ -3031,7 +3031,11 @@ func _start_farm_wolf_encounter() -> void:
 		active_character_id = "player"
 	_activate_combat_controller(enemy_ids, party_ids_active, controlled_ids)
 	_update_combat_ui()
-	_show_dialogue("Wilderness", "A low growl rolls through the trees. Three wolves emerge frfunc _on_camp_night_encounter_resolved(result: Dictionary) -> void:
+	_show_dialogue("Wilderness", "A low growl rolls through the trees. Three wolves emerge from the den and spread out to surround you.", [{"id": "continue", "label": "Stand your ground.", "text": ""}])
+
+
+
+func _on_camp_night_encounter_resolved(result: Dictionary) -> void:
 	if simulation == null or encounter_active or simulation.is_in_combat:
 		return
 	if not bool(result.get("attacked", false)):
@@ -3106,11 +3110,6 @@ func _start_farm_wolf_encounter() -> void:
 			"A sudden snarl tears through the darkness. Two wolves have found a way through the night and are closing on the sleeping party!",
 			[{"id": "continue", "label": "Fight back!", "text": ""}]
 		)
-
- wolves are already among the sleeping party!",
-			[{"id": "continue", "label": "Fight back!", "text": ""}]
-		)
-
 
 func _check_encounter_resolution() -> void:
 	if not encounter_active or not active_encounter_resolver.is_valid():
