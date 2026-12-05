@@ -25,6 +25,8 @@ var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
 var equipment_stowed: Dictionary = {}
 var body_variant: String = "female"
+## Stable simulation identity used to select this wearer's offline-fitted garment set.
+var character_id: String = ""
 var appearance_details: AraCharacterDetails
 const GARMENT_ASSET_ROOT := "res://art/characters/ara_runtime/garments/"
 const EQUIPMENT_PROP_ROOT := "res://art/characters/ara_runtime/props/"
@@ -163,14 +165,22 @@ func _dump_garment_surface_report() -> void:
 func _character_garment_asset_path(garment_id: String) -> String:
 	if loaded_asset_path.is_empty():
 		return ""
-	var character_key := loaded_asset_path.get_file().get_basename().to_lower().replace("-", "_")
-	match character_key:
+	var character_keys: Array[String] = []
+	if not character_id.is_empty():
+		character_keys.append(character_id.to_lower().replace("-", "_"))
+	var body_key := loaded_asset_path.get_file().get_basename().to_lower().replace("-", "_")
+	match body_key:
 		"wren_talbot":
-			character_key = "wren"
+			body_key = "wren"
 		"ser_aldric_thorne":
-			character_key = "aldric"
-	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
-	return candidate if ResourceLoader.exists(candidate) else ""
+			body_key = "aldric"
+	if not character_keys.has(body_key):
+		character_keys.append(body_key)
+	for character_key in character_keys:
+		var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
+		if ResourceLoader.exists(candidate):
+			return candidate
+	return ""
 
 
 func _clear_garment_attachments() -> void:

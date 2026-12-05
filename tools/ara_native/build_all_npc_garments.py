@@ -36,6 +36,25 @@ def sha256_value(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+
+COMPANION_FIT_OVERRIDES = {
+    "companion_wren_talbot": 0.4,
+    "companion_mirabel_quill": 0.1,
+    "companion_dagna": 0.8,
+    "companion_reyna_fletcher": 0.5,
+}
+
+
+def stable_slider(wearer_id: str, slider_id: str) -> float:
+    """Return an authored companion fit or a stable generated NPC value."""
+    canonical_id = wearer_id.lower().replace("-", "_")
+    if canonical_id in COMPANION_FIT_OVERRIDES:
+        return COMPANION_FIT_OVERRIDES[canonical_id]
+    value = 2166136261
+    for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).encode("utf-8"):
+        value = ((value ^ byte_value) * 16777619) & 0x7fffffff
+    return 0.4 + 0.4 * value / 2147483647.0
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--profiles", default="art/characters/hollowmere/profiles.json")
@@ -62,6 +81,10 @@ def main():
         builder,
         root / "tools/ara_native/generate-ara-garment.ts",
         root / "tools/ara_native/vendor/src/core/garments/skirt.ts",
+        root / "tools/ara_native/vendor/src/core/garments/kit.ts",
+        root / "tools/ara_native/vendor/src/core/garments/swimwear.ts",
+        root / "tools/garment_poc/patch_surface_holes.py",
+        root / "tools/garment_poc/clearance.py",
         root / "tools/blender/export_ara_character_body_surface.py",
         root / "tools/blender/attach_ara_character_garment.py",
         root / "tools/blender/render_ara_character_garment_review.py",
@@ -73,9 +96,9 @@ def main():
         ("ara_player_female_body.glb", 0, "Generic female player base"),
     ]:
         entries.append({
-            "key": Path(body_name).stem, "body": root / "art/characters/ara_runtime" / body_name,
+            "key": "player", "body": root / "art/characters/ara_runtime" / body_name,
             "params": {"name": label, "gender": gender, "muscle": 0.5, "weight": 0.5, "height": 0.5, "proportions": 0.5, "breasts": 0.5, "legs": 0.5},
-            "name": label,
+            "name": label, "wearer_id": "player",
         })
 
     for entry in load_json(root / opt.profiles).get("characters", []):
@@ -85,7 +108,7 @@ def main():
             continue
         if int(entry["params"].get("gender", 1)) != 0:
             continue
-        if entry.get("id") in {"wren_talbot", "ser_aldric_thorne"}:
+        if entry.get("id") in {"wren_talbot", "reyna_fletcher", "mirabel_quill", "ser_aldric_thorne"}:
             continue
         model_name = str(entry.get("model", "")).strip()
         if not model_name:
@@ -93,20 +116,24 @@ def main():
         params = entry["params"]
         fit = entry.get("garment_fit", {})
         entries.append({
-            "key": Path(model_name).stem, "body": hollowmere_dir / model_name,
+            "key": str(entry.get("game_id") or entry.get("id") or Path(model_name).stem), "body": hollowmere_dir / model_name,
             "params": params, "name": str(entry.get("name", params.get("name", entry.get("id", model_name)))),
+            "wearer_id": str(entry.get("game_id") or entry.get("id") or Path(model_name).stem),
             "skirt_length_cm": str(fit.get("skirt_length_cm", entry.get("skirt_length_cm", params.get("skirt_length_cm", opt.skirt_length_cm)))),
         })
 
-    for profile_name, body_name, key in [
-        ("wren-ara.json", "wren.glb", "wren"),
-        ("dagna-ara.json", "dagna.glb", "dagna"),
+    for profile_name, body_name, key, skirt_length in [
+        ("wren-ara.json", "wren.glb", "companion_wren_talbot", "45"),
+        ("dagna-ara.json", "dagna.glb", "companion_dagna", "55"),
+        ("reyna-ara.json", "reyna.glb", "companion_reyna_fletcher", "45"),
+        ("mirabel-ara.json", "mirabel.glb", "companion_mirabel_quill", "45"),
     ]:
         profile = load_json(companion_profiles / profile_name)
         entries.append({
             "key": key, "body": companions_dir / body_name, "params": profile.get("params", {}),
+            "wearer_id": key,
             "name": str(profile.get("params", {}).get("name", key)),
-            "skirt_length_cm": {"wren": "45", "aldric": "70", "dagna": "55"}[key],
+            "skirt_length_cm": skirt_length,
         })
 
     seen, completed, skipped, failed, attempted = set(), [], [], [], 0
@@ -127,7 +154,15 @@ def main():
         is_female = int(params.get("gender", 0)) != 1
         garment_specs = [("skirt", ["--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm))])]
         if is_female:
+            wearer_id = str(entry.get("wearer_id", key))
             garment_specs.append(("bikini_top", ["--bikini-top"]))
+            slider_args = [
+                "--rise", str(stable_slider(wearer_id, "rise")),
+                "--front-coverage", str(stable_slider(wearer_id, "front_coverage")),
+                "--back-coverage", str(stable_slider(wearer_id, "back_coverage")),
+                "--leg-cut", str(stable_slider(wearer_id, "leg_cut")),
+            ]
+            garment_specs.append(("bikini_bottom", ["--bikini-bottom", *slider_args]))
         target_dir = asset_root / key.replace("-", "_")
         target_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = target_dir / "fit-manifest.json"
@@ -136,7 +171,12 @@ def main():
         for garment, garment_args in garment_specs:
             filename = garment + ".glb"
             output_path = target_dir / filename
-            settings = {"params": params, "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None}
+            settings = {
+                "params": params,
+                "wearer_id": str(entry.get("wearer_id", key)),
+                "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None,
+                "fit_sliders": {name: stable_slider(str(entry.get("wearer_id", key)), name) for name in ("rise", "front_coverage", "back_coverage", "leg_cut")} if garment == "bikini_bottom" else None,
+            }
             cache_key = sha256_value({
                 "body_sha256": body_hash, "garment": garment, "settings": settings,
                 "generator_sha256": generator_hash,
@@ -163,15 +203,32 @@ def main():
                 source = output_dir / garment / (key + "-" + garment + "-runtime.glb")
                 if not source.is_file() or source.stat().st_size < 1000:
                     raise RuntimeError("Missing fitted runtime output: " + str(source))
-                temporary = output_path.with_suffix(".glb.tmp")
-                shutil.copy2(source, temporary)
-                temporary.replace(output_path)
-                manifest.setdefault("garments", {})[garment] = {
-                    "cache_key": cache_key, "body_sha256": body_hash,
-                    "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
-                    "review_dir": str((output_dir / "review").relative_to(root)),
-                    "status": "built",
-                }
+                preserve_accepted_wren_top = (
+                    key == "companion-wren-talbot"
+                    and garment == "bikini_top"
+                    and output_path.is_file()
+                )
+                if preserve_accepted_wren_top:
+                    # Generate and render a review candidate, but never replace
+                    # Wren's accepted production top before explicit visual approval.
+                    manifest.setdefault("review_candidates", {})[garment] = {
+                        "candidate_sha256": sha256_file(source),
+                        "settings": settings,
+                        "review_dir": str((output_dir / "review").relative_to(root)),
+                        "status": "built_not_deployed",
+                    }
+                    print("PRESERVED_ACCEPTED_WREN_TOP", str(output_path), flush=True)
+                else:
+                    temporary = output_path.with_suffix(".glb.tmp")
+                    shutil.copy2(source, temporary)
+                    temporary.replace(output_path)
+                    manifest.setdefault("garments", {})[garment] = {
+                        "cache_key": cache_key, "body_sha256": body_hash,
+                        "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
+                        "settings": settings,
+                        "review_dir": str((output_dir / "review").relative_to(root)),
+                        "status": "built",
+                    }
                 manifest["updated_by"] = "build_all_npc_garments.py"
                 write_json_atomic(manifest_path, manifest)
                 completed.append(f"{key}/{garment}")
@@ -184,6 +241,17 @@ def main():
                 }
                 write_json_atomic(manifest_path, manifest)
                 print("NPC_GARMENT_FIT_FAILED", key, garment, repr(exc), flush=True)
+        if key == "player":
+            # Generic NPCs without a dedicated authored body use the canonical female
+            # base skeleton, so publish matching fallback top and brief meshes too.
+            for generic_garment in ("bikini_top", "bikini_bottom"):
+                generic_source = target_dir / (generic_garment + ".glb")
+                if generic_source.is_file():
+                    generic_target = asset_root.parent / ("female_" + generic_garment + ".glb")
+                    generic_temporary = generic_target.with_suffix(".glb.tmp")
+                    shutil.copy2(generic_source, generic_temporary)
+                    generic_temporary.replace(generic_target)
+
         if opt.max_builds and attempted >= opt.max_builds:
             break
 

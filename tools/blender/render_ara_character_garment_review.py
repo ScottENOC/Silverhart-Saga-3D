@@ -16,6 +16,7 @@ def args():
     p.add_argument("--input-glb", required=True)
     p.add_argument("--output-dir", required=True)
     p.add_argument("--garment-only-glb", required=True)
+    p.add_argument("--character-key", default="")
     return p.parse_args(raw)
 
 
@@ -28,6 +29,110 @@ def bounds(obj):
     return Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
 
 
+
+def companion_review_appearance(character_key):
+    """Match the authored runtime equipment appearance in review renders."""
+    settings = {
+        "companion-wren-talbot": {"material": "lace", "colour": "#080808", "opacity": 1.0, "roughness": 0.88},
+        "companion-mirabel-quill": {"material": "satin", "colour": "#1646A0", "opacity": 1.0, "roughness": 0.28},
+        "companion-dagna": {"material": "linen", "colour": "#737D6B", "opacity": 1.0, "roughness": 0.88},
+        "companion-reyna-fletcher": {"material": "jersey", "colour": "#F2F0EA", "opacity": 0.7, "roughness": 0.88},
+    }
+    return settings.get(character_key.lower().replace("_", "-"))
+
+
+def fabric_pattern_image(material_id):
+    """Reproduce the four authored Godot grayscale fabric swatches for review."""
+    import math
+    size = 64
+    image = bpy.data.images.new("SilverhartPattern_" + material_id, width=size, height=size, alpha=False)
+    pixels = []
+    def grid_distance(value, count):
+        cell = value * count
+        return abs((cell - math.floor(cell)) - 0.5)
+    def noise(x, y):
+        value = math.sin(x * 127.1 + y * 311.7) * 43758.5453
+        return value - math.floor(value)
+    for y in range(size):
+        for x in range(size):
+            u = (x + 0.5) / size
+            v = (y + 0.5) / size
+            fine_x = grid_distance(u, 18.0)
+            fine_y = grid_distance(v, 18.0)
+            n = noise(math.floor(u * 14.0), math.floor(v * 14.0))
+            if material_id == "lace":
+                value = 0.5 if fine_x < 0.055 or fine_y < 0.055 else (0.78 if n > 0.75 else 1.0)
+            elif material_id == "satin":
+                value = 0.72 + 0.28 * abs(math.sin((u + v) * 22.0))
+            elif material_id == "linen":
+                value = 0.55 if fine_x < 0.06 or fine_y < 0.06 else 0.94
+            else:  # jersey
+                value = 0.76 if fine_y < 0.07 else 0.96
+            value = max(0.18, min(1.0, value))
+            pixels.extend((value, value, value, 1.0))
+    image.pixels = pixels
+    image.pack()
+    return image
+
+
+def apply_review_appearance(objects, appearance):
+    """Apply a visible material analogue and authored alpha to the review meshes.
+
+    Geometry stays untouched. Fabric character is represented with procedural
+    micro-bump and catalogue roughness; runtime Godot material application is
+    validated separately by the equipment tests.
+    """
+    import re
+    hex_value = appearance["colour"].lstrip("#")
+    rgb = tuple(int(hex_value[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    material_id = appearance["material"]
+    for obj in objects:
+        for slot_index, slot in enumerate(obj.material_slots):
+            material = bpy.data.materials.new("Review_%s_%s" % (material_id, slot_index))
+            material.diffuse_color = (*rgb, appearance["opacity"])
+            material.use_nodes = True
+            nodes = material.node_tree.nodes
+            links = material.node_tree.links
+            nodes.clear()
+            output = nodes.new("ShaderNodeOutputMaterial")
+            principled = nodes.new("ShaderNodeBsdfPrincipled")
+            principled.inputs["Base Color"].default_value = (*rgb, 1.0)
+            principled.inputs["Roughness"].default_value = appearance["roughness"]
+            principled.inputs["Alpha"].default_value = appearance["opacity"]
+            pattern = nodes.new("ShaderNodeTexImage")
+            pattern.image = fabric_pattern_image(material_id)
+            multiply = nodes.new("ShaderNodeMixRGB")
+            multiply.blend_type = "MULTIPLY"
+            multiply.inputs[0].default_value = 1.0
+            multiply.inputs[1].default_value = (*rgb, 1.0)
+            links.new(pattern.outputs["Color"], multiply.inputs[2])
+            links.new(multiply.outputs["Color"], principled.inputs["Base Color"])
+            links.new(principled.outputs["BSDF"], output.inputs["Surface"])
+            noise = nodes.new("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value = 95.0 if material_id in ("jersey", "linen") else 55.0
+            noise.inputs["Detail"].default_value = 2.0
+            bump = nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = 0.12 if material_id == "linen" else 0.07
+            bump.inputs["Distance"].default_value = 0.018 if material_id == "linen" else 0.009
+            links.new(noise.outputs["Fac"], bump.inputs["Height"])
+            links.new(bump.outputs["Normal"], principled.inputs["Normal"])
+            if material_id == "satin":
+                principled.inputs["Roughness"].default_value = 0.22
+                anisotropic_input = principled.inputs.get("Anisotropic") or principled.inputs.get("Anisotropic IOR Level")
+                if anisotropic_input is not None:
+                    anisotropic_input.default_value = 0.28
+            # The exact lace grid is already present in the generated
+            # grayscale pattern texture. Avoid Blender-version-specific
+            # Wave Texture sockets here; the common noise bump remains the
+            # subtle fabric relief for every material.
+            if appearance["opacity"] < 1.0:
+                if hasattr(material, "surface_render_method"):
+                    material.surface_render_method = "DITHERED"
+                if hasattr(material, "blend_method"):
+                    material.blend_method = "BLEND"
+            slot.material = material
+    print("ARA_REVIEW_APPEARANCE_APPLIED", appearance)
+
 def main():
     opt = args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -37,6 +142,9 @@ def main():
     garment = [o for o in meshes if "garment" in o.name.lower() or "skirt" in o.name.lower() or "bikini" in o.name.lower() or "brief" in o.name.lower()]
     if not garment:
         raise RuntimeError("Review GLB contains no named garment mesh")
+    review_appearance = companion_review_appearance(opt.character_key)
+    if review_appearance:
+        apply_review_appearance(garment, review_appearance)
     for obj in garment:
         armature_modifiers = [m for m in obj.modifiers if m.type == "ARMATURE" and m.object is not None]
         if not armature_modifiers or not obj.vertex_groups:

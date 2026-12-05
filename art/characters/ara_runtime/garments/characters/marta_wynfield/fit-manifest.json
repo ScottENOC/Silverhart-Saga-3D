@@ -1,0 +1,219 @@
+{
+  "character": "marta-wynfield",
+  "garments": {
+    "bikini_bottom": {
+      "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
+      "cache_key": "5a83dd19a038e38a202c8abaaa920e76f0f281ded228d29bd0cbc890571f6c35",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "output_sha256": "3ef881d0112fbdfb26c88269eabe3e86f3b111c095c25fb0e2a9e1a8f762e62b",
+      "review_dir": "build/all-npc-garments/marta-wynfield/bikini_bottom/review",
+      "settings": {
+        "fit_sliders": {
+          "back_coverage": 0.735834742307586,
+          "front_coverage": 0.6257973025673057,
+          "leg_cut": 0.6064811577119311,
+          "rise": 0.6730384593238302
+        },
+        "params": {
+          "accessories": [
+            "bead_necklace"
+          ],
+          "african": 0.05,
+          "age": 0.9,
+          "animations": true,
+          "asian": 0.12,
+          "bottom": "wrapper_long",
+          "breasts": 0.4,
+          "carry": "none",
+          "caucasian": 0.83,
+          "detail": "medium",
+          "expression": "neutral",
+          "eyes": "grey",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "long_tunic": {
+              "color": "#776f5b",
+              "color2": "#c0ad82",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#554d40",
+              "color2": "#554d40",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "braid01",
+          "hairColor": "#8A6A4C",
+          "hairTint": "#8A6A4C",
+          "hat": "none",
+          "height": 0.42,
+          "jacket": "none",
+          "legs": 0.42,
+          "muscle": 0.28,
+          "name": "Elder Marta Wynfield",
+          "outfit": "none",
+          "proportions": 0.46,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1841,
+          "shoes": "sandals",
+          "skinTint": "#E0B99B",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "long_tunic",
+          "underBottom": "none",
+          "underTop": "bra",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.48
+        },
+        "skirt_length_cm": null,
+        "wearer_id": "marta_wynfield"
+      },
+      "status": "built"
+    },
+    "bikini_top": {
+      "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
+      "cache_key": "2984248b389f84c17fa90be7082f232fa3dba0c45ae86e72481cd8a8ae41e3ef",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "output_sha256": "02352e128cb7f43da6137100bbfe9de4123a65635f810b2d9369536e21ea144e",
+      "review_dir": "build/all-npc-garments/marta-wynfield/bikini_top/review",
+      "settings": {
+        "fit_sliders": null,
+        "params": {
+          "accessories": [
+            "bead_necklace"
+          ],
+          "african": 0.05,
+          "age": 0.9,
+          "animations": true,
+          "asian": 0.12,
+          "bottom": "wrapper_long",
+          "breasts": 0.4,
+          "carry": "none",
+          "caucasian": 0.83,
+          "detail": "medium",
+          "expression": "neutral",
+          "eyes": "grey",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "long_tunic": {
+              "color": "#776f5b",
+              "color2": "#c0ad82",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#554d40",
+              "color2": "#554d40",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "braid01",
+          "hairColor": "#8A6A4C",
+          "hairTint": "#8A6A4C",
+          "hat": "none",
+          "height": 0.42,
+          "jacket": "none",
+          "legs": 0.42,
+          "muscle": 0.28,
+          "name": "Elder Marta Wynfield",
+          "outfit": "none",
+          "proportions": 0.46,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1841,
+          "shoes": "sandals",
+          "skinTint": "#E0B99B",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "long_tunic",
+          "underBottom": "none",
+          "underTop": "bra",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.48
+        },
+        "skirt_length_cm": null,
+        "wearer_id": "marta_wynfield"
+      },
+      "status": "built"
+    },
+    "skirt": {
+      "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
+      "cache_key": "953d6fb5e728df4ea2743b0c0e428bf76c16d38e1ddbbbb8403d940ca4762a4a",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "output_sha256": "0a030ddc4bbcd1c1e33f14ecc8f4bede7c53b07965391e7efa71f6e1ac80c52d",
+      "review_dir": "build/all-npc-garments/marta-wynfield/skirt/review",
+      "settings": {
+        "fit_sliders": null,
+        "params": {
+          "accessories": [
+            "bead_necklace"
+          ],
+          "african": 0.05,
+          "age": 0.9,
+          "animations": true,
+          "asian": 0.12,
+          "bottom": "wrapper_long",
+          "breasts": 0.4,
+          "carry": "none",
+          "caucasian": 0.83,
+          "detail": "medium",
+          "expression": "neutral",
+          "eyes": "grey",
+          "faceBones": true,
+          "faceShapes": true,
+          "facialHair": "none",
+          "garmentStyles": {
+            "long_tunic": {
+              "color": "#776f5b",
+              "color2": "#c0ad82",
+              "pattern": "solid"
+            },
+            "wrapper_long": {
+              "color": "#554d40",
+              "color2": "#554d40",
+              "pattern": "solid"
+            }
+          },
+          "gender": 0,
+          "hair": "braid01",
+          "hairColor": "#8A6A4C",
+          "hairTint": "#8A6A4C",
+          "hat": "none",
+          "height": 0.42,
+          "jacket": "none",
+          "legs": 0.42,
+          "muscle": 0.28,
+          "name": "Elder Marta Wynfield",
+          "outfit": "none",
+          "proportions": 0.46,
+          "restPose": "A",
+          "rig": "game",
+          "seed": 1841,
+          "shoes": "sandals",
+          "skinTint": "#E0B99B",
+          "speechShapes": false,
+          "tattoos": [],
+          "top": "long_tunic",
+          "underBottom": "none",
+          "underTop": "bra",
+          "underwear": false,
+          "weapon": "none",
+          "weight": 0.48
+        },
+        "skirt_length_cm": "45",
+        "wearer_id": "marta_wynfield"
+      },
+      "status": "built"
+    }
+  },
+  "schema": 1,
+  "updated_by": "build_all_npc_garments.py"
+}

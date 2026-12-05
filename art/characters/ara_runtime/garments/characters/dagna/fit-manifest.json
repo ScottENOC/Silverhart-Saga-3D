@@ -1,19 +1,26 @@
 {
   "character": "dagna",
   "garments": {
+    "bikini_bottom": {
+      "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
+      "cache_key": "842c6f4ea32b453df06595fdb4956c23298fe9d4a8eda7ebc294afafaad12234",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/dagna.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/dagna.json', '--character-key', 'dagna', '--display-name', 'Dagna Stoneward', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/dagna/bikini_bottom', '--bikini-bottom', '--rise', '0.7323316517902221', '--front-coverage', '0.5168485697902966', '--back-coverage', '0.46217538158510596', '--leg-cut', '0.6738992042252325']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
     "bikini_top": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "e7f0feb0d5b6a2b24ce82f33ce6d1ba73e0f3287e321dfb2149170915038ac89",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "71da2d08ee21fc2c9785e53a3457198fc5390037bec2789d9b4b4c83468008a5",
+      "cache_key": "4274694182b1efde65185928dc58989bc074284e149cc2df158cbcadb8d9eb30",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "98a2e9bf40c056248e26be1f3ad03436b8dbae6a7806002748a95f44f685a367",
       "review_dir": "build/all-npc-garments/dagna/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "a94f775683b0be5b125edb52f535e5caf03031252eeb755f7abfb4dc2d7baf70",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "6fcbb92cd34ad68e89af8e510fd9c55bc93af3a88d8a290d01e174cb973c2dae",
+      "cache_key": "e94bf7178ec58bd92a1a35ef05bbaac013572f5b7b64848a82dd71c589795879",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "4af12506e3f008cb82ff8cf836f2ce93d59d86a9a64e3e0b395a993823662856",
       "review_dir": "build/all-npc-garments/dagna/skirt/review",
       "status": "built"
     }

@@ -9,8 +9,9 @@ func _run() -> void:
 	_verify_character(
 		"Generic female player",
 		"res://art/characters/ara_runtime/ara_player_female_body.glb",
-		"ara_player_female_body"
+		"player"
 	)
+	_verify_generic_fallbacks()
 	var profile_file := FileAccess.open("res://art/characters/hollowmere/profiles.json", FileAccess.READ)
 	assert(profile_file != null, "Hollowmere profiles are required for fitted-garment coverage")
 	var data: Dictionary = JSON.parse_string(profile_file.get_as_text())
@@ -22,19 +23,44 @@ func _run() -> void:
 		if int(params.get("gender", 1)) != 0 or String(profile.get("game_id", "")) == "player":
 			continue
 		var model_name := String(profile.get("model", ""))
-		var key := model_name.get_file().get_basename().to_lower()
+		var key := String(profile.get("game_id", profile.get("id", model_name.get_file().get_basename()))).to_lower().replace("-", "_")
 		var body_path := "res://art/characters/hollowmere/" + model_name
-		if String(profile.get("id", "")) == "wren_talbot":
-			key = "wren"
-			body_path = "res://art/characters/companions/wren.glb"
+		match String(profile.get("id", "")):
+			"wren_talbot":
+				key = "companion_wren_talbot"
+				body_path = "res://art/characters/companions/wren.glb"
+			"reyna_fletcher":
+				key = "companion_reyna_fletcher"
+				body_path = "res://art/characters/companions/reyna.glb"
+			"mirabel_quill":
+				key = "companion_mirabel_quill"
+				body_path = "res://art/characters/companions/mirabel.glb"
 		_verify_character(String(profile.get("name", key)), body_path, key)
 	_verify_character(
 		"Dagna Stoneward",
 		"res://art/characters/companions/dagna.glb",
-		"dagna"
+		"companion_dagna"
 	)
 	print("FEMALE_CHARACTER_GARMENT_FITS_TEST: PASS")
 	quit(0)
+
+
+func _verify_generic_fallbacks() -> void:
+	var body_scene := load("res://art/characters/ara_runtime/ara_player_female_body.glb") as PackedScene
+	assert(body_scene != null, "Generic female base body could not be loaded")
+	var body_root := body_scene.instantiate()
+	var body_skeleton := _find_skeleton(body_root)
+	assert(body_skeleton != null, "Generic female base body has no skeleton")
+	for garment_id in ["bikini_top", "bikini_bottom"]:
+		var path: String = "res://art/characters/ara_runtime/garments/female_" + String(garment_id) + ".glb"
+		assert(ResourceLoader.exists(path), "Generic female fallback is missing " + garment_id)
+		var garment_scene := load(path) as PackedScene
+		assert(garment_scene != null, "Generic female fallback could not load " + garment_id)
+		var garment_root := garment_scene.instantiate()
+		var garment_skeleton := _find_skeleton(garment_root)
+		assert(garment_skeleton != null and _same_skeleton(body_skeleton, garment_skeleton), "Generic female fallback skeleton mismatch for " + garment_id)
+		garment_root.free()
+	body_root.free()
 
 func _verify_character(display_name: String, body_path: String, character_key: String) -> void:
 	assert(ResourceLoader.exists(body_path), "%s accepted body is missing: %s" % [display_name, body_path])
@@ -46,7 +72,7 @@ func _verify_character(display_name: String, body_path: String, character_key: S
 	var manifest_path := GARMENT_ROOT + character_key + "/fit-manifest.json"
 	assert(FileAccess.file_exists(manifest_path), "%s fitted-garment manifest is missing" % display_name)
 	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
-	for garment_id in ["skirt", "bikini_top"]:
+	for garment_id in ["skirt", "bikini_top", "bikini_bottom"]:
 		var asset_path: String = GARMENT_ROOT + character_key + "/" + garment_id + ".glb"
 		assert(ResourceLoader.exists(asset_path), "%s is missing fitted %s: %s" % [display_name, garment_id, asset_path])
 		assert(manifest.get("garments", {}).get(garment_id, {}).get("status", "") == "built", "%s %s manifest is not marked built" % [display_name, garment_id])

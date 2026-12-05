@@ -10,19 +10,41 @@ const AUTO_EQUIPMENT_SLOTS := ["underBottom", "underTop", "shirt", "pants", "sho
 static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) -> bool:
 	if state == null or state.id.is_empty() or not state.alive or state.race == "animal":
 		return false
+	if not _has_supported_fitting_body(state, npc_profile):
+		return false
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
-		CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
-		return false
-	if state.tags.has("clothing_loadout_locked"):
-		return false
+		var wren_changed := CAMPAIGN_CHARACTER_FACTORY.ensure_wren_skirt_loadout(state)
+		var wren_rng := RandomNumberGenerator.new()
+		wren_rng.seed = _stable_seed(state.id)
+		wren_changed = _ensure_slot(state, "underBottom", "female", "female", wren_rng) or wren_changed
+		return _apply_companion_overrides(state) or wren_changed
 	var body_variant := _body_variant_for(state, npc_profile)
+	if state.tags.has("clothing_loadout_locked"):
+		if body_variant != "female":
+			return false
+		var locked_rng := RandomNumberGenerator.new()
+		locked_rng.seed = _stable_seed(state.id)
+		var locked_changed := _ensure_slot(state, "underBottom", "female", "female", locked_rng)
+		locked_changed = _ensure_slot(state, "underTop", "female", "female", locked_rng) or locked_changed
+		return _apply_companion_overrides(state) or locked_changed
 	var wearer_category := "female" if body_variant == "female" else "male"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
 	for slot in AUTO_EQUIPMENT_SLOTS:
 		changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
-	return changed
+	return _apply_companion_overrides(state) or changed
+
+static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
+	# Do not attach human-shaped fitted meshes to a non-human model we have not
+	# actually fitted. Explicit support tags allow a future accepted body GLB.
+	if state.tags.has("garment_fitting_supported"):
+		return true
+	var progression: Dictionary = npc_profile.get("progression", {})
+	var race_value: Variant = npc_profile.get("race", npc_profile.get("species", progression.get("race", state.race)))
+	var race_id := String(race_value).to_lower().strip_edges().replace("-", "_").replace(" ", "_")
+	return race_id in ["human", "elf", "dwarf", "half_elf", "halfling", "gnome"]
+
 
 static func _body_variant_for(state: CharacterState, npc_profile: Dictionary) -> String:
 	var params: Dictionary = npc_profile.get("params", {})
@@ -38,6 +60,8 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		var preferred_style := ""
 		if body_variant == "female" and slot == "underTop":
 			preferred_style = "bikini_top"
+		elif body_variant == "female" and slot == "underBottom":
+			preferred_style = "bikini_bottom"
 		elif body_variant == "female" and slot == "pants":
 			preferred_style = "skirt"
 		var equipped_style := String(equipped.get("garment_style_id", equipped.get("id", "")))
@@ -54,6 +78,8 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 		if String(item.get("equipment_slot", "")) != slot:
 			continue
 		if body_variant == "female" and slot == "underTop" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_top":
+			continue
+		if body_variant == "female" and slot == "underBottom" and String(item.get("garment_style_id", item.get("id", ""))) != "bikini_bottom":
 			continue
 		if body_variant == "female" and slot == "pants" and String(item.get("garment_style_id", item.get("id", ""))) != "skirt":
 			continue
@@ -77,7 +103,7 @@ static func _ensure_slot(state: CharacterState, slot: String, wearer_category: S
 	item["garment_visual"] = String(selected.get("garment_visual", item.get("garment_visual", "")))
 	item["garment_style_id"] = String(selected.get("id", ""))
 	item["npc_wear_category"] = String(selected.get("wear_category", "unisex"))
-	item["garment_appearance"] = _make_appearance(selected, rng)
+	item["garment_appearance"] = _make_appearance(selected, rng, _garment_identity_for_state(state))
 	if not state.add_inventory_item(item):
 		return false
 	if not state.equip_inventory_item(instance_id):
@@ -97,7 +123,7 @@ static func _has_catalog_visual(item: Dictionary) -> bool:
 	return not GarmentCatalog.get_garment_for_visual(visual).is_empty() or not GarmentCatalog.get_garment(visual).is_empty()
 
 
-static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, wearer_id: String) -> Dictionary:
 	var rare_weight := float(GarmentCatalog.get_npc_pool_weight(true))
 	var common_weight := float(GarmentCatalog.get_npc_pool_weight(false))
 	var rare_colour := rng.randf() * (rare_weight + common_weight) < rare_weight
@@ -132,12 +158,80 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator) ->
 	if String(garment.get("id", "")) == "skirt":
 		var lengths := [35, 45, 55, 65]
 		appearance["skirt_length_cm"] = lengths[rng.randi_range(0, lengths.size() - 1)]
+	elif String(garment.get("id", "")) == "bikini_bottom":
+		appearance["fit_sliders"] = {
+			"rise": _stable_slider(wearer_id, "rise"),
+			"front_coverage": _stable_slider(wearer_id, "front_coverage"),
+			"back_coverage": _stable_slider(wearer_id, "back_coverage"),
+			"leg_cut": _stable_slider(wearer_id, "leg_cut")
+		}
 	return appearance
+
+static func _companion_garment_override(wearer_id: String) -> Dictionary:
+	match _canonical_garment_wearer_id(wearer_id):
+		"companion_wren_talbot":
+			return {"material_id": "lace", "colour_id": "black", "colour": "#080808", "opacity": 1.0, "slider": 0.4}
+		"companion_mirabel_quill":
+			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
+		"companion_dagna":
+			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.8}
+		"companion_reyna_fletcher":
+			return {"material_id": "jersey", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.7, "slider": 0.5}
+	return {}
+
+
+static func _apply_companion_overrides(state: CharacterState) -> bool:
+	var wearer_id := _garment_identity_for_state(state)
+	var override := _companion_garment_override(wearer_id)
+	if override.is_empty():
+		return false
+	var changed := false
+	for slot_variant in state.equipped_item_data.keys():
+		var slot := String(slot_variant)
+		var item: Variant = state.equipped_item_data.get(slot_variant, {})
+		if not item is Dictionary:
+			continue
+		var style_id := String(item.get("garment_style_id", item.get("id", "")))
+		if style_id not in ["bikini_top", "bikini_bottom"]:
+			continue
+		var appearance: Dictionary = item.get("garment_appearance", {}).duplicate(true)
+		appearance["material_id"] = String(override["material_id"])
+		appearance["colour_id"] = String(override["colour_id"])
+		appearance["colour"] = String(override["colour"])
+		appearance["opacity"] = float(override["opacity"])
+		if style_id == "bikini_bottom":
+			var slider := float(override["slider"])
+			appearance["fit_sliders"] = {"rise": slider, "front_coverage": slider, "back_coverage": slider, "leg_cut": slider}
+		var regions: Dictionary = appearance.get("regions", {}).duplicate(true)
+		for region_id in regions:
+			var region: Dictionary = regions[region_id].duplicate(true)
+			region["material_id"] = String(override["material_id"])
+			region["colour_id"] = String(override["colour_id"])
+			region["colour"] = String(override["colour"])
+			region["opacity"] = float(override["opacity"])
+			regions[region_id] = region
+		appearance["regions"] = regions
+		item["garment_appearance"] = appearance
+		state.equipped_item_data[slot_variant] = item
+		var instance_id := String(item.get("instance_id", ""))
+		for inventory_index in range(state.inventory.size()):
+			var inventory_item: Dictionary = state.inventory[inventory_index]
+			if String(inventory_item.get("instance_id", "")) == instance_id:
+				inventory_item["garment_appearance"] = appearance.duplicate(true)
+				state.inventory[inventory_index] = inventory_item
+				break
+		changed = true
+	return changed
+
 
 static func _pick_material(rng: RandomNumberGenerator) -> String:
 	var candidates: Array[Dictionary] = []
 	for material_id in GarmentCatalog.get_material_ids():
 		var material := GarmentCatalog.get_material(material_id)
+		# The catalogue has 31 Ara fabric patterns plus two Silverhart openwork
+		# construction types. Only fabric patterns are valid for a solid generated shell.
+		if String(material.get("kind", "")) != "fabric_pattern":
+			continue
 		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
 	return String(selected.get("id", "solid"))
@@ -154,6 +248,37 @@ static func _weighted_pick(entries: Array[Dictionary], rng: RandomNumberGenerato
 		if roll <= 0.0:
 			return entry.duplicate(true)
 	return entries.back().duplicate(true)
+
+
+## Stable 0.4..0.8 fitting values shared with the offline garment batch builder.
+## Hashing a salted character ID keeps the same NPC's cut stable across saves and rebuilds.
+static func _stable_slider(wearer_id: String, slider_id: String) -> float:
+	var canonical_id := _canonical_garment_wearer_id(wearer_id)
+	var seed_value: int = 2166136261
+	for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).to_utf8_buffer():
+		seed_value = int((seed_value ^ int(byte_value)) * 16777619) & 0x7fffffff
+	return 0.4 + 0.4 * float(seed_value) / 2147483647.0
+
+
+static func _garment_identity_for_state(state: CharacterState) -> String:
+	for tag_variant in state.tags:
+		var tag := String(tag_variant)
+		if tag.begins_with("garment_identity:"):
+			return _canonical_garment_wearer_id(tag.trim_prefix("garment_identity:"))
+	return _canonical_garment_wearer_id(state.id)
+
+
+static func _canonical_garment_wearer_id(wearer_id: String) -> String:
+	match wearer_id.to_lower():
+		"wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot":
+			return "companion_wren_talbot"
+		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
+			return "companion_dagna"
+		"reyna_fletcher", "companion_reyna_fletcher":
+			return "companion_reyna_fletcher"
+		"mirabel_quill", "companion_mirabel_quill":
+			return "companion_mirabel_quill"
+	return wearer_id.to_lower().replace("-", "_")
 
 static func _stable_seed(value: String) -> int:
 	var seed_value: int = 2166136261

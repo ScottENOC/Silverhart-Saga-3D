@@ -636,11 +636,11 @@
         "female": "female_bikini_bottom.glb"
       },
       "default_material": "solid",
-      "npc_weight": 0,
+      "npc_weight": 100,
       "regions": [
         "body"
       ],
-      "material_selection": "fixed"
+      "material_selection": "npc_weighted"
     },
     {
       "id": "long_tunic",

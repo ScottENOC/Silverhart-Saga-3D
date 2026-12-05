@@ -1,19 +1,26 @@
 {
   "character": "mirabel-quill",
   "garments": {
+    "bikini_bottom": {
+      "body_sha256": "440f12f15a582800e15a5259eb604262f62acc7ef32449f5c4113b5f95a5f9c1",
+      "cache_key": "1342f488911e21a371653a0409032f207edec9ea7a74d5a8b57da15716af9e51",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mirabel_quill.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mirabel-quill.json', '--character-key', 'mirabel-quill', '--display-name', 'Mirabel Quill', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mirabel-quill/bikini_bottom', '--bikini-bottom', '--rise', '0.6460377815393907', '--front-coverage', '0.5447917577553503', '--back-coverage', '0.7976489489887137', '--leg-cut', '0.7868386633632884']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
     "bikini_top": {
       "body_sha256": "440f12f15a582800e15a5259eb604262f62acc7ef32449f5c4113b5f95a5f9c1",
-      "cache_key": "a9576c5b017b27389ec18b03f14f6d65324abdb7944cf4c5cb439669105ce1e5",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "14db2ef49a410d7bab005ba534bbaa52f5dc336e54eeeb7e643e1fea9e062813",
+      "cache_key": "2c3e96f6db1aa4d05efacfa8d8571658ea654767acffde5eb88f8105a9c1a9e1",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "a3b592b43d999ada8c402252c296d99412956328cf7d5352522bf42d5aef768b",
       "review_dir": "build/all-npc-garments/mirabel-quill/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "440f12f15a582800e15a5259eb604262f62acc7ef32449f5c4113b5f95a5f9c1",
-      "cache_key": "4f435104c35150485d72677a708254c0ec7f90c66c67668bafa5245d56ec71ba",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "d900411b77fdd8e49946c7672a7e386e49eec4e3f07d6a826ecd5fa52f942b5d",
+      "cache_key": "32d99229b6aa5ee936060d241c4b3cd55cf293c2bccee45151334fc186765a75",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "efc65835750e9e810fc09d4ebc3ede8b1d508a20880a0fb3d57c955bbbe02a6a",
       "review_dir": "build/all-npc-garments/mirabel-quill/skirt/review",
       "status": "built"
     }

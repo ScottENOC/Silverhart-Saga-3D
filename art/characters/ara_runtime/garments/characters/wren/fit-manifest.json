@@ -1,19 +1,26 @@
 {
   "character": "wren",
   "garments": {
+    "bikini_bottom": {
+      "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
+      "cache_key": "9aca0c9c45336dfe8ea1e91882fc3ef41439bbe3bfdaf03437aaa713972729e6",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/companions/wren.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/wren.json', '--character-key', 'wren', '--display-name', 'Wren', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/wren/bikini_bottom', '--bikini-bottom', '--rise', '0.6495579865991874', '--front-coverage', '0.721714629568958', '--back-coverage', '0.41486078482813243', '--leg-cut', '0.4596605938205778']' returned non-zero exit status 1.",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "status": "failed"
+    },
     "bikini_top": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "3bec6598a44c51294ccec51d14190a2223351883a6ed3c5f6ac82822d4dc07d8",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "2127ed0159034425999de296bf8379b7123560a6599c94728f53302e3dbd4f80",
+      "cache_key": "b52985c2264cc014e4cb790c790c8c042b06681ae7779896ba68b5571b4d25a5",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "68a3c1e32cc209e1be24b31ac249075ca2e5e2f201a060efa08a9a64e94e9919",
       "review_dir": "build/all-npc-garments/wren/bikini_top/review",
       "status": "built"
     },
     "skirt": {
       "body_sha256": "72d25eaca5b93ad7ad1b37a312e66211316c1a3d60f28d77839b55ccfd4b4651",
-      "cache_key": "541808dd71226a66f38d1b4b32ba3d26a93f6f3d1502e72e1daa5933df17d3c7",
-      "generator_sha256": "958ee3da9904fe04a0fe3a1e1aff09d2d5c569e1403b5f2b5348d0b85bad2f8c",
-      "output_sha256": "7869a12d96653780b9fd0c27085bd9af7e5d7b153f4424c65d8e672cee325ad6",
+      "cache_key": "496cc4ac8189d5b31a94adc5f1065d0b03e8cf08f9cdf5410cbfc7358d29a751",
+      "generator_sha256": "b1bb452906e98871970b426f5adcc70711ad7a9b14add2658333901674c5d5e9",
+      "output_sha256": "56647e5f7ae598ae39cdee9229d50c9a100276afcf5ad40acf7c2ec86d683c0a",
       "review_dir": "build/all-npc-garments/wren/skirt/review",
       "status": "built"
     }

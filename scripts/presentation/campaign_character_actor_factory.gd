@@ -29,6 +29,7 @@ const COMPANION_ASSETS := {
 }
 static var _hollowmere_model_index: Dictionary = {}
 static var _hollowmere_body_variant_index: Dictionary = {}
+static var _hollowmere_garment_identity_index: Dictionary = {}
 static var _hollowmere_model_index_loaded := false
 
 
@@ -230,6 +231,25 @@ static func _companion_asset_definition(character_id: String) -> Dictionary:
 	return (COMPANION_ASSETS.get(character_id.to_lower(), {}) as Dictionary).duplicate(true)
 
 
+static func _garment_asset_identity(character_id: String) -> String:
+	match character_id.to_lower():
+		"player", "player_avatar", "player_character", "main_character":
+			return "player"
+		"wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot":
+			return "companion_wren_talbot"
+		"dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward":
+			return "companion_dagna"
+		"reyna_fletcher", "companion_reyna_fletcher":
+			return "companion_reyna_fletcher"
+		"mirabel_quill", "companion_mirabel_quill":
+			return "companion_mirabel_quill"
+	_ensure_hollowmere_model_index()
+	var indexed_identity := String(_hollowmere_garment_identity_index.get(character_id.to_lower(), ""))
+	if not indexed_identity.is_empty():
+		return indexed_identity
+	return character_id.to_lower().replace("-", "_")
+
+
 static func _resolve_character_model_path(character_id: String, profile: Dictionary, body_variant: String) -> String:
 	var companion_asset := _companion_asset_definition(character_id)
 	if not companion_asset.is_empty():
@@ -276,11 +296,13 @@ static func _ensure_hollowmere_model_index() -> void:
 		var model_path := "res://art/characters/hollowmere/" + model_name
 		var params: Dictionary = character.get("params", {})
 		var character_body_variant := "male" if int(params.get("gender", 0)) == 1 else "female"
+		var garment_identity := String(character.get("game_id", character.get("id", ""))).strip_edges().to_lower().replace("-", "_")
 		for key in ["id", "game_id"]:
 			var identity := String(character.get(key, "")).strip_edges().to_lower()
 			if not identity.is_empty():
 				_hollowmere_model_index[identity] = model_path
 				_hollowmere_body_variant_index[identity] = character_body_variant
+				_hollowmere_garment_identity_index[identity] = garment_identity
 
 
 static func _hollowmere_body_variant_for(character_id: String, fallback: String) -> String:
@@ -341,6 +363,7 @@ static func _create_actor_presentation(
 	actor.add_child(ara_model)
 
 	if ara_model.configure(model_path):
+		ara_model.character_id = _garment_asset_identity(character_id)
 		var has_baked_appearance := (
 		model_path.contains("/companions/")
 		or model_path.contains("/hollowmere/")
