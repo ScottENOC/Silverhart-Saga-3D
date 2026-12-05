@@ -113,8 +113,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	if actor_forward.dot(approach_vector) < 0.90:
 		_fail("Aldric's guard-facing direction is not aligned with Wren; refusing a sideways root slide")
 		return
-	var stride_duration := maxf(0.28, stride_limit / maxf(0.1, leg_length * APPROACH_SPEED_LEG_RATIO))
-	var stride_frames := maxi(8, ceili(stride_duration * CAPTURE_FPS))
+	var stride_duration := maxf(0.46, stride_limit / maxf(0.1, leg_length * APPROACH_SPEED_LEG_RATIO))
+	var stride_frames := maxi(12, ceili(stride_duration * CAPTURE_FPS))
 	var frame_cursor := frame_offset
 	var travelled := 0.0
 	var stride_values: Array = plan.get("strides_m", [])
