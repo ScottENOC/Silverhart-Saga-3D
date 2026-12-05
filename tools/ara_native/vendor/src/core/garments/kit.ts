@@ -36,6 +36,8 @@ export interface GarmentStyle {
   debugColors?: boolean;
   /** Diagnostic option to omit the connecting gusset. */
   noGusset?: boolean;
+  /** 0..1: how readily fabric bridges narrow concave notches instead of following skin. */
+  fabricTension?: number;
 }
 
 export interface GarmentDef {
