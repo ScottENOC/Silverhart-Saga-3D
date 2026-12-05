@@ -173,3 +173,10 @@ The source-file-level inventory is now maintained separately in [Hex-crpg dialog
 The existing [376-call-site ledger](campaign2_dialogue_callsite_ledger.md) remains scoped to direct `showDialogue(...)` calls in `campaign2Dialogue.js`. It is not a complete inventory of the other dialogue-bearing source modules. The next pass must extend call-site/branch-level tracking to keyed `dialogue.js` entries, ambient chatter, evergreen/personality conversations, contextual banter, and quest-specific modules.
 
 **No dialogue completion percentage is reported.** Until each source tree has a target mapping and branch/effect evidence, the correct state is partial or unreconciled.
+
+
+### Verified source-file scan update — 2026-12-06
+
+A direct fetch-and-scan of the pinned Hex-crpg tree has now confirmed additional dialogue-bearing modules that were missing from the initial index: `adelramCathedralShepherd.js`, `emberlodeExpansion.js`, and `millbrookContent.js`. It also confirms that `partyConversationDynamics.js`, `partyConversationRollout.js`, and `persistentCharacterCrossReactivity.js` contain authored conversation/reaction material and must be included in the active audit, not left as generic secondary candidates. The 16 keyed entries in `dialogue.js` are real ambient/arena dialogue despite that file also containing image diagnostics.
+
+The source ledger now records the scan results and conservative counts for the inspected modules. It remains a partial content scan: 212 root-level JavaScript files exist in the pinned source tree, and not all have yet been scanned or mapped to target functions/tests. No aggregate completion percentage is justified.
