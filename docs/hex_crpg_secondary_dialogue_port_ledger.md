@@ -120,3 +120,18 @@ This source/target test distinction is important: a comprehensive source regress
 The recursive source tree has 278 JavaScript files in subdirectories: 18 utility/performance scripts, 53 unit-test files, 206 browser-test files and one vendor file. The 18 utility/performance scripts were checked for dialogue APIs and content markers; none contained a separate authored dialogue payload (one star-fort simulation helper mentions dialogue but does not call a dialogue API or define a conversation pool).
 
 A filename-based inventory identified 63 test files relevant to dialogue, companions, relationships, ambient chatter, NPC dialogue or quests. Focused source tests from that set were inspected for the behaviours listed in section E. This is not a complete content scan of all 259 nested test files; tests are evidence about source behaviour, not dialogue payload modules. No additional root-level inventory changes were needed from the utility-script pass.
+
+
+## G. Deeper Campaign 2 world-call mapping
+
+The separate [34-row `campaign2World.js` ledger](campaign2_world_dialogue_callsite_ledger.md) now has a stronger target trace:
+
+- **Chief Skarnub gift response:** exact source sentence is `GoblinThreatCampaignContent.GIFT_RESPONSE`. The 60-gold one-time gift records the relationship event and unlocks alliance; `tests/test_goblin_threat_campaign_content.gd` covers it.
+- **Thieves' Guild tunnel junction:** `Campaign2TunnelInteractionContent.junction_prompt` preserves the exact junction body and builds live destination/return choices. `tests/test_campaign2_tunnel_interaction_content.gd`, `test_campaign2_tunnel_network.gd` and `test_campaign2_tunnel_network_runtime.gd` cover the content, graph and travel behaviour.
+- **Corvin's phylactery core:** `CampaignLocalQuestDialogueService.dialogue_for_world_object` routes the stable object ID to `NecromancerHuntQuestContent.dialogue_for_phylactery_core`. Active/spent text, three choices, skill grants, faction effects, region-security change and lich flags match the source. The target boss-runtime test checks that the physical core is present, but a focused test for the dialogue choice branches/effects was not found.
+- **Goblin scout note:** the full source text is preserved in `GoblinThreatFollowupContent.SCOUT_NOTE_TEXT`, but the live object click routes to `ReddaleWatchQuestContent.dialogue_for_goblin_scout_note`, which displays a summary. The target test verifies the click route, one-time flag and security consequence, not the full text. This is a concrete route/content mismatch to resolve.
+- **Vampire grave:** target physical presentation preserves the source-described sheep carcass, throat punctures, fang and buried journal at the canonical coordinate. Its test verifies visuals/stream ownership only; the source read text, fang pickup and follow-up item interaction remain unported.
+- **Abandoned-house journal:** target encounter service offers a journal-read action, but the source's Knowledge: Religion and ordinary-knowledge text variants are absent.
+- **Disciple note:** target evidence-item acquisition exists, but the source folded-letter text is absent from the active world-object route.
+
+These examples show why the call-site ledger distinguishes exact text, interaction route, effects, and regression tests. A physical prop or a related quest service alone does not close a dialogue row.
