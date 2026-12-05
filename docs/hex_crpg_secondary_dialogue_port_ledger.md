@@ -113,3 +113,10 @@ The source repository has focused tests for many of these modules. These tests d
 - Target wilderness tests currently cover resource visuals and creature spawning; no incident-equivalent test/service was found.
 
 This source/target test distinction is important: a comprehensive source regression suite tells us exactly what behaviour exists in Hex-crpg. The port audit still needs matching target coverage for each behaviour that is retained.
+
+
+## F. Nested source-tree follow-up
+
+The recursive source tree has 278 JavaScript files in subdirectories: 18 utility/performance scripts, 53 unit-test files, 206 browser-test files and one vendor file. The 18 utility/performance scripts were checked for dialogue APIs and content markers; none contained a separate authored dialogue payload (one star-fort simulation helper mentions dialogue but does not call a dialogue API or define a conversation pool).
+
+A filename-based inventory identified 63 test files relevant to dialogue, companions, relationships, ambient chatter, NPC dialogue or quests. Focused source tests from that set were inspected for the behaviours listed in section E. This is not a complete content scan of all 259 nested test files; tests are evidence about source behaviour, not dialogue payload modules. No additional root-level inventory changes were needed from the utility-script pass.
