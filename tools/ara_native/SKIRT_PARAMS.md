@@ -6,13 +6,13 @@ The skirt generator is selected for all `--garment skirt` builds. It creates cro
 |---|---|---:|
 | `--skirt-top` (0–1) | Waist height between the hip-based low and upper waist range | 0.5 |
 | `--skirt-length-cm` (8–120) | Length down from the waist; clamped to keep the hem within 8 cm below the ankle | 45 |
-| `--skirt-hem-width-cm` | Full lateral width of the hem | 72 |
+| `--skirt-hem-width-ratio` | Hem width as a multiple of the wearer's measured hip width | 1.12 |
 | `--skirt-hem-depth-ratio` | Front/back radius divided by lateral radius at the hem | 0.9 |
-| `--skirt-flare-start` (0–1) | Fraction of the length where the skirt starts opening out | 0.25 |
-| `--skirt-flare-curve` | Values above 1 flare later; below 1 flare earlier | 1.2 |
+| `--skirt-flare-start` (0–1) | Fraction of the length where the skirt starts opening out | 0 |
+| `--skirt-flare-curve` | Controls how progressively the skirt opens toward the hem | 1.1 |
 | `--skirt-profile` | Explicit comma-separated `u:m` profile; overrides flare start/curve | none |
-| `--skirt-looseness` (0–1) | 0 follows the body; 1 tents over small features | 0.7 |
-| `--skirt-ease-cm` | Clearance over the body below the waist | 0.6 |
+| `--skirt-looseness` (0–1) | 0 follows the body; 1 tents over small features | 0.2 |
+| `--skirt-ease-cm` | Clearance over the body below the waist | 0.35 |
 | `--skirt-over briefs|none` | Whether to clear the skirt over a fitted brief mesh | briefs |
 | `--skirt-slit-left/right/front/back` | Slit height above the hem, in cm | none |
 | `--skirt-slit-width-cm` | Opening width at the hem | 8 |
