@@ -3,11 +3,12 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "e5721873a2097596e76bd3ea29bf5a20fb8938e52a0a25ab862cdf47d7bc0121",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "0e99e5ba499399052165b3c215d541c4d15afbbc56ec9fff10419100233e85f5",
+      "cache_key": "12285fd565475cf19a7365a893466681ec8704d742a31d158c1e09f511935be6",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "2addede88767a9dd84700efee4509cec74c83668e79eea04fa18178aca0f7554",
       "review_dir": "build/all-npc-garments/player/bikini_bottom/review",
       "settings": {
+        "fabric_tension": 0.6,
         "fit_sliders": {
           "back_coverage": 0.6121506691966908,
           "front_coverage": 0.440646039713475,
@@ -25,17 +26,19 @@
           "weight": 0.5
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "player"
       },
       "status": "built"
     },
     "bikini_top": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "819e008fc631dd7e9dc082954275ee5e2e432ee39c90ca90d551bdfeeb6ae5e8",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "63ba20ada8f30a40d3b0e8285093824af3cde7475b5f3ae6706a8c4d89648e4f",
+      "cache_key": "5f00fcf256eaf8918ec608d0d3cb4eb33da6ef756221cd6335bae4e0c225c4c1",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "e9e1b90ddac1238964e61610978cfcbdba80acc32e80bd8027370b05c16b989a",
       "review_dir": "build/all-npc-garments/player/bikini_top/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "breasts": 0.5,
@@ -48,17 +51,19 @@
           "weight": 0.5
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "player"
       },
       "status": "built"
     },
     "skirt": {
       "body_sha256": "7dd5f9b1c68797534ea999d6d0d8b1a73d4a3744e18ff81f6e4ae4523766c142",
-      "cache_key": "3f6992442fb072cf9205958539770bb7f85b49a0604ad5630bbab8e886177267",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "f94bd166b6ab3dc045852c6e073e3fa789ad3a675cd77c0e416f3a954d171d94",
+      "cache_key": "9833ddfc96c58c74d30fb4156eee2a7c86fcfd4341a0e34515a936033c26b6dd",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "de5ea4683443face2ad6621f1438c456ccc56fb0aae323f39107c5436421c117",
       "review_dir": "build/all-npc-garments/player/skirt/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "breasts": 0.5,
@@ -71,6 +76,7 @@
           "weight": 0.5
         },
         "skirt_length_cm": "45",
+        "under_garment_sha256": "2addede88767a9dd84700efee4509cec74c83668e79eea04fa18178aca0f7554",
         "wearer_id": "player"
       },
       "status": "built"

@@ -3,11 +3,12 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "e5ae0bda199ea9172f47a02fbeab6547b232d449dda31fd8fc44d8df60b60151",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "710bc1c73d33cee2cd0f1e797a24bd8d183783d9fe0825628364a90b2ae100de",
+      "cache_key": "b14a2a40c951d7e079697dd1955f5bbbb5c02b8dbfc3009c0a3091667cc0993d",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "e0dd8fd6749ba345ff1d7bc653fecf2894760844cf01ba9dc38cc4ac7b39763f",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_bottom/review",
       "settings": {
+        "fabric_tension": 0.6,
         "fit_sliders": {
           "back_coverage": 0.5,
           "front_coverage": 0.5,
@@ -59,17 +60,19 @@
           "weight": 0.18
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "companion_reyna_fletcher"
       },
       "status": "built"
     },
     "bikini_top": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "8c9c6257cbad5252fa606e84ec8cad2fdbfe74b8a6baf9bdb1930aace7a5e301",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "a3dccc5c54a1754694d2e9358bb2c1020366de035fbfa6a3d675d31c7842bf42",
+      "cache_key": "6d7364b57f37615f453ed36e7a343f0e7002536d72fe6e453a225a0e9011f3d8",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "2cdfb3b3725ef5bd878bedf99942af3f9030a184c3881e704f6a08e115d7c962",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_top/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [],
@@ -116,17 +119,19 @@
           "weight": 0.18
         },
         "skirt_length_cm": null,
+        "under_garment_sha256": null,
         "wearer_id": "companion_reyna_fletcher"
       },
       "status": "built"
     },
     "skirt": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "c8a88989f2cfd06910bec37ea895662d2c7f4c84185a46b04a305604038931d1",
-      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
-      "output_sha256": "9865861a80e09899ed5d4cf45fa492c5d11b5b102864037df7d99812026f90a7",
+      "cache_key": "ccad4b5921170dfa4e2966826f9cb57a248160ba9a88983c9a0fdc342ec07337",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "9ca78f93422338d057023313f11cbb72a6edfd1f154b9f95703e1b756ea9460f",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/skirt/review",
       "settings": {
+        "fabric_tension": null,
         "fit_sliders": null,
         "params": {
           "accessories": [],
@@ -173,6 +178,7 @@
           "weight": 0.18
         },
         "skirt_length_cm": "45",
+        "under_garment_sha256": "e0dd8fd6749ba345ff1d7bc653fecf2894760844cf01ba9dc38cc4ac7b39763f",
         "wearer_id": "companion_reyna_fletcher"
       },
       "status": "built"

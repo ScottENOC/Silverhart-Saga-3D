@@ -763,7 +763,35 @@ function bikiniBottom(g: GCtx, st: GarmentStyle): GPart[] {
     }
     return grid as Vec3[][];
   };
-  const front = panelGrid('front'), back = panelGrid('back');
+  // Fabric tension: cloth spans narrow concave notches instead of dipping into them.
+  // A grey-scale closing of each panel's radial depth map: dilate then erode over a 1–3.5 cm window.
+  // Seam columns stay fixed so front/back still close; the closing only moves cloth outward.
+  const tension = clamp(Number.isFinite(st.fabricTension as number) ? (st.fabricTension as number) : 0.6, 0, 1);
+  const drapeHalf = cm(0.8 + 2.7 * tension);
+  const drape = (grid: Vec3[][]): Vec3[][] => {
+    const R = grid.length, C = grid[0].length;
+    const depth = grid.map((row) => row.map((p) => Math.hypot(p[0], p[2] - origin0)));
+    const unit = grid.map((row) => row.map((p) => { const l = Math.hypot(p[0], p[2] - origin0) || 1e-6; return [p[0] / l, (p[2] - origin0) / l] as [number, number]; }));
+    const arc = grid.map((row) => { const a = [0]; for (let j = 1; j < C; j++) a.push(a[j - 1] + Math.hypot(row[j][0] - row[j - 1][0], row[j][2] - row[j - 1][2])); return a; });
+    const rowsFor = (j: number) => Math.max(1, Math.min(6, Math.round(drapeHalf / Math.max(1e-6, Math.abs(grid[R - 1][j][1] - grid[0][j][1]) / (R - 1)))));
+    const window = (i: number, j: number): [number, number][] => {
+      const out: [number, number][] = [];
+      const a = rowsFor(j);
+      for (let l = Math.max(0, i - a); l <= Math.min(R - 1, i + a); l++) for (let k = 0; k < C; k++) if (Math.abs(arc[i][k] - arc[i][j]) <= drapeHalf) out.push([l, k]);
+      return out;
+    };
+    const win = Array.from({ length: R }, (_, i) => Array.from({ length: C }, (_, j) => window(i, j)));
+    const dil = depth.map((row, i) => row.map((_, j) => Math.max(...win[i][j].map(([l, k]) => depth[l][k]))));
+    const clo = dil.map((row, i) => row.map((_, j) => Math.min(...win[i][j].map(([l, k]) => dil[l][k]))));
+    const smoothstepLocal = (x: number) => x * x * (3 - 2 * x);
+    return grid.map((row, i) => row.map((p, j) => {
+      const edge = Math.min(j, C - 1 - j);
+      const w = smoothstepLocal(clamp(edge / 3, 0, 1));
+      const r = depth[i][j] + (Math.max(depth[i][j], clo[i][j]) - depth[i][j]) * w;
+      return [unit[i][j][0] * r, p[1], origin0 + unit[i][j][1] * r] as Vec3;
+    }));
+  };
+  const front = drape(panelGrid('front')), back = drape(panelGrid('back'));
   const parts: GPart[] = [];
   {
     const radialOutward = (p: Vec3): Vec3 => v3.norm([p[0], 0, p[2] - origin0]);
