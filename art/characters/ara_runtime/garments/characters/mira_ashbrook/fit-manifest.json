@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "e76452b29e7b291ebe53d75b473ac189f146da677697b7dabb3c4a1b36ca2dd8",
-      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
+      "cache_key": "5e6b77759580ac0066c12eb30822ddac596f0492e7ed39ed4fc2ddf825feaa29",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
       "output_sha256": "c558305dd95e0ca25a6e43e92a8e82267d9e173ad71cee87ea2b07c37fe3d8bd",
       "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_bottom/review",
       "settings": {
@@ -77,8 +77,8 @@
     },
     "bikini_top": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "d3a7231fef422b89276fe9f773a2a2815400b56f8b9fcdbff6167a16e962d486",
-      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
+      "cache_key": "aab1b7d553da8e5937edbd04179e6cb7df1b6a564a6285a2b631b256bb0f5f20",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
       "output_sha256": "2856456f63b4ef55ccdbc05cec062c6cc1da8bf75c09561009ac3e8aa86f1e82",
       "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_top/review",
       "settings": {
@@ -146,8 +146,8 @@
     },
     "skirt": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "fb4f274d57897939f934b6f47543fae3186eaa1921a5687e540426356dc4eb8d",
-      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
+      "cache_key": "289b64cfb1f87b8b967ff40893baf29c8751079a1ea2e3236cb4dff2528ca015",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
       "output_sha256": "5c1a19e6d37115de4b3d984b48457f3e3b11e1f64723cd046f348269bdb38bd8",
       "review_dir": "build/all-npc-garments/mira-ashbrook/skirt/review",
       "settings": {

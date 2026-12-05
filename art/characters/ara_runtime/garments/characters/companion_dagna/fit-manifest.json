@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "ee94e7c78a1d985346e0ccd8a10e6824ff9ac7b07364c344de31bfe9d2c904a3",
-      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
+      "cache_key": "39bd7b9155519ebcc4b658b0da971019dbea8d4f5d6233cd35880b2786e7e30d",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
       "output_sha256": "87525cf7467012c3479ef1174b2b4413a5bd1cd331c8225c6fe7249468de4267",
       "review_dir": "build/all-npc-garments/companion-dagna/bikini_bottom/review",
       "settings": {
@@ -64,9 +64,9 @@
     },
     "bikini_top": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "bb923276b6b2d72eac9cc1a6cf79b713768a6f30cac16f17208b526896568996",
-      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
-      "output_sha256": "3cd83434a9fef1805009399ef0eb262d47e3467a78d03f64809de0d1f15db0bf",
+      "cache_key": "8fd5f4b6e5dcfeaf50e8c564a56b454e9c3db4e00a7e2476a0c53f4a51f3c735",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
+      "output_sha256": "0f1d8c1ce47a65e9c7712efbb4d1d5b1ca29132df8ab4281f416f637ca6251ae",
       "review_dir": "build/all-npc-garments/companion-dagna/bikini_top/review",
       "settings": {
         "fit_sliders": null,
@@ -120,8 +120,8 @@
     },
     "skirt": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "22be90793134c717d79e431fd00430349f1453c2c7039c1b6e17c70fc9ac6bc0",
-      "generator_sha256": "8b7e693f904eeeb335205144a341fe296f533e979074b029a4f9ac01328af559",
+      "cache_key": "c457c668bfe0acb97d73cc702e7afb6203a351dad3e8bd8fc6e107878c075041",
+      "generator_sha256": "716c0c3e4f7e004aea56dd4b9153f4517f661e98045241c212df825c49173fb0",
       "output_sha256": "1a96277f22bb369d3d7cd18240b6f973c567d5c37ba7b6d011899cfcdbe52550",
       "review_dir": "build/all-npc-garments/companion-dagna/skirt/review",
       "settings": {
