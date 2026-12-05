@@ -23,6 +23,7 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | Hex-crpg source file | Dialogue surface | Current Silverhart target evidence | Status / remaining audit |
 |---|---|---|---|
 | `campaign2Dialogue.js` | Main Campaign 2 NPC conversation trees; 376 direct `showDialogue` call-sites and 570 `label:` choice declarations in the pinned source scan; includes quest gates and world consequences | `scripts/quests/campaign_local_quest_dialogue_service.gd`, `scripts/simulation/companion_campaign_dialogue_service.gd`, persistent-character dialogue services, NPC interaction dispatcher and quest-specific services | `ported_partial`. The 376-row [call-site ledger](campaign2_dialogue_callsite_ledger.md) remains the authoritative per-call-site checklist; most rows still need explicit mapping and branch evidence. |
+| `campaign2World.js` | Scripted world/prop/journal dialogue, bribe responses, phylactery interactions and other quest/world scenes; 34 direct `showDialogue` calls in addition to the central 376 | `scripts/quests/campaign_local_quest_dialogue_service.gd`, `scripts/simulation/necromancer_hunt_quest_content.gd`, Reddale Watch and other quest content | `ported_partial`. The separate [world call-site ledger](campaign2_world_dialogue_callsite_ledger.md) tracks all 34; phylactery text/options are mapped, scout-note/disciple routes are found, and the remaining routes/effects are open. |
 | `dialogue.js` | 16 keyed/static dialogue entries, including one-off or event dialogue | Shared campaign conversation presentation and various quest/event services | `inventory_only`. Add a key-by-key ledger; do not assume the 376 `showDialogue` rows include these entries. |
 | `dialogueHearing.js` | Dialogue audibility/hearing and interaction-adjacent behaviour; may gate which dialogue can be heard | Target interaction/presentation systems | `needs_scope_review`. Separate authored text from hearing/range mechanics. |
 | `disguiseDialogueSystem.js` | Disguise-related dialogue behaviour and reactions | Disguise/identity systems and campaign dialogue services | `needs_scope_review`. Inventory every authored line, identity check and reaction; do not count mechanical UI strings as NPC conversation without checking. |
@@ -43,6 +44,8 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | `companionConversationMemory.js` | Conversation memory, prior-topic tracking and repeat/cooldown behaviour | Companion runtime/campaign state | `needs_scope_review`. Separate storage mechanics from the authored conversation inventory. |
 | `companionContextualBanter.js` | Context-triggered companion lines and pair exchanges | Camp and companion dialogue services | `ported_partial`. Map all pairings and world-event triggers, not just existing Wren/Aldric exchanges. |
 | `companionTriadConversations.js` | Three-person companion conversations | No complete target mapping established | `inventory_only`. |
+| `partyConversationDynamics.js` | Player voice, party expertise, companion interjections and deferred private conversations | Party/camp dialogue presentation and conversation services | `inventory_only`. Scan confirms authored speaker/conversation records; map selector gates and every outcome. |
+| `partyConversationRollout.js` | Companion reactions across authored campaign outcomes | Campaign dialogue and companion reaction services | `inventory_only`. Map all event keys and speaker variants; do not assume rollout logic equals content parity. |
 | `partyConversationDynamics.js` | Party conversation selection, dynamics and contextual dialogue | Party/camp dialogue services | `needs_scope_review`. Identify authored lines separately from selection rules. |
 | `partyConversationRollout.js` | Rollout/selection of party conversation features | No direct authored-content parity claim | `needs_scope_review`. Likely infrastructure; inspect for embedded dialogue pools. |
 | `otherCompanionEvergreenDialogue.js` | Evergreen topics for companions other than Wren | Companion dialogue service and companion-specific content | `ported_partial`. Reconcile character/topic by character/topic. |
@@ -62,6 +65,7 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | `ambientChatterRelationships.js` | Relationship-sensitive ambient chatter | Relationship state foundations | `inventory_only`. |
 | `persistentCharacterCrossReactivity.js` | NPC/companion reactions to prior dialogue and campaign events | Persistent-character dialogue content and relationship state | `ported_partial`. Map every reaction hook and state dependency. |
 | `persistentCharacterRelationships.js` | Persistent NPC relationship state and conversation consequences | Persistent relationship state | `needs_scope_review`. Audit authored dialogue separately from relationship mechanics. |
+| `persistentCharacterCrossReactivity.js` | Cross-character reactions to persistent NPC/companion events | Persistent-character dialogue content and relationship state | `inventory_only`. Source scan confirms authored reaction text/labels; map each event and reaction. |
 | `companionMajorQuestReactivity.js` | Companion reactions to major campaign events | `companion_major_quest_reactivity_content.gd` | `ported_partial`. Verify each companion and each event stage. |
 
 ## D. Character- and quest-specific authored dialogue modules
@@ -71,6 +75,7 @@ These files are dialogue-bearing source modules in addition to the central tree.
 | Hex-crpg source file | Character / subject | Target evidence / status |
 |---|---|---|
 | `aelwenLivingAccord.js` | Queen Aelwen's Living Accord | `ported_partial`; target chapter/content exists, branch parity and runtime route remain to be evidenced. |
+| `adelramCathedralShepherd.js` | High Cleric Adelram's persistent-character dialogue | `inventory_only`; source scan confirms labelled dialogue, but target branch mapping is not yet established. |
 | `aldenUncounted.js` | Brother Alden's Uncounted | `ported_partial`; merged quest content; verify all source dialogue and in-world triggers. |
 | `aldricIndependentRecruitment.js` | Aldric captive/recruitment dialogue and outcomes | `ported_partial`; recruitment path exists, audit captive lifecycle and all player outcomes. |
 | `aldricMeasureOfOath.js` | Aldric's Measure of Oath | `inventory_only`; no complete port evidence in this audit. |
@@ -96,7 +101,7 @@ These files are dialogue-bearing source modules in addition to the central tree.
 
 The root source inventory also includes files whose names do not prove they contain authored dialogue. Search their contents for dialogue APIs, text pools, choice labels and conversation registration before either adding or excluding them:
 
-- `campaign2World.js`, `worldChunkStreaming.js`, `npcBuilder.js` — may stage or route dialogue-bearing NPCs.
+- `worldChunkStreaming.js` and `npcBuilder.js` — world streaming/NPC construction dependencies; the dialogue-bearing `campaign2World.js` is now in section A with its own 34-row call-site ledger.
 - `companionDecisionAnticipation.js`, `companionObservedPersonality.js`, `companionPersonalityKnowledge.js`, `companionRelationshipProgression.js`, `companionRelationshipMoments.js`, `companionWorldAgency.js` — possible dialogue selectors, state hooks or authored reaction pools.
 - `characterBanter.js`, `disguiseSelfRoster.js`, `disguiseSelfSystem.js`, `hollowmereSocialFabric.js`, `silverhartAvenueDetours.js`, `silverhartCapitalCompletion.js` — inspect for embedded authored lines and route-specific text.
 - Other files should be added when a content scan finds actual authored conversation text or registers a dialogue tree; do not add every file containing a UI label.
