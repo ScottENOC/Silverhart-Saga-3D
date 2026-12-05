@@ -1216,6 +1216,22 @@ func _watch_hours_by_character(start_hour: float, end_hour: float) -> Dictionary
 			totals[key] = float(totals.get(key, 0.0)) + duration
 	return totals
 
+## Weather exposure is reduced by a tent and almost eliminated indoors.
+## Wind and rain are separate from the temperature-driven cold penalty so a
+## mild but wet/windy night still has a meaningful comfort cost.
+func _sleep_weather_penalties(in_tent: bool, in_dwelling: bool) -> Dictionary:
+	var exposure := 0.08 if in_dwelling else (0.35 if in_tent else 1.0)
+	var wind_speed := maxf(0.0, float(environment.get("wind_speed", 0.0)))
+	var wind_load := clampf(maxf(0.0, wind_speed - 8.0) * 0.18, 0.0, 10.0)
+	var rain_intensity := clampf(float(environment.get("rain_intensity", 0.0)), 0.0, 1.0)
+	if bool(environment.get("heavy_rain", false)) or bool(environment.get("storm", false)):
+		rain_intensity = maxf(rain_intensity, 0.75)
+	var rain_load := rain_intensity * 14.0
+	return {
+		"comfort": clampf((wind_load + rain_load) * exposure, 0.0, 20.0),
+		"warmth": clampf((wind_load * 0.5 + rain_intensity * 5.0) * exposure, 0.0, 15.0)
+	}
+
 
 func _resolve_night_threat(ambush_chance: float, night_hours: float) -> Dictionary:
 	var seed_value := int(environment.get("night_seed", 0))
@@ -1428,7 +1444,8 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 				break
 		var has_sleeping_bag := bool(bagged_characters.get(character_id, false))
 		var dwelling_warmth := float(lodging_profile.get("warmth_bonus", 0.0)) if in_dwelling else 0.0
-		var warmth := clampf(45.0 + (15.0 if in_tent else 0.0) + (20.0 if has_sleeping_bag else 0.0) + (10.0 if has_fire else 0.0) + dwelling_warmth - cold_penalty, 0.0, 100.0)
+		var weather_penalties := _sleep_weather_penalties(in_tent, in_dwelling)
+		var warmth := clampf(45.0 + (15.0 if in_tent else 0.0) + (20.0 if has_sleeping_bag else 0.0) + (10.0 if has_fire else 0.0) + dwelling_warmth - cold_penalty - float(weather_penalties.warmth), 0.0, 100.0)
 		var has_meal_for_character := has_meal or (environment.get("meal_recipient_ids", []) as Array).has(character_id)
 		var has_cooked_meal_for_character := has_meal or (bool(environment.get("meal_is_cooked", false)) and has_meal_for_character)
 		var nutrition := 90.0 if has_cooked_meal_for_character else (65.0 if has_meal_for_character else 35.0)
@@ -1437,13 +1454,18 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 		var security := clampf(55.0 + float(watchers) * 15.0 - danger * 30.0 + dwelling_security, 0.0, 100.0)
 		var social := clampf(50.0 + float(condition.get("social_satisfaction", 0.0)), 0.0, 100.0)
 		condition["social_satisfaction"] = maxf(0.0, float(condition.get("social_satisfaction", 0.0)) - 5.0 * sleep_fraction)
-		var sleep_quality := clampf((warmth + nutrition + hydration + security) * 0.25 - tent_penalty, 0.0, 100.0)
+		# Sleep quality measures the sleeping arrangement itself. Warmth, food,
+		# water and security already have their own weighted inputs above; folding
+		# them into this term as well unintentionally double-counted them.
+		var sleep_quality := clampf(70.0 + (10.0 if in_tent else 0.0) + (25.0 if sleeping_surface == "bed" else 0.0) + (8.0 if has_sleeping_bag else 0.0) - tent_penalty, 0.0, 100.0)
 		var dwelling_comfort := float(lodging_profile.get("comfort_bonus", 0.0)) if in_dwelling else 0.0
-		var surface_comfort := 10.0 if sleeping_surface == "bed" else (3.0 if has_sleeping_bag else 0.0)
-		var comfort := clampf((warmth * 0.23 + nutrition * 0.18 + hydration * 0.14 + security * 0.15 + sleep_quality * 0.20 + social * 0.10) + dwelling_comfort + surface_comfort, 0.0, 100.0)
 		var watched_hours := float(watch_hours_by_character.get(character_id, 0.0))
-		var watch_penalty := clampf(watched_hours / maxf(1.0, night_planned_hours) * 10.0, 0.0, 10.0)
-		var fatigue_recovered := minf(float(condition.fatigue), maxf(0.0, (20.0 + comfort * 0.35 - watch_penalty) * sleep_fraction))
+		var watch_penalty := clampf(watched_hours / maxf(1.0, night_planned_hours) * 12.0, 0.0, 12.0)
+		var weather_comfort_penalty := float(weather_penalties.comfort)
+		var comfort := clampf((warmth * 0.23 + nutrition * 0.18 + hydration * 0.14 + security * 0.15 + sleep_quality * 0.20 + social * 0.10) + dwelling_comfort - watch_penalty - weather_comfort_penalty, 0.0, 100.0)
+		# Watch duty's fatigue cost is represented through its personal comfort
+		# penalty, avoiding a second independent penalty to the same rest outcome.
+		var fatigue_recovered := minf(float(condition.fatigue), maxf(0.0, (20.0 + comfort * 0.35) * sleep_fraction))
 		condition["fatigue"] = maxf(0.0, float(condition.fatigue) - fatigue_recovered)
 		condition["hunger"] = clampf(float(condition.hunger) + segment_hours * 2.0 - (25.0 if has_cooked_meal_for_character else (15.0 if has_meal_for_character else 0.0)) * sleep_fraction, 0.0, 100.0)
 		condition["thirst"] = clampf(float(condition.thirst) + segment_hours * 2.5 - (30.0 if has_water else 0.0) * sleep_fraction, 0.0, 100.0)
@@ -1454,6 +1476,11 @@ func resolve_night(hours: float = DEFAULT_NIGHT_HOURS, allow_encounter: bool = t
 		results[character_id] = {
 			"comfort": comfort, "warmth": warmth, "nutrition": nutrition, "meal_received": has_meal_for_character, "meal_cooked": has_cooked_meal_for_character,
 			"hydration": hydration, "security": security, "social": social,
+			"sleep_quality": sleep_quality,
+			"watch_hours": watched_hours, "watch_duty_penalty": watch_penalty,
+			"weather_comfort_penalty": weather_comfort_penalty,
+			"weather_warmth_penalty": float(weather_penalties.warmth),
+			"sleep_arrangement_penalty": tent_penalty,
 			"fatigue_recovered": fatigue_recovered,
 			"sleeping_surface": sleeping_surface,
 			"shelter_type": "dwelling" if in_dwelling else ("tent" if in_tent else "open_air")
