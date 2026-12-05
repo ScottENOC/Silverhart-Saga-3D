@@ -153,7 +153,7 @@ func _test_interactive_reviews_in_companion_decisions() -> void:
 	var mirabel_review := COMPANION_DIALOGUE.resolve_dialogue_choice(mirabel_simulation, {"id":"mirabel_concordance_consider_party"})
 	_check(_has_choice(mirabel_review.get("dialogue", {}), "companion_decision_review:mirabel_unquiet_concordance:preserve_open"), "Mirabel's review menu lists her four source resolutions")
 	mirabel_simulation.free()
-	var party_simulation := _new_simulation(["wren_talbot", "ser_aldric_thorne", "fenn_oakheart", "reyna_fletcher", "brother_alden"])
+	var party_simulation := _new_simulation(["wren_talbot"])
 	var service_reviews := [
 		ALDRIC.resolve_dialogue_choice(party_simulation, {"id":"aldric_measure_of_oath_consider_party"}),
 		FENN.resolve_dialogue_choice(party_simulation, {"id":"fenn_living_boundary_consider_party"}),
