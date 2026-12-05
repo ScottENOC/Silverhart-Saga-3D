@@ -11,6 +11,7 @@ var failures := 0
 
 func _initialize() -> void:
 	_test_source_sequence_and_shortcuts()
+	_test_stealth_placeholder_and_gates()
 	_test_all_resolutions()
 	if failures > 0:
 		push_error("%d Mirabel Concordance assertion(s) failed." % failures)
@@ -83,6 +84,24 @@ func _test_source_sequence_and_shortcuts() -> void:
 	var hub := COMPANION_DIALOGUE.resolve_dialogue_choice(simulation, {"id":"mirabel_concordance_hub"})
 	_check(_has_choice(hub, "mirabel_concordance_resolve_preserve_open"), "The four source-authored resolutions become available")
 	_check(_has_choice(hub, "mirabel_concordance_resolve_experiment"), "The constrained echo experiment remains a distinct outcome")
+	simulation.free()
+
+
+func _test_stealth_placeholder_and_gates() -> void:
+	var simulation := _new_simulation()
+	var player := simulation.get_character("player")
+	player.skills["stealth_rogue"] = 1.0
+	MIRABEL.resolve_choice(simulation, {"id":"mirabel_concordance_open"})
+	var premature := MIRABEL.resolve_choice(simulation, {"id":"mirabel_concordance_steal"})
+	_check(not bool(premature.get("ok", false)), "Stealth cannot bypass the Court Wizard's archive lead")
+	var q := simulation.campaign_journal.quest_state(QUEST_ID)
+	q["clues"]["court_catalogue"] = {"found":true}
+	simulation.campaign_journal.quests[QUEST_ID] = q
+	var result := MIRABEL.resolve_choice(simulation, {"id":"mirabel_concordance_steal"})
+	_check(bool(result.get("ok", false)), "Stealth shortcut becomes available after the archive is identified")
+	_check(String(result.get("status_message", "")).contains("auto-success"), "Stealth shortcut is explicitly labelled as an auto-success placeholder")
+	_check(bool(simulation.campaign_journal.world_flag("stealth_placeholder:mirabel_concordance_appendix", false)), "Stealth placeholder is persisted for later replacement by real traversal/detection")
+	_check(String(simulation.campaign_journal.quest_state(QUEST_ID).get("appendix_access_method", "")) == "stealth_placeholder_auto_success", "Quest records the temporary access method")
 	simulation.free()
 
 
