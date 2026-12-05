@@ -383,3 +383,12 @@ Pinned source files: [campaign2Content.js](https://github.com/ScottENOC/Hex-crpg
 ---
 
 **Audit limitation:** this is a source-to-target static inventory at the pinned commits above. It does not claim that every source function, runtime actor, ambient conversation, generated dialogue branch or dynamically created quest has been exhaustively enumerated. As migrations land, update the individual checklist items with target file/test evidence and retain unresolved semantic mappings as unresolved.
+
+
+## Dialogue source-file ledger — 2026-12-06
+
+The source-file inventory is now tracked in [hex_crpg_dialogue_source_file_ledger.md](hex_crpg_dialogue_source_file_ledger.md). Use it alongside, not instead of, the [376-call-site ledger](campaign2_dialogue_callsite_ledger.md): the latter covers only direct `showDialogue(...)` call-sites in `campaign2Dialogue.js`, while the new ledger identifies the wider dialogue surface across keyed dialogue, companion arcs, evergreen/personality topics, ambient pools, contextual banter and quest-specific modules.
+
+PR #752 is merged. The Wren *Crown's Quiet Hand* and Mirabel *Unquiet Concordance* chapter content is now marked as chapter-level branch-tested in the file-level ledger. This does not close the rest of Wren's evergreen dialogue or Mirabel's separate Disguise Self conversation, and it does not establish full NPC dialogue parity.
+
+The file-level ledger explicitly records uncertainty where a source module may contain supporting dialogue-selection mechanics rather than authored speech. The remaining work is to scan those candidates, expand call-site/branch ledgers beyond `campaign2Dialogue.js`, and attach target resource/test evidence to each source tree. No aggregate dialogue completion percentage should be inferred from string or call-site counts.
