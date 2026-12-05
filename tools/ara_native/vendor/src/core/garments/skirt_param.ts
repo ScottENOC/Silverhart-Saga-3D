@@ -201,11 +201,29 @@ export function buildParametricSkirt(g: GCtx, partial: Partial<SkirtParams>): {
     outward(rows[0], centres[0], cm(0.2)).map((p) => [p[0], p[1] + cm(0.15), p[2]] as Vec3),
   ], { closedAround: true, tileU: 0.3, tileV: 0.3 });
   const waistband = merge([orientOutward(band, [0, ys[0], b.L.torsoZ]), orientOutward(rim, [0, ys[0], b.L.torsoZ])]) as PolyMesh;
+  // Weight lookup must follow the original wearer cross-section, not the flared cloth.
+  // loftRings keeps the expanded rows in row-major order, including duplicated slit columns.
+  const expandedSkinAt = baseRings.map((row) => {
+    const out: Vec3[] = [];
+    row.forEach((point, j) => {
+      if (plans.some((plan) => plan.col === j)) out.push(point, point);
+      else out.push(point);
+    });
+    return out;
+  });
   const skinAt = new Float32Array(mesh.positions.length), pelvisWeightY = b.L.hipY - cm(2.5);
-  for (let i = 0; i < mesh.positions.length; i += 3) {
-    const y = mesh.positions[i + 1], down = clamp((yTop - y) / (yTop - yBot), 0, 1);
-    const legInfluence = clamp((down - 0.25) / 0.75, 0, 1);
-    skinAt[i] = mesh.positions[i]; skinAt[i + 1] = Math.max(y, pelvisWeightY) * (1 - legInfluence) + y * legInfluence; skinAt[i + 2] = mesh.positions[i + 2];
+  let cursor = 0;
+  for (let i = 0; i < expandedSkinAt.length; i++) {
+    for (const point of expandedSkinAt[i]) {
+      const garmentY = mesh.positions[cursor + 1];
+      const down = clamp((yTop - garmentY) / (yTop - yBot), 0, 1);
+      const legInfluence = clamp((down - 0.25) / 0.75, 0, 1);
+      skinAt[cursor] = point[0];
+      skinAt[cursor + 1] = Math.max(point[1], pelvisWeightY) * (1 - legInfluence) + point[1] * legInfluence;
+      skinAt[cursor + 2] = point[2];
+      cursor += 3;
+    }
   }
-  return { mesh, waistband, skinAt, info: { yTopDm: yTop, yBotDm: yBot, lengthCm, lengthClamped, rows: K + 1, columns: expanded[0].length, ringFallbacks, slits: plans.length, topRangeDm: range } };
+  if (cursor !== mesh.positions.length) throw new Error("Skirt skinAt ring mapping does not match loft vertex order");
+  return { mesh, waistband, skinAt, info: { yTopDm: yTop, yBotDm: yBot, lengthCm, lengthClamped, rows: K + 1, columns: expanded[0].length, ringFallbacks, slits: plans.length, skinAtReference: "body-cross-section-rings", topRangeDm: range } };
 }
