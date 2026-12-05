@@ -177,7 +177,7 @@ static func _apply_wren_choice(simulation: WorldSimulation, key: String, relatio
 	if relationships != null:
 		relationships.record_event(WREN_ID, "wren_crown:" + key, relationship.merged(affinity, true), "responded during The Crown’s Quiet Hand")
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
-	if arc != null:
+	if arc != null and not arc_delta.is_empty():
 		arc.apply_story_event("crown_quiet_hand:" + key, relationships)
 
 
