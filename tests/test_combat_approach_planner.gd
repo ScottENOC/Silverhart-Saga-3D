@@ -6,6 +6,15 @@ var checks := 0
 var failures := 0
 
 func _initialize() -> void:
+	var measured_approach := Planner.build_measured_approach_plan(3.60, 1.48, 0.42)
+	_check(bool(measured_approach.get("ok", false)), "trajectory-measured approach accepts a valid sampled strike envelope")
+	_check(is_equal_approx(float(measured_approach.approach_distance_m), 2.12), "measured approach closes only the gap beyond sampled strike contact")
+	_check(measured_approach.strides_m.size() == 6, "measured approach divides closure into bounded foot placements")
+	_check(absf(float(measured_approach.strides_m.back()) - 0.02) < 0.002, "measured approach retains the final partial stride")
+	var already_in_measured_range := Planner.build_measured_approach_plan(1.40, 1.48, 0.42)
+	_check(already_in_measured_range.strides_m.is_empty(), "measured approach does not move an actor already inside the strike envelope")
+	var missing_strike_measurement := Planner.build_measured_approach_plan(2.0, 0.0, 0.42)
+	_check(not bool(missing_strike_measurement.get("ok", true)), "measured approach rejects a missing animation contact measurement")
 	var approach := Planner.build_approach_plan(1.60, 0.50, 0.40, 0.30, 0.90)
 	_check(bool(approach.get("ok", false)), "measured approach plan accepts valid weapon and arm reach")
 	_check(approach.strides_m.size() == 3, "approach plan divides closure into bounded foot placements")
