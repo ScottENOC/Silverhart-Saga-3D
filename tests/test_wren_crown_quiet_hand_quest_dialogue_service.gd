@@ -101,10 +101,25 @@ func _test_all_resolutions() -> void:
 		q["stage"] = "reckoning"
 		simulation.campaign_journal.quests[QUEST_ID] = q
 		var before_xp := simulation.get_character("player").experience
+		var relationships = RUNTIME_STORE.relationship_state_for(simulation)
+		var before_relationship: Dictionary = relationships.snapshot("wren_talbot")
 		var result := CROWN.resolve_choice(simulation, {"id":"wren_crown_resolve_" + outcome})
 		_check(bool(result.get("quest_completed", false)), "%s completes the chapter" % outcome)
 		_check(simulation.get_character("player").experience == before_xp + 350, "%s grants 350 XP" % outcome)
-		_check(String(simulation.campaign_journal.quest_state(QUEST_ID).get("resolution", "")) == outcome, "%s is persisted as the requested resolution" % outcome)
-		_check(String(simulation.campaign_journal.quest_state(QUEST_ID).get("effective_resolution", "")).is_empty() == false, "%s records its effective resolution" % outcome)
-		_check(simulation.campaign_journal.quest_state(QUEST_ID).get("status", "") == "completed", "%s completes the campaign journal quest" % outcome)
+		var final_state: Dictionary = simulation.campaign_journal.quest_state(QUEST_ID)
+		_check(String(final_state.get("resolution", "")) == outcome, "%s is persisted as the requested resolution" % outcome)
+		_check(not String(final_state.get("effective_resolution", "")).is_empty(), "%s records its effective resolution" % outcome)
+		_check(String(final_state.get("status", "")) == "completed", "%s completes the campaign journal quest" % outcome)
+		var after_relationship: Dictionary = relationships.snapshot("wren_talbot")
+		var expected_affinity := {
+			"public_inquiry":{"friendship":6,"romantic_bond":3},
+			"restore_names":{"friendship":7,"romantic_bond":3},
+			"wren_decides":{"friendship":8,"romantic_bond":4},
+			"bury_for_stability":{"friendship":-8,"romantic_bond":-6}
+		}
+		for axis in expected_affinity[outcome]:
+			_check(is_equal_approx(float(after_relationship.get(axis, 0.0)) - float(before_relationship.get(axis, 0.0)), float(expected_affinity[outcome][axis])), "%s applies the source %s affinity" % [outcome, axis])
+		if outcome == "wren_decides":
+			_check(String(final_state.get("wrenDecision", "")) == String(final_state.get("effective_resolution", "")), "Wren's delegated decision records its effective resolution")
+		_check(bool(final_state.get("parents_officially_restored", false)) == (outcome != "bury_for_stability"), "%s preserves the official-name outcome" % outcome)
 		simulation.free()
