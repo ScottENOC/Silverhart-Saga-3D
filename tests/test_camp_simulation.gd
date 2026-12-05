@@ -8,7 +8,7 @@ var _camp_animal_care_events := 0
 var _camp_night_events := 0
 
 
-class CampActivityProbe extends RefCounted:
+class CampActivityProbe extends Node3D:
 	var last_activity: String = ""
 	var activity_count: int = 0
 	var equipment_stowed: Dictionary = {}
@@ -48,10 +48,13 @@ func _has_sleeping_place(arrangements: Array[Dictionary], character_id: String) 
 
 func _initialize() -> void:
 	_test_starting_camp_inventory()
+	_test_legacy_camp_save_receives_shared_axe()
 	_test_two_person_canvas_tent_capacity()
 	_test_site_validation()
+	_test_wood_search_radius()
 	_test_activity_planning_and_player_override()
 	_test_new_wilderness_camp_starts_unlit_and_lights_from_task()
+	_test_camp_chore_chain_after_tent_setup()
 	_test_meal_cooking_clock_survives_save_load()
 	_test_tent_capacity_and_relationship_matching()
 	_test_indoor_floor_sleeping_and_security()
@@ -72,6 +75,7 @@ func _initialize() -> void:
 	_test_bedroll_hex_alignment()
 	_test_two_person_bedrolls_use_distinct_aligned_positions()
 	_test_ara_camp_animation_mapping()
+	_test_player_and_companion_sleep_animation_support()
 	_test_equipment_stow_profiles()
 	if _failures > 0:
 		push_error("%d camp simulation assertion(s) failed." % _failures)
@@ -124,9 +128,14 @@ func _test_starting_camp_inventory() -> void:
 		wren_profile, CampaignCharacterFactory.load_starting_loadouts()
 	)
 	var player_item_ids: Array[String] = []
+	var player_provision_units := 0
 	for item in player.inventory:
 		player_item_ids.append(String(item.get("id", "")))
+		if String(item.get("id", "")) == "provisions":
+			player_provision_units += int(item.get("quantity", 1)) * maxi(1, int(item.get("food_person_days_per_unit", 1)))
 	_check(player_item_ids.has("rucksack") and player_item_ids.has("canvas_tent"), "The player should start with one rucksack and the reusable canvas tent.")
+	_check(player_item_ids.has("axe"), "The starting camp kit should include a shared axe for harvesting timber trees.")
+	_check(player_provision_units == 10, "The player should start with ten individual servings of provisions.")
 	var wren_has_rucksack := false
 	for item in wren.inventory:
 		if String(item.get("id", "")) == "rucksack":
@@ -140,6 +149,7 @@ func _test_starting_camp_inventory() -> void:
 	_check(not world.map_data.is_walkable(Vector2i.ZERO), "The campfire hex must become impassable while the camp is active.")
 	_check(not world.try_move_character(player.id, Vector2i.ZERO), "Characters must not be able to walk through the campfire.")
 	_check(int(world.camp_simulation.resources.get("tents", 0)) == 1, "The carried canvas tent should be recognised as a reusable camp resource.")
+	_check(int(world.camp_simulation.resources.get("rations", 0)) == 10, "All ten starting provisions should be available to the camp meal system.")
 	var camp_items: Array = world.camp_simulation.environment.get("camp_inventory", [])
 	_check(camp_items.size() == 3, "Both rucksacks and the tent should be represented in the camp inventory.")
 	_check(String(world.camp_simulation.assignments.get(wren.id, {}).get("activity", "")) == "set_up_tents", "The companion, not the directly controlled player, should receive the tent setup task.")
@@ -158,7 +168,19 @@ func _test_starting_camp_inventory() -> void:
 	_check(not bool((_camp_actor_probes[wren.id] as CampActivityProbe).equipment_stowed.get("weapon", true)), "Packing camp should restore each companion's weapon to its normal hand socket.")
 	var planned_tent_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	var planned_sleep_hexes: Array = world.camp_simulation.site.get("tent_sleep_hexes", [])
+	var player_has_sleeping_place := false
+	var wren_has_sleeping_place := false
+	for arrangement in world.camp_simulation.sleeping_arrangements:
+		var sleepers: Array = arrangement.get("character_ids", [])
+		player_has_sleeping_place = player_has_sleeping_place or sleepers.has(player.id)
+		wren_has_sleeping_place = wren_has_sleeping_place or sleepers.has(wren.id)
+	_check(player_has_sleeping_place and wren_has_sleeping_place, "Both the controlled player and Wren must be included in the tent sleeping arrangements.")
 	_check(planned_tent_offsets.size() == 1, "The carried tent should receive a world position aligned to walkable map hexes.")
+	if planned_tent_offsets.size() == 1:
+		var visual_sleep_positions: Array = planned_tent_offsets[0].get("sleep_positions", [])
+		if visual_sleep_positions.size() == 2:
+			var visual_gap := (visual_sleep_positions[0] as Vector3).distance_to(visual_sleep_positions[1] as Vector3)
+			_check(visual_gap < 1.5 and visual_gap > 1.0, "The two bedrolls should be visibly closer without overlapping.")
 	_check(planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2, "The two-person party should receive two adjacent sleeping positions inside the tent.")
 	if planned_sleep_hexes.size() == 1 and (planned_sleep_hexes[0] as Array).size() == 2:
 		var tent_pair: Array = planned_sleep_hexes[0]
@@ -204,6 +226,58 @@ func _test_site_validation() -> void:
 	_check(String(camp.phase) == "evening")
 
 
+func _test_wood_search_radius() -> void:
+	var world := WorldSimulation.new()
+	for q in range(-13, 14):
+		for r in range(-13, 14):
+			var hex := Vector2i(q, r)
+			if HexGrid.distance(Vector2i.ZERO, hex) <= 13:
+				world.map_data.add_cell(hex, 0.0, true, "forest" if hex == Vector2i(12, 0) else "grass")
+	world.set_authored_resource_at(Vector2i(12, 0), "forest", {"type": "timber_tree", "available": true, "regrow_at": 0.0})
+	var assessment := CampSiteEvaluator.evaluate(world, Vector2i.ZERO, false, Vector3.ZERO)
+	_check(bool(assessment.get("environment", {}).get("trees_nearby", false)), "A forest twelve hexes from camp should count as nearby wood.")
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	player.side = "player"
+	var wren := CharacterState.new("wren", "Wren", Vector2i(1, 0))
+	wren.side = "player"
+	wren.time_points = 100.0
+	var no_axe_worker := CharacterState.new("no_axe_worker", "Unarmed Worker", Vector2i(1, 0))
+	var no_axe_result := world.wilderness_resources.harvest_timber_tree_for_camp(
+		Vector2i(12, 0), "forest", no_axe_worker, world.clock.world_seconds
+	)
+	_check(String(no_axe_result.get("reason", "")) == "requires_axe", "Timber-tree harvesting should preserve the existing axe requirement.")
+	var shared_axe := ItemCatalog.create_instance("axe", "camp_wood_test_axe")
+	_check(not shared_axe.is_empty() and player.add_inventory_item(shared_axe), "The party should have a shared axe available for timber harvesting.")
+	world.register_character(player)
+	world.register_character(wren)
+	world.restore_party_members([player.id, wren.id])
+	world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, assessment.get("environment", {}))
+	world.camp_simulation.assign_activity("wren", "gather_wood", false)
+	var wood_probe := CampActivityProbe.new()
+	_camp_actor_probes["wren"] = wood_probe
+	var director := CampPartyActivityDirector.new()
+	director.configure(world, Callable(self, "_camp_actor_for_id"))
+	director.begin_camp(world.camp_simulation.site)
+	_check(director._choose_station("gather_wood", {}, "wren") == Vector2i(12, 0), "Wood gathering should route to the actual forest hex within twelve hexes.")
+	# Keep this focused movement test synchronous; the real director starts its
+	# timed chopping action after arrival when hosted in the live scene tree.
+	director._wood_gathering["wren"] = true
+	var before_arrival := world.harvest_camp_timber_tree("wren", Vector2i(12, 0))
+	_check(String(before_arrival.get("reason", "")) == "not_at_timber_tree", "The companion must physically reach the timber tree before harvesting it.")
+	for _step in range(80):
+		director.process_activity_movement(0.5)
+	_check(wren.axial == Vector2i(12, 0), "The assigned companion should physically walk to the forest gathering hex twelve hexes away.")
+	_check(wood_probe.last_activity == "gather_wood", "The companion should begin the wood-gathering action after reaching the forest.")
+	var harvested := world.harvest_camp_timber_tree("wren", Vector2i(12, 0))
+	_check(bool(harvested.get("ok", false)), "Camp gathering should harvest the persistent timber-tree resource node.")
+	_check(int(harvested.get("wood_gathered", 0)) >= 2, "A harvested timber tree should yield multiple units of wood.")
+	_check(not bool(world.ensure_resource_at(Vector2i(12, 0)).get("available", true)), "The timber-tree node should enter its regrowth period after harvesting.")
+	_check(int(world.camp_simulation.resources.get("wood", 0)) == int(harvested.get("wood_gathered", 0)), "Harvested timber should flow into the camp's shared firewood supply.")
+	director.stop()
+	director.free()
+	_camp_actor_probes.clear()
+
+
 func _test_activity_planning_and_player_override() -> void:
 	var camp := CampSimulation.new()
 	camp.begin_camp(
@@ -229,6 +303,18 @@ func _test_activity_planning_and_player_override() -> void:
 	_check(is_equal_approx(camp.elapsed_world_seconds, 50.0), "Camp evening should advance at normal exploration time, not an accelerated camp rate")
 
 
+func _test_legacy_camp_save_receives_shared_axe() -> void:
+	var world := WorldSimulation.new()
+	world.map_data.add_cell(Vector2i.ZERO, 0.0, true, "grass")
+	var player := CharacterState.new("player", "Legacy Player", Vector2i.ZERO)
+	player.side = "player"
+	world.register_character(player)
+	var started := world.begin_camp({"hex": Vector2i.ZERO, "walkable": true}, {})
+	_check(bool(started.get("ok", false)), "An existing campaign without the newer starting kit should still be able to establish camp.")
+	_check(WildernessResourceSystem.has_tool(player, "axe"), "A pre-existing save should receive the shared camp axe once when it first establishes camp.")
+	_check(bool(world.to_dict().get("camp_shared_axe_provisioned", false)), "The legacy axe migration should be saved to prevent repeated grants.")
+
+
 func _test_two_person_canvas_tent_capacity() -> void:
 	var camp := CampSimulation.new()
 	camp.begin_camp({"walkable": true}, ["player", "wren", "aldric"], {}, {"tents": 1, "tent_capacity": 2, "tent_max_capacity": 2})
@@ -245,7 +331,9 @@ func _test_two_person_canvas_tent_capacity() -> void:
 
 func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 	var camp := CampSimulation.new()
-	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2, "tents": 1})
+	# Isolate the fire assignment here; tent setup is tested separately and
+	# correctly takes priority when a tent still needs erecting.
+	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2, "tents": 0})
 	_check(not bool(camp.environment.get("fire_lit", false)), "A newly established wilderness camp must start with an unlit fire.")
 	var assigned_start_fire := false
 	for character_id in camp.assignments:
@@ -270,6 +358,32 @@ func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 	_check(bool(camp.environment.get("meal_ready", false)), "A completed meal should become ready for individual servings.")
 
 
+func _test_camp_chore_chain_after_tent_setup() -> void:
+	var camp := CampSimulation.new()
+	camp.begin_camp(
+		{"walkable": true},
+		["player", "wren"],
+		{"trees_nearby": true, "player_character_id": "player"},
+		{"wood": 0, "rations": 10, "tents": 1, "tent_capacity": 2, "tent_max_capacity": 2}
+	)
+	_check(String(camp.assignments.get("wren", {}).get("activity", "")) == "set_up_tents", "The only companion should erect the carried tent first.")
+	var tent_setup := camp.complete_tent_setup("wren")
+	_check(bool(tent_setup.get("ok", false)), "The tent worker should be able to complete erection after reaching the tent.")
+	_check(bool(camp.environment.get("tent_setup_complete", false)), "Completed tent erection should be recorded in camp state.")
+	_check(camp.next_essential_evening_activity() == "gather_wood", "The tent worker should be reassigned to gather wood once shelter is established.")
+	camp.assign_activity("wren", "gather_wood", false)
+	var gathered := camp.complete_wood_gathering("wren", 3)
+	_check(bool(gathered.get("ok", false)), "A companion assigned to gather wood should receive the yield from a harvested timber tree.")
+	_check(int(camp.resources.get("wood", 0)) == 3, "Completed tree harvesting should add the harvested timber to camp firewood.")
+	_check(camp.next_essential_evening_activity() == "start_fire", "Gathered wood should unlock the fire-starting chore.")
+	camp.assign_activity("wren", "start_fire", false)
+	var ignition := camp.ignite_campfire()
+	_check(bool(ignition.get("ok", false)), "The gathered wood should allow the campfire to be lit.")
+	_check(camp.next_essential_evening_activity() == "cook", "A lit fire and carried provisions should unlock cooking.")
+	camp.assign_activity("wren", "cook", false)
+	_check(bool(camp.begin_meal_cooking().get("ok", false)), "The cook should be able to start the meal once fire and food are available.")
+
+
 func _test_meal_cooking_clock_survives_save_load() -> void:
 	var camp := CampSimulation.new()
 	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2})
@@ -285,6 +399,8 @@ func _test_meal_cooking_clock_survives_save_load() -> void:
 	_check(String(restored.environment.get("meal_cook_character_id", "")) == "wren", "The saved meal should retain the companion responsible for cooking.")
 	_check(not bool(restored.begin_night().get("ok", false)), "The party must not skip sleep while the restored meal is still simmering.")
 	restored.advance_real_time(6.0)
+	_check(bool(restored.environment.get("meal_cooking_complete", false)), "The simmer timer should mark the meal cooked.")
+	_check(bool(restored.environment.get("meal_cooking_pending", false)), "The meal should remain pending until the cook returns and serves it.")
 	restored.complete_meal_preparation_if_due()
 	_check(bool(restored.environment.get("meal_ready", false)), "The restored meal should become ready after its remaining simmer time and final hearth interaction.")
 	_check(not bool(restored.environment.get("meal_cooking_pending", true)), "Finalising the meal should release the sleep gate.")
@@ -1073,6 +1189,8 @@ func _test_bedroll_hex_alignment() -> void:
 	var director := CampPartyActivityDirector.new()
 	director.configure(world, Callable(self, "_camp_actor_for_id"))
 	director.begin_camp({"hex": Vector2i.ZERO})
+	world.camp_simulation.assign_activity("player", "sleep", false)
+	world.camp_simulation.assign_activity("wren", "sleep", false)
 	director._orient_sleeping_party(world.camp_simulation)
 	var expected_sleep_yaw := float(world.camp_simulation.site.get("tent_offsets", [])[0].get("rotation_y", 0.0))
 	_check(is_equal_approx((_camp_actor_probes["player"] as CampActivityProbe).last_sleep_yaw, expected_sleep_yaw), "The player must face along their assigned bedroll.")
@@ -1080,6 +1198,34 @@ func _test_bedroll_hex_alignment() -> void:
 	director.play_party_activity("sleep")
 	_check(String((_camp_actor_probes["player"] as CampActivityProbe).last_activity) == "sleep", "The controlled player must receive the lie-down/sleep activity.")
 	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "sleep", "Wren must receive the lie-down/sleep activity.")
+	world.camp_simulation.assign_activity("wren", "watch", false)
+	var reserved_tent_hexes: Dictionary = {}
+	for tent_hexes_value in world.camp_simulation.site.get("tent_sleep_hexes", []):
+		if tent_hexes_value is Array:
+			for tent_hex_value in tent_hexes_value:
+				reserved_tent_hexes[tent_hex_value] = true
+	var watch_station := director._choose_station("watch", reserved_tent_hexes, "wren")
+	_check(watch_station != CampPartyActivityDirector.INVALID_HEX and not reserved_tent_hexes.has(watch_station), "A night watcher must have a separate station outside every tent sleeping hex.")
+	(_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw = -999.0
+	director._orient_sleeping_party(world.camp_simulation)
+	_check(is_equal_approx((_camp_actor_probes["wren"] as CampActivityProbe).last_sleep_yaw, -999.0), "A night watcher must not be repositioned/oriented onto a tent bedroll.")
+	(_camp_actor_probes["wren"] as CampActivityProbe).last_activity = "watch"
+	director.play_party_activity("sleep")
+	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "watch", "A watcher must not be re-issued the sleep animation when the sleep routine is replayed.")
+	director.play_party_activity("watch")
+	_check(String((_camp_actor_probes["wren"] as CampActivityProbe).last_activity) == "watch", "The watcher should receive the watch animation instead of sleeping.")
+	# Watch duty must visibly scan, then occasionally move to another safe
+	# perimeter post rather than remaining frozen at one hex all night.
+	director._destination_by_character["wren"] = wren.axial
+	var initial_watch_yaw := (_camp_actor_probes["wren"] as CampActivityProbe).rotation.y
+	director._process_watch_routines(CampPartyActivityDirector.WATCH_SCAN_INTERVAL + 0.1)
+	_check(not is_equal_approx((_camp_actor_probes["wren"] as CampActivityProbe).rotation.y, initial_watch_yaw), "A watcher should periodically turn to scan the surroundings.")
+	director._watch_patrol_elapsed["wren"] = CampPartyActivityDirector.WATCH_PATROL_INTERVAL - 0.1
+	director._process_watch_routines(0.2)
+	var patrol_destination: Vector2i = director._destination_by_character.get("wren", wren.axial)
+	_check(patrol_destination != wren.axial, "A watcher should periodically patrol to another available perimeter post.")
+	_check(not reserved_tent_hexes.has(patrol_destination), "A watch patrol must never cross or stop on a tent sleeping hex.")
+	_check(String(director._activity_by_character.get("wren", "")) == "watch", "Patrolling must preserve the watch activity and alert posture.")
 	var planned_offsets: Array = world.camp_simulation.site.get("tent_offsets", [])
 	_check(planned_offsets.size() == 1, "A two-person sleeping arrangement should produce one tent layout.")
 	if planned_offsets.size() == 1:
@@ -1146,6 +1292,23 @@ func _test_ara_camp_animation_mapping() -> void:
 	_check(dress_hints.has("use_press"), "Morning dressing should use the available Ara interaction animation fallback.")
 	_check(fire_hints.has("pick_up"), "Extinguishing the fire should use an Ara ground-interaction animation.")
 	_check(pack_hints.has("carry_idle"), "Packing camp should use an Ara carrying animation fallback.")
+
+
+func _test_player_and_companion_sleep_animation_support() -> void:
+	var assets := [
+		{"id": "player_female", "path": "res://art/characters/ara_runtime/ara_player_female_body.glb"},
+		{"id": "player_male", "path": "res://art/characters/ara_runtime/ara_player_male_body.glb"},
+		{"id": "wren", "path": "res://art/characters/companions/wren.glb"}
+	]
+	for entry in assets:
+		var actor := AraCharacterActor.new()
+		root.add_child(actor)
+		var configured := actor.configure(String(entry.path))
+		_check(configured, "The %s camp actor should configure its accepted body and Ara animation carrier." % String(entry.id))
+		if configured:
+			_check(actor.play_camp_activity("sleep"), "The %s actor should accept the lie-down/sleep camp activity." % String(entry.id))
+			_check(actor.is_camp_sleep_transition_pending(), "The %s actor should report its lie-down transition as pending." % String(entry.id))
+		actor.free()
 
 
 func _test_dwelling_layout_station_selection() -> void:

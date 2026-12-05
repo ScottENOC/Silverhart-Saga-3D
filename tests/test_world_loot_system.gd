@@ -217,6 +217,7 @@ func _test_partial_food_allocation() -> void:
 	simulation.camp_simulation.assign_activity("hungry_companion", "cook", false)
 	simulation.camp_simulation.begin_meal_cooking()
 	simulation.camp_simulation.advance_real_time(12.0)
+	simulation.camp_simulation.complete_meal_preparation_if_due()
 	simulation.camp_simulation.begin_night()
 	var recipients: Array = simulation.camp_simulation.environment.get("meal_recipient_ids", [])
 	_check(recipients == ["player"], "A scarce meal portion should go to the hungriest camper")

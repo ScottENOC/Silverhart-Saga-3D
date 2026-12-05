@@ -14,6 +14,7 @@ const ROWAN_RELATIONSHIP_STORE := preload("res://scripts/simulation/persistent_c
 
 const STEP_INTERVAL := 0.42
 const MAX_STATION_RADIUS := 5
+const WOOD_GATHERING_RADIUS := 12
 const INVALID_HEX := Vector2i(2147483647, 2147483647)
 
 ## Layouts describe where routines gather around the dwelling's world hex.
@@ -58,6 +59,11 @@ const ACTIVITY_STATION_ROLES := {
 var simulation: WorldSimulation
 var camp_presentation: CampWorldPresentation
 var _fire_starting: Dictionary = {}
+var _wood_gathering: Dictionary = {}
+var _tent_setup_running: Dictionary = {}
+var _pre_sleep_actor_transforms: Dictionary = {}
+var _pre_sleep_actor_rotations: Dictionary = {}
+var _sleep_position_index_by_character: Dictionary = {}
 var _cook_phase_by_character: Dictionary = {}
 var _cook_task_running: Dictionary = {}
 var _meal_cook_character_id: String = ""
@@ -73,6 +79,13 @@ var _activity_by_character: Dictionary = {}
 var _activity_reached_by_character: Dictionary = {}
 var _player_banter_has_fired: bool = false
 var _social_pause_remaining: Dictionary = {}
+# Watch duty is an active routine, not a static idle pose. Scan turns are
+# deliberately paced, with occasional short perimeter walks between safe posts.
+var _watch_scan_elapsed: Dictionary = {}
+var _watch_patrol_elapsed: Dictionary = {}
+const WATCH_SCAN_INTERVAL := 2.8
+const WATCH_PATROL_INTERVAL := 22.0
+const WATCH_SCAN_TURN_RADIANS := PI / 3.0
 var _step_accumulator: float = 0.0
 var _social_accumulator: float = 0.0
 var _exchange_index: int = 0
@@ -153,9 +166,12 @@ func stop() -> void:
 	_tent_blocked_edges.clear()
 	_active_character_ids.clear()
 	_destination_by_character.clear()
+	_sleep_position_index_by_character.clear()
 	_activity_by_character.clear()
 	_activity_reached_by_character.clear()
 	_fire_starting.clear()
+	_wood_gathering.clear()
+	_tent_setup_running.clear()
 	_cook_phase_by_character.clear()
 	_cook_task_running.clear()
 	_meal_cook_character_id = ""
@@ -163,6 +179,8 @@ func stop() -> void:
 	_meal_servings_presented.clear()
 	_player_banter_has_fired = false
 	_social_pause_remaining.clear()
+	_watch_scan_elapsed.clear()
+	_watch_patrol_elapsed.clear()
 	_step_accumulator = 0.0
 	_social_accumulator = 0.0
 	_exchange_index = 0
@@ -185,6 +203,7 @@ func process_activity_movement(delta: float) -> void:
 	if simulation.is_in_combat or simulation.has_pending_reaction() or simulation.clock.paused:
 		return
 	_advance_social_pauses(delta)
+	_process_watch_routines(delta)
 	_step_accumulator += delta
 	if _step_accumulator >= STEP_INTERVAL:
 		_step_accumulator = 0.0
@@ -194,6 +213,56 @@ func process_activity_movement(delta: float) -> void:
 			_process_companion_step(character_id)
 	_process_social_exchanges(delta)
 	_process_pending_cook_return()
+
+
+## Watchers visibly scan their surroundings and periodically patrol between
+## clear perimeter stations. This runs independently of the movement cadence,
+## so scanning remains visible even when a watcher has reached a post.
+func _process_watch_routines(delta: float) -> void:
+	if simulation == null or simulation.camp_simulation.phase != "evening":
+		return
+	var camp := simulation.camp_simulation
+	for character_id_value in camp.party_ids:
+		var character_id := String(character_id_value)
+		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "watch":
+			_watch_scan_elapsed.erase(character_id)
+			_watch_patrol_elapsed.erase(character_id)
+			continue
+		var state := simulation.get_character(character_id)
+		if state == null or not state.alive or not state.can_act():
+			continue
+		var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
+		if state.axial != destination:
+			continue
+		# Keep the alert idle/guard animation active at every post.
+		_play_actor_activity(character_id, "watch")
+		var scan_elapsed := float(_watch_scan_elapsed.get(character_id, 0.0)) + delta
+		if scan_elapsed >= WATCH_SCAN_INTERVAL:
+			scan_elapsed = fmod(scan_elapsed, WATCH_SCAN_INTERVAL)
+			var actor: Variant = _actor_for_id(character_id)
+			if actor is Node3D:
+				(actor as Node3D).rotation.y = wrapf((actor as Node3D).rotation.y + WATCH_SCAN_TURN_RADIANS, -PI, PI)
+		_watch_scan_elapsed[character_id] = scan_elapsed
+		var patrol_elapsed := float(_watch_patrol_elapsed.get(character_id, 0.0)) + delta
+		if patrol_elapsed >= WATCH_PATROL_INTERVAL:
+			patrol_elapsed = 0.0
+			var reserved: Dictionary = {}
+			for other_id_value in _destination_by_character:
+				var other_id := String(other_id_value)
+				if other_id != character_id:
+					reserved[_destination_by_character[other_id_value]] = true
+			reserved[state.axial] = true
+			for tent_hexes_value in camp.site.get("tent_sleep_hexes", []):
+				if tent_hexes_value is Array:
+					for tent_hex_value in tent_hexes_value:
+						if tent_hex_value is Vector2i:
+							reserved[tent_hex_value] = true
+			var next_post := _choose_station("watch", reserved, character_id)
+			if next_post != INVALID_HEX and next_post != state.axial:
+				_destination_by_character[character_id] = next_post
+				_activity_by_character[character_id] = "watch"
+				_activity_reached_by_character[character_id] = false
+		_watch_patrol_elapsed[character_id] = patrol_elapsed
 
 
 func _process_pending_cook_return() -> void:
@@ -245,8 +314,12 @@ func _process_companion_step(character_id: String) -> void:
 		if not bool(_activity_reached_by_character.get(character_id, false)):
 			_activity_reached_by_character[character_id] = true
 			activity_reached.emit(character_id, activity)
-			if activity == "start_fire":
+			if activity == "set_up_tents":
+				_complete_tent_setup_task(character_id)
+			elif activity == "start_fire":
 				_complete_fire_starting_task(character_id)
+			elif activity == "gather_wood":
+				_complete_wood_gathering_task(character_id)
 		return
 	var path := simulation.find_path(character_id, destination)
 	if path.size() < 2:
@@ -299,7 +372,8 @@ func _choose_station(activity: String, reserved: Dictionary, character_id: Strin
 			continue
 		var candidate: Vector2i = cell_value
 		var distance := HexGrid.distance(_camp_hex, candidate)
-		if distance < 1 or distance > MAX_STATION_RADIUS:
+		var station_radius := WOOD_GATHERING_RADIUS if activity == "gather_wood" else MAX_STATION_RADIUS
+		if distance < 1 or distance > station_radius:
 			continue
 		if not simulation.map_data.is_walkable(candidate) or reserved.has(candidate):
 			continue
@@ -313,9 +387,22 @@ func _choose_station(activity: String, reserved: Dictionary, character_id: Strin
 	if candidates.is_empty():
 		return INVALID_HEX
 	if activity == "gather_wood":
+		var forest_candidates: Array[Vector2i] = []
 		for candidate in candidates:
-			if simulation.map_data.terrain_id_at(candidate).to_lower() == "forest":
-				return candidate
+			if simulation.map_data.terrain_id_at(candidate).to_lower() == "forest" and simulation.wilderness_resources.is_available_timber_tree(candidate, "forest"):
+				forest_candidates.append(candidate)
+		if forest_candidates.is_empty():
+			return INVALID_HEX
+		forest_candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			var distance_a := HexGrid.distance(_camp_hex, a)
+			var distance_b := HexGrid.distance(_camp_hex, b)
+			if distance_a != distance_b:
+				return distance_a < distance_b
+			if a.x != b.x:
+				return a.x < b.x
+			return a.y < b.y
+		)
+		return forest_candidates[0]
 	elif activity == "fetch_water":
 		for candidate in candidates:
 			if _adjacent_to_terrain(candidate, "water"):
@@ -339,6 +426,24 @@ func _choose_station(activity: String, reserved: Dictionary, character_id: Strin
 	return candidates[0]
 
 
+func _complete_tent_setup_task(character_id: String) -> void:
+	if _tent_setup_running.has(character_id):
+		return
+	_tent_setup_running[character_id] = true
+	await get_tree().create_timer(2.5).timeout
+	var can_resume_setup := await _wait_for_camp_combat_clear()
+	if not can_resume_setup:
+		_tent_setup_running.erase(character_id)
+		return
+	var result: Dictionary = simulation.camp_simulation.complete_tent_setup(character_id)
+	_tent_setup_running.erase(character_id)
+	if not bool(result.get("ok", false)):
+		push_warning("Camp tent-setup chore for '%s' did not complete: %s" % [character_id, String(result.get("reason", "unknown"))])
+		return
+	var next_activity := simulation.camp_simulation.next_essential_evening_activity()
+	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
+
+
 func _complete_fire_starting_task(character_id: String) -> void:
 	if _fire_starting.has(character_id):
 		return
@@ -353,7 +458,25 @@ func _complete_fire_starting_task(character_id: String) -> void:
 		return
 	if camp_presentation != null and is_instance_valid(camp_presentation):
 		camp_presentation.set_fire_lit(true)
-	var next_activity := "cook" if int(simulation.camp_simulation.resources.get("rations", 0)) > 0 else "socialise"
+	var next_activity := simulation.camp_simulation.next_essential_evening_activity()
+	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
+
+
+func _complete_wood_gathering_task(character_id: String) -> void:
+	if _wood_gathering.has(character_id):
+		return
+	_wood_gathering[character_id] = true
+	await get_tree().create_timer(3.5).timeout
+	_wood_gathering.erase(character_id)
+	var can_resume_gathering := await _wait_for_camp_combat_clear()
+	if not can_resume_gathering:
+		return
+	var source_hex: Vector2i = _destination_by_character.get(character_id, INVALID_HEX)
+	var result: Dictionary = simulation.harvest_camp_timber_tree(character_id, source_hex)
+	if not bool(result.get("ok", false)):
+		push_warning("Camp wood-gathering chore for '%s' did not complete: %s" % [character_id, String(result.get("reason", "unknown"))])
+		return
+	var next_activity := simulation.camp_simulation.next_essential_evening_activity()
 	simulation.camp_simulation.assign_activity(character_id, next_activity, false)
 
 
@@ -546,6 +669,14 @@ func _plan_tent_layout() -> void:
 		# same local positions; both sleepers lie parallel to the tent ridge.
 		var first_local := (first_world - centre).rotated(Vector3.UP, -rotation_y)
 		var second_local := (second_world - centre).rotated(Vector3.UP, -rotation_y)
+		# Keep the two authoritative hexes distinct, but place the visible
+		# bedroll centres 1.2 m apart. This is close enough to read as a pair
+		# while leaving a clear gap between the 0.36 m-wide mats.
+		var pair_axis_sign := signf(second_local.x - first_local.x)
+		if pair_axis_sign == 0.0:
+			pair_axis_sign = 1.0
+		first_local.x = -0.6 * pair_axis_sign
+		second_local.x = 0.6 * pair_axis_sign
 		tent_offsets.append({
 			"position": Vector3(centre.x - camp_world.x, 0.0, centre.z - camp_world.z),
 			"rotation_y": rotation_y,
@@ -660,27 +791,68 @@ func move_party_to_sleeping_positions() -> void:
 			continue
 		var target_hexes: Array = tent_sleep_hexes[tent_index]
 		var member_ids: Array = arrangement.get("character_ids", [])
-		var unassigned := member_ids.duplicate()
-		var available_targets: Array[Vector2i] = []
-		# If a party member is already standing in a tent footprint hex, keep
-		# them there and assign the remaining positions around them.
-		for target_value in target_hexes:
+		var sleeper_ids: Array[String] = []
+		for member_id_value in member_ids:
+			var member_id := String(member_id_value)
+			var assignment: Dictionary = camp.assignments.get(member_id, {})
+			if String(assignment.get("activity", "sleep")) == "sleep":
+				sleeper_ids.append(member_id)
+		var available_target_indices: Array[int] = []
+		# Keep each sleeper aligned with the bedroll index used by the tent
+		# presentation. Watchers and other occupants reserve their occupied slot.
+		for target_index in range(target_hexes.size()):
+			var target_value: Variant = target_hexes[target_index]
 			if not target_value is Vector2i:
 				continue
 			var target_hex: Vector2i = target_value
 			var occupant_id := String(simulation.occupied_hexes.get(target_hex, ""))
-			if unassigned.has(occupant_id):
+			if sleeper_ids.has(occupant_id):
 				_destination_by_character[occupant_id] = target_hex
-				unassigned.erase(occupant_id)
-			else:
-				available_targets.append(target_hex)
-		for target_index in range(mini(available_targets.size(), unassigned.size())):
-			var character_id := String(unassigned[target_index])
-			_destination_by_character[character_id] = available_targets[target_index]
-		for character_id in _destination_by_character:
-			_activity_by_character[String(character_id)] = "sleep"
-			if not _active_character_ids.has(String(character_id)):
-				_active_character_ids.append(String(character_id))
+				_sleep_position_index_by_character[occupant_id] = target_index
+			elif occupant_id.is_empty():
+				available_target_indices.append(target_index)
+		for member_index in range(member_ids.size()):
+			var character_id := String(member_ids[member_index])
+			if not sleeper_ids.has(character_id) or _destination_by_character.has(character_id):
+				continue
+			var target_index := member_index if available_target_indices.has(member_index) else -1
+			if target_index < 0 and not available_target_indices.is_empty():
+				target_index = available_target_indices[0]
+			if target_index < 0:
+				continue
+			var target_hex: Vector2i = target_hexes[target_index]
+			_destination_by_character[character_id] = target_hex
+			_sleep_position_index_by_character[character_id] = target_index
+			available_target_indices.erase(target_index)
+		for character_id_value in _destination_by_character:
+			var character_id := String(character_id_value)
+			_activity_by_character[character_id] = "sleep"
+			if not _active_character_ids.has(character_id):
+				_active_character_ids.append(character_id)
+	# Night watchers must take a separate outdoor/threshold station. They are
+	# never assigned a tent hex, even if every sleeping arrangement includes them.
+	var reserved_watch_stations: Dictionary = {}
+	for destination_value in _destination_by_character.values():
+		reserved_watch_stations[destination_value] = true
+	for tent_hexes_value in camp.site.get("tent_sleep_hexes", []):
+		if tent_hexes_value is Array:
+			for tent_hex_value in tent_hexes_value:
+				if tent_hex_value is Vector2i:
+					reserved_watch_stations[tent_hex_value] = true
+	for character_id_value in camp.party_ids:
+		var character_id := String(character_id_value)
+		if String(camp.assignments.get(character_id, {}).get("activity", "")) != "watch":
+			continue
+		var watch_station := _choose_station("watch", reserved_watch_stations, character_id)
+		if watch_station != INVALID_HEX:
+			_destination_by_character[character_id] = watch_station
+			reserved_watch_stations[watch_station] = true
+			_activity_by_character[character_id] = "watch"
+			if not _active_character_ids.has(character_id):
+				_active_character_ids.append(character_id)
+		else:
+			push_warning("Camp night watch has no free outdoor station for '%s'; keeping the watcher out of the tent." % character_id)
+			_play_actor_activity(character_id, "watch")
 	if _destination_by_character.is_empty():
 		play_party_activity("sleep")
 		return
@@ -704,12 +876,20 @@ func move_party_to_sleeping_positions() -> void:
 	for arrangement in camp.sleeping_arrangements:
 		for member_id_value in arrangement.get("character_ids", []):
 			var member_id := String(member_id_value)
+			if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) != "sleep":
+				continue
 			_play_actor_activity(member_id, "sleep")
+	for character_id_value in camp.party_ids:
+		var watcher_id := String(character_id_value)
+		if String(camp.assignments.get(watcher_id, {}).get("activity", "")) == "watch":
+			_play_actor_activity(watcher_id, "watch")
 
 
 func _orient_sleeping_party(camp: CampSimulation) -> void:
 	# Align every sleeper with the long axis of the mat assigned to their tent.
 	# The player is included here just like recruited companions.
+	var camp_position_value: Variant = camp.site.get("position", Vector3.ZERO)
+	var camp_position: Vector3 = camp_position_value if camp_position_value is Vector3 else Vector3.ZERO
 	for arrangement in camp.sleeping_arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
 		if tent_index < 0:
@@ -717,27 +897,62 @@ func _orient_sleeping_party(camp: CampSimulation) -> void:
 		var tent_offsets: Array = camp.site.get("tent_offsets", [])
 		if tent_index >= tent_offsets.size() or not tent_offsets[tent_index] is Dictionary:
 			continue
-		var yaw := float(tent_offsets[tent_index].get("rotation_y", 0.0))
-		for member_id_value in arrangement.get("character_ids", []):
-			var member_id := String(member_id_value)
+		var tent_offset: Dictionary = tent_offsets[tent_index]
+		var yaw := float(tent_offset.get("rotation_y", 0.0))
+		var tent_position_value: Variant = tent_offset.get("position", Vector3.ZERO)
+		var tent_position: Vector3 = tent_position_value if tent_position_value is Vector3 else Vector3.ZERO
+		var sleep_positions: Array = tent_offset.get("sleep_positions", [])
+		var member_ids: Array = arrangement.get("character_ids", [])
+		for member_index in range(member_ids.size()):
+			var member_id := String(member_ids[member_index])
+			if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) != "sleep":
+				continue
 			var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
 			if actor == null or not is_instance_valid(actor):
 				push_warning("Camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
 				continue
+			var actor_root := actor.get_parent() as Node3D if actor is Node else null
+			if actor_root != null and not _pre_sleep_actor_transforms.has(member_id):
+				_pre_sleep_actor_transforms[member_id] = actor_root.global_transform
+				_pre_sleep_actor_rotations[member_id] = actor.global_rotation if actor is Node3D else Vector3.ZERO
 			if actor.has_method("set_camp_sleep_orientation"):
 				actor.call("set_camp_sleep_orientation", yaw)
 			elif actor is Node3D:
 				(actor as Node3D).global_rotation.y = yaw
-			else:
-				push_warning("Camp sleep actor '%s' is not a Node3D and cannot be aligned to its bedroll." % member_id)
+			var sleep_position_index := int(_sleep_position_index_by_character.get(member_id, member_index))
+			if sleep_position_index < 0 or sleep_position_index >= sleep_positions.size() or not sleep_positions[sleep_position_index] is Vector3:
+				continue
+			if actor_root == null:
+				continue
+			var sleep_local: Vector3 = sleep_positions[sleep_position_index]
+			var sleep_world := camp_position + tent_position + sleep_local.rotated(Vector3.UP, yaw)
+			sleep_world.y = camp_position.y
+			actor_root.global_position = sleep_world
+
+
+func restore_sleeping_party_positions() -> void:
+	for member_id_value in _pre_sleep_actor_transforms:
+		var member_id := String(member_id_value)
+		var actor: Variant = _actor_for_id(member_id)
+		if actor == null or not is_instance_valid(actor):
+			continue
+		var actor_root := actor.get_parent() as Node3D if actor is Node else null
+		if actor_root != null:
+			actor_root.global_transform = _pre_sleep_actor_transforms[member_id]
+		if actor is Node3D and _pre_sleep_actor_rotations.has(member_id):
+			(actor as Node3D).global_rotation = _pre_sleep_actor_rotations[member_id]
+	_pre_sleep_actor_transforms.clear()
+	_pre_sleep_actor_rotations.clear()
 
 
 func complete_camp_setup_activity(character_id: String) -> bool:
 	if not _running or String(_activity_by_character.get(character_id, "")) != "set_up_tents":
 		return false
-	_activity_by_character[character_id] = "socialise"
-	_play_actor_activity(character_id, "socialise")
-	return true
+	# Once shelter is erected, recycle that worker into the next required
+	# firewood/fire/cooking chore instead of leaving a one-companion party idle.
+	var next_activity := simulation.camp_simulation.next_essential_evening_activity()
+	var result: Dictionary = simulation.camp_simulation.assign_activity(character_id, next_activity, false)
+	return bool(result.get("ok", false))
 
 
 ## Stow supported equipped items for camp routines, and restore them when leaving.
@@ -760,8 +975,15 @@ func set_party_equipment_stowed(stowed: bool) -> void:
 func play_party_activity(activity: String) -> void:
 	if simulation == null:
 		return
+	if activity == "wake":
+		restore_sleeping_party_positions()
 	for character_id_value in simulation.camp_simulation.party_ids:
-		_play_actor_activity(String(character_id_value), activity)
+		var character_id := String(character_id_value)
+		if activity == "sleep" and String(simulation.camp_simulation.assignments.get(character_id, {}).get("activity", "sleep")) != "sleep":
+			continue
+		if activity == "watch" and String(simulation.camp_simulation.assignments.get(character_id, {}).get("activity", "")) != "watch":
+			continue
+		_play_actor_activity(character_id, activity)
 
 
 ## Wait for the actual lie-down clip to finish before the world clock skips ahead.
@@ -772,7 +994,10 @@ func wait_for_sleep_transitions(timeout_seconds: float = 5.0) -> void:
 		var transition_pending := false
 		if _actor_lookup.is_valid():
 			for character_id_value in simulation.camp_simulation.party_ids:
-				var actor: Variant = _actor_lookup.call(String(character_id_value))
+				var character_id := String(character_id_value)
+				if String(simulation.camp_simulation.assignments.get(character_id, {}).get("activity", "sleep")) != "sleep":
+					continue
+				var actor: Variant = _actor_lookup.call(character_id)
 				if actor != null and is_instance_valid(actor) and actor.has_method("is_camp_sleep_transition_pending"):
 					if bool(actor.call("is_camp_sleep_transition_pending")):
 						transition_pending = true
@@ -855,6 +1080,7 @@ func _on_activity_assigned(character_id: String, activity: String) -> void:
 		return
 	_destination_by_character[character_id] = target
 	_activity_by_character[character_id] = activity
+	_activity_reached_by_character[character_id] = false
 	# Routine changes can happen while an actor is already standing at their
 	# station. Start the newly assigned animation immediately instead of waiting
 	# for another movement step to revisit the same destination.

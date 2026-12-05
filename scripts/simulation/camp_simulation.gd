@@ -554,7 +554,7 @@ func _plan_initial_activities() -> void:
 	# Camp chores are companion-led. The player remains directly controllable,
 	# while companions take the autonomous setup and preparation assignments.
 	var available := party_ids.duplicate()
-	var player_id := String(environment.get("player_character_id", ""))
+	var player_id := String(environment.get("player_character_id", "player"))
 	if available.has(player_id):
 		available.erase(player_id)
 	# Shelter is the first camp priority: do not send the only companion off
@@ -756,12 +756,65 @@ func complete_meal_cooking() -> void:
 	if not bool(environment.get("meal_cooking_in_progress", false)):
 		return
 	environment["meal_cooking_in_progress"] = false
-	environment["meal_cooking_pending"] = false
+	# Keep the meal pending until the cook returns to the hearth, removes the
+	# finished pan and completes serving. The director uses this flag to route
+	# the cook back instead of starting a second pickup cycle.
+	environment["meal_cooking_pending"] = true
 	environment["meal_cooking_remaining_world_seconds"] = 0.0
 	environment["meal_cooking_complete"] = true
-	# Keep meal_cooking_pending true until the cook returns to the hearth and
-	# removes the finished pan. This prevents sleep from skipping the final chore.
 	meal_cooking_completed.emit()
+
+
+## Select the next essential chore for a companion who has just finished
+## another camp task. Do not duplicate work already assigned to someone else.
+func next_essential_evening_activity() -> String:
+	if phase != "evening":
+		return "socialise"
+	var sheltered := bool(lodging_profile.get("is_sheltered", false))
+	if not sheltered and not bool(environment.get("fire_lit", false)):
+		if int(resources.get("wood", 0)) > 0:
+			return "socialise" if _has_activity("start_fire") else "start_fire"
+		if bool(environment.get("trees_nearby", false)):
+			return "socialise" if _has_activity("gather_wood") else "gather_wood"
+	if (
+		bool(environment.get("fire_lit", false))
+		and int(resources.get("rations", 0)) > 0
+		and not bool(environment.get("meal_cooking_complete", false))
+		and not bool(environment.get("meal_cooking_in_progress", false))
+	):
+		return "socialise" if _has_activity("cook") else "cook"
+	return "socialise"
+
+
+## Resolve the visible tent-erection chore after the assigned companion reaches
+## the tent footprint and completes the setup animation.
+func complete_tent_setup(character_id: String) -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if String(assignments.get(character_id, {}).get("activity", "")) != "set_up_tents":
+		return {"ok": false, "reason": "tent_setup_not_assigned"}
+	if int(resources.get("tents", 0)) <= 0:
+		return {"ok": false, "reason": "no_tent_available"}
+	if bool(environment.get("tent_setup_complete", false)):
+		return {"ok": true, "already_complete": true}
+	environment["tent_setup_complete"] = true
+	environment["tent_setup_character_id"] = character_id
+	return {"ok": true, "tent_setup_complete": true}
+
+
+## Resolve the visible wood-gathering chore. Wood is added only after the
+## assigned companion reaches the gathering station and completes the action.
+func complete_wood_gathering(character_id: String, wood_amount: int) -> Dictionary:
+	if phase != "evening":
+		return {"ok": false, "reason": "camp_not_in_evening"}
+	if String(assignments.get(character_id, {}).get("activity", "")) != "gather_wood":
+		return {"ok": false, "reason": "wood_gathering_not_assigned"}
+	if not bool(environment.get("trees_nearby", false)):
+		return {"ok": false, "reason": "no_trees_nearby"}
+	if wood_amount <= 0:
+		return {"ok": false, "reason": "no_wood_harvested"}
+	resources["wood"] = int(resources.get("wood", 0)) + wood_amount
+	return {"ok": true, "wood_gathered": wood_amount, "wood_total": int(resources.wood)}
 
 
 func ignite_campfire() -> Dictionary:
@@ -1232,8 +1285,6 @@ func _count_watchers() -> int:
 func _complete_evening_preparations() -> void:
 	if _preparations_completed:
 		return
-	if int(resources.wood) <= 0 and bool(environment.get("trees_nearby", false)) and _has_activity("gather_wood"):
-		resources["wood"] = 1
 	if bool(environment.get("water_nearby", false)) and _has_activity("fetch_water"):
 		resources["water"] = maxi(int(resources.water), party_ids.size())
 	# Fire ignition is a visible companion task, committed separately by ignite_campfire().

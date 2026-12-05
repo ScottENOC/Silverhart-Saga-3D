@@ -49,6 +49,8 @@ var camp_simulation: CampSimulation = CampSimulation.new()
 var world_loot: WorldLootSystem = WorldLootSystem.new()
 var companion_bonds: CompanionBondState = CompanionBondState.new()
 var campaign_dwellings: CampaignDwellingState = CampaignDwellingState.new()
+## One-time migration for campaigns created before the shared camp axe was part of starting gear.
+var camp_shared_axe_provisioned: bool = false
 
 signal multistory_transition_unlocked(location_id: String, quest_id: String, transitions: Array[Dictionary])
 
@@ -101,7 +103,9 @@ func _on_camp_food_consumed(units: int) -> void:
 func begin_camp_with_party_supplies(site_data: Dictionary, member_ids: Array, environment_data: Dictionary = {}, resource_data: Dictionary = {}) -> Dictionary:
     var supplied := resource_data.duplicate(true)
     supplied["rations"] = world_loot.party_food_units(self, member_ids)
-    return camp_simulation.begin_camp(site_data, member_ids, environment_data, supplied)
+    var camp_environment := environment_data.duplicate(true)
+    camp_environment["player_character_id"] = player_character_id
+    return camp_simulation.begin_camp(site_data, member_ids, camp_environment, supplied)
 
 
 func add_food_to_character(character_id: String, item_id: String, person_days: int, instance_id: String) -> bool:
@@ -1971,6 +1975,21 @@ func remove_dwelling_furniture(dwelling_id: String, instance_id: String, actor_i
 
 ## Camp membership includes the controlled protagonist plus recruited party members.
 ## party_member_ids intentionally excludes the player character for party UI purposes.
+func _ensure_shared_camp_axe(member_ids: Array[String]) -> void:
+    if camp_shared_axe_provisioned:
+        return
+    for character_id in member_ids:
+        if WildernessResourceSystem.has_tool(get_character(character_id), "axe"):
+            camp_shared_axe_provisioned = true
+            return
+    var player := get_character(player_character_id)
+    if player != null:
+        var axe := ItemCatalog.create_instance("axe", "legacy_camp_axe_%s" % player.id)
+        if not axe.is_empty() and player.add_inventory_item(axe):
+            push_warning("Added the shared camp axe to this existing campaign's starting camp kit.")
+    camp_shared_axe_provisioned = true
+
+
 func _camp_party_member_ids() -> Array[String]:
     var member_ids: Array[String] = []
     if not player_character_id.is_empty() and get_character(player_character_id) != null:
@@ -2023,6 +2042,7 @@ func begin_camp(site_data: Dictionary, environment_data: Dictionary = {}, resour
     # tracks recruited companions. Camp lodging, activities and sleep must
     # include the protagonist alongside those companions.
     var camp_member_ids := _camp_party_member_ids()
+    _ensure_shared_camp_axe(camp_member_ids)
     var companion_profiles: Dictionary = {}
     for character_id in camp_member_ids:
         var character := get_character(String(character_id))
@@ -2287,6 +2307,40 @@ func harvest_resource_at(character_id: String, hex: Vector2i) -> Dictionary:
     var character := get_character(character_id)
     return wilderness_resources.harvest(hex, map_data.terrain_id_at(hex), character, clock.world_seconds)
 
+
+## Camp gathering uses the persistent timber-tree node shared with wilderness harvesting.
+func harvest_camp_timber_tree(character_id: String, hex: Vector2i) -> Dictionary:
+    if camp_simulation.phase != "evening":
+        return {"ok": false, "reason": "camp_not_in_evening"}
+    if String(camp_simulation.assignments.get(character_id, {}).get("activity", "")) != "gather_wood":
+        return {"ok": false, "reason": "wood_gathering_not_assigned"}
+    if not bool(camp_simulation.environment.get("trees_nearby", false)):
+        return {"ok": false, "reason": "no_trees_nearby"}
+    var worker := get_character(character_id)
+    if worker == null:
+        return {"ok": false, "reason": "character_unavailable"}
+    if worker.axial != hex:
+        return {"ok": false, "reason": "not_at_timber_tree"}
+    var shared_axe := false
+    for party_member_id_value in camp_simulation.party_ids:
+        var party_member := get_character(String(party_member_id_value))
+        if WildernessResourceSystem.has_tool(party_member, "axe"):
+            shared_axe = true
+            break
+    var harvest := wilderness_resources.harvest_timber_tree_for_camp(
+        hex, map_data.terrain_id_at(hex), worker, clock.world_seconds, shared_axe
+    )
+    if not bool(harvest.get("ok", false)):
+        return harvest
+    var completion := camp_simulation.complete_wood_gathering(
+        character_id, int(harvest.get("wood_gathered", 0))
+    )
+    if not bool(completion.get("ok", false)):
+        return completion
+    completion["source_hex"] = hex
+    completion["resource_node"] = harvest.get("node", {}).duplicate(true)
+    return completion
+
 func find_path(character_id: String, destination: Vector2i) -> Array[Vector2i]:
     if not _is_virtual_building_floor_hex(destination):
         ensure_exploration_region(destination)
@@ -2452,6 +2506,7 @@ func to_dict() -> Dictionary:
         "world_loot": world_loot.to_dict(),
         "companion_bonds": companion_bonds.to_dict(),
         "campaign_dwellings": campaign_dwellings.to_dict(),
+        "camp_shared_axe_provisioned": camp_shared_axe_provisioned,
     }
 
 func load_dict(data: Dictionary) -> void:
@@ -2464,6 +2519,7 @@ func load_dict(data: Dictionary) -> void:
     occupied_hexes.clear()
     party_member_ids.clear()
     player_character_id = String(data.get("player_character_id", "player"))
+    camp_shared_axe_provisioned = bool(data.get("camp_shared_axe_provisioned", false))
     clock.load_dict(data.get("world_clock", {}))
     weather_state = WorldWeatherState.new()
     var saved_weather: Variant = data.get("world_weather", {})
