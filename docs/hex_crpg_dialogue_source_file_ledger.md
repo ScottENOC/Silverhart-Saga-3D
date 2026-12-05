@@ -53,7 +53,7 @@ A source file can contain several independent dialogue trees. Do not mark the wh
 | `wrenCharacterArc.js` | Wren's character-development talk topics and state evolution | Wren character-arc state and companion campaign dialogue service | `ported_partial`. Verify all original prompts, variants and idempotent state effects. |
 | `wrenParentsInvestigation.js` | Wren's parents investigation, evidence dialogue and resolutions | Wren quest content and campaign dialogue services | `ported_partial`; merged #748. Recheck exact line/branch parity and live world interaction separately. |
 | `wrenPriceOfSilence.js` | Wren's Reddale investigation, evidence gates and resolutions | Wren quest content and campaign dialogue services | `ported_partial`; merged before this audit refresh. Stealth remains a documented auto-success placeholder; do not count physical infiltration parity. |
-| `wrenCrownQuietHand.js` | Wren's Crown archive investigation, Queen's authorisation, Elspeth Vane confrontation and final decisions | Wren Crown chapter and local NPC dialogue routes | `ported_chapter_branch_tested` for the chapter content in merged PR #752. Continue to verify live actor availability and presentation; unrelated Wren evergreen dialogue in other files remains open. |
+| `wrenCrownQuietHand.js` | Wren's Crown archive investigation, Queen's authorisation, Elspeth Vane confrontation and final decisions; 18 optional-chain dialogue invocations | Wren Crown chapter and local NPC dialogue routes | `ported_chapter_branch_tested` for the chapter content in merged PR #752. Continue to verify live actor availability and presentation; unrelated Wren evergreen dialogue in other files remains open. Optional calls are included in the [optional-call ledger](hex_crpg_optional_dialogue_callsite_ledger.md). |
 
 
 ## C. Ambient, personality and persistent-character conversation pools
@@ -78,14 +78,14 @@ These files are dialogue-bearing source modules in addition to the central tree.
 | `adelramCathedralShepherd.js` | High Cleric Adelram's persistent-character dialogue | `inventory_only`; source scan confirms labelled dialogue, but target branch mapping is not yet established. |
 | `aldenUncounted.js` | Brother Alden's Uncounted | `ported_partial`; merged quest content; verify all source dialogue and in-world triggers. |
 | `aldricIndependentRecruitment.js` | Aldric captive/recruitment dialogue and outcomes | `ported_partial`; recruitment path exists, audit captive lifecycle and all player outcomes. |
-| `aldricMeasureOfOath.js` | Aldric's Measure of Oath | `inventory_only`; no complete port evidence in this audit. |
+| `aldricMeasureOfOath.js` | Aldric's Measure of Oath; 11 optional-chain dialogue invocations despite zero ordinary-call matches | `inventory_only`; no complete port evidence in this audit. See the [optional-call ledger](hex_crpg_optional_dialogue_callsite_ledger.md). |
 | `aldricBrokenVigil.js` | Aldric's Broken Vigil | `ported_partial`; merged chapter content, verify source branch parity and runtime NPC route. |
 | `balrikLastHold.js` | Balrik's Last Hold | `ported_partial`; target chapter exists, exact source branch/effect mapping outstanding. |
 | `fennLivingBoundary.js` | Fenn's Living Boundary | `ported_partial`; merged chapter content and follow-on unlock, runtime branch validation remains. |
 | `mirabelDisguiseSelfDialogue.js` | Mirabel's Disguise Self conversation | `inventory_only`; distinct from Unquiet Concordance and still needs a separate source-to-target port decision. |
 | `mirabelUnquietConcordance.js` | Mirabel's Unquiet Concordance | `ported_chapter_branch_tested`; merged PR #752 covers source sequence, Corvin/Thessaly clues, appendix access placeholder and four resolutions. In-world reachability remains separate. |
 | `reynaEmptyBlind.js` | Reyna's Empty Blind | `ported_partial`; target chapter exists, exact branch/effect parity still needs row-level comparison. |
-| `seraphineArc.js` | Queen Seraphine's personal/governance arc | `ported_partial`; Queen governance/policy content exists, but reconcile all optional-call dialogue, topics, route gates and effects. |
+| `seraphineArc.js` | Queen Seraphine's persistent topics plus a three-chapter governance arc; 16 optional-chain dialogue invocations and 45 labelled decision/counsel options | `ported_partial` only for baseline Queen topics/manor/wizard-evidence/Chancellor-tunnel conversations. The three-chapter governance arc, six-counsellor flow, nine policy outcomes, companion review and post-arc alignment are unported/unverified. See the [optional-call ledger](hex_crpg_optional_dialogue_callsite_ledger.md). |
 | `aelwenLivingAccord.js` | Aelwen's personal chapter | `ported_partial`; retain separate from Queen Seraphine and from generic elven-queen dialogue IDs. |
 | `thessalyCourtWizard.js` | Court Wizard Thessaly's source dialogue and archive role | `ported_partial`; Mirabel's Unquiet Concordance uses Thessaly for a chapter clue, but her full source conversation remains unaudited. |
 | `ilsaWatchCaptain.js` | Captain Ilsa Rennick's watch dialogue | `inventory_only`; map all watch, patrol and quest follow-ups. |
@@ -223,3 +223,8 @@ The 34 direct `campaign2World.js` calls now have their own [line-level call-site
 All **212 root-level JavaScript files** at the pinned source commit have now been fetched and scanned. The scan confirmed additional dialogue-bearing content in `companionRomance.js`, `companionProgression.js`, `companionRelationshipProgression.js`, `companionRelationships.js`, `companionWorldAgency.js`, `fashionMarket.js`, `wildernessIncidents.js`, `wildernessConsequences.js`, `partyConversationDynamics.js`, `partyConversationRollout.js`, `ordinaryDialogueConsequences.js`, and the roadside/object-interaction modules. It also distinguished these from support files that only register `dialogueId` values, call `showMessage` for system notifications, or present generic UI.
 
 The detailed target comparison—including confirmed exact data parity for the nine companion quest-chain chapters, newly identified content gaps, and support-only files—is in [the secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md). The root-level scan does not include the 278 JavaScript files in subdirectories; those remain the next source-tree pass.
+
+
+## Optional-chain dialogue call-site follow-up
+
+A focused reinspection found 70 optional-chain `showDialogue?.(...)` invocations across 11 dialogue-bearing modules that a plain `showDialogue(...)` regex misses. The separate [optional dialogue call-site ledger](hex_crpg_optional_dialogue_callsite_ledger.md) lists each file, source line and count. It also clarifies the Queen Seraphine gap: her target persistent-character topics exist, but the source's three-chapter governance arc remains unported/unverified. Future counts must include both ordinary and optional-chain calls.
