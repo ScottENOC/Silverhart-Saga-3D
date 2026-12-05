@@ -215,7 +215,8 @@ static func _unique_labels(evidence: Array, key: String) -> Array[String]:
 static func impressions_for_choice(simulation: WorldSimulation, quest_id: String, outcome: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var decision: Dictionary = DECISIONS.get(quest_id, {})
-	var themes: Array = decision.get("choices", {}).get(outcome, [])
+	var decision_choices: Dictionary = decision.get("choices", {})
+	var themes: Array = decision_choices.get(outcome, [])
 	if simulation == null or simulation.campaign_journal == null or themes.is_empty():
 		return result
 	var primary_name := String(decision.get("companion", ""))
