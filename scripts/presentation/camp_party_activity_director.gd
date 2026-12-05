@@ -609,10 +609,14 @@ func _plan_tent_layout() -> void:
 		# same local positions; both sleepers lie parallel to the tent ridge.
 		var first_local := (first_world - centre).rotated(Vector3.UP, -rotation_y)
 		var second_local := (second_world - centre).rotated(Vector3.UP, -rotation_y)
-		# Keep the two authoritative hexes distinct, but bring the visible mats
-		# and sleeping actors modestly closer together inside the tent.
-		first_local.x *= 0.42
-		second_local.x *= 0.42
+		# Keep the two authoritative hexes distinct, but place the visible
+		# bedroll centres 1.2 m apart. This is close enough to read as a pair
+		# while leaving a clear gap between the 0.36 m-wide mats.
+		var pair_axis_sign := signf(second_local.x - first_local.x)
+		if pair_axis_sign == 0.0:
+			pair_axis_sign = 1.0
+		first_local.x = -0.6 * pair_axis_sign
+		second_local.x = 0.6 * pair_axis_sign
 		tent_offsets.append({
 			"position": Vector3(centre.x - camp_world.x, 0.0, centre.z - camp_world.z),
 			"rotation_y": rotation_y,
