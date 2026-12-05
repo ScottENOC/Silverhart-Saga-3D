@@ -120,9 +120,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **58 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
-- Exact ID overlap: **50**.
-- Source IDs without an exact target ID: **22**.
+- Target: **59 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
+- Exact ID overlap: **51**.
+- Source IDs without an exact target ID: **21**.
 - Target-only IDs: **8**.
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
@@ -142,9 +142,9 @@ I compared each target definition and its stated objective against the source qu
 | `fenn_herb_gathering` | `silverleaf_tonic`; `fenn_living_boundary` | **Thematic similarity only.** `silverleaf_tonic` asks for herbs for Healer Sylwen in Sil'thandriel; target `fenn_herb_gathering` asks for three bundles for Fenn. `fenn_living_boundary` is a later, separate companion quest. | Keep separate. Do not map the herb errands merely because both request herbs. |
 | `northwatch_siege` | `border_war`; source `northwatchSiegeSpawn.js` and Northwatch siege/war scripts | **Strong partial overlap, not full quest equivalence.** The source `border_war` sends the player to Northwatch's garrison and opens a broader war/mission progression. The source also has a distinct siege activation/spawn system. Target `northwatch_siege` records the defenders' successful resolution of a siege and unlocks Alden's recruitment. | Map as a candidate for the Northwatch siege encounter/sub-stage of `border_war`; retain the wider border-war objectives, missions, outcomes and follow-up until separately ported. |
 
-**Net result:** the current target registry contains 58 unique quest definitions. **50 match source IDs exactly**, **22 source IDs remain unmatched**, and **8 target IDs are additions/adaptations**. `northwatch_siege` remains a partial-mapping candidate for `border_war`, not an accepted equivalence. Three target-only quests formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The source census reconciles: 50 exact matches plus 22 unmatched IDs.
+**Net result:** the current target registry contains 59 unique quest definitions. **51 match source IDs exactly**, **21 source IDs remain unmatched**, and **8 target IDs are additions/adaptations**. `northwatch_siege` remains a partial-mapping candidate for `border_war`, not an accepted equivalence. Three target-only quests formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The source census reconciles: 50 exact matches plus 22 unmatched IDs.
 
-### Source IDs without an exact target ID — 22
+### Source IDs without an exact target ID — 21
 
 **Campaign 2 dialogue/index IDs — 11**
 
@@ -158,7 +158,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `spy_on_baron`
 - [ ] `spy_on_guild`
 - [ ] `unicorn_tracking`
-- [ ] `wizard_vendetta`
+- [x] `wizard_vendetta` — source three-way resolution, evidence pickup and physical tower-ledger interaction are ported; validate the in-engine click presentation.
 
 **Additional named character arcs — 8**
 
@@ -181,9 +181,9 @@ I compared each target definition and its stated objective against the source qu
 
 Two Thieves' Guild chain missions are explicitly documented auto-success placeholders: `guild_initiation` and `guild_big_score`. `A Favor for the Guild` and `Blood Price` use their ordinary social/character-lifecycle paths. The optional `guild_sunken_cache` side job is also ported with a temporary auto-success placeholder because its sea-cave location, Rook encounter and stealth/combat integration are not yet in the world runtime. Do not implement false stealth checks before vision can account for appearance, camouflage, equipment and noise; the remaining equipment/clothing systems are not mature enough for source-faithful stealth.
 
-### Exact ID matches already present — 50
+### Exact ID matches already present — 51
 
-`a_stone_for_nella`, `alden_missing_sixth`, `alden_rule_for_living`, `alden_uncounted`, `aldenreach_message`, `aldric_weight_of_command`, `baron_tribute`, `border_war`, `buried_road`, `corvane_watch`, `deepholds_letter`, `disciple_exposed`, `dwarven_toll`, `elder_locket`, `elven_gift`, `eyes_on_border`, `farm_wolves`, `fenn_fire_in_understory`, `fenn_groves_answer`, `fenn_living_boundary`, `goblin_mine_raid`, `goblin_spy_for_humans`, `goblin_threat`, `greenskin_spy`, `guild_big_score`, `guild_blood_price`, `guild_favor`, `guild_initiation`, `guild_sunken_cache`, `hidden_bodies`, `ironbond_missing_courier`, `ironbond_pitch`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `missing_child`, `necromancer_hunt`, `necromancer_lichdom`, `orc_stronghold_trust`, `ore_road_reopened`, `oskars_wager`, `reddale_cut`, `reddale_missing_watch`, `reyna_empty_blind`, `reyna_rangers_writ`, `reyna_shared_watch`, `silver_accord`, `silverleaf_tonic`, `stolen_delivery`, `sylvan_bowmaster_teach`, `tavern_brawl`, `toll_ogre`
+`a_stone_for_nella`, `alden_missing_sixth`, `alden_rule_for_living`, `alden_uncounted`, `aldenreach_message`, `aldric_weight_of_command`, `baron_tribute`, `border_war`, `buried_road`, `corvane_watch`, `deepholds_letter`, `disciple_exposed`, `dwarven_toll`, `elder_locket`, `elven_gift`, `eyes_on_border`, `farm_wolves`, `fenn_fire_in_understory`, `fenn_groves_answer`, `fenn_living_boundary`, `goblin_mine_raid`, `goblin_spy_for_humans`, `goblin_threat`, `greenskin_spy`, `guild_big_score`, `guild_blood_price`, `guild_favor`, `guild_initiation`, `guild_sunken_cache`, `hidden_bodies`, `ironbond_missing_courier`, `ironbond_pitch`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`, `missing_child`, `necromancer_hunt`, `necromancer_lichdom`, `orc_stronghold_trust`, `ore_road_reopened`, `oskars_wager`, `reddale_cut`, `reddale_missing_watch`, `reyna_empty_blind`, `reyna_rangers_writ`, `reyna_shared_watch`, `silver_accord`, `silverleaf_tonic`, `stolen_delivery`, `sylvan_bowmaster_teach`, `tavern_brawl`, `toll_ogre`, `wizard_vendetta`
 
 ### Target-only quest IDs — 8
 
