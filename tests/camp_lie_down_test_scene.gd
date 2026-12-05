@@ -33,6 +33,7 @@ var _status_label: Label
 var _replay_button: Button
 var _pause_button: Button
 var _sequence_running := false
+var _sequence_succeeded := false
 var _sequence_generation := 0
 var _is_paused := false
 
@@ -275,6 +276,7 @@ func _run_sequence() -> void:
 		await get_tree().create_timer(0.65, false).timeout
 		if generation != _sequence_generation:
 			return
+	_sequence_succeeded = true
 	_status("COMPLETE: all three characters walked in one at a time and reached Ara's lying-down / sleep pose.")
 	_finish_sequence()
 
@@ -359,7 +361,7 @@ func _finish_capture() -> void:
 	_capture_active = false
 	await RenderingServer.frame_post_draw
 	print("[CampLieDownTest] Captured %d frames to %s" % [_capture_frame_index, _capture_directory])
-	get_tree().quit(0)
+	get_tree().quit(0 if _sequence_succeeded else 5)
 
 func _set_controls_enabled(enabled: bool) -> void:
 	if _replay_button != null:
