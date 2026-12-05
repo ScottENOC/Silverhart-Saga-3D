@@ -42,6 +42,7 @@ const DEL_ASHWORTH_DIALOGUE = preload("res://scripts/simulation/del_ashworth_dia
 const TOMAS_WREN_DIALOGUE = preload("res://scripts/simulation/tomas_wren_builder_dialogue_content.gd")
 const THIEVES_GUILD_CONTENT = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_content.gd")
+const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const EVERGREEN_DIALOGUE = preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 
 
@@ -75,6 +76,10 @@ static func record_goblin_scout_note_read(simulation: WorldSimulation) -> Dictio
 
 static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
+
+
+static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictionary:
+	return WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 
 
 static func register_reddale_missing_watch_encounter(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
@@ -139,15 +144,28 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not wren_parents_dialogue.is_empty():
 			return wren_parents_dialogue
-	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
+	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
 		var living_accord_status := String(living_accord_state.get("status", ""))
 		# The elf queen also owns the earlier Silver Accord seal hand-off. Do not
 		# shadow that conversation until The Living Accord is actually available.
 		if living_accord_status in ["active", "completed"] or AELWEN_LIVING_ACCORD_CONTENT.can_start(simulation.campaign_journal):
-			var living_accord_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, npc_id)
+			var aelwen_id := AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID if npc_id == WIZARD_VENDETTA_CONTENT.QUEEN_ID else npc_id
+			var living_accord_dialogue := AELWEN_LIVING_ACCORD_CONTENT.dialogue_for_npc(simulation, aelwen_id)
 			if not living_accord_dialogue.is_empty():
+				var wizard_queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
+				if not wizard_queen_dialogue.is_empty():
+					var combined_choices: Array = living_accord_dialogue.get("choices", [])
+					combined_choices.append({
+						"id": "wizard_vendetta_open_queen",
+						"label": "I have another matter concerning Court Wizard Thessaly."
+					})
+					living_accord_dialogue["choices"] = combined_choices
 				return living_accord_dialogue
+	if npc_id in [WIZARD_VENDETTA_CONTENT.CORSTANE_ID, "lady_corstane", WIZARD_VENDETTA_CONTENT.THESSALY_ID, "court_wizard_thessaly", WIZARD_VENDETTA_CONTENT.QUEEN_ID, "elf_queen"]:
+		var wizard_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not wizard_dialogue.is_empty():
+			return wizard_dialogue
 	if npc_id in ["fenn_oakheart", "brother_alden"]:
 		var npc_state := simulation.get_character(npc_id)
 		var evergreen_choices := EVERGREEN_DIALOGUE.topics_for_character(simulation, npc_id)
@@ -332,6 +350,13 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "wizard_vendetta_open_queen":
+		var queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
+		if queen_dialogue.is_empty():
+			return {"handled": true, "ok": false, "reason": "queen_evidence_dialogue_unavailable"}
+		return {"handled": true, "ok": true, "dialogue": queen_dialogue}
+	if choice_id.begins_with("wizard_vendetta_"):
+		return WIZARD_VENDETTA_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("mirabel_concordance_"):
 		return MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_crown_"):
