@@ -12,6 +12,7 @@ const THESSALY_IDS := ["court_wizard_thessaly", "royal_wizard"]
 const MIRELLA_ID := "mirella_thorn"
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const ARC_STATE = preload("res://scripts/simulation/mirabel_character_arc_state.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 
 const CLUES := {
 	"ruin_folio":{
@@ -288,7 +289,8 @@ static func _open_resolution(simulation: WorldSimulation) -> Dictionary:
 		{"id":"mirabel_concordance_resolve_preserve_open","label":"“Keep the whole thing. Knowledge needs scrutiny, not a locked door.”"},
 		{"id":"mirabel_concordance_resolve_preserve_sealed","label":"“Preserve it, but keep the dangerous appendix restricted.”"},
 		{"id":"mirabel_concordance_resolve_destroy_appendix","label":"“Keep the harmless scholarship. Destroy the binding method.”"},
-		{"id":"mirabel_concordance_resolve_experiment","label":"“Before deciding, we test the method under controlled conditions.”"}
+		{"id":"mirabel_concordance_resolve_experiment","label":"“Before deciding, we test the method under controlled conditions.”"},
+		{"id":"mirabel_concordance_consider_party","label":"Consider what we have learned about the party."}
 	])}
 
 
@@ -359,6 +361,8 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Mirabel Quill","“Not in these pages. Echoes, impressions, residual magic. It is scholarship, not a resurrection manual.” She pauses. “Though I admit I would like to see what the missing author thought needed locking away.”",[{"id":"conversation_end","label":"So would I."}])}
 		"mirabel_concordance_hub":
 			return {"handled":true,"ok":true,"dialogue":_hub(simulation)}
+		"mirabel_concordance_consider_party":
+			return DECISION_ANTICIPATION.review_menu(simulation, QUEST_ID, "mirabel_concordance_hub")
 		"mirabel_concordance_review":
 			var summary := PackedStringArray()
 			for clue_id in q.get("clue_order", []):
