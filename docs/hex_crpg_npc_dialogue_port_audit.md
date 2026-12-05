@@ -212,3 +212,12 @@ The inspected direct-call count is now 412 across four files: `campaign2Dialogue
 A direct re-open of the source and target implementations confirms that Wren's romance dialogue remains missing even though the target relationship state supports attraction, romantic bonds and agreements. The source has six direct dialogue call-sites and meaningful accept/end/defer branches; no corresponding target romance conversation service or branch test was found.
 
 The Silverhart fashion-market source also remains unported as a feature. Its four named vendor NPCs and five dialogue-tree keys are absent from the target merchant catalogue. The target merchant service supports static stock and purchases, but not the source's daily colour/opacity/metal variants, bespoke garment/armour design or delayed commissions. The source-to-target detail is recorded in the [secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
+
+
+### Queen Seraphine governance arc gap — 2026-12-06
+
+The optional-chain audit found 16 `showDialogue?.(...)` invocations in `seraphineArc.js` plus 45 labelled options. This module contains three sequential governance chapters: The Crown and the Company, The Border Decree, and What the Crown May Hide. Each requires two named counsellor consultations before the Queen resolves one of three policy outcomes; the arc also applies faction/region/companion consequences, offers companion decision review, and ends with a player-alignment conversation.
+
+The target `PersistentCharacterDialogueContent` does contain Queen Seraphine's baseline topics, personal-burden conversation, manor request/follow-up, wizard-evidence route and Chancellor-tunnel report. It does **not** contain the source's three-chapter governance chain, six-counsellor flow, nine policy outcomes, companion decision-review surface or post-arc alignment branch. The Queen is therefore partly ported, but this governance arc remains a concrete content gap. See the [optional-call ledger](hex_crpg_optional_dialogue_callsite_ledger.md) and [secondary port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
+
+The optional-call pass also found 18 missed presenter invocations in Wren Crown, 11 in Aldric Measure of Oath, and additional optional calls in Alden, Mirabel, Wren Price of Silence and companion/reaction modules. Counts based only on the ordinary `showDialogue(` spelling are incomplete; the new ledger records 70 optional-chain invocations across 11 inspected modules.
