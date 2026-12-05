@@ -30,7 +30,7 @@ func _new_simulation() -> WorldSimulation:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
-	var wren := CharacterState.new("wren_talbot", "Wren Talbot")
+	var wren := CharacterState.new("wren_talbot", "Wren Talbot", Vector2i(1, 0))
 	wren.class_levels["fighter"] = 1
 	simulation.register_character(wren)
 	var recruited := simulation.recruit_companion(wren.id)
