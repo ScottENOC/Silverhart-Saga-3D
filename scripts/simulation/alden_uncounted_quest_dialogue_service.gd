@@ -4,6 +4,7 @@ extends RefCounted
 ## CompanionQuestChainState owns persistent quest, clue, relationship and arc state.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const QUEST_ID := "alden_uncounted"
 const COMPANION_ID := "brother_alden"
@@ -109,6 +110,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled":true,"ok":false,"reason":"missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "alden_uncounted_consider_party":
+		return DECISION_ANTICIPATION.review_menu(simulation, QUEST_ID, "alden_uncounted_reopen_resolution")
+	if choice_id == "alden_uncounted_reopen_resolution":
+		return {"handled":true,"ok":true,"dialogue":_resolution_dialogue(simulation)}
 	var journal := simulation.campaign_journal
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
@@ -198,6 +203,7 @@ static func _resolution_dialogue(simulation: WorldSimulation) -> Dictionary:
 		})
 	if not _companion_views(simulation).is_empty():
 		choices.append({"id":"alden_uncounted_counsel","label":"Ask what the others think."})
+	choices.append({"id":"alden_uncounted_consider_party","label":"Consider what we have learned about the party."})
 	choices.append({"id":"continue","label":"Not yet."})
 	return {
 		"body":"Alden lays the garrison roll beside the cathedral book. “Three names recovered. Three still unknown. One body missing between here and Silverhart.” He looks up. “The monastery taught me not to cling to names, titles or bodies. I am beginning to wonder when letting go becomes an excuse not to hold anyone accountable.”",
