@@ -164,7 +164,12 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			break
 	if topic.is_empty():
 		return {"handled":true,"ok":false,"reason":"unknown_topic"}
-	if not simulation.get_party_member_ids().any(func(id: String) -> bool: return _companion_name(simulation, String(id)) == companion_name):
+	var companion_in_party := false
+	for party_id in simulation.get_party_member_ids():
+		if _companion_name(simulation, String(party_id)) == companion_name:
+			companion_in_party = true
+			break
+	if not companion_in_party:
 		return {"handled":true,"ok":false,"reason":"companion_not_in_party"}
 	if not String(topic.get("quest", "")).is_empty() and simulation.campaign_journal.quest_state(String(topic.quest)).is_empty():
 		return {"handled":true,"ok":false,"reason":"topic_prerequisite_missing"}
