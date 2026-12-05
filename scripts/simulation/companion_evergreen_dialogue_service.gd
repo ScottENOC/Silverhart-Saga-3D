@@ -238,8 +238,15 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		var quest_state := simulation.campaign_journal.quest_state(String(topic.quest))
 		var decisions: Dictionary = quest_state.get("decisions", {})
 		var resolution := String(quest_state.get("resolution", decisions.get("resolution", "")))
-		if resolution_lines.has(resolution):
-			text = String(resolution_lines[resolution])
+		var resolution_aliases := {
+			"public_inquiry":"public_truth",
+			"restore_names":"sworn_truth",
+			"wren_decides":"wren_chose",
+			"bury_for_stability":"buried_for_stability"
+		}
+		var resolution_key := String(resolution_aliases.get(resolution, resolution))
+		if resolution_lines.has(resolution_key):
+			text = String(resolution_lines[resolution_key])
 	var followup_arc: Dictionary = topic.get("followup_arc", {})
 	if uses > 0 and not followup_arc.is_empty():
 		var trait_value := _arc_trait_value(simulation, id, String(followup_arc.get("trait", "")))
