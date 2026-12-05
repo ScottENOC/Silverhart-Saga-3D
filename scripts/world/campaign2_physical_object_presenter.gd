@@ -63,7 +63,29 @@ static func present(
 			_present_fence(root, object_type)
 		_:
 			_present_fallback(root, object_type)
+	if object_type in ["journal", "evidence"]:
+		_add_interaction_area(root, object_id, String(object_data.get("name", object_id)))
 	return root
+
+
+static func _add_interaction_area(root: Node3D, object_id: String, object_label: String) -> void:
+	var area := Area3D.new()
+	area.name = "InteractionArea"
+	area.collision_layer = 1
+	area.collision_mask = 0
+	area.input_ray_pickable = true
+	area.set_meta("campaign2_tile_object_id", object_id)
+	area.set_meta("campaign2_tile_object_label", object_label)
+	root.add_child(area)
+
+	var collision := CollisionShape3D.new()
+	collision.name = "InteractionCollision"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.95, 0.72, 0.82)
+	collision.shape = shape
+	collision.position = Vector3(0.0, 0.30, 0.0)
+	area.add_child(collision)
+
 
 static func _present_tunnel_entrance(root: Node3D, radius: float) -> void:
 	var stone := _material(Color("#555653"))
