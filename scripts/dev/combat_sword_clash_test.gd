@@ -163,7 +163,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var stride_values: Array = plan.get("strides_m", [])
 	if stride_values.is_empty():
 		_fail("Approach-only capture did not require any footfalls; refusing a zero-motion pass (distance %.3f m, usable reach %.3f m, horizontal closure %.3f m)" % [
-			initial_distance, allowed_reach, float(plan.get("approach_distance_m", -1.0))
+			initial_distance, float(plan.get("usable_weapon_reach_m", -1.0)), float(plan.get("approach_distance_m", -1.0))
 		])
 		return
 	for step_index in range(stride_values.size()):
