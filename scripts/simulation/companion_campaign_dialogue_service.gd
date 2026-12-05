@@ -19,6 +19,7 @@ const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_sil
 const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
 const PERSONALITY_CONVERSATIONS := preload("res://scripts/simulation/companion_personality_conversations_content.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -289,6 +290,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_decision_review:") or choice_id.begins_with("companion_decision_review_menu:"):
+		return DECISION_ANTICIPATION.resolve_review_choice(simulation, choice)
 	if choice_id.begins_with("companion_personality:"):
 		return PERSONALITY_CONVERSATIONS.resolve_choice(simulation, choice)
 	if choice_id.begins_with("mirabel_concordance_"):
