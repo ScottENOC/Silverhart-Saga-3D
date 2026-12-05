@@ -78,6 +78,8 @@ func _test_authored_topics_teach_traits() -> void:
 	_check(int(KNOWLEDGE.get_knowledge(simulation.campaign_journal, "Wren Talbot", "mercy").get("level", 0)) == 1, "The Wren conversation teaches the mercy trait")
 	var history: Dictionary = simulation.campaign_journal.world_flags.get(CONVERSATIONS.HISTORY_FLAG, {})
 	_check(int(history.get("Wren Talbot", {}).get("values_mercy_truth", {}).get("uses", 0)) == 1, "Conversation use is persisted for cooldown and exhaustion")
+	var after_use_menu := COMPANION_DIALOGUE.conversation_for_companion(simulation, "wren_talbot")
+	_check(not _has_choice(after_use_menu, "companion_personality:values_mercy_truth"), "A just-used personality topic is hidden during its source cooldown")
 	var alden_menu := {"choices":CONVERSATIONS.dialogue_for_companion(simulation, "brother_alden")}
 	_check(not _has_choice(alden_menu, "companion_personality:values_names"), "Alden's names conversation stays gated until his quest exists")
 	simulation.campaign_journal.quests["alden_uncounted"] = {"status":"active"}
