@@ -200,8 +200,8 @@ def main():
                 "generator_sha256": generator_hash,
             })
             previous = manifest.get("garments", {}).get(garment, {})
-            work_obj_path = output_dir / garment / (f"{key}_Ara_Traditional_Briefs.obj" if garment == "bikini_bottom" else "")
-            briefs_obj_ready = garment != "bikini_bottom" or work_obj_path.is_file()
+            briefs_obj_path = work_dir / key / "bikini_bottom" / "bikini_bottom" / f"{key}_Ara_Traditional_Briefs.obj"
+            briefs_obj_ready = garment != "bikini_bottom" or briefs_obj_path.is_file()
             if opt.skip_existing and briefs_obj_ready and output_path.is_file() and previous.get("cache_key") == cache_key and previous.get("output_sha256") == sha256_file(output_path):
                 skipped.append(f"{key}/{garment}")
                 print("CACHE_HIT", key, garment, flush=True)
