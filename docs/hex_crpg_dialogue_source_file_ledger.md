@@ -122,3 +122,74 @@ Do not duplicate the 376 call-site rows here. This file is the source-file index
 ## Audit limitation
 
 This is a structured file-level inventory from the pinned root JavaScript file listing and prior source audits. It is not yet a fully automated AST census of every dialogue registration in every listed file. Some modules may contain dialogue only in a subset of functions; some candidate files may be supporting logic rather than authored dialogue. Section E explicitly preserves that uncertainty. The next source-analysis pass should confirm exact line/function inventories and split supporting mechanics from authored text before claiming exhaustive coverage.
+
+
+## H. Verified source-content scan — 2026-12-06
+
+The pinned Git tree contains **212 root-level JavaScript files** (490 JavaScript files total including subdirectories). The following findings come from fetching and scanning the actual pinned source files, not inferring from filenames. Counts are literal regex counts from the source text; they are navigation aids, not counts of unique dialogue lines or scenes.
+
+### Confirmed authored dialogue / conversation modules
+
+| Source file | Direct `showDialogue(...)` calls | Other source markers | Audit implication |
+|---|---:|---|---|
+| `campaign2Dialogue.js` | 376 | 570 `label:` declarations | Confirms the existing central call-site ledger scope. |
+| `dialogue.js` | 0 | 16 keyed `dialogueData` entries | The file also installs image-load diagnostics, but it does contain 16 actual keyed ambient/arena narration entries. Keep it in scope as a separate key ledger. |
+| `aelwenLivingAccord.js` | 10 | 20 labels | Confirmed chapter dialogue. |
+| `aldenUncounted.js` | 12 | 39 labels | Confirmed chapter dialogue. |
+| `aldricBrokenVigil.js` | 13 | 31 labels | Confirmed chapter dialogue. |
+| `aldricIndependentRecruitment.js` | 3 | 6 labels | Confirmed recruitment dialogue. |
+| `aldricMeasureOfOath.js` | 0 | 23 labels; one `dialogueId` | Dialogue is represented through its own labelled/registered structure; a `showDialogue` count alone would miss it. |
+| `balrikLastHold.js` | 8 | 15 labels | Confirmed chapter dialogue. |
+| `fennLivingBoundary.js` | 12 | 39 labels | Confirmed chapter dialogue. |
+| `mirabelUnquietConcordance.js` | 27 | 61 labels | Confirmed chapter dialogue. |
+| `reynaEmptyBlind.js` | 17 | 38 labels | Confirmed chapter dialogue. |
+| `wrenCharacterArc.js` | 10 | 20 labels | Confirmed character-arc dialogue. |
+| `wrenParentsInvestigation.js` | 9 | 34 labels | Confirmed chapter dialogue. |
+| `wrenPriceOfSilence.js` | 14 | 49 labels | Confirmed chapter dialogue. |
+| `wrenCrownQuietHand.js` | 0 | 31 labels; three `dialogueId` references | Chapter dialogue is not expressed as direct `showDialogue` calls. |
+| `mirabelDisguiseSelfDialogue.js` | 1 | 32 labels | Confirmed distinct Disguise Self topic/action dialogue surface. |
+| `thessalyCourtWizard.js` | 3 | 6 labels | Confirmed persistent-character dialogue. |
+| `seraphineArc.js` | 0 | 45 labels | Confirmed labelled governance dialogue; inspect optional-call/registration paths. |
+| `petraIronbondFactor.js` | 0 | 6 labels | Confirmed dialogue-bearing persistent-character module. |
+| `nessaGroveWarden.js` | 0 | 6 labels | Confirmed dialogue-bearing persistent-character module. |
+| `thrainRuneKeeper.js` | 0 | 6 labels | Confirmed dialogue-bearing persistent-character module. |
+| `ilsaWatchCaptain.js` | 0 | 6 labels | Confirmed dialogue-bearing persistent-character module. |
+| `adelramCathedralShepherd.js` | 0 | 6 labels | **Newly added omission:** confirmed persistent-character dialogue module. |
+| `emberlodeExpansion.js` | 23 | 37 labels | **Newly added omission:** confirmed dialogue-bearing expansion module. |
+| `millbrookContent.js` | 14 | 22 labels | **Newly added omission:** confirmed dialogue-bearing expansion module. |
+
+### Companion conversation and reaction systems confirmed by source scan
+
+These files do not all use `showDialogue`; several expose authored topic pools, speaker/line records, or labelled conversation options. They must be audited at the content and selector level rather than counted only through the central API.
+
+- `characterBanter.js` — 27 banter markers and 50 speaker markers; party-member one-liners and exchanges.
+- `companionContextualBanter.js` — 23 banter markers; contextual companion moments.
+- `companionConversationMemory.js` — 22 conversation markers and 11 dialogue markers; memory, salience and cooldown support.
+- `companionPersonalityConversations.js` — six conversation markers and 12 labels; personality-topic conversations.
+- `companionTriadConversations.js` — ten conversation markers and three choice declarations; three-person party discussions.
+- `companionRelationshipMoments.js` — five `dialogueId` references and eight conversation markers; authored relationship moments.
+- `otherCompanionEvergreenDialogue.js` — 29 labels; evergreen topics for Mirabel, Fenn, Reyna and Alden.
+- `wrenAldricEvergreenDialogue.js` — 19 labels; Wren/Aldric evergreen topic pools.
+- `partyConversationDynamics.js` — 23 conversation markers, 14 speaker markers and four labels; player voice, expertise and companion interjections.
+- `partyConversationRollout.js` — eight dialogue markers and four conversation markers; rollout of companion reactions across campaign outcomes.
+- `persistentCharacterCrossReactivity.js` — 21 dialogue markers and seven labels; cross-character reactions.
+- `ambientChatterExpansion.js`, `ambientChatterPersonality.js`, and `ambientChatterRelationships.js` — confirmed ambient chatter selector/context layers; source text should be inventoried separately from their selection mechanics.
+- `companionMajorQuestReactivity.js` — two direct `showDialogue` calls; companion reactions to major quest beats.
+
+### Supporting systems that need content/mechanics separation
+
+- `companionAffinity.js`, `companionRelationships.js`, `companionRomance.js`, `companionRelationshipProgression.js`, `companionDecisionAnticipation.js`, `companionObservedPersonality.js`, `companionPersonalityKnowledge.js`, `companionEvergreenPersonalityClues.js`, `companionPhysicalAffection.js`, `companionFashionPreferences.js`, `companionWorldAgency.js`, and `companionProgression.js` are real source modules. Some contain authored labels, dialogue references or reaction text, while others primarily manage state/eligibility/progression. Do not count every occurrence of the word `dialogue` as spoken content; split the authored payloads from state and selector code before marking them complete.
+- `dialogueHearing.js` is an audibility/overhearing system and `disguiseDialogueSystem.js` contains disguise-related dialogue consequences; both need line-level classification.
+- `espionageQuests.js` and `lichHunt.js` are quest-mechanics modules; the current scan did not establish standalone authored dialogue payloads in them. Their referenced dialogue in other modules still needs to be followed.
+
+### Corrections to the earlier candidate list
+
+- `adelramCathedralShepherd.js`, `emberlodeExpansion.js`, and `millbrookContent.js` were missing from the first inventory and are now confirmed as dialogue-bearing.
+- `partyConversationDynamics.js`, `partyConversationRollout.js`, and `persistentCharacterCrossReactivity.js` were already listed as secondary candidates; the content scan confirms they belong in the active conversation/reaction inventory.
+- `millbrookExpansion.js` exists but the initial source scan found no direct dialogue/conversation/speaker/label markers. Keep it as a world/content expansion dependency, not a dialogue-bearing source file unless a deeper string/registration scan finds otherwise.
+- `lichHunt.js` and `espionageQuests.js` exist, but the current marker scan did not find authored dialogue payloads. They remain quest-logic dependencies, not counted dialogue files at this stage.
+- `dialogue.js` is not merely an image-diagnostics file: it also defines the 16 keyed entries consumed by `triggerAmbientDialogue(key)`.
+
+### Limits of this scan
+
+This pass fetched the files listed above and counted selected source markers. It has **not** yet scanned all 212 root JavaScript files, parsed the source AST, followed every dynamic registration, or proven target runtime parity. The next pass should scan the remaining root files for dialogue APIs and literal text pools, then build key/function-level source-to-target rows for the newly confirmed modules. The source baseline remains pinned to `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.
