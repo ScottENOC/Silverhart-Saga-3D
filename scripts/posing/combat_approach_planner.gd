@@ -110,14 +110,18 @@ static func build_approach_plan(
 	arm_reach_m: float,
 	usable_blade_length_m: float,
 	max_stride_m: float = DEFAULT_MAX_STRIDE_M,
-	reach_fraction: float = 0.90
+	reach_fraction: float = 0.90,
+	vertical_offset_m: float = 0.0
 ) -> Dictionary:
 	var grip_distance := maxf(0.0, grip_to_target_m)
 	var arm_reach := maxf(0.0, arm_reach_m)
 	var blade_length := maxf(0.0, usable_blade_length_m)
 	var stride_limit := maxf(0.0, max_stride_m)
 	var usable_reach := (arm_reach + blade_length) * clampf(reach_fraction, 0.0, 1.0)
-	var closure := maxf(0.0, grip_distance - usable_reach)
+	var vertical_offset := absf(vertical_offset_m)
+	var horizontal_distance := sqrt(maxf(0.0, grip_distance * grip_distance - vertical_offset * vertical_offset))
+	var horizontal_reach := sqrt(maxf(0.0, usable_reach * usable_reach - vertical_offset * vertical_offset))
+	var closure := maxf(0.0, horizontal_distance - horizontal_reach)
 	var strides: Array[float] = []
 	if stride_limit > 0.0:
 		var remaining := closure
@@ -128,7 +132,10 @@ static func build_approach_plan(
 	return {
 		"ok": stride_limit > 0.0 and arm_reach > 0.0 and blade_length > 0.0,
 		"initial_grip_distance_m": grip_distance,
+		"horizontal_distance_m": horizontal_distance,
+		"vertical_offset_m": vertical_offset,
 		"usable_weapon_reach_m": usable_reach,
+		"usable_horizontal_reach_m": horizontal_reach,
 		"approach_distance_m": closure,
 		"stride_limit_m": stride_limit,
 		"strides_m": strides,
