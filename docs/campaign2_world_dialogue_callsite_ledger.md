@@ -16,8 +16,8 @@ A row is only reconciled when its target dialogue node/service, complete text, o
 | 1 | 859 | `buildGoblinCamp` | `window.showDialogue(chief, "Huh. Didn't expect that. Maybe you're not just another human come to run us off.", [{ label: "...", action: () => {} }]);` | unreconciled |
 | 2 | 1232 | `readSunkenDeepWarning` | `window.showDialogue({ name: 'Weathered Rune-Plaque', customImage: 'journal' },` | unreconciled |
 | 3 | 1861 | `readCryptEntranceNote` | `window.showDialogue({ name: "A Warning, Carved in Bone", customImage: 'journal' },` | unreconciled |
-| 4 | 1940 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | unreconciled |
-| 5 | 1944 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | unreconciled |
+| 4 | 1940 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | target state-text mapped; source prop route/effects open |
+| 5 | 1944 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | target text/options mapped; source callback effects open |
 | 6 | 3319 | `readWizardTowerTome` | `window.showDialogue({ name: "Thessaly's Tome", customImage: 'journal' },` | unreconciled |
 | 7 | 3334 | `quest` | `window.showDialogue({ name: "Thessaly's Ledger", customImage: 'journal' },` | unreconciled |
 | 8 | 3340 | `quest` | `window.showDialogue({ name: "Thessaly's Ledger", customImage: 'journal' },` | unreconciled |
