@@ -172,12 +172,12 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	return {}
 
 
-static func _apply_wren_choice(simulation: WorldSimulation, key: String, relationship: Dictionary, arc_delta: Dictionary = {}) -> void:
+static func _apply_wren_choice(simulation: WorldSimulation, key: String, relationship: Dictionary, arc_delta: Dictionary = {}, affinity: Dictionary = {}) -> void:
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	if relationships != null:
-		relationships.record_event(WREN_ID, "wren_crown:" + key, relationship, "responded during The Crown’s Quiet Hand")
+		relationships.record_event(WREN_ID, "wren_crown:" + key, relationship.merged(affinity, true), "responded during The Crown’s Quiet Hand")
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
-	if arc != null and not arc_delta.is_empty():
+	if arc != null:
 		arc.apply_story_event("crown_quiet_hand:" + key, relationships)
 
 
@@ -214,11 +214,11 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			])}
 		"wren_crown_intro_record":
 			if _mark_once(simulation, "intro_record"):
-				_apply_wren_choice(simulation, "intro_record", {"approval":2,"trust":4,"familiarity":2}, {"personalLoyalty":-2,"mercy":2})
+				_apply_wren_choice(simulation, "intro_record", {"approval":2,"trust":4,"familiarity":2}, {"personalLoyalty":-2,"mercy":2}, {"friendship":3,"romantic_bond":2})
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Wren Talbot", "Wren nods. “Then we follow the signature. No more guessing.”", [{"id":"conversation_end","label":"Let's go."}])}
 		"wren_crown_intro_agency":
 			if _mark_once(simulation, "intro_agency"):
-				_apply_wren_choice(simulation, "intro_agency", {"approval":3,"trust":7,"familiarity":3}, {"mercy":2})
+				_apply_wren_choice(simulation, "intro_agency", {"approval":3,"trust":7,"familiarity":3}, {"mercy":2}, {"friendship":5,"romantic_bond":2})
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Wren Talbot", "“This time, you decide what we do when we find them.”", [{"id":"conversation_end","label":"Then we will decide together."}])}
 		"wren_crown_hub":
 			return {"handled":true,"ok":true,"dialogue":_hub(simulation)}
@@ -234,15 +234,24 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				return {"handled":true,"ok":false,"reason":"royal_access_not_available"}
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Queen Seraphine Corrin", "The Queen reads the copied Reddale line twice. “This predates my administration. That is not a reason to protect it.” She writes a short order and seals it. “Merra Vale is authorised to open the transport docket in your presence. If a Crown office helped bury murder, I would rather learn it from the record than from the next scandal.”", [{"id":"conversation_end","label":"Thank you, Your Majesty."}])}
 		"wren_crown_docket_opened":
+			if not clues_has(q, "royal_access"):
+				return {"handled":true,"ok":false,"reason":"royal_access_required"}
 			_add_clue(simulation, "signed_docket", "Crown Transport sealed docket")
 			_add_clue(simulation, "suppression_order", "Crown Transport sealed docket")
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Crown Archivist Merra Vale", "“Vane is retired. Wealthy quarter. She still advises three transport charities and complains about the stairs at court. She is very much alive.”", [{"id":"conversation_end","label":"Then we talk to her."}]),"status_message":"Clue found: The Crown office knew the witnesses were dead."}
 		"wren_crown_vane_accuse":
+			if not clues_has(q, "suppression_order"):
+				return {"handled":true,"ok":false,"reason":"suppression_order_required"}
 			_add_clue(simulation, "confession", "Elspeth Vane, confronted with the sealed docket")
-			return {"handled":true,"ok":true,"dialogue":_dialogue("Elspeth Vane", VANE_CONFESSION, [{"id":"wren_crown_vane_accuse_ack","label":"“Mum would have hated that argument.”"}])}
+			var confession_ack := "[Insight] She is not lying about when she learned." if _max_skill(simulation, "insight") > 0 else "The distinction is clear."
+			return {"handled":true,"ok":true,"dialogue":_dialogue("Elspeth Vane", VANE_CONFESSION, [{"id":"wren_crown_vane_accuse_ack","label":confession_ack}])}
 		"wren_crown_vane_accuse_ack":
+			if not clues_has(q, "confession"):
+				return {"handled":true,"ok":false,"reason":"confession_required"}
 			return {"handled":true,"ok":true,"dialogue":_reckoning(simulation)}
 		"wren_crown_vane_regret":
+			if not clues_has(q, "suppression_order"):
+				return {"handled":true,"ok":false,"reason":"suppression_order_required"}
 			if _mark_once(simulation, "vane_regret"):
 				_apply_wren_choice(simulation, "vane_regret", {"trust":3,"familiarity":2}, {"mercy":2})
 			_add_clue(simulation, "confession", "Elspeth Vane, asked to account for the decision")
@@ -300,32 +309,37 @@ static func _complete(simulation: WorldSimulation, requested: String) -> Diction
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	var arc = RUNTIME_STORE.wren_arc_state_for(simulation)
 	var rel_delta := {}
+	var affinity_delta := {}
 	var arc_delta := {}
 	var reason := ""
 	var line := ""
 	match requested:
 		"public_inquiry":
 			rel_delta = {"approval":5,"trust":9,"familiarity":5}
+			affinity_delta = {"friendship":6,"romantic_bond":3}
 			arc_delta = {"personalLoyalty":-4,"mercy":4}
 			reason = "chose a public record and institutional accountability for the Talbots’ cover-up"
 			line = "The Crown opens a formal inquiry into the old Transport Office cover-up. Mara and Galen Talbot are restored to the record as murdered witnesses, not missing travellers."
 		"restore_names":
 			rel_delta = {"approval":6,"trust":10,"familiarity":5}
+			affinity_delta = {"friendship":7,"romantic_bond":3}
 			arc_delta = {"personalLoyalty":-2,"mercy":8}
 			reason = "put the Talbots’ names and a sworn confession ahead of maximum punishment"
 			line = "Elspeth Vane gives a sworn confession and the Crown corrects the Talbots’ record. Wren chose truth and restoration without demanding the harshest possible punishment."
 		"wren_decides":
 			rel_delta = {"approval":7,"trust":12,"familiarity":6}
+			affinity_delta = {"friendship":8,"romantic_bond":4}
 			arc_delta = {"mercy":3}
 			reason = "trusted Wren to choose what justice for her parents meant once she finally had the truth"
 			line = "Wren makes the final choice herself. The Crown records the truth about Mara and Galen, without pretending the decision can undo what happened."
 		"bury_for_stability":
 			rel_delta = {"approval":-12,"trust":-14,"familiarity":4}
+			affinity_delta = {"friendship":-8,"romantic_bond":-6}
 			arc_delta = {"personalLoyalty":2,"mercy":-3}
 			reason = "accepted institutional stability as a reason to keep the Talbots’ cover-up out of the record"
 			line = "You chose not to expose the old Crown Transport cover-up. Wren finally knows what happened, but the official record remains a lie."
 	if relationships != null:
-		relationships.record_event(WREN_ID, "wren_crown:resolution:" + requested, rel_delta, reason)
+		relationships.record_event(WREN_ID, "wren_crown:resolution:" + requested, rel_delta.merged(affinity_delta, true), reason)
 	if arc != null:
 		arc.apply_story_event("crown_quiet_hand:resolution:" + requested, relationships)
 	var decision := journal.record_decision(QUEST_ID, "resolution", requested)
@@ -340,18 +354,27 @@ static func _complete(simulation: WorldSimulation, requested: String) -> Diction
 	q["chapter_stage"] = "completed"
 	q["resolution"] = requested
 	q["effective_resolution"] = effective
+	q["wrenDecision"] = effective if requested == "wren_decides" else ""
+	q["wren_decision"] = effective if requested == "wren_decides" else ""
 	q["completed_at"] = simulation.clock.world_seconds
+	q["completedAt"] = simulation.clock.world_seconds
 	q["parents_officially_restored"] = requested != "bury_for_stability"
 	q["description"] = line
 	journal.quests[QUEST_ID] = q
 	journal.world_flags["wren_talbot_names_restored"] = requested != "bury_for_stability"
 	if effective == "public_inquiry":
+		q["publicInquiry"] = true
+		journal.quests[QUEST_ID] = q
 		journal.world_flags["wren_crown_public_inquiry"] = true
 		journal.world_flags["crown_transport_scandal_exposed"] = true
 		journal.adjust_faction_reputation("silverhart_kingdom", 3.0, 6.0, "opened a formal inquiry into the Crown Transport Office cover-up")
 	elif effective == "restore_names":
+		q["swornConfession"] = true
+		journal.quests[QUEST_ID] = q
 		journal.world_flags["wren_crown_sworn_confession"] = true
 	elif effective == "bury_for_stability":
+		q["coverupContinues"] = true
+		journal.quests[QUEST_ID] = q
 		journal.world_flags["wren_crown_coverup_continues"] = true
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
