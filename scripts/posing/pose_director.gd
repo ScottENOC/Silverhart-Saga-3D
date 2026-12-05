@@ -13,11 +13,11 @@ extends Node
 ##
 ## Limb ownership. An action that needs a limb claims it; if another action holds it, the call fails and says who:
 ##   reach(side)      -> arm_<side>          lean()        -> torso
-##   grip(side)       -> hand_<side>
+##   grip(side)       -> hand_<side>          step(side)       -> leg_<side>
 ## Free a limb with the matching stop_/release_ call, or relax() for everything.
 ##
-## Chain order inside the skeleton's modifiers (a later one wins): torso, look, arm reach, fingers.
-## Legs and feet are NOT implemented; capabilities() says so.
+## Chain order inside the skeleton's modifiers (a later one wins): torso/look, arm reach, leg steps, fingers.
+## Leg stepping is a single-foot IK layer over Ara's current pose; it does not replace locomotion.
 
 signal script_finished(script_name: String)
 signal step_failed(index: int, verb: String, reason: String)
@@ -25,6 +25,8 @@ signal step_failed(index: int, verb: String, reason: String)
 const HeadLookLayer := preload("res://scripts/posing/head_look_layer.gd")
 const ArmReachLayer := preload("res://scripts/posing/arm_reach_layer.gd")
 const FingerGripLayer := preload("res://scripts/posing/finger_grip_layer.gd")
+const LegStepLayer := preload("res://scripts/posing/leg_step_layer.gd")
+const LegRigBuilder := preload("res://scripts/posing/leg_rig_builder.gd")
 const PoseScript := preload("res://scripts/posing/pose_script.gd")
 const PoseTargetRegistry := preload("res://scripts/posing/pose_target_registry.gd")
 const ArmRigBuilder := preload("res://scripts/posing/arm_rig_builder.gd")
@@ -38,7 +40,9 @@ var skeleton: Skeleton3D
 var head_layer: Node
 var reach_layer: Node
 var finger_layer: Node
+var leg_layer: Node
 var anchor_recorder: SkeletonModifier3D
+var post_pose_modifiers: Array[SkeletonModifier3D] = []
 
 var _caps := {}
 var _owners := {}
@@ -54,7 +58,7 @@ var _log: Array = []
 
 
 ## `options`: id (String, enables the "<id>.…" registry names), registry (a shared PoseTargetRegistry; one is made if
-## absent), and per-layer overrides "head", "reach", "fingers" passed to that layer's setup().
+## absent), and per-layer overrides "head", "reach", "fingers", "legs" passed to those layers' setup().
 ## Returns capabilities(), with "ok" true if at least one layer could be set up.
 func setup(p_skeleton: Skeleton3D, options: Dictionary = {}) -> Dictionary:
 	teardown()
@@ -67,6 +71,7 @@ func setup(p_skeleton: Skeleton3D, options: Dictionary = {}) -> Dictionary:
 	head_layer = _make_layer(HeadLookLayer, options.get("head", {}))
 	reach_layer = _make_layer(ArmReachLayer, options.get("reach", {}))
 	finger_layer = _make_layer(FingerGripLayer, options.get("fingers", {}))
+	leg_layer = _make_layer(LegStepLayer, options.get("legs", {}))
 	_look_proxy = Node3D.new()
 	_look_proxy.name = "LookTarget"
 	add_child(_look_proxy)
@@ -85,12 +90,14 @@ func teardown() -> void:
 		if registry != null:
 			registry.remove(name)
 	_registered.clear()
-	for layer in [head_layer, reach_layer, finger_layer, _look_proxy, anchor_recorder]:
+	post_pose_modifiers.clear()
+	for layer in [head_layer, reach_layer, finger_layer, leg_layer, _look_proxy, anchor_recorder]:
 		if is_instance_valid(layer):
 			layer.queue_free()
 	head_layer = null
 	reach_layer = null
 	finger_layer = null
+	leg_layer = null
 	anchor_recorder = null
 	_look_proxy = null
 	_look_getter = Callable()
@@ -102,28 +109,43 @@ func _exit_tree() -> void:
 	teardown()
 
 
-## What this character can do. legs and feet are always false until they are built.
+## What this character can do, based on the bones actually present on this skeleton.
 func capabilities() -> Dictionary:
 	var out := _caps.duplicate(true)
-	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false))
-	out["legs"] = false
-	out["feet"] = false
+	out["ok"] = bool(out.get("look", false)) or bool(out.get("reach_right", false)) or bool(out.get("reach_left", false)) or bool(out.get("fingers_right", false)) or bool(out.get("leg_right", false)) or bool(out.get("leg_left", false))
+	out["legs"] = bool(out.get("leg_right", false)) or bool(out.get("leg_left", false))
+	out["feet"] = out["legs"]
 	return out
 
 
-## Put every layer's modifiers in the order they must run: torso, look, arm reach, fingers, and last the anchor
-## recorder (which must see the final pose).
+## Put every layer's modifiers in the order they must run: torso/look, arm reach, leg steps, fingers, then the
+## anchor recorder (which must see the final pose).
 func ensure_chain() -> void:
 	if skeleton == null:
 		return
 	var order: Array = []
-	for layer in [head_layer, reach_layer, finger_layer]:
+	for layer in [head_layer, reach_layer, leg_layer, finger_layer]:
 		if layer != null:
 			order.append_array(layer.chain_nodes())
+	for modifier in post_pose_modifiers:
+		if is_instance_valid(modifier):
+			order.append(modifier)
 	if anchor_recorder != null:
 		order.append(anchor_recorder)
 	for node in order:
 		skeleton.move_child(node, skeleton.get_child_count() - 1)
+
+
+## Register a specialised SkeletonModifier3D that runs after procedural limb IK
+## (for example, an equipment grip's wrist-roll constraint) and before the final-pose recorder.
+## The director orders it but does not own or free the modifier.
+func register_post_pose_modifier(modifier: SkeletonModifier3D) -> bool:
+	if skeleton == null or modifier == null or modifier.get_parent() != skeleton:
+		return false
+	if not post_pose_modifiers.has(modifier):
+		post_pose_modifiers.append(modifier)
+	ensure_chain()
+	return true
 
 
 ## Which action holds each limb right now ({} entries are free): {"arm_right": "reach", ...}.
@@ -220,8 +242,53 @@ func release_grip(side: StringName) -> Dictionary:
 	return _ok()
 
 
+## Move one foot to a world-space ankle target along a smooth raised arc, then hold it planted.
+func step(side: StringName, target: Variant, options: Dictionary = {}) -> Dictionary:
+	if leg_layer == null or not leg_layer.has_leg(side):
+		return _fail("this character has no %s leg to step with" % side)
+	var resolved := _resolve(target)
+	if not bool(resolved["ok"]):
+		return resolved
+	var refused := _claim([_limb("leg", side)], "step")
+	if refused != "":
+		return _fail(refused)
+	var value: Variant = resolved["value"]
+	var point: Vector3
+	if value is Vector3:
+		point = value
+	elif value is Node3D:
+		point = value.global_position
+	elif value is Callable and value.is_valid():
+		point = value.call()
+	else:
+		_release_owned([_limb("leg", side)], "step")
+		return _fail("the step target did not resolve to a world position")
+	if not leg_layer.step(side, point, options):
+		_release_owned([_limb("leg", side)], "step")
+		return _fail("the leg step layer rejected the target")
+	return _ok()
 
-## Everything back to the animation: look, lean, both reaches and both grips. Does not stop a running script.
+
+## Step to an offset in this character's own Skeleton3D space (e.g. Vector3(0, 0, -0.18) is a short forward step).
+func step_local(side: StringName, offset: Vector3, options: Dictionary = {}) -> Dictionary:
+	if skeleton == null:
+		return _fail("this character has no skeleton")
+	var rig := LegRigBuilder.from_skeleton(skeleton, side)
+	if rig.is_empty():
+		return _fail("this character has no %s leg to step with" % side)
+	return step(side, skeleton.global_transform * (rig.ankle + offset), options)
+
+
+func stop_step(side: StringName) -> Dictionary:
+	if leg_layer == null or not leg_layer.has_leg(side):
+		return _fail("this character has no %s leg" % side)
+	leg_layer.release(side)
+	_release_owned([_limb("leg", side)], "step")
+	return _ok()
+
+
+
+## Everything back to the animation: look, lean, both reaches, grips and leg steps. Does not stop a running script.
 func relax() -> Dictionary:
 	if head_layer != null:
 		stop_looking()
@@ -231,6 +298,8 @@ func relax() -> Dictionary:
 			stop_reach(side)
 		if finger_layer != null and finger_layer.has_hand(side):
 			release_grip(side)
+		if leg_layer != null and leg_layer.has_leg(side):
+			stop_step(side)
 	_owners.clear()
 	return _ok()
 
@@ -305,6 +374,7 @@ func status() -> Dictionary:
 		"owners": limb_owners(),
 		"looking": head_layer != null and head_layer.is_targeting(),
 		"reach": reach_info,
+		"legs": {"right": leg_layer.is_active(&"right") if leg_layer != null else false, "left": leg_layer.is_active(&"left") if leg_layer != null else false},
 		"script_playing": _playing,
 		"script_time": _time,
 		"script_log": script_log(),
@@ -329,6 +399,10 @@ func _run_step(index: int, step: Dictionary) -> void:
 			outcome = grip(StringName(step["side"]), float(step.get("amount", 1.0)))
 		"release_grip":
 			outcome = release_grip(StringName(step["side"]))
+		"step":
+			outcome = self.step(StringName(step["side"]), step["target"], _step_options(step))
+		"stop_step":
+			outcome = stop_step(StringName(step["side"]))
 		"relax":
 			outcome = relax()
 		_:
@@ -354,6 +428,15 @@ func _reach_options(step: Dictionary) -> Dictionary:
 	return options
 
 
+func _step_options(step_data: Dictionary) -> Dictionary:
+	var options := {}
+	if step_data.has("lift_m"):
+		options["lift_m"] = float(step_data["lift_m"])
+	if step_data.has("duration_s"):
+		options["duration_s"] = float(step_data["duration_s"])
+	return options
+
+
 # ---- internals -----------------------------------------------------------------------------------------------------
 
 func _make_layer(script: GDScript, overrides: Dictionary) -> Node:
@@ -373,12 +456,14 @@ func _build_capabilities() -> Dictionary:
 	for side in SIDES:
 		caps["reach_%s" % side] = reach_layer != null and reach_layer.has_arm(side)
 		caps["fingers_%s" % side] = finger_layer != null and finger_layer.has_hand(side)
+		caps["leg_%s" % side] = leg_layer != null and leg_layer.has_leg(side)
 	return caps
 
 
 func _register_anchors() -> void:
-	if id.is_empty() or registry == null:
-		return
+	# Record final bone poses even for directors without a public registry ID.
+	# The recorder is also the supported way for tests and local presentation code
+	# to inspect positions after SkeletonModifier3D processing.
 	_anchor("head", ArmRigBuilder.find_bone(skeleton, ArmRigBuilder.ALIASES["head"]))
 	_anchor("chest", ArmRigBuilder.find_bone(skeleton, ArmRigBuilder.ALIASES["spine_top"]))
 	for side in SIDES:
@@ -386,13 +471,20 @@ func _register_anchors() -> void:
 		if not bones.is_empty():
 			_anchor("hand_%s" % side, int(bones["hand"]))
 			_anchor("fingertip_%s" % side, int(bones["finger_tip"]))
+		var leg_bones := LegRigBuilder.leg_bones(skeleton, side)
+		if not leg_bones.is_empty():
+			# Foot positions are needed internally by the step solver and tests,
+			# but are not public reach anchors (which have a stable six-anchor contract).
+			anchor_recorder.track(int(leg_bones["foot"]))
 
 
 func _anchor(short_name: String, bone: int) -> void:
 	if bone < 0:
 		return
-	var full := "%s.%s" % [id, short_name]
 	anchor_recorder.track(bone)
+	if id.is_empty() or registry == null:
+		return
+	var full := "%s.%s" % [id, short_name]
 	var recorder := anchor_recorder
 	registry.set_getter(full, func() -> Vector3: return recorder.world_position(bone))
 	_registered.append(full)
