@@ -75,3 +75,40 @@ These files contain dialogue IDs, route hooks, generic messages or UI presentati
 7. **Later:** scan the remaining 278 nested JavaScript files and follow dynamically loaded modules not covered by the root-level scan.
 
 No aggregate completion percentage is claimed. A target state model, UI presenter, or service with a similar name is not evidence that the source's authored dialogue and branches have been ported.
+
+
+## E. Source-side regression coverage at the pinned Hex-crpg commit
+
+The source repository has focused tests for many of these modules. These tests define behaviour that the target port must preserve; their existence does **not** count as target validation.
+
+| Source test | Behaviour it protects |
+|---|---|
+| `tests-unit/companion-quest-chains.test.js` | All nine chapters, predecessor/consultation flow, direct and companion-decides outcomes, chapter-three unlock, option decoration. |
+| `tests-unit/companion-world-agency.test.js` | Deferred recruitment locations/stages for Reyna, Mirabel, Fenn and Alden; persistence, idempotency and Fenn's three-herb gate. |
+| `tests-unit/party-conversation-dynamics.test.js` | Behavioural evidence, party expertise, player voice, privacy channels, deferred reaction queue and Queen policy reactions. |
+| `tests-unit/party-conversation-rollout.test.js` | Quest-outcome registry, backfill, cross-companion reactions and ordinary dialogue opt-in. |
+| `tests-unit/ordinary-dialogue-consequences.test.js` | Choice metadata, idempotency, failed-action suppression, companion follow-up, nested scene context and expertise routes. |
+| `tests-unit/persistent-character-cross-reactivity.test.js` | Seraphine/Thessaly/Adelram/Petra/Ilsa cross-character network, dialogue option gates and idempotent friendship-only effects. |
+| `tests-unit/companion-triad-conversations.test.js` | Triad scene eligibility, stationary/combat gates, genuine player choices, witnessed behaviour, once-only resolution and all fifteen companion pairs. |
+| `tests-unit/companion-contextual-banter.test.js` | Context queues for injury, camp ambush, tent, watch, rain, return-home, strain/reconciliation and once-only consumption. |
+| `tests-unit/companion-relationship-moments.test.js` | Authored relationship pools for six core companions, relationship bands and camp/watch/shelter context. |
+| `tests-unit/companion-physical-affection.test.js` | Hug/kiss/hand-holding eligibility, camp gating, romance agreements and Wren/Alden-specific boundaries. |
+| `tests-unit/companion-fashion-preferences.test.js` | Companion-specific outfit opinions, transparency/colour preferences and temporary attraction effects. |
+| `tests/companion-romance-foundation.spec.js` | Wren's love/desire-conflict dialogue, orientations, relationship styles and agreement breach outcomes. |
+| `tests/companion-relationship-progression.spec.js` | Familiarity/trust progression, unique conversation rewards and idempotent event keys. |
+| `tests/wilderness-incidents.spec.js` | Persistent incident save state, discovery, broken-cart follow-up, traveller outcomes and expiry. |
+| `tests/roadside-world-texture-v2.spec.js` | Five deterministic roadside micro-locations, one-time searches and flavour-only cairn behaviour. |
+| `tests/reactive-ambient-chatter.spec.js` and `tests/ambient-chatter-personality.spec.js` | Hundreds of authored ambient exchanges, social-role eligibility, relationship context, state-reactive topics and repeat suppression. |
+| `tests/character-banter.spec.js` | Multi-line party exchanges, once-only barks, condition gating, cadence and save/load persistence. |
+| `tests/companion-clothing-boundaries.spec.js` | Familiarity/trust gates for companion-directed clothing changes and opacity boundaries. |
+
+### Target-side evidence currently available
+
+- `tests/test_companion_quest_chain_state.gd` confirms the nine-chapter catalogue but exercises the state/consult/resolve path with Aldric only. It does not yet mirror the source's all-nine chapter tests or the complete actor/reckoning presentation.
+- `tests/test_camp_companion_dialogue.gd` gives useful target coverage for pair exchanges, authored camp banter, morning routines and the companion roster. It is not evidence of source triad-scene parity or all contextual-banter triggers.
+- `tests/test_companion_relationship_state.gd` covers relationship axes, attraction caps, romance agreements and save/load. It does not cover the source's full Wren romance dialogue branches, physical-affection topic presentation or source relationship-conversation payloads.
+- `tests/test_companion_evergreen_dialogue_service.gd`, `tests/test_persistent_character_dialogue_content.gd` and `tests/test_persistent_character_relationship_state.gd` cover target services/state, but need source key-by-key comparison before they can close the source inventory rows.
+- The target tree has `tests/test_campaign_merchant_service.gd` for its current merchant framework, but the tested target merchant data does not include the source fashion-market staff or dialogue.
+- Target wilderness tests currently cover resource visuals and creature spawning; no incident-equivalent test/service was found.
+
+This source/target test distinction is important: a comprehensive source regression suite tells us exactly what behaviour exists in Hex-crpg. The port audit still needs matching target coverage for each behaviour that is retained.
