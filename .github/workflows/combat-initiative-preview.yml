@@ -46,6 +46,11 @@ jobs:
       - name: Verify engine version
         run: godot --version
 
+      - name: Set up Node.js for the pinned Ara prop generator
+        uses: actions/setup-node@v6
+        with:
+          node-version: 20
+
       - name: Build the pinned Ara sword prop used by the combat preview
         shell: bash
         run: |
