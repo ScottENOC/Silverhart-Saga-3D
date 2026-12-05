@@ -90,6 +90,10 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var target := _head_neck_target(wren, wren_skeleton, _wren_metrics)
 	var grip_start := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var initial_distance := grip_start.distance_to(target)
+	if aldric.animation_player != null:
+		aldric.animation_player.pause()
+	if wren.animation_player != null:
+		wren.animation_player.pause()
 	var arm_reach := float(_aldric_metrics.get("arm_reach_m", 0.0))
 	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
 	var leg_length := float(_aldric_metrics.get("leg_length_m", 0.0))
@@ -121,6 +125,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	for step_index in range(stride_values.size()):
 		var stride := float(stride_values[step_index])
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
+		var landing_target := _foot_world_position(aldric_skeleton, side) + approach_vector * stride
 		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
 		# First swing the stepping foot while the root stays put. Then advance
 		# the whole body while that newly planted foot remains pinned in world space.
@@ -143,6 +148,11 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 				await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
 		travelled += stride
+		for settle in range(3):
+			await get_tree().process_frame
+		var planted_error := _foot_world_position(aldric_skeleton, side).distance_to(landing_target)
+		if planted_error > 0.025:
+			_fail("%s planted foot drifted %.3f m during approach stride %d" % [side, planted_error, step_index + 1])
 		# Let the planted foot constraint settle before the next alternating step.
 		for settle in range(3):
 			await get_tree().process_frame
@@ -154,20 +164,22 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var final_distance := final_grip.distance_to(final_target)
 	var allowed_reach := (arm_reach + blade_length) * 0.90
 	var expected_distance := initial_distance - travelled
-	var root_travel_error := absf(aldric.global_position.distance_to(aldric_start) - travelled)
+	var root_delta := aldric.global_position - aldric_start
+	var root_travel_error := absf(root_delta.length() - travelled)
+	var root_lateral_error := (root_delta - approach_vector * root_delta.dot(approach_vector)).length()
 	if absf(final_distance - expected_distance) > 0.08:
 		_fail("Approach final grip-to-target distance differs from root travel (%.3f m vs %.3f m)" % [final_distance, expected_distance])
 	if final_distance > allowed_reach + 0.04:
 		_fail("Aldric stopped outside measured striking reach (%.3f m > %.3f m)" % [final_distance, allowed_reach])
-	if root_travel_error > 0.015:
-		_fail("Aldric root travel differs from planned approach distance by %.3f m" % root_travel_error)
+	if root_travel_error > 0.015 or root_lateral_error > 0.015:
+		_fail("Aldric root path differs from planned approach (distance error %.3f m, lateral error %.3f m)" % [root_travel_error, root_lateral_error])
 	if capture:
 		for hold in range(12):
 			await get_tree().process_frame
 			await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
-	print("COMBAT_APPROACH_ONLY initial_grip_target_m=%.3f final_grip_target_m=%.3f usable_reach_m=%.3f planned_travel_m=%.3f steps=%d root_travel_error_m=%.3f" % [
-		initial_distance, final_distance, allowed_reach, travelled, stride_values.size(), root_travel_error
+	print("COMBAT_APPROACH_ONLY initial_grip_target_m=%.3f final_grip_target_m=%.3f usable_reach_m=%.3f planned_travel_m=%.3f steps=%d root_travel_error_m=%.3f root_lateral_error_m=%.3f" % [
+		initial_distance, final_distance, allowed_reach, travelled, stride_values.size(), root_travel_error, root_lateral_error
 	])
 	# Restore actor transforms so this diagnostic mode is repeatable.
 	aldric.global_position = aldric_start
