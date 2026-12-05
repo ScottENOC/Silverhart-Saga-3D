@@ -327,8 +327,8 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
 		if arm_rig == null:
 			continue
-		var scale_basis := aldric_skeleton.global_transform.basis
-		var world_scale := (scale_basis.x.length() + scale_basis.y.length() + scale_basis.z.length()) / 3.0
+		var attacker_scale_basis := aldric_skeleton.global_transform.basis
+		var world_scale := (attacker_scale_basis.x.length() + attacker_scale_basis.y.length() + attacker_scale_basis.z.length()) / 3.0
 		var measured_arm_max := (float(arm_rig.upper_len) + float(arm_rig.fore_len) + float(arm_rig.hand_len)) * world_scale
 		if measured_arm_max <= 0.05:
 			continue
