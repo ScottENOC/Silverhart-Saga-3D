@@ -13,7 +13,7 @@ A row is only reconciled when its target dialogue node/service, complete text, o
 
 | # | Source line | Enclosing function (nearest detected) | Source excerpt | Port status |
 |---:|---:|---|---|---|
-| 1 | 859 | `buildGoblinCamp` | `window.showDialogue(chief, "Huh. Didn't expect that. Maybe you're not just another human come to run us off.", [{ label: "...", action: () => {} }]);` | target dialogue text exact (`GIFT_RESPONSE`); one-time gift/relationship gate covered by target unit test |
+| 1 | 859 | `buildGoblinCamp` | `window.showDialogue(chief, "Huh. Didn't expect that. Maybe you're not just another human come to run us off.", [{ label: "...", action: () => {} }]);` | fully mapped/tested: exact `GIFT_RESPONSE`, one-time gift gate and relationship effect covered by target unit test |
 | 2 | 1232 | `readSunkenDeepWarning` | `window.showDialogue({ name: 'Weathered Rune-Plaque', customImage: 'journal' },` | unreconciled |
 | 3 | 1861 | `readCryptEntranceNote` | `window.showDialogue({ name: "A Warning, Carved in Bone", customImage: 'journal' },` | unreconciled |
 | 4 | 1940 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | target text/state/choice/effect mapping found; object route exists; branch regression test still needed |
@@ -22,7 +22,7 @@ A row is only reconciled when its target dialogue node/service, complete text, o
 | 7 | 3334 | `quest` | `window.showDialogue({ name: "Thessaly's Ledger", customImage: 'journal' },` | unreconciled |
 | 8 | 3340 | `quest` | `window.showDialogue({ name: "Thessaly's Ledger", customImage: 'journal' },` | unreconciled |
 | 9 | 3415 | `readSunkenCaveLedger` | `window.showDialogue({ name: "Smuggler's Ledger", customImage: 'journal' },` | unreconciled |
-| 10 | 3498 | `openTunnelJunction` | `window.showDialogue({ name: "Tunnel Junction", customImage: 'journal' }, "Old brick, worn smooth by years of foot traffic. Passages lead off in more than one direction.", options);` | target body and dynamic tunnel choices mapped; content, network and travel have focused target tests |
+| 10 | 3498 | `openTunnelJunction` | `window.showDialogue({ name: "Tunnel Junction", customImage: 'journal' }, "Old brick, worn smooth by years of foot traffic. Passages lead off in more than one direction.", options);` | fully mapped/tested: exact junction body and dynamic choices; content, network and travel have focused target tests |
 | 11 | 3602 | `readVampireGrave` | `window.showDialogue({ name: "A Shallow Grave", customImage: 'journal' },` | target grave visuals mapped; source journal dialogue/fang interaction not mapped |
 | 12 | 3608 | `readVampireGrave` | `window.showDialogue({ name: "A Shallow Grave", customImage: 'journal' },` | target grave visuals mapped; source journal dialogue/fang interaction not mapped |
 | 13 | 4349 | `readSignpost` | `window.showDialogue({ name: 'Signpost', customImage: 'journal' },` | unreconciled |
@@ -77,7 +77,7 @@ A row is only reconciled when its target dialogue node/service, complete text, o
 | Disciple note (source lines 5536–5541) | `CampaignLocalQuestDialogueService.grant_disciple_evidence` and `DiscipleExposedQuestContent.grant_evidence` provide a one-time quest-evidence item route. | **Evidence acquisition partial.** The source folded-letter presentation/text is not reproduced by the target note route. |
 | Remaining 23 call-sites | No specific target method/route with matching content was established in this pass. | **Unmapped.** Keep all rows open; do not close them based on related quest state or nearby NPC dialogue. |
 
-The 34 source call-sites now divide into **one fully mapped/tested interaction**, **ten with some target content/route/presentation evidence but incomplete parity or branch tests**, and **23 with no target mapping established**. These are mapping statuses, not completion percentages.
+The 34 source call-sites now divide into **two fully mapped/tested interactions**, **nine with some target content/route/presentation evidence but incomplete parity or branch tests**, and **23 with no target mapping established**. These are mapping statuses, not completion percentages.
 
 ## Notes
 
