@@ -122,6 +122,15 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		var stride := float(stride_values[step_index])
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
 		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
+		# First swing the stepping foot while the root stays put. Then advance
+		# the whole body while that newly planted foot remains pinned in world space.
+		for frame in range(stride_frames):
+			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
+			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
+			await get_tree().process_frame
+			if capture:
+				await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
 		var root_origin := aldric.global_position
 		for frame in range(stride_frames):
 			var t := float(frame + 1) / float(stride_frames)
