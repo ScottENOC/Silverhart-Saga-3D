@@ -269,6 +269,11 @@ static func _obtain_appendix(simulation: WorldSimulation, source: String, npc_id
 	if q.is_empty() or Dictionary(q.get("clues", {})).has("restricted_appendix"):
 		return {"handled":true,"ok":false,"reason":"appendix_already_obtained"}
 	_add_clue(simulation, "restricted_appendix", source)
+	if source.begins_with("Stealth"):
+		var stealth_state := journal.quest_state(QUEST_ID)
+		stealth_state["appendix_access_method"] = "stealth_placeholder_auto_success"
+		journal.quests[QUEST_ID] = stealth_state
+		journal.set_world_flag("stealth_placeholder:mirabel_concordance_appendix", true)
 	var body := "A supervised transcription takes most of an hour. Mirabel copies the equations twice and the cautions once. When she reaches the final diagram her quill stops. “Oh,” she says softly. “That really is clever.” Then, after another moment: “And I can see exactly why someone locked it up.”"
 	return {"handled":true,"ok":true,"dialogue":_dialogue("Mirabel Quill", body, [{"id":"mirabel_concordance_hub","label":"We should talk about what we do with it."}]),"status_message":"Clue found: You obtained a transcription of the restricted appendix."}
 
