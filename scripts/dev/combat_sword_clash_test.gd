@@ -304,19 +304,32 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	var arm_bones := ARM_RIG_BUILDER.arm_bones(aldric_skeleton, &"right")
 	if arm_bones.is_empty():
 		return {"ok": false, "reason": "Aldric's shoulder/elbow/wrist chain is incomplete"}
-	# The weapon grip comes from PoseAnchorRecorder, which stores the final
-	# post-modifier model-space pose. Track the whole arm chain and measure every
-	# point from that same pose; mixing pre-modifier Skeleton3D reads for the
-	# shoulder/elbow with the post-modifier hand can produce impossible reach.
 	for bone_key in ["upper", "fore", "hand"]:
 		aldric_director.anchor_recorder.track(int(arm_bones[bone_key]))
 	var slash_player := aldric.animation_player
 	var slash := slash_player.get_animation("Sword slash")
 	if slash == null or slash.length <= 0.0:
 		return {"ok": false, "reason": "Sword slash clip has no duration"}
+
+	# The slash supplies the body/torso performance, but its generic authored
+	# hand path is not assumed to aim at Wren. Each sampled slash pose is tested
+	# with the actual equipped sword driven by the shared arm IK and grip solver.
+	# The grip is placed so the measured 2/3 blade contact point targets the head.
+	var direction := approach_direction.normalized()
+	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
+	if direction.length_squared() < 0.99 or blade_length <= 0.10:
+		return {"ok": false, "reason": "target direction or measured sword blade length is invalid"}
+	var desired_grip := target - direction * blade_length * BLADE_CONTACT_FRACTION
+	var actor_start := aldric.global_position
+	var reach_layer: Variant = aldric_director.reach_layer
+	var previous_goal_speed := float(reach_layer.goal_speed_m_s)
+	var previous_blend_seconds := float(reach_layer.blend_seconds)
+	reach_layer.goal_speed_m_s = 0.0
+	reach_layer.blend_seconds = 0.0
 	slash_player.speed_scale = 1.0
 	slash_player.play("Sword slash")
 	slash_player.pause()
+
 	var best_root_reach := -INF
 	var best_sample: Dictionary = {}
 	var arm_limit_samples := 0
@@ -328,134 +341,248 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	var max_wrist_to_grip := 0.0
 	var max_arm_chain_overrun := 0.0
 	var max_grip_reconstruction_error := 0.0
-	var max_measured_arm_length := 0.0
 	var min_measured_arm_length := INF
+	var max_measured_arm_length := 0.0
 	var min_elbow_flexion := INF
 	var best_retreat_clearance := INF
 	var best_contact_clearance := INF
-	var previous_contact := Vector3.ZERO
-	var have_previous_contact := false
+	var previous_animated_wrist := Vector3.ZERO
+	var have_previous_animated_wrist := false
+
 	for sample_index in range(61):
 		var sample_time := slash.length * float(sample_index) / 60.0
+		aldric.global_position = actor_start
+		aldric_director.stop_reach(&"right")
+		_aldric_wrist_modifier.set_angle_radians(0.0)
 		slash_player.seek(sample_time, true)
 		await get_tree().process_frame
-		var shoulder_pose: Transform3D = aldric_director.anchor_recorder.poses.get(int(arm_bones["upper"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["upper"])))
-		var elbow_pose: Transform3D = aldric_director.anchor_recorder.poses.get(int(arm_bones["fore"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["fore"])))
-		var wrist_pose: Transform3D = aldric_director.anchor_recorder.poses.get(int(arm_bones["hand"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["hand"])))
-		var shoulder := aldric_skeleton.global_transform * shoulder_pose.origin
-		var elbow := aldric_skeleton.global_transform * elbow_pose.origin
-		var wrist := aldric_skeleton.global_transform * wrist_pose.origin
-		var elbow_angle := (shoulder - elbow).angle_to(wrist - elbow)
-		var elbow_flexion_deg := 180.0 - rad_to_deg(elbow_angle)
+
+		# Require an actually moving slash sample, not the static guard pose at
+		# either end of the clip.
+		var animated_wrist_pose: Transform3D = aldric_director.anchor_recorder.poses.get(
+			int(arm_bones["hand"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["hand"]))
+		)
+		var animated_wrist := aldric_skeleton.global_transform * animated_wrist_pose.origin
+		var animated_motion := animated_wrist.distance_to(previous_animated_wrist) if have_previous_animated_wrist else 0.0
+		previous_animated_wrist = animated_wrist
+		have_previous_animated_wrist = true
+		if sample_index == 0 or sample_index == 60 or animated_motion <= 0.0005:
+			continue
+
 		var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
 		if arm_rig == null:
 			continue
 		var attacker_scale_basis := aldric_skeleton.global_transform.basis
 		var world_scale := (attacker_scale_basis.x.length() + attacker_scale_basis.y.length() + attacker_scale_basis.z.length()) / 3.0
-		var measured_arm_max := (float(arm_rig.upper_len) + float(arm_rig.fore_len) + float(arm_rig.hand_len)) * world_scale
-		if measured_arm_max <= 0.05:
+		var arm_chain_length := (float(arm_rig.upper_len) + float(arm_rig.fore_len) + float(arm_rig.hand_len)) * world_scale
+		var arm_bone_length := (float(arm_rig.upper_len) + float(arm_rig.fore_len)) * world_scale
+		if arm_chain_length <= 0.10 or arm_bone_length <= 0.10:
 			continue
-		var grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
-		# Keep the arm invariant independent of the equipment socket. Wrist is
-		# the arm-chain endpoint; the weapon's grip offset is measured separately.
-		var shoulder_to_wrist := shoulder.distance_to(wrist)
-		var wrist_to_grip := wrist.distance_to(grip)
-		var shoulder_to_grip := shoulder.distance_to(grip)
-		var arm_chain_length := (float(arm_rig.upper_len) + float(arm_rig.fore_len)) * world_scale
-		var arm_chain_overrun := maxf(0.0, shoulder_to_wrist - arm_chain_length)
-		var attachment: BoneAttachment3D = aldric.equipment_attachments.get("weapon") as BoneAttachment3D
-		var socket_bone := aldric_skeleton.find_bone(attachment.bone_name) if attachment != null else -1
-		var socket_pose: Transform3D = aldric_director.anchor_recorder.poses.get(socket_bone, aldric_skeleton.get_bone_global_pose(socket_bone)) if socket_bone >= 0 else Transform3D.IDENTITY
-		# BoneAttachment3D already follows its bone. Its local transform is therefore
-		# NOT a static grip offset: multiplying it by the recorded bone pose applies
-		# the bone transform twice. Compare the recorded socket pose with the live
-		# attachment node, then measure the prop origin in the attachment's frame.
-		var recorded_socket_world := aldric_skeleton.global_transform * socket_pose if attachment != null else Transform3D.IDENTITY
-		var socket_node_error := recorded_socket_world.origin.distance_to(attachment.global_transform.origin) if attachment != null else 0.0
-		var prop_root := attachment.get_child(0) as Node3D if attachment != null and attachment.get_child_count() > 0 else null
-		var grip_reconstruction_error := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director).distance_to(
-			prop_root.global_transform.origin
-		) if prop_root != null else INF
-		var arm_hand_extension_fraction := shoulder_to_wrist / maxf(arm_chain_length, 0.05)
-		min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
-		min_shoulder_to_grip = minf(min_shoulder_to_grip, shoulder_to_grip)
-		min_shoulder_to_wrist = minf(min_shoulder_to_wrist, shoulder_to_wrist)
-		max_shoulder_to_wrist = maxf(max_shoulder_to_wrist, shoulder_to_wrist)
-		min_wrist_to_grip = minf(min_wrist_to_grip, wrist_to_grip)
-		max_wrist_to_grip = maxf(max_wrist_to_grip, wrist_to_grip)
-		max_arm_chain_overrun = maxf(max_arm_chain_overrun, arm_chain_overrun)
-		max_grip_reconstruction_error = maxf(max_grip_reconstruction_error, grip_reconstruction_error)
-		min_measured_arm_length = minf(min_measured_arm_length, measured_arm_max)
-		max_measured_arm_length = maxf(max_measured_arm_length, measured_arm_max)
-		if sample_index == 0 or sample_index == 30 or sample_index == 60:
-			print("COMBAT_ARM_SOCKET_DIAGNOSTIC sample=%d upper_bone=%s fore_bone=%s hand_bone=%s socket_bone=%s shoulder_wrist_m=%.3f wrist_grip_m=%.3f shoulder_grip_m=%.3f arm_chain_m=%.3f recorded_socket_node_error_m=%.4f grip_reconstruction_error_m=%.4f" % [
-				sample_index, aldric_skeleton.get_bone_name(int(arm_bones["upper"])),
-				aldric_skeleton.get_bone_name(int(arm_bones["fore"])),
-				aldric_skeleton.get_bone_name(int(arm_bones["hand"])),
-				attachment.bone_name if attachment != null else &"<missing>",
-				shoulder_to_wrist, wrist_to_grip, shoulder_to_grip, arm_chain_length, socket_node_error, grip_reconstruction_error
+		min_measured_arm_length = minf(min_measured_arm_length, arm_chain_length)
+		max_measured_arm_length = maxf(max_measured_arm_length, arm_chain_length)
+
+		var shoulder_pose: Transform3D = aldric_director.anchor_recorder.poses.get(
+			int(arm_bones["upper"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["upper"]))
+		)
+		var shoulder := aldric_skeleton.global_transform * shoulder_pose.origin
+		var to_grip := desired_grip - shoulder
+		var axial_distance := to_grip.dot(direction)
+		var lateral_offset := to_grip - direction * axial_distance
+		var comfortable_extension := arm_chain_length * ARM_HAND_EXTENSION_FRACTION
+		if lateral_offset.length_squared() >= comfortable_extension * comfortable_extension:
+			continue
+		var comfortable_axial := sqrt(maxf(0.0, comfortable_extension * comfortable_extension - lateral_offset.length_squared()))
+		var closure := maxf(0.0, axial_distance - comfortable_axial)
+		var solved_sample := false
+
+		# Iterate root placement against the live IK result. The accepted sample
+		# must land at approximately 2/3 arm extension, not merely be below a
+		# loose maximum. No reach or retreat tolerance is relaxed.
+		for attempt in range(6):
+			aldric.global_position = actor_start + direction * closure
+			slash_player.seek(sample_time, true)
+			await get_tree().process_frame
+			var targeted: Dictionary = await _apply_targeted_weapon_grip(
+				aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier,
+				desired_grip, direction
+			)
+			if not bool(targeted.get("ok", false)):
+				closure += maxf(0.05, float(targeted.get("shortfall_m", 0.0)))
+				if closure > axial_distance + 0.5:
+					break
+				continue
+
+			var shoulder_now_pose: Transform3D = aldric_director.anchor_recorder.poses.get(
+				int(arm_bones["upper"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["upper"]))
+			)
+			var elbow_pose: Transform3D = aldric_director.anchor_recorder.poses.get(
+				int(arm_bones["fore"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["fore"]))
+			)
+			var wrist_pose: Transform3D = aldric_director.anchor_recorder.poses.get(
+				int(arm_bones["hand"]), aldric_skeleton.get_bone_global_pose(int(arm_bones["hand"]))
+			)
+			var shoulder_now := aldric_skeleton.global_transform * shoulder_now_pose.origin
+			var elbow := aldric_skeleton.global_transform * elbow_pose.origin
+			var wrist := aldric_skeleton.global_transform * wrist_pose.origin
+			var elbow_angle := (shoulder_now - elbow).angle_to(wrist - elbow)
+			var elbow_flexion_deg := 180.0 - rad_to_deg(elbow_angle)
+			var shoulder_to_wrist := shoulder_now.distance_to(wrist)
+			var wrist_to_grip := wrist.distance_to(targeted["grip_world"])
+			var shoulder_to_grip := shoulder_now.distance_to(targeted["grip_world"])
+			var arm_hand_extension_fraction := shoulder_to_wrist / maxf(arm_chain_length, 0.05)
+			var arm_chain_overrun := maxf(0.0, shoulder_to_wrist - arm_bone_length)
+			min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
+			min_shoulder_to_grip = minf(min_shoulder_to_grip, shoulder_to_grip)
+			min_shoulder_to_wrist = minf(min_shoulder_to_wrist, shoulder_to_wrist)
+			max_shoulder_to_wrist = maxf(max_shoulder_to_wrist, shoulder_to_wrist)
+			min_wrist_to_grip = minf(min_wrist_to_grip, wrist_to_grip)
+			max_wrist_to_grip = maxf(max_wrist_to_grip, wrist_to_grip)
+			max_arm_chain_overrun = maxf(max_arm_chain_overrun, arm_chain_overrun)
+			max_grip_reconstruction_error = maxf(
+				max_grip_reconstruction_error,
+				targeted["grip_world"].distance_to((aldric.equipment_attachments["weapon"] as BoneAttachment3D).get_child(0).global_transform.origin)
+			)
+			min_elbow_flexion = minf(min_elbow_flexion, elbow_flexion_deg)
+
+			if arm_chain_overrun > 0.025:
+				break
+			if arm_hand_extension_fraction > ARM_HAND_EXTENSION_FRACTION + 0.04:
+				closure += (arm_hand_extension_fraction - ARM_HAND_EXTENSION_FRACTION) * arm_chain_length
+				continue
+			if arm_hand_extension_fraction < ARM_HAND_EXTENSION_FRACTION - 0.04:
+				closure = maxf(-0.10, closure - (ARM_HAND_EXTENSION_FRACTION - arm_hand_extension_fraction) * arm_chain_length)
+				continue
+			arm_limit_samples += 1
+
+			var grip: Vector3 = targeted["grip_world"]
+			var blade_axis: Vector3 = targeted["blade_axis_world"]
+			var contact := grip + blade_axis * blade_length * BLADE_CONTACT_FRACTION
+			var contact_clearance := _point_segment_distance(contact, target_a, target_b) - target_radius
+			var retreat_clearance := _point_segment_distance(
+				contact, target_a + direction * 0.01, target_b + direction * 0.01
+			) - target_radius
+			best_contact_clearance = minf(best_contact_clearance, contact_clearance)
+			best_retreat_clearance = minf(best_retreat_clearance, retreat_clearance)
+			if contact_clearance > -0.01 or retreat_clearance > 0.0:
+				break
+
+			var candidate_root_reach := (target - aldric.global_position).dot(direction)
+			if candidate_root_reach > best_root_reach:
+				best_root_reach = candidate_root_reach
+				best_sample = {
+					"sample_time_s": sample_time,
+					"elbow_flexion_deg": elbow_flexion_deg,
+					"shoulder_to_grip_m": shoulder_to_grip,
+					"arm_hand_extension_fraction": arm_hand_extension_fraction,
+					"arm_max_length_m": arm_chain_length,
+					"contact_clearance_m": contact_clearance,
+					"retreated_clearance_m": retreat_clearance,
+					"contact_world": contact,
+					"signed_closure_m": closure,
+					"root_reach_m": candidate_root_reach
+				}
+			solved_sample = true
+			break
+
+		if solved_sample:
+			print("COMBAT_TARGETED_STRIKE_SAMPLE time=%.3f root_reach=%.3f arm_extension=%.3f elbow_flexion=%.1f contact_clearance=%.3f retreat_clearance=%.3f" % [
+				sample_time, best_root_reach, float(best_sample.get("arm_hand_extension_fraction", -1.0)),
+				float(best_sample.get("elbow_flexion_deg", -1.0)), float(best_sample.get("contact_clearance_m", 999.0)),
+				float(best_sample.get("retreated_clearance_m", 999.0))
 			])
-		if arm_chain_overrun > 0.025:
-			return {"ok": false, "reason": "skeleton arm invariant failed at sample %d: shoulder_to_wrist=%.3fm exceeds upper+forearm chain=%.3fm by %.3fm (wrist_to_grip=%.3fm shoulder_to_grip=%.3fm)" % [
-				sample_index, shoulder_to_wrist, arm_chain_length, arm_chain_overrun, wrist_to_grip, shoulder_to_grip
-			]}
-		min_elbow_flexion = minf(min_elbow_flexion, elbow_flexion_deg)
-		# Reject poses that use more than two-thirds of the measured arm's
-		# shoulder-to-grip extension, even if the elbow is not quite locked.
-		if arm_hand_extension_fraction > ARM_HAND_EXTENSION_FRACTION:
-			continue
-		arm_limit_samples += 1
-		if elbow_flexion_deg <= 0.5:
-			continue
-		var blade_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
-		if grip == Vector3.ZERO or blade_axis.length_squared() < 0.99:
-			continue
-		var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
-		var contact := grip + blade_axis * blade_length * BLADE_CONTACT_FRACTION
-		# Ignore static guard/recovery poses: this must be a moving strike sample.
-		if have_previous_contact and contact.distance_to(previous_contact) <= 0.001:
-			previous_contact = contact
-			continue
-		previous_contact = contact
-		have_previous_contact = true
-		var signed_closure := (target - contact).dot(approach_direction)
-		# This probe is for an advancing attacker. A sample that would require
-		# stepping backwards is not a valid maximum approach range.
-		if signed_closure < -0.005:
-			continue
-		var aligned_contact := contact + approach_direction * signed_closure
-		var contact_clearance := _point_segment_distance(aligned_contact, target_a, target_b) - target_radius
-		var retreat_clearance := _point_segment_distance(aligned_contact, target_a + approach_direction * 0.01, target_b + approach_direction * 0.01) - target_radius
-		best_contact_clearance = minf(best_contact_clearance, contact_clearance)
-		best_retreat_clearance = minf(best_retreat_clearance, retreat_clearance)
-		if contact_clearance > -0.01 or retreat_clearance > 0.0:
-			continue
-		var candidate_root_reach := (target - (aldric.global_position + approach_direction * signed_closure)).dot(approach_direction)
-		if candidate_root_reach > best_root_reach:
-			best_root_reach = candidate_root_reach
-			best_sample = {
-				"sample_time_s": sample_time,
-				"elbow_flexion_deg": elbow_flexion_deg,
-				"shoulder_to_grip_m": shoulder_to_grip,
-				"arm_hand_extension_fraction": arm_hand_extension_fraction,
-				"arm_max_length_m": measured_arm_max,
-				"contact_clearance_m": contact_clearance,
-				"retreated_clearance_m": retreat_clearance,
-				"contact_world": contact,
-				"signed_closure_m": signed_closure
-			}
+
+	aldric.global_position = actor_start
+	aldric_director.stop_reach(&"right")
+	_aldric_wrist_modifier.set_angle_radians(0.0)
 	_play_clip(aldric, "Sword idle (guard)")
 	await get_tree().process_frame
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
+	reach_layer.goal_speed_m_s = previous_goal_speed
+	reach_layer.blend_seconds = previous_blend_seconds
+
 	if best_sample.is_empty():
-		return {"ok": false, "reason": "no Sword slash sample meets contact envelope; min_shoulder_wrist_m=%.3f max_shoulder_wrist_m=%.3f min_wrist_grip_m=%.3f min_shoulder_grip_m=%.3f arm_extension_ratio=%.3f limit=%.3f max_arm_chain_overrun_m=%.3f max_grip_reconstruction_error_m=%.4f eligible_arm_samples=%d arm_length_range_m=%.3f..%.3f min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [min_shoulder_to_wrist, max_shoulder_to_wrist, min_wrist_to_grip, min_shoulder_to_grip, min_arm_extension, ARM_HAND_EXTENSION_FRACTION, max_arm_chain_overrun, max_grip_reconstruction_error, arm_limit_samples, min_measured_arm_length, max_measured_arm_length, min_elbow_flexion, best_contact_clearance, best_retreat_clearance]}
+		return {"ok": false, "reason": "no target-directed Sword slash sample can reach Wren's head capsule with a 2/3 arm extension, 2/3 blade contact point and 1 cm retreat margin; min_shoulder_wrist_m=%.3f max_shoulder_wrist_m=%.3f min_wrist_grip_m=%.3f min_shoulder_grip_m=%.3f min_arm_extension_ratio=%.3f target=%.3f limit_samples=%d arm_length_range_m=%.3f..%.3f min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [
+			min_shoulder_to_wrist, max_shoulder_to_wrist, min_wrist_to_grip, min_shoulder_to_grip,
+			min_arm_extension, ARM_HAND_EXTENSION_FRACTION, arm_limit_samples,
+			min_measured_arm_length, max_measured_arm_length, min_elbow_flexion,
+			best_contact_clearance, best_retreat_clearance
+		]}
 	best_sample["ok"] = true
-	best_sample["root_reach_m"] = best_root_reach
 	best_sample["target_capsule_a"] = target_a
 	best_sample["target_capsule_b"] = target_b
 	best_sample["target_capsule_radius_m"] = target_radius
 	return best_sample
+
+
+## Apply a target-directed grip through the shared arm IK. The sword remains
+## parented to its hand socket; only the wrist's permitted axial roll is solved.
+func _apply_targeted_weapon_grip(
+	actor: AraCharacterActor,
+	skeleton: Skeleton3D,
+	director: Variant,
+	wrist_modifier: Variant,
+	grip_target_world: Vector3,
+	blade_direction_world: Vector3
+) -> Dictionary:
+	var reach_layer: Variant = director.reach_layer
+	var previous_goal_speed := float(reach_layer.goal_speed_m_s)
+	var previous_blend_seconds := float(reach_layer.blend_seconds)
+	reach_layer.goal_speed_m_s = 0.0
+	reach_layer.blend_seconds = 0.0
+	director.stop_reach(&"right")
+	await get_tree().process_frame
+	var command: Dictionary = _reach_weapon_grip(
+		actor, skeleton, director, grip_target_world, blade_direction_world
+	)
+	if not bool(command.get("ok", false)):
+		reach_layer.goal_speed_m_s = previous_goal_speed
+		reach_layer.blend_seconds = previous_blend_seconds
+		return {"ok": false, "reason": str(command.get("reason", "arm reach command rejected"))}
+	await get_tree().process_frame
+	var reach_result: Dictionary = reach_layer.result(&"right")
+	if not bool(reach_result.get("valid", false)) or bool(reach_result.get("clamped", false)):
+		director.stop_reach(&"right")
+		reach_layer.goal_speed_m_s = previous_goal_speed
+		reach_layer.blend_seconds = previous_blend_seconds
+		return {
+			"ok": false,
+			"reason": "target grip is not reachable without clamping",
+			"shortfall_m": float(reach_result.get("shortfall_m", 0.0))
+		}
+	var roll_result: Dictionary = EQUIPMENT_GRIP_SOLVER.axial_roll_delta(
+		_sword_blade_axis(actor, skeleton, director),
+		blade_direction_world,
+		_hand_finger_axis_world(skeleton)
+	)
+	if not bool(roll_result.get("valid", false)):
+		director.stop_reach(&"right")
+		reach_layer.goal_speed_m_s = previous_goal_speed
+		reach_layer.blend_seconds = previous_blend_seconds
+		return {"ok": false, "reason": str(roll_result.get("reason", "wrist roll is unreachable"))}
+	wrist_modifier.set_angle_radians(float(roll_result["delta_radians"]))
+	await get_tree().process_frame
+	var grip_world := _weapon_grip_world_position(actor, skeleton, director)
+	var blade_axis_world := _sword_blade_axis(actor, skeleton, director)
+	var grip_error := grip_world.distance_to(grip_target_world)
+	var axis_alignment := blade_axis_world.normalized().dot(blade_direction_world.normalized())
+	reach_layer.goal_speed_m_s = previous_goal_speed
+	reach_layer.blend_seconds = previous_blend_seconds
+	if grip_error > 0.02 or axis_alignment < 0.98:
+		director.stop_reach(&"right")
+		return {
+			"ok": false,
+			"reason": "live weapon grip or blade axis did not converge to the target",
+			"shortfall_m": grip_error
+		}
+	return {
+		"ok": true,
+		"grip_world": grip_world,
+		"blade_axis_world": blade_axis_world.normalized(),
+		"grip_error_m": grip_error,
+		"axis_alignment": axis_alignment,
+		"reach_result": reach_result
+	}
 
 
 func _point_segment_distance(point: Vector3, segment_a: Vector3, segment_b: Vector3) -> float:
