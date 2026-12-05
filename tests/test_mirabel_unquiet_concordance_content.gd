@@ -29,13 +29,13 @@ func _check(condition: bool, message: String) -> void:
 
 func _new_simulation(with_wizard: bool = true) -> WorldSimulation:
 	var simulation := WorldSimulation.new()
-	var player := CharacterState.new("player", "Player")
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
 	player.skills["persuasion"] = 1.0
 	player.skills["knowledge_religion"] = 1.0
 	if with_wizard:
 		player.class_levels["wizard"] = 1
 	simulation.register_character(player)
-	var mirabel := CharacterState.new("mirabel_quill", "Mirabel Quill")
+	var mirabel := CharacterState.new("mirabel_quill", "Mirabel Quill", Vector2i(156, 26))
 	mirabel.class_levels["wizard"] = 1
 	simulation.register_character(mirabel)
 	var recruited := simulation.recruit_companion(mirabel.id)
