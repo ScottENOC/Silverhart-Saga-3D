@@ -29,6 +29,7 @@ skirt_slit_right=""
 skirt_slit_front=""
 skirt_slit_back=""
 skirt_profile=""
+skirt_opacity=""
 under_garment_obj=""
 rise=""
 front_coverage=""
@@ -60,6 +61,7 @@ while (($#)); do
     --skirt-slit-front) skirt_slit_front="$2"; shift 2 ;;
     --skirt-slit-back) skirt_slit_back="$2"; shift 2 ;;
     --skirt-profile) skirt_profile="$2"; shift 2 ;;
+    --opacity) skirt_opacity="$2"; shift 2 ;;
     --under-garment-obj) under_garment_obj="$2"; shift 2 ;;
     --rise) rise="$2"; shift 2 ;;
     --front-coverage) front_coverage="$2"; shift 2 ;;
@@ -123,6 +125,7 @@ for garment in "${garments[@]}"; do
     [[ -z "$skirt_slit_front" ]] || generator_args+=(--skirt-slit-front "$skirt_slit_front")
     [[ -z "$skirt_slit_back" ]] || generator_args+=(--skirt-slit-back "$skirt_slit_back")
     [[ -z "$skirt_profile" ]] || generator_args+=(--skirt-profile "$skirt_profile")
+    [[ -z "$skirt_opacity" ]] || generator_args+=(--opacity "$skirt_opacity")
   fi
   if [[ "$garment" == "bikini_bottom" ]]; then
     [[ -z "$rise" ]] || generator_args+=(--rise "$rise")
