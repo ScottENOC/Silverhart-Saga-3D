@@ -167,8 +167,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	wren_director.stop_looking()
 	aldric_director.lean(0.0)
 	wren_director.lean(0.0)
-	aldric_director.release_step(&"right")
-	aldric_director.release_step(&"left")
+	aldric_director.stop_step(&"right")
+	aldric_director.stop_step(&"left")
 	await get_tree().process_frame
 
 
