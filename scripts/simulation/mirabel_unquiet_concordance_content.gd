@@ -189,7 +189,7 @@ static func _sync_existing_evidence(simulation: WorldSimulation) -> void:
 	var q := _state(simulation)
 	if q.is_empty() or String(q.get("status", "")) != "active":
 		return
-	if not Dictionary(q.get("clues", {})).has("cult_parallel") and (_cult_evidence_present(simulation) or _has_religion_training(simulation)):
+	if not Dictionary(q.get("clues", {})).has("cult_parallel") and _cult_evidence_present(simulation):
 		_add_clue(simulation, "cult_parallel", "existing necromancy knowledge")
 
 
@@ -304,7 +304,12 @@ static func _moving_on(simulation: WorldSimulation) -> Dictionary:
 	var relationships = RUNTIME_STORE.relationship_state_for(simulation)
 	var rel: Dictionary = relationships.snapshot(COMPANION_ID) if relationships != null else {}
 	var state: Dictionary = arc.arc_state()
-	if arc.dialogue_choice_keys.any(func(key: String) -> bool: return key.begins_with("staying_")):
+	var already_discussed_staying := false
+	for key in arc.dialogue_choice_keys:
+		if String(key).begins_with("staying_"):
+			already_discussed_staying = true
+			break
+	if already_discussed_staying:
 		var line := "“I still like roads,” Mirabel says. “I am merely beginning to accept that choosing to stay somewhere is not the same as failing to leave.”" if int(state.rootedness) >= 5 else "“I still travel light. It is easier to decide what you want when you know you can walk away from it.”"
 		return _dialogue("Mirabel Quill", line, [{"id":"conversation_end","label":"Fair."}])
 	return _dialogue("Mirabel Quill", "Mirabel shrugs. “Staying turns into expectations. Expectations turn into obligations. Roads are wonderfully honest: they only ask that you keep walking.”", [
@@ -322,6 +327,8 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		return {"handled":true,"ok":false,"reason":"mirabel_not_in_party"}
 	var journal := simulation.campaign_journal
 	var q := _state(simulation)
+	if choice_id.begins_with("mirabel_concordance_aftermath_") or choice_id.begins_with("mirabel_concordance_aftercare_"):
+		return _resolve_aftercare(simulation, choice_id)
 	match choice_id:
 		"mirabel_concordance_open":
 			var started := _start(simulation)
