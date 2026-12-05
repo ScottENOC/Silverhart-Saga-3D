@@ -5,7 +5,6 @@ extends Node3D
 
 const ACTOR_FACTORY := preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_STATE := preload("res://scripts/simulation/character_state.gd")
-const ARA_ACTOR := preload("res://scripts/presentation/ara_character_actor.gd")
 
 const ENTRY_POSITION := Vector3(0.0, 0.0, 6.0)
 const BEDROLL_POSITIONS := [
@@ -174,7 +173,6 @@ func _run_sequence() -> void:
 	_sequence_running = true
 	_sequence_generation += 1
 	var generation := _sequence_generation
-	_set_controls_enabled(false)
 	_clear_actors()
 	_is_paused = false
 	get_tree().paused = false
@@ -219,8 +217,17 @@ func _run_sequence() -> void:
 			_status("FAILED: %s actor does not expose production world movement presentation." % display_name)
 			_finish_sequence()
 			return
-		await get_tree().create_timer(travel_time + 0.18).timeout
+		await get_tree().process_frame
+		if _normalise_clip(String(ara.animation_player.current_animation)) != _normalise_clip(walk_clip):
+			_status("FAILED: %s did not start the expected Ara walk clip (%s)." % [display_name, walk_clip])
+			_finish_sequence()
+			return
+		await get_tree().create_timer(travel_time + 0.18, false).timeout
 		if generation != _sequence_generation:
+			return
+		if actor.global_position.distance_to(target) > 0.12:
+			_status("FAILED: %s did not reach the assigned bedroll (%.2f m away)." % [display_name, actor.global_position.distance_to(target)])
+			_finish_sequence()
 			return
 		if actor.has_method("stop_moving"):
 			actor.call("stop_moving")
@@ -229,9 +236,14 @@ func _run_sequence() -> void:
 			_status("FAILED: %s could not start the production camp sleep animation." % display_name)
 			_finish_sequence()
 			return
+		await get_tree().process_frame
+		if _normalise_clip(String(ara.animation_player.current_animation)) != _normalise_clip(lie_clip):
+			_status("FAILED: %s did not start the expected Ara lie-down clip (%s)." % [display_name, lie_clip])
+			_finish_sequence()
+			return
 		var waited := 0.0
 		while ara.is_camp_sleep_transition_pending() and waited < TRANSITION_TIMEOUT:
-			await get_tree().create_timer(0.05).timeout
+			await get_tree().create_timer(0.05, false).timeout
 			waited += 0.05
 			if generation != _sequence_generation:
 				return
@@ -244,7 +256,7 @@ func _run_sequence() -> void:
 			_finish_sequence()
 			return
 		_status("%s is lying down. Holding pose while the next character enters..." % display_name)
-		await get_tree().create_timer(0.65).timeout
+		await get_tree().create_timer(0.65, false).timeout
 		if generation != _sequence_generation:
 			return
 	_status("COMPLETE: all three characters walked in one at a time and reached Ara's lying-down / sleep pose.")
@@ -254,10 +266,10 @@ func _create_character(definition: Dictionary) -> Node3D:
 	var character_id := String(definition["id"])
 	var display_name := String(definition["name"])
 	var gender := int(definition["gender"])
-	var state := CharacterState.new(character_id, display_name, Vector2i.ZERO)
+	var state := CHARACTER_STATE.new(character_id, display_name, Vector2i.ZERO)
 	state.gender_presentation = "Masculine" if gender == 1 else "Feminine"
 	var npc_profile := {"params": {"gender": gender, "hair": "short02"}}
-	var actor := CampaignCharacterActorFactory.create_actor(
+	var actor := ACTOR_FACTORY.create_actor(
 		state,
 		ENTRY_POSITION,
 		false,
