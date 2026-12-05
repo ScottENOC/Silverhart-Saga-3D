@@ -373,20 +373,30 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 				return {"handled":true,"ok":false,"reason":"archive_evidence_incomplete"}
 			return _obtain_appendix(simulation,"supervised royal archive transcription")
 		"mirabel_concordance_arcane":
+			if not Dictionary(q.get("clues", {})).has("court_catalogue"):
+				return {"handled":true,"ok":false,"reason":"court_catalogue_required"}
 			if not _has_wizard_training(simulation):
 				return {"handled":true,"ok":false,"reason":"wizard_training_required"}
 			return _obtain_appendix(simulation,"Arcane competence — royal archive")
 		"mirabel_concordance_persuade":
+			if not Dictionary(q.get("clues", {})).has("court_catalogue"):
+				return {"handled":true,"ok":false,"reason":"court_catalogue_required"}
 			if _max_skill(simulation,"persuasion") <= 0.0:
 				return {"handled":true,"ok":false,"reason":"persuasion_required"}
 			return _obtain_appendix(simulation,"Persuasion — royal archive")
 		"mirabel_concordance_steal":
+			if not Dictionary(q.get("clues", {})).has("court_catalogue"):
+				return {"handled":true,"ok":false,"reason":"court_catalogue_required"}
 			if not _has_stealth_training(simulation):
 				return {"handled":true,"ok":false,"reason":"stealth_training_required"}
 			var stolen := _obtain_appendix(simulation,"Stealth — copied after hours from the royal archive")
 			stolen["status_message"] = "The stealth shortcut is source-authored auto-success; no detection or traversal simulation is claimed."
 			return stolen
 		"mirabel_concordance_disciple", "mirabel_concordance_compare_phylactery":
+			if choice_id == "mirabel_concordance_disciple" and not (_has_religion_training(simulation) or bool(journal.world_flags.get("disciple_suspected", false))):
+				return {"handled":true,"ok":false,"reason":"necromancy_context_required"}
+			if choice_id == "mirabel_concordance_compare_phylactery" and not _cult_evidence_present(simulation):
+				return {"handled":true,"ok":false,"reason":"phylactery_evidence_required"}
 			_add_clue(simulation,"cult_parallel","Mirella Thorn’s reaction" if choice_id == "mirabel_concordance_disciple" else "phylactery evidence")
 			return {"handled":true,"ok":true,"dialogue":_dialogue("Mirabel Quill","Mirabel overlays the diagrams mentally, expression losing some of its amusement. “There. Same anchoring logic, pushed much further. The Concordance is not necromancy. But someone building a phylactery could absolutely have learned from this family of work.”",[{"id":"conversation_end","label":"That changes the stakes."}]),"status_message":"Clue found: The theory overlaps with the Vessel-Seeker’s soul-binding work."}
 		"mirabel_concordance_moving_on":
