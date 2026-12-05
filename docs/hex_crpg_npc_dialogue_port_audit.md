@@ -162,3 +162,14 @@ A new `campaign2_dialogue_callsite_ledger.md` records all 376 source call-sites 
 The merged work above closes the following individual companion/campaign integrations: Alden's *The Uncounted*, Fenn's *The Living Boundary*, Aldric's *The Broken Vigil*, and the Bowmaster's teaching interaction. These are distinct from the nine later companion chapter definitions already present in the shared chain data. The latter still require chapter-by-chapter checks for prerequisites, dialogue routing, world triggers, relationship deltas, party outcomes and save/load behaviour.
 
 The audit remains intentionally conservative: authored text or a passing isolated content test does not prove the actor is spawned at the right place or that every branch is reachable in the running world.
+
+
+## 9. Refresh — 2026-12-06 (after PR #752)
+
+The source-file-level inventory is now maintained separately in [Hex-crpg dialogue source-file ledger](hex_crpg_dialogue_source_file_ledger.md). That ledger identifies the main conversation registry, keyed dialogue, companion/evergreen systems, ambient pools, persistent-character hooks and character/quest-specific modules. It deliberately distinguishes authored dialogue from supporting selection/state logic and marks uncertain files for a secondary content scan.
+
+**PR #752 is merged** at target commit `60eb23b9308819aac2809720bf88cde578612718`. Its Wren *The Crown's Quiet Hand* and Mirabel *Unquiet Concordance* chapters have focused content/branch regression coverage. Update the chapter rows in the file-level ledger accordingly, but do not treat either source file as wholly complete: Wren's evergreen and other personal dialogue, and Mirabel's separate Disguise Self conversation, remain distinct audit items. Thessaly and Corvin's chapter-specific clue routes are evidence for those chapter paths, not proof that all their original NPC conversations have been ported.
+
+The existing [376-call-site ledger](campaign2_dialogue_callsite_ledger.md) remains scoped to direct `showDialogue(...)` calls in `campaign2Dialogue.js`. It is not a complete inventory of the other dialogue-bearing source modules. The next pass must extend call-site/branch-level tracking to keyed `dialogue.js` entries, ambient chatter, evergreen/personality conversations, contextual banter, and quest-specific modules.
+
+**No dialogue completion percentage is reported.** Until each source tree has a target mapping and branch/effect evidence, the correct state is partial or unreconciled.
