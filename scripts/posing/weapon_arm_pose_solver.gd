@@ -34,7 +34,8 @@ func solve(
 	desired_blade_axis: Vector3,
 	touch_ids: Array = [],
 	swivel_hint_deg: float = 0.0,
-	axis_tolerance: float = DEFAULT_AXIS_TOLERANCE
+	axis_tolerance: float = DEFAULT_AXIS_TOLERANCE,
+	desired_hand_axis: Vector3 = Vector3.ZERO
 ) -> Dictionary:
 	if rig == null:
 		return _failure("missing arm rig")
@@ -49,13 +50,14 @@ func solve(
 	if desired_blade_axis.length_squared() < VECTOR_EPSILON_SQUARED:
 		return _failure("desired blade axis is degenerate")
 
-	var desired_hand_axis := hand_dir.normalized()
-	var hand_alignment := Quaternion(current_hand_axis.normalized(), desired_hand_axis)
+	var desired_grip_direction := hand_dir.normalized()
+	var roll_axis := desired_hand_axis.normalized() if desired_hand_axis.length_squared() >= VECTOR_EPSILON_SQUARED else desired_grip_direction
+	var hand_alignment := Quaternion(current_hand_axis.normalized(), roll_axis)
 	var blade_after_aim := (hand_alignment * current_blade_axis.normalized()).normalized()
 	var roll := EquipmentGripSolver.axial_roll_delta(
 		blade_after_aim,
 		desired_blade_axis.normalized(),
-		desired_hand_axis,
+		roll_axis,
 		axis_tolerance
 	)
 	if not bool(roll.get("valid", false)):
@@ -71,7 +73,7 @@ func solve(
 	var arm_pose := ArmPoseSolver.new().solve(
 		weapon_rig,
 		grip_target,
-		desired_hand_axis,
+		desired_grip_direction,
 		touch_ids,
 		swivel_hint_deg
 	)
@@ -81,13 +83,15 @@ func solve(
 		return arm_pose
 
 	var roll_rad := float(roll.get("delta_radians", 0.0))
-	var roll_rotation := Quaternion(desired_hand_axis, roll_rad)
+	var roll_rotation := Quaternion(roll_axis, roll_rad)
 	var solved_blade_axis := (roll_rotation * blade_after_aim).normalized()
 	var axis_error := rad_to_deg(solved_blade_axis.angle_to(desired_blade_axis.normalized()))
 	arm_pose["weapon_valid"] = axis_error <= 0.1
 	arm_pose["hand_roll_rad"] = roll_rad
 	arm_pose["grip_target"] = grip_target
 	arm_pose["grip_offset_m"] = grip_offset_m
+	arm_pose["desired_grip_direction"] = desired_grip_direction
+	arm_pose["desired_hand_axis"] = roll_axis
 	arm_pose["blade_axis_after_aim"] = blade_after_aim
 	arm_pose["blade_axis_solved"] = solved_blade_axis
 	arm_pose["blade_axis_error_deg"] = axis_error
