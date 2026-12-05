@@ -46,6 +46,41 @@ jobs:
       - name: Verify engine version
         run: godot --version
 
+      - name: Build the pinned Ara sword prop used by the combat preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/olatunde85/3d-gen.git /tmp/ara-3d-gen
+          git -C /tmp/ara-3d-gen checkout b60b5bece6d383d2cbb7067fd50e7c8e68b5a395
+          python tools/ara/patch_medieval_weapons.py /tmp/ara-3d-gen
+          cd /tmp/ara-3d-gen
+          corepack enable
+          pnpm install --no-frozen-lockfile
+          npm run setup-assets
+          cat > /tmp/silverhart-sword.params.json <<'JSON'
+          {
+            "name": "silverhart_prop",
+            "gender": 0,
+            "age": 0.5,
+            "muscle": 0.5,
+            "weight": 0.5,
+            "weapon": "sword",
+            "animations": false,
+            "faceBones": false,
+            "faceShapes": false,
+            "speechShapes": false
+          }
+          JSON
+          mkdir -p /tmp/silverhart-sword-out
+          npm run export -- --params /tmp/silverhart-sword.params.json --detail high --formats glb --out /tmp/silverhart-sword-out
+          PROP_ZIP="$(find /tmp/silverhart-sword-out -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          test -n "$PROP_ZIP"
+          PROP_ENTRY="$(unzip -Z1 "$PROP_ZIP" | grep 'silverhart_prop_sword.glb' | head -n 1)"
+          test -n "$PROP_ENTRY"
+          mkdir -p "$GITHUB_WORKSPACE/art/characters/ara_runtime/props"
+          unzip -p "$PROP_ZIP" "$PROP_ENTRY" > "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
+          test -s "$GITHUB_WORKSPACE/art/characters/ara_runtime/props/sword.glb"
+
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
