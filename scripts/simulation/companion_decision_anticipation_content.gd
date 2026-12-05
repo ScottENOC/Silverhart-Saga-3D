@@ -174,6 +174,21 @@ const DISPLAY_NAMES := {
 	"reyna_fletcher":"Reyna Fletcher",
 	"brother_alden":"Brother Alden"
 }
+const DECISION_LABELS := {
+	"wren_crown_quiet_hand":{
+		"public_inquiry":"“We put everything before the Queen and ask for a public inquiry.”",
+		"restore_names":"“Make Vane swear the truth into the record. Restore your parents’ names.”",
+		"wren_decides":"“This is your family. You decide, and I will stand beside the choice.”",
+		"bury_for_stability":"“We can leave the institution intact to protect the relief work.”"
+	},
+	"mirabel_unquiet_concordance":{
+		"preserve_open":"“Keep the whole thing. Knowledge needs scrutiny, not a locked door.”",
+		"preserve_sealed":"“Preserve it, but keep the dangerous appendix restricted.”",
+		"destroy_appendix":"“Keep the harmless scholarship. Destroy the binding method.”",
+		"experiment":"“Before deciding, we test the method under controlled conditions.”"
+	}
+}
+
 
 
 static func _overlap(values: Array, themes: Array) -> Array[String]:
@@ -293,3 +308,52 @@ static func review_text(simulation: WorldSimulation, quest_id: String, outcome: 
 	return body + "
 
 These are inferences from what you have actually learned, not guarantees of how anyone will react."
+
+
+static func review_menu(simulation: WorldSimulation, quest_id: String, back_choice_id: String) -> Dictionary:
+	var decision: Dictionary = DECISIONS.get(quest_id, {})
+	if decision.is_empty():
+		return {"handled":true,"ok":false,"reason":"unknown_decision"}
+	var labels: Dictionary = DECISION_LABELS.get(quest_id, {})
+	var choices: Array[Dictionary] = []
+	for outcome in decision.get("choices", {}):
+		var label := String(labels.get(String(outcome), String(outcome).replace("_", " ").capitalize()))
+		choices.append({
+			"id":"companion_decision_review:" + quest_id + ":" + String(outcome),
+			"label":label,
+			"back_choice_id":back_choice_id
+		})
+	choices.append({"id":back_choice_id,"label":"Back to the decision."})
+	return {"handled":true,"ok":true,"dialogue":{"speaker":"Your judgement","text":"Which choice do you want to think through? These notes use only personality clues you have actually learned from your companions.","choices":choices}}
+
+
+static func resolve_review_choice(simulation: WorldSimulation, choice: Dictionary) -> Dictionary:
+	var choice_id := String(choice.get("id", ""))
+	var back_choice_id := String(choice.get("back_choice_id", ""))
+	if choice_id.begins_with("companion_decision_review_menu:"):
+		var menu_parts := choice_id.split(":")
+		if menu_parts.size() != 3:
+			return {"handled":true,"ok":false,"reason":"invalid_review_menu"}
+		return review_menu(simulation, menu_parts[1], menu_parts[2])
+	if not choice_id.begins_with("companion_decision_review:"):
+		return {"handled":false,"ok":false,"reason":"unknown_review_choice"}
+	var parts := choice_id.split(":")
+	if parts.size() != 3:
+		return {"handled":true,"ok":false,"reason":"invalid_review_choice"}
+	var quest_id := parts[1]
+	var outcome := parts[2]
+	var labels: Dictionary = DECISION_LABELS.get(quest_id, {})
+	var label := String(labels.get(outcome, outcome.replace("_", " ").capitalize()))
+	var back_to_review_id := "companion_decision_review_menu:" + quest_id + ":" + back_choice_id
+	return {
+		"handled":true,
+		"ok":true,
+		"dialogue":{
+			"speaker":"Your judgement",
+			"text":label + "\n\n" + review_text(simulation, quest_id, outcome),
+			"choices":[
+				{"id":back_to_review_id,"label":"Consider another choice.","back_choice_id":back_choice_id},
+				{"id":back_choice_id,"label":"Back to the decision."}
+			]
+		}
+	}
