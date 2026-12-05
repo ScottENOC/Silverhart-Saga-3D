@@ -193,3 +193,18 @@ These files do not all use `showDialogue`; several expose authored topic pools, 
 ### Limits of this scan
 
 This pass fetched the files listed above and counted selected source markers. It has **not** yet scanned all 212 root JavaScript files, parsed the source AST, followed every dynamic registration, or proven target runtime parity. The next pass should scan the remaining root files for dialogue APIs and literal text pools, then build key/function-level source-to-target rows for the newly confirmed modules. The source baseline remains pinned to `4de96f16889d43cae91e03832c8eb1c1b4b00e42`.
+
+
+### Additional source scan: world and disguise dependencies
+
+A second pass inspected the previously listed secondary candidates and found one major dialogue-bearing omission:
+
+| Source file | Direct `showDialogue(...)` calls | Other markers | Classification |
+|---|---:|---|---|
+| `campaign2World.js` | 34 | 24 `dialogueId` references, 22 labels, 43 `showMessage(...)` calls | **Add to active dialogue inventory.** It contains authored/scripted world dialogue and cannot be treated only as map/world construction. Split NPC speech and choice trees from generic messages/tutorial/system text before parity counting. |
+| `npcBuilder.js` | 0 | Three `dialogueId` references | Dialogue-routing/registration dependency; follow each ID to its owning source tree, but do not count it as a separate spoken-content module yet. |
+| `disguiseSelfRoster.js` | 0 | Dialogue-related references only | Roster/state support; no authored speech or choice labels found in this marker scan. |
+| `disguiseSelfSystem.js` | 0 | Dialogue-related references only | Appearance/state support; no authored speech or choice labels found in this marker scan. |
+| `worldChunkStreaming.js`, `hollowmereSocialFabric.js`, `silverhartAvenueDetours.js`, `silverhartCapitalCompletion.js`, `millbrookExpansion.js`, `questLog.js` | 0 | No dialogue/conversation/speaker/label markers in the selected scan | Not dialogue-bearing based on this pass; retain only as world/NPC/quest dependencies where referenced. |
+
+This confirms that the initial inventory was not yet complete: `campaign2World.js` contains a significant authored dialogue surface in addition to `campaign2Dialogue.js`. Its 34 direct calls must be added to the source-to-target branch audit as a distinct ledger, not folded into the 376 central-tree call-sites. The combined direct-call count across those two files is 410, but that is still not a unique-line count and excludes keyed dialogue and conversation pools.
