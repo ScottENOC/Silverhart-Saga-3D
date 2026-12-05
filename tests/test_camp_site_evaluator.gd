@@ -25,6 +25,7 @@ func _test_valid_site_and_environment() -> void:
 	var camp_hex := Vector2i.ZERO
 	simulation.map_data.add_cell(camp_hex, 0.0, true, "grass")
 	simulation.map_data.add_cell(Vector2i(2, 0), 0.0, true, "forest")
+	simulation.set_authored_resource_at(Vector2i(2, 0), "forest", {"type": "timber_tree", "available": true, "regrow_at": 0.0})
 	simulation.map_data.add_cell(Vector2i(0, 3), 0.0, true, "water")
 	var world_position := Vector3(12.0, 0.0, -8.0)
 	var result := CampSiteEvaluator.evaluate(simulation, camp_hex, false, world_position)
