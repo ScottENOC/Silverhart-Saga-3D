@@ -540,8 +540,6 @@ func _apply_targeted_weapon_grip(
 	var previous_blend_seconds := float(reach_layer.blend_seconds)
 	reach_layer.goal_speed_m_s = 0.0
 	reach_layer.blend_seconds = 0.0
-	director.stop_reach(&"right")
-	await get_tree().process_frame
 	var command: Dictionary = _reach_weapon_grip(
 		actor, skeleton, director, grip_target_world, blade_direction_world
 	)
@@ -549,37 +547,52 @@ func _apply_targeted_weapon_grip(
 		reach_layer.goal_speed_m_s = previous_goal_speed
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {"ok": false, "reason": str(command.get("reason", "arm reach command rejected"))}
-	await get_tree().process_frame
-	var reach_result: Dictionary = reach_layer.result(&"right")
-	if not bool(reach_result.get("valid", false)) or bool(reach_result.get("clamped", false)):
-		director.stop_reach(&"right")
+
+	# The shared planner limits each bone's turn per frame. Keep its plan state
+	# alive while it converges; restarting reach every frame would reset that
+	# limit and make a large but reachable retarget impossible.
+	var reach_result: Dictionary = {}
+	var arm_converged := false
+	var grip_world := Vector3.ZERO
+	for frame in range(12):
+		await get_tree().process_frame
+		reach_result = reach_layer.result(&"right")
+		if not bool(reach_result.get("valid", false)):
+			break
+		if bool(reach_result.get("clamped", false)):
+			continue
+		grip_world = _weapon_grip_world_position(actor, skeleton, director)
+		if grip_world.distance_to(grip_target_world) <= 0.02:
+			arm_converged = true
+			break
+	if not arm_converged:
+		var shortfall := grip_world.distance_to(grip_target_world) if grip_world != Vector3.ZERO else float(reach_result.get("shortfall_m", 0.0))
 		reach_layer.goal_speed_m_s = previous_goal_speed
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {
 			"ok": false,
-			"reason": "target grip is not reachable without clamping",
-			"shortfall_m": float(reach_result.get("shortfall_m", 0.0))
+			"reason": "shared arm IK did not converge to the target grip without clamping",
+			"shortfall_m": shortfall
 		}
+
 	var roll_result: Dictionary = EQUIPMENT_GRIP_SOLVER.axial_roll_delta(
 		_sword_blade_axis(actor, skeleton, director),
 		blade_direction_world,
 		_hand_finger_axis_world(skeleton)
 	)
 	if not bool(roll_result.get("valid", false)):
-		director.stop_reach(&"right")
 		reach_layer.goal_speed_m_s = previous_goal_speed
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {"ok": false, "reason": str(roll_result.get("reason", "wrist roll is unreachable"))}
 	wrist_modifier.set_angle_radians(float(roll_result["delta_radians"]))
 	await get_tree().process_frame
-	var grip_world := _weapon_grip_world_position(actor, skeleton, director)
+	grip_world = _weapon_grip_world_position(actor, skeleton, director)
 	var blade_axis_world := _sword_blade_axis(actor, skeleton, director)
 	var grip_error := grip_world.distance_to(grip_target_world)
 	var axis_alignment := blade_axis_world.normalized().dot(blade_direction_world.normalized())
 	reach_layer.goal_speed_m_s = previous_goal_speed
 	reach_layer.blend_seconds = previous_blend_seconds
 	if grip_error > 0.02 or axis_alignment < 0.98:
-		director.stop_reach(&"right")
 		return {
 			"ok": false,
 			"reason": "live weapon grip or blade axis did not converge to the target",
