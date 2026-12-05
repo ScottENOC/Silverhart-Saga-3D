@@ -5,6 +5,7 @@ extends RefCounted
 
 const STATE_META_KEY := "companion_evergreen_dialogue_state"
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const PERSONALITY_KNOWLEDGE = preload("res://scripts/simulation/companion_personality_knowledge_state.gd")
 const WREN := "wren_talbot"
 const ALDRIC := "ser_aldric_thorne"
 const DAY := 86400.0
@@ -237,8 +238,15 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 		var quest_state := simulation.campaign_journal.quest_state(String(topic.quest))
 		var decisions: Dictionary = quest_state.get("decisions", {})
 		var resolution := String(quest_state.get("resolution", decisions.get("resolution", "")))
-		if resolution_lines.has(resolution):
-			text = String(resolution_lines[resolution])
+		var resolution_aliases := {
+			"public_inquiry":"public_truth",
+			"restore_names":"sworn_truth",
+			"wren_decides":"wren_chose",
+			"bury_for_stability":"buried_for_stability"
+		}
+		var resolution_key := String(resolution_aliases.get(resolution, resolution))
+		if resolution_lines.has(resolution_key):
+			text = String(resolution_lines[resolution_key])
 	var followup_arc: Dictionary = topic.get("followup_arc", {})
 	if uses > 0 and not followup_arc.is_empty():
 		var trait_value := _arc_trait_value(simulation, id, String(followup_arc.get("trait", "")))
@@ -278,6 +286,14 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 	companion_history[topic_id] = topic_history
 	state[id] = companion_history
 	simulation.set_meta(STATE_META_KEY, state)
+	if id == WREN and topic_id == "crown_aftermath":
+		var wren_chapter := simulation.campaign_journal.quest_state("wren_crown_quiet_hand")
+		var resolution := String(wren_chapter.get("resolution", ""))
+		if resolution == "wren_decides" or resolution == "wren_chose":
+			PERSONALITY_KNOWLEDGE.learn(simulation.campaign_journal, "Wren Talbot", "authority", 3, "crown_aftermath", simulation.clock.world_seconds)
+		elif resolution == "bury_for_stability" or resolution == "buried_for_stability":
+			PERSONALITY_KNOWLEDGE.learn(simulation.campaign_journal, "Wren Talbot", "authority", 2, "crown_aftermath", simulation.clock.world_seconds)
+			PERSONALITY_KNOWLEDGE.learn(simulation.campaign_journal, "Wren Talbot", "pragmatism", 3, "crown_aftermath", simulation.clock.world_seconds)
 	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"character_id":id,"companion_id":id,"uses":uses + 1}
 
 

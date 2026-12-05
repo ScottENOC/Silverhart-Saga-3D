@@ -18,6 +18,8 @@ const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_in
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
 const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
+const PERSONALITY_CONVERSATIONS := preload("res://scripts/simulation/companion_personality_conversations_content.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -50,6 +52,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append(wren_moment_choice)
 		for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
 			wren_choices.append(evergreen_choice)
+		for personality_choice_value in PERSONALITY_CONVERSATIONS.dialogue_for_companion(simulation, canonical_id):
+			var personality_choice: Dictionary = personality_choice_value.duplicate(true)
+			personality_choice["companion_id"] = canonical_id
+			wren_choices.append(personality_choice)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
@@ -90,6 +96,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		for mirabel_choice_value in mirabel_dialogue.get("choices", []):
 			if mirabel_choice_value is Dictionary:
 				choices.append(mirabel_choice_value.duplicate(true))
+	for personality_choice_value in PERSONALITY_CONVERSATIONS.dialogue_for_companion(simulation, canonical_id):
+		var personality_choice: Dictionary = personality_choice_value.duplicate(true)
+		personality_choice["companion_id"] = canonical_id
+		choices.append(personality_choice)
 	var chapter_dialogue := chapter_dialogue_for_companion(simulation, character_id)
 	if not chapter_dialogue.is_empty():
 		var chapter_body := String(chapter_dialogue.get("body", ""))
@@ -280,6 +290,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_decision_review:") or choice_id.begins_with("companion_decision_review_menu:"):
+		return DECISION_ANTICIPATION.resolve_review_choice(simulation, choice)
+	if choice_id.begins_with("companion_personality:"):
+		return PERSONALITY_CONVERSATIONS.resolve_choice(simulation, choice)
 	if choice_id.begins_with("mirabel_concordance_"):
 		return MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_crown_"):

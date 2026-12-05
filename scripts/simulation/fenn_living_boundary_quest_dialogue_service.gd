@@ -4,6 +4,7 @@ extends RefCounted
 ## post-recruitment quest. Quest state and outcomes remain in CompanionQuestChainState.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_content.gd")
 const QUEST_ID := "fenn_living_boundary"
 const COMPANION_ID := "fenn_oakheart"
 const COMPANION_NAME := "Fenn Oakheart"
@@ -67,6 +68,8 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 				"available": bool(option.get("available", true)),
 				"unavailable_reason": String(option.get("unavailable_reason", ""))
 			})
+	if chain.can_resolve_prerequisite(QUEST_ID, simulation.campaign_journal):
+		choices.append({"id":"fenn_living_boundary_consider_party","label":"Consider what we have learned about the party."})
 	return {"body": body, "choices": choices}
 
 
@@ -114,6 +117,10 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id == "fenn_living_boundary_consider_party":
+		return DECISION_ANTICIPATION.review_menu(simulation, QUEST_ID, "fenn_living_boundary_reopen")
+	if choice_id == "fenn_living_boundary_reopen":
+		return {"handled":true,"ok":true,"dialogue":dialogue_for_companion(simulation, COMPANION_ID)}
 	if not choice_id.begins_with("fenn_living_boundary_"):
 		return {"handled": false}
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
