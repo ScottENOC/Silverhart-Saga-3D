@@ -3,6 +3,7 @@ extends RefCounted
 
 const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
+const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 const REDDALE_INNKEEPER_CONTENT := preload("res://scripts/simulation/reddale_innkeeper_content.gd")
 ## Routes local campaign quest choices through their existing content modules.
 ## World-specific consequences are returned as flags for the scene adapter; this
@@ -106,6 +107,9 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+	if not wren_crown_dialogue.is_empty():
+		return wren_crown_dialogue
 	var wren_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
@@ -306,6 +310,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("wren_crown_"):
+		return WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_price_"):
 		return WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("nella_"):
