@@ -162,6 +162,7 @@ def main():
                 "--front-coverage", str(stable_slider(wearer_id, "front_coverage")),
                 "--back-coverage", str(stable_slider(wearer_id, "back_coverage")),
                 "--leg-cut", str(stable_slider(wearer_id, "leg_cut")),
+                "--fabric-tension", "0.6",
             ]
             garment_specs.append(("bikini_bottom", ["--bikini-bottom", *slider_args]))
         target_dir = asset_root / key.replace("-", "_")
@@ -177,6 +178,7 @@ def main():
                 "wearer_id": str(entry.get("wearer_id", key)),
                 "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None,
                 "fit_sliders": {name: stable_slider(str(entry.get("wearer_id", key)), name) for name in ("rise", "front_coverage", "back_coverage", "leg_cut")} if garment == "bikini_bottom" else None,
+                "fabric_tension": 0.6 if garment == "bikini_bottom" else None,
             }
             cache_key = sha256_value({
                 "body_sha256": body_hash, "garment": garment, "settings": settings,
