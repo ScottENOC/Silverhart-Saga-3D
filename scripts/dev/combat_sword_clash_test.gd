@@ -445,10 +445,13 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 			min_wrist_to_grip = minf(min_wrist_to_grip, wrist_to_grip)
 			max_wrist_to_grip = maxf(max_wrist_to_grip, wrist_to_grip)
 			max_arm_chain_overrun = maxf(max_arm_chain_overrun, arm_chain_overrun)
-			max_grip_reconstruction_error = maxf(
-				max_grip_reconstruction_error,
-				targeted["grip_world"].distance_to((aldric.equipment_attachments["weapon"] as BoneAttachment3D).get_child(0).global_transform.origin)
-			)
+			var weapon_attachment := aldric.equipment_attachments.get("weapon") as BoneAttachment3D
+			var prop_root := weapon_attachment.get_child(0) as Node3D if weapon_attachment != null and weapon_attachment.get_child_count() > 0 else null
+			if prop_root != null:
+				max_grip_reconstruction_error = maxf(
+					max_grip_reconstruction_error,
+					targeted["grip_world"].distance_to(prop_root.global_transform.origin)
+				)
 			min_elbow_flexion = minf(min_elbow_flexion, elbow_flexion_deg)
 
 			if arm_chain_overrun > 0.025:
