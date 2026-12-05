@@ -13,32 +13,32 @@ A row is only reconciled when its target dialogue node/service, complete text, o
 
 | # | Source line | Enclosing function (nearest detected) | Source excerpt | Port status |
 |---:|---:|---|---|---|
-| 1 | 859 | `buildGoblinCamp` | `window.showDialogue(chief, "Huh. Didn't expect that. Maybe you're not just another human come to run us off.", [{ label: "...", action: () => {} }]);` | unreconciled |
+| 1 | 859 | `buildGoblinCamp` | `window.showDialogue(chief, "Huh. Didn't expect that. Maybe you're not just another human come to run us off.", [{ label: "...", action: () => {} }]);` | target dialogue text exact (`GIFT_RESPONSE`); one-time gift/relationship gate covered by target unit test |
 | 2 | 1232 | `readSunkenDeepWarning` | `window.showDialogue({ name: 'Weathered Rune-Plaque', customImage: 'journal' },` | unreconciled |
 | 3 | 1861 | `readCryptEntranceNote` | `window.showDialogue({ name: "A Warning, Carved in Bone", customImage: 'journal' },` | unreconciled |
-| 4 | 1940 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | target state-text mapped; source prop route/effects open |
-| 5 | 1944 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | target text/options mapped; source callback effects open |
+| 4 | 1940 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | target text/state/choice/effect mapping found; object route exists; branch regression test still needed |
+| 5 | 1944 | `readLichPhylacteryCoreNote` | `window.showDialogue({ name: 'Corvin Ashgrave\'s Phylactery', customImage: 'altar_unholy' },` | target text/options/effect mapping found; active/spent state covered in service; branch regression test still needed |
 | 6 | 3319 | `readWizardTowerTome` | `window.showDialogue({ name: "Thessaly's Tome", customImage: 'journal' },` | unreconciled |
 | 7 | 3334 | `quest` | `window.showDialogue({ name: "Thessaly's Ledger", customImage: 'journal' },` | unreconciled |
 | 8 | 3340 | `quest` | `window.showDialogue({ name: "Thessaly's Ledger", customImage: 'journal' },` | unreconciled |
 | 9 | 3415 | `readSunkenCaveLedger` | `window.showDialogue({ name: "Smuggler's Ledger", customImage: 'journal' },` | unreconciled |
-| 10 | 3498 | `openTunnelJunction` | `window.showDialogue({ name: "Tunnel Junction", customImage: 'journal' }, "Old brick, worn smooth by years of foot traffic. Passages lead off in more than one direction.", options);` | unreconciled |
-| 11 | 3602 | `readVampireGrave` | `window.showDialogue({ name: "A Shallow Grave", customImage: 'journal' },` | unreconciled |
-| 12 | 3608 | `readVampireGrave` | `window.showDialogue({ name: "A Shallow Grave", customImage: 'journal' },` | unreconciled |
+| 10 | 3498 | `openTunnelJunction` | `window.showDialogue({ name: "Tunnel Junction", customImage: 'journal' }, "Old brick, worn smooth by years of foot traffic. Passages lead off in more than one direction.", options);` | target body and dynamic tunnel choices mapped; content, network and travel have focused target tests |
+| 11 | 3602 | `readVampireGrave` | `window.showDialogue({ name: "A Shallow Grave", customImage: 'journal' },` | target grave visuals mapped; source journal dialogue/fang interaction not mapped |
+| 12 | 3608 | `readVampireGrave` | `window.showDialogue({ name: "A Shallow Grave", customImage: 'journal' },` | target grave visuals mapped; source journal dialogue/fang interaction not mapped |
 | 13 | 4349 | `readSignpost` | `window.showDialogue({ name: 'Signpost', customImage: 'journal' },` | unreconciled |
 | 14 | 4508 | `buildReddale` | `window.showDialogue(guardEntity, "Much obliged. Won't remember seeing you.", [{ label: "Good.", action: () => {} }]);` | unreconciled |
 | 15 | 4598 | `buildReddale` | `window.showDialogue(steward, "The manor's a big place. A man can't watch every hallway at once.", [{ label: "Good.", action: () => {} }]);` | unreconciled |
 | 16 | 5382 | `activeScene` | `window.showDialogue({ name: activeScene.title }, activeScene.text, [{ label: "Understood.", action: () => {} }]);` | unreconciled |
-| 17 | 5520 | `readAbandonedHouseJournal` | `window.showDialogue({ name: 'Journal', customImage: 'journal' },` | unreconciled |
-| 18 | 5524 | `readAbandonedHouseJournal` | `window.showDialogue({ name: 'Journal', customImage: 'journal' },` | unreconciled |
-| 19 | 5536 | `readDiscipleNote` | `window.showDialogue({ name: 'Note', customImage: 'journal' }, "Nothing left here worth reading again.");` | unreconciled |
-| 20 | 5541 | `readDiscipleNote` | `window.showDialogue({ name: 'Note', customImage: 'journal' },` | target evidence item/acquisition route found; exact note presentation/text open |
+| 17 | 5520 | `readAbandonedHouseJournal` | `window.showDialogue({ name: 'Journal', customImage: 'journal' },` | target abandoned-house encounter/journal action exists; source knowledge-gated journal text variants are absent |
+| 18 | 5524 | `readAbandonedHouseJournal` | `window.showDialogue({ name: 'Journal', customImage: 'journal' },` | target abandoned-house encounter/journal action exists; source knowledge-gated journal text variants are absent |
+| 19 | 5536 | `readDiscipleNote` | `window.showDialogue({ name: 'Note', customImage: 'journal' }, "Nothing left here worth reading again.");` | target note/evidence interaction route found; source note text and read-state parity open |
+| 20 | 5541 | `readDiscipleNote` | `window.showDialogue({ name: 'Note', customImage: 'journal' },` | target evidence item/acquisition route found; source note text and read-state parity open |
 | 21 | 5557 | `interactPhylacteryAltar` | `window.showDialogue(npc, "The altar is cold and empty now — whatever answered here once, it doesn't any longer.");` | unreconciled |
 | 22 | 5564 | `interactPhylacteryAltar` | `window.showDialogue(npc,` | unreconciled |
 | 23 | 5572 | `interactPhylacteryAltar` | `window.showDialogue(npc, "The altar hums faintly — it knows what you're carrying.", [` | unreconciled |
 | 24 | 5579 | `interactPhylacteryAltar` | `window.showDialogue({ name: 'A Cold Voice', customImage: 'altar_unholy' },` | unreconciled |
 | 25 | 5598 | `interactPhylacteryAltar` | `window.showDialogue(npc, "A cold ritual altar, long disturbed. There's nothing left to take.");` | unreconciled |
-| 26 | 5613 | `readGoblinScoutNote` | `window.showDialogue({ name: 'Note', customImage: 'journal' },` | target object route/read-state/effect found; text/branch parity open |
+| 26 | 5613 | `readGoblinScoutNote` | `window.showDialogue({ name: 'Note', customImage: 'journal' },` | source full note text exists in `GoblinThreatFollowupContent`, but active world route returns a shorter summary via `ReddaleWatchQuestContent`; reconcile route/text |
 | 27 | 5624 | `readEmberlodeLedger` | `window.showDialogue({ name: 'Ledger', customImage: 'journal' },` | unreconciled |
 | 28 | 5628 | `readEmberlodeLedger` | `window.showDialogue({ name: 'Ledger', customImage: 'journal' },` | unreconciled |
 | 29 | 5651 | `readSilverhartBountyBoard` | `window.showDialogue({ name: 'Bounty Board', customImage: 'journal' }, "The notice has been struck through — paid out.");` | unreconciled |
