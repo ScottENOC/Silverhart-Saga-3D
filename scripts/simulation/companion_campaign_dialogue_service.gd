@@ -17,6 +17,7 @@ const EVERGREEN_DIALOGUE := preload("res://scripts/simulation/companion_evergree
 const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
 const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
+const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -84,6 +85,11 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		if String(choice.get("id", "")).begins_with("start:"):
 			choice["companion_id"] = character_id
 		choices.append(choice)
+	if canonical_id == "mirabel_quill":
+		var mirabel_dialogue := MIRABEL_CONCORDANCE_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+		for mirabel_choice_value in mirabel_dialogue.get("choices", []):
+			if mirabel_choice_value is Dictionary:
+				choices.append(mirabel_choice_value.duplicate(true))
 	var chapter_dialogue := chapter_dialogue_for_companion(simulation, character_id)
 	if not chapter_dialogue.is_empty():
 		var chapter_body := String(chapter_dialogue.get("body", ""))
@@ -274,6 +280,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("mirabel_concordance_"):
+		return MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_crown_"):
 		return WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_price_"):
