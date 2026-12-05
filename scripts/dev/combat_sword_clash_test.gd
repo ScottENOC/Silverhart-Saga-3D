@@ -313,6 +313,11 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	slash_player.pause()
 	var best_root_reach := -INF
 	var best_sample: Dictionary = {}
+	var arm_limit_samples := 0
+	var min_arm_extension := INF
+	var min_elbow_flexion := INF
+	var best_retreat_clearance := INF
+	var best_contact_clearance := INF
 	var previous_contact := Vector3.ZERO
 	var have_previous_contact := false
 	for sample_index in range(61):
@@ -335,10 +340,13 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 		var shoulder_to_grip := shoulder.distance_to(grip)
 		var arm_hand_extension_fraction := shoulder_to_grip / measured_arm_max
+		min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
+		min_elbow_flexion = minf(min_elbow_flexion, elbow_flexion_deg)
 		# Reject poses that use more than two-thirds of the measured arm's
 		# shoulder-to-grip extension, even if the elbow is not quite locked.
 		if arm_hand_extension_fraction > ARM_HAND_EXTENSION_FRACTION:
 			continue
+		arm_limit_samples += 1
 		if elbow_flexion_deg <= 0.5:
 			continue
 		var blade_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
@@ -360,6 +368,8 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var aligned_contact := contact + approach_direction * signed_closure
 		var contact_clearance := _point_segment_distance(aligned_contact, target_a, target_b) - target_radius
 		var retreat_clearance := _point_segment_distance(aligned_contact, target_a + approach_direction * 0.01, target_b + approach_direction * 0.01) - target_radius
+		best_contact_clearance = minf(best_contact_clearance, contact_clearance)
+		best_retreat_clearance = minf(best_retreat_clearance, retreat_clearance)
 		if contact_clearance > -0.01 or retreat_clearance > 0.0:
 			continue
 		var candidate_root_reach := (target - (aldric.global_position + approach_direction * signed_closure)).dot(approach_direction)
@@ -381,7 +391,7 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	if best_sample.is_empty():
-		return {"ok": false, "reason": "no Sword slash sample reaches the measured head capsule with a two-thirds arm-extension limit and 10 mm retreat tolerance"}
+		return {"ok": false, "reason": "no Sword slash sample meets contact envelope; min_arm_extension=%.3f limit=%.3f eligible_arm_samples=%d min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [min_arm_extension, ARM_HAND_EXTENSION_FRACTION, arm_limit_samples, min_elbow_flexion, best_contact_clearance, best_retreat_clearance]}
 	best_sample["ok"] = true
 	best_sample["root_reach_m"] = best_root_reach
 	best_sample["target_capsule_a"] = target_a
