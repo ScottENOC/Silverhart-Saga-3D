@@ -61,6 +61,7 @@ const CAMPAIGN_CHARACTER_SPAWNER = preload("res://scripts/world/campaign_charact
 const LICH_HUNT_ENCOUNTER_RESOLVER = preload("res://scripts/simulation/campaign_lich_hunt_encounter_resolver.gd")
 const LICH_HUNT_CONTENT = preload("res://scripts/simulation/campaign_lich_hunt_content.gd")
 const CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/camp_night_ambush_encounter.gd")
+const CAMP_NIGHT_AMBUSH_SPAWN_SELECTOR = preload("res://scripts/simulation/camp_night_ambush_spawn_selector.gd")
 const SAVE_MANAGER_SCRIPT = preload("res://scripts/save/save_manager.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_RESTORER = preload("res://scripts/campaign/campaign_simulation_snapshot_restorer.gd")
 const CAMPAIGN_SIMULATION_SNAPSHOT_BUILDER = preload("res://scripts/campaign/campaign_simulation_snapshot_builder.gd")
@@ -3044,26 +3045,29 @@ func _on_camp_night_encounter_resolved(result: Dictionary) -> void:
 		push_error("Camp night ambush has no valid campsite hex.")
 		return
 	var camp_hex: Vector2i = camp_hex_value
-	var spawn_offsets: Array[Vector2i] = [
-		Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3),
-		Vector2i(0, -3), Vector2i(3, -3), Vector2i(-3, 3)
-	]
-	var spawn_hexes: Array[Vector2i] = []
-	for offset in spawn_offsets:
-		var candidate := _find_valid_spawn_hex(camp_hex + offset)
-		if not spawn_hexes.has(candidate):
-			spawn_hexes.append(candidate)
-		if spawn_hexes.size() >= 2:
-			break
-	if spawn_hexes.size() < 2:
-		push_error("Could not find two valid cells for the camp night ambush.")
-		return
 	var party_ids: Array[String] = []
 	for party_id_value in simulation.get_party_member_ids():
 		var party_id := String(party_id_value)
 		var member := simulation.get_character(party_id)
 		if member != null and member.can_act():
 			party_ids.append(party_id)
+	if party_ids.is_empty():
+		var player := simulation.get_character(simulation.player_character_id)
+		if player != null and player.can_act():
+			party_ids.append(player.id)
+	if party_ids.is_empty():
+		push_error("Camp night ambush has no active party members.")
+		return
+	var placement: Dictionary = CAMP_NIGHT_AMBUSH_SPAWN_SELECTOR.select_spawn_hexes(
+		simulation, camp_hex, party_ids
+	)
+	if not bool(placement.get("ok", false)):
+		var reason := String(placement.get("reason", "unknown"))
+		if reason == "protected_campsite":
+			return
+		push_warning("Camp night ambush was suppressed because legal spawn cells could not be found: %s" % placement)
+		return
+	var spawn_hexes: Array[Vector2i] = placement.get("spawn_hexes", [])
 	var detected := bool(result.get("detected", false))
 	var started: Dictionary = CAMP_NIGHT_AMBUSH_ENCOUNTER_SCRIPT.start(
 		simulation, party_ids, spawn_hexes, detected
@@ -3097,16 +3101,15 @@ func _on_camp_night_encounter_resolved(result: Dictionary) -> void:
 	if detected:
 		_show_dialogue(
 			"Night Watch",
-			"%s spots movement beyond the firelight and raises the alarm. Two wolves rush the camp, but the party has time to ready itself." % String(result.get("watcher_id", "A watcher")),
+			"%s spots movement in the darkness and raises the alarm. Two wolves are approaching from beyond the firelight; the party has time to ready itself." % String(result.get("watcher_id", "A watcher")),
 			[{"id": "continue", "label": "Defend the camp.", "text": ""}]
 		)
 	else:
 		_show_dialogue(
 			"Night Ambush",
-			"A sudden snarl tears through the darkness. Two wolves are already among the sleeping party!",
+			"A sudden snarl tears through the darkness. Two wolves have found a way through the night and are closing on the sleeping party!",
 			[{"id": "continue", "label": "Fight back!", "text": ""}]
 		)
-
 
 func _check_encounter_resolution() -> void:
 	if not encounter_active or not active_encounter_resolver.is_valid():
