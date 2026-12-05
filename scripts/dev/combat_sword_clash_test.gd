@@ -217,14 +217,20 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	if root_travel_error > 0.015 or root_lateral_error > 0.015:
 		_fail("Aldric root path differs from planned approach (distance error %.3f m, lateral error %.3f m)" % [root_travel_error, root_lateral_error])
 
-	# Re-sample the selected real animation pose at the final root position.
-	# Check the actual point on the blade against Wren's head capsule, then move
-	# that capsule backwards 1 cm and require contact to remain.
+	# Re-sample the selected slash phase and solve the real hand-attached sword
+	# toward Wren's head through the shared arm IK and wrist-roll constraint.
 	var slash_player := aldric.animation_player
 	slash_player.play("Sword slash")
 	slash_player.pause()
 	slash_player.seek(float(strike_envelope.get("sample_time_s", 0.0)), true)
 	await get_tree().process_frame
+	var final_grip_target := target - approach_direction * blade_length * BLADE_CONTACT_FRACTION
+	var final_targeted: Dictionary = await _apply_targeted_weapon_grip(
+		aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier,
+		final_grip_target, approach_direction
+	)
+	if not bool(final_targeted.get("ok", false)):
+		_fail("Selected Sword slash pose could not reproduce its target-directed grip: %s" % str(final_targeted.get("reason", "unknown")))
 	var final_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var final_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
 	var final_contact := final_grip + final_axis * blade_length * BLADE_CONTACT_FRACTION
@@ -233,8 +239,8 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var head_radius := float(strike_envelope["target_capsule_radius_m"])
 	var final_clearance := _point_segment_distance(final_contact, head_a, head_b) - head_radius
 	var retreat_clearance := _point_segment_distance(final_contact, head_a + approach_direction * 0.01, head_b + approach_direction * 0.01) - head_radius
-	if final_clearance > 0.0:
-		_fail("Selected Sword slash contact misses Wren's head capsule by %.3f m" % final_clearance)
+	if final_clearance > -0.01:
+		_fail("Selected target-directed Sword slash contact lacks 10 mm head-capsule penetration (clearance %.3f m)" % final_clearance)
 	if retreat_clearance > 0.0:
 		_fail("Selected Sword slash contact loses head-capsule intersection after a 1 cm retreat (clearance %.3f m)" % retreat_clearance)
 	if capture:
@@ -269,6 +275,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	# Restore actor transforms so this diagnostic mode is repeatable.
 	aldric.global_position = aldric_start
 	wren.global_position = wren_start
+	aldric_director.stop_reach(&"right")
 	aldric_director.stop_looking()
 	wren_director.stop_looking()
 	aldric_director.lean(0.0)
