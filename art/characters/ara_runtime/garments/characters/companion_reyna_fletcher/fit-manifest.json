@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "047841487f904692047c4368962993abed4ebf200f219dc62af0a0da894bd9f5",
-      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
+      "cache_key": "b14a2a40c951d7e079697dd1955f5bbbb5c02b8dbfc3009c0a3091667cc0993d",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
       "output_sha256": "e0dd8fd6749ba345ff1d7bc653fecf2894760844cf01ba9dc38cc4ac7b39763f",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_bottom/review",
       "settings": {
@@ -67,9 +67,9 @@
     },
     "bikini_top": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "ad936ddbf24d86ed5c11d6ac08e80bff123f39895fa8a05d8593c13b4022f339",
-      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
-      "output_sha256": "86ffdc4e4a4269e41f37656b12a96f029c1a4dd2fd1a3af11338d2c173ea78a3",
+      "cache_key": "6d7364b57f37615f453ed36e7a343f0e7002536d72fe6e453a225a0e9011f3d8",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "2cdfb3b3725ef5bd878bedf99942af3f9030a184c3881e704f6a08e115d7c962",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/bikini_top/review",
       "settings": {
         "fabric_tension": null,
@@ -126,9 +126,9 @@
     },
     "skirt": {
       "body_sha256": "4b533af47cc9cfcb8fdcb4b8a83543497d0388eee7f703209947844650e51e07",
-      "cache_key": "5e1ddabcaf8bbae067c8bc97dcfeb805068c31feb6833461f93f4c145e0cee71",
-      "generator_sha256": "a2ca722a04f5ef12e95709cdb81add70d79aa3c276ddcbb757d2326f4c4c2095",
-      "output_sha256": "dfd85dc210f874dee26e6dc6ef06ab2f136aa7b255145eb889f5bb4d37e4f9e7",
+      "cache_key": "ccad4b5921170dfa4e2966826f9cb57a248160ba9a88983c9a0fdc342ec07337",
+      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "output_sha256": "9ca78f93422338d057023313f11cbb72a6edfd1f154b9f95703e1b756ea9460f",
       "review_dir": "build/all-npc-garments/companion-reyna-fletcher/skirt/review",
       "settings": {
         "fabric_tension": null,
