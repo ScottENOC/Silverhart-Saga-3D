@@ -16,6 +16,7 @@ const REYNA_BEAR_RECRUITMENT := preload("res://scripts/simulation/reyna_bear_rec
 const EVERGREEN_DIALOGUE := preload("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
 const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
+const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 
 
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
@@ -39,6 +40,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		for price_choice_value in price_dialogue.get("choices", []):
 			if price_choice_value is Dictionary:
 				wren_choices.append(price_choice_value.duplicate(true))
+		var crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
+		for crown_choice_value in crown_dialogue.get("choices", []):
+			if crown_choice_value is Dictionary:
+				wren_choices.append(crown_choice_value.duplicate(true))
 		var wren_moment_choice := RELATIONSHIP_MOMENTS.choice_for_companion(simulation, canonical_id)
 		if not wren_moment_choice.is_empty():
 			wren_choices.append(wren_moment_choice)
@@ -269,6 +274,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("wren_crown_"):
+		return WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_price_"):
 		return WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
 	if choice_id.begins_with("wren_parents_"):
