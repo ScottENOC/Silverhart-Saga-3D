@@ -86,6 +86,8 @@ def main():
         root / "tools/ara_native/vendor/src/core/garments/swimwear.ts",
         root / "tools/garment_poc/patch_surface_holes.py",
         root / "tools/garment_poc/clearance.py",
+        root / "tools/garment_poc/clear_over.py",
+        root / "tools/garment_poc/check_pair.py",
         root / "tools/blender/export_ara_character_body_surface.py",
         root / "tools/blender/attach_ara_character_garment.py",
         root / "tools/blender/render_ara_character_garment_review.py",
@@ -153,10 +155,10 @@ def main():
         params.setdefault("name", entry["name"])
         params.setdefault("gender", 0)
         is_female = int(params.get("gender", 0)) != 1
-        garment_specs = [("skirt", ["--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm))])]
+        garment_specs = []
+        under_garment_obj = work_dir / key / "bikini_bottom" / "bikini_bottom" / f"{key}_Ara_Traditional_Briefs.obj"
         if is_female:
             wearer_id = str(entry.get("wearer_id", key))
-            garment_specs.append(("bikini_top", ["--bikini-top"]))
             slider_args = [
                 "--rise", str(stable_slider(wearer_id, "rise")),
                 "--front-coverage", str(stable_slider(wearer_id, "front_coverage")),
@@ -164,7 +166,19 @@ def main():
                 "--leg-cut", str(stable_slider(wearer_id, "leg_cut")),
                 "--fabric-tension", "0.6",
             ]
+            # Build the briefs first: the skirt's pair-clearance pass needs the actual fitted OBJ.
             garment_specs.append(("bikini_bottom", ["--bikini-bottom", *slider_args]))
+            garment_specs.append(("skirt", [
+                "--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm)),
+                "--skirt-over", "briefs",
+                "--under-garment-obj", str(under_garment_obj),
+            ]))
+            garment_specs.append(("bikini_top", ["--bikini-top"]))
+        else:
+            garment_specs.append(("skirt", [
+                "--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm)),
+                "--skirt-over", "none",
+            ]))
         target_dir = asset_root / key.replace("-", "_")
         target_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = target_dir / "fit-manifest.json"
@@ -179,6 +193,7 @@ def main():
                 "skirt_length_cm": entry.get("skirt_length_cm", opt.skirt_length_cm) if garment == "skirt" else None,
                 "fit_sliders": {name: stable_slider(str(entry.get("wearer_id", key)), name) for name in ("rise", "front_coverage", "back_coverage", "leg_cut")} if garment == "bikini_bottom" else None,
                 "fabric_tension": 0.6 if garment == "bikini_bottom" else None,
+                "under_garment_sha256": manifest.get("garments", {}).get("bikini_bottom", {}).get("output_sha256") if garment == "skirt" and is_female else None,
             }
             cache_key = sha256_value({
                 "body_sha256": body_hash, "garment": garment, "settings": settings,
