@@ -139,7 +139,10 @@ for garment in "${garments[@]}"; do
     npx tsx generate-ara-garment.ts "${generator_args[@]}"
   )
   test -s "$obj"
-  "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface"
+    clearance_tension="0.7"
+  if [[ "$garment" == "bikini_bottom" && -n "$fabric_tension" ]]; then clearance_tension="$fabric_tension"; fi
+  if [[ "$garment" == "skirt" && -n "$skirt_looseness" ]]; then clearance_tension="$skirt_looseness"; fi
+  "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface" 0.0015 "$clearance_tension"
   if [[ "$garment" == "skirt" && "$skirt_over" == "briefs" ]]; then
     [[ -n "$under_garment_obj" && -s "$under_garment_obj" ]] || { echo "Skirt-over-briefs requested but --under-garment-obj is missing" >&2; exit 2; }
     under_garment_obj="$(realpath "$under_garment_obj")"
