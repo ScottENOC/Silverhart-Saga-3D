@@ -8,9 +8,9 @@ var failures := 0
 func _initialize() -> void:
 	var approach := Planner.build_approach_plan(1.60, 0.50, 0.40, 0.30, 0.90)
 	_check(bool(approach.get("ok", false)), "measured approach plan accepts valid weapon and arm reach")
-	_check(approach.strides_m.size() == 2, "approach plan divides closure into bounded foot placements")
-	_check(is_equal_approx(float(approach.strides_m[0]), 0.30) and is_equal_approx(float(approach.strides_m[1]), 0.29), "approach plan preserves the final partial stride")
-	_check(is_equal_approx(float(approach.approach_distance_m), 0.59), "approach distance stops short of full arm extension")
+	_check(approach.strides_m.size() == 3, "approach plan divides closure into bounded foot placements")
+	_check(is_equal_approx(float(approach.strides_m[0]), 0.30) and is_equal_approx(float(approach.strides_m[1]), 0.30) and is_equal_approx(float(approach.strides_m[2]), 0.19), "approach plan preserves the final partial stride after two full strides")
+	_check(is_equal_approx(float(approach.approach_distance_m), 0.79), "approach distance stops short of full arm extension")
 	_check(Planner.required_approach_steps(1.60, 0.80, 0.40) == 2, "approach uses multiple bounded steps when one stride is insufficient")
 	_check(Planner.required_approach_steps(0.70, 0.80, 0.40) == 0, "no approach step is planned when already in weapon reach")
 	var already_in_range := Planner.build_approach_plan(0.70, 0.50, 0.40, 0.30)
