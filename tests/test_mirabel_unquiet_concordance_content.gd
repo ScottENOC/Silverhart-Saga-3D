@@ -100,9 +100,22 @@ func _test_all_resolutions() -> void:
 		}
 		simulation.campaign_journal.quests[QUEST_ID] = q
 		var before_xp := simulation.get_character("player").experience
+		var relationships = RUNTIME_STORE.relationship_state_for(simulation)
+		var before_relationship: Dictionary = relationships.snapshot("mirabel_quill")
+		var arc = MIRABEL.ARC_STATE.state_for(simulation)
+		var before_arc: Dictionary = arc.snapshot()
 		var result := MIRABEL.resolve_choice(simulation, {"id":"mirabel_concordance_resolve_" + outcome})
 		_check(bool(result.get("quest_completed", false)), "%s completes the chapter" % outcome)
 		_check(simulation.get_character("player").experience == before_xp + 250, "%s grants 250 XP" % outcome)
+		var after_relationship: Dictionary = relationships.snapshot("mirabel_quill")
+		var expected: Dictionary = MIRABEL.RESOLUTIONS[outcome]
+		for axis in expected.get("relationship", {}):
+			_check(is_equal_approx(float(after_relationship.get(axis, 0.0)) - float(before_relationship.get(axis, 0.0)), float(expected.relationship[axis])), "%s applies the source %s consequence" % [outcome, axis])
+		for axis in expected.get("affinity", {}):
+			_check(is_equal_approx(float(after_relationship.get(axis, 0.0)) - float(before_relationship.get(axis, 0.0)), float(expected.affinity[axis])), "%s applies the source %s affinity" % [outcome, axis])
+		var after_arc: Dictionary = arc.snapshot()
+		_check(int(after_arc.restraint) - int(before_arc.restraint) == int(expected.arc.restraint), "%s applies the source scholarship/restraint change" % outcome)
+		_check(int(after_arc.rootedness) - int(before_arc.rootedness) == int(expected.arc.rootedness), "%s applies the source rootedness change" % outcome)
 		var final_state := simulation.campaign_journal.quest_state(QUEST_ID)
 		_check(String(final_state.get("status", "")) == "completed", "%s persists as completed" % outcome)
 		_check(String(final_state.get("resolution", "")) == outcome, "%s is persisted as the selected resolution" % outcome)
