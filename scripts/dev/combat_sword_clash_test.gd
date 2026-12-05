@@ -33,6 +33,7 @@ const BLADE_CONTACT_FRACTION := 2.0 / 3.0
 const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
+var approach_only := false
 var failures: Array[String] = []
 var camera: Camera3D
 var wren: AraCharacterActor
@@ -57,11 +58,118 @@ func _ready() -> void:
 		return
 	await get_tree().process_frame
 	_play_ready_poses()
-	if capture_frames:
+	if approach_only:
+		if capture_frames:
+			await _capture_approach_only()
+		else:
+			await _run_approach_only(false)
+	elif capture_frames:
 		await _capture_sequence()
 	else:
 		await _play_sequence(false)
 	sequence_finished.emit()
+
+
+## Isolated increment-one acceptance: Aldric approaches Wren and stops at measured
+## striking distance. No attack, parry, or damage animation is started here.
+func _capture_approach_only() -> void:
+	var output_absolute := ProjectSettings.globalize_path("res://build/combat-approach/frames")
+	DirAccess.make_dir_recursive_absolute(output_absolute)
+	for index in range(READY_FRAMES):
+		await get_tree().process_frame
+		await _save_frame(output_absolute, index)
+	await _run_approach_only(true, output_absolute, READY_FRAMES)
+
+
+func _run_approach_only(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
+	var wren_start := wren.position
+	var aldric_start := aldric.position
+	_play_clip(wren, "Sword idle (guard)")
+	_play_clip(aldric, "Sword idle (guard)")
+	await get_tree().process_frame
+	var target := _head_neck_target(wren, wren_skeleton, _wren_metrics)
+	var grip_start := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var initial_distance := grip_start.distance_to(target)
+	var arm_reach := float(_aldric_metrics.get("arm_reach_m", 0.0))
+	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
+	var leg_length := float(_aldric_metrics.get("leg_length_m", 0.0))
+	if arm_reach <= 0.1 or blade_length <= 0.1 or leg_length <= 0.1:
+		_fail("Approach-only probe could not measure Aldric's arm, blade and leg from the accepted runtime rig")
+		return
+	var stride_limit := leg_length * APPROACH_STRIDE_LEG_RATIO
+	var plan: Dictionary = COMBAT_PLANNER.build_approach_plan(
+		initial_distance, arm_reach, blade_length, stride_limit, 0.90
+	)
+	if not bool(plan.get("ok", false)):
+		_fail("Approach-only planner rejected measured actor/equipment geometry")
+		return
+	var approach_vector := (wren.global_position - aldric.global_position)
+	approach_vector.y = 0.0
+	if approach_vector.length_squared() < 0.001:
+		_fail("Approach-only probe has no horizontal path to Wren")
+		return
+	approach_vector = approach_vector.normalized()
+	var actor_forward := (aldric.global_transform.basis * Vector3.FORWARD).normalized()
+	if actor_forward.dot(approach_vector) < 0.90:
+		_fail("Aldric's guard-facing direction is not aligned with Wren; refusing a sideways root slide")
+		return
+	var stride_duration := maxf(0.28, stride_limit / maxf(0.1, leg_length * APPROACH_SPEED_LEG_RATIO))
+	var stride_frames := maxi(8, ceili(stride_duration * CAPTURE_FPS))
+	var frame_cursor := frame_offset
+	var travelled := 0.0
+	var stride_values: Array = plan.get("strides_m", [])
+	for step_index in range(stride_values.size()):
+		var stride := float(stride_values[step_index])
+		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
+		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
+		var root_origin := aldric.global_position
+		for frame in range(stride_frames):
+			var t := float(frame + 1) / float(stride_frames)
+			var eased := t * t * (3.0 - 2.0 * t)
+			aldric.global_position = root_origin + approach_vector * stride * eased
+			aldric_director.look_at(wren.global_position + Vector3.UP * 1.35)
+			wren_director.look_at(aldric.global_position + Vector3.UP * 1.35)
+			await get_tree().process_frame
+			if capture:
+				await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
+		travelled += stride
+		# Let the planted foot constraint settle before the next alternating step.
+		for settle in range(3):
+			await get_tree().process_frame
+			if capture:
+				await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
+	var final_target := _head_neck_target(wren, wren_skeleton, _wren_metrics)
+	var final_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var final_distance := final_grip.distance_to(final_target)
+	var allowed_reach := (arm_reach + blade_length) * 0.90
+	var expected_distance := initial_distance - travelled
+	var root_travel_error := absf(aldric.global_position.distance_to(aldric_start) - travelled)
+	if absf(final_distance - expected_distance) > 0.08:
+		_fail("Approach final grip-to-target distance differs from root travel (%.3f m vs %.3f m)" % [final_distance, expected_distance])
+	if final_distance > allowed_reach + 0.04:
+		_fail("Aldric stopped outside measured striking reach (%.3f m > %.3f m)" % [final_distance, allowed_reach])
+	if root_travel_error > 0.015:
+		_fail("Aldric root travel differs from planned approach distance by %.3f m" % root_travel_error)
+	if capture:
+		for hold in range(12):
+			await get_tree().process_frame
+			await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
+	print("COMBAT_APPROACH_ONLY initial_grip_target_m=%.3f final_grip_target_m=%.3f usable_reach_m=%.3f planned_travel_m=%.3f steps=%d root_travel_error_m=%.3f" % [
+		initial_distance, final_distance, allowed_reach, travelled, stride_values.size(), root_travel_error
+	])
+	# Restore actor transforms so this diagnostic mode is repeatable.
+	aldric.global_position = aldric_start
+	wren.global_position = wren_start
+	aldric_director.stop_looking()
+	wren_director.stop_looking()
+	aldric_director.lean(0.0)
+	wren_director.lean(0.0)
+	aldric_director.release_step(&"right")
+	aldric_director.release_step(&"left")
+	await get_tree().process_frame
 
 
 func _build_stage() -> void:
