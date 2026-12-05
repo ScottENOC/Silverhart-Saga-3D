@@ -167,7 +167,9 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		var stride := float(stride_values[step_index])
 		var side: StringName = &"right" if step_index % 2 == 0 else &"left"
 		var landing_target := _foot_world_position(aldric_skeleton, side) + approach_direction * stride
-		_step_foot(aldric, aldric_skeleton, aldric_director, side, stride, true)
+		var step_result: Dictionary = aldric_director.step(side, landing_target, {"lift_m": 0.095, "duration_s": 0.46})
+		if not bool(step_result.get("ok", false)):
+			_fail("Aldric %s approach step failed: %s" % [side, str(step_result.get("reason", "unknown"))])
 		# First swing the stepping foot while the root stays put. Then advance
 		# the whole body while that newly planted foot remains pinned in world space.
 		for frame in range(stride_frames):
@@ -302,6 +304,8 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	slash_player.pause()
 	var best_root_reach := -INF
 	var best_sample: Dictionary = {}
+	var previous_contact := Vector3.ZERO
+	var have_previous_contact := false
 	for sample_index in range(61):
 		var sample_time := slash.length * float(sample_index) / 60.0
 		slash_player.seek(sample_time, true)
@@ -321,6 +325,12 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 			continue
 		var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
 		var contact := grip + blade_axis * blade_length * BLADE_CONTACT_FRACTION
+		# Ignore static guard/recovery poses: this must be a moving strike sample.
+		if have_previous_contact and contact.distance_to(previous_contact) <= 0.001:
+			previous_contact = contact
+			continue
+		previous_contact = contact
+		have_previous_contact = true
 		var signed_closure := (target - contact).dot(approach_direction)
 		# This probe is for an advancing attacker. A sample that would require
 		# stepping backwards is not a valid maximum approach range.
