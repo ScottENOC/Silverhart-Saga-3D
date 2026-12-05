@@ -46,6 +46,7 @@ A hit attack must intersect the target's swept volume in the absence of a defenc
 - The projected centre of mass must remain plausibly supported throughout the step, with an allowance for controlled dynamic lean during acceleration and deceleration.
 - A step may be a short advance, lunge, passing step, retreat, sidestep, or pivot. Select the step based on the required range, facing, target line and recovery stance.
 - Calculate the required number of steps from measured grip-to-target distance, weapon reach, and a conservative stride limit. Do not enlarge the sword reach or relax collision tolerances to hide insufficient approach.
+- For a sword strike, derive usable reach from the actual equipped weapon's sampled attack trajectory and the intended contact point on the blade. Preserve the sampled shoulder, elbow and wrist pose; do not add maximum arm extension to blade length or treat the blade tip as the contact point. If the action must tolerate a small target retreat, validate that displacement against the target proxy before accepting the approach distance.
 - Combat actions that cross hexes must explicitly record their path and occupancy implications. At action boundaries, return to the centre of the actor's occupied hex and a hex-edge facing.
 
 ## 6. Coordinating attack and footwork
