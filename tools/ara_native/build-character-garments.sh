@@ -15,6 +15,20 @@ include_bikini=0
 include_bikini_top=0
 include_bikini_bottom=0
 skirt_length_cm="45"
+skirt_top=""
+skirt_hem_width=""
+skirt_hem_depth=""
+skirt_flare_start=""
+skirt_flare_curve=""
+skirt_ease=""
+skirt_looseness=""
+skirt_over="briefs"
+skirt_slit_width=""
+skirt_slit_left=""
+skirt_slit_right=""
+skirt_slit_front=""
+skirt_slit_back=""
+skirt_profile=""
 rise=""
 front_coverage=""
 back_coverage=""
@@ -30,6 +44,20 @@ while (($#)); do
     --bikini-top) include_bikini_top=1; shift ;;
     --bikini-bottom) include_bikini_bottom=1; shift ;;
     --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
+    --skirt-top) skirt_top="$2"; shift 2 ;;
+    --skirt-hem-width-cm) skirt_hem_width="$2"; shift 2 ;;
+    --skirt-hem-depth-ratio) skirt_hem_depth="$2"; shift 2 ;;
+    --skirt-flare-start) skirt_flare_start="$2"; shift 2 ;;
+    --skirt-flare-curve) skirt_flare_curve="$2"; shift 2 ;;
+    --skirt-ease-cm) skirt_ease="$2"; shift 2 ;;
+    --skirt-looseness) skirt_looseness="$2"; shift 2 ;;
+    --skirt-over) skirt_over="$2"; shift 2 ;;
+    --skirt-slit-width-cm) skirt_slit_width="$2"; shift 2 ;;
+    --skirt-slit-left) skirt_slit_left="$2"; shift 2 ;;
+    --skirt-slit-right) skirt_slit_right="$2"; shift 2 ;;
+    --skirt-slit-front) skirt_slit_front="$2"; shift 2 ;;
+    --skirt-slit-back) skirt_slit_back="$2"; shift 2 ;;
+    --skirt-profile) skirt_profile="$2"; shift 2 ;;
     --rise) rise="$2"; shift 2 ;;
     --front-coverage) front_coverage="$2"; shift 2 ;;
     --back-coverage) back_coverage="$2"; shift 2 ;;
@@ -76,6 +104,22 @@ for garment in "${garments[@]}"; do
     bikini) obj="$garment_dir/${character_key}_Ara_Bikini.obj"; kind="bikini_set" ;;
     skirt) obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"; kind="silverhart_skirt" ;;
   esac
+  if [[ "$garment" == "skirt" ]]; then
+    [[ -z "$skirt_top" ]] || generator_args+=(--skirt-top "$skirt_top")
+    [[ -z "$skirt_hem_width" ]] || generator_args+=(--skirt-hem-width-cm "$skirt_hem_width")
+    [[ -z "$skirt_hem_depth" ]] || generator_args+=(--skirt-hem-depth-ratio "$skirt_hem_depth")
+    [[ -z "$skirt_flare_start" ]] || generator_args+=(--skirt-flare-start "$skirt_flare_start")
+    [[ -z "$skirt_flare_curve" ]] || generator_args+=(--skirt-flare-curve "$skirt_flare_curve")
+    [[ -z "$skirt_ease" ]] || generator_args+=(--skirt-ease-cm "$skirt_ease")
+    [[ -z "$skirt_looseness" ]] || generator_args+=(--skirt-looseness "$skirt_looseness")
+    [[ "$skirt_over" == "briefs" ]] || generator_args+=(--skirt-over "$skirt_over")
+    [[ -z "$skirt_slit_width" ]] || generator_args+=(--skirt-slit-width-cm "$skirt_slit_width")
+    [[ -z "$skirt_slit_left" ]] || generator_args+=(--skirt-slit-left "$skirt_slit_left")
+    [[ -z "$skirt_slit_right" ]] || generator_args+=(--skirt-slit-right "$skirt_slit_right")
+    [[ -z "$skirt_slit_front" ]] || generator_args+=(--skirt-slit-front "$skirt_slit_front")
+    [[ -z "$skirt_slit_back" ]] || generator_args+=(--skirt-slit-back "$skirt_slit_back")
+    [[ -z "$skirt_profile" ]] || generator_args+=(--skirt-profile "$skirt_profile")
+  fi
   if [[ "$garment" == "bikini_bottom" ]]; then
     [[ -z "$rise" ]] || generator_args+=(--rise "$rise")
     [[ -z "$front_coverage" ]] || generator_args+=(--front-coverage "$front_coverage")
