@@ -913,10 +913,9 @@ func _measure_weapon_blade_length(actor: AraCharacterActor) -> float:
 			for y in [bounds.position.y, bounds.end.y]:
 				for z in [bounds.position.z, bounds.end.z]:
 					var corner := mesh_to_attachment * Vector3(x, y, z)
-					# Measure from the actual hand grip, not the attachment/socket origin.
-					# The latter can be offset to place the palm correctly on the hilt.
-					var from_grip := corner - attachment.transform.origin
-					maximum_projection = maxf(maximum_projection, from_grip.dot(axis))
+					# The attachment node origin is the hand grip; these coordinates
+					# are already expressed in that node's local frame.
+					maximum_projection = maxf(maximum_projection, corner.dot(axis))
 	return maximum_projection
 
 
