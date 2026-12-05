@@ -30,8 +30,9 @@ func _count_accessories(root: Node, accessory_id: String) -> int:
 
 func _run() -> void:
 	for companion in COMPANIONS:
-		var body_path := BASE + companion + ".glb"
-		var profile_path := BASE + companion + "_runtime_piercing.json"
+		var companion_name: String = String(companion)
+		var body_path: String = BASE + companion_name + ".glb"
+		var profile_path: String = BASE + companion_name + "_runtime_piercing.json"
 		if not FileAccess.file_exists(body_path) or not FileAccess.file_exists(profile_path):
 			_expect(false, "%s accepted GLB or texture-UV profile is missing" % companion)
 			continue
