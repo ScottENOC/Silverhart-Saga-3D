@@ -22,7 +22,7 @@ def read_obj_vertices(path):
                      for line in Path(path).read_text().splitlines() if line.startswith("v ")])
 
 
-def clear_over(outer, under, surface, min_clear=0.0015, reach=0.02, max_push=0.012, slope=0.35, iters=10):
+def clear_over(outer, under, surface, min_clear=0.0015, reach=0.03, max_push=0.025, slope=0.55, iters=20):
     with gzip.open(surface, "rt") as stream:
         data = json.load(stream)
     cap_holes(data)
