@@ -265,12 +265,13 @@ static func _record_catalogue(simulation: WorldSimulation) -> Dictionary:
 
 
 static func _obtain_appendix(simulation: WorldSimulation, source: String, npc_id: String = "") -> Dictionary:
+	var journal := simulation.campaign_journal
 	var q := _state(simulation)
 	if q.is_empty() or Dictionary(q.get("clues", {})).has("restricted_appendix"):
 		return {"handled":true,"ok":false,"reason":"appendix_already_obtained"}
 	_add_clue(simulation, "restricted_appendix", source)
 	if source.begins_with("Stealth"):
-		var stealth_state := journal.quest_state(QUEST_ID)
+		var stealth_state: Dictionary = journal.quest_state(QUEST_ID)
 		stealth_state["appendix_access_method"] = "stealth_placeholder_auto_success"
 		journal.quests[QUEST_ID] = stealth_state
 		journal.set_world_flag("stealth_placeholder:mirabel_concordance_appendix", true)
