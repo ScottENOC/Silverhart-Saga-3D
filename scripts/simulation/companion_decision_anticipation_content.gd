@@ -135,6 +135,33 @@ const DECISIONS := {
 			"hunt_missing":["active_compassion","urgent_harm","names_secondary"],
 			"rites_over_names":["accept_mortality","names_secondary","detachment"]
 		}
+	},
+	"seraphine_crown_and_company":{
+		"companion":"",
+		"choices":{
+			"public_audit":["accountable_authority","institutional_process","scrutiny"],
+			"emergency_seizure":["practical_protection","expendable_people","private_solution"],
+			"brokered_limits":["correctable_institution","proportionality","shared_cost"],
+			"queen_decides":["agency"]
+		}
+	},
+	"seraphine_border_decree":{
+		"companion":"",
+		"choices":{
+			"equal_law":["institutional_process","proportionality","accountable_authority"],
+			"security_zones":["practical_protection","contextual_limits","trust_gamble"],
+			"collective_penalties":["practical_protection","expendable_people","externalised_cost"],
+			"queen_decides":["agency"]
+		}
+	},
+	"seraphine_what_crown_may_hide":{
+		"companion":"",
+		"choices":{
+			"charter_review":["scrutiny","accountable_authority","correctable_institution","contextual_limits"],
+			"narrow_seals":["contextual_limits","practical_protection"],
+			"royal_secrets":["institutional_coverup","practical_protection","private_solution"],
+			"queen_decides":["agency"]
+		}
 	}
 }
 
