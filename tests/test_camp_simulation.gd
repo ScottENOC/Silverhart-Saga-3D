@@ -331,7 +331,9 @@ func _test_two_person_canvas_tent_capacity() -> void:
 
 func _test_new_wilderness_camp_starts_unlit_and_lights_from_task() -> void:
 	var camp := CampSimulation.new()
-	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2, "tents": 1})
+	# Isolate the fire assignment here; tent setup is tested separately and
+	# correctly takes priority when a tent still needs erecting.
+	camp.begin_camp({"walkable": true}, ["player", "wren"], {}, {"wood": 2, "rations": 2, "tents": 0})
 	_check(not bool(camp.environment.get("fire_lit", false)), "A newly established wilderness camp must start with an unlit fire.")
 	var assigned_start_fire := false
 	for character_id in camp.assignments:
