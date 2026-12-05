@@ -369,7 +369,7 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 		var reconstructed_grip := aldric_skeleton.global_transform * (socket_pose * attachment.transform.origin) if attachment != null else Vector3.ZERO
 		var actual_attachment_grip := attachment.global_transform.origin if attachment != null else Vector3.ZERO
 		var grip_reconstruction_error := reconstructed_grip.distance_to(actual_attachment_grip) if attachment != null else 0.0
-		var arm_hand_extension_fraction := shoulder_to_wrist / measured_arm_max
+		var arm_hand_extension_fraction := shoulder_to_wrist / maxf(arm_chain_length, 0.05)
 		min_arm_extension = minf(min_arm_extension, arm_hand_extension_fraction)
 		min_shoulder_to_grip = minf(min_shoulder_to_grip, shoulder_to_grip)
 		min_shoulder_to_wrist = minf(min_shoulder_to_wrist, shoulder_to_wrist)
