@@ -84,7 +84,11 @@ static func route_reactions(
 			}
 			immediate.append(immediate_entry)
 		else:
-			entry["deferred_text"] = String(reaction.get("deferred_text", line))
+			var deferred_text := String(reaction.get("deferred_text", "")).strip_edges()
+			if deferred_text.is_empty():
+				deferred_text = String(reaction.get("whisper_text", reaction.get("public_text", "I wanted to talk about what happened earlier."))).strip_edges()
+			entry["deferred_text"] = deferred_text
+			entry["privacy_threshold"] = int(reaction.get("privacy_threshold", 1))
 			var result := state.enqueue(entry, now)
 			if bool(result.get("ok", false)):
 				queued.append(result.get("entry", {}))
@@ -102,7 +106,10 @@ static func pending_for_companion(
 	var snapshot := _validated_snapshot(perception_snapshot, simulation.clock.world_seconds)
 	var recipient: Dictionary = snapshot.get("recipients", {}).get(canonical_id, {})
 	var private_verified := bool(snapshot.get("verified", false)) and bool(recipient.get("private_conversation_allowed", false))
-	return state_for(simulation).pending_for(canonical_id, simulation.clock.world_seconds, private_verified, int(recipient.get("privacy_level", 0)))
+	var entries := state_for(simulation).pending_for(canonical_id, simulation.clock.world_seconds, private_verified, int(recipient.get("privacy_level", 0)))
+	for entry in entries:
+		entry["speaker_id"] = _party_actor_id(simulation, canonical_id)
+	return entries
 
 
 static func private_reaction_dialogue(simulation: WorldSimulation, entry_id: String) -> Dictionary:
