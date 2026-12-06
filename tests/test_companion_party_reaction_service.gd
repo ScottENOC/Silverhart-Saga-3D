@@ -183,6 +183,8 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 	})
 	var private_again := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
 	_check(private_again.size() == 1, "The topic becomes available again when the stricter privacy level is met")
+	if not private_again.is_empty():
+		_check(bool(private_again[0].get("bark_required", false)), "Deferring resets the one-time privacy bark for the next safer moment")
 	var reopened := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s" % entry_id)
 	_check(bool(reopened.get("ok", false)), "The deferred topic can be reopened in a more private setting")
 	var resolved := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s:listen" % entry_id)
