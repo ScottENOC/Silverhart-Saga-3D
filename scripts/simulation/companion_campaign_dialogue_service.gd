@@ -53,7 +53,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append(wren_moment_choice)
 		for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
 			wren_choices.append(evergreen_choice)
-		_append_private_reaction_choices(simulation, canonical_id, wren_choices)
+		var private_barks := _append_private_reaction_choices(simulation, canonical_id, wren_choices)
+		backfill_presentation = _merge_private_reaction_barks(backfill_presentation, private_barks)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
@@ -143,7 +144,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		choices.append(moment_choice)
 	for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
 		choices.append(evergreen_choice)
-	_append_private_reaction_choices(simulation, canonical_id, choices)
+	var private_barks := _append_private_reaction_choices(simulation, canonical_id, choices)
+	backfill_presentation = _merge_private_reaction_barks(backfill_presentation, private_barks)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
@@ -571,13 +573,36 @@ static func _backfill_and_route_party_reactions(simulation: WorldSimulation) -> 
 	)
 
 
-static func _append_private_reaction_choices(simulation: WorldSimulation, companion_id: String, choices: Array[Dictionary]) -> void:
+static func _append_private_reaction_choices(simulation: WorldSimulation, companion_id: String, choices: Array[Dictionary]) -> Array[Dictionary]:
+	var bark_lines: Array[Dictionary] = []
 	for entry in PARTY_REACTIONS.pending_for_companion(simulation, companion_id, simulation.get_dialogue_perception_snapshot()):
 		choices.append({
 			"id":"companion_private_reaction:%s" % String(entry.get("id", "")),
 			"label":"[Private] %s" % String(entry.get("topic", "Talk about earlier")),
 			"text":""
 		})
+		if bool(entry.get("bark_required", false)):
+			var bark_text := "We need to talk about what just happened when you have a moment." if int(entry.get("urgency", 0)) >= 2 else "When you have a moment, I would like a word."
+			bark_lines.append({
+				"speaker_id":String(entry.get("speaker_id", "")),
+				"companion_id":companion_id,
+				"channel":"whisper",
+				"text":bark_text
+			})
+	return bark_lines
+
+
+static func _merge_private_reaction_barks(presentation: Dictionary, bark_lines: Array[Dictionary]) -> Dictionary:
+	if bark_lines.is_empty():
+		return presentation
+	var result := presentation.duplicate(true)
+	if result.is_empty():
+		result = {"ok":true,"immediate":[],"queued":[],"skipped":[]}
+	var immediate: Array = result.get("immediate", [])
+	for bark in bark_lines:
+		immediate.append(bark.duplicate(true))
+	result["immediate"] = immediate
+	return result
 
 
 static func _attach_party_reaction_presentation(simulation: WorldSimulation, result: Dictionary, event_id: String) -> Dictionary:
