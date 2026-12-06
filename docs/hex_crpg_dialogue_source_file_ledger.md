@@ -256,3 +256,8 @@ A focused reinspection found 70 optional-chain `showDialogue?.(...)` invocations
 ### Seraphine governance branch audit
 
 The focused [Queen Seraphine governance arc audit](hex_crpg_seraphine_governance_arc_audit.md) now maps the source's three chapter IDs, six counsellor routes, nine policy outcomes and their faction/region/companion effects, cumulative posture, Queen-decides behaviour and final alignment. It also checks the target quest registry and tests: the Queen's existing persistent topics are a partial baseline only, and none of the three governance quest IDs is registered on the audited `dev` base. The audit includes the source test limitations and target implementation acceptance criteria.
+
+
+### Party conversation and campaign reaction rollout audit
+
+The new [party conversation dynamics and reaction audit](hex_crpg_party_conversation_reactivity_audit.md) compares the source's 20-quest/80-outcome behavioural rollout, ten cross-companion reactions and player-behaviour/privacy/expertise conversation layer against Silverhart's focused Vessel-Seeker reactivity slice. The hunt completion reward method has target regression coverage, while counsel presentation wiring and general party conversation parity remain unverified/unported.
