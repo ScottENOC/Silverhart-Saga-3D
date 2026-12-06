@@ -4,7 +4,6 @@ extends RefCounted
 ## Unknown perception is deferred; this service never guesses hearing or line of sight.
 
 const STATE_META_KEY := "companion_party_reaction_state"
-const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 
 const PROFILES := {
@@ -151,7 +150,7 @@ static func resolve_private_reaction_choice(simulation: WorldSimulation, choice_
 	var entry: Dictionary = result.get("entry", {})
 	if bool(result.get("resolved", false)):
 		var tags := {"listen":["open_to_dissent"],"close":["closed_to_dissent","hierarchical"]}.get(response_id, [])
-		RUNTIME_STORE.record_player_choice(
+		load("res://scripts/simulation/companion_campaign_runtime_store.gd").record_player_choice(
 			simulation,
 			"private_reaction:%s:%s" % [entry_id, response_id],
 			"private_reaction:%s" % entry_id,
