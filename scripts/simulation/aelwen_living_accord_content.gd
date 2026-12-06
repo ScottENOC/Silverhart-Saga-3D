@@ -167,6 +167,15 @@ static func resolve(journal: CampaignJournal, resolution_id: String, simulation:
 			"quest:%s:%s" % [QUEST_ID, resolution_id],
 			simulation.get_dialogue_perception_snapshot()
 		)
+	var final_text := String(spec.get("line", "The two courts have agreed terms."))
+	for reaction_value in reaction_presentation.get("immediate", []):
+		if not reaction_value is Dictionary:
+			continue
+		var reaction: Dictionary = reaction_value
+		var speaker := String(reaction.get("companion_name", "Companion"))
+		if String(reaction.get("channel", "")) == "whisper":
+			speaker += " (quietly)"
+		final_text += "\n\n%s: %s" % [speaker, String(reaction.get("text", ""))]
 	return {
 		"ok": true,
 		"quest_completed": true,
@@ -175,7 +184,7 @@ static func resolve(journal: CampaignJournal, resolution_id: String, simulation:
 		"behaviour_evidence": behaviour_evidence,
 		"cross_reactions": cross_reactions,
 		"party_reaction_presentation": reaction_presentation,
-		"text": String(spec.get("line", "The two courts have agreed terms."))
+		"text": final_text
 	}
 
 
