@@ -31,7 +31,7 @@ func refresh_perception_snapshot() -> Dictionary:
 		return {"ok":false,"reason":"missing_simulation"}
 	var player_id := active_character_id
 	var player_state := simulation.get_character(player_id)
-	var player_actor := actor_by_id.get(player_id) as Node3D
+	var player_actor := _actor_for_id(player_id)
 	if player_state == null or player_actor == null or not is_instance_valid(player_actor) or not player_actor.is_inside_tree():
 		simulation.clear_dialogue_perception_snapshot()
 		return {"ok":false,"reason":"player_actor_unavailable"}
@@ -42,7 +42,7 @@ func refresh_perception_snapshot() -> Dictionary:
 		if member_id == player_id:
 			continue
 		var state := simulation.get_character(member_id)
-		var actor := actor_by_id.get(member_id) as Node3D
+		var actor := _actor_for_id(member_id)
 		if state == null or actor == null or not is_instance_valid(actor) or not actor.is_inside_tree():
 			continue
 		var can_hear_and_see := (
@@ -85,9 +85,9 @@ func _privacy_level_for_party(player_state: CharacterState) -> int:
 		var state: CharacterState = state_value
 		if state.id == active_character_id or simulation.is_party_member(state.id):
 			continue
-		if not state.can_act() or not actor_by_id.has(state.id):
+		if not state.can_act():
 			continue
-		var listener_actor := actor_by_id.get(state.id) as Node3D
+		var listener_actor := _actor_for_id(state.id)
 		if listener_actor == null or not is_instance_valid(listener_actor) or not listener_actor.is_inside_tree():
 			continue
 		nearest_listener_distance = mini(
@@ -97,6 +97,18 @@ func _privacy_level_for_party(player_state: CharacterState) -> int:
 	if nearest_listener_distance == 2147483647:
 		return 3
 	return privacy_level_from_nearest_listener_distance(nearest_listener_distance)
+
+
+func _actor_for_id(character_id: String) -> Node3D:
+	var local_actor := actor_by_id.get(character_id) as Node3D
+	if local_actor != null and is_instance_valid(local_actor) and local_actor.is_inside_tree():
+		return local_actor
+	if not is_inside_tree():
+		return null
+	for actor in get_tree().get_nodes_in_group("campaign2_npc"):
+		if String(actor.get_meta("campaign2_npc_id", "")) == character_id and actor is Node3D:
+			return actor as Node3D
+	return null
 
 
 func _has_line_of_sight(first_actor: Node3D, second_actor: Node3D) -> bool:
