@@ -8,8 +8,12 @@ const CHARACTER_STATE := preload("res://scripts/simulation/character_state.gd")
 const CAMP_WORLD_PRESENTATION := preload("res://scripts/presentation/camp_world_presentation.gd")
 
 const ENTRY_POSITION := Vector3(0.0, 0.0, 6.5)
-const TENT_POSITIONS := [Vector3(-5.0, 0.0, -4.5), Vector3(0.0, 0.0, -4.5), Vector3(5.0, 0.0, -4.5)]
-const BEDROLL_POSITIONS := TENT_POSITIONS
+const TENT_POSITION := Vector3(0.0, 0.0, -4.5)
+const BEDROLL_POSITIONS := [
+	Vector3(-0.6, 0.0, -4.5),
+	Vector3(0.6, 0.0, -4.5),
+	Vector3(-1.0, 0.0, 1.732)
+]
 const WALK_SPEED := 1.65
 const TRANSITION_TIMEOUT := 8.0
 const CAPTURE_FPS := 12
@@ -100,18 +104,15 @@ func _build_stage() -> void:
 	var camp := CAMP_WORLD_PRESENTATION.new() as CampWorldPresentation
 	camp.name = "LiveCampWorldPresentation"
 	add_child(camp)
-	var tent_offsets: Array[Dictionary] = []
-	var arrangements: Array[Dictionary] = []
-	for index in range(TENT_POSITIONS.size()):
-		tent_offsets.append({
-			"position": TENT_POSITIONS[index],
-			"rotation_y": 0.0,
-			"sleep_positions": [Vector3(0.0, 0.12, 0.0)]
-		})
-		arrangements.append({
-			"tent_index": index,
-			"character_ids": [String(CHARACTERS[index]["id"])]
-		})
+	var tent_offsets: Array[Dictionary] = [{
+		"position": TENT_POSITION,
+		"rotation_y": 0.0,
+		"sleep_positions": [Vector3(-0.6, 0.12, 0.0), Vector3(0.6, 0.12, 0.0)]
+	}]
+	var arrangements: Array[Dictionary] = [
+		{"tent_index": 0, "character_ids": ["wren_talbot", "ser_aldric_thorne"]},
+		{"tent_index": -1, "sleeping_bag_character_ids": ["mirabel_quill"]}
+	]
 	camp.present_camp(
 		{"position": Vector3.ZERO, "tent_offsets": tent_offsets},
 		arrangements,
