@@ -76,6 +76,7 @@ static func route_reactions(
 			var immediate_entry := {
 				"event_id":routed_event_id,
 				"companion_id":companion_id,
+				"speaker_id":_party_actor_id(simulation, companion_id),
 				"companion_name":String(entry.get("companion_name", "Companion")),
 				"channel":channel,
 				"text":line,
@@ -247,14 +248,22 @@ static func _choose_channel(companion_id: String, reaction: Dictionary, snapshot
 		scores["whisper"] = float(scores.get("whisper", 0.0)) + 0.18
 	if bool(reaction.get("defer", false)):
 		return "defer"
+	var reaction_channels: Array = reaction.get("channels", ["public", "whisper", "defer"])
 	var candidates: Array[String] = []
 	for channel in ["public", "whisper"]:
-		if allowed.has(channel) and not _line_for_channel(reaction, channel).is_empty():
+		if reaction_channels.has(channel) and allowed.has(channel) and not _line_for_channel(reaction, channel).is_empty():
 			candidates.append(channel)
-	if not String(reaction.get("deferred_text", "")).strip_edges().is_empty():
+	if reaction_channels.has("defer"):
 		candidates.append("defer")
 	if candidates.is_empty():
 		return "defer"
+	if not String(reaction.get("public_text", "")).strip_edges().is_empty():
+		scores["public"] = float(scores.get("public", 0.0)) + 0.08
+	if not String(reaction.get("whisper_text", "")).strip_edges().is_empty():
+		scores["whisper"] = float(scores.get("whisper", 0.0)) + 0.08
+	var preferred_channel := String(reaction.get("preferred_channel", ""))
+	if scores.has(preferred_channel):
+		scores[preferred_channel] = float(scores[preferred_channel]) + 0.5
 	candidates.sort_custom(func(a: String, b: String) -> bool: return float(scores.get(a, 0.0)) > float(scores.get(b, 0.0)))
 	return candidates[0]
 
@@ -265,6 +274,14 @@ static func _line_for_channel(reaction: Dictionary, channel: String) -> String:
 	if channel == "whisper":
 		return String(reaction.get("whisper_text", "")).strip_edges()
 	return ""
+
+
+static func _party_actor_id(simulation: WorldSimulation, companion_id: String) -> String:
+	for member_id_value in simulation.get_party_member_ids():
+		var member_id := String(member_id_value)
+		if _canonical_companion_id(member_id) == companion_id:
+			return member_id
+	return companion_id
 
 
 static func _party_contains(simulation: WorldSimulation, companion_id: String) -> bool:
