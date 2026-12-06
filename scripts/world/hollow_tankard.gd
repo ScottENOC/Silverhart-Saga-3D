@@ -1162,7 +1162,10 @@ func _present_party_reactions(presentation: Dictionary) -> void:
 			continue
 		var reaction: Dictionary = value
 		var speaker_id := String(reaction.get("speaker_id", reaction.get("companion_id", "")))
-		if not actor_by_id.has(speaker_id) or String(reaction.get("text", "")).strip_edges().is_empty():
+		var speaker_actor := actor_by_id.get(speaker_id) as Node3D
+		if speaker_actor == null or not is_instance_valid(speaker_actor) or not speaker_actor.is_inside_tree():
+			continue
+		if String(reaction.get("text", "")).strip_edges().is_empty():
 			continue
 		lines.append({"speaker_id":speaker_id,"text":String(reaction.get("text", ""))})
 	if not lines.is_empty():
