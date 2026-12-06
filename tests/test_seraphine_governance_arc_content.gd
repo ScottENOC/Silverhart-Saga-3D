@@ -135,6 +135,7 @@ func _test_chapter_chain_and_queen_posture() -> void:
 	var border_result := _resolve(simulation, "collective_penalties")
 	_check(border_result.get("party_reaction_presentation", {}).get("immediate", []).size() == 1, "A verified public witness receives the source-authored collective-penalties reaction")
 	_check(is_equal_approx(float(relationships.snapshot("wren_talbot").get("approval", 0.0)), wren_approval_before - 5.0), "A companion present for the decision receives the authored approval change")
+	_check(is_equal_approx(float(simulation.campaign_journal.region_stats.get("aldervale", {}).get("security", 50.0)), 63.0), "Collective penalties update Aldervale security through the campaign journal")
 	simulation.clock.set_world_seconds(86400.0)
 	_open(simulation)
 	_check(String(simulation.campaign_journal.quest_state(ARC.SECRETS).get("status", "")) == "active", "What the Crown May Hide starts after the second twelve-hour delay")
