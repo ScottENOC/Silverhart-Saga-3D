@@ -558,7 +558,7 @@ const CROSS_REACTIONS := {
 ## Source-only choices are retained for audit/count parity, but not exposed as
 ## runtime outcomes until their corresponding target dialogue option exists.
 const SOURCE_ONLY_OUTCOMES := {
-	"mirabel_borrowed_voice": {
+	"mirabel_unquiet_concordance": {
 		"mirabel_leads": {
 			"tags": ["delegates_judgement","companion_agency","trusts_others"],
 			"context": "dangerous_knowledge",
@@ -634,6 +634,11 @@ const TARGET_ONLY_OUTCOMES := {
 
 
 static func outcome_for(quest_id: String, resolution: String) -> Dictionary:
+	## A source outcome is retained for audit/count parity but is not a runtime
+	## choice unless the target quest actually offers that resolution.
+	var source_only: Dictionary = SOURCE_ONLY_OUTCOMES.get(quest_id, {})
+	if source_only.has(resolution):
+		return {}
 	var alias_value := String(TARGET_RESOLUTION_ALIASES.get(quest_id, {}).get(resolution, resolution))
 	if alias_value.begins_with("target_only:"):
 		var target_id := alias_value.trim_prefix("target_only:")
