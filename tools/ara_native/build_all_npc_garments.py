@@ -44,6 +44,17 @@ COMPANION_FIT_OVERRIDES = {
     "companion_reyna_fletcher": 0.5,
 }
 
+# These identities are all the same four authored companions. Their fitted
+# outputs must be emitted only under the canonical companion_* directory.
+# The profile list may retain historical IDs/game_ids, so filter both fields
+# before adding generic NPC build entries.
+COMPANION_PROFILE_IDS = {
+    "wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot",
+    "dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward",
+    "reyna", "reyna_fletcher", "companion_reyna_fletcher",
+    "mirabel", "mirabel_quill", "companion_mirabel_quill",
+}
+
 # Mira Ashbrook needs a little extra skirt ease to clear the fitted briefs.
 # Keep the 0.5 mm pair-clearance gate unchanged; this alters the pattern, not the test.
 SKIRT_EASE_OVERRIDES = {"mira_ashbrook": 2.0}
@@ -115,7 +126,14 @@ def main():
             continue
         if int(entry["params"].get("gender", 1)) != 0:
             continue
-        if entry.get("id") in {"wren_talbot", "reyna_fletcher", "mirabel_quill", "ser_aldric_thorne"}:
+        profile_ids = {
+            str(entry.get(field, "")).strip().lower().replace("-", "_")
+            for field in ("id", "game_id")
+            if str(entry.get(field, "")).strip()
+        }
+        if profile_ids & COMPANION_PROFILE_IDS:
+            continue
+        if "ser_aldric_thorne" in profile_ids:
             continue
         model_name = str(entry.get("model", "")).strip()
         if not model_name:
