@@ -9,6 +9,9 @@ on:
       - 'scripts/presentation/ara_character_actor.gd'
       - 'scripts/presentation/campaign_character_actor_factory.gd'
       - 'scripts/presentation/hex_actor_presentation.gd'
+      - 'scripts/presentation/camp_world_presentation.gd'
+      - 'tools/import-camp-tent.py'
+      - 'art/environment/camp/**'
       - 'art/characters/**'
       - 'project.godot'
       - '.github/workflows/camp-lie-down-preview.yml'
@@ -74,5 +77,6 @@ jobs:
           path: |
             artifacts/camp-three-character-lie-down.gif
             artifacts/camp-lie-down-frames/
+            art/environment/camp/medieval_tent.glb
           if-no-files-found: warn
           retention-days: 7
