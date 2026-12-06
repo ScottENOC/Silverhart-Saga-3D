@@ -131,26 +131,24 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 
 static func resolve_brawl(simulation: WorldSimulation, session: Dictionary = {}) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
-		return {"ok":false,"reason":"missing_simulation"}
+		return {"ok": false, "reason": "missing_simulation"}
 	var journal := simulation.campaign_journal
 	if String(journal.quest_state(QUEST_ID).get("status", "")) != "active":
-		return {"ok":false,"reason":"brawl_not_active"}
-	var found_enemy := false
+		return {"ok": false, "reason": "brawl_not_active"}
 	for enemy_id in ENEMY_IDS:
-		var enemy := simulation.get_character(enemy_id)
-		if enemy == null:
-			return {"ok":false,"reason":"brawler_not_registered","character_id":enemy_id}
-		found_enemy = true
-		if enemy.alive:
-			return {"ok":true,"resolved":false,"remaining":1}
-	if not found_enemy:
-		return {"ok":false,"reason":"brawlers_not_registered"}
-	var progress := journal.set_objective_progress(QUEST_ID, "brawl_won", 1.0)
-	if not bool(progress.get("ok", false)):
-		return progress
-	var completed := journal.complete_quest(QUEST_ID)
-	if not bool(completed.get("ok", false)):
-		return completed
+		if simulation.get_character(enemy_id) == null:
+			return {"ok": false, "reason": "brawler_not_registered", "character_id": enemy_id}
+	var party_ids: Array[String] = [simulation.player_character_id, WREN_ID]
+	party_ids.append_array(ALLY_IDS)
+	var lifecycle_session := session.duplicate(true)
+	lifecycle_session["party_ids"] = party_ids
+	lifecycle_session["enemy_ids"] = ENEMY_IDS.duplicate()
+	lifecycle_session["enemy_defeat_requires_death"] = true
+	var combat_outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, lifecycle_session)
+	if not bool(combat_outcome.get("ok", false)):
+		return combat_outcome
+	if not bool(combat_outcome.get("resolved", false)):
+		return {"ok": true, "resolved": false}
 	for ally_id in ALLY_IDS:
 		var ally := simulation.get_character(ally_id)
 		if ally != null:
@@ -158,11 +156,26 @@ static func resolve_brawl(simulation: WorldSimulation, session: Dictionary = {})
 			ally.time_points = 0.0
 			ally.combat_dormant = false
 			ally.tags.erase("tavern_brawl_ally")
-	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation, session)
+	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation, lifecycle_session)
 	if not bool(combat_end.get("ok", false)):
 		return combat_end
+	if String(combat_outcome.get("outcome", "")) == "defeat":
+		return {
+			"ok": true,
+			"resolved": true,
+			"outcome": "defeat",
+			"message": "The rowdies overwhelm your side. The brawl spills into the tavern, and Oskar will have to call it off.",
+			"quest_completed": false
+		}
+	var progress := journal.set_objective_progress(QUEST_ID, "brawl_won", 1.0)
+	if not bool(progress.get("ok", false)):
+		return progress
+	var completed := journal.complete_quest(QUEST_ID)
+	if not bool(completed.get("ok", false)):
+		return completed
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.gold += REWARD_GOLD
 		player.experience += REWARD_EXPERIENCE
-	return {"ok":true,"resolved":true,"quest_completed":true,"restore_ally_ai":true,"gold":REWARD_GOLD,"experience":REWARD_EXPERIENCE,"message":"The last brawler goes down amid the wreckage of chairs and broken bottles. Oskar whoops and claps you on the back. (+30 gold)"}
+	journal.adjust_npc_reputation(OSKAR_ID, 15.0, 10.0, "Won the Hollow Tankard tavern brawl")
+	return {"ok": true, "resolved": true, "outcome": "victory", "quest_completed": true, "gold": REWARD_GOLD, "experience": REWARD_EXPERIENCE, "message": "The last rowdy hits the floor. Oskar laughs and buys the next round. (+30 gold)"}
