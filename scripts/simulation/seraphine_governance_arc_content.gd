@@ -582,7 +582,7 @@ static func _choose_alignment(simulation: WorldSimulation, alignment: String) ->
 		"ironbond_counterweight":
 			delta = {"confidence":-38,"centralisation":2}
 			journal.adjust_faction_reputation("ironbond_company", 18.0, 20.0, "backed Ironbond as a counterweight to royal power")
-			journal.adjust_merchant_influence("ironbond_company", "silverhart_kingdom", 10.0, "backed Ironbond as a counterweight to royal power")
+			journal.adjust_merchant_influence("ironbond_company", "silverhart_kingdom", float(_source_round(10.0 * 0.7)), "backed Ironbond as a counterweight to royal power")
 			if not journal.world_flags.has("ironbond_arc_side"):
 				journal.world_flags["ironbond_arc_side"] = "ironbond"
 			journal.world_flags["seraphine_ironbond_counterweight"] = true
