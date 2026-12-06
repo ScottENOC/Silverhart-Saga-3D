@@ -448,10 +448,7 @@ static func _party_has_companion(simulation: WorldSimulation, companion_id: Stri
 		var member_id := String(member_id_value)
 		if member_id == simulation.player_character_id:
 			continue
-		var canonical_id := member_id.trim_prefix("companion_")
-		if canonical_id == companion_id:
-			return true
-		if companion_id == "ser_aldric_thorne" and canonical_id in ["aldric", "ser_aldric"]:
+		if PARTY_REACTIONS._canonical_companion_id(member_id) == companion_id:
 			return true
 	return false
 
