@@ -135,12 +135,14 @@ static func all_defeated(simulation: WorldSimulation, character_ids: Array[Strin
 
 
 
-## Compatibility exit for the legacy tavern brawl, whose spawner currently
-## supplies combatants after the quest content has prepared their definitions.
+## Shared exit for legacy duel/brawl flows. When a captured session is supplied,
+## restore it through finish(); the no-session path is compatibility-only.
 ## New encounters must use begin()/finish() with a captured session.
-static func end_active_combat(simulation: WorldSimulation) -> Dictionary:
+static func end_active_combat(simulation: WorldSimulation, session: Dictionary = {}) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "reason": "missing_simulation"}
+	if session.has("previous_states"):
+		return finish(simulation, session)
 	if simulation.is_in_combat:
 		simulation.end_combat()
-	return {"ok": true}
+	return {"ok": true, "legacy_session": true}

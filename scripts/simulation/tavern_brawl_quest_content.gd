@@ -129,7 +129,7 @@ static func begin(simulation: WorldSimulation, spawn_hexes: Array[Vector2i], loo
 	}
 
 
-static func resolve_brawl(simulation: WorldSimulation) -> Dictionary:
+static func resolve_brawl(simulation: WorldSimulation, session: Dictionary = {}) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok":false,"reason":"missing_simulation"}
 	var journal := simulation.campaign_journal
@@ -158,7 +158,7 @@ static func resolve_brawl(simulation: WorldSimulation) -> Dictionary:
 			ally.time_points = 0.0
 			ally.combat_dormant = false
 			ally.tags.erase("tavern_brawl_ally")
-	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation)
+	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation, session)
 	if not bool(combat_end.get("ok", false)):
 		return combat_end
 	var player := simulation.get_character(simulation.player_character_id)
