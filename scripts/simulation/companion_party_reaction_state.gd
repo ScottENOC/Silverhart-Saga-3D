@@ -72,8 +72,6 @@ func enqueue(entry: Dictionary, world_seconds: float) -> Dictionary:
 
 func pending_for(companion_id: String, world_seconds: float, private_space_verified: bool, privacy_level: int = 0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if not private_space_verified:
-		return result
 	for entry in pending:
 		if String(entry.get("companion_id", "")) != companion_id:
 			continue
