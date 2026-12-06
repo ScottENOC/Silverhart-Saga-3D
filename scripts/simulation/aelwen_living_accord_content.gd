@@ -138,11 +138,38 @@ static func resolve(journal: CampaignJournal, resolution_id: String, simulation:
 		var changes: Dictionary = relationship_changes.get(resolution_id, {})
 		for character_id in changes:
 			_record_npc_event(simulation, String(character_id), "living_accord:resolution:" + resolution_id, changes[character_id])
+	var behaviour_evidence: Dictionary = {}
+	var cross_reactions: Array[Dictionary] = []
+	if simulation != null:
+		var outcome := BEHAVIOUR_OUTCOMES.outcome_for(QUEST_ID, resolution_id)
+		var tags: Dictionary = {}
+		for tag_value in outcome.get("tags", []):
+			var tag := String(tag_value).strip_edges()
+			if not tag.is_empty():
+				tags[tag] = 1.0
+		var witnesses: Array[String] = []
+		for member_id_value in simulation.get_party_member_ids():
+			var member_id := String(member_id_value)
+			if member_id != simulation.player_character_id and not witnesses.has(member_id):
+				witnesses.append(member_id)
+		if not tags.is_empty():
+			behaviour_evidence = COMPANION_RUNTIME_STORE.record_player_choice(
+				simulation,
+				"quest:%s:%s" % [QUEST_ID, resolution_id],
+				QUEST_ID,
+				resolution_id,
+				tags,
+				{"context":String(outcome.get("context", "")), "effective_resolution":resolution_id, "delegated":false},
+				witnesses
+			)
+			cross_reactions = BEHAVIOUR_OUTCOMES.reactions_for(QUEST_ID, resolution_id)
 	return {
 		"ok": true,
 		"quest_completed": true,
 		"resolution": resolution_id,
 		"world_effects": world_state,
+		"behaviour_evidence": behaviour_evidence,
+		"cross_reactions": cross_reactions,
 		"text": String(spec.get("line", "The two courts have agreed terms."))
 	}
 
@@ -226,7 +253,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			var result := resolve(journal, resolution_id, simulation)
 			if not bool(result.get("ok", false)):
 				return _failure("Queen Aelwen", "We cannot settle the boundary that way: %s." % String(result.get("reason", "unknown reason")).replace("_", " "))
-			return {"handled": true, "ok": true, "quest_completed": true, "close": true, "dialogue": {"speaker": "Queen Aelwen", "text": String(result.get("text", "")), "choices": [{"id": "aelwen_living_accord_done", "label": "Then we have terms.", "text": ""}]}, "world_effects": result.get("world_effects", {})}
+			return {"handled": true, "ok": true, "quest_completed": true, "close": true, "dialogue": {"speaker": "Queen Aelwen", "text": String(result.get("text", "")), "choices": [{"id": "aelwen_living_accord_done", "label": "Then we have terms.", "text": ""}]}, "world_effects": result.get("world_effects", {}), "party_reactions": result.get("cross_reactions", [])}
 		"aelwen_living_accord_decline", "aelwen_living_accord_remind", "aelwen_living_accord_done":
 			return {"handled": true, "ok": true, "close": true}
 		_:
