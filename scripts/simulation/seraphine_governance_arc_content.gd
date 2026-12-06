@@ -112,11 +112,11 @@ const REACTION_TEXT := {
 
 const COUNSEL_IDS := {
 	"chancellor":["chancellor_merric_vane","palace_chancellor","merric_vane"],
-	"petra":["petra_voss","guildmaster_petra_voss"],
+	"petra":["petra_voss","guildmaster_petra_voss","reddale_guildmaster"],
 	"hart":["commander_ysolde_hart","northwatch_commander","commander_elira_hart"],
 	"marta":["elder_marta","marta_wynfield"],
 	"thessaly":["court_wizard_thessaly","royal_wizard"],
-	"adelram":["high_cleric_adelram","high_cleric_adelram_human_male","adelram"]
+	"adelram":["high_cleric_adelram","high_cleric_adelram_human_male","adelram","high_cleric"]
 }
 
 
@@ -353,6 +353,10 @@ static func decorate_dialogue(simulation: WorldSimulation, npc_id: String, dialo
 	if QUEEN_IDS.has(npc_id.to_lower()):
 		_sync_existing_consequences(simulation)
 		_register_definitions(simulation.campaign_journal)
+		var player := simulation.get_character(simulation.player_character_id)
+		var is_greenskin := player != null and String(player.race).to_lower() in ["goblin", "orc"]
+		if is_greenskin and not bool(simulation.campaign_journal.world_flags.get("goblin_vouched_by_marta", false)):
+			return result
 		var label := _queen_label(simulation)
 		if result.is_empty() and not label.is_empty():
 			result = {"speaker":"Queen Seraphine","text":"The Crown has matters that cannot be left to chance. What would you like to discuss?","choices":[]}
@@ -364,8 +368,11 @@ static func decorate_dialogue(simulation: WorldSimulation, npc_id: String, dialo
 		var state := _state(simulation.campaign_journal)
 		if not state.get("history", []).is_empty() and not _has_choice_id(choices, "royal_governance_posture"):
 			choices.append({"id":"royal_governance_posture","label":"How do you mean to rule through all this?"})
-		if String(simulation.campaign_journal.quest_state(SECRETS).get("status", "")) == "completed" and String(state.get("alignment", "independent")) == "independent":
-			choices.append({"id":"royal_governance_alignment","label":"Where does this leave us, Your Majesty?"})
+		if String(simulation.campaign_journal.quest_state(SECRETS).get("status", "")) == "completed":
+			if String(state.get("alignment", "independent")) == "independent":
+				choices.append({"id":"royal_governance_alignment","label":"Where does this leave us, Your Majesty?"})
+			else:
+				choices.append({"id":"royal_governance_alignment","label":"Where do we stand now?"})
 		result["choices"] = choices
 		return result
 	var counsel_key := _counsel_key_for_npc(npc_id)
@@ -379,7 +386,13 @@ static func decorate_dialogue(simulation: WorldSimulation, npc_id: String, dialo
 	var choices: Array = result.get("choices", []).duplicate(true)
 	var choice_id := "royal_governance_consult:" + counsel_key
 	if not _has_choice_id(choices, choice_id):
-		choices.append({"id":choice_id,"label":String(COUNSEL[counsel_key]["label"])})
+		var insert_at := choices.size()
+		for index in range(choices.size()):
+			var existing_label := String(choices[index].get("label", "")).to_lower() if choices[index] is Dictionary else ""
+			if existing_label.contains("leave") or existing_label.contains("goodbye") or existing_label.contains("later") or existing_label.contains("passing through") or existing_label.contains("never mind"):
+				insert_at = index
+				break
+		choices.insert(insert_at, {"id":choice_id,"label":String(COUNSEL[counsel_key]["label"])})
 	result["choices"] = choices
 	return result
 
@@ -438,6 +451,11 @@ static func _apply_relationship_effects(simulation: WorldSimulation, resolution_
 		relationships.record_event(String(companion_id), "seraphine_governance:%s:%s" % [quest_id, resolution_id], {"approval":int(changes[companion_id])}, "reacted to Queen Seraphine’s decision in %s" % String(CHAPTERS[quest_id]["title"]))
 
 
+static func _source_round(value: float) -> int:
+	# Match JavaScript Math.round, including negative half values.
+	return floori(value + 0.5)
+
+
 static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: String, resolution_id: String, spec: Dictionary, chosen: bool, player_choice_id: String, allow_speech: bool) -> Dictionary:
 	var journal := simulation.campaign_journal
 	var delta: Dictionary = spec.get("d", {}).duplicate(true)
@@ -451,7 +469,7 @@ static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: Strin
 		# Silverhart has no separate Ironbond surface-power simulation yet. Apply
 		# the source's linked 0.7 merchant-influence consequence without inventing
 		# a second, unsaved power meter.
-		journal.adjust_merchant_influence("ironbond_company", "silverhart_kingdom", float(spec["power"]) * 0.7, reason)
+		journal.adjust_merchant_influence("ironbond_company", "silverhart_kingdom", float(_source_round(float(spec["power"]) * 0.7)), reason)
 	if int(spec.get("ironbond_rep", 0)) != 0:
 		journal.adjust_faction_reputation("ironbond_company", float(spec["ironbond_rep"]), 15.0, reason)
 	if int(spec.get("goblin_rep", 0)) != 0:
