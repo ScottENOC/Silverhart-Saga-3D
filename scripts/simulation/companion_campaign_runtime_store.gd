@@ -110,9 +110,6 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var reaction_data: Variant = saved_state.get("companion_party_reactions", {})
 	if reaction_data is Dictionary:
 		party_reactions.from_dict(reaction_data)
-	var reaction_data: Variant = saved_state.get("companion_party_reactions", {})
-	if reaction_data is Dictionary:
-		party_reactions.from_dict(reaction_data)
 	var evergreen_data: Variant = saved_state.get("evergreen_dialogue", {})
 	if evergreen_data is Dictionary:
 		evergreen_dialogue.restore(simulation, evergreen_data)
