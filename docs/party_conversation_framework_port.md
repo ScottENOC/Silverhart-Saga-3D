@@ -59,9 +59,9 @@ The 20 quest IDs are:
 
 Delegated resolutions are tagged as delegation/companion agency rather than attributing the companion's effective decision to the player. Cross-companion reactions are keyed by the effective outcome, so a delegated choice can still trigger the authored reaction to the concrete policy that was selected.
 
-**Current boundary:** this is a data import, not a claim that the 20 quest completion paths are wired. The next integration pass must call the shared evidence API from each authoritative quest-resolution owner and route the 10 authored reactions through a real world-dialogue presentation policy. No polling or guessed hearing-distance thresholds should be added to the evidence state.
+**Current runtime coverage:** the nine `CompanionQuestChainState` chapters now record their requested outcome through the shared evidence API at resolution time. Eight earlier companion quest dialogue services trigger a completed-quest sync after each choice, and completed outcomes across all 20 mappings are backfilled idempotently when a companion conversation opens. The three mainline outcomes (`aelwen_living_accord`, `balrik_last_hold`, `wizard_vendetta`) therefore backfill on the next companion conversation rather than at the exact completion call-site. Chapter resolution returns its matching cross-reaction data, but public/whisper/deferred presentation is not yet implemented. No polling or guessed hearing-distance thresholds are added to the evidence state.
 
-Regression coverage asserts the 20/80/10 inventory, authored tags/context, delegation semantics and effective-outcome reaction lookup in `tests/test_companion_behaviour_outcome_content.gd`.
+Regression coverage asserts the 20/80/10 inventory and source tags in `tests/test_companion_behaviour_outcome_content.gd`, plus delegated chapter recording, effective-outcome cross-reaction lookup and idempotent old-save backfill in `tests/test_companion_behaviour_outcome_integration.gd`.
 
 ## Deliberately not included yet
 
@@ -77,4 +77,4 @@ Do not implement hearing distance as guessed hex thresholds inside this evidence
 
 ## Tests
 
-`tests/test_player_behaviour_evidence_state.gd` covers authored tags, witness de-duplication, evidence idempotency, bounded scores, malformed values, runtime snapshot save/restore and duplicate protection after restore. It is included in the PR-focused campaign regression workflow.
+`tests/test_player_behaviour_evidence_state.gd` covers authored tags, witness de-duplication, evidence idempotency, bounded scores, malformed values, runtime snapshot save/restore and duplicate protection after restore. The two outcome tests cover the imported 20/80/10 data and the nine chapter runtime integration. All three are included in the PR-focused campaign regression workflow.
