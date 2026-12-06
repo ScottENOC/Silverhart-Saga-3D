@@ -565,9 +565,73 @@ const CROSS_REACTIONS := {
 	],
 }
 
+## Target quest implementations sometimes use clearer resolution IDs than the source.
+## These aliases are explicit semantic matches; unmatched source-only options stay unmapped.
+const TARGET_RESOLUTION_ALIASES := {
+	"aldric_measure_of_oath": {
+		"literal_return": "literal_obedience",
+		"formal_release": "release",
+		"walk_away": "target_only:walk_away"
+	},
+	"mirabel_unquiet_concordance": {
+		"preserve_open": "open_copy",
+		"preserve_sealed": "restricted_research"
+	},
+	"fenn_living_boundary": {
+		"preserve_marsh": "restore_channel",
+		"compensate_preserve": "split_channel",
+		"managed_spillway": "target_only:managed_spillway"
+	},
+	"alden_uncounted": {
+		"quiet_memorial": "target_only:quiet_memorial",
+		"hunt_missing": "target_only:hunt_missing",
+		"rites_over_names": "target_only:rites_over_names"
+	}
+}
+
+const TARGET_ONLY_OUTCOMES := {
+	"aldric_measure_of_oath": {
+		"walk_away": {
+			"tags": ["autonomy", "limits_on_duty", "restraint"],
+			"context": "personal_duty",
+			"delegated": false
+		}
+	},
+	"fenn_living_boundary": {
+		"managed_spillway": {
+			"tags": ["adaptive_governance", "stewardship", "controlled_risk", "compromise"],
+			"context": "land_stewardship",
+			"delegated": false
+		}
+	},
+	"alden_uncounted": {
+		"quiet_memorial": {
+			"tags": ["dignity", "restorative_justice", "discretion"],
+			"context": "institutional_memory",
+			"delegated": false
+		},
+		"hunt_missing": {
+			"tags": ["evidence_first", "engagement", "accountable_authority"],
+			"context": "institutional_memory",
+			"delegated": false
+		},
+		"rites_over_names": {
+			"tags": ["duty_first", "closure", "restraint"],
+			"context": "institutional_memory",
+			"delegated": false
+		}
+	}
+}
+
+
 static func outcome_for(quest_id: String, resolution: String) -> Dictionary:
+	var alias_value := String(TARGET_RESOLUTION_ALIASES.get(quest_id, {}).get(resolution, resolution))
+	if alias_value.begins_with("target_only:"):
+		var target_id := alias_value.trim_prefix("target_only:")
+		var target_outcomes: Dictionary = TARGET_ONLY_OUTCOMES.get(quest_id, {})
+		return target_outcomes.get(target_id, {}).duplicate(true)
 	var outcomes: Dictionary = QUEST_OUTCOMES.get(quest_id, {})
-	return outcomes.get(resolution, {}).duplicate(true)
+	return outcomes.get(alias_value, {}).duplicate(true)
 
 static func reactions_for(quest_id: String, effective_resolution: String) -> Array[Dictionary]:
 	var key := quest_id + ":" + effective_resolution
