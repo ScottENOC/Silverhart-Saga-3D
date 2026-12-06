@@ -9,6 +9,7 @@ const REWARD_GOLD := 10
 const REWARD_EXPERIENCE := 50
 const NONLETHAL_HEALTH_FRACTION := 0.70
 const TAVERN_BRAWL = preload("res://scripts/simulation/tavern_brawl_quest_content.gd")
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 
 static func definition() -> Dictionary:
 	return {
@@ -124,8 +125,9 @@ static func resolve_duel(simulation: WorldSimulation) -> Dictionary:
 	oskar.time_points = 0.0
 	oskar.combat_dormant = false
 	oskar.tags.erase("oskar_wager_duel")
-	if simulation.is_in_combat:
-		simulation.end_combat()
+	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation)
+	if not bool(combat_end.get("ok", false)):
+		return combat_end
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.gold += REWARD_GOLD
