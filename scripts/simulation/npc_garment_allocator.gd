@@ -36,8 +36,9 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	var changed := false
 	if body_variant == "female":
 		# Female fitting-supported NPCs use the wearer-specific Silverhart set:
-		# bra, briefs and skirt. Do not layer Ara's old generic shirt/trousers/
-		# shoes or armour over the fitted base-body garments.
+		# bra, briefs and skirt. Do not layer Ara's old generic shirt or shoes
+		# over the fitted set. Keep actual equipped armour and helmets intact;
+		# those remain gameplay equipment, not baked Ara base-body clothing.
 		for slot in ["shirt", "shoes"]:
 			changed = state.unequip_equipment_slot(slot) or changed
 		for slot in ["underBottom", "underTop", "pants"]:
