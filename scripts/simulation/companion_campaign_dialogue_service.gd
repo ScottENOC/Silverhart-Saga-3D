@@ -295,17 +295,23 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	var choice_id := String(choice.get("id", ""))
 	if choice_id.begins_with("mirabel_concordance_"):
 		var mirabel_result := MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
-		sync_completed_behaviour_outcomes(simulation)
+		var mirabel_sync := sync_completed_behaviour_outcomes(simulation, "mirabel_unquiet_concordance", true)
+		if not mirabel_sync.get("cross_reactions", []).is_empty():
+			mirabel_result["party_reactions"] = mirabel_sync.get("cross_reactions", [])
 		return mirabel_result
 	if choice_id.begins_with("wren_crown_"):
 		var wren_crown_result := WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
-		sync_completed_behaviour_outcomes(simulation)
+		var wren_crown_sync := sync_completed_behaviour_outcomes(simulation, "wren_crown_quiet_hand", true)
+		if not wren_crown_sync.get("cross_reactions", []).is_empty():
+			wren_crown_result["party_reactions"] = wren_crown_sync.get("cross_reactions", [])
 		return wren_crown_result
 	if choice_id.begins_with("wren_price_"):
 		var wren_price_result := WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
 		if choice_id == "wren_price_intro_wren_leads" and bool(wren_price_result.get("ok", false)):
 			_record_behaviour_outcome(simulation, "wren_price_of_silence", "wren_leads", "wren_leads")
-		sync_completed_behaviour_outcomes(simulation)
+		var wren_price_sync := sync_completed_behaviour_outcomes(simulation, "wren_price_of_silence", true)
+		if not wren_price_sync.get("cross_reactions", []).is_empty():
+			wren_price_result["party_reactions"] = wren_price_sync.get("cross_reactions", [])
 		return wren_price_result
 	if choice_id.begins_with("wren_parents_"):
 		var wren_parents_result := WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
@@ -431,23 +437,33 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return reyna_bear_result
 	if choice_id.begins_with("reyna_empty_blind_"):
 		var reyna_empty_blind_result := REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
-		sync_completed_behaviour_outcomes(simulation)
+		var reyna_empty_blind_sync := sync_completed_behaviour_outcomes(simulation, "reyna_empty_blind", true)
+		if not reyna_empty_blind_sync.get("cross_reactions", []).is_empty():
+			reyna_empty_blind_result["party_reactions"] = reyna_empty_blind_sync.get("cross_reactions", [])
 		return reyna_empty_blind_result
 	if choice_id.begins_with("fenn_living_boundary_"):
 		var fenn_boundary_result := FENN_LIVING_BOUNDARY_DIALOGUE.resolve_dialogue_choice(simulation, choice)
-		sync_completed_behaviour_outcomes(simulation)
+		var fenn_boundary_sync := sync_completed_behaviour_outcomes(simulation, "fenn_living_boundary", true)
+		if not fenn_boundary_sync.get("cross_reactions", []).is_empty():
+			fenn_boundary_result["party_reactions"] = fenn_boundary_sync.get("cross_reactions", [])
 		return fenn_boundary_result
 	if choice_id.begins_with("alden_uncounted_"):
 		var alden_uncounted_result := ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
-		sync_completed_behaviour_outcomes(simulation)
+		var alden_uncounted_sync := sync_completed_behaviour_outcomes(simulation, "alden_uncounted", true)
+		if not alden_uncounted_sync.get("cross_reactions", []).is_empty():
+			alden_uncounted_result["party_reactions"] = alden_uncounted_sync.get("cross_reactions", [])
 		return alden_uncounted_result
 	if choice_id.begins_with("aldric_broken_vigil_"):
 		var aldric_vigil_result := ALDRIC_BROKEN_VIGIL_DIALOGUE.resolve_dialogue_choice(simulation, choice)
-		sync_completed_behaviour_outcomes(simulation)
+		var aldric_vigil_sync := sync_completed_behaviour_outcomes(simulation, "aldric_broken_vigil", true)
+		if not aldric_vigil_sync.get("cross_reactions", []).is_empty():
+			aldric_vigil_result["party_reactions"] = aldric_vigil_sync.get("cross_reactions", [])
 		return aldric_vigil_result
 	if choice_id.begins_with("aldric_measure_of_oath_"):
 		var aldric_oath_result := ALDRIC_MEASURE_OF_OATH_DIALOGUE.resolve_dialogue_choice(simulation, choice)
-		sync_completed_behaviour_outcomes(simulation)
+		var aldric_oath_sync := sync_completed_behaviour_outcomes(simulation, "aldric_measure_of_oath", true)
+		if not aldric_oath_sync.get("cross_reactions", []).is_empty():
+			aldric_oath_result["party_reactions"] = aldric_oath_sync.get("cross_reactions", [])
 		return aldric_oath_result
 	return {"handled": false}
 
@@ -459,12 +475,15 @@ static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near
 static func record_reyna_empty_blind_tamsin_spawned(simulation: WorldSimulation) -> Dictionary:
 	return REYNA_EMPTY_BLIND_DIALOGUE.record_tamsin_spawned(simulation)
 
-static func sync_completed_behaviour_outcomes(simulation: WorldSimulation) -> Dictionary:
+static func sync_completed_behaviour_outcomes(simulation: WorldSimulation, quest_id_filter: String = "", include_cross_reactions: bool = false) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok":false,"reason":"missing_campaign","recorded":0}
 	var recorded := 0
+	var cross_reactions: Array[Dictionary] = []
 	for quest_id_value in BEHAVIOUR_OUTCOMES.QUEST_OUTCOMES.keys():
 		var quest_id := String(quest_id_value)
+		if not quest_id_filter.is_empty() and quest_id != quest_id_filter:
+			continue
 		var state := simulation.campaign_journal.quest_state(quest_id)
 		if String(state.get("status", "")) != "completed":
 			continue
@@ -476,7 +495,15 @@ static func sync_completed_behaviour_outcomes(simulation: WorldSimulation) -> Di
 		var outcome_result := _record_behaviour_outcome(simulation, quest_id, requested, effective)
 		if bool(outcome_result.get("recorded", false)):
 			recorded += 1
-	return {"ok":true,"recorded":recorded}
+			if include_cross_reactions:
+				for reaction_value in outcome_result.get("cross_reactions", []):
+					if not reaction_value is Dictionary:
+						continue
+					var reaction: Dictionary = reaction_value.duplicate(true)
+					reaction["event_id"] = "quest:%s:%s" % [quest_id, effective]
+					reaction["context"] = "After %s resolved as %s" % [quest_id, effective]
+					cross_reactions.append(reaction)
+	return {"ok":true,"recorded":recorded,"cross_reactions":cross_reactions}
 
 
 static func _record_behaviour_outcome(
