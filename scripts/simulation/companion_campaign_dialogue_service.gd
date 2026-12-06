@@ -294,13 +294,21 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
 	if choice_id.begins_with("mirabel_concordance_"):
-		return MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
+		var mirabel_result := MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return mirabel_result
 	if choice_id.begins_with("wren_crown_"):
-		return WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
+		var wren_crown_result := WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return wren_crown_result
 	if choice_id.begins_with("wren_price_"):
-		return WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
+		var wren_price_result := WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return wren_price_result
 	if choice_id.begins_with("wren_parents_"):
-		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var wren_parents_result := WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return wren_parents_result
 	if choice_id.begins_with("companion_evergreen:"):
 		var evergreen_result := EVERGREEN_DIALOGUE.resolve_topic(simulation, choice)
 		if not bool(evergreen_result.get("ok", false)):
@@ -416,17 +424,29 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			}
 		return {"handled": true, "ok": false, "action": "show_wren_dialogue"}
 	if choice_id.begins_with("reyna_bear_"):
-		return REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
+		var reyna_bear_result := REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return reyna_bear_result
 	if choice_id.begins_with("reyna_empty_blind_"):
-		return REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var reyna_empty_blind_result := REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return reyna_empty_blind_result
 	if choice_id.begins_with("fenn_living_boundary_"):
-		return FENN_LIVING_BOUNDARY_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var fenn_boundary_result := FENN_LIVING_BOUNDARY_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return fenn_boundary_result
 	if choice_id.begins_with("alden_uncounted_"):
-		return ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var alden_uncounted_result := ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return alden_uncounted_result
 	if choice_id.begins_with("aldric_broken_vigil_"):
-		return ALDRIC_BROKEN_VIGIL_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var aldric_vigil_result := ALDRIC_BROKEN_VIGIL_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return aldric_vigil_result
 	if choice_id.begins_with("aldric_measure_of_oath_"):
-		return ALDRIC_MEASURE_OF_OATH_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var aldric_oath_result := ALDRIC_MEASURE_OF_OATH_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return aldric_oath_result
 	return {"handled": false}
 
 
