@@ -163,24 +163,42 @@ func _dump_garment_surface_report() -> void:
 	print("[Ara garment report] END")
 
 func _character_garment_asset_path(garment_id: String) -> String:
-	if loaded_asset_path.is_empty():
+	if loaded_asset_path.is_empty() or character_id.is_empty():
 		return ""
-	var character_keys: Array[String] = []
-	if not character_id.is_empty():
-		character_keys.append(character_id.to_lower().replace("-", "_"))
-	var body_key := loaded_asset_path.get_file().get_basename().to_lower().replace("-", "_")
-	match body_key:
-		"wren_talbot":
-			body_key = "wren"
-		"ser_aldric_thorne":
-			body_key = "aldric"
-	if not character_keys.has(body_key):
-		character_keys.append(body_key)
-	for character_key in character_keys:
-		var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
-		if ResourceLoader.exists(candidate):
-			return candidate
-	return ""
+	# Garment assets are keyed exclusively by the canonical wearer identity
+	# assigned by CampaignCharacterActorFactory. A body filename is not an
+	# identity: multiple character records can share a body asset, and legacy
+	# short-name folders must never become an implicit fallback.
+	var character_key := character_id.to_lower().replace("-", "_")
+	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
+	return candidate if ResourceLoader.exists(candidate) else ""
+
+
+## A fitted runtime mesh is deployable only when its colocated manifest records
+## a successful build and the installed GLB matches that exact output hash.
+func _is_verified_fitted_garment(path: String, garment_id: String) -> bool:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return false
+	var manifest_path := path.get_base_dir().path_join("fit-manifest.json")
+	if not FileAccess.file_exists(manifest_path):
+		return false
+	var manifest_file := FileAccess.open(manifest_path, FileAccess.READ)
+	if manifest_file == null:
+		return false
+	var manifest_value: Variant = JSON.parse_string(manifest_file.get_as_text())
+	manifest_file.close()
+	if not manifest_value is Dictionary:
+		return false
+	var garments: Variant = manifest_value.get("garments", {})
+	if not garments is Dictionary:
+		return false
+	var entry: Variant = garments.get(garment_id, {})
+	if not entry is Dictionary or String(entry.get("status", "")) != "built":
+		return false
+	var expected_hash := String(entry.get("output_sha256", ""))
+	if expected_hash.is_empty():
+		return false
+	return FileAccess.get_sha256(path).to_lower() == expected_hash.to_lower()
 
 
 func _clear_garment_attachments() -> void:
@@ -205,7 +223,6 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
-	var path := _character_garment_asset_path(garment_id)
 	var requires_fitted_asset := character_id in [
 		"player",
 		"companion_wren_talbot",
@@ -213,15 +230,19 @@ func _load_garment_attachment(garment_id: String) -> bool:
 		"companion_reyna_fletcher",
 		"companion_mirabel_quill"
 	]
-	# Never silently substitute the old generic Ara garment on the player or
-	# authored companions. A missing fitted output is a build/deployment error,
-	# not permission to show the abandoned catalogue version.
+	var path := _character_garment_asset_path(garment_id)
+	# Never silently substitute an old body-filename alias or generic Ara
+	# garment for the player/authored companions. A missing canonical output is
+	# a build/deployment error, not permission to show an abandoned prototype.
 	if path.is_empty() and not requires_fitted_asset:
 		path = GarmentCatalog.get_asset_path(garment_id, body_variant)
 	if path.is_empty() and not requires_fitted_asset:
 		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
 	if path.is_empty():
 		push_error("Missing wearer-fitted Ara garment: character=%s garment=%s body=%s; generic fallback disabled" % [character_id, garment_id, loaded_asset_path])
+		return false
+	if requires_fitted_asset and not _is_verified_fitted_garment(path, garment_id):
+		push_error("Rejected unverified fitted Ara garment: character=%s garment=%s path=%s; fit manifest/status/output hash must match" % [character_id, garment_id, path])
 		return false
 	print("[Ara fitted garment] character=%s garment=%s path=%s" % [character_id, garment_id, path])
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":

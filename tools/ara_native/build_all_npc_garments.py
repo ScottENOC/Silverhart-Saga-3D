@@ -44,6 +44,23 @@ COMPANION_FIT_OVERRIDES = {
     "companion_reyna_fletcher": 0.5,
 }
 
+# These identities are all the same four authored companions. Their fitted
+# outputs must be emitted only under the canonical companion_* directory.
+# The profile list may retain historical IDs/game_ids, so filter both fields
+# before adding generic NPC build entries.
+COMPANION_PROFILE_IDS = {
+    "wren", "wren_talbot", "wren_talbot_companion", "companion_wren_talbot",
+    "dagna", "dagna_stoneward", "companion_dagna", "companion_dagna_stoneward",
+    "reyna", "reyna_fletcher", "companion_reyna_fletcher",
+    "mirabel", "mirabel_quill", "companion_mirabel_quill",
+}
+CANONICAL_COMPANION_KEYS = {
+    "companion_wren_talbot",
+    "companion_dagna",
+    "companion_reyna_fletcher",
+    "companion_mirabel_quill",
+}
+
 # Mira Ashbrook needs a little extra skirt ease to clear the fitted briefs.
 # Keep the 0.5 mm pair-clearance gate unchanged; this alters the pattern, not the test.
 SKIRT_EASE_OVERRIDES = {"mira_ashbrook": 2.0}
@@ -115,7 +132,14 @@ def main():
             continue
         if int(entry["params"].get("gender", 1)) != 0:
             continue
-        if entry.get("id") in {"wren_talbot", "reyna_fletcher", "mirabel_quill", "ser_aldric_thorne"}:
+        profile_ids = {
+            str(entry.get(field, "")).strip().lower().replace("-", "_")
+            for field in ("id", "game_id")
+            if str(entry.get(field, "")).strip()
+        }
+        if profile_ids & COMPANION_PROFILE_IDS:
+            continue
+        if "ser_aldric_thorne" in profile_ids:
             continue
         model_name = str(entry.get("model", "")).strip()
         if not model_name:
@@ -143,6 +167,13 @@ def main():
             "name": str(profile.get("params", {}).get("name", key)),
             "skirt_length_cm": skirt_length,
         })
+
+    # Fail closed if a legacy companion alias ever leaks through profile
+    # selection: never publish a second short-name directory again.
+    for entry in entries:
+        normalized_key = str(entry["key"]).lower().replace("-", "_")
+        if normalized_key in COMPANION_PROFILE_IDS and normalized_key not in CANONICAL_COMPANION_KEYS:
+            raise RuntimeError("Non-canonical authored companion garment key: " + normalized_key)
 
     seen, completed, skipped, failed, attempted = set(), [], [], [], 0
     for entry in entries:
