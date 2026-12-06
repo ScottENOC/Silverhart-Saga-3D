@@ -443,12 +443,27 @@ static func _autonomous_outcome(journal: CampaignJournal, quest_id: String) -> S
 	return "royal_secrets" if centralisation >= 45 and restraint <= -10 else ("charter_review" if restraint >= 30 else "narrow_seals")
 
 
+static func _party_has_companion(simulation: WorldSimulation, companion_id: String) -> bool:
+	for member_id_value in simulation.get_party_member_ids():
+		var member_id := String(member_id_value)
+		if member_id == simulation.player_character_id:
+			continue
+		var canonical_id := member_id.trim_prefix("companion_")
+		if canonical_id == companion_id:
+			return true
+		if companion_id == "ser_aldric_thorne" and canonical_id in ["aldric", "ser_aldric"]:
+			return true
+	return false
+
+
 static func _apply_relationship_effects(simulation: WorldSimulation, resolution_id: String, quest_id: String) -> void:
 	var changes: Dictionary = APPROVAL_EFFECTS.get(resolution_id, {})
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if relationships == null:
 		return
 	for companion_id in changes:
+		if not _party_has_companion(simulation, String(companion_id)):
+			continue
 		relationships.record_event(String(companion_id), "seraphine_governance:%s:%s" % [quest_id, resolution_id], {"approval":int(changes[companion_id])}, "reacted to Queen Seraphine’s decision in %s" % String(CHAPTERS[quest_id]["title"]))
 
 
