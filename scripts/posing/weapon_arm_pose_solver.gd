@@ -78,7 +78,9 @@ func solve(
 		swivel_hint_deg,
 		ArmPoseSolver.SWIVEL_STEP_DEG,
 		180.0,
-		desired_grip_direction
+		desired_grip_direction,
+		roll_axis,
+		float(rig.hand_len)
 	)
 	if not bool(arm_pose.get("valid", false)):
 		arm_pose["weapon_valid"] = false
