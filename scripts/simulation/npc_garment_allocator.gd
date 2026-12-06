@@ -183,13 +183,13 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 static func _companion_garment_override(wearer_id: String) -> Dictionary:
 	match _canonical_garment_wearer_id(wearer_id):
 		"companion_wren_talbot":
-			return {"material_id": "lace", "colour_id": "black", "colour": "#080808", "opacity": 1.0, "slider": 0.4}
+			return {"material_id": "solid", "colour_id": "black", "colour": "#211F1C", "opacity": 0.9, "slider": 0.4}
 		"companion_mirabel_quill":
 			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
 		"companion_dagna":
-			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.8}
+			return {"material_id": "linen", "colour_id": "grey_green", "colour": "#737D6B", "opacity": 1.0, "slider": 0.7}
 		"companion_reyna_fletcher":
-			return {"material_id": "jersey", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.7, "slider": 0.5}
+			return {"material_id": "lace", "colour_id": "white", "colour": "#F2F0EA", "opacity": 0.8, "slider": 0.5}
 	return {}
 
 
@@ -243,7 +243,7 @@ static func _pick_material(rng: RandomNumberGenerator) -> String:
 		var material := GarmentCatalog.get_material(material_id)
 		# The catalogue has 31 Ara fabric patterns plus two Silverhart openwork
 		# construction types. Only fabric patterns are valid for a solid generated shell.
-		if String(material.get("kind", "")) != "fabric_pattern":
+		if String(material.get("kind", "")) != "fabric_pattern" or material_id not in ["solid", "khaki", "jersey", "linen", "workwear"]:
 			continue
 		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
 	var selected := _weighted_pick(candidates, rng, "npc_weight")
@@ -270,7 +270,7 @@ static func _stable_slider(wearer_id: String, slider_id: String) -> float:
 	var seed_value: int = 2166136261
 	for byte_value in (canonical_id + ":bikini_bottom:" + slider_id).to_utf8_buffer():
 		seed_value = int((seed_value ^ int(byte_value)) * 16777619) & 0x7fffffff
-	return 0.4 + 0.4 * float(seed_value) / 2147483647.0
+	return 0.4 + 0.3 * float(seed_value) / 2147483647.0
 
 
 static func _garment_identity_for_state(state: CharacterState) -> String:
