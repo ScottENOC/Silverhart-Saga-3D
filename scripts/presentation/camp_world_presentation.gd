@@ -479,7 +479,9 @@ func set_cooking_setup_visible(is_visible: bool) -> void:
 	_cooking_visual_root.visible = is_visible
 
 func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []) -> void:
-	var imported_tent := load(MEDIEVAL_TENT_ASSET_PATH) as PackedScene if ResourceLoader.exists(MEDIEVAL_TENT_ASSET_PATH) else null
+	var imported_tent: PackedScene = null
+	if ResourceLoader.exists(MEDIEVAL_TENT_ASSET_PATH):
+		imported_tent = load(MEDIEVAL_TENT_ASSET_PATH) as PackedScene
 	var tent_material := _material(Color("#a99a78"))
 	var seam_material := _material(Color("#67583f"))
 	var floor_material := _material(Color("#6d604b"))
