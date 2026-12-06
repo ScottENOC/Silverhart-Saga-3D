@@ -72,6 +72,7 @@ const ILSA_WATCH_CAPTAIN_CONTENT_SCRIPT = preload("res://scripts/simulation/ilsa
 const CAMPAIGN_FACTION_SIMULATION_SCRIPT = preload("res://scripts/simulation/campaign_faction_simulation.gd")
 const CAMP_WORLD_PRESENTATION_SCRIPT = preload("res://scripts/presentation/camp_world_presentation.gd")
 const PARTY_REACTION_WORLD_ADAPTER_SCRIPT = preload("res://scripts/presentation/campaign_party_reaction_world_adapter.gd")
+const COMPANION_PARTY_REACTION_SERVICE = preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const CAMP_PARTY_ACTIVITY_DIRECTOR_SCRIPT = preload("res://scripts/presentation/camp_party_activity_director.gd")
 const HOUSEHOLD_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/campaign_household_world_service.gd")
 const ROWAN_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/rowan_fletcher_world_service.gd")
@@ -1133,6 +1134,19 @@ func _create_characters() -> void:
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
 	_refresh_tavern_floor_presentation()
+
+
+func _process_party_reaction_privacy() -> void:
+	if simulation == null or simulation.is_in_combat or simulation.clock.paused or dialogue_open or ambient_exchange_running:
+		return
+	_refresh_party_reaction_perception()
+	var privacy_result := COMPANION_PARTY_REACTION_SERVICE.process_pending_privacy(
+		simulation,
+		simulation.get_dialogue_perception_snapshot()
+	)
+	var barks: Array = privacy_result.get("barks", [])
+	if not barks.is_empty():
+		_present_party_reactions({"immediate":barks})
 
 
 func _create_party_reaction_world_adapter() -> void:
@@ -3332,6 +3346,7 @@ func _process(delta: float) -> void:
 			if save_manager != null:
 				save_manager.call("save_autosave", _build_save_snapshot())
 	_update_ambient_chatter(delta)
+	_process_party_reaction_privacy()
 	_check_reyna_story_proximity()
 	_check_farm_wolf_proximity()
 	_check_abandoned_house_proximity()
