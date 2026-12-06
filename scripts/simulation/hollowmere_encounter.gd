@@ -2,7 +2,6 @@ class_name HollowmereEncounter
 extends RefCounted
 ## First authored Hollowmere combat encounter. Combat resolution stays in WorldSimulation.
 
-const PLAYER_CONTROLLED_IDS: Array[String] = ["player", "companion_wren_talbot"]
 const ALLY_IDS: Array[String] = ["garrick_holt", "mira_ashbrook", "oskar_vinn"]
 const COMBAT_ALLY_IDS: Array[String] = ["player", "companion_wren_talbot", "garrick_holt", "mira_ashbrook", "oskar_vinn"]
 const ENEMY_IDS: Array[String] = ["dray_coltayne", "tomlin_brask", "hask_greel"]
@@ -58,24 +57,21 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 		enemy.time_points = ActionEconomy.COMBAT_TURN_READY_TP
 
 	var encounter_party_ids: Array[String] = []
-	var controlled_ids: Array[String] = []
 	for party_id in COMBAT_ALLY_IDS:
 		var member := simulation.get_character(party_id)
 		if member != null and member.can_act():
 			encounter_party_ids.append(party_id)
-			if PLAYER_CONTROLLED_IDS.has(party_id):
-				controlled_ids.append(party_id)
 	for party_id in additional_party_ids:
 		var member := simulation.get_character(party_id)
 		if member != null and member.can_act() and not encounter_party_ids.has(party_id):
 			encounter_party_ids.append(party_id)
-			controlled_ids.append(party_id)
 
 	var encounter_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, encounter_party_ids, ENEMY_IDS, {"participant_time_points": float(ActionEconomy.COMBAT_TURN_READY_TP)})
 	if not bool(encounter_result.get("ok", false)):
 		return encounter_result
 
 	var session: Dictionary = encounter_result.get("session", {})
+	var controlled_ids: Array[String] = COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, encounter_party_ids)
 	session["controlled_ids"] = controlled_ids.duplicate()
 	return {
 		"ok": true,

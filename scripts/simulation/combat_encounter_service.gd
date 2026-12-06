@@ -97,6 +97,21 @@ static func finish(simulation: WorldSimulation, session: Dictionary) -> Dictiona
 	return {"ok": true}
 
 
+## Derive player ownership from the authoritative campaign party roster.
+## The protagonist is stored separately from recruited party_member_ids.
+static func player_controlled_ids(simulation: WorldSimulation, encounter_party_ids: Array[String]) -> Array[String]:
+	var controlled_ids: Array[String] = []
+	if simulation == null:
+		return controlled_ids
+	var player_id := simulation.player_character_id
+	if not player_id.is_empty() and encounter_party_ids.has(player_id):
+		controlled_ids.append(player_id)
+	for party_member_id in simulation.get_party_member_ids():
+		if encounter_party_ids.has(party_member_id) and not controlled_ids.has(party_member_id):
+			controlled_ids.append(party_member_id)
+	return controlled_ids
+
+
 ## The authoritative combat outcome check. Quest content applies consequences only.
 static func evaluate_outcome(simulation: WorldSimulation, session: Dictionary) -> Dictionary:
 	if simulation == null:

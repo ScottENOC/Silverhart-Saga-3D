@@ -147,7 +147,7 @@ func _test_ironbond_domain_uses_shared_lifecycle() -> void:
 	var index := 0
 	for character_id in all_ids:
 		var state := CharacterState.new(character_id, character_id, Vector2i(index, 0))
-		if HOLLOWMERE_ENCOUNTER.PLAYER_CONTROLLED_IDS.has(character_id) or character_id == "companion_aldric":
+		if character_id in ["player", "companion_wren_talbot", "companion_aldric"]:
 			state.side = "player"
 		if character_id == "bystander":
 			state.combat_dormant = false
@@ -160,6 +160,8 @@ func _test_ironbond_domain_uses_shared_lifecycle() -> void:
 	wren_before.time_points = 150.0
 	for enemy_id in HOLLOWMERE_ENCOUNTER.ENEMY_IDS:
 		simulation.get_character(enemy_id).time_points = 150.0
+	simulation.party_member_ids.append("companion_wren_talbot")
+	simulation.party_member_ids.append("companion_aldric")
 	var started: Dictionary = HOLLOWMERE_ENCOUNTER.start(simulation, ["companion_aldric"])
 	var player := simulation.get_character("player")
 	_check(bool(started.get("ok", false)), "The Ironbond encounter should start through the shared lifecycle.")
@@ -256,10 +258,11 @@ func _test_ironbond_resolution_is_domain_owned() -> void:
 	var index := 0
 	for character_id in all_ids:
 		var state := CharacterState.new(character_id, character_id, Vector2i(index, 0))
-		if HOLLOWMERE_ENCOUNTER.PLAYER_CONTROLLED_IDS.has(character_id):
+		if character_id in ["player", "companion_wren_talbot"]:
 			state.side = "player"
 		simulation.register_character(state)
 		index += 1
+	simulation.party_member_ids.append("companion_wren_talbot")
 	var started: Dictionary = HOLLOWMERE_ENCOUNTER.start(simulation)
 	_check(bool(started.get("ok", false)), "Ironbond should start before domain resolution.")
 	for enemy_id in HOLLOWMERE_ENCOUNTER.ENEMY_IDS:
