@@ -89,8 +89,8 @@ func _capture_arm_only_strike() -> void:
 
 func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
 	camera.size = 4.4
-	wren.position = Vector3.ZERO
-	aldric.position = Vector3(0.0, 0.0, 2.0)
+	wren.position = Vector3(-0.658, 0.0, 0.38)
+	aldric.position = Vector3(0.658, 0.0, -0.38)
 	aldric.look_at(wren.global_position + Vector3.UP * 1.0, Vector3.UP)
 	if wren.animation_player != null:
 		wren.animation_player.stop()
