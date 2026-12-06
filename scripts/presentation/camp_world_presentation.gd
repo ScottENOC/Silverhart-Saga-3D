@@ -3,6 +3,8 @@ extends Node3D
 ## Lightweight in-world campsite props. Character simulation remains authoritative;
 ## this node only presents the chosen ground location and its equipment.
 
+const MEDIEVAL_TENT_ASSET_PATH := "res://art/environment/camp/medieval_tent.glb"
+
 var _camp_root: Node3D
 var _campfire_flame_root: Node3D
 var _cooking_visual_root: Node3D
@@ -477,6 +479,7 @@ func set_cooking_setup_visible(is_visible: bool) -> void:
 	_cooking_visual_root.visible = is_visible
 
 func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []) -> void:
+	var imported_tent := load(MEDIEVAL_TENT_ASSET_PATH) as PackedScene if ResourceLoader.exists(MEDIEVAL_TENT_ASSET_PATH) else null
 	var tent_material := _material(Color("#a99a78"))
 	var seam_material := _material(Color("#67583f"))
 	var floor_material := _material(Color("#6d604b"))
@@ -500,24 +503,33 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 		if _defer_gear_setup:
 			tent.visible = false
 			_pending_gear_nodes.append(tent)
-		# Full-width canvas panels overlap at the ridge so there is no daylight
-		# gap between them. The ridge pole runs the tent's length and is carried
-		# by one central upright, positioned between the two bedrolls.
-		var roof_angle := deg_to_rad(43.0)
-		_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, roof_angle))
-		_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, -roof_angle))
-		var ridge_height := 0.86 + sin(roof_angle) * 1.275
-		_mesh_cylinder(tent, "RidgePole", Vector3(0.0, ridge_height, 0.0), 0.065, 2.95, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
-		_mesh_cylinder(tent, "CentreSupportPole", Vector3(0.0, ridge_height * 0.5, 0.0), 0.045, ridge_height, seam_material)
-		_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(2.35, 0.06, 2.45), floor_material)
-		# Keep the front and rear ends open. The canvas itself forms the side
-		# walls; no tall entrance uprights should pierce the roofline.
-		_mesh_box(tent, "EntranceFlap_Left", Vector3(-1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(-10.0)))
-		_mesh_box(tent, "EntranceFlap_Right", Vector3(1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(10.0)))
+		if imported_tent != null:
+			var model := imported_tent.instantiate() as Node3D
+			if model != null:
+				model.name = "ImportedMedievalTent"
+				model.scale = Vector3.ONE * 0.58
+				tent.add_child(model)
+		else:
+			# Preserve the established in-game tent as a fallback until the
+			# selected CC0 GLB has been imported into the project.
+			var roof_angle := deg_to_rad(43.0)
+			_mesh_box(tent, "Canvas_Left", Vector3(-0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, roof_angle))
+			_mesh_box(tent, "Canvas_Right", Vector3(0.92, 0.86, 0.0), Vector3(2.55, 0.08, 2.90), tent_material, Vector3(0.0, 0.0, -roof_angle))
+			var ridge_height := 0.86 + sin(roof_angle) * 1.275
+			_mesh_cylinder(tent, "RidgePole", Vector3(0.0, ridge_height, 0.0), 0.065, 2.95, seam_material, Vector3(deg_to_rad(90.0), 0.0, 0.0))
+			_mesh_cylinder(tent, "CentreSupportPole", Vector3(0.0, ridge_height * 0.5, 0.0), 0.045, ridge_height, seam_material)
+			_mesh_box(tent, "SleepingFloor", Vector3(0.0, 0.045, -0.02), Vector3(2.35, 0.06, 2.45), floor_material)
+			_mesh_box(tent, "EntranceFlap_Left", Vector3(-1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(-10.0)))
+			_mesh_box(tent, "EntranceFlap_Right", Vector3(1.06, 0.44, 1.14), Vector3(0.16, 0.82, 0.08), tent_material, Vector3(0.0, 0.0, deg_to_rad(10.0)))
 		tent_index += 1
 
 
 func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array = []) -> void:
+	# The imported medieval tent already includes its own bedroll. Do not place
+	# a second procedural mat over that authored prop.
+	var imported_tent_available := ResourceLoader.exists(MEDIEVAL_TENT_ASSET_PATH)
+	if imported_tent_available:
+		return
 	var bedroll_material := _material(Color("#697b83"))
 	var index := 0
 	for arrangement in arrangements:
@@ -532,8 +544,6 @@ func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array =
 				tent_offset = authored_position
 			tent_rotation_y = float(authored.get("rotation_y", 0.0))
 			authored_sleep_positions = authored.get("sleep_positions", [])
-		# Every tent occupant gets a visible sleeping mat; open-air sleepers only
-		# receive a bedroll prop when they actually own a sleeping bag.
 		var sleeping_ids: Array = arrangement.get("character_ids", []) if tent_index >= 0 else arrangement.get("sleeping_bag_character_ids", [])
 		var tent_bedroll_index := 0
 		for _character_id in sleeping_ids:
