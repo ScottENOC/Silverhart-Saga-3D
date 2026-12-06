@@ -44,6 +44,10 @@ COMPANION_FIT_OVERRIDES = {
     "companion_reyna_fletcher": 0.5,
 }
 
+# Mira Ashbrook needs a little extra skirt ease to clear the fitted briefs.
+# Keep the 0.5 mm pair-clearance gate unchanged; this alters the pattern, not the test.
+SKIRT_EASE_OVERRIDES = {"mira_ashbrook": 1.0}
+
 
 def stable_slider(wearer_id: str, slider_id: str) -> float:
     """Return an authored companion fit or a stable generated NPC value."""
@@ -123,6 +127,7 @@ def main():
             "params": params, "name": str(entry.get("name", params.get("name", entry.get("id", model_name)))),
             "wearer_id": str(entry.get("game_id") or entry.get("id") or Path(model_name).stem),
             "skirt_length_cm": str(fit.get("skirt_length_cm", entry.get("skirt_length_cm", params.get("skirt_length_cm", opt.skirt_length_cm)))),
+            "skirt_ease_cm": fit.get("skirt_ease_cm", SKIRT_EASE_OVERRIDES.get(str(entry.get("game_id") or entry.get("id") or Path(model_name).stem))),
         })
 
     for profile_name, body_name, key, skirt_length in [
@@ -168,11 +173,14 @@ def main():
             ]
             # Build the briefs first: the skirt's pair-clearance pass needs the actual fitted OBJ.
             garment_specs.append(("bikini_bottom", ["--bikini-bottom", *slider_args]))
-            garment_specs.append(("skirt", [
+            skirt_args = [
                 "--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm)),
                 "--skirt-over", "briefs",
                 "--under-garment-obj", str(under_garment_obj),
-            ]))
+            ]
+            if entry.get("skirt_ease_cm") is not None:
+                skirt_args.extend(["--skirt-ease-cm", str(entry["skirt_ease_cm"])])
+            garment_specs.append(("skirt", skirt_args))
             garment_specs.append(("bikini_top", ["--bikini-top"]))
         else:
             garment_specs.append(("skirt", [
@@ -195,6 +203,8 @@ def main():
                 "fabric_tension": 0.6 if garment == "bikini_bottom" else None,
                 "under_garment_sha256": manifest.get("garments", {}).get("bikini_bottom", {}).get("output_sha256") if garment == "skirt" and is_female else None,
             }
+            if garment == "skirt" and entry.get("skirt_ease_cm") is not None:
+                settings["skirt_ease_cm"] = float(entry["skirt_ease_cm"])
             cache_key = sha256_value({
                 "body_sha256": body_hash, "garment": garment, "settings": settings,
                 "generator_sha256": generator_hash,
