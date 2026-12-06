@@ -152,6 +152,9 @@ def main() -> None:
         params["underwear"] = False
         params["accessories"] = []
         params["earrings"] = "none"
+        # Piercings are attached by the runtime character-details system so
+        # they are not duplicated or baked into the reusable anatomical body.
+        params["piercings"] = []
         params["detail"] = detail
         params.setdefault("rig", "game")
         params.setdefault("restPose", "A")
