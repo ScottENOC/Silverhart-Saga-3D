@@ -82,18 +82,18 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 		state.skills["health"] = 1
 		state.free_skill_ranks["health"] = 1
 	# Clothing is ordinary inventory equipment. The female player starts in
-	# the requested bikini top and skirt; both use the common solid Ara fabric.
+	# the fitted bra, briefs and skirt set; all three use the common solid fabric.
 	var feminine_body := String(profile.get("body_variant", "female")).to_lower() == "female"
 	var starting_clothing: Array[String] = ["briefs", "long_tunic", "trousers"]
 	if feminine_body:
-		starting_clothing = ["bikini_top", "skirt"]
+		starting_clothing = ["bikini_top", "bikini_bottom", "skirt"]
 	for clothing_id in starting_clothing:
 		var clothing_instance_id := "start_%s_clothing_%s" % [character_id, clothing_id]
 		var clothing_item := ITEM_CATALOG.create_instance(clothing_id, clothing_instance_id)
 		if clothing_item.is_empty():
 			push_error("Could not create starting clothing item: %s" % clothing_id)
 			continue
-		if clothing_id in ["bikini_top", "skirt"]:
+		if clothing_id in ["bikini_top", "bikini_bottom", "skirt"]:
 			clothing_item["garment_style_id"] = clothing_id
 			clothing_item["garment_appearance"] = _starting_bikini_appearance(clothing_id)
 		if not state.add_inventory_item(clothing_item):

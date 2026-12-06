@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "bc220e1df393c81ba94648ff1c1002671a6780ac146e2edcb90bc25f6bf5d7d8",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "368868722768a4f520e47ddf5d543f97db7b26948d03ee6ccfa831cb24928cd6",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "190e6fb32010a60448fbd675a4124633d8f6d80e6c6ccb4296eebbf4dd79f71b",
       "review_dir": "build/all-npc-garments/companion-dagna/bikini_bottom/review",
       "settings": {
@@ -66,8 +66,8 @@
     },
     "bikini_top": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "c5da32554b9492d5a16887694f87c4d8bc1a6e83968ca6dd923142505fb6ff07",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "96e38c8f8d7738e8e0b1896dea0cc6529f334badec80d24b0b7c3eb8d60d7e51",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "2e03b7a2447f46e6c66c8f2f60fc62ebb71074f1de990bcc2a51e44f490ba568",
       "review_dir": "build/all-npc-garments/companion-dagna/bikini_top/review",
       "settings": {
@@ -124,8 +124,8 @@
     },
     "skirt": {
       "body_sha256": "77bc5bab6a3a356b07c49a3553a2a49391063631c089ba16b2c9d666a4e7359e",
-      "cache_key": "e97117297482ef1348fe80291c1e28364100eb5228a9c2087751936c6d8b80db",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "591668b2c1f1f77c585165df6281519ed1fb67dc88e519f9066a9804fc32fd85",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "741e8fd9f617764b9dfa45cfcb1b201dfdbb440ba839fb7f1a4e0b9598a7609f",
       "review_dir": "build/all-npc-garments/companion-dagna/skirt/review",
       "settings": {
@@ -181,6 +181,7 @@
       "status": "built"
     }
   },
+  "review_candidates": {},
   "schema": 1,
   "updated_by": "build_all_npc_garments.py"
 }

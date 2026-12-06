@@ -139,17 +139,53 @@ for garment in "${garments[@]}"; do
     npx tsx generate-ara-garment.ts "${generator_args[@]}"
   )
   test -s "$obj"
-    clearance_tension="0.7"
+
+  # A failed fit is still useful review material. Preserve the raw generated
+  # pattern, run every clearance diagnostic without aborting, then export and
+  # render the candidate. The final exit code remains non-zero so it can never
+  # be mistaken for a production-ready garment.
+  diagnostics_dir="$output_dir/diagnostics"
+  mkdir -p "$diagnostics_dir"
+  cp "$obj" "$diagnostics_dir/$character_key-$garment-pre-clearance.obj"
+  checks_log="$diagnostics_dir/$character_key-$garment-fit-checks.log"
+  : > "$checks_log"
+  fit_failed=0
+  clearance_tension="0.7"
   if [[ "$garment" == "bikini_bottom" && -n "$fabric_tension" ]]; then clearance_tension="$fabric_tension"; fi
   if [[ "$garment" == "skirt" && -n "$skirt_looseness" ]]; then clearance_tension="$skirt_looseness"; fi
-  "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface" 0.0015 "$clearance_tension"
-  if [[ "$garment" == "skirt" && "$skirt_over" == "briefs" ]]; then
-    [[ -n "$under_garment_obj" && -s "$under_garment_obj" ]] || { echo "Skirt-over-briefs requested but --under-garment-obj is missing" >&2; exit 2; }
-    under_garment_obj="$(realpath "$under_garment_obj")"
-    "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface"
-    "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface"
-    "${GARMENT_PYTHON:-python3}" tools/garment_poc/check_pair.py "$obj" "$under_garment_obj" "$surface" "$character_key"
+  if "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface" 0.0015 "$clearance_tension" >> "$checks_log" 2>&1; then
+    echo "BODY_CLEARANCE=PASS" >> "$checks_log"
+  else
+    echo "BODY_CLEARANCE=FAIL (candidate retained for review)" >> "$checks_log"
+    fit_failed=1
   fi
+  if [[ "$garment" == "skirt" && "$skirt_over" == "briefs" ]]; then
+    if [[ -n "$under_garment_obj" && -s "$under_garment_obj" ]]; then
+      under_garment_obj="$(realpath "$under_garment_obj")"
+      if "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface" >> "$checks_log" 2>&1; then
+        echo "UNDER_GARMENT_CLEARANCE_PASS_1=PASS" >> "$checks_log"
+      else
+        echo "UNDER_GARMENT_CLEARANCE_PASS_1=FAIL" >> "$checks_log"
+        fit_failed=1
+      fi
+      if "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface" >> "$checks_log" 2>&1; then
+        echo "UNDER_GARMENT_CLEARANCE_PASS_2=PASS" >> "$checks_log"
+      else
+        echo "UNDER_GARMENT_CLEARANCE_PASS_2=FAIL" >> "$checks_log"
+        fit_failed=1
+      fi
+      if "${GARMENT_PYTHON:-python3}" tools/garment_poc/check_pair.py "$obj" "$under_garment_obj" "$surface" "$character_key" >> "$checks_log" 2>&1; then
+        echo "PAIR_CLEARANCE=PASS" >> "$checks_log"
+      else
+        echo "PAIR_CLEARANCE=FAIL (candidate retained for review)" >> "$checks_log"
+        fit_failed=1
+      fi
+    else
+      echo "PAIR_CLEARANCE=FAIL (missing under-garment OBJ)" >> "$checks_log"
+      fit_failed=1
+    fi
+  fi
+  cp "$obj" "$diagnostics_dir/$character_key-$garment-post-clearance.obj"
   PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
     --python tools/blender/attach_ara_character_garment.py -- \
     --input-glb "$body_glb" --garment-obj "$obj" \
@@ -165,4 +201,9 @@ for garment in "${garments[@]}"; do
     --input-glb "$garment_dir/${character_key}-${garment}-preview.glb" \
     --garment-only-glb "$garment_dir/${character_key}-${garment}-runtime.glb" \
     --output-dir "$garment_dir/review" --character-key "$character_key"
+  cat "$checks_log"
+  if [[ "$fit_failed" -ne 0 ]]; then
+    echo "GARMENT_REVIEW_CANDIDATE_ONLY $character_key $garment: fit checks failed; preview and diagnostics were still exported."
+    exit 1
+  fi
 done

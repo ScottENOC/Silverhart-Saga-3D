@@ -44,6 +44,10 @@ COMPANION_FIT_OVERRIDES = {
     "companion_reyna_fletcher": 0.5,
 }
 
+# Mira Ashbrook needs a little extra skirt ease to clear the fitted briefs.
+# Keep the 0.5 mm pair-clearance gate unchanged; this alters the pattern, not the test.
+SKIRT_EASE_OVERRIDES = {"mira_ashbrook": 2.0}
+
 
 def stable_slider(wearer_id: str, slider_id: str) -> float:
     """Return an authored companion fit or a stable generated NPC value."""
@@ -123,6 +127,7 @@ def main():
             "params": params, "name": str(entry.get("name", params.get("name", entry.get("id", model_name)))),
             "wearer_id": str(entry.get("game_id") or entry.get("id") or Path(model_name).stem),
             "skirt_length_cm": str(fit.get("skirt_length_cm", entry.get("skirt_length_cm", params.get("skirt_length_cm", opt.skirt_length_cm)))),
+            "skirt_ease_cm": fit.get("skirt_ease_cm", SKIRT_EASE_OVERRIDES.get(str(entry.get("game_id") or entry.get("id") or Path(model_name).stem))),
         })
 
     for profile_name, body_name, key, skirt_length in [
@@ -168,11 +173,14 @@ def main():
             ]
             # Build the briefs first: the skirt's pair-clearance pass needs the actual fitted OBJ.
             garment_specs.append(("bikini_bottom", ["--bikini-bottom", *slider_args]))
-            garment_specs.append(("skirt", [
+            skirt_args = [
                 "--skirt-length-cm", str(entry.get("skirt_length_cm", opt.skirt_length_cm)),
                 "--skirt-over", "briefs",
                 "--under-garment-obj", str(under_garment_obj),
-            ]))
+            ]
+            if entry.get("skirt_ease_cm") is not None:
+                skirt_args.extend(["--skirt-ease-cm", str(entry["skirt_ease_cm"])])
+            garment_specs.append(("skirt", skirt_args))
             garment_specs.append(("bikini_top", ["--bikini-top"]))
         else:
             garment_specs.append(("skirt", [
@@ -195,6 +203,8 @@ def main():
                 "fabric_tension": 0.6 if garment == "bikini_bottom" else None,
                 "under_garment_sha256": manifest.get("garments", {}).get("bikini_bottom", {}).get("output_sha256") if garment == "skirt" and is_female else None,
             }
+            if garment == "skirt" and entry.get("skirt_ease_cm") is not None:
+                settings["skirt_ease_cm"] = float(entry["skirt_ease_cm"])
             cache_key = sha256_value({
                 "body_sha256": body_hash, "garment": garment, "settings": settings,
                 "generator_sha256": generator_hash,
@@ -223,32 +233,21 @@ def main():
                 source = output_dir / garment / (key + "-" + garment + "-runtime.glb")
                 if not source.is_file() or source.stat().st_size < 1000:
                     raise RuntimeError("Missing fitted runtime output: " + str(source))
-                preserve_accepted_wren_top = (
-                    key == "companion-wren-talbot"
-                    and garment == "bikini_top"
-                    and output_path.is_file()
-                )
-                if preserve_accepted_wren_top:
-                    # Generate and render a review candidate, but never replace
-                    # Wren's accepted production top before explicit visual approval.
-                    manifest.setdefault("review_candidates", {})[garment] = {
-                        "candidate_sha256": sha256_file(source),
-                        "settings": settings,
-                        "review_dir": str((output_dir / "review").relative_to(root)),
-                        "status": "built_not_deployed",
-                    }
-                    print("PRESERVED_ACCEPTED_WREN_TOP", str(output_path), flush=True)
-                else:
-                    temporary = output_path.with_suffix(".glb.tmp")
-                    shutil.copy2(source, temporary)
-                    temporary.replace(output_path)
-                    manifest.setdefault("garments", {})[garment] = {
-                        "cache_key": cache_key, "body_sha256": body_hash,
-                        "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
-                        "settings": settings,
-                        "review_dir": str((output_dir / "review").relative_to(root)),
-                        "status": "built",
-                    }
+                # Every wearer, including Wren, receives the fitted output produced
+                # by this pipeline. The previous Wren exception preserved an
+                # abandoned prototype as production and left her using the generic
+                # Ara catalogue top at runtime.
+                temporary = output_path.with_suffix(".glb.tmp")
+                shutil.copy2(source, temporary)
+                temporary.replace(output_path)
+                manifest.setdefault("garments", {})[garment] = {
+                    "cache_key": cache_key, "body_sha256": body_hash,
+                    "generator_sha256": generator_hash, "output_sha256": sha256_file(output_path),
+                    "settings": settings,
+                    "review_dir": str((output_dir / "review").relative_to(root)),
+                    "status": "built",
+                }
+                manifest.setdefault("review_candidates", {}).pop(garment, None)
                 manifest["updated_by"] = "build_all_npc_garments.py"
                 write_json_atomic(manifest_path, manifest)
                 completed.append(f"{key}/{garment}")
@@ -259,6 +258,28 @@ def main():
                     "cache_key": cache_key, "body_sha256": body_hash,
                     "generator_sha256": generator_hash, "status": "failed", "error": str(exc),
                 }
+                # Clearance failures still produce an explicitly non-deployable
+                # review candidate. Record only files from this work directory;
+                # never copy them into the runtime garment path.
+                candidate_dir = output_dir / garment
+                preview = candidate_dir / (key + "-" + garment + "-preview.glb")
+                runtime = candidate_dir / (key + "-" + garment + "-runtime.glb")
+                review_dir = candidate_dir / "review"
+                diagnostic_dir = output_dir / "diagnostics"
+                if preview.is_file() or any(review_dir.glob("*.png")):
+                    candidate = {
+                        "status": "failed_fit_review_only",
+                        "error": str(exc),
+                        "preview_glb": str(preview.relative_to(root)) if preview.is_file() else None,
+                        "garment_only_glb": str(runtime.relative_to(root)) if runtime.is_file() else None,
+                        "review_dir": str(review_dir.relative_to(root)) if review_dir.is_dir() else None,
+                        "diagnostics_dir": str(diagnostic_dir.relative_to(root)) if diagnostic_dir.is_dir() else None,
+                    }
+                    if preview.is_file():
+                        candidate["preview_sha256"] = sha256_file(preview)
+                    if runtime.is_file():
+                        candidate["garment_only_sha256"] = sha256_file(runtime)
+                    manifest.setdefault("review_candidates", {})[garment] = candidate
                 write_json_atomic(manifest_path, manifest)
                 print("NPC_GARMENT_FIT_FAILED", key, garment, repr(exc), flush=True)
         if key == "player":

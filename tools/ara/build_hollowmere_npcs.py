@@ -138,9 +138,23 @@ def main() -> None:
         detail = args.detail or profile.get("detail", "medium")
         params = dict(profile["params"])
         params["name"] = profile["name"]
-        # Equipment is owned by CharacterState and rendered by Godot socket attachments.
-        # Do not bake a duplicate weapon into each generated NPC mesh.
-        params["weapon"] = "none"
+        # Stored NPC GLBs are anatomical base bodies, never Ara outfit exports.
+        # All clothing and wearable props are supplied later by CharacterState
+        # and the wearer-specific Silverhart garment-fitting pipeline. Leaving
+        # Ara's profile clothing here bakes generic sample garments into the
+        # body mesh, where runtime surface-name hiding cannot reliably remove
+        # every imported part.
+        for clothing_key in (
+            "outfit", "top", "underTop", "underBottom", "jacket", "bottom",
+            "shoes", "hat", "weapon", "carry",
+        ):
+            params[clothing_key] = "none"
+        params["underwear"] = False
+        params["accessories"] = []
+        params["earrings"] = "none"
+        # Piercings are attached by the runtime character-details system so
+        # they are not duplicated or baked into the reusable anatomical body.
+        params["piercings"] = []
         params["detail"] = detail
         params.setdefault("rig", "game")
         params.setdefault("restPose", "A")

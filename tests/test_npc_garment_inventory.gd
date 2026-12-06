@@ -64,8 +64,7 @@ func _run() -> void:
 	simulation.register_character(female)
 	_check(female.equipped_item_data.has("underBottom"), "Female NPC should receive equipped briefs on registration")
 	_check(String(female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female NPC should receive the bikini top in the bra slot")
-	if ResourceLoader.exists(GarmentCatalog.get_asset_path("tunic", "female")):
-		_check(female.equipped_item_data.has("shirt"), "Female NPC should receive a fitted tunic when its asset is installed")
+	_check(not female.equipped_item_data.has("shirt") and not female.equipped_item_data.has("shoes"), "Female NPC should not layer generic outer Ara clothing over the fitted set")
 	if ResourceLoader.exists(GarmentCatalog.get_asset_path("skirt", "female")):
 		_check(String(female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female NPC should receive a fitted skirt in the pants slot")
 	var female_bottom: Dictionary = female.equipped_item_data.get("underBottom", {})
@@ -94,7 +93,8 @@ func _run() -> void:
 	locked_female.gender_presentation = "Feminine"
 	locked_female.tags.append("clothing_loadout_locked")
 	NpcGarmentAllocator.apply_to_state(locked_female)
-	_check(String(locked_female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(locked_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Locked female outfits should still receive underwear without replacing outer clothing")
+	_check(String(locked_female.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(locked_female.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom" and String(locked_female.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Locked female NPCs should receive the complete fitted set")
+	_check(not locked_female.equipped_item_data.has("shirt") and not locked_female.equipped_item_data.has("shoes"), "Locked female NPCs should not retain generic Ara outer clothing")
 	_check(not String(female_skirt.get("garment_appearance", {}).get("material_id", "")).is_empty(), "NPC skirt should persist its material selection")
 	_check([35, 45, 55, 65].has(int(female_skirt.get("garment_appearance", {}).get("skirt_length_cm", 0))), "NPC skirt should receive a supported length")
 	_check(not female_skirt.get("garment_appearance", {}).get("regions", {}).is_empty(), "NPC skirt should persist per-region appearance")
@@ -123,6 +123,7 @@ func _run() -> void:
 		"gender_presentation": "Feminine"
 	}, "player_start_test", Vector2i(6, 1))
 	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female player should start with the bikini top equipped")
+	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs equipped")
 	_check(String(player_start.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
 	_check(player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "") == "solid", "Player bikini top should use the common solid Ara fabric")
 	_check(player_start.equipped_item_data.get("pants", {}).get("garment_appearance", {}).get("colour", "") == "#55565A", "Player skirt should start dark grey")
@@ -199,13 +200,21 @@ func _run() -> void:
 		}},
 		{}
 	)
-	var authored_shirt: Dictionary = authored_npc.equipped_item_data.get("shirt", {})
-	_check(String(authored_shirt.get("garment_appearance", {}).get("material_id", "")) == "denim", "Individual NPC material override should persist on the equipped item")
-	_check(String(authored_shirt.get("garment_appearance", {}).get("colour", "")) == "#345678", "Individual NPC colour override should persist on the equipped item")
-	var authored_bra: Dictionary = authored_npc.equipped_item_data.get("underTop", {})
+	simulation.register_character(authored_npc)
+	_check(not authored_npc.equipped_item_data.has("shirt"), "Female NPCs should not equip the old Ara shirt over the fitted skirt set")
+	var authored_shirt: Dictionary = {}
+	for item in authored_npc.inventory:
+		if String(item.get("id", "")) == "fatigue_shirt":
+			authored_shirt = item
+	_check(String(authored_shirt.get("garment_appearance", {}).get("material_id", "")) == "denim", "Replaced authored shirt appearance should remain in inventory")
+	_check(String(authored_shirt.get("garment_appearance", {}).get("colour", "")) == "#345678", "Replaced authored shirt colour should remain in inventory")
+	var authored_bra: Dictionary = {}
+	for item in authored_npc.inventory:
+		if String(item.get("id", "")) == "bra":
+			authored_bra = item
 	var bra_regions: Dictionary = authored_bra.get("garment_appearance", {}).get("regions", {})
-	_check(String(bra_regions.get("cups", {}).get("colour", "")) == "#345678", "NPC primary garment colour should apply to bra cups")
-	_check(String(bra_regions.get("band", {}).get("colour", "")) == "#ABCDEF", "NPC secondary garment colour should apply to bra trim")
+	_check(String(bra_regions.get("cups", {}).get("colour", "")) == "#345678", "Replaced authored bra colour should remain in inventory")
+	_check(String(bra_regions.get("band", {}).get("colour", "")) == "#ABCDEF", "Replaced authored bra trim colour should remain in inventory")
 
 	var restored_simulation := WorldSimulation.new()
 	var restored_female := CharacterState.new("restored_female", "Restored Female", Vector2i(4, 1))

@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "e824899a1a434961daeef4a06fcc377985b70abbe410531eb6ba5985be68a594",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "7ab7a0a722541039509d935296ce7af6e9f2ab98541402c230cc20b94759ac2c",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "9e0d9633481e17cc75244496d28c7e768a7a6e6f9d63787274206c65d5704e54",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_bottom/review",
       "settings": {
@@ -79,8 +79,8 @@
     },
     "bikini_top": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "d17ed4fa408f5d774ca65fed6ecb967571a7e41b3f4b051c71b56986d2de7c01",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "fd2a232388662ba9dea2efddab2452bbf58572480ff8ddde8da8b036a3a854cb",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "58c8989621fdd01885d2d127f46e92faf69992ba4ccacdba2016e7256374868a",
       "review_dir": "build/all-npc-garments/marta-wynfield/bikini_top/review",
       "settings": {
@@ -150,8 +150,8 @@
     },
     "skirt": {
       "body_sha256": "954eea91336702295d546b8d62262f5e2c0bdcf30032238cf579437345b089a1",
-      "cache_key": "2d23643c03963a4851a5ce183888b1902fbbf6dbbbc55c64aee4978817f404db",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "151bf659e5dee97132877777f76bad9cc2377a36123e7edb6814ca42b47fc8c4",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "415de4f803e72d52a25bc7cd9726d275c60a7e2716776e0678dd8f4a54dfedf7",
       "review_dir": "build/all-npc-garments/marta-wynfield/skirt/review",
       "settings": {
@@ -220,6 +220,7 @@
       "status": "built"
     }
   },
+  "review_candidates": {},
   "schema": 1,
   "updated_by": "build_all_npc_garments.py"
 }

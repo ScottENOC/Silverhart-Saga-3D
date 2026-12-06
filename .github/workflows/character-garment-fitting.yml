@@ -1,3 +1,4 @@
+# Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
 name: Female NPC skirt, bikini-top and brief fitting
 
 on:
@@ -14,6 +15,7 @@ on:
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
+      - ".github/workflows/character-garment-fitting.yml"
       - "data/garments/garment_catalog.json"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
@@ -43,13 +45,14 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: female-npc-garment-rollout-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   incremental-npc-fit-batch:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    concurrency:
+      # Serialize only asset-producing jobs; a cancelled batch's always-run Godot
+      # regression job must not hold up the next fitting batch.
+      group: female-npc-garment-build-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -134,12 +137,13 @@ jobs:
             --skip-existing
 
       - uses: actions/upload-artifact@v6
+        if: ${{ always() && steps.install_blender.outcome == 'success' }}
         with:
           name: npc-garment-batch-${{ github.run_number }}
           path: |
             art/characters/ara_runtime/garments/characters/
             build/all-npc-garments/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Commit successful fitted assets and manifests
@@ -180,7 +184,7 @@ jobs:
           PY
 
   runtime-clothing-regression:
-    if: github.event_name == 'pull_request'
+    if: always() && github.event_name == 'pull_request'
     needs: incremental-npc-fit-batch
     name: Female clothing allocator and player-start tests
     runs-on: ubuntu-24.04
@@ -206,5 +210,5 @@ jobs:
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_female_garment_fits.gd
 
       - name: Test Wren fitted skirt, bikini-top and brief attachments
-        if: ${{ hashFiles('art/characters/ara_runtime/garments/characters/companion_wren_talbot/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_bottom.glb') != '' }}
+        if: ${{ always() && hashFiles('art/characters/ara_runtime/garments/characters/companion_wren_talbot/skirt.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_top.glb') != '' && hashFiles('art/characters/ara_runtime/garments/characters/companion_wren_talbot/bikini_bottom.glb') != '' }}
         run: timeout --signal=TERM --kill-after=5s 180s godot --headless --path . --script res://tests/test_wren_bikini_runtime.gd

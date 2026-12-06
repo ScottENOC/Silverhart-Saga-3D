@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "f389317b9e0eb853e0eece49d36821c4283e758147e7bf43872f20124e62a2df",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "253dbe0a009a3ac4797006d4e9e58c5c15a074a68b98ef7de44163149303faf4",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "7e613547edc22561f2c8bda9f3eda0fe239db60ea8c681ecabc8a16e145743db",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_bottom/review",
       "settings": {
@@ -79,8 +79,8 @@
     },
     "bikini_top": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "24262ff77e8d570882e1d0795a00b9f6099620d86153db6fdb0d2d68e825720c",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "c6d5c11fab4e477cbfdb2b6d6207802e3c618210156391b2a3d4fc0efc9d1698",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "27342f267456d85857761bd81393f6b826531857264ca22997f791addaf10ce5",
       "review_dir": "build/all-npc-garments/hendra-wells/bikini_top/review",
       "settings": {
@@ -150,8 +150,8 @@
     },
     "skirt": {
       "body_sha256": "66b5d7f387a5d51b2af3970d2c1782e06d431143e7f0fb38eea0245e290ad2cb",
-      "cache_key": "aab33f848e3bd9ab126b4fdb59ff0b3f7e89d6cfbc9e4cda808d95c12cbe7366",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "3af1d18df29ab8153fa9a0422dec6e42c9eb110dd5e26ca2f129f1b72313320f",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "8c078e42e891ff9d51adbb98f3bb09ade01539c4e87c66f088651da4485c1225",
       "review_dir": "build/all-npc-garments/hendra-wells/skirt/review",
       "settings": {
@@ -220,6 +220,7 @@
       "status": "built"
     }
   },
+  "review_candidates": {},
   "schema": 1,
   "updated_by": "build_all_npc_garments.py"
 }

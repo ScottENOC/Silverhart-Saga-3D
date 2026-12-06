@@ -1,7 +1,20 @@
+# Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
 name: Build Hollowmere Ara characters
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "data/characters/hollowmere_npcs.json"
+      - "tools/ara/build_hollowmere_npcs.py"
+      - "tools/ara/patch_layering.py"
+      - "tools/ara/integrate_hollowmere_anatomy.py"
+      - "tools/blender/add_adult_anatomy.py"
+      - "tools/blender/add_female_anatomy_surface.py"
+      - "tools/blender/plan_female_anatomy_subdivision.py"
+      - "tools/blender/add_male_anatomy.py"
+      - ".github/workflows/hollowmere-npcs.yml"
   push:
     branches: [dev, feature/opening-village, feature/character-runtime-asset-integration]
     paths:
@@ -49,6 +62,17 @@ jobs:
           cd /tmp/ara-3d-gen
           python "$GITHUB_WORKSPACE/tools/ara/patch_layering.py"
 
+      - name: Preserve Mira's clothed model while her skirt fit is unresolved
+        shell: bash
+        run: |
+          set -euo pipefail
+          preserve_dir="$RUNNER_TEMP/mira-ashbrook-preserve"
+          mkdir -p "$preserve_dir"
+          cp art/characters/hollowmere/mira_ashbrook.glb "$preserve_dir/mira_ashbrook.glb"
+          if [[ -f art/characters/hollowmere/mira_ashbrook.params.json ]]; then
+            cp art/characters/hollowmere/mira_ashbrook.params.json "$preserve_dir/mira_ashbrook.params.json"
+          fi
+
       - name: Validate and generate all village characters
         shell: bash
         run: |
@@ -69,7 +93,32 @@ jobs:
           python -m py_compile tools/ara/integrate_hollowmere_anatomy.py
           python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere
 
-      - name: Upload generated Ara GLBs and parameter files
+      - name: Restore Mira's existing clothed model
+        shell: bash
+        run: |
+          set -euo pipefail
+          preserve_dir="$RUNNER_TEMP/mira-ashbrook-preserve"
+          cp "$preserve_dir/mira_ashbrook.glb" art/characters/hollowmere/mira_ashbrook.glb
+          if [[ -f "$preserve_dir/mira_ashbrook.params.json" ]]; then
+            cp "$preserve_dir/mira_ashbrook.params.json" art/characters/hollowmere/mira_ashbrook.params.json
+          fi
+
+      - name: Render naked base-body review for one female and one male villager
+        run: |
+          set -euo pipefail
+          mkdir -p build/hollowmere-body-review
+          for character in elder_marta dray; do
+            blender --background --python-exit-code 1 \
+              --python tools/blender/inspect_character.py -- \
+              --input "art/characters/hollowmere/$character.glb" \
+              --output-dir "build/hollowmere-body-review/$character"
+            test -s "build/hollowmere-body-review/$character/model_report.json"
+            for view in front side rear three_quarter; do
+              test -s "build/hollowmere-body-review/$character/$view.png"
+            done
+          done
+
+      - name: Upload generated Ara GLBs, parameters and naked-body review
         uses: actions/upload-artifact@v7
         with:
           name: hollowmere-npc-models
@@ -77,8 +126,52 @@ jobs:
             art/characters/hollowmere/*.glb
             art/characters/hollowmere/*.params.json
             art/characters/hollowmere/profiles.json
+            build/hollowmere-body-review/
           if-no-files-found: error
           retention-days: 90
+
+      - name: Require fitted garments before publishing clean female base bodies
+        if: github.event_name == 'push' && github.ref_name == 'dev'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          profiles = json.loads(Path("art/characters/hollowmere/profiles.json").read_text())
+          root = Path("art/characters/ara_runtime/garments/characters")
+          required = ("skirt", "bikini_top", "bikini_bottom")
+          deferred = {"mira_ashbrook"}
+          missing = []
+          for character in profiles.get("characters", []):
+              if float(character.get("params", {}).get("gender", 1)) >= 0.5:
+                  continue
+              wearer = character.get("game_id") or character.get("id")
+              if wearer in deferred:
+                  print(f"Keeping the existing clothed model for {wearer}; skirt fit is still under review.")
+                  continue
+              manifest_path = root / wearer / "fit-manifest.json"
+              manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
+              garments = manifest.get("garments", {})
+              absent = []
+              for garment in required:
+                  asset = root / wearer / f"{garment}.glb"
+                  if not asset.is_file() or garments.get(garment, {}).get("status") != "built":
+                      absent.append(f"{garment}.glb (missing or not validated)")
+              if absent:
+                  missing.append((wearer, absent))
+          if missing:
+              for wearer, absent in missing:
+                  print(f"Fitted garment coverage incomplete for {wearer}: {', '.join(absent)}")
+              raise SystemExit(
+                  "Keeping the existing clothed Hollowmere GLBs: clean base bodies "
+                  "will not be published until every non-deferred female wearer has "
+                  "three successfully built fitted garments."
+              )
+          print("All non-deferred female Hollowmere wearers have validated fitted skirt, top and briefs assets.")
+
+          PY
 
       - name: Commit regenerated Hollowmere models to the integration branch
         if: github.event_name == 'push' && (github.ref_name == 'feature/character-runtime-asset-integration' || github.ref_name == 'dev')
