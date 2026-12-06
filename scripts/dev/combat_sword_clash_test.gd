@@ -189,7 +189,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		if rejection_reason != "":
 			candidate_rejections[rejection_reason] = int(candidate_rejections.get(rejection_reason, 0)) + 1
 			if candidate_samples.size() < 8:
-				candidate_samples.append("distance=%.3f reason=%s" % [root_distance, rejection_reason])
+				candidate_samples.append("horizontal_contact_distance=%.3f reason=%s" % [root_distance, rejection_reason])
 		else:
 			var grip_offset := float(pose.get("grip_offset_m", 0.0))
 			var solved_extension := (Vector3(pose["shoulder"]).distance_to(Vector3(pose["wrist"])) + grip_offset) / maxf(0.001, shoulder_to_elbow + elbow_to_wrist + grip_offset)
@@ -326,8 +326,9 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		"minimum_solver_clearance_m": min_solver_clearance,
 		"strike_frames": 24
 	}
-	print("COMBAT_IK_STRIKE starting_root_distance_m=%.3f solved_extension_fraction=%.3f upper_arm=%.3f forearm=%.3f hand=%.3f grip_offset=%.3f blade=%.3f head_radius=%.3f contact_clearance=%.4f max_grip_error=%.3f min_solver_clearance=%.3f" % [
-		best_distance, best_extension_fraction,
+	print("COMBAT_IK_STRIKE horizontal_contact_distance_m=%.3f root_separation_m=%.3f shoulder_to_contact_m=%.3f root_floor_y_m=%.3f solved_extension_fraction=%.3f upper_arm=%.3f forearm=%.3f hand=%.3f grip_offset=%.3f blade=%.3f head_radius=%.3f contact_clearance=%.4f max_grip_error=%.3f min_solver_clearance=%.3f" % [
+		best_distance, aldric.global_position.distance_to(wren.global_position),
+		final_shoulder_world.distance_to(contact_target), root_floor_y, best_extension_fraction,
 		shoulder_to_elbow, elbow_to_wrist, wrist_to_hand,
 		float(best_pose.get("grip_offset_m", 0.0)), blade_length, capsule_radius,
 		contact_clearance, max_grip_error, min_solver_clearance
