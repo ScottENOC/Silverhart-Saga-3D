@@ -33,6 +33,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
+const SERAPHINE_GOVERNANCE_ARC = preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
@@ -111,6 +112,11 @@ static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
+	var base_dialogue := _dialogue_for_npc_base(simulation, npc_id)
+	return SERAPHINE_GOVERNANCE_ARC.decorate_dialogue(simulation, npc_id, base_dialogue)
+
+
+static func _dialogue_for_npc_base(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
@@ -350,6 +356,9 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	var seraphine_result := SERAPHINE_GOVERNANCE_ARC.resolve_choice(simulation, choice)
+	if bool(seraphine_result.get("handled", false)):
+		return seraphine_result
 	if choice_id == "wizard_vendetta_open_queen":
 		var queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
 		if queen_dialogue.is_empty():
