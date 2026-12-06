@@ -155,11 +155,12 @@ static func resolve_private_reaction_choice(simulation: WorldSimulation, choice_
 	if not bool(result.get("ok", false)):
 		return {"handled":true,"ok":false,"reason":String(result.get("reason", "reaction_not_available"))}
 	var entry: Dictionary = result.get("entry", {})
-	var response_tags: Dictionary = {
+	var response_tag_options := {
 		"listen":{"open_to_dissent":1.0},
 		"later":{"discretion":1.0},
 		"close":{"closed_to_dissent":1.0,"hierarchical":1.0}
-	}.get(response_id, {})
+	}
+	var response_tags: Dictionary = response_tag_options.get(response_id, {})
 	if not response_tags.is_empty():
 		load("res://scripts/simulation/companion_campaign_runtime_store.gd").record_player_choice(
 			simulation,
