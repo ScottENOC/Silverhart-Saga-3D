@@ -137,12 +137,13 @@ jobs:
             --skip-existing
 
       - uses: actions/upload-artifact@v6
+        if: ${{ always() && steps.install_blender.outcome == 'success' }}
         with:
           name: npc-garment-batch-${{ github.run_number }}
           path: |
             art/characters/ara_runtime/garments/characters/
             build/all-npc-garments/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Commit successful fitted assets and manifests
