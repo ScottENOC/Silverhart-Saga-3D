@@ -186,7 +186,7 @@ static func resolve_private_reaction_choice(simulation: WorldSimulation, choice_
 	var entry_id := payload
 	var response_id := ""
 	for candidate in ["listen", "later", "close"]:
-		var suffix := ":" + candidate
+		var suffix: String = ":" + candidate
 		if payload.ends_with(suffix):
 			entry_id = payload.trim_suffix(suffix)
 			response_id = candidate
