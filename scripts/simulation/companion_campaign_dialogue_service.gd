@@ -53,8 +53,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append(wren_moment_choice)
 		for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
 			wren_choices.append(evergreen_choice)
-		var private_barks := _append_private_reaction_choices(simulation, canonical_id, wren_choices)
-		backfill_presentation = _merge_private_reaction_barks(backfill_presentation, private_barks)
+		var wren_private_barks := _append_private_reaction_choices(simulation, canonical_id, wren_choices)
+		backfill_presentation = _merge_private_reaction_barks(backfill_presentation, wren_private_barks)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
@@ -144,8 +144,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		choices.append(moment_choice)
 	for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
 		choices.append(evergreen_choice)
-	var private_barks := _append_private_reaction_choices(simulation, canonical_id, choices)
-	backfill_presentation = _merge_private_reaction_barks(backfill_presentation, private_barks)
+	var companion_private_barks := _append_private_reaction_choices(simulation, canonical_id, choices)
+	backfill_presentation = _merge_private_reaction_barks(backfill_presentation, companion_private_barks)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
