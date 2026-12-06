@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "c363eed521c5fe440dd4b1129961db92802c7905e4f787e81a3dfffccd7a66db",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "a4ccd69f2e321f7b49f0daac5bff17da503f2c385a20da15c91a8e69feb3644a",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "2e3acf3b3b500417546a5a7b353951d01f4baf3ef55c4fdaa5c3aa06a8d36d5b",
       "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_bottom/review",
       "settings": {
@@ -79,8 +79,8 @@
     },
     "bikini_top": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "bd16416c4d41e03eda27315bdeaa0b3bc8280d603db3c2c00b5e9a71143e74a8",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "58a70c5adf15442d3666afc7a954b1e78f03a34e65ab3747f8d9d9b0725c731e",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "90fdab5efa9cee4493b29f2421dc9eda43d0d1133d9db2f853dea0c4ac343775",
       "review_dir": "build/all-npc-garments/mira-ashbrook/bikini_top/review",
       "settings": {
@@ -150,13 +150,24 @@
     },
     "skirt": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "f25b72e347b28c67b075e1647e875849f7848ca36539183ec05d700f53e10f75",
+      "cache_key": "49987dfee299e465804682eafb666d9cbbb966314b203fb13a9efdb6680e4593",
       "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "status": "failed"
     }
   },
-  "review_candidates": {},
+  "review_candidates": {
+    "skirt": {
+      "diagnostics_dir": "build/all-npc-garments/mira-ashbrook/skirt/diagnostics",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '2.0']' returned non-zero exit status 1.",
+      "garment_only_glb": "build/all-npc-garments/mira-ashbrook/skirt/skirt/mira-ashbrook-skirt-runtime.glb",
+      "garment_only_sha256": "d4c6087ebf95761a34a73874bfca0a93b403446ed6df7bf616defcd8dcb3fa92",
+      "preview_glb": "build/all-npc-garments/mira-ashbrook/skirt/skirt/mira-ashbrook-skirt-preview.glb",
+      "preview_sha256": "35e75abbf17e64932d18c3e2ab06936ac8e9104fbbc038038c2d96818fe34c6c",
+      "review_dir": "build/all-npc-garments/mira-ashbrook/skirt/skirt/review",
+      "status": "failed_fit_review_only"
+    }
+  },
   "schema": 1,
   "updated_by": "build_all_npc_garments.py"
 }

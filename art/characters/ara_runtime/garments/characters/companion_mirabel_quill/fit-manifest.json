@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5",
-      "cache_key": "e494dd107d65fb3769e40134d3e5bd77ef5a6866ab3f8f4ffe5e9f2707da98b0",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "c0bf773730ad025dc960830ee0d255d9e28f429e863b5c56ce74579d71e726ab",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "761f178805e48960971ff7ecb955f08ba8521b2b6ef503f1dddfee67c17c0429",
       "review_dir": "build/all-npc-garments/companion-mirabel-quill/bikini_bottom/review",
       "settings": {
@@ -73,8 +73,8 @@
     },
     "bikini_top": {
       "body_sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5",
-      "cache_key": "15a4677c1e6320ae12390501f5576613e0f736ba7e2eb88167942f130f452e33",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "fe0dc36c2a2b84c1d12e99b371506168172ab5b45ed3525d578c5b1d3cbbc6c7",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "d7fa4e25b20f05bd7ce8536ad4a9b1ca6a71b2e9744717ce255e920b0e453033",
       "review_dir": "build/all-npc-garments/companion-mirabel-quill/bikini_top/review",
       "settings": {
@@ -138,9 +138,9 @@
     },
     "skirt": {
       "body_sha256": "ad65b9828bd0e2a5c0ce0a09be225c6ca07741f31b22d933b5a4159c7afac8b5",
-      "cache_key": "ddb34a0f26fb024f8da50f64ff8b29106105ef210155589d455e9e6d6185ac5d",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
-      "output_sha256": "25eb001554c7612a91e9d5af4959de1686b79c849027d24fadc75f98e1a31733",
+      "cache_key": "0d8b6766c028bc46ec1d5f1fa7309e95510c13c48ed36712604ed9febca03743",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "output_sha256": "9f2ab641299ff4b6ee29ddde59704bda8c55f4d1a4ad73408c7a7b330193e0e6",
       "review_dir": "build/all-npc-garments/companion-mirabel-quill/skirt/review",
       "settings": {
         "fabric_tension": null,

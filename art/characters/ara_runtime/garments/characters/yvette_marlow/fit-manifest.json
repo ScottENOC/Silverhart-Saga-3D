@@ -3,8 +3,8 @@
   "garments": {
     "bikini_bottom": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "5c7c9b5765fc8abfcb130179bd10cfb9f26c7a5edf242b779804b6400001b553",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "f37a7b2275b7b4f2e73755a05eb9925bfc43e9c0d18983883531bd80d2b2f3e5",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "5e4c803e34774b0f1257f5a236f5948a1e4e13710024a67ba35e339de4ce3e92",
       "review_dir": "build/all-npc-garments/yvette-marlow/bikini_bottom/review",
       "settings": {
@@ -82,9 +82,9 @@
     },
     "bikini_top": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "ce1802f9a95f53a97fe590b0e2a136367f987fb6112bab7d79b572683495ffaa",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
-      "output_sha256": "e3dfaef80a7600cf39f97c63911029030f161bd4ded4ea2407942ec0b1aec834",
+      "cache_key": "9a09b6010cafe26357dfd347055c986fb6485ff44a70b6220940909be4cd4ecb",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
+      "output_sha256": "4520f6f4e69455974dc48acabaa99e194a40ee915116c43b36262de65ac0e287",
       "review_dir": "build/all-npc-garments/yvette-marlow/bikini_top/review",
       "settings": {
         "fabric_tension": null,
@@ -156,8 +156,8 @@
     },
     "skirt": {
       "body_sha256": "a0be47ee992f07fa93956ae78807f139fe6ff3ae84763f2cea4b4d1cf98f21f6",
-      "cache_key": "cbc48ccff5ded386c16813b20fa57b802886ff597590c6c38776cbdbc94e3a67",
-      "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
+      "cache_key": "da2a44b463568c7baaef2a87ec73fc28067e82f737a9193d39ed8af90812992b",
+      "generator_sha256": "5d64bb383aa8980fa745901a43f72e276ae33b8e1d3fac97bc26146896607afe",
       "output_sha256": "bf565c3a2b25f7c2b88da934d888ac75878739ea4365f44a76809f74ee36ec62",
       "review_dir": "build/all-npc-garments/yvette-marlow/skirt/review",
       "settings": {
