@@ -36,6 +36,7 @@ const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
 var approach_only := false
+var arm_only := false
 var approach_metrics: Dictionary = {}
 var failures: Array[String] = []
 var camera: Camera3D
@@ -61,7 +62,12 @@ func _ready() -> void:
 		return
 	await get_tree().process_frame
 	_play_ready_poses()
-	if approach_only:
+	if arm_only:
+		if capture_frames:
+			await _capture_arm_only_strike()
+		else:
+			await _run_arm_only_strike(false)
+	elif approach_only:
 		if capture_frames:
 			await _capture_approach_only()
 		else:
@@ -75,6 +81,203 @@ func _ready() -> void:
 
 ## Isolated increment-one acceptance: Aldric approaches Wren and stops at measured
 ## striking distance. No attack, parry, or damage animation is started here.
+func _capture_arm_only_strike() -> void:
+	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
+	DirAccess.make_dir_recursive_absolute(output_absolute)
+	for index in range(READY_FRAMES):
+		await get_tree().process_frame
+		await _save_frame(output_absolute, index)
+	await _run_arm_only_strike(true, output_absolute, READY_FRAMES)
+
+
+func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
+	camera.size = 4.4
+	wren.position = Vector3.ZERO
+	aldric.position = Vector3(0.0, 0.0, 2.0)
+	aldric.look_at(wren.global_position + Vector3.UP * 1.0, Vector3.UP)
+	if wren.animation_player != null:
+		wren.animation_player.stop()
+	if aldric.animation_player != null:
+		_play_clip(aldric, "Sword idle (guard)")
+		await get_tree().process_frame
+		aldric.animation_player.pause()
+	await get_tree().process_frame
+
+	if wren.equipment_attachments.has("weapon"):
+		_fail("Arm-only strike setup equipped Wren with a weapon")
+		return
+	if not aldric.equipment_attachments.has("weapon"):
+		_fail("Arm-only strike setup did not attach Aldric's sword")
+		return
+	var target_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(wren_skeleton, &"right")
+	if target_rig == null:
+		_fail("Wren's actual head/upper-body collision rig could not be measured")
+		return
+	var head_proxy: Dictionary = {}
+	for proxy in target_rig.proxies:
+		if StringName(proxy.get("id", &"")) == &"head":
+			head_proxy = proxy
+			break
+	if head_proxy.is_empty():
+		_fail("Wren's head collision capsule is missing")
+		return
+	var target_scale_basis := wren_skeleton.global_transform.basis
+	var target_scale := (target_scale_basis.x.length() + target_scale_basis.y.length() + target_scale_basis.z.length()) / 3.0
+	var capsule_a: Vector3 = wren_skeleton.global_transform * head_proxy["a"]
+	var capsule_b: Vector3 = wren_skeleton.global_transform * head_proxy["b"]
+	var capsule_radius := float(head_proxy["radius"]) * target_scale
+	var capsule_axis := capsule_b - capsule_a
+	var capsule_fraction := clampf((aldric.global_position - capsule_a).dot(capsule_axis) / maxf(capsule_axis.length_squared(), 1.0e-8), 0.0, 1.0)
+	var capsule_near_point := capsule_a.lerp(capsule_b, capsule_fraction)
+	var attack_direction := (capsule_near_point - aldric.global_position).normalized()
+	if attack_direction.length_squared() < 0.99:
+		_fail("Could not establish a direction from Aldric to Wren's measured head capsule")
+		return
+	var contact_target := capsule_near_point + (aldric.global_position - capsule_near_point).normalized() * capsule_radius
+	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
+	if blade_length <= 0.10:
+		_fail("Aldric's measured sword blade length is invalid")
+		return
+	var final_grip_target := contact_target - attack_direction * blade_length * BLADE_CONTACT_FRACTION
+	var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
+	if arm_rig == null:
+		_fail("Aldric's actual right-arm rig is unavailable")
+		return
+	var shoulder_to_elbow := float(arm_rig.upper_len)
+	var elbow_to_wrist := float(arm_rig.fore_len)
+	var wrist_to_hand := float(arm_rig.hand_len)
+	var best_distance := -1.0
+	var best_extension_error := INF
+	var best_pose: Dictionary = {}
+	var best_direction := attack_direction
+	# Search actual root positions. Every candidate is passed through the same
+	# weapon-arm solver and joint/collision constraints used by the live IK layer.
+	for distance_step in range(120):
+		var root_distance := 2.40 - float(distance_step) * 0.015
+		if root_distance < 0.60:
+			break
+		aldric.global_position = contact_target - attack_direction * root_distance
+		aldric.look_at(contact_target, Vector3.UP)
+		await get_tree().process_frame
+		var candidate_direction := (contact_target - aldric.global_position).normalized()
+		var candidate: Dictionary = _reach_weapon_grip(
+			aldric, aldric_skeleton, aldric_director, final_grip_target, candidate_direction
+		)
+		var pose: Dictionary = candidate.get("weapon_pose", {})
+		if bool(candidate.get("ok", false)) and bool(pose.get("valid", false)) and bool(pose.get("weapon_valid", false)):
+			var grip_offset := float(pose.get("grip_offset_m", 0.0))
+			var solved_extension := (Vector3(pose["shoulder"]).distance_to(Vector3(pose["wrist"])) + grip_offset) / maxf(0.001, shoulder_to_elbow + elbow_to_wrist + grip_offset)
+			var extension_error := absf(solved_extension - ARM_HAND_EXTENSION_FRACTION)
+			if extension_error < best_extension_error:
+				best_extension_error = extension_error
+				best_distance = root_distance
+				best_pose = pose.duplicate(true)
+				best_direction = candidate_direction
+		aldric_director.stop_reach(&"right")
+		if best_extension_error <= 0.005:
+			break
+	if best_distance < 0.0:
+		_fail("No starting distance produced a valid, collision-free solved weapon-arm pose")
+		return
+
+	# Re-apply the selected solved geometry at the chosen root position, then
+	# begin 25 cm behind the target. No root or foot movement is permitted.
+	aldric.global_position = contact_target - attack_direction * best_distance
+	aldric.look_at(contact_target, Vector3.UP)
+	await get_tree().process_frame
+	var start_grip_target := final_grip_target - attack_direction * 0.25
+	var start_result: Dictionary = await _apply_targeted_weapon_grip(
+		aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier,
+		start_grip_target, attack_direction
+	)
+	if not bool(start_result.get("ok", false)):
+		_fail("Aldric could not establish the starting arm-only IK pose: %s" % str(start_result.get("reason", "unknown")))
+		return
+	var aldric_root_start := aldric.global_transform
+	var wren_root_start := wren.global_transform
+	var aldric_left_foot_start := _foot_world_position(aldric_skeleton, &"left")
+	var aldric_right_foot_start := _foot_world_position(aldric_skeleton, &"right")
+	var wren_left_foot_start := _foot_world_position(wren_skeleton, &"left")
+	var wren_right_foot_start := _foot_world_position(wren_skeleton, &"right")
+	var max_grip_error := 0.0
+	var min_solver_clearance := INF
+	var previous_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var frame_cursor := frame_offset
+	for frame in range(24):
+		var t := float(frame + 1) / 24.0
+		var eased := t * t * (3.0 - 2.0 * t)
+		var desired_grip := start_grip_target.lerp(final_grip_target, eased)
+		var command: Dictionary = _reach_weapon_grip(
+			aldric, aldric_skeleton, aldric_director, desired_grip, attack_direction
+		)
+		if not bool(command.get("ok", false)):
+			_fail("IK rejected strike frame %d: %s" % [frame, str(command.get("reason", "unknown"))])
+			return
+		_aldric_wrist_modifier.set_angle_radians(float(command.get("hand_roll_rad", 0.0)))
+		await get_tree().process_frame
+		var reach_result: Dictionary = aldric_director.reach_layer.result(&"right")
+		var solved_pose: Dictionary = command.get("weapon_pose", {})
+		if not bool(reach_result.get("valid", false)) or bool(reach_result.get("clamped", false)):
+			_fail("Live arm reach became invalid or clamped on strike frame %d: %s" % [frame, str(reach_result.get("reasons", []))])
+			return
+		if not bool(solved_pose.get("valid", false)) or not bool(solved_pose.get("weapon_valid", false)):
+			_fail("Weapon-arm solver returned an invalid pose on strike frame %d" % frame)
+			return
+		min_solver_clearance = minf(min_solver_clearance, float(solved_pose.get("min_clearance_m", INF)))
+		var current_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		max_grip_error = maxf(max_grip_error, current_grip.distance_to(desired_grip))
+		if current_grip.distance_to(previous_grip) > 0.10:
+			_fail("Sword grip jumped %.3f m between adjacent IK frames" % current_grip.distance_to(previous_grip))
+			return
+		previous_grip = current_grip
+		if capture:
+			await _save_frame(output_absolute, frame_cursor)
+		frame_cursor += 1
+
+	var final_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+	var final_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+	var actual_contact := final_grip + final_axis * blade_length * BLADE_CONTACT_FRACTION
+	var contact_clearance := _point_segment_distance(actual_contact, capsule_a, capsule_b) - capsule_radius
+	if contact_clearance > 0.015 or contact_clearance < -0.025:
+		_fail("Sword tip did not finish at Wren's head capsule surface (clearance %.3f m)" % contact_clearance)
+	if final_axis.normalized().dot(attack_direction) < 0.98:
+		_fail("Sword blade did not align with the intended strike direction")
+	if aldric.global_transform.origin.distance_to(aldric_root_start.origin) > 0.001 or wren.global_transform.origin.distance_to(wren_root_start.origin) > 0.001:
+		_fail("An actor root moved during the arm-only strike")
+	if _foot_world_position(aldric_skeleton, &"left").distance_to(aldric_left_foot_start) > 0.01 or _foot_world_position(aldric_skeleton, &"right").distance_to(aldric_right_foot_start) > 0.01:
+		_fail("Aldric's feet moved during the arm-only strike")
+	if _foot_world_position(wren_skeleton, &"left").distance_to(wren_left_foot_start) > 0.01 or _foot_world_position(wren_skeleton, &"right").distance_to(wren_right_foot_start) > 0.01:
+		_fail("Wren's feet moved during the arm-only strike")
+	var weapon_attachment := aldric.equipment_attachments["weapon"] as Node3D
+	if weapon_attachment.transform.origin.distance_to(_aldric_weapon_rest_transform.origin) > 0.0001 or weapon_attachment.transform.basis.is_equal_approx(_aldric_weapon_rest_transform.basis) == false:
+		_fail("Sword attachment transform changed; weapon must remain rigidly attached to Aldric's hand")
+	approach_metrics = {
+		"starting_root_distance_m": best_distance,
+		"solved_extension_fraction": ARM_HAND_EXTENSION_FRACTION - best_extension_error,
+		"upper_arm_length_m": shoulder_to_elbow,
+		"forearm_length_m": elbow_to_wrist,
+		"hand_length_m": wrist_to_hand,
+		"grip_offset_m": best_pose.get("grip_offset_m", -1.0),
+		"blade_length_m": blade_length,
+		"head_capsule_radius_m": capsule_radius,
+		"contact_clearance_m": contact_clearance,
+		"maximum_grip_error_m": max_grip_error,
+		"minimum_solver_clearance_m": min_solver_clearance,
+		"strike_frames": 24
+	}
+	print("COMBAT_IK_STRIKE starting_root_distance_m=%.3f solved_extension_fraction=%.3f upper_arm=%.3f forearm=%.3f hand=%.3f grip_offset=%.3f blade=%.3f head_radius=%.3f contact_clearance=%.4f max_grip_error=%.3f min_solver_clearance=%.3f" % [
+		best_distance, ARM_HAND_EXTENSION_FRACTION - best_extension_error,
+		shoulder_to_elbow, elbow_to_wrist, wrist_to_hand,
+		float(best_pose.get("grip_offset_m", 0.0)), blade_length, capsule_radius,
+		contact_clearance, max_grip_error, min_solver_clearance
+	])
+	if capture:
+		for hold in range(8):
+			await get_tree().process_frame
+			await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
+
+
 func _capture_approach_only() -> void:
 	var output_absolute := ProjectSettings.globalize_path("res://build/combat-approach/frames")
 	DirAccess.make_dir_recursive_absolute(output_absolute)
@@ -701,12 +904,14 @@ func _build_characters() -> bool:
 	if not aldric.configure(ALDRIC_MODEL):
 		return _fail("Could not configure Aldric's accepted companion GLB")
 
-	wren.apply_equipment_visuals({"weapon": {"id": "sword"}})
+	if not arm_only:
+		wren.apply_equipment_visuals({"weapon": {"id": "sword"}})
 	aldric.apply_equipment_visuals({"weapon": {"id": "sword"}})
 	await get_tree().process_frame
-	if not wren.equipment_attachments.has("weapon") or not aldric.equipment_attachments.has("weapon"):
-		return _fail("The existing Ara one-handed sword did not attach to both WeaponR sockets")
-	_wren_weapon_rest_transform = (wren.equipment_attachments["weapon"] as Node3D).transform
+	if (not arm_only and not wren.equipment_attachments.has("weapon")) or not aldric.equipment_attachments.has("weapon"):
+		return _fail("The existing Ara one-handed sword did not attach to the expected hand socket")
+	if not arm_only:
+		_wren_weapon_rest_transform = (wren.equipment_attachments["weapon"] as Node3D).transform
 	_aldric_weapon_rest_transform = (aldric.equipment_attachments["weapon"] as Node3D).transform
 
 	wren_skeleton = _find_skeleton(wren.model_root)
@@ -718,27 +923,28 @@ func _build_characters() -> bool:
 	wren_director.name = "PoseDirector"
 	wren.add_child(wren_director)
 	var wren_caps: Dictionary = wren_director.setup(wren_skeleton, {"id": "wren", "legs": {"blend_seconds": 0.08}})
-	if not bool(wren_caps.get("leg_left", false)):
+	if not arm_only and not bool(wren_caps.get("leg_left", false)):
 		return _fail("Wren's real rig did not expose a controllable left leg")
-	if not bool(wren_caps.get("lean", false)) or not bool(wren_caps.get("look", false)):
+	if not arm_only and (not bool(wren_caps.get("lean", false)) or not bool(wren_caps.get("look", false))):
 		return _fail("Wren's real rig needs torso lean and head-look control for coordinated weight transfer")
 
 	aldric_director = POSE_DIRECTOR.new()
 	aldric_director.name = "PoseDirector"
 	aldric.add_child(aldric_director)
 	var aldric_caps: Dictionary = aldric_director.setup(aldric_skeleton, {"id": "aldric", "legs": {"blend_seconds": 0.08}})
-	if not bool(aldric_caps.get("leg_right", false)):
+	if not arm_only and not bool(aldric_caps.get("leg_right", false)):
 		return _fail("Aldric's real rig did not expose a controllable right leg")
-	if not bool(aldric_caps.get("lean", false)) or not bool(aldric_caps.get("look", false)):
+	if not arm_only and (not bool(aldric_caps.get("lean", false)) or not bool(aldric_caps.get("look", false))):
 		return _fail("Aldric's real rig needs torso lean and head-look control for coordinated weight transfer")
 
-	_wren_wrist_modifier = WRIST_ROLL_MODIFIER.new()
-	_wren_wrist_modifier.name = "WrenSwordBlockWristRoll"
-	if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 0.0):
-		return _fail("Could not configure Wren's equipment wrist-roll axis")
-	wren_skeleton.add_child(_wren_wrist_modifier)
-	if not wren_director.register_post_pose_modifier(_wren_wrist_modifier):
-		return _fail("Could not place Wren's wrist-roll constraint after arm IK")
+	if not arm_only:
+		_wren_wrist_modifier = WRIST_ROLL_MODIFIER.new()
+		_wren_wrist_modifier.name = "WrenSwordBlockWristRoll"
+		if not _wren_wrist_modifier.configure_for_hand(wren_skeleton, &"right", 0.0):
+			return _fail("Could not configure Wren's equipment wrist-roll axis")
+		wren_skeleton.add_child(_wren_wrist_modifier)
+		if not wren_director.register_post_pose_modifier(_wren_wrist_modifier):
+			return _fail("Could not place Wren's wrist-roll constraint after arm IK")
 	_aldric_wrist_modifier = WRIST_ROLL_MODIFIER.new()
 	_aldric_wrist_modifier.name = "AldricSwordAttackWristRoll"
 	if not _aldric_wrist_modifier.configure_for_hand(aldric_skeleton, &"right", 0.0):
@@ -746,20 +952,26 @@ func _build_characters() -> bool:
 	aldric_skeleton.add_child(_aldric_wrist_modifier)
 	if not aldric_director.register_post_pose_modifier(_aldric_wrist_modifier):
 		return _fail("Could not place Aldric's wrist-roll constraint after arm IK")
-	_wren_metrics = _measure_character_metrics(wren, wren_skeleton)
-	_aldric_metrics = _measure_character_metrics(aldric, aldric_skeleton)
+	_wren_metrics = _measure_character_metrics(wren, wren_skeleton, not arm_only)
+	_aldric_metrics = _measure_character_metrics(aldric, aldric_skeleton, true)
 	if _wren_metrics.is_empty() or _aldric_metrics.is_empty():
 		return _fail("Could not measure character height, leg length and arm reach from the accepted rigs")
-	_track_weapon_socket(wren, wren_skeleton, wren_director)
+	if not arm_only:
+		_track_weapon_socket(wren, wren_skeleton, wren_director)
+		wren_director.ensure_chain()
 	_track_weapon_socket(aldric, aldric_skeleton, aldric_director)
 	# Keep the final-pose recorder after every modifier, including the wrist roll.
-	wren_director.ensure_chain()
 	aldric_director.ensure_chain()
 
 	return true
 
 
 func _play_ready_poses() -> void:
+	if arm_only:
+		if wren.animation_player != null:
+			wren.animation_player.stop()
+		_play_clip(aldric, "Sword idle (guard)")
+		return
 	_play_clip(wren, "Sword idle (guard)")
 	_play_clip(aldric, "Sword idle (guard)")
 
@@ -1081,7 +1293,7 @@ func _run_body_phase(
 
 ## Measure proportions from the accepted GLB rig, accounting for actor/node scale.
 ## Returned lengths are world metres; character-specific height constants are avoided.
-func _measure_character_metrics(actor: Node3D, skeleton: Skeleton3D) -> Dictionary:
+func _measure_character_metrics(actor: Node3D, skeleton: Skeleton3D, require_weapon: bool = true) -> Dictionary:
 	var left_leg := LEG_RIG_BUILDER.from_skeleton(skeleton, &"left")
 	var right_leg := LEG_RIG_BUILDER.from_skeleton(skeleton, &"right")
 	var right_arm: RefCounted = ARM_RIG_BUILDER.from_skeleton(skeleton, &"right")
@@ -1101,7 +1313,7 @@ func _measure_character_metrics(actor: Node3D, skeleton: Skeleton3D) -> Dictiona
 	if height <= 0.5 or leg_length <= 0.2 or arm_reach <= 0.2:
 		return {}
 	var weapon_blade_length := _measure_weapon_blade_length(actor)
-	if weapon_blade_length <= 0.10:
+	if require_weapon and weapon_blade_length <= 0.10:
 		return {}
 	return {"height_m": height, "leg_length_m": leg_length, "arm_reach_m": arm_reach, "blade_length_m": weapon_blade_length}
 
