@@ -173,3 +173,16 @@ The source module and its source regression suite were fetched at the pinned com
 The target registry currently asserts 37 registered quest modules and contains no `seraphine_crown_and_company`, `seraphine_border_decree` or `seraphine_what_crown_may_hide` definitions. The target Queen test covers the existing baseline audience/manor/evidence/tunnel interactions, not the governance chain. The generic quest and faction services are reusable foundations, not feature parity.
 
 One additional test-quality finding: the source Seraphine test exercises only a subset of the nine explicit policy outcomes; its `adjustRegionStat` and companion-relationship callbacks are stubs. A port should have target-side table-driven assertions for all nine policy outcomes and their real campaign effects.
+
+
+## Focused follow-up: party conversation dynamics and reaction rollout — 2026-12-06
+
+The source `partyConversationDynamics.js` and `partyConversationRollout.js`, plus their 16- and 9-test source suites, were compared with the target quest registry, hunt reactivity content and focused target test.
+
+- The source rollout contains **20 quest IDs and 80 outcome specifications**, plus **10 outcome-specific cross-companion reaction routes**. It separately tracks delegated choice versus effective policy.
+- The source dynamics layer adds player-choice behavioural memory, option variants, party expertise selection, companion-specific public/whisper/defer tendencies, hearing/privacy/overhearing, and a persistent private follow-up queue.
+- Source Seraphine policy choices are tagged for player-behaviour history; six outcomes have authored companion reactions. This is distinct from the nine policy approval deltas in the governance arc itself.
+- Target has a real, tested Vessel-Seeker completion-reactivity slice and six-companion counsel content across hunt/lich/parley stages. Its target test asserts relationship/affinity deltas, witness recording and idempotency.
+- The target slice does not establish the general 20-quest/80-outcome rollout or the privacy-aware party conversation system. The focused target test does not exercise the counsel menu/line builders or prove their in-world presentation route.
+
+The [party conversation dynamics and reaction audit](hex_crpg_party_conversation_reactivity_audit.md) contains the complete 20-quest outcome catalogue, ten cross-reaction mapping, target evidence, test comparison and acceptance checklist. Treat the existing Vessel-Seeker work as a reusable vertical slice, not as proof that the general source system has been ported.
