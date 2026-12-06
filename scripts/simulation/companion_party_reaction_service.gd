@@ -265,4 +265,4 @@ static func _canonical_companion_id(character_id: String) -> String:
 
 
 static func _display_name(companion_id: String) -> String:
-	return String(CAMPAIGN_CONTENT.DISPLAY_NAMES.get(companion_id, companion_id.replace("_", " ").capitalize()))
+	return String(CAMPAIGN_CONTENT.PROFILES.get(companion_id, {}).get("name", companion_id.replace("_", " ").capitalize()))
