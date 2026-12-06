@@ -1229,7 +1229,11 @@ func _reach_weapon_grip(
 	if not bool(weapon_pose.get("valid", false)) or not bool(weapon_pose.get("weapon_valid", false)):
 		return {
 			"ok": false,
-			"reason": "weapon arm IK rejected target: %s" % str(weapon_pose.get("reason", "invalid pose"))
+			"reason": "weapon arm IK rejected target: %s (arm reasons=%s detail=%s)" % [
+				str(weapon_pose.get("reason", "invalid pose")),
+				str(weapon_pose.get("reasons", [])),
+				str(weapon_pose.get("detail_reason", "none"))
+			]
 		}
 
 	# ArmReachLayer's end effector is the rig's measured fingertip (or its
