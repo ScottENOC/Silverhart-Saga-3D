@@ -588,6 +588,65 @@ func get_character(character_id: String) -> CharacterState:
     return characters.get(character_id) as CharacterState
 
 
+## Scene adapters publish perception only after performing real visibility/hearing
+## checks in the loaded 3D world. Missing or stale snapshots are treated as unknown.
+func set_dialogue_perception_snapshot(snapshot: Dictionary) -> bool:
+    if not bool(snapshot.get("verified", false)):
+        remove_meta("dialogue_perception_snapshot")
+        return false
+    var captured_at := float(snapshot.get("captured_at", -1.0))
+    if captured_at < 0.0 or absf(clock.world_seconds - captured_at) > 3.0:
+        remove_meta("dialogue_perception_snapshot")
+        return false
+    var raw_recipients: Variant = snapshot.get("recipients", {})
+    if not raw_recipients is Dictionary:
+        remove_meta("dialogue_perception_snapshot")
+        return false
+    var recipients: Dictionary = {}
+    for character_id_value in raw_recipients:
+        var character_id := String(character_id_value).strip_edges()
+        var value: Variant = raw_recipients[character_id_value]
+        if character_id.is_empty() or not value is Dictionary:
+            continue
+        var channels: Array[String] = []
+        var raw_channels: Variant = value.get("channels", [])
+        if raw_channels is Array:
+            for channel_value in raw_channels:
+                var channel := String(channel_value)
+                if ["public", "whisper"].has(channel) and not channels.has(channel):
+                    channels.append(channel)
+        recipients[character_id] = {
+            "channels":channels,
+            "private_conversation_allowed":bool(value.get("private_conversation_allowed", false)),
+            "privacy_level":clampi(int(value.get("privacy_level", 0)), 0, 3),
+            "witnessed_choice":bool(value.get("witnessed_choice", false))
+        }
+    set_meta("dialogue_perception_snapshot", {
+        "verified":true,
+        "captured_at":captured_at,
+        "recipients":recipients
+    })
+    return true
+
+
+func get_dialogue_perception_snapshot() -> Dictionary:
+    if not has_meta("dialogue_perception_snapshot"):
+        return {}
+    var snapshot: Variant = get_meta("dialogue_perception_snapshot")
+    if not snapshot is Dictionary:
+        remove_meta("dialogue_perception_snapshot")
+        return {}
+    var captured_at := float(snapshot.get("captured_at", -1.0))
+    if captured_at < 0.0 or absf(clock.world_seconds - captured_at) > 3.0:
+        remove_meta("dialogue_perception_snapshot")
+        return {}
+    return snapshot.duplicate(true)
+
+
+func clear_dialogue_perception_snapshot() -> void:
+    remove_meta("dialogue_perception_snapshot")
+
+
 ## Shared spatial queries over the authoritative axial world model. Scene
 ## adapters and campaign rules consume these instead of calculating ranges.
 func hex_distance(first: Vector2i, second: Vector2i) -> int:

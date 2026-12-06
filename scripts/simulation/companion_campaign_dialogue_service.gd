@@ -6,6 +6,8 @@ extends RefCounted
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
+const BEHAVIOUR_OUTCOMES := preload("res://scripts/simulation/companion_behaviour_outcome_content.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
@@ -23,6 +25,7 @@ const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var backfill_presentation := _backfill_and_route_party_reactions(simulation)
 	var canonical_id := _canonical_companion_id(character_id)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if canonical_id == "wren_talbot":
@@ -50,11 +53,14 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append(wren_moment_choice)
 		for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
 			wren_choices.append(evergreen_choice)
+		var wren_private_barks := _append_private_reaction_choices(simulation, canonical_id, wren_choices)
+		backfill_presentation = _merge_private_reaction_barks(backfill_presentation, wren_private_barks)
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
 			"text":"What's on your mind?",
-			"choices":wren_choices
+			"choices":wren_choices,
+			"party_reaction_presentation":backfill_presentation
 		}
 	if canonical_id == "reyna_fletcher":
 		REYNA_EMPTY_BLIND_DIALOGUE.ensure_reyna_authored_start(simulation)
@@ -138,16 +144,20 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		choices.append(moment_choice)
 	for evergreen_choice in EVERGREEN_DIALOGUE.topics_for_companion(simulation, canonical_id):
 		choices.append(evergreen_choice)
+	var companion_private_barks := _append_private_reaction_choices(simulation, canonical_id, choices)
+	backfill_presentation = _merge_private_reaction_barks(backfill_presentation, companion_private_barks)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
 		"text":body,
-		"choices":choices
+		"choices":choices,
+		"party_reaction_presentation":backfill_presentation
 	}
 
 
 static func chapter_dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	sync_completed_behaviour_outcomes(simulation)
 	var canonical_id := _canonical_companion_id(companion_id)
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var party_ids: Array[String] = []
@@ -273,21 +283,55 @@ static func resolve_chapter(simulation: WorldSimulation, chapter_id: String, res
 		return {"ok":false,"reason":"missing_campaign"}
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	return chain.resolve(chapter_id, resolution_id, simulation.campaign_journal, relationships, simulation.clock.world_seconds)
+	var result := chain.resolve(chapter_id, resolution_id, simulation.campaign_journal, relationships, simulation.clock.world_seconds)
+	if bool(result.get("ok", false)):
+		var outcome_result := _record_behaviour_outcome(
+			simulation,
+			chapter_id,
+			String(result.get("requested_resolution", resolution_id)),
+			String(result.get("effective_resolution", resolution_id))
+		)
+		result["behaviour_evidence"] = outcome_result.get("evidence", {})
+		result["cross_reactions"] = outcome_result.get("cross_reactions", [])
+		result["party_reaction_presentation"] = PARTY_REACTIONS.route_reactions(
+			simulation,
+			result["cross_reactions"],
+			"quest:%s:%s" % [chapter_id, String(result.get("effective_resolution", resolution_id))],
+			simulation.get_dialogue_perception_snapshot()
+		)
+	return result
 
 
 static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Dictionary) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_private_reaction:"):
+		return PARTY_REACTIONS.resolve_private_reaction_choice(simulation, choice_id)
 	if choice_id.begins_with("mirabel_concordance_"):
-		return MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
+		var mirabel_result := MIRABEL_CONCORDANCE_DIALOGUE.resolve_choice(simulation, choice)
+		var mirabel_sync := sync_completed_behaviour_outcomes(simulation, "mirabel_unquiet_concordance", true)
+		if not mirabel_sync.get("cross_reactions", []).is_empty():
+			mirabel_result["party_reactions"] = mirabel_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, mirabel_result, "quest:mirabel_unquiet_concordance")
 	if choice_id.begins_with("wren_crown_"):
-		return WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
+		var wren_crown_result := WREN_CROWN_DIALOGUE.resolve_choice(simulation, choice)
+		var wren_crown_sync := sync_completed_behaviour_outcomes(simulation, "wren_crown_quiet_hand", true)
+		if not wren_crown_sync.get("cross_reactions", []).is_empty():
+			wren_crown_result["party_reactions"] = wren_crown_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, wren_crown_result, "quest:wren_crown_quiet_hand")
 	if choice_id.begins_with("wren_price_"):
-		return WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
+		var wren_price_result := WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
+		if choice_id == "wren_price_intro_wren_leads" and bool(wren_price_result.get("ok", false)):
+			_record_behaviour_outcome(simulation, "wren_price_of_silence", "wren_leads", "wren_leads")
+		var wren_price_sync := sync_completed_behaviour_outcomes(simulation, "wren_price_of_silence", true)
+		if not wren_price_sync.get("cross_reactions", []).is_empty():
+			wren_price_result["party_reactions"] = wren_price_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, wren_price_result, "quest:wren_price_of_silence")
 	if choice_id.begins_with("wren_parents_"):
-		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var wren_parents_result := WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return wren_parents_result
 	if choice_id.begins_with("companion_evergreen:"):
 		var evergreen_result := EVERGREEN_DIALOGUE.resolve_topic(simulation, choice)
 		if not bool(evergreen_result.get("ok", false)):
@@ -329,15 +373,18 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		if player_state != null and xp_reward > 0:
 			player_state.experience += xp_reward
 			reward_text += "\n\nChapter complete · %d XP gained." % xp_reward
-		return {
+		var chapter_response := {
 			"handled": true,
 			"ok": true,
 			"dialogue": {
 				"speaker": String(choice.get("companion_name", "Companion")),
 				"text": reward_text,
 				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
-			}
+			},
+			"party_reactions": resolution_result.get("cross_reactions", [])
 		}
+		chapter_response["party_reaction_presentation"] = resolution_result.get("party_reaction_presentation", {})
+		return chapter_response
 
 	if choice_id == RELATIONSHIP_MOMENTS.TOPIC_ID:
 		var companion_id := _canonical_companion_id(String(choice.get("companion_id", "")))
@@ -402,17 +449,39 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			}
 		return {"handled": true, "ok": false, "action": "show_wren_dialogue"}
 	if choice_id.begins_with("reyna_bear_"):
-		return REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
+		var reyna_bear_result := REYNA_BEAR_RECRUITMENT.resolve_choice(simulation, choice)
+		sync_completed_behaviour_outcomes(simulation)
+		return reyna_bear_result
 	if choice_id.begins_with("reyna_empty_blind_"):
-		return REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var reyna_empty_blind_result := REYNA_EMPTY_BLIND_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var reyna_empty_blind_sync := sync_completed_behaviour_outcomes(simulation, "reyna_empty_blind", true)
+		if not reyna_empty_blind_sync.get("cross_reactions", []).is_empty():
+			reyna_empty_blind_result["party_reactions"] = reyna_empty_blind_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, reyna_empty_blind_result, "quest:reyna_empty_blind")
 	if choice_id.begins_with("fenn_living_boundary_"):
-		return FENN_LIVING_BOUNDARY_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var fenn_boundary_result := FENN_LIVING_BOUNDARY_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var fenn_boundary_sync := sync_completed_behaviour_outcomes(simulation, "fenn_living_boundary", true)
+		if not fenn_boundary_sync.get("cross_reactions", []).is_empty():
+			fenn_boundary_result["party_reactions"] = fenn_boundary_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, fenn_boundary_result, "quest:fenn_living_boundary")
 	if choice_id.begins_with("alden_uncounted_"):
-		return ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var alden_uncounted_result := ALDEN_UNCOUNTED_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var alden_uncounted_sync := sync_completed_behaviour_outcomes(simulation, "alden_uncounted", true)
+		if not alden_uncounted_sync.get("cross_reactions", []).is_empty():
+			alden_uncounted_result["party_reactions"] = alden_uncounted_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, alden_uncounted_result, "quest:alden_uncounted")
 	if choice_id.begins_with("aldric_broken_vigil_"):
-		return ALDRIC_BROKEN_VIGIL_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var aldric_vigil_result := ALDRIC_BROKEN_VIGIL_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var aldric_vigil_sync := sync_completed_behaviour_outcomes(simulation, "aldric_broken_vigil", true)
+		if not aldric_vigil_sync.get("cross_reactions", []).is_empty():
+			aldric_vigil_result["party_reactions"] = aldric_vigil_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, aldric_vigil_result, "quest:aldric_broken_vigil")
 	if choice_id.begins_with("aldric_measure_of_oath_"):
-		return ALDRIC_MEASURE_OF_OATH_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var aldric_oath_result := ALDRIC_MEASURE_OF_OATH_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+		var aldric_oath_sync := sync_completed_behaviour_outcomes(simulation, "aldric_measure_of_oath", true)
+		if not aldric_oath_sync.get("cross_reactions", []).is_empty():
+			aldric_oath_result["party_reactions"] = aldric_oath_sync.get("cross_reactions", [])
+		return _attach_party_reaction_presentation(simulation, aldric_oath_result, "quest:aldric_measure_of_oath")
 	return {"handled": false}
 
 
@@ -422,6 +491,132 @@ static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near
 
 static func record_reyna_empty_blind_tamsin_spawned(simulation: WorldSimulation) -> Dictionary:
 	return REYNA_EMPTY_BLIND_DIALOGUE.record_tamsin_spawned(simulation)
+
+static func sync_completed_behaviour_outcomes(simulation: WorldSimulation, quest_id_filter: String = "", include_cross_reactions: bool = false) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_campaign","recorded":0}
+	var recorded := 0
+	var cross_reactions: Array[Dictionary] = []
+	for quest_id_value in BEHAVIOUR_OUTCOMES.QUEST_OUTCOMES.keys():
+		var quest_id := String(quest_id_value)
+		if not quest_id_filter.is_empty() and quest_id != quest_id_filter:
+			continue
+		var state := simulation.campaign_journal.quest_state(quest_id)
+		if String(state.get("status", "")) != "completed":
+			continue
+		var decisions: Dictionary = state.get("decisions", {})
+		var requested := String(state.get("resolution", decisions.get("resolution", "")))
+		if requested.is_empty():
+			continue
+		var effective := String(state.get("effective_resolution", state.get("effectiveResolution", requested)))
+		var outcome_result := _record_behaviour_outcome(simulation, quest_id, requested, effective)
+		if bool(outcome_result.get("recorded", false)):
+			recorded += 1
+			if include_cross_reactions:
+				for reaction_value in outcome_result.get("cross_reactions", []):
+					if not reaction_value is Dictionary:
+						continue
+					var reaction: Dictionary = reaction_value.duplicate(true)
+					reaction["event_id"] = "quest:%s:%s" % [quest_id, effective]
+					reaction["context"] = "After %s resolved as %s" % [quest_id, effective]
+					cross_reactions.append(reaction)
+	return {"ok":true,"recorded":recorded,"cross_reactions":cross_reactions}
+
+
+static func _record_behaviour_outcome(
+	simulation: WorldSimulation,
+	quest_id: String,
+	requested_resolution: String,
+	effective_resolution: String
+) -> Dictionary:
+	var outcome := BEHAVIOUR_OUTCOMES.outcome_for(quest_id, requested_resolution)
+	if outcome.is_empty():
+		return {"recorded":false,"reason":"unmapped_outcome","cross_reactions":[]}
+	var tags: Dictionary = {}
+	for tag_value in outcome.get("tags", []):
+		var tag := String(tag_value).strip_edges()
+		if not tag.is_empty():
+			tags[tag] = 1.0
+	if tags.is_empty():
+		return {"recorded":false,"reason":"empty_outcome_tags","cross_reactions":[]}
+	var witnesses: Array[String] = PARTY_REACTIONS.verified_witness_ids(simulation)
+	var evidence := RUNTIME_STORE.record_player_choice(
+		simulation,
+		"quest:%s:%s" % [quest_id, requested_resolution],
+		quest_id,
+		requested_resolution,
+		tags,
+		{
+			"context":String(outcome.get("context", "")),
+			"effective_resolution":effective_resolution,
+			"delegated":bool(outcome.get("delegated", false))
+		},
+		witnesses
+	)
+	return {
+		"recorded":bool(evidence.get("ok", false)),
+		"evidence":evidence,
+		"cross_reactions":BEHAVIOUR_OUTCOMES.reactions_for(quest_id, effective_resolution)
+	}
+
+
+static func _backfill_and_route_party_reactions(simulation: WorldSimulation) -> Dictionary:
+	var sync_result := sync_completed_behaviour_outcomes(simulation, "", true)
+	var reactions: Array = sync_result.get("cross_reactions", [])
+	if reactions.is_empty():
+		return {}
+	return PARTY_REACTIONS.route_reactions(
+		simulation,
+		reactions,
+		"campaign:completed_outcome_backfill",
+		simulation.get_dialogue_perception_snapshot()
+	)
+
+
+static func _append_private_reaction_choices(simulation: WorldSimulation, companion_id: String, choices: Array[Dictionary]) -> Array[Dictionary]:
+	var bark_lines: Array[Dictionary] = []
+	for entry in PARTY_REACTIONS.pending_for_companion(simulation, companion_id, simulation.get_dialogue_perception_snapshot()):
+		choices.append({
+			"id":"companion_private_reaction:%s" % String(entry.get("id", "")),
+			"label":"[Private] %s" % String(entry.get("topic", "Talk about earlier")),
+			"text":""
+		})
+		if bool(entry.get("bark_required", false)):
+			var bark_text := "We need to talk about what just happened when you have a moment." if int(entry.get("urgency", 0)) >= 2 else "When you have a moment, I would like a word."
+			bark_lines.append({
+				"speaker_id":String(entry.get("speaker_id", "")),
+				"companion_id":companion_id,
+				"channel":"whisper",
+				"text":bark_text
+			})
+	return bark_lines
+
+
+static func _merge_private_reaction_barks(presentation: Dictionary, bark_lines: Array[Dictionary]) -> Dictionary:
+	if bark_lines.is_empty():
+		return presentation
+	var result := presentation.duplicate(true)
+	if result.is_empty():
+		result = {"ok":true,"immediate":[],"queued":[],"skipped":[]}
+	var immediate: Array = result.get("immediate", [])
+	for bark in bark_lines:
+		immediate.append(bark.duplicate(true))
+	result["immediate"] = immediate
+	return result
+
+
+static func _attach_party_reaction_presentation(simulation: WorldSimulation, result: Dictionary, event_id: String) -> Dictionary:
+	var reactions: Array = result.get("party_reactions", [])
+	if reactions.is_empty():
+		return result
+	result["party_reaction_presentation"] = PARTY_REACTIONS.route_reactions(
+		simulation,
+		reactions,
+		event_id,
+		simulation.get_dialogue_perception_snapshot()
+	)
+	return result
+
 
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))

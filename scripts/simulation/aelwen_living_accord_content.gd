@@ -12,6 +12,8 @@ const NESSA_ID := "elder_nessa_wren"
 const FENN_ID := "fenn_oakheart"
 const PERSISTENT_RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const BEHAVIOUR_OUTCOMES := preload("res://scripts/simulation/companion_behaviour_outcome_content.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const AELWEN_OBJECTIVE := "hear_aelwen_terms"
 const SERAPHINE_OBJECTIVE := "hear_seraphine_terms"
 
@@ -138,12 +140,45 @@ static func resolve(journal: CampaignJournal, resolution_id: String, simulation:
 		var changes: Dictionary = relationship_changes.get(resolution_id, {})
 		for character_id in changes:
 			_record_npc_event(simulation, String(character_id), "living_accord:resolution:" + resolution_id, changes[character_id])
+	var behaviour_evidence: Dictionary = {}
+	var cross_reactions: Array[Dictionary] = []
+	if simulation != null:
+		var outcome := BEHAVIOUR_OUTCOMES.outcome_for(QUEST_ID, resolution_id)
+		var tags: Dictionary = {}
+		for tag_value in outcome.get("tags", []):
+			var tag := String(tag_value).strip_edges()
+			if not tag.is_empty():
+				tags[tag] = 1.0
+		var witnesses: Array[String] = PARTY_REACTIONS.verified_witness_ids(simulation)
+		if not tags.is_empty():
+			behaviour_evidence = COMPANION_RUNTIME_STORE.record_player_choice(
+				simulation,
+				"quest:%s:%s" % [QUEST_ID, resolution_id],
+				QUEST_ID,
+				resolution_id,
+				tags,
+				{"context":String(outcome.get("context", "")), "effective_resolution":resolution_id, "delegated":false},
+				witnesses
+			)
+			cross_reactions = BEHAVIOUR_OUTCOMES.reactions_for(QUEST_ID, resolution_id)
+	var reaction_presentation: Dictionary = {}
+	if simulation != null and not cross_reactions.is_empty():
+		reaction_presentation = PARTY_REACTIONS.route_reactions(
+			simulation,
+			cross_reactions,
+			"quest:%s:%s" % [QUEST_ID, resolution_id],
+			simulation.get_dialogue_perception_snapshot()
+		)
+	var final_text := String(spec.get("line", "The two courts have agreed terms."))
 	return {
 		"ok": true,
 		"quest_completed": true,
 		"resolution": resolution_id,
 		"world_effects": world_state,
-		"text": String(spec.get("line", "The two courts have agreed terms."))
+		"behaviour_evidence": behaviour_evidence,
+		"cross_reactions": cross_reactions,
+		"party_reaction_presentation": reaction_presentation,
+		"text": final_text
 	}
 
 
@@ -226,7 +261,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			var result := resolve(journal, resolution_id, simulation)
 			if not bool(result.get("ok", false)):
 				return _failure("Queen Aelwen", "We cannot settle the boundary that way: %s." % String(result.get("reason", "unknown reason")).replace("_", " "))
-			return {"handled": true, "ok": true, "quest_completed": true, "close": true, "dialogue": {"speaker": "Queen Aelwen", "text": String(result.get("text", "")), "choices": [{"id": "aelwen_living_accord_done", "label": "Then we have terms.", "text": ""}]}, "world_effects": result.get("world_effects", {})}
+			return {"handled": true, "ok": true, "quest_completed": true, "close": true, "dialogue": {"speaker": "Queen Aelwen", "text": String(result.get("text", "")), "choices": [{"id": "aelwen_living_accord_done", "label": "Then we have terms.", "text": ""}]}, "world_effects": result.get("world_effects", {}), "party_reactions": result.get("cross_reactions", []), "party_reaction_presentation": result.get("party_reaction_presentation", {})}
 		"aelwen_living_accord_decline", "aelwen_living_accord_remind", "aelwen_living_accord_done":
 			return {"handled": true, "ok": true, "close": true}
 		_:
