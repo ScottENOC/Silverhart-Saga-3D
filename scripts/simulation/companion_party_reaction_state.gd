@@ -40,8 +40,9 @@ func enqueue(entry: Dictionary, world_seconds: float) -> Dictionary:
 				existing[text_key] = incoming.left(MAX_TEXT_LENGTH)
 		existing["tags"] = _unique_strings(existing.get("tags", []) + entry.get("tags", []), 16)
 		return {"ok":true,"merged":true,"entry":existing.duplicate(true)}
+	var safe_key := routed_key.replace(":", "_").replace("/", "_").replace(" ", "_")
 	var queued := {
-		"id":("party_reaction_%s_%s" % [str(roundi(world_seconds)), routed_key]).left(MAX_ID_LENGTH),
+		"id":("party_reaction_%s_%s" % [str(roundi(world_seconds)), safe_key]).left(MAX_ID_LENGTH),
 		"event_id":event_id.left(MAX_ID_LENGTH),
 		"event_ids":[event_id.left(MAX_ID_LENGTH)],
 		"companion_id":companion_id.left(96),
