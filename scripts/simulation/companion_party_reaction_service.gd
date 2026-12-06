@@ -250,6 +250,8 @@ static func _choose_channel(companion_id: String, reaction: Dictionary, snapshot
 	for channel in ["public", "whisper"]:
 		if allowed.has(channel) and not _line_for_channel(reaction, channel).is_empty():
 			candidates.append(channel)
+	if not String(reaction.get("deferred_text", "")).strip_edges().is_empty():
+		candidates.append("defer")
 	if candidates.is_empty():
 		return "defer"
 	candidates.sort_custom(func(a: String, b: String) -> bool: return float(scores.get(a, 0.0)) > float(scores.get(b, 0.0)))
