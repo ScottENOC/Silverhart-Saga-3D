@@ -81,7 +81,22 @@ jobs:
           python -m py_compile tools/ara/integrate_hollowmere_anatomy.py
           python tools/ara/integrate_hollowmere_anatomy.py --directory art/characters/hollowmere
 
-      - name: Upload generated Ara GLBs and parameter files
+      - name: Render naked base-body review for one female and one male villager
+        run: |
+          set -euo pipefail
+          mkdir -p build/hollowmere-body-review
+          for character in elder_marta dray; do
+            blender --background --python-exit-code 1 \
+              --python tools/blender/inspect_character.py -- \
+              --input "art/characters/hollowmere/$character.glb" \
+              --output-dir "build/hollowmere-body-review/$character"
+            test -s "build/hollowmere-body-review/$character/model_report.json"
+            for view in front side rear three_quarter; do
+              test -s "build/hollowmere-body-review/$character/$view.png"
+            done
+          done
+
+      - name: Upload generated Ara GLBs, parameters and naked-body review
         uses: actions/upload-artifact@v7
         with:
           name: hollowmere-npc-models
@@ -89,6 +104,7 @@ jobs:
             art/characters/hollowmere/*.glb
             art/characters/hollowmere/*.params.json
             art/characters/hollowmere/profiles.json
+            build/hollowmere-body-review/
           if-no-files-found: error
           retention-days: 90
 
