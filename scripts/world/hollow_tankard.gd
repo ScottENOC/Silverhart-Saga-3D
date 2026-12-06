@@ -1165,9 +1165,12 @@ func _present_party_reactions(presentation: Dictionary) -> void:
 		var speaker_actor := actor_by_id.get(speaker_id) as Node3D
 		if speaker_actor == null or not is_instance_valid(speaker_actor) or not speaker_actor.is_inside_tree():
 			continue
-		if String(reaction.get("text", "")).strip_edges().is_empty():
+		var reaction_text := String(reaction.get("text", "")).strip_edges()
+		if reaction_text.is_empty():
 			continue
-		lines.append({"speaker_id":speaker_id,"text":String(reaction.get("text", ""))})
+		if String(reaction.get("channel", "")) == "whisper":
+			reaction_text = "Quietly: " + reaction_text
+		lines.append({"speaker_id":speaker_id,"text":reaction_text})
 	if not lines.is_empty():
 		var previous_exchange_running := ambient_exchange_running
 		ambient_exchange_running = true
