@@ -95,7 +95,8 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 			continue
 		if clothing_id in ["bikini_top", "bikini_bottom", "skirt"]:
 			clothing_item["garment_style_id"] = clothing_id
-			clothing_item["garment_appearance"] = _starting_bikini_appearance(clothing_id)
+			var garment_definition := GarmentCatalog.get_garment(clothing_id)
+			clothing_item["garment_appearance"] = NpcGarmentAllocator.make_starting_appearance(garment_definition, character_id)
 		if not state.add_inventory_item(clothing_item):
 			push_error("Could not add starting clothing item: %s" % clothing_id)
 			continue
@@ -121,23 +122,6 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	SkillProgression.initialise(state)
 	state.sync_skill_effects()
 	return state
-
-static func _starting_bikini_appearance(garment_id: String) -> Dictionary:
-	var regions: Dictionary = {}
-	for region_id in (["cups", "straps"] if garment_id == "bikini_top" else ["body"]):
-		regions[region_id] = {
-			"material_id": "solid",
-			"colour_id": "dark_grey",
-			"colour": "#55565A",
-			"opacity": 1.0
-		}
-	return {
-		"material_id": "solid",
-		"colour_id": "dark_grey",
-		"colour": "#55565A",
-		"opacity": 1.0,
-		"regions": regions
-	}
 
 static func preview_text(race_id: String, class_id: String, difficulty_id: String) -> String:
 	var race := race_definition(race_id)

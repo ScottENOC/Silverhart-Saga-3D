@@ -18,10 +18,10 @@ func _run() -> void:
 	for material_id in material_ids:
 		if String(GarmentCatalog.get_material(material_id).get("kind", "")) == "fabric_pattern":
 			fabric_pattern_count += 1
-	_check(fabric_pattern_count == 31, "NPC fabric selection should cover all 31 Ara fabric patterns")
+	_check(fabric_pattern_count == 31, "Catalogue should retain all 31 Ara fabric pattern definitions")
 	_check(material_ids.has("open_lace") and material_ids.has("fishnet"), "The two additional openwork materials should be distinct entries")
-	for material_id in material_ids:
-		_check(float(GarmentCatalog.get_material(material_id).get("npc_weight", 0.0)) > 0.0, "Every catalogue material should be eligible for NPC skirts: " + material_id)
+	for material_id in ["solid", "khaki", "jersey", "linen", "workwear"]:
+		_check(float(GarmentCatalog.get_material(material_id).get("npc_weight", 0.0)) > 0.0, "Common medieval-town fabric should be eligible for NPC clothing: " + material_id)
 	var recipe := GarmentCatalog.get_recipe("open_lace_jersey_gusset")
 	_check(String(recipe.get("regions", {}).get("body", {}).get("material", "")) == "open_lace", "Composite recipe body should use open lace")
 	_check(String(recipe.get("regions", {}).get("gusset", {}).get("material", "")) == "jersey", "Composite recipe gusset should use jersey")
@@ -76,7 +76,7 @@ func _run() -> void:
 	var fit_sliders: Dictionary = female_bottom.get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 		var slider_value := float(fit_sliders.get(slider_name, -1.0))
-		_check(slider_value >= 0.4 and slider_value <= 0.8, "Female NPC brief slider %s should be between 0.4 and 0.8" % slider_name)
+		_check(slider_value >= 0.4 and slider_value <= 0.7, "Female NPC brief slider %s should be between 0.4 and 0.7" % slider_name)
 	_check(String(female_bottom.get("garment_appearance", {}).get("material_id", "")) in material_ids, "Female NPC briefs should select a catalogue fabric")
 
 	var dwarf_female := CharacterState.new("dwarf_female_test", "Dwarf Test", Vector2i.ZERO)
@@ -125,8 +125,17 @@ func _run() -> void:
 	_check(String(player_start.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Female player should start with the bikini top equipped")
 	_check(String(player_start.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Female player should start with fitted briefs equipped")
 	_check(String(player_start.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Female player should start with a skirt equipped")
-	_check(player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "") == "solid", "Player bikini top should use the common solid Ara fabric")
-	_check(player_start.equipped_item_data.get("pants", {}).get("garment_appearance", {}).get("colour", "") == "#55565A", "Player skirt should start dark grey")
+	var player_top_appearance: Dictionary = player_start.equipped_item_data.get("underTop", {}).get("garment_appearance", {})
+	var player_bottom_appearance: Dictionary = player_start.equipped_item_data.get("underBottom", {}).get("garment_appearance", {})
+	var player_skirt_appearance: Dictionary = player_start.equipped_item_data.get("pants", {}).get("garment_appearance", {})
+	_check(["solid", "khaki", "jersey", "linen", "workwear"].has(String(player_top_appearance.get("material_id", ""))), "Unspecified player starting top should use a common cloth material")
+	_check(["white", "black", "grey", "brown"].has(String(player_top_appearance.get("colour_id", ""))), "Unspecified player starting top should use a natural plain colour")
+	_check(float(player_top_appearance.get("opacity", 0.0)) >= 0.9, "Unspecified player starting top should have no more than ten percent transparency")
+	_check([35, 45, 55, 65].has(int(player_skirt_appearance.get("skirt_length_cm", 0))), "Player starting skirt should use the procedural length distribution")
+	var player_fit_sliders: Dictionary = player_bottom_appearance.get("fit_sliders", {})
+	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
+		var player_slider := float(player_fit_sliders.get(slider_name, -1.0))
+		_check(player_slider >= 0.4 and player_slider <= 0.7, "Unspecified player brief slider %s should use the procedural 0.4–0.7 range" % slider_name)
 	_check(not player_start.equipped_item_data.has("shirt") and player_start.equipped_item_data.has("pants") and not player_start.equipped_item_data.has("armour"), "Unequipped outer clothing and armour must not be visually equipped on the starting player")
 	_check(not player_start.inventory.is_empty(), "Unequipped starting gear should remain in the player's inventory")
 	_check(not GarmentCatalog.get_garment("fatigue_shirt").is_empty() and not GarmentCatalog.get_garment("wrapper_long").is_empty(), "NPC bulk catalogue should include multiple fitted clothing styles")
@@ -141,8 +150,8 @@ func _run() -> void:
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
 	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
 	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bikini should use authored near-black")
-	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "lace", "Wren bikini should use lace")
-	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 1.0), "Wren's lace should be fully opaque")
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bikini should use a plain, standard fabric")
+	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bikini should have ten percent transparency")
 	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
 		_check(is_equal_approx(float(wren_fit.get(slider_name, -1.0)), 0.4), "Wren's %s brief slider should be authored to 0.4" % slider_name)
@@ -154,8 +163,8 @@ func _run() -> void:
 
 	var companion_overrides := [
 		{"id": "companion_mirabel_quill", "name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1},
-		{"id": "companion_dagna", "name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0, "slider": 0.8},
-		{"id": "companion_reyna_fletcher", "name": "Reyna", "material": "jersey", "colour": "#F2F0EA", "opacity": 0.7, "slider": 0.5}
+		{"id": "companion_dagna", "name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0, "slider": 0.7},
+		{"id": "companion_reyna_fletcher", "name": "Reyna", "material": "lace", "colour": "#F2F0EA", "opacity": 0.8, "slider": 0.5}
 	]
 	var companion_spawn_index := 0
 	for override_value in companion_overrides:
@@ -345,10 +354,10 @@ func _test_fabric_patterns() -> void:
 	var applied := mesh.get_surface_override_material(0) as StandardMaterial3D
 	_check(applied != null and applied.albedo_texture == GarmentFabricPatterns.get_texture("denim"), "Equipped denim should use its generated pattern texture")
 	var companion_appearances := [
-		{"name": "Wren", "material": "lace", "colour": "#080808", "opacity": 1.0},
+		{"name": "Wren", "material": "solid", "colour": "#080808", "opacity": 0.9},
 		{"name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0},
 		{"name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0},
-		{"name": "Reyna", "material": "jersey", "colour": "#F2F0EA", "opacity": 0.7}
+		{"name": "Reyna", "material": "lace", "colour": "#F2F0EA", "opacity": 0.8}
 	]
 	for appearance_value in companion_appearances:
 		var appearance: Dictionary = appearance_value
