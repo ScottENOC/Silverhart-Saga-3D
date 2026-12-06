@@ -150,8 +150,9 @@ static func resolve(journal: CampaignJournal, resolution_id: String, simulation:
 		var witnesses: Array[String] = []
 		for member_id_value in simulation.get_party_member_ids():
 			var member_id := String(member_id_value)
-			if member_id != simulation.player_character_id and not witnesses.has(member_id):
-				witnesses.append(member_id)
+			var witness_id := member_id.trim_prefix("companion_")
+			if member_id != simulation.player_character_id and not witness_id.is_empty() and not witnesses.has(witness_id):
+				witnesses.append(witness_id)
 		if not tags.is_empty():
 			behaviour_evidence = COMPANION_RUNTIME_STORE.record_player_choice(
 				simulation,
