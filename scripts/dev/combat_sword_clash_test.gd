@@ -124,25 +124,33 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var capsule_b: Vector3 = wren_skeleton.global_transform * head_proxy["b"]
 	var capsule_radius := float(head_proxy["radius"]) * target_scale
 	var capsule_axis := capsule_b - capsule_a
-	var capsule_fraction := clampf((aldric.global_position - capsule_a).dot(capsule_axis) / maxf(capsule_axis.length_squared(), 1.0e-8), 0.0, 1.0)
-	var capsule_near_point := capsule_a.lerp(capsule_b, capsule_fraction)
-	var attack_direction := (capsule_near_point - aldric.global_position).normalized()
-	if attack_direction.length_squared() < 0.99:
-		_fail("Could not establish a direction from Aldric to Wren's measured head capsule")
-		return
-	var contact_target := capsule_near_point + (aldric.global_position - capsule_near_point).normalized() * capsule_radius
-	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
-	if blade_length <= 0.10:
-		_fail("Aldric's measured sword blade length is invalid")
-		return
-	var final_grip_target := contact_target - attack_direction * blade_length * BLADE_CONTACT_FRACTION
 	var arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
 	if arm_rig == null:
 		_fail("Aldric's actual right-arm rig is unavailable")
 		return
+	# Select the point on Wren's head capsule nearest Aldric's shoulder height,
+	# not his ground-level root. Root-to-head distance is not sword reach.
+	var initial_shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
+	var capsule_fraction := clampf((initial_shoulder_world - capsule_a).dot(capsule_axis) / maxf(capsule_axis.length_squared(), 1.0e-8), 0.0, 1.0)
+	var capsule_near_point := capsule_a.lerp(capsule_b, capsule_fraction)
+	var horizontal_approach_direction := capsule_near_point - aldric.global_position
+	horizontal_approach_direction.y = 0.0
+	if horizontal_approach_direction.length_squared() < 1.0e-6:
+		_fail("Could not establish a horizontal approach direction from Aldric to Wren")
+		return
+	horizontal_approach_direction = horizontal_approach_direction.normalized()
+	# The blade contacts the near, horizontally-facing surface of the capsule.
+	# Keep the target at capsule_near_point's measured height; do not derive a
+	# diagonal root-to-head direction and use it to move Aldric vertically.
+	var contact_target := capsule_near_point - horizontal_approach_direction * capsule_radius
+	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
+	if blade_length <= 0.10:
+		_fail("Aldric's measured sword blade length is invalid")
+		return
 	var shoulder_to_elbow := float(arm_rig.upper_len)
 	var elbow_to_wrist := float(arm_rig.fore_len)
 	var wrist_to_hand := float(arm_rig.hand_len)
+	var root_floor_y := aldric.global_position.y
 	var best_distance := -1.0
 	var best_extension_error := INF
 	var best_extension_fraction := 0.0
@@ -156,12 +164,18 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		var root_distance := 2.40 - float(distance_step) * 0.015
 		if root_distance < 0.60:
 			break
-		aldric.global_position = contact_target - attack_direction * root_distance
-		aldric.look_at(contact_target, Vector3.UP)
+		aldric.global_position = Vector3(
+			contact_target.x - horizontal_approach_direction.x * root_distance,
+			root_floor_y,
+			contact_target.z - horizontal_approach_direction.z * root_distance
+		)
+		aldric.look_at(Vector3(contact_target.x, root_floor_y, contact_target.z), Vector3.UP)
 		await get_tree().process_frame
-		var candidate_direction := (contact_target - aldric.global_position).normalized()
+		var candidate_shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
+		var candidate_attack_direction := (contact_target - candidate_shoulder_world).normalized()
+		var candidate_grip_target := contact_target - candidate_attack_direction * blade_length * BLADE_CONTACT_FRACTION
 		var candidate: Dictionary = _reach_weapon_grip(
-			aldric, aldric_skeleton, aldric_director, final_grip_target, candidate_direction
+			aldric, aldric_skeleton, aldric_director, candidate_grip_target, candidate_attack_direction
 		)
 		candidates_tested += 1
 		var pose: Dictionary = candidate.get("weapon_pose", {})
@@ -198,20 +212,29 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		approach_metrics["arm_only_arm_upper_m"] = shoulder_to_elbow
 		approach_metrics["arm_only_arm_fore_m"] = elbow_to_wrist
 		approach_metrics["arm_only_hand_m"] = wrist_to_hand
-		approach_metrics["arm_only_final_grip_target"] = final_grip_target
-		approach_metrics["arm_only_attack_direction"] = attack_direction
-		print("COMBAT_ARM_ONLY_CANDIDATES tested=%d rejections=%s samples=%s target=%s radius=%.3f blade=%.3f arm=(%.3f,%.3f,%.3f)" % [
-			candidates_tested, str(candidate_rejections), str(candidate_samples), final_grip_target,
-			capsule_radius, blade_length, shoulder_to_elbow, elbow_to_wrist, wrist_to_hand
+		approach_metrics["arm_only_contact_target"] = contact_target
+		approach_metrics["arm_only_horizontal_approach_direction"] = horizontal_approach_direction
+		approach_metrics["arm_only_root_floor_y"] = root_floor_y
+		print("COMBAT_ARM_ONLY_CANDIDATES tested=%d rejections=%s samples=%s contact=%s horizontal_direction=%s root_floor_y=%.3f capsule_fraction=%.3f radius=%.3f blade=%.3f arm=(%.3f,%.3f,%.3f)" % [
+			candidates_tested, str(candidate_rejections), str(candidate_samples), contact_target,
+			horizontal_approach_direction, root_floor_y, capsule_fraction, capsule_radius,
+			blade_length, shoulder_to_elbow, elbow_to_wrist, wrist_to_hand
 		])
 		_fail("No starting distance produced a valid, collision-free solved weapon-arm pose; see candidate rejection diagnostics")
 		return
 
 	# Re-apply the selected solved geometry at the chosen root position, then
 	# begin 25 cm behind the target. No root or foot movement is permitted.
-	aldric.global_position = contact_target - attack_direction * best_distance
-	aldric.look_at(contact_target, Vector3.UP)
+	aldric.global_position = Vector3(
+		contact_target.x - horizontal_approach_direction.x * best_distance,
+		root_floor_y,
+		contact_target.z - horizontal_approach_direction.z * best_distance
+	)
+	aldric.look_at(Vector3(contact_target.x, root_floor_y, contact_target.z), Vector3.UP)
 	await get_tree().process_frame
+	var final_shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
+	var attack_direction := (contact_target - final_shoulder_world).normalized()
+	var final_grip_target := contact_target - attack_direction * blade_length * BLADE_CONTACT_FRACTION
 	var start_grip_target := final_grip_target - attack_direction * 0.25
 	var start_result: Dictionary = await _apply_targeted_weapon_grip(
 		aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier,
@@ -284,7 +307,9 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	if weapon_attachment.transform.origin.distance_to(_aldric_weapon_rest_transform.origin) > 0.0001 or weapon_attachment.transform.basis.is_equal_approx(_aldric_weapon_rest_transform.basis) == false:
 		_fail("Sword attachment transform changed; weapon must remain rigidly attached to Aldric's hand")
 	approach_metrics = {
-		"starting_root_distance_m": best_distance,
+		"starting_horizontal_contact_distance_m": best_distance,
+		"root_floor_y_m": root_floor_y,
+		"shoulder_to_contact_m": final_shoulder_world.distance_to(contact_target),
 		"root_separation_m": aldric.global_position.distance_to(wren.global_position),
 		"solved_extension_fraction": best_extension_fraction,
 		"elbow_flexion_deg": best_pose.get("elbow_flexion_deg", -1.0),
