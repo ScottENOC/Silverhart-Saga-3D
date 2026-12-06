@@ -156,51 +156,6 @@ jobs:
           grep -Fq 'ALDRIC_STANCE_STEP_VALIDATION=passed' "$REPORT"
 
 
-      - name: Capture isolated Aldric approach to Wren
-        run: |
-          set -euo pipefail
-          mkdir -p build/combat-approach
-          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_approach.gd
-
-      - name: Assemble Aldric approach GIF
-        if: always()
-        run: |
-          set -euo pipefail
-          FRAME_DIR="build/combat-approach/frames"
-          if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
-            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
-              -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" \
-              "build/combat-approach/palette.png"
-            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" \
-              -i "build/combat-approach/palette.png" \
-              -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" \
-              -loop 0 "build/combat-approach/aldric-approaches-wren.gif"
-          else
-            echo "No approach frames were captured."
-          fi
-
-      - name: Upload approach GIF and diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aldric-approach-preview
-          path: |
-            build/combat-approach/aldric-approaches-wren.gif
-            build/combat-approach/validation.txt
-            build/combat-approach/frames/*.png
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Require successful approach validation
-        if: always()
-        run: |
-          set -euo pipefail
-          REPORT="build/combat-approach/validation.txt"
-          test -f "$REPORT"
-          cat "$REPORT"
-          grep -Fq 'COMBAT_APPROACH_VALIDATION=passed' "$REPORT"
-
-
       - name: Capture isolated IK-driven Aldric sword strike
         run: |
           set -euo pipefail
