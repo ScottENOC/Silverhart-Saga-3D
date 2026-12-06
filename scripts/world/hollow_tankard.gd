@@ -1157,14 +1157,16 @@ func _present_party_reactions(presentation: Dictionary) -> void:
 	if ambient_dialogue_presenter == null or presentation.is_empty():
 		return
 	var lines: Array[Dictionary] = []
+	var presentation_actors := actor_by_id.duplicate()
 	for value in presentation.get("immediate", []):
 		if not value is Dictionary:
 			continue
 		var reaction: Dictionary = value
 		var speaker_id := String(reaction.get("speaker_id", reaction.get("companion_id", "")))
-		var speaker_actor := actor_by_id.get(speaker_id) as Node3D
+		var speaker_actor := NPC_INTERACTION_SERVICE.actor_for(get_tree(), actor_by_id, speaker_id)
 		if speaker_actor == null or not is_instance_valid(speaker_actor) or not speaker_actor.is_inside_tree():
 			continue
+		presentation_actors[speaker_id] = speaker_actor
 		var reaction_text := String(reaction.get("text", "")).strip_edges()
 		if reaction_text.is_empty():
 			continue
@@ -1174,7 +1176,7 @@ func _present_party_reactions(presentation: Dictionary) -> void:
 	if not lines.is_empty():
 		var previous_exchange_running := ambient_exchange_running
 		ambient_exchange_running = true
-		await ambient_dialogue_presenter.present_exchange(lines, actor_by_id)
+		await ambient_dialogue_presenter.present_exchange(lines, presentation_actors)
 		ambient_exchange_running = previous_exchange_running
 
 
