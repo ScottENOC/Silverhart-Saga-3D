@@ -12,6 +12,8 @@ const NESSA_ID := "elder_nessa_wren"
 const FENN_ID := "fenn_oakheart"
 const PERSISTENT_RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const COMPANION_RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const BEHAVIOUR_OUTCOMES := preload("res://scripts/simulation/companion_behaviour_outcome_content.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const AELWEN_OBJECTIVE := "hear_aelwen_terms"
 const SERAPHINE_OBJECTIVE := "hear_seraphine_terms"
 
