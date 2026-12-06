@@ -30,6 +30,8 @@ static func create_bear(simulation: WorldSimulation, hex: Vector2i) -> Dictionar
 static func start(simulation: WorldSimulation, party_ids: Array[String]) -> Dictionary:
     if simulation == null:
         return {"ok": false, "reason": "missing_simulation"}
+    if simulation.is_in_combat:
+        return {"ok": false, "reason": "combat_already_active"}
     var bear := simulation.get_character(BEAR_ID)
     if bear == null:
         return {"ok": false, "reason": "missing_bear"}
@@ -58,7 +60,10 @@ static func start(simulation: WorldSimulation, party_ids: Array[String]) -> Dict
     COMBAT_ENCOUNTER_SERVICE.finish(simulation, lifecycle)
     var bear := simulation.get_character(BEAR_ID)
     if bear != null:
-        bear.combat_dormant = truestatic func party_defeated(simulation: WorldSimulation, party_ids: Array[String]) -> bool:
+        bear.combat_dormant = true
+
+
+static func party_defeated(simulation: WorldSimulation, party_ids: Array[String]) -> bool:
     return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, party_ids)
 
 
