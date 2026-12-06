@@ -75,10 +75,14 @@ func solve(
 		grip_target,
 		desired_grip_direction,
 		touch_ids,
-		swivel_hint_deg
+		swivel_hint_deg,
+		ArmPoseSolver.SWIVEL_STEP_DEG,
+		180.0,
+		roll_axis
 	)
 	if not bool(arm_pose.get("valid", false)):
 		arm_pose["weapon_valid"] = false
+		arm_pose["detail_reason"] = str(arm_pose.get("reason", "unknown arm pose failure"))
 		arm_pose["reason"] = "arm cannot reach a valid weapon grip pose"
 		return arm_pose
 
@@ -92,6 +96,7 @@ func solve(
 	arm_pose["grip_offset_m"] = grip_offset_m
 	arm_pose["desired_grip_direction"] = desired_grip_direction
 	arm_pose["desired_hand_axis"] = roll_axis
+	arm_pose["wrist_axis"] = roll_axis
 	arm_pose["blade_axis_after_aim"] = blade_after_aim
 	arm_pose["blade_axis_solved"] = solved_blade_axis
 	arm_pose["blade_axis_error_deg"] = axis_error
