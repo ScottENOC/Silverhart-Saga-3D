@@ -1,7 +1,9 @@
 class_name CombatEncounterService
 extends RefCounted
-## Simulation-only participant and lifecycle policy for turn-based encounters.
-## It owns side/dormancy setup and restoration, never Nodes, scenes, or UI.
+## Shared simulation authority for turn-based encounter lifecycle and outcomes.
+## Quest content supplies participants and applies domain consequences; this service
+## owns combat activation, participant state restoration, and generic victory/defeat.
+## It never owns Nodes, scenes, dialogue, or presentation.
 
 static func begin(
 	simulation: WorldSimulation,
