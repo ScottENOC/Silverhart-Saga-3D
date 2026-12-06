@@ -24,8 +24,11 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 			return false
 		var locked_rng := RandomNumberGenerator.new()
 		locked_rng.seed = _stable_seed(state.id)
-		var locked_changed := _ensure_slot(state, "underBottom", "female", "female", locked_rng)
-		locked_changed = _ensure_slot(state, "underTop", "female", "female", locked_rng) or locked_changed
+		var locked_changed := false
+		for slot in ["armour", "helmet", "shirt", "shoes"]:
+			locked_changed = state.unequip_equipment_slot(slot) or locked_changed
+		for slot in ["underBottom", "underTop", "pants"]:
+			locked_changed = _ensure_slot(state, slot, "female", "female", locked_rng) or locked_changed
 		return _apply_companion_overrides(state) or locked_changed
 	var wearer_category := "female" if body_variant == "female" else "male"
 	var rng := RandomNumberGenerator.new()
