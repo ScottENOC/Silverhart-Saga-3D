@@ -82,8 +82,9 @@ func _test_verified_public_channel_routes_immediate_reaction_once() -> void:
 	var first := PARTY_REACTIONS.route_reactions(simulation, reactions, "quest:test:public")
 	var second := PARTY_REACTIONS.route_reactions(simulation, reactions, "quest:test:public")
 	_check(first.get("immediate", []).size() == 1, "A verified public channel delivers its authored public line")
-	_check(String(first.immediate[0].get("channel", "")) == "public", "The public channel is explicit in presentation data")
-	_check(String(first.immediate[0].get("speaker_id", "")) == "companion_wren_talbot", "Ambient presentation receives the actual actor ID")
+	if not first.get("immediate", []).is_empty():
+		_check(String(first.immediate[0].get("channel", "")) == "public", "The public channel is explicit in presentation data")
+		_check(String(first.immediate[0].get("speaker_id", "")) == "companion_wren_talbot", "Ambient presentation receives the actual actor ID")
 	_check(second.get("immediate", []).is_empty(), "An immediate reaction is not replayed")
 	_check(PARTY_REACTIONS.verified_witness_ids(simulation) == ["wren_talbot"], "Only explicitly witnessed party members are recorded")
 
