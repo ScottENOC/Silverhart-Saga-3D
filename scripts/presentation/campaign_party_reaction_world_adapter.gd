@@ -112,7 +112,8 @@ func _actor_for_id(character_id: String) -> Node3D:
 
 
 func _has_line_of_sight(first_actor: Node3D, second_actor: Node3D) -> bool:
-	if get_world_3d() == null:
+	var world: World3D = get_viewport().world_3d if get_viewport() != null else null
+	if world == null:
 		return false
 	var origin := first_actor.global_position + Vector3.UP * EYE_HEIGHT_METRES
 	var target := second_actor.global_position + Vector3.UP * EYE_HEIGHT_METRES
@@ -122,7 +123,7 @@ func _has_line_of_sight(first_actor: Node3D, second_actor: Node3D) -> bool:
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	query.exclude = _collision_rids(first_actor) + _collision_rids(second_actor)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit: Dictionary = world.direct_space_state.intersect_ray(query)
 	return hit.is_empty()
 
 
@@ -130,7 +131,7 @@ func _collision_rids(root: Node) -> Array[RID]:
 	var result: Array[RID] = []
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
-		var current := stack.pop_back()
+		var current: Node = stack.pop_back()
 		if current is CollisionObject3D:
 			result.append((current as CollisionObject3D).get_rid())
 		for child in current.get_children():
