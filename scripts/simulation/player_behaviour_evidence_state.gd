@@ -144,13 +144,15 @@ func from_dict(data: Dictionary) -> bool:
 			var tags: Variant = entry.get("tags", {})
 			if key.is_empty() or source.is_empty() or choice.is_empty() or not tags is Dictionary:
 				continue
+			var saved_context: Variant = entry.get("context", {})
+			var saved_witnesses: Variant = entry.get("witness_ids", [])
 			history.append({
 				"evidence_key": key,
 				"source_id": source,
 				"choice_id": choice,
 				"tags": tags.duplicate(true),
-				"context": entry.get("context", {}).duplicate(true) if entry.get("context", {}) is Dictionary else {},
-				"witness_ids": entry.get("witness_ids", []).duplicate() if entry.get("witness_ids", []) is Array else [],
+				"context": saved_context.duplicate(true) if saved_context is Dictionary else {},
+				"witness_ids": saved_witnesses.duplicate() if saved_witnesses is Array else [],
 			})
 		if history.size() > HISTORY_LIMIT:
 			history = history.slice(history.size() - HISTORY_LIMIT)
