@@ -375,6 +375,9 @@ static func start_quest(simulation: WorldSimulation, quest_id: String) -> Dictio
 	var registered := register_definitions(journal)
 	if registered.get("ok", false) != true:
 		return registered
+	# Initialise the durable governance posture as soon as the first chapter starts.
+	# Tests and downstream systems may inspect this state before the first policy resolves.
+	ensure_state(journal)
 	var started := journal.start_quest(quest_id)
 	if started.get("ok", false) == true:
 		journal.world_flags[ACTIVE_CHAPTER_FLAG] = quest_id
