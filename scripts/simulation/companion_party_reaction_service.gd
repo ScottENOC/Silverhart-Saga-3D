@@ -112,6 +112,9 @@ static func private_reaction_dialogue(simulation: WorldSimulation, entry_id: Str
 	var entry := state.entry_for_id(entry_id)
 	if entry.is_empty() or not ["available", "in_conversation"].has(String(entry.get("status", ""))):
 		return {"ok":false,"reason":"reaction_not_available"}
+	if simulation.clock.world_seconds > float(entry.get("expires_at", 0.0)):
+		entry["status"] = "expired"
+		return {"ok":false,"reason":"reaction_expired"}
 	entry["status"] = "in_conversation"
 	var speaker := String(entry.get("companion_name", "Companion"))
 	var body := String(entry.get("deferred_text", "I wanted to talk about what happened earlier."))
