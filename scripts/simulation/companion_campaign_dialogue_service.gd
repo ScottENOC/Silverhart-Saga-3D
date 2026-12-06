@@ -592,7 +592,7 @@ static func _append_reaction_lines_to_dialogue(result: Dictionary, presentation:
 		var speaker := String(reaction.get("companion_name", "Companion"))
 		if String(reaction.get("channel", "")) == "whisper":
 			speaker += " (quietly)"
-	var line := String(reaction.get("text", "")).strip_edges()
+		var line := String(reaction.get("text", "")).strip_edges()
 		if not line.is_empty():
 			lines.append("%s: %s" % [speaker, line])
 	if lines.is_empty():
