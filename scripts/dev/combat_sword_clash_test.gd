@@ -147,6 +147,9 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var best_extension_error := INF
 	var best_extension_fraction := 0.0
 	var best_pose: Dictionary = {}
+	var candidate_rejections: Dictionary = {}
+	var candidate_samples: Array[String] = []
+	var candidates_tested := 0
 	# Search actual root positions. Every candidate is passed through the same
 	# weapon-arm solver and joint/collision constraints used by the live IK layer.
 	for distance_step in range(120):
@@ -160,8 +163,20 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		var candidate: Dictionary = _reach_weapon_grip(
 			aldric, aldric_skeleton, aldric_director, final_grip_target, candidate_direction
 		)
+		candidates_tested += 1
 		var pose: Dictionary = candidate.get("weapon_pose", {})
-		if bool(candidate.get("ok", false)) and bool(pose.get("valid", false)) and bool(pose.get("weapon_valid", false)):
+		var rejection_reason := ""
+		if not bool(candidate.get("ok", false)):
+			rejection_reason = str(candidate.get("reason", "weapon grip command rejected"))
+		elif not bool(pose.get("valid", false)):
+			rejection_reason = "invalid arm pose: %s" % str(pose.get("reasons", pose.get("reason", "unknown")))
+		elif not bool(pose.get("weapon_valid", false)):
+			rejection_reason = "invalid weapon orientation: %s" % str(pose.get("reason", "unknown"))
+		if rejection_reason != "":
+			candidate_rejections[rejection_reason] = int(candidate_rejections.get(rejection_reason, 0)) + 1
+			if candidate_samples.size() < 8:
+				candidate_samples.append("distance=%.3f reason=%s" % [root_distance, rejection_reason])
+		else:
 			var grip_offset := float(pose.get("grip_offset_m", 0.0))
 			var solved_extension := (Vector3(pose["shoulder"]).distance_to(Vector3(pose["wrist"])) + grip_offset) / maxf(0.001, shoulder_to_elbow + elbow_to_wrist + grip_offset)
 			var extension_error := absf(solved_extension - ARM_HAND_EXTENSION_FRACTION)
@@ -174,7 +189,22 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		if best_extension_error <= 0.005:
 			break
 	if best_distance < 0.0:
-		_fail("No starting distance produced a valid, collision-free solved weapon-arm pose")
+		approach_metrics["arm_only_candidates_tested"] = candidates_tested
+		approach_metrics["arm_only_candidate_rejections"] = candidate_rejections
+		approach_metrics["arm_only_candidate_samples"] = candidate_samples
+		approach_metrics["arm_only_target_capsule_radius_m"] = capsule_radius
+		approach_metrics["arm_only_target_capsule_height_m"] = capsule_axis.length()
+		approach_metrics["arm_only_blade_length_m"] = blade_length
+		approach_metrics["arm_only_arm_upper_m"] = shoulder_to_elbow
+		approach_metrics["arm_only_arm_fore_m"] = elbow_to_wrist
+		approach_metrics["arm_only_hand_m"] = wrist_to_hand
+		approach_metrics["arm_only_final_grip_target"] = final_grip_target
+		approach_metrics["arm_only_attack_direction"] = attack_direction
+		print("COMBAT_ARM_ONLY_CANDIDATES tested=%d rejections=%s samples=%s target=%s radius=%.3f blade=%.3f arm=(%.3f,%.3f,%.3f)" % [
+			candidates_tested, str(candidate_rejections), str(candidate_samples), final_grip_target,
+			capsule_radius, blade_length, shoulder_to_elbow, elbow_to_wrist, wrist_to_hand
+		])
+		_fail("No starting distance produced a valid, collision-free solved weapon-arm pose; see candidate rejection diagnostics")
 		return
 
 	# Re-apply the selected solved geometry at the chosen root position, then
