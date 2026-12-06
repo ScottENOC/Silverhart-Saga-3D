@@ -91,8 +91,9 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var quest_chain := quest_chain_state_for(simulation)
 	var wren_arc := wren_arc_state_for(simulation)
 	var behaviour_memory := behaviour_memory_for(simulation)
+	var party_reactions := party_reaction_state_for(simulation)
 	var evergreen_dialogue = load("res://scripts/simulation/companion_evergreen_dialogue_service.gd")
-	if relationships == null or quest_chain == null or wren_arc == null or behaviour_memory == null or evergreen_dialogue == null:
+	if relationships == null or quest_chain == null or wren_arc == null or behaviour_memory == null or party_reactions == null or evergreen_dialogue == null:
 		return false
 	var relationship_data: Variant = saved_state.get("relationships", {})
 	var quest_chain_data: Variant = saved_state.get("quest_chain", {})
@@ -106,6 +107,9 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var behaviour_data: Variant = saved_state.get("player_behaviour_evidence", {})
 	if behaviour_data is Dictionary:
 		behaviour_memory.from_dict(behaviour_data)
+	var reaction_data: Variant = saved_state.get("companion_party_reactions", {})
+	if reaction_data is Dictionary:
+		party_reactions.from_dict(reaction_data)
 	var reaction_data: Variant = saved_state.get("companion_party_reactions", {})
 	if reaction_data is Dictionary:
 		party_reactions.from_dict(reaction_data)
