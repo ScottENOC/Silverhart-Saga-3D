@@ -12,6 +12,7 @@ func _initialize() -> void:
 	_test_cross_reaction_uses_effective_resolution()
 	_test_wren_delegation_is_recorded_separately()
 	_test_aelwen_records_and_returns_its_cross_reaction()
+	_test_earlier_companion_quest_returns_cross_reaction_once()
 	_test_completed_save_backfills_evidence_idempotently()
 	if _failures > 0:
 		push_error("%d companion behaviour integration assertion(s) failed." % _failures)
@@ -103,6 +104,23 @@ func _test_aelwen_records_and_returns_its_cross_reaction() -> void:
 	_check(reactions.size() == 1, "Aelwen's effective resolution selects the authored Fenn reaction")
 	if not reactions.is_empty():
 		_check(String(reactions[0].get("companion_id", "")) == "fenn_oakheart", "Aelwen reaction targets Fenn")
+
+
+func _test_earlier_companion_quest_returns_cross_reaction_once() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.campaign_journal.quests["aldric_broken_vigil"] = {
+		"status":"completed",
+		"resolution":"buried_for_money",
+	}
+	var first := DIALOGUE_SERVICE.sync_completed_behaviour_outcomes(simulation, "aldric_broken_vigil", true)
+	var second := DIALOGUE_SERVICE.sync_completed_behaviour_outcomes(simulation, "aldric_broken_vigil", true)
+	var reactions: Array = first.get("cross_reactions", [])
+	_check(int(first.get("recorded", 0)) == 1, "The earlier companion quest outcome is recorded")
+	_check(reactions.size() == 1, "The authored Wren reaction is returned with the completion sync")
+	if not reactions.is_empty():
+		_check(String(reactions[0].get("companion_id", "")) == "wren_talbot", "The earlier quest reaction uses its authored companion")
+	_check(int(second.get("recorded", 0)) == 0, "Repeated resolution cannot replay the reaction")
+	_check(second.get("cross_reactions", []).is_empty(), "A reaction is not returned again after evidence was recorded")
 
 
 func _test_completed_save_backfills_evidence_idempotently() -> void:
