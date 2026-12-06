@@ -82,7 +82,7 @@ func solve(
 	)
 	if not bool(arm_pose.get("valid", false)):
 		arm_pose["weapon_valid"] = false
-		arm_pose["detail_reason"] = str(arm_pose.get("reason", "unknown arm pose failure"))
+		arm_pose["detail_reason"] = ", ".join(PackedStringArray(arm_pose.get("reasons", []))) if not arm_pose.get("reasons", []).is_empty() else str(arm_pose.get("reason", "unknown arm pose failure"))
 		arm_pose["reason"] = "arm cannot reach a valid weapon grip pose"
 		return arm_pose
 
