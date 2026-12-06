@@ -64,12 +64,12 @@ func plan_approach(rig: RefCounted, tip_for_dir: Callable, surface_normal: Vecto
 ## Returns {valid, status, reasons, swivel_deg, shoulder, elbow, wrist, tip, hand_dir,
 ##          elbow_flexion_deg, shoulder_extension_deg, wrist_deviation_deg, min_clearance_m}.
 ## status is "ok", "out_of_reach" or "no_valid_pose".
-func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array = [], swivel_hint_deg: float = 0.0, swivel_step_deg: float = SWIVEL_STEP_DEG, search_limit_deg: float = 180.0, wrist_axis: Vector3 = Vector3.ZERO) -> Dictionary:
+func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array = [], swivel_hint_deg: float = 0.0, swivel_step_deg: float = SWIVEL_STEP_DEG, search_limit_deg: float = 180.0, tip_offset_dir: Vector3 = Vector3.ZERO) -> Dictionary:
 	var dir := hand_dir.normalized()
-	var deviation_axis := wrist_axis.normalized() if wrist_axis.length_squared() >= 1e-8 else dir
-	var wrist_target: Vector3 = tip_target - dir * float(rig.hand_len)
+	var offset_dir := tip_offset_dir.normalized() if tip_offset_dir.length_squared() >= 1e-8 else dir
+	var wrist_target: Vector3 = tip_target - offset_dir * float(rig.hand_len)
 
-	var first := _evaluate(rig, wrist_target, dir, deviation_axis, touch_ids, deg_to_rad(swivel_hint_deg))
+	var first := _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(swivel_hint_deg))
 	if first["status"] == "out_of_reach":
 		return first
 	if bool(first["valid"]):
@@ -80,7 +80,7 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 	for i in range(1, steps + 1):
 		for sign_value in [1.0, -1.0]:
 			var angle: float = swivel_hint_deg + swivel_step_deg * float(i) * sign_value
-			var candidate := _evaluate(rig, wrist_target, dir, deviation_axis, touch_ids, deg_to_rad(angle))
+			var candidate := _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(angle))
 			if bool(candidate["valid"]):
 				return candidate
 			if (candidate["reasons"] as Array).size() < (best["reasons"] as Array).size():
@@ -91,23 +91,23 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 
 ## One pose, no search: the arm with the fingertip on `tip_target`, the hand pointing along `hand_dir` and the elbow at
 ## exactly `swivel_deg`. Same result as solve(). For callers that do their own search over swivel or hand direction.
-func evaluate(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array, swivel_deg: float, wrist_axis: Vector3 = Vector3.ZERO) -> Dictionary:
+func evaluate(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: Array, swivel_deg: float, tip_offset_dir: Vector3 = Vector3.ZERO) -> Dictionary:
 	var dir := hand_dir.normalized()
-	var deviation_axis := wrist_axis.normalized() if wrist_axis.length_squared() >= 1e-8 else dir
-	return _evaluate(rig, tip_target - dir * float(rig.hand_len), dir, deviation_axis, touch_ids, deg_to_rad(swivel_deg))
+	var offset_dir := tip_offset_dir.normalized() if tip_offset_dir.length_squared() >= 1e-8 else dir
+	return _evaluate(rig, tip_target - offset_dir * float(rig.hand_len), dir, offset_dir, touch_ids, deg_to_rad(swivel_deg))
 
 
-func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, wrist_axis: Vector3, touch_ids: Array, swivel_rad: float) -> Dictionary:
+func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, tip_offset_dir: Vector3, touch_ids: Array, swivel_rad: float) -> Dictionary:
 	var ik := TwoBoneIK.solve(rig.shoulder, wrist_target, rig.upper_len, rig.fore_len, rig.rest_pole, swivel_rad)
 	var elbow: Vector3 = ik["mid"]
 	var wrist: Vector3 = ik["end"]
-	var tip: Vector3 = wrist + hand_dir * float(rig.hand_len)
+	var tip: Vector3 = wrist + tip_offset_dir * float(rig.hand_len)
 	var reasons: Array = []
 
 	var upper_dir: Vector3 = (elbow - rig.shoulder).normalized()
 	var fore_dir: Vector3 = (wrist - elbow).normalized()
 	var extension: float = rig.limits.shoulder_extension_deg(upper_dir, rig.frame_forward)
-	var deviation := rad_to_deg(acos(clampf(fore_dir.dot(wrist_axis), -1.0, 1.0)))
+	var deviation := rad_to_deg(acos(clampf(fore_dir.dot(hand_dir), -1.0, 1.0)))
 	var flexion: float = ik["flexion_deg"]
 
 	if not bool(ik["reached"]):
@@ -139,7 +139,7 @@ func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, wrist_
 		"wrist": wrist,
 		"tip": tip,
 		"hand_dir": hand_dir,
-		"wrist_axis": wrist_axis,
+		"tip_offset_dir": tip_offset_dir,
 		"elbow_flexion_deg": flexion,
 		"shoulder_extension_deg": extension,
 		"wrist_deviation_deg": deviation,
