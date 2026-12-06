@@ -105,6 +105,38 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	return true
 
 
+## Shared entry point for authored campaign choices. Callers supply semantic tags
+## from the actual selected outcome; the memory layer never infers morality.
+static func record_player_choice(
+	simulation: WorldSimulation,
+	evidence_key: String,
+	source_id: String,
+	choice_id: String,
+	tags: Dictionary,
+	context: Dictionary = {},
+	witness_ids: Array = []
+) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	var memory := behaviour_memory_for(simulation)
+	if memory == null:
+		return {"ok": false, "reason": "missing_behaviour_memory"}
+	var result := memory.record_evidence(evidence_key, source_id, choice_id, tags, context, witness_ids)
+	if bool(result.get("ok", false)):
+		simulation.action_committed.emit(SimulationEvent.new(
+			"player_behaviour_evidence_recorded",
+			simulation.player_character_id,
+			source_id,
+			{
+				"evidence_key": evidence_key,
+				"choice_id": choice_id,
+				"tags": tags.duplicate(true),
+				"witness_ids": witness_ids.duplicate()
+			}
+		))
+	return result
+
+
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
 
