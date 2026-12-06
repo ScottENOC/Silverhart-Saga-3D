@@ -37,6 +37,9 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Download selected CC0 medieval tent
+        run: python tools/import-camp-tent.py
+
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
