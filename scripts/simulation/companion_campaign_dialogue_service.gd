@@ -303,6 +303,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return wren_crown_result
 	if choice_id.begins_with("wren_price_"):
 		var wren_price_result := WREN_PRICE_DIALOGUE.resolve_choice(simulation, choice)
+		if choice_id == "wren_price_intro_wren_leads" and bool(wren_price_result.get("ok", false)):
+			_record_behaviour_outcome(simulation, "wren_price_of_silence", "wren_leads", "wren_leads")
 		sync_completed_behaviour_outcomes(simulation)
 		return wren_price_result
 	if choice_id.begins_with("wren_parents_"):
