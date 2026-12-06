@@ -16,7 +16,7 @@ The scene creates three authored companion actors through `CampaignCharacterActo
 
 Each actor enters from the same marked approach, walks to their own bedroll using the production `HexActorPresentation.present_move_to` movement path, and starts `AraCharacterActor.play_camp_activity("sleep")`. The production sleep path plays Ara's one-shot `lie_down` transition and then the looping `sleep` clip. The next character is not spawned until the previous character has completed that transition.
 
-The three characters use separate instances of the established in-game tent layout and its existing bedroll presentation. The scene holds all three sleeping poses for inspection. Replay restarts the sequence; Pause/Resume freezes the scene tree.
+The scene uses the imported Canvas Ridge Tent model from vinish.dev for the two indoor sleepers, while Mirabel uses the existing open-air bedroll. The live camp presenter continues to place the two bedrolls from its authoritative tent sleep positions. The scene holds all three sleeping poses for inspection. Replay restarts the sequence; Pause/Resume freezes the scene tree.
 
 ## What it checks
 
@@ -30,6 +30,6 @@ This is a visual integration scene, not a claim that all body/bedroll intersecti
 
 ## GIF preview
 
-The `Camp lie-down GIF preview` GitHub Actions workflow renders the live campsite presentation with the real Ara character assets at 12 fps. It uploads a phone-friendly 720 px looping GIF plus the source PNG frames as the `camp-three-character-lie-down-gif` workflow artifact (7-day retention).
+The `Camp lie-down GIF preview` GitHub Actions workflow downloads the selected tent GLB, imports it into Godot, and renders the live campsite presentation with the real Ara character assets at 12 fps. Run `python tools/import-camp-tent.py` locally to install the same model. The model is CC BY 4.0; the required credit is recorded in `CREDITS.md`. It uploads a phone-friendly 720 px looping GIF plus the source PNG frames as the `camp-three-character-lie-down-gif` workflow artifact (7-day retention).
 
 The capture exits unsuccessfully if any character cannot be created, walk, complete the Ara lie-down transition, or enter the sleep hold. This prevents a broken sequence from being reported as a successful preview.
