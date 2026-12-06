@@ -921,14 +921,15 @@ func _build_characters() -> bool:
 	if wren_skeleton == null or aldric_skeleton == null:
 		return _fail("A companion model did not expose a Skeleton3D")
 
-	wren_director = POSE_DIRECTOR.new()
-	wren_director.name = "PoseDirector"
-	wren.add_child(wren_director)
-	var wren_caps: Dictionary = wren_director.setup(wren_skeleton, {"id": "wren", "legs": {"blend_seconds": 0.08}})
-	if not arm_only and not bool(wren_caps.get("leg_left", false)):
-		return _fail("Wren's real rig did not expose a controllable left leg")
-	if not arm_only and (not bool(wren_caps.get("lean", false)) or not bool(wren_caps.get("look", false))):
-		return _fail("Wren's real rig needs torso lean and head-look control for coordinated weight transfer")
+	if not arm_only:
+		wren_director = POSE_DIRECTOR.new()
+		wren_director.name = "PoseDirector"
+		wren.add_child(wren_director)
+		var wren_caps: Dictionary = wren_director.setup(wren_skeleton, {"id": "wren", "legs": {"blend_seconds": 0.08}})
+		if not bool(wren_caps.get("leg_left", false)):
+			return _fail("Wren's real rig did not expose a controllable left leg")
+		if not bool(wren_caps.get("lean", false)) or not bool(wren_caps.get("look", false)):
+			return _fail("Wren's real rig needs torso lean and head-look control for coordinated weight transfer")
 
 	aldric_director = POSE_DIRECTOR.new()
 	aldric_director.name = "PoseDirector"
