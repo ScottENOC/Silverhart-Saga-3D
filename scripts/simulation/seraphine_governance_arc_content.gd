@@ -318,11 +318,30 @@ static func _queen_label(simulation: WorldSimulation) -> String:
 	return ""
 
 
+static func _sync_existing_consequences(simulation: WorldSimulation) -> void:
+	if simulation == null or simulation.campaign_journal == null:
+		return
+	var journal := simulation.campaign_journal
+	var wizard_state := journal.quest_state("wizard_vendetta")
+	if String(wizard_state.get("status", "")) == "completed" and String(wizard_state.get("decisions", {}).get("resolution", "")) == "queen":
+		_record(journal, "existing:wizard_evidence", {"confidence":7,"centralisation":2}, "trusted the Crown with evidence against its own Court Wizard", simulation.clock.world_seconds)
+	var wren_state := journal.quest_state("wren_crown_quiet_hand")
+	if String(wren_state.get("status", "")) == "completed":
+		var effective := String(wren_state.get("effective_resolution", wren_state.get("resolution", "")))
+		if effective == "public_inquiry":
+			_record(journal, "existing:wren_inquiry", {"restraint":10,"centralisation":-2}, "the Crown survived public scrutiny of an old cover-up", simulation.clock.world_seconds)
+		elif effective == "restore_names":
+			_record(journal, "existing:wren_names", {"restraint":7}, "the Crown accepted public repair for people its own offices erased", simulation.clock.world_seconds)
+		elif effective == "bury_for_stability":
+			_record(journal, "existing:wren_bury", {"restraint":-13,"centralisation":8}, "an old Crown scandal was buried again for stability", simulation.clock.world_seconds)
+
+
 static func decorate_dialogue(simulation: WorldSimulation, npc_id: String, dialogue: Dictionary) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return dialogue
 	var result := dialogue.duplicate(true)
 	if QUEEN_IDS.has(npc_id.to_lower()):
+		_sync_existing_consequences(simulation)
 		_register_definitions(simulation.campaign_journal)
 		var label := _queen_label(simulation)
 		if result.is_empty() and not label.is_empty():
