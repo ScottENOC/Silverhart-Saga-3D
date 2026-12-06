@@ -85,7 +85,15 @@ func solve(
 	if not bool(arm_pose.get("valid", false)):
 		arm_pose["weapon_valid"] = false
 		arm_pose["detail_reason"] = ", ".join(PackedStringArray(arm_pose.get("reasons", []))) if not arm_pose.get("reasons", []).is_empty() else str(arm_pose.get("reason", "unknown arm pose failure"))
-		arm_pose["reason"] = "arm cannot reach a valid weapon grip pose"
+		var requested_wrist := grip_target - desired_grip_direction * grip_offset_m
+		var requested_reach := rig.shoulder.distance_to(requested_wrist)
+		arm_pose["requested_wrist"] = requested_wrist
+		arm_pose["requested_reach_m"] = requested_reach
+		arm_pose["maximum_reach_m"] = rig.upper_len + rig.fore_len - 1.0e-5
+		arm_pose["minimum_reach_m"] = absf(rig.upper_len - rig.fore_len) + 1.0e-5
+		arm_pose["reason"] = "arm cannot reach a valid weapon grip pose (wrist reach %.3fm; permitted %.3f-%.3fm)" % [
+			requested_reach, arm_pose["minimum_reach_m"], arm_pose["maximum_reach_m"]
+		]
 		return arm_pose
 
 	var roll_rad := float(roll.get("delta_radians", 0.0))
