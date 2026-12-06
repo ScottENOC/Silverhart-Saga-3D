@@ -58,8 +58,8 @@ func _test_separates_hand_axis_from_grip_offset() -> void:
 	var rig: RefCounted = Fixtures.make_rig(Fixtures.adult(), &"right", false)
 	rig.proxies = []
 	var grip_offset_axis := Vector3.FORWARD
-	var target_wrist := rig.shoulder + Vector3(0.0, -0.30, 0.0)
-	var grip_target := target_wrist + grip_offset_axis * float(rig.hand_len)
+	var target_wrist: Vector3 = rig.shoulder + Vector3(0.0, -0.30, 0.0)
+	var grip_target: Vector3 = target_wrist + grip_offset_axis * float(rig.hand_len)
 	var pose := ArmPoseSolver.new().evaluate(
 		rig, grip_target, HAND_AXIS, [], 0.0, grip_offset_axis
 	)
