@@ -5,13 +5,11 @@ extends Node3D
 
 const ACTOR_FACTORY := preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_STATE := preload("res://scripts/simulation/character_state.gd")
+const CAMP_WORLD_PRESENTATION := preload("res://scripts/presentation/camp_world_presentation.gd")
 
-const ENTRY_POSITION := Vector3(0.0, 0.0, 6.0)
-const BEDROLL_POSITIONS := [
-	Vector3(-2.15, 0.0, 0.0),
-	Vector3(0.0, 0.0, 0.0),
-	Vector3(2.15, 0.0, 0.0)
-]
+const ENTRY_POSITION := Vector3(0.0, 0.0, 6.5)
+const TENT_POSITIONS := [Vector3(-5.0, 0.0, -4.5), Vector3(0.0, 0.0, -4.5), Vector3(5.0, 0.0, -4.5)]
+const BEDROLL_POSITIONS := TENT_POSITIONS
 const WALK_SPEED := 1.65
 const TRANSITION_TIMEOUT := 8.0
 const CAPTURE_FPS := 12
@@ -56,9 +54,9 @@ func _build_stage() -> void:
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(24.0, 20.0)
+	ground_mesh.size = Vector2(28.0, 24.0)
 	ground.mesh = ground_mesh
-	ground.position = Vector3(0.0, -0.06, 0.0)
+	ground.position = Vector3(0.0, -0.06, -1.0)
 	ground.material_override = _material(Color("#6c6655"), 0.95)
 	add_child(ground)
 
@@ -90,73 +88,35 @@ func _build_stage() -> void:
 	var camera := Camera3D.new()
 	camera.name = "ReviewCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 10.8
-	camera.position = Vector3(7.5, 7.0, 12.5)
+	camera.size = 17.0
+	camera.position = Vector3(10.0, 10.0, 14.0)
 	add_child(camera)
-	camera.look_at(Vector3(0.0, 0.9, 1.2), Vector3.UP)
+	camera.look_at(Vector3(0.0, 0.8, -1.6), Vector3.UP)
 	camera.make_current()
 
-	_build_tent_backdrop()
-	_build_campfire()
-	for index in range(BEDROLL_POSITIONS.size()):
-		_build_bedroll(index, BEDROLL_POSITIONS[index])
-
-func _build_tent_backdrop() -> void:
-	var tent := Node3D.new()
-	tent.name = "CanvasTentBackdrop"
-	tent.position = Vector3(0.0, 0.0, -3.5)
-	add_child(tent)
-	var canvas := _material(Color("#9a896c"), 0.94)
-	var seam := _material(Color("#554a3a"), 0.9)
-	_add_box(tent, "LeftCanvas", Vector3(-1.15, 0.85, 0.0), Vector3(0.12, 1.7, 3.4), canvas)
-	_add_box(tent, "RightCanvas", Vector3(1.15, 0.85, 0.0), Vector3(0.12, 1.7, 3.4), canvas)
-	_add_box(tent, "RoofLeft", Vector3(-0.58, 1.82, 0.0), Vector3(1.38, 0.12, 3.6), canvas, Vector3(0.0, 0.0, deg_to_rad(-38.0)))
-	_add_box(tent, "RoofRight", Vector3(0.58, 1.82, 0.0), Vector3(1.38, 0.12, 3.6), canvas, Vector3(0.0, 0.0, deg_to_rad(38.0)))
-	_add_cylinder(tent, "RidgePole", Vector3(0.0, 2.35, 0.0), 0.045, 3.8, seam, Vector3(deg_to_rad(90.0), 0.0, 0.0))
-	_add_box(tent, "EntranceLeft", Vector3(-0.53, 0.75, 1.68), Vector3(0.12, 1.5, 0.08), canvas)
-	_add_box(tent, "EntranceRight", Vector3(0.53, 0.75, 1.68), Vector3(0.12, 1.5, 0.08), canvas)
-
-func _build_campfire() -> void:
-	var fire := Node3D.new()
-	fire.name = "CampfireProp"
-	fire.position = Vector3(-4.0, 0.0, -1.8)
-	add_child(fire)
-	var wood := _material(Color("#49372a"), 0.98)
-	var ember := _material(Color("#e58b39"), 0.6, true)
-	_add_cylinder(fire, "LogOne", Vector3(0.0, 0.11, 0.0), 0.10, 1.0, wood, Vector3(0.0, 0.0, deg_to_rad(90.0)))
-	_add_cylinder(fire, "LogTwo", Vector3(0.0, 0.12, 0.0), 0.10, 1.0, wood, Vector3(0.0, deg_to_rad(90.0), deg_to_rad(90.0)))
-	var flame := MeshInstance3D.new()
-	flame.name = "EmberGlow"
-	var flame_mesh := SphereMesh.new()
-	flame_mesh.radius = 0.24
-	flame_mesh.height = 0.48
-	flame.mesh = flame_mesh
-	flame.position.y = 0.34
-	flame.material_override = ember
-	fire.add_child(flame)
-	var glow := OmniLight3D.new()
-	glow.position.y = 0.55
-	glow.light_color = Color("#f4a45b")
-	glow.light_energy = 1.1
-	glow.omni_range = 5.0
-	fire.add_child(glow)
-
-func _build_bedroll(index: int, position: Vector3) -> void:
-	var bedroll := Node3D.new()
-	bedroll.name = "Bedroll_%d" % (index + 1)
-	bedroll.position = position
-	add_child(bedroll)
-	_add_box(bedroll, "RolledBlanket", Vector3(0.0, 0.13, 0.0), Vector3(0.92, 0.20, 2.0), _material(Color("#75664e"), 0.98))
-	_add_box(bedroll, "Pillow", Vector3(0.0, 0.25, -0.72), Vector3(0.72, 0.18, 0.42), _material(Color("#b8aa8d"), 0.98))
-	_add_box(bedroll, "GroundMat", Vector3(0.0, 0.025, 0.0), Vector3(1.08, 0.035, 2.18), _material(Color("#494638"), 1.0))
-	var marker := Label3D.new()
-	marker.text = "BEDROLL %d" % (index + 1)
-	marker.position = Vector3(0.0, 0.48, 1.2)
-	marker.font_size = 36
-	marker.pixel_size = 0.002
-	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	marker.modulate = Color("#eee2c8")
-	bedroll.add_child(marker)
+	# Use the same campsite presentation as the live game. This means the test
+	# exercises its tent, bedroll, fire and carried-gear props instead of
+	# maintaining a separate visual approximation.
+	var camp := CAMP_WORLD_PRESENTATION.new() as CampWorldPresentation
+	camp.name = "LiveCampWorldPresentation"
+	add_child(camp)
+	var tent_offsets: Array[Dictionary] = []
+	var arrangements: Array[Dictionary] = []
+	for index in range(TENT_POSITIONS.size()):
+		tent_offsets.append({
+			"position": TENT_POSITIONS[index],
+			"rotation_y": 0.0,
+			"sleep_positions": [Vector3(0.0, 0.12, 0.0)]
+		})
+		arrangements.append({
+			"tent_index": index,
+			"character_ids": [String(CHARACTERS[index]["id"])]
+		})
+	camp.present_camp(
+		{"position": Vector3.ZERO, "tent_offsets": tent_offsets},
+		arrangements,
+		{"fire_lit": true, "camp_inventory": [{"id": "rucksack"}]}
+	)
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
