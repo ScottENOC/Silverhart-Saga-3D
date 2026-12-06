@@ -228,6 +228,16 @@ static func _register_definitions(journal: CampaignJournal) -> void:
 		journal.register_quest_definition({"id":quest_id,"title":String(chapter["title"]),"giver":"Queen Seraphine Corrin","description":String(chapter["intro"]),"prerequisites":prerequisites,"objectives":objectives})
 
 
+static func register_definitions(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok":false,"reason":"missing_journal"}
+	_register_definitions(journal)
+	for quest_id in ORDER:
+		if not journal.quest_definitions.has(quest_id):
+			return {"ok":false,"reason":"definition_registration_failed","quest_id":quest_id}
+	return {"ok":true,"registered_quest_ids":ORDER.duplicate()}
+
+
 static func can_start(simulation: WorldSimulation, quest_id: String) -> bool:
 	if simulation == null or simulation.campaign_journal == null or not CHAPTERS.has(quest_id):
 		return false
