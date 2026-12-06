@@ -87,6 +87,7 @@ def main():
     parser.add_argument("--skirt-length-cm", default="45")
     parser.add_argument("--max-builds", type=int, default=2, help="Maximum character/garment jobs in this batch; 0 means unlimited.")
     parser.add_argument("--skip-existing", action="store_true", help="Skip outputs whose manifest cache key and output hash still match.")
+    parser.add_argument("--characters", default="all", help="Comma-separated canonical wearer keys to build, or all.")
     opt = parser.parse_args()
     if opt.max_builds < 0:
         parser.error("--max-builds must be zero or greater")
@@ -167,6 +168,16 @@ def main():
             "name": str(profile.get("params", {}).get("name", key)),
             "skirt_length_cm": skirt_length,
         })
+
+    selected = {value.strip().lower().replace("-", "_") for value in opt.characters.split(",") if value.strip()}
+    if selected and "all" not in selected:
+        aliases = {"wren": "companion_wren_talbot", "main_character": "player", "main": "player"}
+        selected = {aliases.get(value, value) for value in selected}
+        entries = [entry for entry in entries if str(entry["key"]).lower().replace("-", "_") in selected]
+        found = {str(entry["key"]).lower().replace("-", "_") for entry in entries}
+        missing = selected - found
+        if missing:
+            raise RuntimeError("Requested garment wearer(s) not found: " + ", ".join(sorted(missing)))
 
     # Fail closed if a legacy companion alias ever leaks through profile
     # selection: never publish a second short-name directory again.
