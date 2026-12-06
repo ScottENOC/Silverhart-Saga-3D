@@ -44,11 +44,30 @@ The runtime store emits a `player_behaviour_evidence_recorded` simulation event 
 - The evidence state is presentation-agnostic. It contains witness metadata but does not decide whether a witness was in hearing range or had line of sight.
 - No dialogue UI, scene, or camp-only subsystem owns this state.
 
+## Phase 2 — source outcome inventory imported
+
+The source module `partyConversationRollout.js` at Hex-crpg commit `5b4659798bbb6b8224c5907c825e2c627b29e64a` defines **20 quest mappings, 80 explicit resolution outcomes and 10 cross-companion reaction rules**. These have been copied into `CompanionBehaviourOutcomeContent` with the source commit pinned in the class.
+
+The 20 quest IDs are:
+- `aelwen_living_accord`, `balrik_last_hold`, `wizard_vendetta`
+- `wren_price_of_silence`, `wren_crown_quiet_hand`
+- `aldric_broken_vigil`, `aldric_measure_of_oath`, `aldric_weight_of_command`
+- `mirabel_unquiet_concordance`, `mirabel_borrowed_voice`, `mirabel_place_for_dangerous_books`
+- `fenn_living_boundary`, `fenn_fire_in_understory`, `fenn_groves_answer`
+- `reyna_empty_blind`, `reyna_shared_watch`, `reyna_rangers_writ`
+- `alden_uncounted`, `alden_missing_sixth`, `alden_rule_for_living`
+
+Delegated resolutions are tagged as delegation/companion agency rather than attributing the companion's effective decision to the player. Cross-companion reactions are keyed by the effective outcome, so a delegated choice can still trigger the authored reaction to the concrete policy that was selected.
+
+**Current boundary:** this is a data import, not a claim that the 20 quest completion paths are wired. The next integration pass must call the shared evidence API from each authoritative quest-resolution owner and route the 10 authored reactions through a real world-dialogue presentation policy. No polling or guessed hearing-distance thresholds should be added to the evidence state.
+
+Regression coverage asserts the 20/80/10 inventory, authored tags/context, delegation semantics and effective-outcome reaction lookup in `tests/test_companion_behaviour_outcome_content.gd`.
+
 ## Deliberately not included yet
 
 The following source features remain separate follow-up work:
 
-1. Port the 20-quest / 80-outcome reaction rollout as data, mapping every supported outcome to explicit tags and companion reactions.
+1. Runtime wiring for the now-imported 20-quest / 80-outcome mapping. The source-derived tags and 10 cross-companion reaction rules are present as data, but quest resolution owners do not all record or deliver them yet.
 2. Add companion expertise/voice weighting from actual character skills, classes and races.
 3. Add public / whispered / deferred reaction routing only after the world dialogue host can supply reliable audience, distance and line-of-sight facts.
 4. Add the private follow-up queue with expiry, urgency, merging and response memory.
