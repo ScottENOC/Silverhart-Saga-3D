@@ -73,14 +73,16 @@ static func route_reactions(
 			state.routed_event_keys.append(routed_key)
 			while state.routed_event_keys.size() > CompanionPartyReactionState.MAX_ROUTED_KEYS:
 				state.routed_event_keys.pop_front()
-			immediate.append({
+			var immediate_entry := {
 				"event_id":routed_event_id,
 				"companion_id":companion_id,
 				"companion_name":String(entry.get("companion_name", "Companion")),
 				"channel":channel,
 				"text":line,
 				"topic":String(reaction.get("topic", "the decision"))
-			})
+			}
+			immediate.append(immediate_entry)
+			simulation.companion_party_reaction_requested.emit(immediate_entry.duplicate(true))
 		else:
 			entry["deferred_text"] = String(reaction.get("deferred_text", line))
 			var result := state.enqueue(entry, now)
@@ -100,7 +102,7 @@ static func pending_for_companion(
 	var snapshot := _validated_snapshot(perception_snapshot, simulation.clock.world_seconds)
 	var recipient: Dictionary = snapshot.get("recipients", {}).get(canonical_id, {})
 	var private_verified := bool(snapshot.get("verified", false)) and bool(recipient.get("private_conversation_allowed", false))
-	return state_for(simulation).pending_for(canonical_id, simulation.clock.world_seconds, private_verified)
+	return state_for(simulation).pending_for(canonical_id, simulation.clock.world_seconds, private_verified, int(recipient.get("privacy_level", 0)))
 
 
 static func private_reaction_dialogue(simulation: WorldSimulation, entry_id: String) -> Dictionary:
@@ -148,14 +150,18 @@ static func resolve_private_reaction_choice(simulation: WorldSimulation, choice_
 	if not bool(result.get("ok", false)):
 		return {"handled":true,"ok":false,"reason":String(result.get("reason", "reaction_not_available"))}
 	var entry: Dictionary = result.get("entry", {})
-	if bool(result.get("resolved", false)):
-		var tags := {"listen":["open_to_dissent"],"close":["closed_to_dissent","hierarchical"]}.get(response_id, [])
+	var response_tags: Dictionary = {
+		"listen":{"open_to_dissent":1.0},
+		"later":{"discretion":1.0},
+		"close":{"closed_to_dissent":1.0,"hierarchical":1.0}
+	}.get(response_id, {})
+	if not response_tags.is_empty():
 		load("res://scripts/simulation/companion_campaign_runtime_store.gd").record_player_choice(
 			simulation,
 			"private_reaction:%s:%s" % [entry_id, response_id],
 			"private_reaction:%s" % entry_id,
 			response_id,
-			{String(tags[0]):1.0, String(tags[1]):1.0} if tags.size() > 1 else {String(tags[0]):1.0},
+			response_tags,
 			{"context":String(entry.get("topic", "private_companion_reaction")),"companion_id":String(entry.get("companion_id", ""))},
 			[String(entry.get("companion_id", ""))]
 		)
@@ -197,6 +203,7 @@ static func _validated_snapshot(snapshot: Dictionary, now: float) -> Dictionary:
 		recipients[companion_id] = {
 			"channels":channels,
 			"private_conversation_allowed":bool(value.get("private_conversation_allowed", false)),
+			"privacy_level":clampi(int(value.get("privacy_level", 0)), 0, 3),
 			"witnessed_choice":bool(value.get("witnessed_choice", false))
 		}
 	return {"verified":true,"captured_at":captured_at,"recipients":recipients}
