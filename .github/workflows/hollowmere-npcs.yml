@@ -109,6 +109,37 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      - name: Require fitted garments before publishing clean female base bodies
+        if: github.event_name == 'push' && github.ref_name == 'dev'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          profiles = json.loads(Path("art/characters/hollowmere/profiles.json").read_text())
+          root = Path("art/characters/ara_runtime/garments/characters")
+          required = ("skirt.glb", "bikini_top.glb", "bikini_bottom.glb")
+          missing = []
+          for character in profiles.get("characters", []):
+              if float(character.get("params", {}).get("gender", 1)) >= 0.5:
+                  continue
+              wearer = character.get("game_id") or character.get("id")
+              absent = [name for name in required if not (root / wearer / name).is_file()]
+              if absent:
+                  missing.append((wearer, absent))
+          if missing:
+              for wearer, absent in missing:
+                  print(f"Fitted garment coverage incomplete for {wearer}: {', '.join(absent)}")
+              raise SystemExit(
+                  "Keeping the existing clothed Hollowmere GLBs: clean base bodies "
+                  "will not be published until every female wearer has all three fitted garments."
+              )
+          print("All female Hollowmere wearers have fitted skirt, top and briefs assets.")
+
+          PY
+
       - name: Commit regenerated Hollowmere models to the integration branch
         if: github.event_name == 'push' && (github.ref_name == 'feature/character-runtime-asset-integration' || github.ref_name == 'dev')
         shell: bash
