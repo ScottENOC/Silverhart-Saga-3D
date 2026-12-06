@@ -10,6 +10,7 @@ const EVENT_WEIGHT_LIMIT := 10.0
 const HISTORY_LIMIT := 80
 const KEY_LIMIT := 240
 const TAG_LIMIT := 48
+const SCORE_TAG_LIMIT := 48
 const WITNESS_LIMIT := 12
 
 var tag_weights: Dictionary = {}
@@ -44,6 +45,8 @@ func record_evidence(
 		var weight := float(raw_weight)
 		if not is_finite(weight) or is_zero_approx(weight):
 			return {"ok": false, "reason": "invalid_tag_weight"}
+		if not tag_weights.has(tag) and not applied.has(tag) and tag_weights.size() + applied.size() >= SCORE_TAG_LIMIT:
+			return {"ok": false, "reason": "too_many_distinct_tags"}
 		applied[tag] = clampf(weight, -EVENT_WEIGHT_LIMIT, EVENT_WEIGHT_LIMIT)
 
 	var clean_witnesses: Array[String] = []
@@ -115,6 +118,8 @@ func from_dict(data: Dictionary) -> bool:
 	var saved_scores: Variant = data.get("tag_weights", {})
 	if saved_scores is Dictionary:
 		for tag_value in saved_scores:
+			if tag_weights.size() >= SCORE_TAG_LIMIT:
+				break
 			var tag := String(tag_value).strip_edges()
 			var raw_score: Variant = saved_scores[tag_value]
 			if tag.is_empty() or not (raw_score is int or raw_score is float):
@@ -125,16 +130,17 @@ func from_dict(data: Dictionary) -> bool:
 
 	var saved_keys: Variant = data.get("known_evidence_keys", [])
 	if saved_keys is Array:
-		for key_value in saved_keys:
-			var key := String(key_value).strip_edges()
+		var key_start := maxi(0, saved_keys.size() - KEY_LIMIT)
+		for index in range(key_start, saved_keys.size()):
+			var key := String(saved_keys[index]).strip_edges()
 			if not key.is_empty() and not known_evidence_keys.has(key):
 				known_evidence_keys.append(key)
-		if known_evidence_keys.size() > KEY_LIMIT:
-			known_evidence_keys = known_evidence_keys.slice(known_evidence_keys.size() - KEY_LIMIT)
 
 	var saved_history: Variant = data.get("history", [])
 	if saved_history is Array:
-		for entry_value in saved_history:
+		var history_start := maxi(0, saved_history.size() - HISTORY_LIMIT)
+		for index in range(history_start, saved_history.size()):
+			var entry_value: Variant = saved_history[index]
 			if not entry_value is Dictionary:
 				continue
 			var entry: Dictionary = entry_value
@@ -144,16 +150,39 @@ func from_dict(data: Dictionary) -> bool:
 			var tags: Variant = entry.get("tags", {})
 			if key.is_empty() or source.is_empty() or choice.is_empty() or not tags is Dictionary:
 				continue
+			var clean_tags: Dictionary = {}
+			for tag_value in tags:
+				if clean_tags.size() >= TAG_LIMIT:
+					break
+				var tag := String(tag_value).strip_edges()
+				var raw_weight: Variant = tags[tag_value]
+				if tag.is_empty() or not (raw_weight is int or raw_weight is float):
+					continue
+				var weight := float(raw_weight)
+				if is_finite(weight) and not is_zero_approx(weight):
+					clean_tags[tag] = clampf(weight, -EVENT_WEIGHT_LIMIT, EVENT_WEIGHT_LIMIT)
+			if clean_tags.is_empty():
+				continue
 			var saved_context: Variant = entry.get("context", {})
 			var saved_witnesses: Variant = entry.get("witness_ids", [])
+			var clean_witnesses: Array[String] = []
+			if saved_witnesses is Array:
+				for witness_value in saved_witnesses:
+					var witness := String(witness_value).strip_edges()
+					if not witness.is_empty() and not clean_witnesses.has(witness):
+						clean_witnesses.append(witness)
+					if clean_witnesses.size() >= WITNESS_LIMIT:
+						break
 			history.append({
 				"evidence_key": key,
 				"source_id": source,
 				"choice_id": choice,
-				"tags": tags.duplicate(true),
+				"tags": clean_tags,
 				"context": saved_context.duplicate(true) if saved_context is Dictionary else {},
-				"witness_ids": saved_witnesses.duplicate() if saved_witnesses is Array else [],
+				"witness_ids": clean_witnesses,
 			})
-		if history.size() > HISTORY_LIMIT:
-			history = history.slice(history.size() - HISTORY_LIMIT)
+			if not known_evidence_keys.has(key):
+				known_evidence_keys.append(key)
+				if known_evidence_keys.size() > KEY_LIMIT:
+					known_evidence_keys = known_evidence_keys.slice(known_evidence_keys.size() - KEY_LIMIT)
 	return true
