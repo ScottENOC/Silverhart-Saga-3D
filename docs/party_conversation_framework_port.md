@@ -101,21 +101,22 @@ Added `CompanionPartyReactionState` and `CompanionPartyReactionService` as simul
 
 - Authored reaction rules now pass through one shared router rather than being left as unconsumed result dictionaries.
 - The router uses the source-derived companion channel profiles and authored urgency/sensitivity/criticism fields to choose between available public and whisper text.
-- A scene must publish a fresh `WorldSimulation.set_dialogue_perception_snapshot` before any immediate reaction is eligible. The snapshot is accepted only when `verified` is true, its world-clock timestamp is within three seconds, and it contains per-companion channel facts.
-- The world scene adapter is responsible for computing those facts from actual 3D visibility, occlusion and hearing checks. The simulation API only validates and transports the result; it does not invent hex-distance hearing or infer line of sight.
+- `CampaignPartyReactionWorldAdapter` now publishes a fresh `WorldSimulation.set_dialogue_perception_snapshot` from the active Hollowmere world scene. It requires the companion to be within the existing two-hex ambient-speech range and performs a 3D physics raycast between actor eye positions; an occluding world collider prevents hearing/visibility and witness credit.
+- The adapter computes privacy using the source's exact nearest-listener bands (3, 7 and 12 hexes), considering active non-party actors actually present in the scene. The two-hex audibility rule reuses the existing ambient chatter range rather than introducing a new threshold.
+- Snapshots are accepted only when `verified` is true and their world-clock timestamp is within three seconds. The simulation API validates and transports the per-companion facts; it does not infer line of sight.
 - If no verified channel is available, the reaction enters a bounded, deduplicated, mergeable and expiring private-conversation queue. The queue is included in campaign runtime save/restore.
 - Private follow-ups are added to that companion's conversation only when the scene snapshot explicitly allows a private conversation and meets the entry's privacy threshold. The player can listen, defer to a safer moment, or close the discussion; responses are recorded as explicit behaviour evidence.
 - Verified witness IDs are now taken only from per-companion `witnessed_choice` facts in the same snapshot. Party membership alone no longer creates witness evidence.
-- Immediate lines are returned as `party_reaction_presentation` and appended to the existing blocking dialogue response, with whisper lines explicitly labelled. This uses the current dialogue panel rather than introducing a competing UI framework.
+- Immediate lines are returned as `party_reaction_presentation` and handed to the existing `CampaignAmbientDialoguePresenter`, which displays actor-attached, real-time-expiring speech bubbles. Whisper lines use the presenter's same text channel but retain the whisper label in presentation data.
 
-**Integration boundary:** this PR provides the shared perception contract and presentation handoff. The 3D world host still needs to publish snapshots from its actual physics/visibility queries and connect the reaction signal to the existing floating-text presentation. Until that adapter is connected, all cross-companion reactions safely defer; no guessed perception is used.
+**Integration boundary:** the active Hollowmere `HollowTankard` world adapter now configures and refreshes the shared perception adapter before companion conversations and choice resolution, and presents immediate reactions through the existing ambient presenter. Other world scenes with independent actor maps must configure the same adapter if they are to support the same reaction behaviour.
 
 ## Deliberately not included yet
 
 The following source features remain separate follow-up work:
 
 1. Port the missing target quest owners for `balrik_last_hold` and `wizard_vendetta`; their source outcome and reaction data is present but cannot run until those quests exist.
-2. Connect the world scene host to publish verified per-companion snapshots from actual 3D physics/visibility and hearing checks. Until then, immediate reactions are not guessed and remain deferred; the existing blocking dialogue panel displays any reaction that is eligible under a verified snapshot.
+2. Wire the same perception/presentation adapter into any additional world scenes that do not use the HollowTankard world controller. The current active Hollowmere scene is wired; no other scene should invent its own hearing or privacy thresholds.
 3. Add companion expertise/voice weighting from actual character skills, classes and races.
 4. Add behaviour-conditioned player voice variants.
 5. Add Queen Seraphine's governance tags and reaction rules against real target quest outcomes.
