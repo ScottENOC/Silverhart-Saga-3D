@@ -137,16 +137,19 @@ static func resolve_private_reaction_choice(simulation: WorldSimulation, choice_
 	if simulation == null or not choice_id.begins_with("companion_private_reaction:"):
 		return {"handled":false}
 	var payload := choice_id.trim_prefix("companion_private_reaction:")
-	var split := payload.rsplit(":", true, 1)
-	if split.size() == 1:
-		var opened := private_reaction_dialogue(simulation, payload)
+	var entry_id := payload
+	var response_id := ""
+	for candidate in ["listen", "later", "close"]:
+		var suffix := ":" + candidate
+		if payload.ends_with(suffix):
+			entry_id = payload.trim_suffix(suffix)
+			response_id = candidate
+			break
+	if response_id.is_empty():
+		var opened := private_reaction_dialogue(simulation, entry_id)
 		if not bool(opened.get("ok", false)):
 			return {"handled":true,"ok":false,"reason":String(opened.get("reason", "reaction_not_available"))}
 		return {"handled":true,"ok":true,"dialogue":opened.get("dialogue", {})}
-	if split.size() != 2:
-		return {"handled":true,"ok":false,"reason":"invalid_private_reaction_choice"}
-	var entry_id := String(split[0])
-	var response_id := String(split[1])
 	var state := state_for(simulation)
 	var result := state.resolve(entry_id, response_id, simulation.clock.world_seconds)
 	if not bool(result.get("ok", false)):
