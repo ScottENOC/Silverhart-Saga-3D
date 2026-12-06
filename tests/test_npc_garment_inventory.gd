@@ -141,7 +141,7 @@ func _run() -> void:
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top", "Wren should have her black bikini top equipped")
 	_check(String(wren.equipped_item_data.get("pants", {}).get("id", "")) == "skirt", "Wren should have her black skirt equipped")
 	_check(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("colour", "") == "#080808", "Wren bikini should use authored near-black")
-	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "lace", "Wren bikini should use a plain, standard fabric")
+	_check(String(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("material_id", "")) == "solid", "Wren bikini should use a plain, standard fabric")
 	_check(is_equal_approx(float(wren.equipped_item_data.get("underTop", {}).get("garment_appearance", {}).get("opacity", 0.0)), 0.9), "Wren's black bikini should have ten percent transparency")
 	var wren_fit: Dictionary = wren.equipped_item_data.get("underBottom", {}).get("garment_appearance", {}).get("fit_sliders", {})
 	for slider_name in ["rise", "front_coverage", "back_coverage", "leg_cut"]:
@@ -345,7 +345,7 @@ func _test_fabric_patterns() -> void:
 	var applied := mesh.get_surface_override_material(0) as StandardMaterial3D
 	_check(applied != null and applied.albedo_texture == GarmentFabricPatterns.get_texture("denim"), "Equipped denim should use its generated pattern texture")
 	var companion_appearances := [
-		{"name": "Wren", "material": "solid", "colour": "#211F1C", "opacity": 0.9},
+		{"name": "Wren", "material": "solid", "colour": "#080808", "opacity": 0.9},
 		{"name": "Mirabel", "material": "satin", "colour": "#1646A0", "opacity": 1.0},
 		{"name": "Dagna", "material": "linen", "colour": "#737D6B", "opacity": 1.0},
 		{"name": "Reyna", "material": "lace", "colour": "#F2F0EA", "opacity": 0.8}
