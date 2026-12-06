@@ -500,7 +500,7 @@ static func _complete(simulation: WorldSimulation, resolution_id: String) -> Dic
 	state["policies"]["last_quest"] = quest_id
 	journal.world_flags[STATE_KEY] = state
 	return {
-		"handled":true,"ok":true,"quest_completed":true,
+		"handled":true,"ok":true,"chapter_completed":true,
 		"status_message":"Royal arc complete: %s  ·  +%d XP." % [String(CHAPTERS[quest_id]["title"]), xp_reward],
 		"xp_reward":xp_reward,
 		"dialogue":{"speaker":"Queen Seraphine","text":String(spec["line"]),"choices":[{"id":"royal_governance_continue","label":"Then it is decided."}]},
