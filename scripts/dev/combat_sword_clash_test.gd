@@ -148,8 +148,8 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var wrist_to_hand := float(arm_rig.hand_len)
 	var best_distance := -1.0
 	var best_extension_error := INF
+	var best_extension_fraction := 0.0
 	var best_pose: Dictionary = {}
-	var best_direction := attack_direction
 	# Search actual root positions. Every candidate is passed through the same
 	# weapon-arm solver and joint/collision constraints used by the live IK layer.
 	for distance_step in range(120):
@@ -170,9 +170,9 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			var extension_error := absf(solved_extension - ARM_HAND_EXTENSION_FRACTION)
 			if extension_error < best_extension_error:
 				best_extension_error = extension_error
+				best_extension_fraction = solved_extension
 				best_distance = root_distance
 				best_pose = pose.duplicate(true)
-				best_direction = candidate_direction
 		aldric_director.stop_reach(&"right")
 		if best_extension_error <= 0.005:
 			break
@@ -253,7 +253,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		_fail("Sword attachment transform changed; weapon must remain rigidly attached to Aldric's hand")
 	approach_metrics = {
 		"starting_root_distance_m": best_distance,
-		"solved_extension_fraction": ARM_HAND_EXTENSION_FRACTION - best_extension_error,
+		"solved_extension_fraction": best_extension_fraction,
 		"upper_arm_length_m": shoulder_to_elbow,
 		"forearm_length_m": elbow_to_wrist,
 		"hand_length_m": wrist_to_hand,
@@ -266,7 +266,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		"strike_frames": 24
 	}
 	print("COMBAT_IK_STRIKE starting_root_distance_m=%.3f solved_extension_fraction=%.3f upper_arm=%.3f forearm=%.3f hand=%.3f grip_offset=%.3f blade=%.3f head_radius=%.3f contact_clearance=%.4f max_grip_error=%.3f min_solver_clearance=%.3f" % [
-		best_distance, ARM_HAND_EXTENSION_FRACTION - best_extension_error,
+		best_distance, best_extension_fraction,
 		shoulder_to_elbow, elbow_to_wrist, wrist_to_hand,
 		float(best_pose.get("grip_offset_m", 0.0)), blade_length, capsule_radius,
 		contact_clearance, max_grip_error, min_solver_clearance
