@@ -44,7 +44,8 @@ static func route_reactions(
 	var immediate: Array[Dictionary] = []
 	var queued: Array[Dictionary] = []
 	var skipped: Array[String] = []
-	var clean_snapshot := _validated_snapshot(perception_snapshot, now)
+	var source_snapshot := perception_snapshot if not perception_snapshot.is_empty() else simulation.get_dialogue_perception_snapshot()
+	var clean_snapshot := _validated_snapshot(source_snapshot, now)
 	var count := mini(reactions.size(), MAX_PER_EVENT)
 	for index in range(count):
 		var value: Variant = reactions[index]
@@ -103,7 +104,8 @@ static func pending_for_companion(
 	if simulation == null:
 		return []
 	var canonical_id := _canonical_companion_id(companion_id)
-	var snapshot := _validated_snapshot(perception_snapshot, simulation.clock.world_seconds)
+	var source_snapshot := perception_snapshot if not perception_snapshot.is_empty() else simulation.get_dialogue_perception_snapshot()
+	var snapshot := _validated_snapshot(source_snapshot, simulation.clock.world_seconds)
 	var recipient: Dictionary = snapshot.get("recipients", {}).get(canonical_id, {})
 	var private_verified := bool(snapshot.get("verified", false)) and bool(recipient.get("private_conversation_allowed", false))
 	var entries := state_for(simulation).pending_for(canonical_id, simulation.clock.world_seconds, private_verified, int(recipient.get("privacy_level", 0)))
