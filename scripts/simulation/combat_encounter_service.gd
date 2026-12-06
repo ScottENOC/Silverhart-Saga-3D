@@ -132,3 +132,15 @@ static func all_defeated(simulation: WorldSimulation, character_ids: Array[Strin
 		if participant != null and participant.can_act():
 			return false
 	return true
+
+
+
+## Compatibility exit for the legacy tavern brawl, whose spawner currently
+## supplies combatants after the quest content has prepared their definitions.
+## New encounters must use begin()/finish() with a captured session.
+static func end_active_combat(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "reason": "missing_simulation"}
+	if simulation.is_in_combat:
+		simulation.end_combat()
+	return {"ok": true}

@@ -17,6 +17,7 @@ const ENEMY_IDS: Array[String] = [
 ]
 const REWARD_GOLD := 30
 const REWARD_EXPERIENCE := 150
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 
 
 static func definition() -> Dictionary:
@@ -157,8 +158,9 @@ static func resolve_brawl(simulation: WorldSimulation) -> Dictionary:
 			ally.time_points = 0.0
 			ally.combat_dormant = false
 			ally.tags.erase("tavern_brawl_ally")
-	if simulation.is_in_combat:
-		simulation.end_combat()
+	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation)
+	if not bool(combat_end.get("ok", false)):
+		return combat_end
 	var player := simulation.get_character(simulation.player_character_id)
 	if player != null:
 		player.gold += REWARD_GOLD
