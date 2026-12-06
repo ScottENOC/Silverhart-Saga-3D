@@ -40,13 +40,10 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 		var ally_skills: Dictionary = ally_profile.get("skills", {})
 		ally.skills = ally_skills.duplicate(true)
 		ally.tags.append("hollowmere_defender")
-		ally.time_points = ActionEconomy.COMBAT_TURN_READY_TP
 
 	for enemy_id in ENEMY_IDS:
 		var enemy := simulation.get_character(enemy_id)
 		var enemy_profile: Dictionary = ENEMY_PROFILES[enemy_id]
-		enemy.side = "enemy"
-		enemy.combat_dormant = false
 		enemy.max_health = int(enemy_profile["health"])
 		enemy.health = enemy.max_health
 		enemy.base_damage = int(enemy_profile["damage"])
@@ -54,7 +51,6 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 		var enemy_skills: Dictionary = enemy_profile.get("skills", {})
 		enemy.skills = enemy_skills.duplicate(true)
 		enemy.tags.append("ironbond_soldier")
-		enemy.time_points = ActionEconomy.COMBAT_TURN_READY_TP
 
 	var encounter_party_ids: Array[String] = []
 	for party_id in COMBAT_ALLY_IDS:
@@ -71,8 +67,7 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 		return encounter_result
 
 	var session: Dictionary = encounter_result.get("session", {})
-	var controlled_ids: Array[String] = COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, encounter_party_ids)
-	session["controlled_ids"] = controlled_ids.duplicate()
+	var controlled_ids: Array[String] = session.get("controlled_ids", [])
 	return {
 		"ok": true,
 		"enemy_ids": ENEMY_IDS.duplicate(),

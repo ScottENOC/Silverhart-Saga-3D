@@ -73,6 +73,7 @@ static func begin(
 		"session": {
 			"party_ids": party_ids.duplicate(),
 			"enemy_ids": enemy_ids.duplicate(),
+			"controlled_ids": player_controlled_ids(simulation, party_ids),
 			"previous_states": previous_states
 		}
 	}

@@ -27,11 +27,11 @@ func configure(world_simulation: WorldSimulation, combat_hud: CampaignCombatHud)
 func begin_encounter(
 	encounter_enemy_ids: Array[String],
 	encounter_party_ids: Array[String],
-	controlled_character_ids: Array[String]
+	_legacy_controlled_character_ids: Array[String]
 ) -> void:
 	enemy_ids = encounter_enemy_ids.duplicate()
 	party_ids = encounter_party_ids.duplicate()
-	player_controlled_ids = controlled_character_ids.duplicate()
+	player_controlled_ids = _legacy_controlled_character_ids.duplicate()
 	if simulation != null:
 		player_controlled_ids = COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, encounter_party_ids)
 	active = true
