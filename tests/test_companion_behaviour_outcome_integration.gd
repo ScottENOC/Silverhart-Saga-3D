@@ -66,13 +66,24 @@ func _test_cross_reaction_uses_effective_resolution() -> void:
 
 func _test_completed_save_backfills_evidence_idempotently() -> void:
 	var simulation := WorldSimulation.new()
-	simulation.campaign_journal.quests["aelwen_living_accord"] = {
-		"status":"completed",
-		"resolution":"press_silverhart",
-	}
+	for quest_value in [
+		{"id":"aelwen_living_accord","resolution":"press_silverhart"},
+		{"id":"aldric_measure_of_oath","resolution":"literal_return"},
+		{"id":"fenn_living_boundary","resolution":"managed_spillway"},
+		{"id":"alden_uncounted","resolution":"hunt_missing"},
+		{"id":"mirabel_unquiet_concordance","resolution":"preserve_open"},
+	]:
+		simulation.campaign_journal.quests[String(quest_value.id)] = {
+			"status":"completed",
+			"resolution":String(quest_value.resolution),
+		}
 	var first := DIALOGUE_SERVICE.sync_completed_behaviour_outcomes(simulation)
 	var second := DIALOGUE_SERVICE.sync_completed_behaviour_outcomes(simulation)
 	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
-	_check(int(first.get("recorded", 0)) == 1, "An older completed quest is backfilled once")
+	_check(int(first.get("recorded", 0)) == 5, "Completed source and target-alias outcomes are backfilled once")
 	_check(int(second.get("recorded", 0)) == 0, "Backfill is idempotent")
 	_check(memory.has_evidence("quest:aelwen_living_accord:press_silverhart"), "Backfilled evidence survives in the shared state")
+	_check(is_equal_approx(memory.score_for("duty_first"), 1.0), "Target Aldric literal_return is mapped to source behaviour tags")
+	_check(is_equal_approx(memory.score_for("controlled_risk"), 1.0), "Target Fenn managed_spillway uses its explicit target interpretation")
+	_check(is_equal_approx(memory.score_for("evidence_first"), 1.0), "Target Alden hunt_missing records investigative behaviour")
+	_check(is_equal_approx(memory.score_for("institutional_sharing"), 1.0), "Target Mirabel preserve_open maps to the source open_copy outcome")
