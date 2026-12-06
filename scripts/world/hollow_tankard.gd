@@ -1139,7 +1139,7 @@ func _create_party_reaction_world_adapter() -> void:
 	party_reaction_world_adapter = PARTY_REACTION_WORLD_ADAPTER_SCRIPT.new() as CampaignPartyReactionWorldAdapter
 	party_reaction_world_adapter.name = "CampaignPartyReactionWorldAdapter"
 	add_child(party_reaction_world_adapter)
-	var configured := party_reaction_world_adapter.configure(simulation, actor_by_id)
+	var configured := party_reaction_world_adapter.configure(simulation, actor_by_id, active_character_id)
 	if not bool(configured.get("ok", false)):
 		push_warning("Companion reaction perception adapter could not initialise: %s" % configured)
 
@@ -1149,6 +1149,7 @@ func _refresh_party_reaction_perception() -> void:
 		if simulation != null:
 			simulation.clear_dialogue_perception_snapshot()
 		return
+	party_reaction_world_adapter.set_active_character_id(active_character_id)
 	party_reaction_world_adapter.refresh_perception_snapshot()
 
 
