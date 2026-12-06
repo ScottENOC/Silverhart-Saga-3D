@@ -86,6 +86,7 @@ func _test_counsel_gates_each_decision_and_effects_persist() -> void:
 	_consult(simulation, "petra_voss", "petra")
 	var result := _resolve(simulation, "public_audit")
 	_check(bool(result.get("ok", false)), "Public audit should resolve after both consultations")
+	_check(bool(result.get("chapter_completed", false)), "The outcome is returned as a completed governance chapter without suppressing its dialogue")
 	var journal := simulation.campaign_journal
 	_check(String(journal.quest_state(ARC.COMPANY).get("status", "")) == "completed", "The Crown and Company chapter completes in the journal")
 	_check(is_equal_approx(journal.merchant_influence_for("ironbond_company", "silverhart_kingdom"), 21.6), "Public audit applies the source-linked merchant influence reduction")
@@ -109,11 +110,14 @@ func _test_chapter_chain_and_queen_posture() -> void:
 	_consult(simulation, "petra_voss", "petra")
 	_resolve(simulation, "emergency_seizure")
 	simulation.clock.set_world_seconds(43200.0)
+	simulation.party_member_ids = ["companion_wren_talbot"]
+	simulation.set_dialogue_perception_snapshot({"verified":true,"captured_at":43200.0,"recipients":{"wren_talbot":{"channels":["public"],"private_conversation_allowed":false,"privacy_level":0,"witnessed_choice":true}}})
 	_open(simulation)
 	_check(String(simulation.campaign_journal.quest_state(ARC.BORDER).get("status", "")) == "active", "The Border Decree starts after the twelve-hour chapter delay")
 	_consult(simulation, "commander_ysolde_hart", "hart")
 	_consult(simulation, "elder_marta", "marta")
-	_resolve(simulation, "collective_penalties")
+	var border_result := _resolve(simulation, "collective_penalties")
+	_check(border_result.get("party_reaction_presentation", {}).get("immediate", []).size() == 1, "A verified public witness receives the source-authored collective-penalties reaction")
 	simulation.clock.set_world_seconds(86400.0)
 	_open(simulation)
 	_check(String(simulation.campaign_journal.quest_state(ARC.SECRETS).get("status", "")) == "active", "What the Crown May Hide starts after the second twelve-hour delay")
