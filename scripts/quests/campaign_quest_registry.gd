@@ -40,6 +40,7 @@ const NORTHWATCH_BORDER_WAR = preload("res://scripts/simulation/northwatch_borde
 const THIEVES_GUILD = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const WIZARD_VENDETTA = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
+const SERAPHINE_GOVERNANCE_ARC = preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -82,6 +83,9 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "thieves_guild_chain", "register": Callable(THIEVES_GUILD, "register_definitions")},
 	{"id": "druid_grove", "register": Callable(DRUID_GROVE, "register_definitions")},
 	{"id": "wizard_vendetta", "register": Callable(WIZARD_VENDETTA, "register_definition")},
+	{"id": "seraphine_crown_and_company", "register": Callable(SERAPHINE_GOVERNANCE_ARC, "register_definitions")},
+	{"id": "seraphine_border_decree", "register": Callable(SERAPHINE_GOVERNANCE_ARC, "register_definitions")},
+	{"id": "seraphine_what_crown_may_hide", "register": Callable(SERAPHINE_GOVERNANCE_ARC, "register_definitions")},
 ]
 
 
