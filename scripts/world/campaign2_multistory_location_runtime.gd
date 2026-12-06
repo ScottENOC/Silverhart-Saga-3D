@@ -12,6 +12,7 @@ const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_cha
 const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
+const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
 const FLOOR_HEIGHT: float = 3.2
 
@@ -156,6 +157,39 @@ func _sync_registered_character_actor_floors(floor_number: int) -> void:
 			character_actor_nodes.erase(character_id)
 			continue
 		_set_actor_location(character_id, actor, floor_number)
+
+## Interact with a source-authored floor object by stable ID. The actor must
+## be beside the object on the active floor; gameplay is delegated to the
+## campaign quest service, never implemented in the presenter.
+func interact_with_tile_object(character_id: String, object_id: String) -> Dictionary:
+	if simulation == null or location_state == null:
+		return {"ok": false, "reason": "runtime_not_ready"}
+	var character := simulation.get_character(character_id)
+	if character == null:
+		return {"ok": false, "reason": "unknown_character"}
+	var target: Dictionary = {}
+	for floor_variant in definition.get("floors", []):
+		if not floor_variant is Dictionary or int(floor_variant.get("floor", 999999)) != location_state.current_floor:
+			continue
+		for object_variant in floor_variant.get("tile_objects", []):
+			if object_variant is Dictionary and String(object_variant.get("id", "")) == object_id:
+				target = object_variant
+				break
+		if not target.is_empty():
+			break
+	if target.is_empty():
+		return {"ok": false, "reason": "object_not_on_active_floor"}
+	var position: Dictionary = target.get("position", {})
+	var object_hex := Vector2i(int(position.get("q", 0)), int(position.get("r", 0)))
+	if HexGrid.distance(character.axial, object_hex) > 1:
+		return {"ok": false, "reason": "object_not_nearby"}
+	var read_id := String(target.get("read_id", "")).strip_edges()
+	match read_id:
+		"wizard_corruption_ledger":
+			return LOCAL_QUEST_DIALOGUE_SERVICE.read_wizard_corruption_ledger(simulation)
+		_:
+			return {"ok": false, "reason": "unsupported_read_id", "read_id": read_id}
+
 
 func has_floor_object(floor_number: int, object_id: String) -> bool:
 	var group := floor_groups.get(floor_number) as Node3D
@@ -361,7 +395,17 @@ func set_location_active(active: bool) -> void:
 		var group := floor_groups[floor_key] as Node3D
 		if group != null:
 			group.visible = false
+			_set_floor_interaction_areas_active(group, false)
 	_restore_active_map_cells()
+
+
+func _set_floor_interaction_areas_active(group: Node3D, active: bool) -> void:
+	if group == null:
+		return
+	for area_value in group.find_children("*", "Area3D", true, false):
+		var area := area_value as Area3D
+		if area != null and area.has_meta("campaign2_tile_object_id"):
+			area.collision_layer = 1 if active else 0
 
 ## Enter from a discovered surface passage into the matching tunnel stub.
 func enter_tunnel_node(character_id: String, target_runtime: Campaign2MultiStoryLocationRuntime, node_id: String) -> Dictionary:
@@ -779,7 +823,9 @@ func _wall_material() -> StandardMaterial3D:
 func _activate_floor(floor_number: int) -> void:
 	for floor_key in floor_groups:
 		var group := floor_groups[floor_key] as Node3D
-		group.visible = int(floor_key) == floor_number
+		var floor_active := int(floor_key) == floor_number
+		group.visible = floor_active
+		_set_floor_interaction_areas_active(group, floor_active)
 	var active_map := floor_maps.get(floor_number) as HexMapData
 	if active_map == null:
 		_restore_active_map_cells()

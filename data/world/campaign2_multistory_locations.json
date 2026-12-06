@@ -2591,6 +2591,7 @@
             },
             {
               "id": "wizard_corruption_ledger",
+              "name": "Thessaly's Ledger",
               "type": "journal",
               "read_id": "wizard_corruption_ledger",
               "position": {
