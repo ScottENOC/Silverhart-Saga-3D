@@ -1169,7 +1169,10 @@ func _present_party_reactions(presentation: Dictionary) -> void:
 			continue
 		lines.append({"speaker_id":speaker_id,"text":String(reaction.get("text", ""))})
 	if not lines.is_empty():
+		var previous_exchange_running := ambient_exchange_running
+		ambient_exchange_running = true
 		await ambient_dialogue_presenter.present_exchange(lines, actor_by_id)
+		ambient_exchange_running = previous_exchange_running
 
 
 func _create_garrick_bar_wipe_activity() -> void:
