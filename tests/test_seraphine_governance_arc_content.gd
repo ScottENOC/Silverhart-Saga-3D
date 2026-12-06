@@ -3,11 +3,13 @@ extends SceneTree
 const ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const LOCAL_DIALOGUE := preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const QUEST_REGISTRY := preload("res://scripts/quests/campaign_quest_registry.gd")
 
 var _failures := 0
 
 
 func _initialize() -> void:
+	_test_central_registry_registers_all_chapters()
 	_test_dialogue_is_routed_through_shared_local_service()
 	_test_counsel_gates_each_decision_and_effects_persist()
 	_test_chapter_chain_and_queen_posture()
@@ -60,6 +62,15 @@ func _resolve(simulation: WorldSimulation, resolution_id: String) -> Dictionary:
 			break
 	_check(found, "%s should be offered after both counsel consultations" % resolution_id)
 	return LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"royal_governance_resolve","resolution_id":resolution_id})
+
+
+func _test_central_registry_registers_all_chapters() -> void:
+	var simulation := WorldSimulation.new()
+	var result := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(result.get("ok", false)), "The central campaign quest registry accepts Seraphine arc definitions")
+	for quest_id in [ARC.COMPANY, ARC.BORDER, ARC.SECRETS]:
+		_check(simulation.campaign_journal.quest_definitions.has(quest_id), "The central registry registers %s before save restoration" % quest_id)
+	simulation.free()
 
 
 func _test_dialogue_is_routed_through_shared_local_service() -> void:
