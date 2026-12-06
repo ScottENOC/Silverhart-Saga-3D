@@ -131,7 +131,7 @@ static func _state(journal: CampaignJournal) -> Dictionary:
 	return state
 
 
-static func _record(journal: CampaignJournal, key: String, delta: Dictionary = {}, reason: String = "") -> bool:
+static func _record(journal: CampaignJournal, key: String, delta: Dictionary = {}, reason: String = "", world_seconds: float = 0.0) -> bool:
 	var state := _state(journal)
 	if state.is_empty() or key.strip_edges().is_empty():
 		return false
@@ -152,7 +152,7 @@ static func _record(journal: CampaignJournal, key: String, delta: Dictionary = {
 			policies[String(policy_key)] = policy_delta[policy_key]
 	state["policies"] = policies
 	var history: Array = state.get("history", [])
-	history.append({"key":key,"reason":reason,"at":0.0,"restraint":state["restraint"],"centralisation":state["centralisation"],"confidence":state["confidence"]})
+	history.append({"key":key,"reason":reason,"at":maxf(0.0, world_seconds),"restraint":state["restraint"],"centralisation":state["centralisation"],"confidence":state["confidence"]})
 	while history.size() > 100:
 		history.pop_front()
 	state["history"] = history
@@ -162,6 +162,20 @@ static func _record(journal: CampaignJournal, key: String, delta: Dictionary = {
 
 static func state_for(journal: CampaignJournal) -> Dictionary:
 	return _state(journal).duplicate(true)
+
+
+static func _has_choice_id(choices: Array, choice_id: String) -> bool:
+	for value in choices:
+		if value is Dictionary and String(value.get("id", "")) == choice_id:
+			return true
+	return false
+
+
+static func _has_choice_label(choices: Array, label: String) -> bool:
+	for value in choices:
+		if value is Dictionary and String(value.get("label", "")) == label:
+			return true
+	return false
 
 
 static func posture(journal: CampaignJournal) -> String:
@@ -317,10 +331,10 @@ static func decorate_dialogue(simulation: WorldSimulation, npc_id: String, dialo
 		if result.is_empty():
 			return result
 		var choices: Array = result.get("choices", []).duplicate(true)
-		if not label.is_empty() and not choices.any(func(value): return value is Dictionary and String(value.get("label", "")) == label):
+		if not label.is_empty() and not _has_choice_label(choices, label):
 			choices.append({"id":"royal_governance_open","label":label})
 		var state := _state(simulation.campaign_journal)
-		if not state.get("history", []).is_empty() and not choices.any(func(value): return value is Dictionary and String(value.get("id", "")) == "royal_governance_posture"):
+		if not state.get("history", []).is_empty() and not _has_choice_id(choices, "royal_governance_posture"):
 			choices.append({"id":"royal_governance_posture","label":"How do you mean to rule through all this?"})
 		if String(simulation.campaign_journal.quest_state(SECRETS).get("status", "")) == "completed" and String(state.get("alignment", "independent")) == "independent":
 			choices.append({"id":"royal_governance_alignment","label":"Where does this leave us, Your Majesty?"})
@@ -366,7 +380,7 @@ static func _open_hub(simulation: WorldSimulation) -> Dictionary:
 	var chapter: Dictionary = CHAPTERS[quest_id]
 	if _ready_to_resolve(journal, quest_id):
 		return {"handled":true,"ok":true,"dialogue":{"speaker":"Queen Seraphine","text":String(chapter["decision"]),"choices":_resolution_options(quest_id)}}
-	var missing: Array[String] = []
+	var missing := PackedStringArray()
 	var quest_state := journal.quest_state(quest_id)
 	for counsel_key in chapter["consult"]:
 		if not quest_state.get("decisions", {}).has("consult:" + String(counsel_key)):
@@ -401,9 +415,9 @@ static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: Strin
 	var delta: Dictionary = spec.get("d", {}).duplicate(true)
 	if not chosen:
 		delta.erase("confidence")
-	_record(journal, "resolution:%s:%s" % [quest_id, resolution_id], delta, "Queen Seraphine resolved %s: %s" % [String(CHAPTERS[quest_id]["title"]), resolution_id])
+	_record(journal, "resolution:%s:%s" % [quest_id, resolution_id], delta, "Queen Seraphine resolved %s: %s" % [String(CHAPTERS[quest_id]["title"]), resolution_id], simulation.clock.world_seconds)
 	if not chosen:
-		_record(journal, "trusted:%s" % quest_id, {"confidence":10}, "trusted Seraphine to decide %s" % String(CHAPTERS[quest_id]["title"]))
+		_record(journal, "trusted:%s" % quest_id, {"confidence":10}, "trusted Seraphine to decide %s" % String(CHAPTERS[quest_id]["title"]), simulation.clock.world_seconds)
 	var reason := "Queen Seraphine’s policy in %s" % String(CHAPTERS[quest_id]["title"])
 	if int(spec.get("power", 0)) != 0:
 		# Silverhart has no separate Ironbond surface-power simulation yet. Apply
@@ -524,7 +538,7 @@ static func _choose_alignment(simulation: WorldSimulation, alignment: String) ->
 			delta = {"confidence":5}
 		_:
 			return {"handled":true,"ok":false,"reason":"unknown_alignment"}
-	_record(journal, "alignment:" + alignment, delta, "chose political alignment after Seraphine's governance arc")
+	_record(journal, "alignment:" + alignment, delta, "chose political alignment after Seraphine's governance arc", simulation.clock.world_seconds)
 	state["alignment"] = alignment
 	journal.world_flags[STATE_KEY] = state
 	var line := "Seraphine nods. “Good. I need people who understand the cost and still do not flinch from it.”" if alignment == "crown_loyalist" else ("The Queen goes still. “Then oppose me openly. I respect that more than loyalty performed in public and withdrawn in private.”" if alignment == "crown_opponent" else ("Seraphine's voice cools. “Preserve a private power because you fear public power more. Petra Voss will be delighted. I am not.”" if alignment == "ironbond_counterweight" else "Seraphine smiles tiredly. “Then remind me a limit is not the same as a weakness, especially when I least want to hear it.”"))
