@@ -35,15 +35,19 @@ static func start(simulation: WorldSimulation, party_ids: Array[String]) -> Dict
     var bear := simulation.get_character(BEAR_ID)
     if bear == null:
         return {"ok": false, "reason": "missing_bear"}
-    if not bear.can_act():
-        bear.health = bear.max_health
-        bear.alive = true
-        bear.unconscious = false
+    if party_ids.is_empty():
+        return {"ok": false, "reason": "empty_party"}
     var valid_party: Array[String] = []
     for character_id in party_ids:
         var member := simulation.get_character(character_id)
         if member != null and member.can_act() and not valid_party.has(character_id):
             valid_party.append(character_id)
+    if valid_party.is_empty():
+        return {"ok": false, "reason": "no_able_party_members"}
+    # A new hunt attempt resets the bear exactly as the legacy encounter did.
+    bear.health = bear.max_health
+    bear.alive = true
+    bear.unconscious = false
     var started: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(
         simulation, valid_party, [BEAR_ID], {"participant_time_points": 100.0}
     )
