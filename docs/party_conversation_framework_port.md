@@ -114,14 +114,14 @@ Added `CompanionPartyReactionState` and `CompanionPartyReactionService` as simul
 
 The following source features remain separate follow-up work:
 
-1. Runtime wiring for the now-imported 20-quest / 80-outcome mapping. The source-derived tags and 10 cross-companion reaction rules are present as data, but quest resolution owners do not all record or deliver them yet.
-2. Add companion expertise/voice weighting from actual character skills, classes and races.
-3. Add public / whispered / deferred reaction routing only after the world dialogue host can supply reliable audience, distance and line-of-sight facts.
-4. Add the private follow-up queue with expiry, urgency, merging and response memory.
-5. Add Queen Seraphine's governance reactions and cross-companion routes against real target quest outcomes.
+1. Port the missing target quest owners for `balrik_last_hold` and `wizard_vendetta`; their source outcome and reaction data is present but cannot run until those quests exist.
+2. Connect the world scene host to publish verified per-companion snapshots from actual 3D physics/visibility and hearing checks, then connect `companion_party_reaction_requested` to the existing floating-text presentation. Until then, immediate reactions are not guessed and remain deferred.
+3. Add companion expertise/voice weighting from actual character skills, classes and races.
+4. Add behaviour-conditioned player voice variants.
+5. Add Queen Seraphine's governance tags and reaction rules against real target quest outcomes.
 
-Do not implement hearing distance as guessed hex thresholds inside this evidence service. The world host must own perception facts; the conversation policy can then consume them.
+The private queue, expiry, merge policy, privacy thresholds, response memory and save/restore are implemented in phase 4. Do not implement hearing distance as guessed hex thresholds; the world host must own perception facts.
 
 ## Tests
 
-`tests/test_player_behaviour_evidence_state.gd` covers authored tags, witness de-duplication, evidence idempotency, bounded scores, malformed values, runtime snapshot save/restore and duplicate protection after restore. The two outcome tests cover the imported 20/80/10 data and the nine chapter runtime integration. All three are included in the PR-focused campaign regression workflow.
+`tests/test_player_behaviour_evidence_state.gd` covers authored tags, witness de-duplication, evidence idempotency, bounded scores, malformed values, runtime snapshot save/restore and duplicate protection after restore. `tests/test_companion_behaviour_outcome_content.gd` and `tests/test_companion_behaviour_outcome_integration.gd` cover the imported 20/80/10 data and target quest integration. `tests/test_companion_party_reaction_service.gd` covers verified public handoff, unknown-perception deferral, witness accuracy, private response routing, privacy thresholds and queue persistence. All four are included in PR-focused campaign validation.
