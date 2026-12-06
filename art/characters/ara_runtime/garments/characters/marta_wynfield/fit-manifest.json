@@ -220,6 +220,7 @@
       "status": "built"
     }
   },
+  "review_candidates": {},
   "schema": 1,
   "updated_by": "build_all_npc_garments.py"
 }
