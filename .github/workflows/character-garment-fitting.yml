@@ -37,9 +37,14 @@ on:
   workflow_dispatch:
     inputs:
       max_builds:
-        description: "Maximum NPC/garment fits to build in this batch (0 = all remaining)"
+        description: "Maximum garment jobs (0 = all garments for selected wearers)"
         required: false
         default: "0"
+        type: string
+      characters:
+        description: "Comma-separated wearer keys; use player,companion_wren_talbot for this test"
+        required: false
+        default: "player,companion_wren_talbot"
         type: string
 
 permissions:
