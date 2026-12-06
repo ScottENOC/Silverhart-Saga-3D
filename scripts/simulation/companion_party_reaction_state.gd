@@ -32,6 +32,7 @@ func enqueue(entry: Dictionary, world_seconds: float) -> Dictionary:
 		if String(existing.get("status", "")) in ["resolved", "expired"]:
 			continue
 		existing["urgency"] = maxi(int(existing.get("urgency", 0)), int(entry.get("urgency", 0)))
+		existing["privacy_threshold"] = maxi(int(existing.get("privacy_threshold", 1)), int(entry.get("privacy_threshold", 1)))
 		existing["last_updated_at"] = world_seconds
 		existing["event_ids"] = _unique_strings(existing.get("event_ids", []) + [event_id], 12)
 		for text_key in ["deferred_text", "whisper_text", "public_text"]:
@@ -60,6 +61,7 @@ func enqueue(entry: Dictionary, world_seconds: float) -> Dictionary:
 		"whisper_text":String(entry.get("whisper_text", "")).left(MAX_TEXT_LENGTH),
 		"deferred_text":String(entry.get("deferred_text", "")).left(MAX_TEXT_LENGTH),
 		"tags":_unique_strings(entry.get("tags", []), 16),
+		"bark_shown":false,
 		"status":"pending"
 	}
 	pending.append(queued)
@@ -84,7 +86,10 @@ func pending_for(companion_id: String, world_seconds: float, private_space_verif
 			entry["status"] = "pending"
 			continue
 		entry["status"] = "available"
-		result.append(entry.duplicate(true))
+		var available_entry := entry.duplicate(true)
+		available_entry["bark_required"] = not bool(entry.get("bark_shown", false))
+		entry["bark_shown"] = true
+		result.append(available_entry)
 	return result
 
 
@@ -161,6 +166,7 @@ func from_dict(data: Dictionary) -> void:
 				"whisper_text":String(entry.get("whisper_text", "")).left(MAX_TEXT_LENGTH),
 				"deferred_text":String(entry.get("deferred_text", "")).left(MAX_TEXT_LENGTH),
 				"tags":_unique_strings(entry.get("tags", []), 16),
+				"bark_shown":bool(entry.get("bark_shown", false)),
 				"status":status
 			}
 			if entry.has("response_id"):
