@@ -71,6 +71,7 @@ const PERSISTENT_DIALOGUE_CONTENT = preload("res://scripts/simulation/persistent
 const ILSA_WATCH_CAPTAIN_CONTENT_SCRIPT = preload("res://scripts/simulation/ilsa_watch_captain_content.gd")
 const CAMPAIGN_FACTION_SIMULATION_SCRIPT = preload("res://scripts/simulation/campaign_faction_simulation.gd")
 const CAMP_WORLD_PRESENTATION_SCRIPT = preload("res://scripts/presentation/camp_world_presentation.gd")
+const PARTY_REACTION_WORLD_ADAPTER_SCRIPT = preload("res://scripts/presentation/campaign_party_reaction_world_adapter.gd")
 const CAMP_PARTY_ACTIVITY_DIRECTOR_SCRIPT = preload("res://scripts/presentation/camp_party_activity_director.gd")
 const HOUSEHOLD_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/campaign_household_world_service.gd")
 const ROWAN_WORLD_SERVICE_SCRIPT = preload("res://scripts/world/rowan_fletcher_world_service.gd")
@@ -149,6 +150,7 @@ var glass_material: StandardMaterial3D
 var bottle_green_material: StandardMaterial3D
 var ambient_chatter: AmbientChatter
 var ambient_dialogue_presenter: CampaignAmbientDialoguePresenter
+var party_reaction_world_adapter: CampaignPartyReactionWorldAdapter
 var hollowmere_opening_sequence: HollowmereOpeningSequenceController
 var ambient_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var household_world_service: CampaignHouseholdWorldService
@@ -211,6 +213,7 @@ func _ready() -> void:
 	movement_controller.configure(simulation, self, tile_mesh, path_material, Callable(self, "_hex_world_position"), active_character_id)
 	_create_wilderness_gatherable_grove()
 	_create_characters()
+	_create_party_reaction_world_adapter()
 	_create_world_loot_presenter()
 	_create_regional_world_runtime_host()
 	_create_garrick_bar_wipe_activity()
@@ -1132,6 +1135,39 @@ func _create_characters() -> void:
 	_refresh_tavern_floor_presentation()
 
 
+func _create_party_reaction_world_adapter() -> void:
+	party_reaction_world_adapter = PARTY_REACTION_WORLD_ADAPTER_SCRIPT.new() as CampaignPartyReactionWorldAdapter
+	party_reaction_world_adapter.name = "CampaignPartyReactionWorldAdapter"
+	add_child(party_reaction_world_adapter)
+	var configured := party_reaction_world_adapter.configure(simulation, actor_by_id)
+	if not bool(configured.get("ok", false)):
+		push_warning("Companion reaction perception adapter could not initialise: %s" % configured)
+
+
+func _refresh_party_reaction_perception() -> void:
+	if party_reaction_world_adapter == null:
+		if simulation != null:
+			simulation.clear_dialogue_perception_snapshot()
+		return
+	party_reaction_world_adapter.refresh_perception_snapshot()
+
+
+func _present_party_reactions(presentation: Dictionary) -> void:
+	if ambient_dialogue_presenter == null or presentation.is_empty():
+		return
+	var lines: Array[Dictionary] = []
+	for value in presentation.get("immediate", []):
+		if not value is Dictionary:
+			continue
+		var reaction: Dictionary = value
+		var speaker_id := String(reaction.get("speaker_id", reaction.get("companion_id", "")))
+		if not actor_by_id.has(speaker_id) or String(reaction.get("text", "")).strip_edges().is_empty():
+			continue
+		lines.append({"speaker_id":speaker_id,"text":String(reaction.get("text", ""))})
+	if not lines.is_empty():
+		await ambient_dialogue_presenter.present_exchange(lines, actor_by_id)
+
+
 func _create_garrick_bar_wipe_activity() -> void:
 	var garrick := actor_by_id.get("garrick_holt") as Node3D
 	if garrick == null:
@@ -1843,6 +1879,7 @@ func _portrait_actor_for_speaker(speaker: String) -> AraCharacterActor:
 
 
 func _select_dialogue_choice(choice: Dictionary) -> void:
+	_refresh_party_reaction_perception()
 	var choice_id := String(choice.get("id", ""))
 	if choice_id.begins_with("rowan_camp:"):
 		_resolve_rowan_camp_choice(choice)
@@ -1902,6 +1939,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		return
 	var companion_choice_result := COMPANION_DIALOGUE_SERVICE.resolve_dialogue_choice(simulation, choice)
 	if bool(companion_choice_result.get("handled", false)):
+		await _present_party_reactions(companion_choice_result.get("party_reaction_presentation", {}))
 		var companion_action := String(companion_choice_result.get("action", ""))
 		if companion_action == "show_companion_dialogue":
 			_show_companion_dialogue(String(companion_choice_result.get("companion_id", "")))
@@ -2153,6 +2191,7 @@ func _interact_with_character(character_id: String) -> void:
 	var target_state := simulation.get_character(character_id)
 	if player_state == null or target_state == null or not simulation.are_characters_within_hex_range(active_character_id, character_id, 2):
 		return
+	_refresh_party_reaction_perception()
 	if character_id == "steward_halvard_greer":
 		_show_halvard_household_dialogue()
 		return
@@ -2381,12 +2420,14 @@ func _player_has_item(item_id: String) -> bool:
 
 
 func _show_companion_dialogue(character_id: String) -> void:
+	_refresh_party_reaction_perception()
 	var conversation: Dictionary = COMPANION_DIALOGUE_SERVICE.conversation_for_companion(
 		simulation,
 		character_id
 	)
 	if conversation.is_empty():
 		return
+	await _present_party_reactions(conversation.get("party_reaction_presentation", {}))
 	_show_dialogue(
 		String(conversation.get("speaker", character_id)),
 		String(conversation.get("text", "")),
