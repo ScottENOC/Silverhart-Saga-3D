@@ -19,13 +19,13 @@
   ],
   "tattooInk": "#34251c",
   "outfit": "none",
-  "top": "uniform_shirt",
+  "top": "none",
   "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "fatigue_pants",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "combat_boots",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
@@ -53,5 +53,7 @@
   "hairColor": "#4B2F24",
   "legs": 0.7,
   "skinTint": "#B98260",
-  "name": "Hask Greel"
+  "name": "Hask Greel",
+  "earrings": "none",
+  "piercings": []
 }

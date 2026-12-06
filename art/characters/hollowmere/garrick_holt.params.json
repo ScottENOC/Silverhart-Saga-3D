@@ -16,19 +16,17 @@
   "beardColor": "#665b50",
   "tattoos": [],
   "outfit": "none",
-  "top": "long_tunic",
+  "top": "none",
   "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "trousers",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "sandals",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
-  "accessories": [
-    "belt"
-  ],
+  "accessories": [],
   "garmentStyles": {
     "long_tunic": {
       "pattern": "solid",
@@ -52,5 +50,7 @@
   "hairColor": "#87452D",
   "legs": 0.68,
   "skinTint": "#DDAE8D",
-  "name": "Garrick Holt"
+  "name": "Garrick Holt",
+  "earrings": "none",
+  "piercings": []
 }

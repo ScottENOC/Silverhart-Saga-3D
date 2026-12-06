@@ -15,19 +15,17 @@
   "facialHair": "none",
   "tattoos": [],
   "outfit": "none",
-  "top": "uniform_shirt",
+  "top": "none",
   "underTop": "none",
   "underBottom": "none",
   "jacket": "none",
-  "bottom": "fatigue_pants",
+  "bottom": "none",
   "underwear": false,
-  "shoes": "combat_boots",
+  "shoes": "none",
   "hat": "none",
   "weapon": "none",
   "carry": "none",
-  "accessories": [
-    "utility_belt"
-  ],
+  "accessories": [],
   "garmentStyles": {
     "uniform_shirt": {
       "pattern": "solid",
@@ -51,5 +49,7 @@
   "hairColor": "#2B1B16",
   "legs": 0.6,
   "skinTint": "#8F6045",
-  "name": "Tomlin Brask"
+  "name": "Tomlin Brask",
+  "earrings": "none",
+  "piercings": []
 }
