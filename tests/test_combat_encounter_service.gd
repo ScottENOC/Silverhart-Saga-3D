@@ -113,11 +113,14 @@ func _test_tavern_brawl_uses_shared_outcome_policy() -> void:
 	journal.start_quest(TAVERN_BRAWL.QUEST_ID)
 	var party_ids: Array[String] = [simulation.player_character_id, TAVERN_BRAWL.WREN_ID]
 	party_ids.append_array(TAVERN_BRAWL.ALLY_IDS)
+	var spawn_index := 0
 	for character_id in party_ids:
-		simulation.register_character(CharacterState.new(character_id, character_id, Vector2i.ZERO))
+		simulation.register_character(CharacterState.new(character_id, character_id, Vector2i(spawn_index, 0)))
+		spawn_index += 1
 	var enemy_ids: Array[String] = TAVERN_BRAWL.ENEMY_IDS.duplicate()
 	for enemy_id in enemy_ids:
-		simulation.register_character(CharacterState.new(enemy_id, enemy_id, Vector2i(1, 0)))
+		simulation.register_character(CharacterState.new(enemy_id, enemy_id, Vector2i(spawn_index, 0)))
+		spawn_index += 1
 	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
 	_check(bool(started.get("ok", false)), "The tavern brawl participants should enter through the shared encounter service.")
 	for enemy_id in enemy_ids:
