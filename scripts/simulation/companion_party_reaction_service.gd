@@ -112,6 +112,44 @@ static func pending_for_companion(
 	return entries
 
 
+static func process_pending_privacy(simulation: WorldSimulation, perception_snapshot: Dictionary = {}) -> Dictionary:
+	if simulation == null:
+		return {"checked":false,"reason":"missing_simulation","barks":[]}
+	var snapshot := _validated_snapshot(perception_snapshot if not perception_snapshot.is_empty() else simulation.get_dialogue_perception_snapshot(), simulation.clock.world_seconds)
+	if snapshot.is_empty():
+		return {"checked":false,"reason":"perception_unavailable","barks":[]}
+	var minute := floori(simulation.clock.world_seconds / 60.0)
+	var last_minute := int(simulation.get_meta("companion_party_reaction_last_privacy_minute", -1))
+	if minute == last_minute:
+		return {"checked":false,"reason":"same_minute","barks":[]}
+	simulation.set_meta("companion_party_reaction_last_privacy_minute", minute)
+	var barks: Array[Dictionary] = []
+	for member_id_value in simulation.get_party_member_ids():
+		var member_id := String(member_id_value)
+		if member_id == simulation.player_character_id:
+			continue
+		var companion_id := _canonical_companion_id(member_id)
+		for entry in pending_for_companion(simulation, companion_id, snapshot):
+			if not bool(entry.get("bark_required", false)):
+				continue
+			var bark_text := "We need to talk about what just happened when you have a moment." if int(entry.get("urgency", 0)) >= 2 else "When you have a moment, I would like a word."
+			barks.append({
+				"speaker_id":String(entry.get("speaker_id", member_id)),
+				"companion_id":companion_id,
+				"channel":"whisper",
+				"text":bark_text
+			})
+	return {"checked":true,"privacy_level":_privacy_level_from_snapshot(snapshot),"barks":barks}
+
+
+static func _privacy_level_from_snapshot(snapshot: Dictionary) -> int:
+	var highest := 0
+	for recipient_value in snapshot.get("recipients", {}).values():
+		if recipient_value is Dictionary:
+			highest = maxi(highest, int(recipient_value.get("privacy_level", 0)))
+	return highest
+
+
 static func private_reaction_dialogue(simulation: WorldSimulation, entry_id: String) -> Dictionary:
 	if simulation == null:
 		return {"ok":false,"reason":"missing_simulation"}
