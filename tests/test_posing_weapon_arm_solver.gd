@@ -4,6 +4,7 @@ extends "res://tests/posing_test_base.gd"
 
 const WeaponArmPoseSolver := preload("res://scripts/posing/weapon_arm_pose_solver.gd")
 const WeaponPoseApplier := preload("res://scripts/posing/weapon_pose_applier.gd")
+const ArmPoseSolver := preload("res://scripts/posing/arm_pose_solver.gd")
 const Fixtures := preload("res://tests/posing_fixtures.gd")
 
 const HAND_AXIS := Vector3.DOWN
@@ -14,6 +15,7 @@ const DESIRED_BLADE_AXIS := Vector3.RIGHT
 func _run() -> void:
 	_test_weapon_pose_for_body("adult", Fixtures.adult())
 	_test_weapon_pose_for_body("small", Fixtures.small())
+	_test_separates_hand_axis_from_grip_offset()
 	_test_rejects_unreachable_grip()
 	_test_rejects_incompatible_blade_angle()
 	_test_applies_wrist_roll_to_hand_bone()
@@ -50,6 +52,21 @@ func _test_weapon_pose_for_body(label: String, p: Dictionary) -> void:
 		_near(float(pose["blade_axis_error_deg"]), 0.0, 0.1, "%s %s wrist roll aligns the rigid blade axis" % [label, side])
 		var source_rig: RefCounted = Fixtures.make_rig(p, side, false)
 		_near(source_rig.hand_len, float(p["hand_len"]), 1e-6, "%s %s source hand measurement is not mutated" % [label, side])
+
+
+func _test_separates_hand_axis_from_grip_offset() -> void:
+	var rig: RefCounted = Fixtures.make_rig(Fixtures.adult(), &"right", false)
+	rig.proxies = []
+	var grip_offset_axis := Vector3.FORWARD
+	var target_wrist := rig.shoulder + Vector3(0.0, -0.30, 0.0)
+	var grip_target := target_wrist + grip_offset_axis * float(rig.hand_len)
+	var pose := ArmPoseSolver.new().evaluate(
+		rig, grip_target, HAND_AXIS, [], 0.0, grip_offset_axis
+	)
+	_check(bool(pose.get("valid", false)), "weapon grip offset can differ from the anatomical wrist axis")
+	_near_v(pose["tip"], grip_target, 1e-5, "grip end effector follows its measured offset direction")
+	_near_v(pose["wrist"], target_wrist, 1e-5, "wrist position is reconstructed from the measured grip offset")
+	_near_v(pose["hand_dir"], HAND_AXIS, 1e-5, "anatomical wrist axis remains independent of grip offset")
 
 
 func _test_rejects_unreachable_grip() -> void:
