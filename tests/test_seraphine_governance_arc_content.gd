@@ -90,6 +90,8 @@ func _test_dialogue_is_routed_through_shared_local_service() -> void:
 
 func _test_counsel_gates_each_decision_and_effects_persist() -> void:
 	var simulation := _simulation()
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var wren_approval_before := float(relationships.snapshot("wren_talbot").get("approval", 0.0))
 	_open(simulation)
 	var blocked := _resolve_without_counsel(simulation, "public_audit")
 	_check(not bool(blocked.get("ok", false)), "A policy cannot be resolved before hearing both required counsel")
@@ -107,6 +109,7 @@ func _test_counsel_gates_each_decision_and_effects_persist() -> void:
 	_check(memory.has_evidence("seraphine_governance_arc:public_audit"), "The selected policy is persistent player behaviour evidence")
 	_check(is_equal_approx(memory.score_for("transparency"), 1.0), "The Queen's authored transparency tag is recorded")
 	_check(ARC.posture(journal) == "rule_bound", "The Queen's posture reflects a restrained, procedural policy")
+	_check(is_equal_approx(float(relationships.snapshot("wren_talbot").get("approval", 0.0)), wren_approval_before), "Companions outside the active party do not receive approval changes")
 	simulation.free()
 
 
@@ -123,12 +126,15 @@ func _test_chapter_chain_and_queen_posture() -> void:
 	simulation.clock.set_world_seconds(43200.0)
 	simulation.party_member_ids = ["companion_wren_talbot"]
 	simulation.set_dialogue_perception_snapshot({"verified":true,"captured_at":43200.0,"recipients":{"wren_talbot":{"channels":["public"],"private_conversation_allowed":false,"privacy_level":0,"witnessed_choice":true}}})
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var wren_approval_before := float(relationships.snapshot("wren_talbot").get("approval", 0.0))
 	_open(simulation)
 	_check(String(simulation.campaign_journal.quest_state(ARC.BORDER).get("status", "")) == "active", "The Border Decree starts after the twelve-hour chapter delay")
 	_consult(simulation, "commander_ysolde_hart", "hart")
 	_consult(simulation, "elder_marta", "marta")
 	var border_result := _resolve(simulation, "collective_penalties")
 	_check(border_result.get("party_reaction_presentation", {}).get("immediate", []).size() == 1, "A verified public witness receives the source-authored collective-penalties reaction")
+	_check(is_equal_approx(float(relationships.snapshot("wren_talbot").get("approval", 0.0)), wren_approval_before - 5.0), "A companion present for the decision receives the authored approval change")
 	simulation.clock.set_world_seconds(86400.0)
 	_open(simulation)
 	_check(String(simulation.campaign_journal.quest_state(ARC.SECRETS).get("status", "")) == "active", "What the Crown May Hide starts after the second twelve-hour delay")
