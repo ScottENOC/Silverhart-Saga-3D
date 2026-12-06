@@ -96,6 +96,9 @@ func resolve(entry_id: String, response_id: String, world_seconds: float) -> Dic
 	var entry := entry_for_id(entry_id)
 	if entry.is_empty() or String(entry.get("status", "")) not in ["available", "in_conversation"]:
 		return {"ok":false,"reason":"reaction_not_available"}
+	if world_seconds > float(entry.get("expires_at", 0.0)):
+		entry["status"] = "expired"
+		return {"ok":false,"reason":"reaction_expired"}
 	if response_id == "later":
 		entry["status"] = "pending"
 		entry["privacy_threshold"] = mini(3, int(entry.get("privacy_threshold", 1)) + 1)
