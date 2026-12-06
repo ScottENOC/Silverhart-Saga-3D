@@ -251,3 +251,8 @@ The two files add two direct `showDialogue(...)` call-sites. Across `campaign2Di
 ## Optional-chain dialogue call-site follow-up
 
 A focused reinspection found 70 optional-chain `showDialogue?.(...)` invocations across 11 dialogue-bearing modules that a plain `showDialogue(...)` regex misses. The separate [optional dialogue call-site ledger](hex_crpg_optional_dialogue_callsite_ledger.md) lists each file, source line and count. It also clarifies the Queen Seraphine gap: her target persistent-character topics exist, but the source's three-chapter governance arc remains unported/unverified. Future counts must include both ordinary and optional-chain calls.
+
+
+### Seraphine governance branch audit
+
+The focused [Queen Seraphine governance arc audit](hex_crpg_seraphine_governance_arc_audit.md) now maps the source's three chapter IDs, six counsellor routes, nine policy outcomes and their faction/region/companion effects, cumulative posture, Queen-decides behaviour and final alignment. It also checks the target quest registry and tests: the Queen's existing persistent topics are a partial baseline only, and none of the three governance quest IDs is registered on the audited `dev` base. The audit includes the source test limitations and target implementation acceptance criteria.
