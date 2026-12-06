@@ -73,12 +73,12 @@ func solve(
 	var arm_pose := ArmPoseSolver.new().solve(
 		weapon_rig,
 		grip_target,
-		desired_grip_direction,
+		roll_axis,
 		touch_ids,
 		swivel_hint_deg,
 		ArmPoseSolver.SWIVEL_STEP_DEG,
 		180.0,
-		roll_axis
+		desired_grip_direction
 	)
 	if not bool(arm_pose.get("valid", false)):
 		arm_pose["weapon_valid"] = false
@@ -96,7 +96,7 @@ func solve(
 	arm_pose["grip_offset_m"] = grip_offset_m
 	arm_pose["desired_grip_direction"] = desired_grip_direction
 	arm_pose["desired_hand_axis"] = roll_axis
-	arm_pose["wrist_axis"] = roll_axis
+	arm_pose["tip_offset_dir"] = desired_grip_direction
 	arm_pose["blade_axis_after_aim"] = blade_after_aim
 	arm_pose["blade_axis_solved"] = solved_blade_axis
 	arm_pose["blade_axis_error_deg"] = axis_error
