@@ -57,7 +57,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
-			"text":_append_reaction_text("What's on your mind?", backfill_presentation),
+			"text":"What's on your mind?",
 			"choices":wren_choices,
 			"party_reaction_presentation":backfill_presentation
 		}
@@ -146,7 +146,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	_append_private_reaction_choices(simulation, canonical_id, choices)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
-		"text":_append_reaction_text(body, backfill_presentation),
+		"text":body,
 		"choices":choices,
 		"party_reaction_presentation":backfill_presentation
 	}
@@ -382,7 +382,6 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			"party_reactions": resolution_result.get("cross_reactions", [])
 		}
 		chapter_response["party_reaction_presentation"] = resolution_result.get("party_reaction_presentation", {})
-		_append_reaction_lines_to_dialogue(chapter_response, chapter_response["party_reaction_presentation"])
 		return chapter_response
 
 	if choice_id == RELATIONSHIP_MOMENTS.TOPIC_ID:
@@ -572,24 +571,6 @@ static func _backfill_and_route_party_reactions(simulation: WorldSimulation) -> 
 	)
 
 
-static func _append_reaction_text(body: String, presentation: Dictionary) -> String:
-	var immediate: Array = presentation.get("immediate", [])
-	if immediate.is_empty():
-		return body
-	var lines := PackedStringArray()
-	for value in immediate:
-		if not value is Dictionary:
-			continue
-		var reaction: Dictionary = value
-		var speaker := String(reaction.get("companion_name", "Companion"))
-		if String(reaction.get("channel", "")) == "whisper":
-			speaker += " (quietly)"
-		var line := String(reaction.get("text", "")).strip_edges()
-		if not line.is_empty():
-			lines.append("%s: %s" % [speaker, line])
-	return body + ("\n\n" + "\n\n".join(lines) if not lines.is_empty() else "")
-
-
 static func _append_private_reaction_choices(simulation: WorldSimulation, companion_id: String, choices: Array[Dictionary]) -> void:
 	for entry in PARTY_REACTIONS.pending_for_companion(simulation, companion_id, simulation.get_dialogue_perception_snapshot()):
 		choices.append({
@@ -609,7 +590,6 @@ static func _attach_party_reaction_presentation(simulation: WorldSimulation, res
 		event_id,
 		simulation.get_dialogue_perception_snapshot()
 	)
-	_append_reaction_lines_to_dialogue(result, result["party_reaction_presentation"])
 	return result
 
 
