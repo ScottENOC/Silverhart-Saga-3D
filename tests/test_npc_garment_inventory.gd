@@ -200,6 +200,7 @@ func _run() -> void:
 		}},
 		{}
 	)
+	simulation.register_character(authored_npc)
 	_check(not authored_npc.equipped_item_data.has("shirt"), "Female NPCs should not equip the old Ara shirt over the fitted skirt set")
 	var authored_shirt: Dictionary = {}
 	for item in authored_npc.inventory:
