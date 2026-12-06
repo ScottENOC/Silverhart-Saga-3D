@@ -46,7 +46,7 @@ COMPANION_FIT_OVERRIDES = {
 
 # Mira Ashbrook needs a little extra skirt ease to clear the fitted briefs.
 # Keep the 0.5 mm pair-clearance gate unchanged; this alters the pattern, not the test.
-SKIRT_EASE_OVERRIDES = {"mira_ashbrook": 1.0}
+SKIRT_EASE_OVERRIDES = {"mira_ashbrook": 2.0}
 
 
 def stable_slider(wearer_id: str, slider_id: str) -> float:
