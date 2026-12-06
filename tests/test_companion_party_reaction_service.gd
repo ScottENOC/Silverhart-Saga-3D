@@ -4,6 +4,7 @@ const PARTY_REACTIONS = preload("res://scripts/simulation/companion_party_reacti
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 var _failures := 0
+var _captured_reactions: Array[Dictionary] = []
 
 
 func _initialize() -> void:
@@ -17,6 +18,10 @@ func _initialize() -> void:
 		return
 	print("Companion party reaction tests passed.")
 	quit(0)
+
+
+func _capture_reaction(reaction: Dictionary) -> void:
+	_captured_reactions.append(reaction.duplicate(true))
 
 
 func _check(condition: bool, message: String) -> void:
@@ -46,6 +51,8 @@ func _test_unknown_perception_defers_without_inventing_witnesses() -> void:
 
 func _test_verified_public_channel_routes_immediate_reaction_once() -> void:
 	var simulation := WorldSimulation.new()
+	simulation.companion_party_reaction_requested.connect(_capture_reaction)
+	_captured_reactions.clear()
 	simulation.clock.world_seconds = 200.0
 	simulation.party_member_ids = ["companion_wren_talbot"]
 	var snapshot := {
@@ -70,6 +77,7 @@ func _test_verified_public_channel_routes_immediate_reaction_once() -> void:
 	var second := PARTY_REACTIONS.route_reactions(simulation, reactions, "quest:test:public")
 	_check(first.get("immediate", []).size() == 1, "A verified public channel delivers its authored public line")
 	_check(String(first.immediate[0].get("channel", "")) == "public", "The public channel is explicit in presentation data")
+	_check(_captured_reactions.size() == 1, "The simulation emits the reaction for the world presentation host")
 	_check(second.get("immediate", []).is_empty(), "An immediate reaction is not replayed")
 	_check(PARTY_REACTIONS.verified_witness_ids(simulation) == ["wren_talbot"], "Only explicitly witnessed party members are recorded")
 
@@ -93,6 +101,7 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 			"mirabel_quill":{
 				"channels":[],
 				"private_conversation_allowed":true,
+				"privacy_level":3,
 				"witnessed_choice":false
 			}
 		}
