@@ -28,9 +28,6 @@ The converted game asset remains a GLB and preserves the model's scene, material
 
 Before external files are installed, the camp presenter keeps procedural fallback meshes so the camp remains usable. Once the GLBs exist at the paths above, the real canvas backpack replaces the box-built rucksack and the cast-iron skillet replaces the temporary pan. Food ingredients remain procedural until a visually compatible food prop is selected.
 
+## Tent asset shortlist
 
-## Medieval tent
-
-- **Medieval Tent:** Grab3D Cozy Medieval Kit, pinned model download `https://grab3d.com/dl/medieval-tent/medieval-tent.glb`. CC0 1.0; no attribution required. Published dimensions 5.96 × 5.96 × 3.98 m, 14,832 triangles, 2K base-colour/roughness/metallic/normal textures. Project path: `art/environment/camp/medieval_tent.glb`.
-- Import with `python tools/import-camp-tent.py`. The camp presenter loads this GLB when present and retains the established in-game canvas tent as a fallback when it is absent.
-- The model includes its own interior bedroll, so the presenter does not overlay a second procedural bedroll inside imported tents. Open-air sleepers continue to receive their normal bedroll props.
+- **AnyRPG Medieval Tents:** CC0, 2,966 vertices / 5,572 triangles, distributed as a Blender file. The catalog identifies it as a derivative of the OpenGameArt Merchant Tent v2/v3 assets. Candidate only: inspect and convert to GLB before integrating; it is not used by the current game or this test scene.
