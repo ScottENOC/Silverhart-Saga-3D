@@ -46,6 +46,9 @@ func _on_sequence_finished(scene: Node) -> void:
 	var capture_duration_s := float(frame_count) / float(CAPTURE_FPS)
 	report.store_line("COMBAT_SWORD_CLASH_VALIDATION=%s" % ("passed" if failures.is_empty() and frames_present else "failed"))
 	report.store_line("frames=%d fps=%d duration_s=%.3f" % [frame_count, CAPTURE_FPS, capture_duration_s])
+	var metrics: Dictionary = scene.get("approach_metrics")
+	for metric_name in metrics:
+		report.store_line("metric.%s=%s" % [str(metric_name), str(metrics[metric_name])])
 	for message in failures:
 		report.store_line("failure=" + str(message))
 	if not frames_present:
