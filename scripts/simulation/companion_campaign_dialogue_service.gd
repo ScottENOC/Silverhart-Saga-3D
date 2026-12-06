@@ -593,32 +593,6 @@ static func _attach_party_reaction_presentation(simulation: WorldSimulation, res
 	return result
 
 
-static func _append_reaction_lines_to_dialogue(result: Dictionary, presentation: Dictionary) -> void:
-	var immediate: Array = presentation.get("immediate", [])
-	if immediate.is_empty():
-		return
-	var lines := PackedStringArray()
-	for value in immediate:
-		if not value is Dictionary:
-			continue
-		var reaction: Dictionary = value
-		var speaker := String(reaction.get("companion_name", "Companion"))
-		if String(reaction.get("channel", "")) == "whisper":
-			speaker += " (quietly)"
-		var line := String(reaction.get("text", "")).strip_edges()
-		if not line.is_empty():
-			lines.append("%s: %s" % [speaker, line])
-	if lines.is_empty():
-		return
-	var dialogue_value: Variant = result.get("dialogue", {})
-	if dialogue_value is Dictionary:
-		var dialogue: Dictionary = dialogue_value.duplicate(true)
-		dialogue["text"] = String(dialogue.get("text", "")) + "\n\n" + "\n\n".join(lines)
-		result["dialogue"] = dialogue
-	elif result.has("text"):
-		result["text"] = String(result.get("text", "")) + "\n\n" + "\n\n".join(lines)
-
-
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
 
