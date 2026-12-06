@@ -10,6 +10,7 @@ var _failures := 0
 func _initialize() -> void:
 	_test_unknown_perception_defers_without_inventing_witnesses()
 	_test_verified_public_channel_routes_immediate_reaction_once()
+	_test_companion_profile_can_prefer_deferral()
 	_test_private_follow_up_requires_verified_private_space()
 	_test_queue_survives_save_restore()
 	_test_immediate_reaction_uses_existing_dialogue_panel()
@@ -74,6 +75,35 @@ func _test_verified_public_channel_routes_immediate_reaction_once() -> void:
 	_check(String(first.immediate[0].get("channel", "")) == "public", "The public channel is explicit in presentation data")
 	_check(second.get("immediate", []).is_empty(), "An immediate reaction is not replayed")
 	_check(PARTY_REACTIONS.verified_witness_ids(simulation) == ["wren_talbot"], "Only explicitly witnessed party members are recorded")
+
+
+func _test_companion_profile_can_prefer_deferral() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.clock.world_seconds = 250.0
+	simulation.party_member_ids = ["companion_fenn_oakheart"]
+	simulation.set_dialogue_perception_snapshot({
+		"verified":true,
+		"captured_at":250.0,
+		"recipients":{
+			"fenn_oakheart":{
+				"channels":["public","whisper"],
+				"private_conversation_allowed":false,
+				"privacy_level":0,
+				"witnessed_choice":false
+			}
+		}
+	})
+	var result := PARTY_REACTIONS.route_reactions(simulation, [{
+		"companion_id":"fenn_oakheart",
+		"companion_name":"Fenn Oakheart",
+		"merge_key":"stewardship:profile",
+		"urgency":0,
+		"public_text":"This should not be spoken in public.",
+		"whisper_text":"This should not be whispered.",
+		"deferred_text":"Fenn will wait for a private moment."
+	}], "quest:test:profile")
+	_check(result.get("immediate", []).is_empty(), "Fenn's authored preference can choose deferral even when channels are technically available")
+	_check(result.get("queued", []).size() == 1, "Profile-driven deferral enters the private queue")
 
 
 func _test_private_follow_up_requires_verified_private_space() -> void:
