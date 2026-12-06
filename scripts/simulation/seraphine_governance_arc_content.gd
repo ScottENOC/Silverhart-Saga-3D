@@ -7,7 +7,6 @@ const STATE_KEY := "seraphine_governance_arc"
 const DELAY_SECONDS := 43200.0
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
-const PERSISTENT_RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 
 const COMPANY := "seraphine_crown_and_company"
 const BORDER := "seraphine_border_decree"
@@ -67,16 +66,16 @@ const OUTCOMES := {
 }
 
 const BEHAVIOUR_TAGS := {
-	"public_audit":["accountable_authority","institutional_process","scrutiny"],
-	"emergency_seizure":["practical_protection","expendable_people","private_solution"],
-	"brokered_limits":["correctable_institution","proportionality","shared_cost"],
-	"equal_law":["institutional_process","proportionality","accountable_authority"],
-	"security_zones":["practical_protection","contextual_limits","trust_gamble"],
-	"collective_penalties":["practical_protection","expendable_people","externalised_cost"],
-	"charter_review":["scrutiny","accountable_authority","correctable_institution","contextual_limits"],
-	"narrow_seals":["contextual_limits","practical_protection"],
-	"royal_secrets":["institutional_coverup","practical_protection","private_solution"],
-	"queen_decides":["agency"]
+	"public_audit":["accountable_authority","procedural","transparency"],
+	"emergency_seizure":["centralising","expedient","security_first"],
+	"brokered_limits":["pluralism","pragmatic","restrained_power"],
+	"equal_law":["individual_responsibility","proportionality","restrained_power"],
+	"security_zones":["pragmatic","security_first","discretion"],
+	"collective_penalties":["collective_punishment","hierarchical","security_first"],
+	"charter_review":["accountable_authority","transparency","restrained_power"],
+	"narrow_seals":["discretion","pragmatic","procedural"],
+	"royal_secrets":["secrecy","centralising","hierarchical"],
+	"queen_decides":["delegates_judgement"]
 }
 
 const APPROVAL_EFFECTS := {
@@ -410,7 +409,7 @@ static func _apply_relationship_effects(simulation: WorldSimulation, resolution_
 		relationships.record_event(String(companion_id), "seraphine_governance:%s:%s" % [quest_id, resolution_id], {"approval":int(changes[companion_id])}, "reacted to Queen Seraphine’s decision in %s" % String(CHAPTERS[quest_id]["title"]))
 
 
-static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: String, resolution_id: String, spec: Dictionary, chosen: bool) -> Dictionary:
+static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: String, resolution_id: String, spec: Dictionary, chosen: bool, player_choice_id: String, allow_speech: bool) -> Dictionary:
 	var journal := simulation.campaign_journal
 	var delta: Dictionary = spec.get("d", {}).duplicate(true)
 	if not chosen:
@@ -436,13 +435,13 @@ static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: Strin
 		journal.region_stats["aldervale"] = region
 	_apply_relationship_effects(simulation, resolution_id, quest_id)
 	var tags: Dictionary = {}
-	for tag in BEHAVIOUR_TAGS.get(resolution_id, []):
+	for tag in BEHAVIOUR_TAGS.get(player_choice_id, []):
 		tags[String(tag)] = 1.0
 	var evidence: Dictionary = {}
 	if not tags.is_empty():
-		evidence = RUNTIME_STORE.record_player_choice(simulation, "quest:%s:%s" % [quest_id, resolution_id], quest_id, resolution_id, tags, {"context":"seraphine_governance","effective_resolution":resolution_id,"delegated":false}, PARTY_REACTIONS.verified_witness_ids(simulation))
+		evidence = RUNTIME_STORE.record_player_choice(simulation, "seraphine_governance_arc:%s" % player_choice_id, "seraphine_governance_arc", player_choice_id, tags, {"context":"royal_policy","effective_resolution":resolution_id,"delegated":player_choice_id == "queen_decides"}, PARTY_REACTIONS.verified_witness_ids(simulation))
 	var reactions: Array[Dictionary] = []
-	for reaction_value in REACTION_TEXT.get(resolution_id, []):
+	for reaction_value in REACTION_TEXT.get(resolution_id, []) if allow_speech else []:
 		var reaction: Dictionary = reaction_value.duplicate(true)
 		reaction["event_id"] = "quest:%s:%s" % [quest_id, resolution_id]
 		reaction["merge_key"] = "seraphine:%s" % resolution_id
@@ -471,7 +470,7 @@ static func _complete(simulation: WorldSimulation, resolution_id: String) -> Dic
 	journal.quests[quest_id]["completed_at"] = simulation.clock.world_seconds
 	journal.quests[quest_id]["effective_resolution"] = effective_id
 	var spec: Dictionary = OUTCOMES[quest_id][effective_id]
-	var consequences := _apply_campaign_effects(simulation, quest_id, effective_id, spec, resolution_id != "queen_decides")
+	var consequences := _apply_campaign_effects(simulation, quest_id, effective_id, spec, resolution_id != "queen_decides", resolution_id, resolution_id != "queen_decides")
 	var state := _state(journal)
 	state["policies"]["last_resolution"] = effective_id
 	state["policies"]["last_quest"] = quest_id
