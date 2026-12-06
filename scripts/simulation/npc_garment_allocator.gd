@@ -249,8 +249,8 @@ static func _pick_material(rng: RandomNumberGenerator) -> String:
 	var candidates: Array[Dictionary] = []
 	for material_id in GarmentCatalog.get_material_ids():
 		var material := GarmentCatalog.get_material(material_id)
-		# The catalogue has 31 Ara fabric patterns plus two Silverhart openwork
-		# construction types. Only fabric patterns are valid for a solid generated shell.
+		# Use a deliberately small common-cloth pool for everyday medieval-town NPCs.
+		# The full 33-material catalogue remains available to authored equipment.
 		if String(material.get("kind", "")) != "fabric_pattern" or material_id not in ["solid", "khaki", "jersey", "linen", "workwear"]:
 			continue
 		candidates.append({"id": material_id, "npc_weight": float(material.get("npc_weight", 0.0))})
@@ -271,7 +271,7 @@ static func _weighted_pick(entries: Array[Dictionary], rng: RandomNumberGenerato
 	return entries.back().duplicate(true)
 
 
-## Stable 0.4..0.8 fitting values shared with the offline garment batch builder.
+## Stable 0.4..0.7 fitting values shared with the offline garment batch builder.
 ## Hashing a salted character ID keeps the same NPC's cut stable across saves and rebuilds.
 static func _stable_slider(wearer_id: String, slider_id: String) -> float:
 	var canonical_id := _canonical_garment_wearer_id(wearer_id)
