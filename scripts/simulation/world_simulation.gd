@@ -18,6 +18,7 @@ signal combat_started
 signal combat_ended
 signal combat_action_resolved(result: Dictionary)
 signal action_committed(event: SimulationEvent)
+signal companion_party_reaction_requested(reaction: Dictionary)
 signal reaction_requested(reactor_id: String, options: Array[Dictionary], request_id: int, source_event_id: String)
 signal reaction_resolved(reactor_id: String, choice_id: String, request_id: int, reason: String)
 signal movement_reaction_resolved(mover_id: String, halted: bool)
@@ -618,6 +619,7 @@ func set_dialogue_perception_snapshot(snapshot: Dictionary) -> bool:
         recipients[character_id] = {
             "channels":channels,
             "private_conversation_allowed":bool(value.get("private_conversation_allowed", false)),
+            "privacy_level":clampi(int(value.get("privacy_level", 0)), 0, 3),
             "witnessed_choice":bool(value.get("witnessed_choice", false))
         }
     set_meta("dialogue_perception_snapshot", {
