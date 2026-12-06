@@ -144,14 +144,49 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 	_check(pending.size() == 1, "A deferred topic becomes available in a verified private conversation")
 	if pending.is_empty():
 		return
+	_check(bool(pending[0].get("bark_required", false)), "The first private availability requests the authored one-time whisper bark")
+	var repeated_pending := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
+	_check(not bool(repeated_pending[0].get("bark_required", true)), "The privacy bark is not repeated")
 	var entry_id := String(pending[0].get("id", ""))
 	var opened := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s" % entry_id)
 	_check(bool(opened.get("ok", false)), "The private reaction opens through the shared dialogue service")
 	var choices: Array = opened.get("dialogue", {}).get("choices", [])
 	_check(choices.size() == 3, "The private reaction offers listen, later and close responses")
+	var later := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s:later" % entry_id)
+	_check(bool(later.get("ok", false)) and bool(later.get("pending", false)), "The player can defer the private discussion")
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(memory.has_evidence("private_reaction:%s:later" % entry_id), "Deferring is recorded as explicit discretion")
+	simulation.set_dialogue_perception_snapshot({
+		"verified":true,
+		"captured_at":300.0,
+		"recipients":{
+			"mirabel_quill":{
+				"channels":[],
+				"private_conversation_allowed":true,
+				"privacy_level":1,
+				"witnessed_choice":false
+			}
+		}
+	})
+	_check(PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill").is_empty(), "A deferred topic respects its raised privacy threshold")
+	simulation.set_dialogue_perception_snapshot({
+		"verified":true,
+		"captured_at":300.0,
+		"recipients":{
+			"mirabel_quill":{
+				"channels":[],
+				"private_conversation_allowed":true,
+				"privacy_level":2,
+				"witnessed_choice":false
+			}
+		}
+	})
+	var private_again := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
+	_check(private_again.size() == 1, "The topic becomes available again when the stricter privacy level is met")
+	var reopened := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s" % entry_id)
+	_check(bool(reopened.get("ok", false)), "The deferred topic can be reopened in a more private setting")
 	var resolved := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s:listen" % entry_id)
 	_check(bool(resolved.get("ok", false)), "A private response resolves")
-	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
 	_check(memory.has_evidence("private_reaction:%s:listen" % entry_id), "The response is recorded as explicit player behaviour")
 
 
