@@ -358,14 +358,15 @@ static func decorate_dialogue(simulation: WorldSimulation, npc_id: String, dialo
 		if is_greenskin and not bool(simulation.campaign_journal.world_flags.get("goblin_vouched_by_marta", false)):
 			return result
 		var label := _queen_label(simulation)
-		if result.is_empty() and not label.is_empty():
+		var state := _state(simulation.campaign_journal)
+		var final_completed := String(simulation.campaign_journal.quest_state(SECRETS).get("status", "")) == "completed"
+		if result.is_empty() and (not label.is_empty() or not state.get("history", []).is_empty() or final_completed):
 			result = {"speaker":"Queen Seraphine","text":"The Crown has matters that cannot be left to chance. What would you like to discuss?","choices":[]}
 		if result.is_empty():
 			return result
 		var choices: Array = result.get("choices", []).duplicate(true)
 		if not label.is_empty() and not _has_choice_label(choices, label):
 			choices.append({"id":"royal_governance_open","label":label})
-		var state := _state(simulation.campaign_journal)
 		if not state.get("history", []).is_empty() and not _has_choice_id(choices, "royal_governance_posture"):
 			choices.append({"id":"royal_governance_posture","label":"How do you mean to rule through all this?"})
 		if String(simulation.campaign_journal.quest_state(SECRETS).get("status", "")) == "completed":
