@@ -95,6 +95,21 @@ The companion interaction policy in Hex-crpg `partyConversationDynamics.js` (sou
 
 This separates actual port coverage from the presence of similarly named systems. In particular, having character skills and a dialogue panel is not proof that party expertise, conditional voice options or overhearing behaviour has been ported.
 
+## Phase 4 — shared reaction routing and perception boundary
+
+Added `CompanionPartyReactionState` and `CompanionPartyReactionService` as simulation-owned campaign services.
+
+- Authored reaction rules now pass through one shared router rather than being left as unconsumed result dictionaries.
+- The router uses the source-derived companion channel profiles and authored urgency/sensitivity/criticism fields to choose between available public and whisper text.
+- A scene must publish a fresh `WorldSimulation.set_dialogue_perception_snapshot` before any immediate reaction is eligible. The snapshot is accepted only when `verified` is true, its world-clock timestamp is within three seconds, and it contains per-companion channel facts.
+- The world scene adapter is responsible for computing those facts from actual 3D visibility, occlusion and hearing checks. The simulation API only validates and transports the result; it does not invent hex-distance hearing or infer line of sight.
+- If no verified channel is available, the reaction enters a bounded, deduplicated, mergeable and expiring private-conversation queue. The queue is included in campaign runtime save/restore.
+- Private follow-ups are added to that companion's conversation only when the scene snapshot explicitly allows a private conversation and meets the entry's privacy threshold. The player can listen, defer to a safer moment, or close the discussion; responses are recorded as explicit behaviour evidence.
+- Verified witness IDs are now taken only from per-companion `witnessed_choice` facts in the same snapshot. Party membership alone no longer creates witness evidence.
+- Immediate lines are returned as `party_reaction_presentation` and emitted through `WorldSimulation.companion_party_reaction_requested` for the world presentation host.
+
+**Integration boundary:** this PR provides the shared perception contract and presentation handoff. The 3D world host still needs to publish snapshots from its actual physics/visibility queries and connect the reaction signal to the existing floating-text presentation. Until that adapter is connected, all cross-companion reactions safely defer; no guessed perception is used.
+
 ## Deliberately not included yet
 
 The following source features remain separate follow-up work:
