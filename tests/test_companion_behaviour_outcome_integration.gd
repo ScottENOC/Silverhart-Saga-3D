@@ -9,6 +9,7 @@ var _failures: int = 0
 func _initialize() -> void:
 	_test_delegated_chapter_records_player_agency_not_effective_policy()
 	_test_cross_reaction_uses_effective_resolution()
+	_test_wren_delegation_is_recorded_separately()
 	_test_completed_save_backfills_evidence_idempotently()
 	if _failures > 0:
 		push_error("%d companion behaviour integration assertion(s) failed." % _failures)
@@ -62,6 +63,21 @@ func _test_cross_reaction_uses_effective_resolution() -> void:
 	_check(reactions.size() == 1, "The effective outcome selects its authored cross-companion reaction")
 	if not reactions.is_empty():
 		_check(String(reactions[0].get("companion_id", "")) == "brother_alden", "The source-authored reaction companion is retained")
+
+
+func _test_wren_delegation_is_recorded_separately() -> void:
+	var simulation := WorldSimulation.new()
+	var result := DIALOGUE_SERVICE._record_behaviour_outcome(
+		simulation,
+		"wren_price_of_silence",
+		"wren_leads",
+		"wren_leads"
+	)
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(bool(result.get("recorded", false)), "Wren's explicit delegation choice is recorded when selected")
+	_check(memory.has_evidence("quest:wren_price_of_silence:wren_leads"), "Wren delegation has its own stable evidence key")
+	_check(is_equal_approx(memory.score_for("delegates_judgement"), 1.0), "Wren delegation records player agency")
+	_check(is_equal_approx(memory.score_for("personal_loyalty"), 0.0), "Wren delegation does not infer a final policy")
 
 
 func _test_completed_save_backfills_evidence_idempotently() -> void:
