@@ -2,6 +2,7 @@ extends SceneTree
 
 const PARTY_REACTIONS = preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
 
 var _failures := 0
 
@@ -11,6 +12,7 @@ func _initialize() -> void:
 	_test_verified_public_channel_routes_immediate_reaction_once()
 	_test_private_follow_up_requires_verified_private_space()
 	_test_queue_survives_save_restore()
+	_test_immediate_reaction_uses_existing_dialogue_panel()
 	if _failures > 0:
 		push_error("%d companion party reaction assertion(s) failed." % _failures)
 		quit(1)
@@ -111,6 +113,26 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 	_check(bool(resolved.get("ok", false)), "A private response resolves")
 	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
 	_check(memory.has_evidence("private_reaction:%s:listen" % entry_id), "The response is recorded as explicit player behaviour")
+
+
+func _test_immediate_reaction_uses_existing_dialogue_panel() -> void:
+	var result := {
+		"dialogue":{
+			"speaker":"Queen Seraphine",
+			"text":"The decision is made.",
+			"choices":[]
+		}
+	}
+	DIALOGUE_SERVICE._append_reaction_lines_to_dialogue(result, {
+		"immediate":[{
+			"companion_name":"Reyna Fletcher",
+			"channel":"whisper",
+			"text":"I would rather we kept this quiet."
+		}]
+	})
+	var text := String(result.dialogue.get("text", ""))
+	_check(text.contains("The decision is made."), "The original quest dialogue remains intact")
+	_check(text.contains("Reyna Fletcher (quietly): I would rather we kept this quiet."), "The immediate whispered reaction is rendered in the existing dialogue panel")
 
 
 func _test_queue_survives_save_restore() -> void:
