@@ -72,10 +72,13 @@ func pending_for(companion_id: String, world_seconds: float, private_space_verif
 	for entry in pending:
 		if String(entry.get("companion_id", "")) != companion_id:
 			continue
-		if String(entry.get("status", "")) != "pending":
+		if not ["pending", "available"].has(String(entry.get("status", ""))):
 			continue
 		if world_seconds > float(entry.get("expires_at", 0.0)):
 			entry["status"] = "expired"
+			continue
+		if not private_space_verified:
+			entry["status"] = "pending"
 			continue
 		entry["status"] = "available"
 		result.append(entry.duplicate(true))
