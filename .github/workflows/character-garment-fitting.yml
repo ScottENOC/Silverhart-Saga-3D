@@ -1,3 +1,4 @@
+# Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
 name: Female NPC skirt, bikini-top and brief fitting
 
 on:
