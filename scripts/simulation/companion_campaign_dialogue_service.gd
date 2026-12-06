@@ -6,6 +6,7 @@ extends RefCounted
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
+const BEHAVIOUR_OUTCOMES := preload("res://scripts/simulation/companion_behaviour_outcome_content.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
@@ -23,6 +24,7 @@ const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	sync_completed_behaviour_outcomes(simulation)
 	var canonical_id := _canonical_companion_id(character_id)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if canonical_id == "wren_talbot":
@@ -148,6 +150,7 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 static func chapter_dialogue_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	sync_completed_behaviour_outcomes(simulation)
 	var canonical_id := _canonical_companion_id(companion_id)
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var party_ids: Array[String] = []
@@ -273,7 +276,17 @@ static func resolve_chapter(simulation: WorldSimulation, chapter_id: String, res
 		return {"ok":false,"reason":"missing_campaign"}
 	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	return chain.resolve(chapter_id, resolution_id, simulation.campaign_journal, relationships, simulation.clock.world_seconds)
+	var result := chain.resolve(chapter_id, resolution_id, simulation.campaign_journal, relationships, simulation.clock.world_seconds)
+	if bool(result.get("ok", false)):
+		var outcome_result := _record_behaviour_outcome(
+			simulation,
+			chapter_id,
+			String(result.get("requested_resolution", resolution_id)),
+			String(result.get("effective_resolution", resolution_id))
+		)
+		result["behaviour_evidence"] = outcome_result.get("evidence", {})
+		result["cross_reactions"] = outcome_result.get("cross_reactions", [])
+	return result
 
 
 static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Dictionary) -> Dictionary:
@@ -336,7 +349,8 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"speaker": String(choice.get("companion_name", "Companion")),
 				"text": reward_text,
 				"choices": [{"id": "continue", "label": "Continue", "text": ""}]
-			}
+			},
+			"party_reactions": resolution_result.get("cross_reactions", [])
 		}
 
 	if choice_id == RELATIONSHIP_MOMENTS.TOPIC_ID:
@@ -422,6 +436,70 @@ static func reyna_empty_blind_proximity_action(simulation: WorldSimulation, near
 
 static func record_reyna_empty_blind_tamsin_spawned(simulation: WorldSimulation) -> Dictionary:
 	return REYNA_EMPTY_BLIND_DIALOGUE.record_tamsin_spawned(simulation)
+
+static func sync_completed_behaviour_outcomes(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_campaign","recorded":0}
+	var recorded := 0
+	for quest_id_value in BEHAVIOUR_OUTCOMES.QUEST_OUTCOMES.keys():
+		var quest_id := String(quest_id_value)
+		var state := simulation.campaign_journal.quest_state(quest_id)
+		if String(state.get("status", "")) != "completed":
+			continue
+		var decisions: Dictionary = state.get("decisions", {})
+		var requested := String(state.get("resolution", decisions.get("resolution", "")))
+		if requested.is_empty():
+			continue
+		var effective := String(state.get("effective_resolution", state.get("effectiveResolution", requested)))
+		var outcome_result := _record_behaviour_outcome(simulation, quest_id, requested, effective)
+		if bool(outcome_result.get("recorded", false)):
+			recorded += 1
+	return {"ok":true,"recorded":recorded}
+
+
+static func _record_behaviour_outcome(
+	simulation: WorldSimulation,
+	quest_id: String,
+	requested_resolution: String,
+	effective_resolution: String
+) -> Dictionary:
+	var outcome := BEHAVIOUR_OUTCOMES.outcome_for(quest_id, requested_resolution)
+	if outcome.is_empty():
+		return {"recorded":false,"reason":"unmapped_outcome","cross_reactions":[]}
+	var tags: Dictionary = {}
+	for tag_value in outcome.get("tags", []):
+		var tag := String(tag_value).strip_edges()
+		if not tag.is_empty():
+			tags[tag] = 1.0
+	if tags.is_empty():
+		return {"recorded":false,"reason":"empty_outcome_tags","cross_reactions":[]}
+	var witnesses: Array[String] = []
+	for member_id_value in simulation.get_party_member_ids():
+		var member_id := String(member_id_value)
+		if member_id == simulation.player_character_id:
+			continue
+		var canonical_id := _canonical_companion_id(member_id)
+		if not canonical_id.is_empty() and not witnesses.has(canonical_id):
+			witnesses.append(canonical_id)
+	var evidence := RUNTIME_STORE.record_player_choice(
+		simulation,
+		"quest:%s:%s" % [quest_id, requested_resolution],
+		quest_id,
+		requested_resolution,
+		tags,
+		{
+			"context":String(outcome.get("context", "")),
+			"effective_resolution":effective_resolution,
+			"delegated":bool(outcome.get("delegated", false))
+		},
+		witnesses
+	)
+	return {
+		"recorded":bool(evidence.get("ok", false)),
+		"evidence":evidence,
+		"cross_reactions":BEHAVIOUR_OUTCOMES.reactions_for(quest_id, effective_resolution)
+	}
+
 
 static func _canonical_companion_id(character_id: String) -> String:
 	return String(COMPANION_CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
