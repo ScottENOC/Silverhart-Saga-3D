@@ -822,7 +822,7 @@ func _apply_targeted_weapon_grip(
 	var arm_converged := false
 	var grip_world := Vector3.ZERO
 	var convergence_frames := 0
-	var grip_error := INF
+	var convergence_grip_error := INF
 	# The shared planner limits bone rotation per frame. Allow it to complete
 	# that physically constrained turn instead of treating 12 frames as a
 	# convergence guarantee for every starting animation pose.
@@ -836,24 +836,24 @@ func _apply_targeted_weapon_grip(
 		if bool(reach_result.get("clamped", false)):
 			continue
 		grip_world = _weapon_grip_world_position(actor, skeleton, director)
-		grip_error = grip_world.distance_to(grip_target_world)
-		if grip_error <= 0.02:
+		convergence_grip_error = grip_world.distance_to(grip_target_world)
+		if convergence_grip_error <= 0.02:
 			arm_converged = true
 			break
 	if not arm_converged:
-		var shortfall := grip_error if grip_world != Vector3.ZERO else float(reach_result.get("shortfall_m", 0.0))
+		var shortfall := convergence_grip_error if grip_world != Vector3.ZERO else float(reach_result.get("shortfall_m", 0.0))
 		reach_layer.goal_speed_m_s = previous_goal_speed
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {
 			"ok": false,
-			"reason": "shared arm reach did not converge to the weapon grip (frames=%d grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f goal_world=%s grip_world=%s target_world=%s reasons=%s)" % [
-				convergence_frames, grip_error, str(reach_result.get("valid", false)),
+			"reason": "shared arm reach did not converge to the weapon grip (frames=%d convergence_grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f goal_world=%s grip_world=%s target_world=%s reasons=%s)" % [
+				convergence_frames, convergence_grip_error, str(reach_result.get("valid", false)),
 				str(reach_result.get("clamped", false)), str(reach_result.get("planner_clamped", false)),
 				float(reach_result.get("shortfall_m", 0.0)), str(reach_result.get("goal_world", Vector3.ZERO)),
 				str(grip_world), str(grip_target_world), str(reach_result.get("reasons", []))
 			],
 			"shortfall_m": shortfall,
-			"grip_error_m": grip_error,
+			"convergence_grip_error_m": convergence_grip_error,
 			"convergence_frames": convergence_frames,
 			"reach_result": reach_result
 		}
