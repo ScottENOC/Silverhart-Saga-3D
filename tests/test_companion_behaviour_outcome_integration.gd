@@ -2,6 +2,7 @@ extends SceneTree
 
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+const AELWEN_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 
 var _failures: int = 0
 
@@ -10,6 +11,7 @@ func _initialize() -> void:
 	_test_delegated_chapter_records_player_agency_not_effective_policy()
 	_test_cross_reaction_uses_effective_resolution()
 	_test_wren_delegation_is_recorded_separately()
+	_test_aelwen_records_and_returns_its_cross_reaction()
 	_test_completed_save_backfills_evidence_idempotently()
 	if _failures > 0:
 		push_error("%d companion behaviour integration assertion(s) failed." % _failures)
@@ -78,6 +80,29 @@ func _test_wren_delegation_is_recorded_separately() -> void:
 	_check(memory.has_evidence("quest:wren_price_of_silence:wren_leads"), "Wren delegation has its own stable evidence key")
 	_check(is_equal_approx(memory.score_for("delegates_judgement"), 1.0), "Wren delegation records player agency")
 	_check(is_equal_approx(memory.score_for("personal_loyalty"), 0.0), "Wren delegation does not infer a final policy")
+
+
+func _test_aelwen_records_and_returns_its_cross_reaction() -> void:
+	var simulation := WorldSimulation.new()
+	var journal := simulation.campaign_journal
+	AELWEN_CONTENT.register_definition(journal)
+	journal.quests["aelwen_living_accord"] = {
+		"status":"active",
+		"decisions":{
+			"aelwen_position_heard":"recorded",
+			"seraphine_position_heard":"recorded",
+		},
+	}
+	journal.set_objective_progress("aelwen_living_accord", "hear_aelwen_terms", 1.0)
+	journal.set_objective_progress("aelwen_living_accord", "hear_seraphine_terms", 1.0)
+	var result := AELWEN_CONTENT.resolve(journal, "press_silverhart", simulation)
+	_check(bool(result.get("ok", false)), "The Living Accord resolution should complete")
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(memory.has_evidence("quest:aelwen_living_accord:press_silverhart"), "Aelwen's authoritative completion records evidence immediately")
+	var reactions: Array = result.get("cross_reactions", [])
+	_check(reactions.size() == 1, "Aelwen's effective resolution selects the authored Fenn reaction")
+	if not reactions.is_empty():
+		_check(String(reactions[0].get("companion_id", "")) == "fenn_oakheart", "Aelwen reaction targets Fenn")
 
 
 func _test_completed_save_backfills_evidence_idempotently() -> void:
