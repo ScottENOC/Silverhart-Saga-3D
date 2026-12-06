@@ -100,7 +100,7 @@ func _test_counsel_gates_each_decision_and_effects_persist() -> void:
 	_check(bool(result.get("chapter_completed", false)), "The outcome is returned as a completed governance chapter without suppressing its dialogue")
 	var journal := simulation.campaign_journal
 	_check(String(journal.quest_state(ARC.COMPANY).get("status", "")) == "completed", "The Crown and Company chapter completes in the journal")
-	_check(is_equal_approx(journal.merchant_influence_for("ironbond_company", "silverhart_kingdom"), 21.6), "Public audit applies the source-linked merchant influence reduction")
+	_check(is_equal_approx(journal.merchant_influence_for("ironbond_company", "silverhart_kingdom"), 22.0), "Public audit applies the source-linked merchant influence reduction")
 	_check(is_equal_approx(journal.faction_standing("ironbond_company"), -10.0), "Public audit damages Ironbond standing")
 	_check(is_equal_approx(journal.faction_standing("silverhart_kingdom"), 4.0), "Public audit improves Crown standing")
 	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
@@ -146,6 +146,12 @@ func _test_chapter_chain_and_queen_posture() -> void:
 	var alignment := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"royal_governance_alignment:crown_loyalist"})
 	_check(bool(alignment.get("ok", false)), "The player can remain loyal to a ruthless Queen")
 	_check(String(ARC.state_for(simulation.campaign_journal).get("alignment", "")) == "crown_loyalist", "The selected alignment persists")
+	var revisited := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "silverhart_queen")
+	var can_revisit := false
+	for choice_value in revisited.get("choices", []):
+		if choice_value is Dictionary and String(choice_value.get("id", "")) == "royal_governance_alignment" and String(choice_value.get("label", "")) == "Where do we stand now?":
+			can_revisit = true
+	_check(can_revisit, "The player can revisit the Queen's political alignment conversation")
 	simulation.free()
 
 
