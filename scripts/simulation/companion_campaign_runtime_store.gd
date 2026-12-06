@@ -123,15 +123,17 @@ static func record_player_choice(
 		return {"ok": false, "reason": "missing_behaviour_memory"}
 	var result := memory.record_evidence(evidence_key, source_id, choice_id, tags, context, witness_ids)
 	if bool(result.get("ok", false)):
+		var accepted_entry: Dictionary = result.get("entry", {})
 		simulation.action_committed.emit(SimulationEvent.new(
 			"player_behaviour_evidence_recorded",
 			simulation.player_character_id,
-			source_id,
+			String(accepted_entry.get("source_id", source_id)),
 			{
-				"evidence_key": evidence_key,
-				"choice_id": choice_id,
-				"tags": tags.duplicate(true),
-				"witness_ids": witness_ids.duplicate()
+				"evidence_key": String(accepted_entry.get("evidence_key", evidence_key.strip_edges())),
+				"choice_id": String(accepted_entry.get("choice_id", choice_id.strip_edges())),
+				"tags": accepted_entry.get("tags", {}).duplicate(true),
+				"context": accepted_entry.get("context", {}).duplicate(true),
+				"witness_ids": accepted_entry.get("witness_ids", []).duplicate()
 			}
 		))
 	return result
