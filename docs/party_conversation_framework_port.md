@@ -90,7 +90,7 @@ The companion interaction policy in Hex-crpg `partyConversationDynamics.js` (sou
 | Per-companion public / whisper / deferred profiles | Not yet ported |
 | Audience, hearing and line-of-sight privacy | No shared dialogue-hearing or line-of-sight policy was found in `WorldSimulation`; only world hex-distance helpers are present. Do not approximate hearing with guessed hex radii |
 | Pending private conversation queue, merging, urgency and response memory | Not yet ported as a shared runtime service |
-| Queen policy tags and governance reactions | Not yet ported from `partyConversationDynamics.js` |
+| Queen policy tags and governance reactions | Queen Seraphine’s three-chapter governance arc, authored policy tags, companion approval changes and routed party reactions are implemented in `SeraphineGovernanceArcContent`; companion decision-review previews remain pending |
 | Conversation topic memory and personality clues | Silverhart has `CompanionEvergreenDialogueService` and separate personality/relationship services; parity against source `companionConversationMemory.js` and its topic registry still needs a branch-by-branch audit |
 
 This separates actual port coverage from the presence of similarly named systems. In particular, having character skills and a dialogue panel is not proof that party expertise, conditional voice options or overhearing behaviour has been ported.
@@ -119,10 +119,27 @@ The following source features remain separate follow-up work:
 2. Wire the same perception/presentation adapter into any additional world scenes that do not use the HollowTankard world controller. The current active Hollowmere scene is wired; no other scene should invent its own hearing or privacy thresholds.
 3. Add companion expertise/voice weighting from actual character skills, classes and races.
 4. Add behaviour-conditioned player voice variants.
-5. Add Queen Seraphine's governance tags and reaction rules against real target quest outcomes.
+5. Finish the source seraphineArc.js parity gaps: knowledge-gated companion decision-review previews and any legacy consequence inputs without a target equivalent. The three quest chapters, policy evidence, approval effects, party reactions, posture and alignment are now implemented in SeraphineGovernanceArcContent.
 
 The private queue, expiry, merge policy, privacy thresholds, response memory and save/restore are implemented in phase 4. Do not implement hearing distance as guessed hex thresholds; the world host must own perception facts.
 
 ## Tests
 
 `tests/test_player_behaviour_evidence_state.gd` covers authored tags, witness de-duplication, evidence idempotency, bounded scores, malformed values, runtime snapshot save/restore and duplicate protection after restore. `tests/test_companion_behaviour_outcome_content.gd` and `tests/test_companion_behaviour_outcome_integration.gd` cover the imported 20/80/10 data and target quest integration. `tests/test_companion_party_reaction_service.gd` covers verified public handoff, unknown-perception deferral, witness accuracy, private response routing, privacy thresholds and queue persistence. All four are included in PR-focused campaign validation.
+
+
+## Phase 5 — Queen Seraphine governance arc
+
+The source module seraphineArc.js (Hex-crpg main, commit 4de96f16889d43cae91e03832c8eb1c1b4b00e42) adds a recurring three-chapter arc outside the static Campaign 2 quest registry:
+
+- seraphine_crown_and_company: public audit, emergency seizure or brokered limits on Ironbond.
+- seraphine_border_decree: equal law, temporary security zones or collective penalties.
+- seraphine_what_crown_may_hide: independent charter review, narrow case-by-case seals or unreviewable royal secrets.
+
+Each chapter requires two authored consultations and the later chapters wait twelve in-game hours after the previous resolution. Silverhart now routes the arc through CampaignLocalQuestDialogueService and the simulation-owned SeraphineGovernanceArcContent service. It persists restraint, centralisation, confidence, policy history and final player alignment in CampaignJournal.world_flags; quest progress and decisions remain in CampaignJournal.
+
+The port includes all nine policy outcomes, Queen posture descriptions, autonomous Queen decisions, source-matched XP, faction standing/knowledge changes, Ironbond merchant-influence consequences, Aldervale security changes, companion approval changes, policy behaviour tags, party reaction routing and the final alignment choices. Existing Wizard Vendetta and Wren Crown’s Quiet Hand outcomes seed the Queen’s posture idempotently.
+
+**Explicit target adaptation:** Silverhart does not currently have the source's separate Ironbond surfacePower meter, so the linked 0.7 merchant-influence change is retained without inventing a second unsaved meter. The source's knowledge-gated “Consider your companions” review still needs its companionDecisionAnticipation.js dependency audited and ported. Legacy source flags for the Chancellor tunnel and returned phylactery also have no confirmed target-equivalent inputs yet and are not guessed.
+
+The three dynamic governance quest IDs are a supplemental dialogue-module inventory; they are not added to the 72-ID static campaign2Content.js census above.
