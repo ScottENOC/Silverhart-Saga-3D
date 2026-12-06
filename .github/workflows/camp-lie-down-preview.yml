@@ -40,9 +40,6 @@ jobs:
           use-dotnet: false
           include-templates: false
 
-      - name: Download selected CC0 medieval tent
-        run: python tools/import-camp-tent.py
-
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
@@ -77,6 +74,5 @@ jobs:
           path: |
             artifacts/camp-three-character-lie-down.gif
             artifacts/camp-lie-down-frames/
-            art/environment/camp/medieval_tent.glb
           if-no-files-found: warn
           retention-days: 7
