@@ -6,6 +6,7 @@ extends Node
 const AMBIENT_HEARING_HEX_RADIUS := 2
 const PRIVACY_THRESHOLDS := [3, 7, 12]
 const EYE_HEIGHT_METRES := 1.45
+const CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 
 var simulation: WorldSimulation
 var actor_by_id: Dictionary = {}
@@ -119,4 +120,4 @@ func _collision_rids(root: Node) -> Array[RID]:
 
 
 func _canonical_companion_id(character_id: String) -> String:
-	return String(CompanionCampaignContent.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
+	return String(CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")) )
