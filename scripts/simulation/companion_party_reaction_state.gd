@@ -65,7 +65,7 @@ func enqueue(entry: Dictionary, world_seconds: float) -> Dictionary:
 	return {"ok":true,"merged":false,"entry":queued.duplicate(true)}
 
 
-func pending_for(companion_id: String, world_seconds: float, private_space_verified: bool) -> Array[Dictionary]:
+func pending_for(companion_id: String, world_seconds: float, private_space_verified: bool, privacy_level: int = 0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if not private_space_verified:
 		return result
@@ -77,7 +77,7 @@ func pending_for(companion_id: String, world_seconds: float, private_space_verif
 		if world_seconds > float(entry.get("expires_at", 0.0)):
 			entry["status"] = "expired"
 			continue
-		if not private_space_verified:
+		if not private_space_verified or privacy_level < int(entry.get("privacy_threshold", 1)):
 			entry["status"] = "pending"
 			continue
 		entry["status"] = "available"
