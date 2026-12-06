@@ -529,7 +529,7 @@ func _create_tents(arrangements: Array[Dictionary], authored_offsets: Array = []
 func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array = []) -> void:
 	# The imported medieval tent already includes its own bedroll. Do not place
 	# a second procedural mat over that authored prop.
-	var imported_tent_available := ResourceLoader.exists(MEDIEVAL_TENT_ASSET_PATH)
+	var imported_tent_available := ResourceLoader.exists(MEDIEVAL_TENT_ASSET_PATH) and load(MEDIEVAL_TENT_ASSET_PATH) is PackedScene
 	var bedroll_material := _material(Color("#697b83"))
 	var index := 0
 	for arrangement in arrangements:
