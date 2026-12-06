@@ -162,30 +162,16 @@ func _dump_garment_surface_report() -> void:
 			])
 	print("[Ara garment report] END")
 
-func _character_garment_asset_path(garment_id: String, allow_body_alias: bool = true) -> String:
-	if loaded_asset_path.is_empty():
+func _character_garment_asset_path(garment_id: String) -> String:
+	if loaded_asset_path.is_empty() or character_id.is_empty():
 		return ""
-	var character_keys: Array[String] = []
-	if not character_id.is_empty():
-		character_keys.append(character_id.to_lower().replace("-", "_"))
-	# Authored companions and the player have canonical wearer-specific output
-	# directories. Falling back to a body-filename alias (for example "wren")
-	# can silently select an abandoned prototype when the canonical asset was
-	# not installed in the game build.
-	if allow_body_alias:
-		var body_key := loaded_asset_path.get_file().get_basename().to_lower().replace("-", "_")
-		match body_key:
-			"wren_talbot":
-				body_key = "wren"
-			"ser_aldric_thorne":
-				body_key = "aldric"
-		if not character_keys.has(body_key):
-			character_keys.append(body_key)
-	for character_key in character_keys:
-		var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
-		if ResourceLoader.exists(candidate):
-			return candidate
-	return ""
+	# Garment assets are keyed exclusively by the canonical wearer identity
+	# assigned by CampaignCharacterActorFactory. A body filename is not an
+	# identity: multiple character records can share a body asset, and legacy
+	# short-name folders must never become an implicit fallback.
+	var character_key := character_id.to_lower().replace("-", "_")
+	var candidate := GARMENT_ASSET_ROOT + "characters/" + character_key + "/" + garment_id + ".glb"
+	return candidate if ResourceLoader.exists(candidate) else ""
 
 
 ## A fitted runtime mesh is deployable only when its colocated manifest records
@@ -244,7 +230,7 @@ func _load_garment_attachment(garment_id: String) -> bool:
 		"companion_reyna_fletcher",
 		"companion_mirabel_quill"
 	]
-	var path := _character_garment_asset_path(garment_id, not requires_fitted_asset)
+	var path := _character_garment_asset_path(garment_id)
 	# Never silently substitute an old body-filename alias or generic Ara
 	# garment for the player/authored companions. A missing canonical output is
 	# a build/deployment error, not permission to show an abandoned prototype.
