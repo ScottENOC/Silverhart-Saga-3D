@@ -135,6 +135,11 @@ static func resolve_private_reaction_choice(simulation: WorldSimulation, choice_
 		return {"handled":false}
 	var payload := choice_id.trim_prefix("companion_private_reaction:")
 	var split := payload.rsplit(":", true, 1)
+	if split.size() == 1:
+		var opened := private_reaction_dialogue(simulation, payload)
+		if not bool(opened.get("ok", false)):
+			return {"handled":true,"ok":false,"reason":String(opened.get("reason", "reaction_not_available"))}
+		return {"handled":true,"ok":true,"dialogue":opened.get("dialogue", {})}
 	if split.size() != 2:
 		return {"handled":true,"ok":false,"reason":"invalid_private_reaction_choice"}
 	var entry_id := String(split[0])
