@@ -136,6 +136,14 @@ static func _has_catalog_visual(item: Dictionary) -> bool:
 	return not GarmentCatalog.get_garment_for_visual(visual).is_empty() or not GarmentCatalog.get_garment(visual).is_empty()
 
 
+## Deterministic procedural appearance for authored starting inventory items (including the player).
+## The character ID keeps the starting look stable across saves and fresh spawns.
+static func make_starting_appearance(garment: Dictionary, wearer_id: String) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _stable_seed(_canonical_garment_wearer_id(wearer_id))
+	return _make_appearance(garment, rng, _canonical_garment_wearer_id(wearer_id))
+
+
 static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, wearer_id: String) -> Dictionary:
 	var rare_weight := float(GarmentCatalog.get_npc_pool_weight(true))
 	var common_weight := float(GarmentCatalog.get_npc_pool_weight(false))
