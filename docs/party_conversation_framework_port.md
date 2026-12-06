@@ -59,6 +59,19 @@ The 20 quest IDs are:
 
 Delegated resolutions are tagged as delegation/companion agency rather than attributing the companion's effective decision to the player. Cross-companion reactions are keyed by the effective outcome, so a delegated choice can still trigger the authored reaction to the concrete policy that was selected.
 
+### Resolution-ID reconciliation
+
+The source IDs are not assumed to match Silverhart IDs. `CompanionBehaviourOutcomeContent.TARGET_RESOLUTION_ALIASES` records semantic aliases, and `TARGET_ONLY_OUTCOMES` supplies explicit interpretations where Silverhart added a genuinely different resolution:
+- Aldric: `literal_return` → source `literal_obedience`; `formal_release` → `release`. Silverhart's `walk_away` is target-only because refusing without release is not the same as an honest release.
+- Mirabel: `preserve_open` → `open_copy`; `preserve_sealed` → `restricted_research`.
+- Fenn: `preserve_marsh` → `restore_channel`; `compensate_preserve` → `split_channel`. `managed_spillway` is a target-only adaptive-governance outcome.
+- Alden: `quiet_memorial`, `hunt_missing` and `rites_over_names` are target-only; they are not collapsed into the source's `close_record` or `keep_sealed` outcomes.
+- Wren's `wren_leads` is an explicit delegation choice made before the final investigation resolution, so it is recorded at that choice rather than treated as the completed quest's final resolution.
+
+Source-only delegated outcomes `mirabel_leads`, `fenn_leads`, `reyna_leads` and `alden_leads` are not fabricated where the Silverhart quest does not offer them. The nine later chapter quests do offer `companion_decides` and retain the source delegation semantics.
+
+The campaign content-gap audit still has no target quest completion owner for `balrik_last_hold` and `wizard_vendetta`. Their source mappings are retained for the eventual quest port, but they cannot produce runtime evidence until those quests are implemented. `aelwen_living_accord` is present and its three target resolution IDs match the source.
+
 **Current runtime coverage:** the nine `CompanionQuestChainState` chapters now record their requested outcome through the shared evidence API at resolution time. Eight earlier companion quest dialogue services trigger a completed-quest sync after each choice, and completed outcomes across all 20 mappings are backfilled idempotently when a companion conversation opens. The three mainline outcomes (`aelwen_living_accord`, `balrik_last_hold`, `wizard_vendetta`) therefore backfill on the next companion conversation rather than at the exact completion call-site. Chapter resolution returns its matching cross-reaction data, but public/whisper/deferred presentation is not yet implemented. No polling or guessed hearing-distance thresholds are added to the evidence state.
 
 Regression coverage asserts the 20/80/10 inventory and source tags in `tests/test_companion_behaviour_outcome_content.gd`, plus delegated chapter recording, effective-outcome cross-reaction lookup and idempotent old-save backfill in `tests/test_companion_behaviour_outcome_integration.gd`.
