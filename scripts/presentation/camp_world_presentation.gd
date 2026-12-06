@@ -528,12 +528,12 @@ func _create_bedrolls(arrangements: Array[Dictionary], authored_offsets: Array =
 	# The imported medieval tent already includes its own bedroll. Do not place
 	# a second procedural mat over that authored prop.
 	var imported_tent_available := ResourceLoader.exists(MEDIEVAL_TENT_ASSET_PATH)
-	if imported_tent_available:
-		return
 	var bedroll_material := _material(Color("#697b83"))
 	var index := 0
 	for arrangement in arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
+		if imported_tent_available and tent_index >= 0:
+			continue
 		var tent_offset := Vector3(-3.0 + float(maxi(0, tent_index) % 2) * 6.0, 0.0, -3.2 - float(maxi(0, tent_index) / 2) * 4.2)
 		var tent_rotation_y := 0.0
 		var authored_sleep_positions: Array = []
