@@ -206,10 +206,24 @@ func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
 	var path := _character_garment_asset_path(garment_id)
-	if path.is_empty():
+	var requires_fitted_asset := character_id in [
+		"player",
+		"companion_wren_talbot",
+		"companion_dagna",
+		"companion_reyna_fletcher",
+		"companion_mirabel_quill"
+	]
+	# Never silently substitute the old generic Ara garment on the player or
+	# authored companions. A missing fitted output is a build/deployment error,
+	# not permission to show the abandoned catalogue version.
+	if path.is_empty() and not requires_fitted_asset:
 		path = GarmentCatalog.get_asset_path(garment_id, body_variant)
-	if path.is_empty():
+	if path.is_empty() and not requires_fitted_asset:
 		path = GARMENT_ASSET_ROOT + body_variant + "_" + garment_id + ".glb"
+	if path.is_empty():
+		push_error("Missing wearer-fitted Ara garment: character=%s garment=%s body=%s; generic fallback disabled" % [character_id, garment_id, loaded_asset_path])
+		return false
+	print("[Ara fitted garment] character=%s garment=%s path=%s" % [character_id, garment_id, path])
 	if not ResourceLoader.exists(path) and garment_id == "long_tunic" and body_variant == "male":
 		path = GarmentCatalog.get_asset_path("tunic", "male")
 	if not ResourceLoader.exists(path):
