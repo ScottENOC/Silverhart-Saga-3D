@@ -253,9 +253,9 @@ static func _choose_channel(companion_id: String, reaction: Dictionary, snapshot
 	if bool(reaction.get("sensitive", false)):
 		scores["public"] = float(scores.get("public", 0.0)) - 0.20
 		scores["whisper"] = float(scores.get("whisper", 0.0)) + 0.18
-	if bool(reaction.get("defer", false)):
-		return "defer"
 	var reaction_channels: Array = reaction.get("channels", ["public", "whisper", "defer"])
+	if bool(reaction.get("defer", false)) and reaction_channels.has("defer"):
+		return "defer"
 	var candidates: Array[String] = []
 	for channel in ["public", "whisper"]:
 		if reaction_channels.has(channel) and allowed.has(channel) and not _line_for_channel(reaction, channel).is_empty():
