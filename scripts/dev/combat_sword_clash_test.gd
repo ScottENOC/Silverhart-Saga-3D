@@ -84,10 +84,7 @@ func _ready() -> void:
 func _capture_arm_only_strike() -> void:
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
-	for index in range(READY_FRAMES):
-		await get_tree().process_frame
-		await _save_frame(output_absolute, index)
-	await _run_arm_only_strike(true, output_absolute, READY_FRAMES)
+	await _run_arm_only_strike(true, output_absolute, 0)
 
 
 func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
@@ -203,6 +200,11 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var min_solver_clearance := INF
 	var previous_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
 	var frame_cursor := frame_offset
+	if capture:
+		for ready_frame in range(READY_FRAMES):
+			await get_tree().process_frame
+			await _save_frame(output_absolute, frame_cursor)
+			frame_cursor += 1
 	for frame in range(24):
 		var t := float(frame + 1) / 24.0
 		var eased := t * t * (3.0 - 2.0 * t)
