@@ -493,9 +493,7 @@ static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: Strin
 	if int(spec.get("kingdom_rep", 0)) != 0:
 		journal.adjust_faction_reputation("silverhart_kingdom", float(spec["kingdom_rep"]), 10.0, reason)
 	if int(spec.get("security", 0)) != 0:
-		var region: Dictionary = journal.region_stats.get("aldervale", {}).duplicate(true)
-		region["security"] = clampf(float(region.get("security", 50.0)) + float(spec["security"]), 0.0, 100.0)
-		journal.region_stats["aldervale"] = region
+		journal.adjust_region_stat("aldervale", "security", float(spec["security"]), reason)
 	_apply_relationship_effects(simulation, resolution_id, quest_id)
 	var tags: Dictionary = {}
 	for tag in BEHAVIOUR_TAGS.get(player_choice_id, []):
