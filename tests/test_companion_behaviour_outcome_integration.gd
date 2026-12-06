@@ -86,14 +86,11 @@ func _test_wren_delegation_is_recorded_separately() -> void:
 func _test_aelwen_records_and_returns_its_cross_reaction() -> void:
 	var simulation := WorldSimulation.new()
 	var journal := simulation.campaign_journal
-	AELWEN_CONTENT.register_definition(journal)
-	journal.quests["aelwen_living_accord"] = {
-		"status":"active",
-		"decisions":{
-			"aelwen_position_heard":"recorded",
-			"seraphine_position_heard":"recorded",
-		},
-	}
+	journal.quests["silver_accord"] = {"status":"completed","completed_at":500.0}
+	var started := AELWEN_CONTENT.start_quest(journal, simulation)
+	_check(bool(started.get("ok", false)), "The Living Accord should start from its prerequisite")
+	journal.record_decision("aelwen_living_accord", "aelwen_position_heard", "test")
+	journal.record_decision("aelwen_living_accord", "seraphine_position_heard", "test")
 	journal.set_objective_progress("aelwen_living_accord", "hear_aelwen_terms", 1.0)
 	journal.set_objective_progress("aelwen_living_accord", "hear_seraphine_terms", 1.0)
 	var result := AELWEN_CONTENT.resolve(journal, "press_silverhart", simulation)
