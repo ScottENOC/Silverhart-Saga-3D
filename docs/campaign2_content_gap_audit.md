@@ -401,3 +401,7 @@ The secondary ledger identifies further unproven/missing dialogue surfaces inclu
 
 
 The latest audit also identifies a distinct Queen Seraphine governance arc gap: the target persistent-character service covers baseline Queen topics and selected manor/evidence interactions, but not the source's three sequential policy chapters, six counsellor consultations, nine policy outcomes or final alignment conversation. See [the optional dialogue call-site ledger](hex_crpg_optional_dialogue_callsite_ledger.md) and [the secondary dialogue port ledger](hex_crpg_secondary_dialogue_port_ledger.md).
+
+### Party conversation and campaign reaction rollout
+
+A further source-to-target audit confirms a separate shared-system gap. Hex-crpg's party conversation layer tracks player behavioural evidence, adapts dialogue options to party expertise and history, routes companion reactions through public/whisper/deferred channels, and rolls authored reactions across 20 quest IDs / 80 outcomes with ten cross-companion routes. Silverhart has a tested Vessel-Seeker completion-reaction slice and six-companion counsel content, but this is not the general rollout or privacy-aware conversation system. See [the party conversation dynamics and reaction audit](hex_crpg_party_conversation_reactivity_audit.md).
