@@ -14,6 +14,7 @@ on:
       - "scripts/simulation/campaign_character_factory.gd"
       - "scripts/presentation/ara_character_actor.gd"
       - "scripts/presentation/campaign_character_actor_factory.gd"
+      - ".github/workflows/character-garment-fitting.yml"
       - "data/garments/garment_catalog.json"
       - "tests/test_npc_garment_inventory.gd"
       - "tests/test_female_garment_fits.gd"
