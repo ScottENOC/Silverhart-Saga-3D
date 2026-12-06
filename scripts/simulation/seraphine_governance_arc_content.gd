@@ -12,7 +12,7 @@ const COMPANY := "seraphine_crown_and_company"
 const BORDER := "seraphine_border_decree"
 const SECRETS := "seraphine_what_crown_may_hide"
 const ORDER: Array[String] = [COMPANY, BORDER, SECRETS]
-const QUEEN_IDS: Array[String] = ["silverhart_queen", "silverhart_queen_human_female", "queen_seraphine", "queen_seraphine_corrin", "seraphine_corrin"]
+const QUEEN_IDS: Array[String] = ["silverhart_queen", "silverhart_queen_human_female", "queen_seraphine", "queen_seraphine_corrin", "queen_seraphine_corrin_human_female", "seraphine_corrin"]
 
 const CHAPTERS := {
 	COMPANY: {
@@ -111,11 +111,11 @@ const REACTION_TEXT := {
 }
 
 const COUNSEL_IDS := {
-	"chancellor":["chancellor_merric_vane","palace_chancellor","merric_vane"],
-	"petra":["petra_voss","guildmaster_petra_voss","reddale_guildmaster"],
-	"hart":["commander_ysolde_hart","northwatch_commander","commander_elira_hart"],
-	"marta":["elder_marta","marta_wynfield"],
-	"thessaly":["court_wizard_thessaly","royal_wizard"],
+	"chancellor":["chancellor_merric_vane","chancellor_merric_vane_human_male","palace_chancellor","merric_vane"],
+	"petra":["petra_voss","guildmaster_petra_voss","guildmaster_petra_voss_human_female","reddale_guildmaster"],
+	"hart":["commander_ysolde_hart","commander_ysolde_hart_human_female","northwatch_commander","commander_elira_hart"],
+	"marta":["elder_marta","marta_wynfield","elder_marta_wynfield_human_female"],
+	"thessaly":["court_wizard_thessaly","court_wizard_thessaly_elf_female","royal_wizard"],
 	"adelram":["high_cleric_adelram","high_cleric_adelram_human_male","adelram","high_cleric"]
 }
 
