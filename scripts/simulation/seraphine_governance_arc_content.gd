@@ -349,7 +349,7 @@ static func decorate_dialogue(simulation: WorldSimulation, npc_id: String, dialo
 		result = {"speaker":String(COUNSEL[counsel_key]["name"]),"text":"","choices":[]}
 	var choices: Array = result.get("choices", []).duplicate(true)
 	var choice_id := "royal_governance_consult:" + counsel_key
-	if not choices.any(func(value): return value is Dictionary and String(value.get("id", "")) == choice_id):
+	if not _has_choice_id(choices, choice_id):
 		choices.append({"id":choice_id,"label":String(COUNSEL[counsel_key]["label"])})
 	result["choices"] = choices
 	return result
