@@ -107,6 +107,7 @@ func resolve(entry_id: String, response_id: String, world_seconds: float) -> Dic
 		return {"ok":false,"reason":"reaction_expired"}
 	if response_id == "later":
 		entry["status"] = "pending"
+		entry["bark_shown"] = false
 		entry["privacy_threshold"] = mini(3, int(entry.get("privacy_threshold", 1)) + 1)
 		entry["last_updated_at"] = world_seconds
 		return {"ok":true,"resolved":false,"entry":entry.duplicate(true)}
