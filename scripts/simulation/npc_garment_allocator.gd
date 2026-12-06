@@ -31,8 +31,17 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _stable_seed(state.id)
 	var changed := false
-	for slot in AUTO_EQUIPMENT_SLOTS:
-		changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
+	if body_variant == "female":
+		# Female fitting-supported NPCs use the wearer-specific Silverhart set:
+		# bra, briefs and skirt. Do not layer Ara's old generic shirt/trousers/
+		# shoes or armour over the fitted base-body garments.
+		for slot in ["armour", "helmet", "shirt", "shoes"]:
+			changed = state.unequip_equipment_slot(slot) or changed
+		for slot in ["underBottom", "underTop", "pants"]:
+			changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
+	else:
+		for slot in AUTO_EQUIPMENT_SLOTS:
+			changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
 	return _apply_companion_overrides(state) or changed
 
 static func _has_supported_fitting_body(state: CharacterState, npc_profile: Dictionary) -> bool:
