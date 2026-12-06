@@ -1,0 +1,132 @@
+extends SceneTree
+
+const PARTY_REACTIONS = preload("res://scripts/simulation/companion_party_reaction_service.gd")
+const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	_test_unknown_perception_defers_without_inventing_witnesses()
+	_test_verified_public_channel_routes_immediate_reaction_once()
+	_test_private_follow_up_requires_verified_private_space()
+	_test_queue_survives_save_restore()
+	if _failures > 0:
+		push_error("%d companion party reaction assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("Companion party reaction tests passed.")
+	quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _test_unknown_perception_defers_without_inventing_witnesses() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.clock.world_seconds = 100.0
+	simulation.party_member_ids = ["companion_fenn_oakheart"]
+	var reactions: Array[Dictionary] = [{
+		"companion_id":"fenn_oakheart",
+		"companion_name":"Fenn Oakheart",
+		"merge_key":"boundary:test",
+		"topic":"the boundary",
+		"urgency":2,
+		"deferred_text":"Fenn wants to discuss the boundary."
+	}]
+	var result := PARTY_REACTIONS.route_reactions(simulation, reactions, "quest:test:resolution")
+	_check(result.get("immediate", []).is_empty(), "Unknown perception must never trigger an immediate reaction")
+	_check(result.get("queued", []).size() == 1, "Unknown perception queues the reaction")
+	_check(PARTY_REACTIONS.verified_witness_ids(simulation).is_empty(), "Party membership alone does not establish witnesses")
+	_check(PARTY_REACTIONS.pending_for_companion(simulation, "fenn_oakheart").is_empty(), "A queued reaction is not exposed as private until privacy is verified")
+
+
+func _test_verified_public_channel_routes_immediate_reaction_once() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.clock.world_seconds = 200.0
+	simulation.party_member_ids = ["companion_wren_talbot"]
+	var snapshot := {
+		"verified":true,
+		"captured_at":200.0,
+		"recipients":{
+			"wren_talbot":{
+				"channels":["public"],
+				"private_conversation_allowed":false,
+				"witnessed_choice":true
+			}
+		}
+	}
+	_check(simulation.set_dialogue_perception_snapshot(snapshot), "A fresh verified perception snapshot is accepted")
+	var reactions: Array[Dictionary] = [{
+		"companion_id":"wren_talbot",
+		"companion_name":"Wren Talbot",
+		"merge_key":"paid_silence:test",
+		"public_text":"We found out people were abandoned for money."
+	}]
+	var first := PARTY_REACTIONS.route_reactions(simulation, reactions, "quest:test:public")
+	var second := PARTY_REACTIONS.route_reactions(simulation, reactions, "quest:test:public")
+	_check(first.get("immediate", []).size() == 1, "A verified public channel delivers its authored public line")
+	_check(String(first.immediate[0].get("channel", "")) == "public", "The public channel is explicit in presentation data")
+	_check(second.get("immediate", []).is_empty(), "An immediate reaction is not replayed")
+	_check(PARTY_REACTIONS.verified_witness_ids(simulation) == ["wren_talbot"], "Only explicitly witnessed party members are recorded")
+
+
+func _test_private_follow_up_requires_verified_private_space() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.clock.world_seconds = 300.0
+	simulation.party_member_ids = ["companion_mirabel_quill"]
+	var reaction: Array[Dictionary] = [{
+		"companion_id":"mirabel_quill",
+		"companion_name":"Mirabel Quill",
+		"merge_key":"sealed_books:test",
+		"topic":"the sealed books",
+		"deferred_text":"Mirabel wants to discuss the sealed books."
+	}]
+	PARTY_REACTIONS.route_reactions(simulation, reaction, "quest:test:private")
+	simulation.set_dialogue_perception_snapshot({
+		"verified":true,
+		"captured_at":300.0,
+		"recipients":{
+			"mirabel_quill":{
+				"channels":[],
+				"private_conversation_allowed":true,
+				"witnessed_choice":false
+			}
+		}
+	})
+	var pending := PARTY_REACTIONS.pending_for_companion(simulation, "mirabel_quill")
+	_check(pending.size() == 1, "A deferred topic becomes available in a verified private conversation")
+	if pending.is_empty():
+		return
+	var entry_id := String(pending[0].get("id", ""))
+	var opened := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s" % entry_id)
+	_check(bool(opened.get("ok", false)), "The private reaction opens through the shared dialogue service")
+	var choices: Array = opened.get("dialogue", {}).get("choices", [])
+	_check(choices.size() == 3, "The private reaction offers listen, later and close responses")
+	var resolved := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s:listen" % entry_id)
+	_check(bool(resolved.get("ok", false)), "A private response resolves")
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(memory.has_evidence("private_reaction:%s:listen" % entry_id), "The response is recorded as explicit player behaviour")
+
+
+func _test_queue_survives_save_restore() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.clock.world_seconds = 400.0
+	simulation.party_member_ids = ["companion_brother_alden"]
+	var reaction: Array[Dictionary] = [{
+		"companion_id":"brother_alden",
+		"companion_name":"Brother Alden",
+		"merge_key":"justice:test",
+		"topic":"the evidence",
+		"deferred_text":"Alden wants to talk about the evidence."
+	}]
+	PARTY_REACTIONS.route_reactions(simulation, reaction, "quest:test:restore")
+	var saved := RUNTIME_STORE.to_dict(simulation)
+	var restored := WorldSimulation.new()
+	_check(RUNTIME_STORE.restore(restored, saved), "Campaign runtime restores reaction state")
+	var restored_state := PARTY_REACTIONS.state_for(restored)
+	_check(restored_state.pending.size() == 1, "The deferred conversation survives save and load")
+	_check(restored_state.routed_event_keys.size() == 1, "The idempotency key survives save and load")
