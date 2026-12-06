@@ -25,7 +25,7 @@ const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_
 static func conversation_for_companion(simulation: WorldSimulation, character_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
-	sync_completed_behaviour_outcomes(simulation)
+	var backfill_presentation := _backfill_and_route_party_reactions(simulation)
 	var canonical_id := _canonical_companion_id(character_id)
 	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
 	if canonical_id == "wren_talbot":
@@ -57,8 +57,9 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		wren_choices.append({"id":"continue","label":"Nothing else for now.","text":""})
 		return {
 			"speaker":"Wren Talbot",
-			"text":"What's on your mind?",
-			"choices":wren_choices
+			"text":_append_reaction_text("What's on your mind?", backfill_presentation),
+			"choices":wren_choices,
+			"party_reaction_presentation":backfill_presentation
 		}
 	if canonical_id == "reyna_fletcher":
 		REYNA_EMPTY_BLIND_DIALOGUE.ensure_reyna_authored_start(simulation)
@@ -145,8 +146,9 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 	_append_private_reaction_choices(simulation, canonical_id, choices)
 	return {
 		"speaker":String(conversation.get("speaker", character_id)),
-		"text":body,
-		"choices":choices
+		"text":_append_reaction_text(body, backfill_presentation),
+		"choices":choices,
+		"party_reaction_presentation":backfill_presentation
 	}
 
 
@@ -555,6 +557,37 @@ static func _record_behaviour_outcome(
 		"evidence":evidence,
 		"cross_reactions":BEHAVIOUR_OUTCOMES.reactions_for(quest_id, effective_resolution)
 	}
+
+
+static func _backfill_and_route_party_reactions(simulation: WorldSimulation) -> Dictionary:
+	var sync_result := sync_completed_behaviour_outcomes(simulation, "", true)
+	var reactions: Array = sync_result.get("cross_reactions", [])
+	if reactions.is_empty():
+		return {}
+	return PARTY_REACTIONS.route_reactions(
+		simulation,
+		reactions,
+		"campaign:completed_outcome_backfill",
+		simulation.get_dialogue_perception_snapshot()
+	)
+
+
+static func _append_reaction_text(body: String, presentation: Dictionary) -> String:
+	var immediate: Array = presentation.get("immediate", [])
+	if immediate.is_empty():
+		return body
+	var lines := PackedStringArray()
+	for value in immediate:
+		if not value is Dictionary:
+			continue
+		var reaction: Dictionary = value
+		var speaker := String(reaction.get("companion_name", "Companion"))
+		if String(reaction.get("channel", "")) == "whisper":
+			speaker += " (quietly)"
+		var line := String(reaction.get("text", "")).strip_edges()
+		if not line.is_empty():
+			lines.append("%s: %s" % [speaker, line])
+	return body + ("\n\n" + "\n\n".join(lines) if not lines.is_empty() else "")
 
 
 static func _append_private_reaction_choices(simulation: WorldSimulation, companion_id: String, choices: Array[Dictionary]) -> void:
