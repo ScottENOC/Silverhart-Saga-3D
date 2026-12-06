@@ -1,0 +1,78 @@
+extends SceneTree
+
+const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_campaign_dialogue_service.gd")
+
+var _failures: int = 0
+
+
+func _initialize() -> void:
+	_test_delegated_chapter_records_player_agency_not_effective_policy()
+	_test_cross_reaction_uses_effective_resolution()
+	_test_completed_save_backfills_evidence_idempotently()
+	if _failures > 0:
+		push_error("%d companion behaviour integration assertion(s) failed." % _failures)
+		quit(1)
+		return
+	print("Companion behaviour outcome integration tests passed.")
+	quit(0)
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _prepare_chapter(simulation: WorldSimulation, quest_id: String, companion_id: String, previous_id: String) -> void:
+	var journal := simulation.campaign_journal
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	chain.register_quest_definitions(journal)
+	journal.quests[previous_id] = {"status":"completed","completed_at":1000.0}
+	var party_ids: Array[String] = [companion_id]
+	var started := chain.start(quest_id, journal, party_ids, relationships, 50000.0)
+	_check(bool(started.get("ok", false)), "Chapter should start with its completed prerequisite")
+	var chapter := chain.chapter_for(quest_id)
+	var consulted := chain.consult(quest_id, journal, String(chapter.get("actor_id", "")), 50100.0)
+	_check(bool(consulted.get("ok", false)), "Supporting character consultation should complete")
+
+
+func _test_delegated_chapter_records_player_agency_not_effective_policy() -> void:
+	var simulation := WorldSimulation.new()
+	_prepare_chapter(simulation, "aldric_weight_of_command", "ser_aldric_thorne", "aldric_measure_of_oath")
+	var chain := RUNTIME_STORE.quest_chain_state_for(simulation)
+	chain.arc_states["ser_aldric_thorne"] = {"sharedBurden":10.0}
+	var result := DIALOGUE_SERVICE.resolve_chapter(simulation, "aldric_weight_of_command", "companion_decides")
+	_check(bool(result.get("ok", false)), "Companion chapter should resolve")
+	_check(String(result.get("effective_resolution", "")) == "shared_command", "The companion's concrete choice remains available")
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(memory.has_evidence("quest:aldric_weight_of_command:companion_decides"), "The requested delegated choice is recorded")
+	_check(is_equal_approx(memory.score_for("delegates_judgement"), 1.0), "Player agency is recorded")
+	_check(is_equal_approx(memory.score_for("shared_burden"), 0.0), "The companion's effective policy is not attributed to the player")
+	_check(bool(result.get("behaviour_evidence", {}).get("ok", false)), "The resolution returns its accepted evidence record")
+
+
+func _test_cross_reaction_uses_effective_resolution() -> void:
+	var simulation := WorldSimulation.new()
+	_prepare_chapter(simulation, "mirabel_borrowed_voice", "mirabel_quill", "mirabel_unquiet_concordance")
+	var result := DIALOGUE_SERVICE.resolve_chapter(simulation, "mirabel_borrowed_voice", "full_reconstruction")
+	_check(bool(result.get("ok", false)), "Mirabel chapter should resolve")
+	var reactions: Array = result.get("cross_reactions", [])
+	_check(reactions.size() == 1, "The effective outcome selects its authored cross-companion reaction")
+	if not reactions.is_empty():
+		_check(String(reactions[0].get("companion_id", "")) == "brother_alden", "The source-authored reaction companion is retained")
+
+
+func _test_completed_save_backfills_evidence_idempotently() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.campaign_journal.quests["aelwen_living_accord"] = {
+		"status":"completed",
+		"resolution":"press_silverhart",
+	}
+	var first := DIALOGUE_SERVICE.sync_completed_behaviour_outcomes(simulation)
+	var second := DIALOGUE_SERVICE.sync_completed_behaviour_outcomes(simulation)
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(int(first.get("recorded", 0)) == 1, "An older completed quest is backfilled once")
+	_check(int(second.get("recorded", 0)) == 0, "Backfill is idempotent")
+	_check(memory.has_evidence("quest:aelwen_living_accord:press_silverhart"), "Backfilled evidence survives in the shared state")
