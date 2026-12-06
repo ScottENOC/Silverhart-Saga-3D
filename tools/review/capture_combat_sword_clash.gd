@@ -22,6 +22,7 @@ func _run() -> void:
 		quit(1)
 		return
 	scene.capture_frames = true
+	scene.arm_only = true
 	scene.sequence_finished.connect(_on_sequence_finished.bind(scene))
 	root.add_child(scene)
 
