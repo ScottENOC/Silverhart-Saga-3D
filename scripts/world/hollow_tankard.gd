@@ -2034,6 +2034,7 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		var local_status := String(local_quest_result.get("status_message", ""))
 		if not local_status.is_empty() and resource_status_label != null:
 			resource_status_label.text = local_status
+		await _present_party_reactions(local_quest_result.get("party_reaction_presentation", {}))
 		if bool(local_quest_result.get("quest_completed", false)):
 			_check_encounter_resolution()
 			return
