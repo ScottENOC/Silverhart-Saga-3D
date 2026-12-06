@@ -145,19 +145,9 @@ static func start_encounter(simulation: WorldSimulation, party_ids: Array[String
 
 
 static func party_defeated(simulation: WorldSimulation, party_ids: Array[String]) -> bool:
-	if simulation == null:
-		return true
-	for character_id in party_ids:
-		var member := simulation.get_character(character_id)
-		if member != null and member.can_act():
-			return false
-	return true
-
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, party_ids)
 static func enemies_defeated(simulation: WorldSimulation) -> bool:
-	return guardian_count_remaining(simulation) == 0
-
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, GUARDIAN_IDS)
 static func all_necromancer_minions_defeated(simulation: WorldSimulation) -> bool:
 	if simulation == null:
 		return false

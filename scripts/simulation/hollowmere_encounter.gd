@@ -113,24 +113,9 @@ static func finish(simulation: WorldSimulation, previous_states: Dictionary) -> 
 
 
 static func enemies_defeated(simulation: WorldSimulation) -> bool:
-	if simulation == null:
-		return false
-	for enemy_id in ENEMY_IDS:
-		var enemy := simulation.get_character(enemy_id)
-		if enemy != null and enemy.can_act():
-			return false
-	return true
-
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, ENEMY_IDS)
 static func party_defeated(simulation: WorldSimulation, party_ids: Array[String] = COMBAT_ALLY_IDS) -> bool:
-	if simulation == null:
-		return true
-	for party_id in party_ids:
-		var member := simulation.get_character(party_id)
-		if member != null and member.can_act():
-			return false
-	return true
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, party_ids)
 static func resolve_combat(
 	simulation: WorldSimulation,
 	journal: CampaignJournal,

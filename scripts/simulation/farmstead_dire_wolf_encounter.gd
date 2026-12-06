@@ -57,16 +57,9 @@ static func finish(simulation: WorldSimulation, _party_ids: Array[String], previ
 	COMBAT_ENCOUNTER_SERVICE.finish(simulation, {"previous_states": previous_states})
 
 static func party_defeated(simulation: WorldSimulation, party_ids: Array[String]) -> bool:
-	if simulation == null: return true
-	for id in party_ids:
-		var member := simulation.get_character(id)
-		if member != null and member.can_act(): return false
-	return true
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, party_ids)
 static func dire_wolf_defeated(simulation: WorldSimulation) -> bool:
-	var wolf := simulation.get_character(DIRE_WOLF_ID) if simulation != null else null
-	return wolf == null or not wolf.can_act()
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, [DIRE_WOLF_ID])
 static func resolve_combat(
 	simulation: WorldSimulation,
 	journal: CampaignJournal,

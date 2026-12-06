@@ -49,7 +49,10 @@ static func start(simulation: WorldSimulation, party_ids: Array[String]) -> Dict
     )
     if not bool(started.get("ok", false)):
         return started
-    return {"ok": true, "party_ids": valid_party, "enemy_ids": [BEAR_ID], "session": started.get("session", {})}static func finish(simulation: WorldSimulation, party_ids: Array[String], session: Dictionary = {}) -> void:
+    return {"ok": true, "party_ids": valid_party, "enemy_ids": [BEAR_ID], "session": started.get("session", {})}
+
+
+static func finish(simulation: WorldSimulation, party_ids: Array[String], session: Dictionary = {}) -> void:
     if simulation == null:
         return
     var lifecycle := session.duplicate(true)
