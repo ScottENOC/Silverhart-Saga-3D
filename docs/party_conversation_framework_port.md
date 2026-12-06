@@ -76,6 +76,25 @@ The campaign content-gap audit still has no target quest completion owner for `b
 
 Regression coverage asserts the 20/80/10 inventory and source tags in `tests/test_companion_behaviour_outcome_content.gd`, plus delegated chapter recording, effective-outcome cross-reaction lookup and idempotent old-save backfill in `tests/test_companion_behaviour_outcome_integration.gd`.
 
+## Phase 3 — remaining source-module audit
+
+The companion interaction policy in Hex-crpg `partyConversationDynamics.js` (source commit `0a8965b03ad5d881b00290449979ec411e8bb188`) exposes these additional behaviours. Their target status is now explicit:
+
+| Source capability | Silverhart status |
+|---|---|
+| Persistent authored player-choice evidence | Implemented in `PlayerBehaviourEvidenceState` |
+| 20 quest / 80 outcome tags and 10 cross-companion reactions | Data imported; nine chapter outcomes record immediately, eight companion quest services sync after choices, and remaining completed mappings backfill on companion conversation |
+| Source/target resolution reconciliation | Implemented with explicit aliases and target-only outcome interpretations |
+| Companion skill/class/race perspectives and party expertise | Not yet ported into dialogue option generation |
+| Behaviour-conditioned player voice variants | Not yet ported into authored dialogue choices |
+| Per-companion public / whisper / deferred profiles | Not yet ported |
+| Audience, hearing and line-of-sight privacy | No shared dialogue-hearing or line-of-sight policy was found in `WorldSimulation`; only world hex-distance helpers are present. Do not approximate hearing with guessed hex radii |
+| Pending private conversation queue, merging, urgency and response memory | Not yet ported as a shared runtime service |
+| Queen policy tags and governance reactions | Not yet ported from `partyConversationDynamics.js` |
+| Conversation topic memory and personality clues | Silverhart has `CompanionEvergreenDialogueService` and separate personality/relationship services; parity against source `companionConversationMemory.js` and its topic registry still needs a branch-by-branch audit |
+
+This separates actual port coverage from the presence of similarly named systems. In particular, having character skills and a dialogue panel is not proof that party expertise, conditional voice options or overhearing behaviour has been ported.
+
 ## Deliberately not included yet
 
 The following source features remain separate follow-up work:
