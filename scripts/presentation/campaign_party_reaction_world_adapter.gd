@@ -104,6 +104,8 @@ func _has_line_of_sight(first_actor: Node3D, second_actor: Node3D) -> bool:
 		return false
 	var origin := first_actor.global_position + Vector3.UP * EYE_HEIGHT_METRES
 	var target := second_actor.global_position + Vector3.UP * EYE_HEIGHT_METRES
+	if origin.distance_squared_to(target) < 0.01:
+		return true
 	var query := PhysicsRayQueryParameters3D.create(origin, target)
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
