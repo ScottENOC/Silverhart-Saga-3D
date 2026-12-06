@@ -18,7 +18,6 @@ signal combat_started
 signal combat_ended
 signal combat_action_resolved(result: Dictionary)
 signal action_committed(event: SimulationEvent)
-signal companion_party_reaction_requested(reaction: Dictionary)
 signal reaction_requested(reactor_id: String, options: Array[Dictionary], request_id: int, source_event_id: String)
 signal reaction_resolved(reactor_id: String, choice_id: String, request_id: int, reason: String)
 signal movement_reaction_resolved(mover_id: String, halted: bool)
