@@ -171,11 +171,6 @@ const QUEST_OUTCOMES := {
 			"context": "dangerous_knowledge",
 			"delegated": false
 		},
-		"mirabel_leads": {
-			"tags": ["delegates_judgement","companion_agency","trusts_others"],
-			"context": "dangerous_knowledge",
-			"delegated": true
-		},
 	},
 	"fenn_living_boundary": {
 		"restore_channel": {
@@ -192,11 +187,6 @@ const QUEST_OUTCOMES := {
 			"tags": ["material_priority","expedient","environmental_cost"],
 			"context": "land_stewardship",
 			"delegated": false
-		},
-		"fenn_leads": {
-			"tags": ["delegates_judgement","companion_agency","trusts_others"],
-			"context": "land_stewardship",
-			"delegated": true
 		},
 	},
 	"reyna_empty_blind": {
@@ -565,6 +555,25 @@ const CROSS_REACTIONS := {
 	],
 }
 
+## Source-only choices are retained for audit/count parity, but not exposed as
+## runtime outcomes until their corresponding target dialogue option exists.
+const SOURCE_ONLY_OUTCOMES := {
+	"mirabel_borrowed_voice": {
+		"mirabel_leads": {
+			"tags": ["delegates_judgement","companion_agency","trusts_others"],
+			"context": "dangerous_knowledge",
+			"delegated": true
+		}
+	},
+	"fenn_living_boundary": {
+		"fenn_leads": {
+			"tags": ["delegates_judgement","companion_agency","trusts_others"],
+			"context": "land_stewardship",
+			"delegated": true
+		}
+	}
+}
+
 ## Target quest implementations sometimes use clearer resolution IDs than the source.
 ## These aliases are explicit semantic matches; unmatched source-only options stay unmapped.
 const TARGET_RESOLUTION_ALIASES := {
@@ -645,6 +654,9 @@ static func reactions_for(quest_id: String, effective_resolution: String) -> Arr
 static func total_outcome_count() -> int:
 	var count := 0
 	for outcomes_value in QUEST_OUTCOMES.values():
+		if outcomes_value is Dictionary:
+			count += outcomes_value.size()
+	for outcomes_value in SOURCE_ONLY_OUTCOMES.values():
 		if outcomes_value is Dictionary:
 			count += outcomes_value.size()
 	return count
