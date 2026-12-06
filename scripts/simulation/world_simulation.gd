@@ -643,6 +643,10 @@ func get_dialogue_perception_snapshot() -> Dictionary:
     return snapshot.duplicate(true)
 
 
+func clear_dialogue_perception_snapshot() -> void:
+    remove_meta("dialogue_perception_snapshot")
+
+
 ## Shared spatial queries over the authoritative axial world model. Scene
 ## adapters and campaign rules consume these instead of calculating ranges.
 func hex_distance(first: Vector2i, second: Vector2i) -> int:
