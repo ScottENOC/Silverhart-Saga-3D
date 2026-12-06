@@ -383,3 +383,16 @@ Pinned source files: [campaign2Content.js](https://github.com/ScottENOC/Hex-crpg
 ---
 
 **Audit limitation:** this is a source-to-target static inventory at the pinned commits above. It does not claim that every source function, runtime actor, ambient conversation, generated dialogue branch or dynamically created quest has been exhaustively enumerated. As migrations land, update the individual checklist items with target file/test evidence and retain unresolved semantic mappings as unresolved.
+
+
+## Supplemental dialogue-module quest inventory — Queen Seraphine
+
+The static 72-quest baseline above is sourced from campaign2Content.js. A separate dynamic source module, seraphineArc.js (Hex-crpg main at 4de96f16889d43cae91e03832c8eb1c1b4b00e42), registers three recurring governance chapters at runtime rather than in that static quest registry:
+
+| Dynamic source quest ID | Source purpose | Silverhart target |
+|---|---|---|
+| seraphine_crown_and_company | Decide how the Crown should reduce Ironbond's leverage | Implemented in SeraphineGovernanceArcContent; two counsel gates and three resolutions |
+| seraphine_border_decree | Decide the Crown's lawful response to border raids | Implemented; two counsel gates and three resolutions |
+| seraphine_what_crown_may_hide | Establish limits, review or secrecy for royal intelligence | Implemented; two counsel gates and three resolutions |
+
+These are tracked separately and do not change the 72 static source quest-ID count. The target also ports the source posture/alignment state, companion approval effects and policy reactions. The separate source surfacePower meter has no confirmed target equivalent; its linked merchant-influence delta is preserved, but no second meter is fabricated. The knowledge-gated companion decision-review preview and legacy tunnel/phylactery consequence inputs remain unported pending source/target dependency audits.
