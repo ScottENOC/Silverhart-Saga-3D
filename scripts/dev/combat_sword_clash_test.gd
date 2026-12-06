@@ -255,7 +255,11 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		_fail("Sword attachment transform changed; weapon must remain rigidly attached to Aldric's hand")
 	approach_metrics = {
 		"starting_root_distance_m": best_distance,
+		"root_separation_m": aldric.global_position.distance_to(wren.global_position),
 		"solved_extension_fraction": best_extension_fraction,
+		"elbow_flexion_deg": best_pose.get("elbow_flexion_deg", -1.0),
+		"shoulder_extension_deg": best_pose.get("shoulder_extension_deg", -1.0),
+		"wrist_deviation_deg": best_pose.get("wrist_deviation_deg", -1.0),
 		"upper_arm_length_m": shoulder_to_elbow,
 		"forearm_length_m": elbow_to_wrist,
 		"hand_length_m": wrist_to_hand,
