@@ -82,7 +82,6 @@ static func route_reactions(
 				"topic":String(reaction.get("topic", "the decision"))
 			}
 			immediate.append(immediate_entry)
-			simulation.companion_party_reaction_requested.emit(immediate_entry.duplicate(true))
 		else:
 			entry["deferred_text"] = String(reaction.get("deferred_text", line))
 			var result := state.enqueue(entry, now)
