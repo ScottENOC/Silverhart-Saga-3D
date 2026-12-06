@@ -183,7 +183,7 @@ static func _make_appearance(garment: Dictionary, rng: RandomNumberGenerator, we
 static func _companion_garment_override(wearer_id: String) -> Dictionary:
 	match _canonical_garment_wearer_id(wearer_id):
 		"companion_wren_talbot":
-			return {"material_id": "solid", "colour_id": "black", "colour": "#211F1C", "opacity": 0.9, "slider": 0.4}
+			return {"material_id": "solid", "colour_id": "black", "colour": "#080808", "opacity": 0.9, "slider": 0.4}
 		"companion_mirabel_quill":
 			return {"material_id": "satin", "colour_id": "sapphire", "colour": "#1646A0", "opacity": 1.0, "slider": 0.1}
 		"companion_dagna":
