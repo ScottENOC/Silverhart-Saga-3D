@@ -10,20 +10,26 @@ const CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_c
 
 var simulation: WorldSimulation
 var actor_by_id: Dictionary = {}
+var active_character_id: String = "player"
 
 
-func configure(world_simulation: WorldSimulation, actors: Dictionary) -> Dictionary:
+func configure(world_simulation: WorldSimulation, actors: Dictionary, active_id: String = "player") -> Dictionary:
 	if world_simulation == null:
 		return {"ok":false,"reason":"missing_simulation"}
 	simulation = world_simulation
 	actor_by_id = actors
+	active_character_id = active_id if not active_id.strip_edges().is_empty() else simulation.player_character_id
 	return refresh_perception_snapshot()
+
+
+func set_active_character_id(character_id: String) -> void:
+	active_character_id = character_id.strip_edges() if not character_id.strip_edges().is_empty() else simulation.player_character_id
 
 
 func refresh_perception_snapshot() -> Dictionary:
 	if simulation == null:
 		return {"ok":false,"reason":"missing_simulation"}
-	var player_id := simulation.player_character_id
+	var player_id := active_character_id
 	var player_state := simulation.get_character(player_id)
 	var player_actor := actor_by_id.get(player_id) as Node3D
 	if player_state == null or player_actor == null or not is_instance_valid(player_actor) or not player_actor.is_inside_tree():
@@ -77,7 +83,7 @@ func _privacy_level_for_party(player_state: CharacterState) -> int:
 		if not state_value is CharacterState:
 			continue
 		var state: CharacterState = state_value
-		if state.id == simulation.player_character_id or simulation.is_party_member(state.id):
+		if state.id == active_character_id or simulation.is_party_member(state.id):
 			continue
 		if not state.can_act() or not actor_by_id.has(state.id):
 			continue
