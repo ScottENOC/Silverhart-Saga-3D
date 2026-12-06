@@ -92,6 +92,9 @@ static func resolve_combat(
 	var lifecycle_session := session.duplicate(true)
 	lifecycle_session["party_ids"] = party_ids.duplicate()
 	lifecycle_session["enemy_ids"] = [OGRE_ID]
+	# The Toll-Taker objective requires the ogre to be slain, not merely
+	# knocked unconscious; the shared evaluator owns this explicit policy.
+	lifecycle_session["enemy_defeat_requires_death"] = true
 	var combat_outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, lifecycle_session)
 	if not bool(combat_outcome.get("ok", false)):
 		return combat_outcome

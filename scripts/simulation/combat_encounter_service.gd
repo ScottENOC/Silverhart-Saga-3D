@@ -115,10 +115,13 @@ static func evaluate_outcome(simulation: WorldSimulation, session: Dictionary) -
 		var participant := simulation.get_character(character_id)
 		if participant != null and participant.can_act():
 			living_party += 1
+	var enemy_defeat_requires_death := bool(session.get("enemy_defeat_requires_death", false))
 	for character_id in enemy_ids:
 		var participant := simulation.get_character(character_id)
-		if participant != null and participant.can_act():
-			living_enemies += 1
+		if participant != null:
+			var enemy_still_fighting := participant.alive if enemy_defeat_requires_death else participant.can_act()
+			if enemy_still_fighting:
+				living_enemies += 1
 	if living_party > 0 and living_enemies > 0:
 		return {"ok": true, "resolved": false, "outcome": "ongoing", "living_party": living_party, "living_enemies": living_enemies}
 	# If both sides are incapacitated, do not grant victory to the party.
