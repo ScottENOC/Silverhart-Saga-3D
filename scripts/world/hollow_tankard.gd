@@ -157,6 +157,7 @@ var ambient_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var household_world_service: CampaignHouseholdWorldService
 var ambient_accumulator: float = 0.0
 var ambient_exchange_running: bool = false
+var _last_party_reaction_privacy_minute: int = -1
 var ambient_security: int = 50
 var shakedown_started: bool = false
 var shakedown_resolved: bool = false
@@ -1139,6 +1140,10 @@ func _create_characters() -> void:
 func _process_party_reaction_privacy() -> void:
 	if simulation == null or simulation.is_in_combat or simulation.clock.paused or dialogue_open or ambient_exchange_running:
 		return
+	var current_minute := floori(simulation.clock.world_seconds / 60.0)
+	if current_minute == _last_party_reaction_privacy_minute:
+		return
+	_last_party_reaction_privacy_minute = current_minute
 	_refresh_party_reaction_perception()
 	var privacy_result := COMPANION_PARTY_REACTION_SERVICE.process_pending_privacy(
 		simulation,
