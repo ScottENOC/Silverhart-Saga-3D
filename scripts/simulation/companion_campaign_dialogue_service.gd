@@ -380,6 +380,7 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			"party_reactions": resolution_result.get("cross_reactions", [])
 		}
 		chapter_response["party_reaction_presentation"] = resolution_result.get("party_reaction_presentation", {})
+		_append_reaction_lines_to_dialogue(chapter_response, chapter_response["party_reaction_presentation"])
 		return chapter_response
 
 	if choice_id == RELATIONSHIP_MOMENTS.TOPIC_ID:
@@ -575,7 +576,34 @@ static func _attach_party_reaction_presentation(simulation: WorldSimulation, res
 		event_id,
 		simulation.get_dialogue_perception_snapshot()
 	)
+	_append_reaction_lines_to_dialogue(result, result["party_reaction_presentation"])
 	return result
+
+
+static func _append_reaction_lines_to_dialogue(result: Dictionary, presentation: Dictionary) -> void:
+	var immediate: Array = presentation.get("immediate", [])
+	if immediate.is_empty():
+		return
+	var lines := PackedStringArray()
+	for value in immediate:
+		if not value is Dictionary:
+			continue
+		var reaction: Dictionary = value
+		var speaker := String(reaction.get("companion_name", "Companion"))
+		if String(reaction.get("channel", "")) == "whisper":
+			speaker += " (quietly)"
+	var line := String(reaction.get("text", "")).strip_edges()
+		if not line.is_empty():
+			lines.append("%s: %s" % [speaker, line])
+	if lines.is_empty():
+		return
+	var dialogue_value: Variant = result.get("dialogue", {})
+	if dialogue_value is Dictionary:
+		var dialogue: Dictionary = dialogue_value.duplicate(true)
+		dialogue["text"] = String(dialogue.get("text", "")) + "\n\n" + "\n\n".join(lines)
+		result["dialogue"] = dialogue
+	elif result.has("text"):
+		result["text"] = String(result.get("text", "")) + "\n\n" + "\n\n".join(lines)
 
 
 static func _canonical_companion_id(character_id: String) -> String:
