@@ -150,8 +150,8 @@
     },
     "skirt": {
       "body_sha256": "25bdaee7b4878379625df479a309329124c8b7d21cc506352de54efd9c6bd1b4",
-      "cache_key": "4d4e4f6e05b7dfe242f85eb8154607f43d5e0aae0b0f84f7d1576934d89b1a23",
-      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj']' returned non-zero exit status 1.",
+      "cache_key": "1490e87ade119e0eb7f0130b6918ad00881ec04112af64cef72eb8b9b6db82d7",
+      "error": "Command '['bash', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/tools/ara_native/build-character-garments.sh', '--body-glb', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/art/characters/hollowmere/mira_ashbrook.glb', '--profile', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/profiles/mira-ashbrook.json', '--character-key', 'mira-ashbrook', '--display-name', 'Mira Ashbrook', '--output-dir', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/skirt', '--skirt-length-cm', '45', '--skirt-over', 'briefs', '--under-garment-obj', '/home/runner/work/Silverhart-Saga-3D/Silverhart-Saga-3D/build/all-npc-garments/mira-ashbrook/bikini_bottom/bikini_bottom/mira-ashbrook_Ara_Traditional_Briefs.obj', '--skirt-ease-cm', '1.0']' returned non-zero exit status 1.",
       "generator_sha256": "ec5e73bfe81ab0512b9a28944d5546edc5197bcc604511a7a5ab7a4da737f152",
       "status": "failed"
     }
