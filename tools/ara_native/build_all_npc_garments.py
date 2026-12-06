@@ -54,6 +54,12 @@ COMPANION_PROFILE_IDS = {
     "reyna", "reyna_fletcher", "companion_reyna_fletcher",
     "mirabel", "mirabel_quill", "companion_mirabel_quill",
 }
+CANONICAL_COMPANION_KEYS = {
+    "companion_wren_talbot",
+    "companion_dagna",
+    "companion_reyna_fletcher",
+    "companion_mirabel_quill",
+}
 
 # Mira Ashbrook needs a little extra skirt ease to clear the fitted briefs.
 # Keep the 0.5 mm pair-clearance gate unchanged; this alters the pattern, not the test.
@@ -161,6 +167,13 @@ def main():
             "name": str(profile.get("params", {}).get("name", key)),
             "skirt_length_cm": skirt_length,
         })
+
+    # Fail closed if a legacy companion alias ever leaks through profile
+    # selection: never publish a second short-name directory again.
+    for entry in entries:
+        normalized_key = str(entry["key"]).lower().replace("-", "_")
+        if normalized_key in COMPANION_PROFILE_IDS and normalized_key not in CANONICAL_COMPANION_KEYS:
+            raise RuntimeError("Non-canonical authored companion garment key: " + normalized_key)
 
     seen, completed, skipped, failed, attempted = set(), [], [], [], 0
     for entry in entries:
