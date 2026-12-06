@@ -460,7 +460,8 @@ static func _apply_campaign_effects(simulation: WorldSimulation, quest_id: Strin
 	if not tags.is_empty():
 		evidence = RUNTIME_STORE.record_player_choice(simulation, "seraphine_governance_arc:%s" % player_choice_id, "seraphine_governance_arc", player_choice_id, tags, {"context":"royal_policy","effective_resolution":resolution_id,"delegated":player_choice_id == "queen_decides"}, PARTY_REACTIONS.verified_witness_ids(simulation))
 	var reactions: Array[Dictionary] = []
-	for reaction_value in REACTION_TEXT.get(resolution_id, []) if allow_speech else []:
+	var reaction_values: Array = REACTION_TEXT.get(resolution_id, []) if allow_speech else []
+	for reaction_value in reaction_values:
 		var reaction: Dictionary = reaction_value.duplicate(true)
 		reaction["event_id"] = "quest:%s:%s" % [quest_id, resolution_id]
 		reaction["merge_key"] = "seraphine:%s" % resolution_id
