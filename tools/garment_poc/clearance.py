@@ -4,7 +4,7 @@
 2. Bridge narrow body features with a bounded, slope-limited lift over the cloth.
 3. Weld coincident garment vertices for the computation so seams and gusset joins move together.
 
-Usage: clearance.py GARMENT.obj BODY_SURFACE.json.gz [min_gap_m=0.0015]
+Usage: clearance.py GARMENT.obj BODY_SURFACE.json.gz [min_gap_m=0.0015] [tension=0.7]
 Requires numpy, scipy, trimesh and rtree.
 """
 import gzip
@@ -20,8 +20,12 @@ from patch_surface_holes import cap_holes
 SKIP = ("gusset", "trim", "seam", "piping", "string", "cord")
 
 
-def clear(obj_path, surface_path, min_gap=0.0015, reach=0.013, max_lift=0.012,
-          slope=0.35, iters=10, smooth_iters=6, smooth_lambda=0.4):
+def clear(obj_path, surface_path, min_gap=0.0015, reach=None, max_lift=None,
+          slope=0.35, iters=10, smooth_iters=None, smooth_lambda=0.4, tension=0.7):
+    tension = min(1.0, max(0.0, float(tension)))
+    reach = 0.013 + 0.02 * tension if reach is None else reach
+    max_lift = 0.012 + 0.012 * tension if max_lift is None else max_lift
+    smooth_iters = 2 + round(4 * tension) if smooth_iters is None else smooth_iters
     with gzip.open(surface_path, "rt", encoding="utf-8") as stream:
         data = json.load(stream)
     cap_holes(data)
@@ -147,5 +151,6 @@ def clear(obj_path, surface_path, min_gap=0.0015, reach=0.013, max_lift=0.012,
 if __name__ == "__main__":
     print(json.dumps(clear(
         sys.argv[1], sys.argv[2],
-        float(sys.argv[3]) if len(sys.argv) > 3 else 0.0015
+        float(sys.argv[3]) if len(sys.argv) > 3 else 0.0015,
+        tension=float(sys.argv[4]) if len(sys.argv) > 4 else 0.7
     )))

@@ -15,10 +15,27 @@ include_bikini=0
 include_bikini_top=0
 include_bikini_bottom=0
 skirt_length_cm="45"
+skirt_top=""
+skirt_hem_width=""
+skirt_hem_depth=""
+skirt_flare_start=""
+skirt_flare_curve=""
+skirt_ease=""
+skirt_looseness=""
+skirt_over="briefs"
+skirt_slit_width=""
+skirt_slit_left=""
+skirt_slit_right=""
+skirt_slit_front=""
+skirt_slit_back=""
+skirt_profile=""
+skirt_opacity=""
+under_garment_obj=""
 rise=""
 front_coverage=""
 back_coverage=""
 leg_cut=""
+fabric_tension=""
 while (($#)); do
   case "$1" in
     --body-glb) body_glb="$2"; shift 2 ;;
@@ -30,10 +47,27 @@ while (($#)); do
     --bikini-top) include_bikini_top=1; shift ;;
     --bikini-bottom) include_bikini_bottom=1; shift ;;
     --skirt-length-cm) skirt_length_cm="$2"; shift 2 ;;
+    --skirt-top) skirt_top="$2"; shift 2 ;;
+    --skirt-hem-width-cm) skirt_hem_width="$2"; shift 2 ;;
+    --skirt-hem-depth-ratio) skirt_hem_depth="$2"; shift 2 ;;
+    --skirt-flare-start) skirt_flare_start="$2"; shift 2 ;;
+    --skirt-flare-curve) skirt_flare_curve="$2"; shift 2 ;;
+    --skirt-ease-cm) skirt_ease="$2"; shift 2 ;;
+    --skirt-looseness) skirt_looseness="$2"; shift 2 ;;
+    --skirt-over) skirt_over="$2"; shift 2 ;;
+    --skirt-slit-width-cm) skirt_slit_width="$2"; shift 2 ;;
+    --skirt-slit-left) skirt_slit_left="$2"; shift 2 ;;
+    --skirt-slit-right) skirt_slit_right="$2"; shift 2 ;;
+    --skirt-slit-front) skirt_slit_front="$2"; shift 2 ;;
+    --skirt-slit-back) skirt_slit_back="$2"; shift 2 ;;
+    --skirt-profile) skirt_profile="$2"; shift 2 ;;
+    --opacity) skirt_opacity="$2"; shift 2 ;;
+    --under-garment-obj) under_garment_obj="$2"; shift 2 ;;
     --rise) rise="$2"; shift 2 ;;
     --front-coverage) front_coverage="$2"; shift 2 ;;
     --back-coverage) back_coverage="$2"; shift 2 ;;
     --leg-cut) leg_cut="$2"; shift 2 ;;
+    --fabric-tension) fabric_tension="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -76,18 +110,46 @@ for garment in "${garments[@]}"; do
     bikini) obj="$garment_dir/${character_key}_Ara_Bikini.obj"; kind="bikini_set" ;;
     skirt) obj="$garment_dir/${character_key}_Silverhart_Skirt_${skirt_length_cm//./p}cm.obj"; kind="silverhart_skirt" ;;
   esac
+  if [[ "$garment" == "skirt" ]]; then
+    [[ -z "$skirt_top" ]] || generator_args+=(--skirt-top "$skirt_top")
+    [[ -z "$skirt_hem_width" ]] || generator_args+=(--skirt-hem-width-cm "$skirt_hem_width")
+    [[ -z "$skirt_hem_depth" ]] || generator_args+=(--skirt-hem-depth-ratio "$skirt_hem_depth")
+    [[ -z "$skirt_flare_start" ]] || generator_args+=(--skirt-flare-start "$skirt_flare_start")
+    [[ -z "$skirt_flare_curve" ]] || generator_args+=(--skirt-flare-curve "$skirt_flare_curve")
+    [[ -z "$skirt_ease" ]] || generator_args+=(--skirt-ease-cm "$skirt_ease")
+    [[ -z "$skirt_looseness" ]] || generator_args+=(--skirt-looseness "$skirt_looseness")
+    [[ "$skirt_over" == "briefs" ]] || generator_args+=(--skirt-over "$skirt_over")
+    [[ -z "$skirt_slit_width" ]] || generator_args+=(--skirt-slit-width-cm "$skirt_slit_width")
+    [[ -z "$skirt_slit_left" ]] || generator_args+=(--skirt-slit-left "$skirt_slit_left")
+    [[ -z "$skirt_slit_right" ]] || generator_args+=(--skirt-slit-right "$skirt_slit_right")
+    [[ -z "$skirt_slit_front" ]] || generator_args+=(--skirt-slit-front "$skirt_slit_front")
+    [[ -z "$skirt_slit_back" ]] || generator_args+=(--skirt-slit-back "$skirt_slit_back")
+    [[ -z "$skirt_profile" ]] || generator_args+=(--skirt-profile "$skirt_profile")
+    [[ -z "$skirt_opacity" ]] || generator_args+=(--opacity "$skirt_opacity")
+  fi
   if [[ "$garment" == "bikini_bottom" ]]; then
     [[ -z "$rise" ]] || generator_args+=(--rise "$rise")
     [[ -z "$front_coverage" ]] || generator_args+=(--front-coverage "$front_coverage")
     [[ -z "$back_coverage" ]] || generator_args+=(--back-coverage "$back_coverage")
     [[ -z "$leg_cut" ]] || generator_args+=(--leg-cut "$leg_cut")
+    [[ -z "$fabric_tension" ]] || generator_args+=(--fabric-tension "$fabric_tension")
   fi
   (
     cd tools/ara_native
     npx tsx generate-ara-garment.ts "${generator_args[@]}"
   )
   test -s "$obj"
-  "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface"
+    clearance_tension="0.7"
+  if [[ "$garment" == "bikini_bottom" && -n "$fabric_tension" ]]; then clearance_tension="$fabric_tension"; fi
+  if [[ "$garment" == "skirt" && -n "$skirt_looseness" ]]; then clearance_tension="$skirt_looseness"; fi
+  "${GARMENT_PYTHON:-python3}" tools/garment_poc/clearance.py "$obj" "$surface" 0.0015 "$clearance_tension"
+  if [[ "$garment" == "skirt" && "$skirt_over" == "briefs" ]]; then
+    [[ -n "$under_garment_obj" && -s "$under_garment_obj" ]] || { echo "Skirt-over-briefs requested but --under-garment-obj is missing" >&2; exit 2; }
+    under_garment_obj="$(realpath "$under_garment_obj")"
+    "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface"
+    "${GARMENT_PYTHON:-python3}" tools/garment_poc/clear_over.py "$obj" "$under_garment_obj" "$surface"
+    "${GARMENT_PYTHON:-python3}" tools/garment_poc/check_pair.py "$obj" "$under_garment_obj" "$surface" "$character_key"
+  fi
   PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}" blender --background --python-exit-code 1 \
     --python tools/blender/attach_ara_character_garment.py -- \
     --input-glb "$body_glb" --garment-obj "$obj" \

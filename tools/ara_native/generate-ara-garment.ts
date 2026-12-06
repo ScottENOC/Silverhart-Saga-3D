@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { makeBody } from "./vendor/src/core/garments/body.ts";
 import { SWIMWEAR } from "./vendor/src/core/garments/swimwear.ts";
 import { buildSilverhartSkirt } from "./vendor/src/core/garments/skirt.ts";
+import { buildParametricSkirt, type SkirtSlit } from "./vendor/src/core/garments/skirt_param.ts";
 import { PATTERNS, type Pattern } from "./vendor/src/core/garments/textures.ts";
 import type { GCtx, GarmentStyle, GPart } from "./vendor/src/core/garments/kit.ts";
 
@@ -35,18 +36,35 @@ const onlyBottom = args.includes("--only-bottom");
 const debugColors = args.includes("--debug-colors");
 const noGusset = args.includes("--no-gusset");
 const slider = (flag: string): number | undefined => (args.includes(flag) ? Number(arg(flag)) : undefined);
-const rise = slider("--rise"), frontCoverage = slider("--front-coverage"), backCoverage = slider("--back-coverage"), legCut = slider("--leg-cut");
+const rise = slider("--rise"), frontCoverage = slider("--front-coverage"), backCoverage = slider("--back-coverage"), legCut = slider("--leg-cut"), fabricTension = slider("--fabric-tension");
 const onlyTop = args.includes("--only-top");
 const garmentKind = arg("--garment", "bikini");
 const skirtLengthCm = Number(arg("--skirt-length-cm", "45"));
+const skirtNumber = (flag: string, fallback: number): number => args.includes(flag) ? Number(arg(flag)) : fallback;
+const skirtTop = skirtNumber("--skirt-top", 0.5);
+const skirtHemWidthRatio = skirtNumber("--skirt-hem-width-ratio", 1.12);
+const skirtHemDepth = skirtNumber("--skirt-hem-depth-ratio", 0.9);
+const skirtFlareStart = skirtNumber("--skirt-flare-start", 0.25);
+const skirtFlareCurve = skirtNumber("--skirt-flare-curve", 1.2);
+const skirtEase = skirtNumber("--skirt-ease-cm", 0.6);
+const skirtLooseness = skirtNumber("--skirt-looseness", 0.7);
+const skirtOpacity = skirtNumber("--opacity", 1);
+const skirtOver = args.includes("--skirt-over") ? arg("--skirt-over") : "briefs";
+const skirtSlitWidth = skirtNumber("--skirt-slit-width-cm", 8);
+const slitFlags: [string, number][] = [["--skirt-slit-left", 90], ["--skirt-slit-right", -90], ["--skirt-slit-front", 0], ["--skirt-slit-back", 180]];
+const skirtSlits: SkirtSlit[] = slitFlags.filter(([flag]) => args.includes(flag)).map(([flag, angleDeg]) => ({angleDeg, heightCm:Number(arg(flag)), widthCm:skirtSlitWidth}));
+const skirtProfile = args.includes("--skirt-profile") ? arg("--skirt-profile").split(",").map(pair => pair.split(":").map(Number) as [number,number]).filter(pair => pair.length===2 && pair.every(Number.isFinite)) : undefined;
 if (!["bikini", "skirt"].includes(garmentKind)) throw new Error("Unsupported garment family: " + garmentKind);
-if (!Number.isFinite(skirtLengthCm) || skirtLengthCm < 15 || skirtLengthCm > 120) throw new Error("--skirt-length-cm must be between 15 and 120");
+if (!Number.isFinite(skirtOpacity) || skirtOpacity < 0 || skirtOpacity > 1) throw new Error("--opacity must be between 0 and 1");
+if (!Number.isFinite(skirtLengthCm) || skirtLengthCm < 8 || skirtLengthCm > 120) throw new Error("--skirt-length-cm must be between 8 and 120");
+if (!["briefs","none"].includes(skirtOver)) throw new Error("--skirt-over must be briefs or none");
+for (const [flag, value] of [["--skirt-top",skirtTop],["--skirt-hem-width-ratio",skirtHemWidthRatio],["--skirt-hem-depth-ratio",skirtHemDepth],["--skirt-flare-start",skirtFlareStart],["--skirt-flare-curve",skirtFlareCurve],["--skirt-ease-cm",skirtEase],["--skirt-looseness",skirtLooseness]] as const) if (!Number.isFinite(value)) throw new Error(flag+" must be finite");
 if ((onlyBottom || onlyTop) && garmentKind !== "bikini") throw new Error("--only-top/--only-bottom are only valid for bikini generation");
 if (onlyBottom && onlyTop) throw new Error("--only-top and --only-bottom cannot be combined");
 if (openwork && !["lace", "fishnet"].includes(openwork)) throw new Error("Unsupported openwork type: " + openwork);
 if (gussetPattern && !PATTERNS.includes(gussetPattern)) throw new Error("Unsupported gusset material: " + gussetPattern);
 if (bottomCut && !["brief", "string"].includes(bottomCut)) throw new Error("Unsupported bikini bottom cut: " + bottomCut);
-for (const [name, value] of [["rise", rise], ["front-coverage", frontCoverage], ["back-coverage", backCoverage], ["leg-cut", legCut]] as const) {
+for (const [name, value] of [["rise", rise], ["front-coverage", frontCoverage], ["back-coverage", backCoverage], ["leg-cut", legCut], ["fabric-tension", fabricTension]] as const) {
   if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 1)) throw new Error("--" + name + " must be between 0 and 1");
 }
 if (!PATTERNS.includes(selectedPattern)) throw new Error("Unsupported fabric material: " + selectedPattern);
@@ -88,7 +106,7 @@ const g: GCtx = {
   },
 };
 const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, debugColors };
-const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut };
+const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut, fabricTension };
 const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
 const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
 if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
@@ -96,10 +114,10 @@ let parts: any[];
 try {
   parts = garmentKind === "skirt"
     ? (() => {
-        const built = buildSilverhartSkirt(g, topStyle, skirtLengthCm);
+        const built = buildParametricSkirt(g, {top:skirtTop,lengthCm:skirtLengthCm,hemWidthRatio:skirtHemWidthRatio,hemDepthRatio:skirtHemDepth,flareStart:skirtFlareStart,flareCurve:skirtFlareCurve,easeCm:skirtEase,looseness:skirtLooseness,topEaseCm:skirtOver==="none"?0.2:0.6,profile:skirtProfile,slits:skirtSlits});
         return [
-          { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true, skinAt: built.skinAt },
-          { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: "opaque" }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
+          { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: skirtOpacity < 1 ? "blend" : "opaque", opacity: skirtOpacity, doubleSided: true }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true, skinAt: built.skinAt },
+          { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: skirtOpacity < 1 ? "blend" : "opaque", opacity: skirtOpacity, doubleSided: true }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
         ];
       })()
     : onlyTop
