@@ -75,7 +75,7 @@ func _test_central_registry_registers_all_chapters() -> void:
 
 func _test_dialogue_is_routed_through_shared_local_service() -> void:
 	var simulation := _simulation()
-	var queen_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "silverhart_queen")
+	var queen_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "queen_seraphine_corrin_human_female")
 	_check(not queen_dialogue.is_empty(), "Queen Seraphine should expose her governance arc through the shared NPC dialogue route")
 	var has_open := false
 	for choice_value in queen_dialogue.get("choices", []):
@@ -95,8 +95,8 @@ func _test_counsel_gates_each_decision_and_effects_persist() -> void:
 	_open(simulation)
 	var blocked := _resolve_without_counsel(simulation, "public_audit")
 	_check(not bool(blocked.get("ok", false)), "A policy cannot be resolved before hearing both required counsel")
-	_consult(simulation, "chancellor_merric_vane", "chancellor")
-	_consult(simulation, "petra_voss", "petra")
+	_consult(simulation, "chancellor_merric_vane_human_male", "chancellor")
+	_consult(simulation, "guildmaster_petra_voss_human_female", "petra")
 	var result := _resolve(simulation, "public_audit")
 	_check(bool(result.get("ok", false)), "Public audit should resolve after both consultations")
 	_check(bool(result.get("chapter_completed", false)), "The outcome is returned as a completed governance chapter without suppressing its dialogue")
@@ -120,8 +120,8 @@ func _resolve_without_counsel(simulation: WorldSimulation, resolution_id: String
 func _test_chapter_chain_and_queen_posture() -> void:
 	var simulation := _simulation()
 	_open(simulation)
-	_consult(simulation, "chancellor_merric_vane", "chancellor")
-	_consult(simulation, "petra_voss", "petra")
+	_consult(simulation, "chancellor_merric_vane_human_male", "chancellor")
+	_consult(simulation, "guildmaster_petra_voss_human_female", "petra")
 	_resolve(simulation, "emergency_seizure")
 	simulation.clock.set_world_seconds(43200.0)
 	simulation.party_member_ids = ["companion_wren_talbot"]
@@ -130,8 +130,8 @@ func _test_chapter_chain_and_queen_posture() -> void:
 	var wren_approval_before := float(relationships.snapshot("wren_talbot").get("approval", 0.0))
 	_open(simulation)
 	_check(String(simulation.campaign_journal.quest_state(ARC.BORDER).get("status", "")) == "active", "The Border Decree starts after the twelve-hour chapter delay")
-	_consult(simulation, "commander_ysolde_hart", "hart")
-	_consult(simulation, "elder_marta", "marta")
+	_consult(simulation, "commander_ysolde_hart_human_female", "hart")
+	_consult(simulation, "elder_marta_wynfield_human_female", "marta")
 	var border_result := _resolve(simulation, "collective_penalties")
 	_check(border_result.get("party_reaction_presentation", {}).get("immediate", []).size() == 1, "A verified public witness receives the source-authored collective-penalties reaction")
 	_check(is_equal_approx(float(relationships.snapshot("wren_talbot").get("approval", 0.0)), wren_approval_before - 5.0), "A companion present for the decision receives the authored approval change")
@@ -139,12 +139,12 @@ func _test_chapter_chain_and_queen_posture() -> void:
 	simulation.clock.set_world_seconds(86400.0)
 	_open(simulation)
 	_check(String(simulation.campaign_journal.quest_state(ARC.SECRETS).get("status", "")) == "active", "What the Crown May Hide starts after the second twelve-hour delay")
-	_consult(simulation, "court_wizard_thessaly", "thessaly")
-	_consult(simulation, "high_cleric_adelram", "adelram")
+	_consult(simulation, "court_wizard_thessaly_elf_female", "thessaly")
+	_consult(simulation, "high_cleric_adelram_human_male", "adelram")
 	var final_result := _resolve(simulation, "royal_secrets")
 	_check(bool(final_result.get("ok", false)), "The final governance chapter resolves")
 	_check(ARC.posture(simulation.campaign_journal) == "ruthless", "Repeated centralising choices produce the source ruthless posture")
-	var queen_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "silverhart_queen")
+	var queen_dialogue := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "queen_seraphine_corrin_human_female")
 	var has_alignment := false
 	for choice_value in queen_dialogue.get("choices", []):
 		if choice_value is Dictionary and String(choice_value.get("id", "")) == "royal_governance_alignment":
@@ -153,7 +153,7 @@ func _test_chapter_chain_and_queen_posture() -> void:
 	var alignment := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"royal_governance_alignment:crown_loyalist"})
 	_check(bool(alignment.get("ok", false)), "The player can remain loyal to a ruthless Queen")
 	_check(String(ARC.state_for(simulation.campaign_journal).get("alignment", "")) == "crown_loyalist", "The selected alignment persists")
-	var revisited := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "silverhart_queen")
+	var revisited := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "queen_seraphine_corrin_human_female")
 	var can_revisit := false
 	for choice_value in revisited.get("choices", []):
 		if choice_value is Dictionary and String(choice_value.get("id", "")) == "royal_governance_alignment" and String(choice_value.get("label", "")) == "Where do we stand now?":
@@ -165,8 +165,8 @@ func _test_chapter_chain_and_queen_posture() -> void:
 func _test_queen_decides_records_delegation_not_policy() -> void:
 	var simulation := _simulation()
 	_open(simulation)
-	_consult(simulation, "chancellor_merric_vane", "chancellor")
-	_consult(simulation, "petra_voss", "petra")
+	_consult(simulation, "chancellor_merric_vane_human_male", "chancellor")
+	_consult(simulation, "guildmaster_petra_voss_human_female", "petra")
 	var result := _resolve(simulation, "queen_decides")
 	_check(bool(result.get("ok", false)), "The player can delegate the decision to Seraphine")
 	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
@@ -180,8 +180,8 @@ func _test_queen_decides_records_delegation_not_policy() -> void:
 func _test_state_survives_campaign_journal_save_restore() -> void:
 	var simulation := _simulation()
 	_open(simulation)
-	_consult(simulation, "chancellor_merric_vane", "chancellor")
-	_consult(simulation, "petra_voss", "petra")
+	_consult(simulation, "chancellor_merric_vane_human_male", "chancellor")
+	_consult(simulation, "guildmaster_petra_voss_human_female", "petra")
 	_resolve(simulation, "brokered_limits")
 	var saved := simulation.campaign_journal.to_dict()
 	var restored := CampaignJournal.new()
