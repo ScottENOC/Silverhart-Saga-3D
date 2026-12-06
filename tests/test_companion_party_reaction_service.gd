@@ -13,6 +13,7 @@ func _initialize() -> void:
 	_test_verified_public_channel_routes_immediate_reaction_once()
 	_test_companion_profile_can_prefer_deferral()
 	_test_private_follow_up_requires_verified_private_space()
+	_test_privacy_bark_processes_once_per_game_minute()
 	_test_queue_survives_save_restore()
 	if _failures > 0:
 		push_error("%d companion party reaction assertion(s) failed." % _failures)
@@ -190,6 +191,35 @@ func _test_private_follow_up_requires_verified_private_space() -> void:
 	var resolved := PARTY_REACTIONS.resolve_private_reaction_choice(simulation, "companion_private_reaction:%s:listen" % entry_id)
 	_check(bool(resolved.get("ok", false)), "A private response resolves")
 	_check(memory.has_evidence("private_reaction:%s:listen" % entry_id), "The response is recorded as explicit player behaviour")
+
+
+func _test_privacy_bark_processes_once_per_game_minute() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.clock.world_seconds = 500.0
+	simulation.party_member_ids = ["companion_brother_alden"]
+	PARTY_REACTIONS.route_reactions(simulation, [{
+		"companion_id":"brother_alden",
+		"companion_name":"Brother Alden",
+		"merge_key":"justice:privacy_bark",
+		"urgency":2,
+		"deferred_text":"Alden wants to discuss the evidence."
+	}], "quest:test:privacy_bark")
+	simulation.set_dialogue_perception_snapshot({
+		"verified":true,
+		"captured_at":500.0,
+		"recipients":{
+			"brother_alden":{
+				"channels":[],
+				"private_conversation_allowed":true,
+				"privacy_level":3,
+				"witnessed_choice":false
+			}
+		}
+	})
+	var first := PARTY_REACTIONS.process_pending_privacy(simulation)
+	var second := PARTY_REACTIONS.process_pending_privacy(simulation)
+	_check(first.get("barks", []).size() == 1, "The first eligible privacy minute produces one whisper bark")
+	_check(second.get("barks", []).is_empty(), "Privacy processing is idempotent within the same game minute")
 
 
 func _test_queue_survives_save_restore() -> void:
