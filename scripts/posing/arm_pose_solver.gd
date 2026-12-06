@@ -71,7 +71,7 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 	var collision_len := collision_hand_len if collision_hand_len > 0.0 else float(rig.hand_len)
 	var wrist_target: Vector3 = tip_target - offset_dir * float(rig.hand_len)
 
-	var first := _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(swivel_hint_deg), collision_dir, collision_len)
+	var first: Dictionary = _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(swivel_hint_deg), collision_dir, collision_len)
 	if first["status"] == "out_of_reach":
 		return first
 	if bool(first["valid"]):
@@ -80,9 +80,9 @@ func solve(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids: A
 	var best := first
 	var steps := int(maxf(0.0, search_limit_deg) / swivel_step_deg)
 	for i in range(1, steps + 1):
-		for sign_value in [1.0, -1.0]:
+		for sign_value: float in [1.0, -1.0]:
 			var angle: float = swivel_hint_deg + swivel_step_deg * float(i) * sign_value
-			var candidate := _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(angle), collision_dir, collision_len)
+			var candidate: Dictionary = _evaluate(rig, wrist_target, dir, offset_dir, touch_ids, deg_to_rad(angle), collision_dir, collision_len)
 			if bool(candidate["valid"]):
 				return candidate
 			if (candidate["reasons"] as Array).size() < (best["reasons"] as Array).size():
@@ -101,7 +101,7 @@ func evaluate(rig: RefCounted, tip_target: Vector3, hand_dir: Vector3, touch_ids
 	return _evaluate(rig, tip_target - offset_dir * float(rig.hand_len), dir, offset_dir, touch_ids, deg_to_rad(swivel_deg), collision_dir, collision_len)
 
 
-func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, tip_offset_dir: Vector3, touch_ids: Array, swivel_rad: float, collision_hand_dir: Vector3, collision_hand_len: float):
+func _evaluate(rig: RefCounted, wrist_target: Vector3, hand_dir: Vector3, tip_offset_dir: Vector3, touch_ids: Array, swivel_rad: float, collision_hand_dir: Vector3, collision_hand_len: float) -> Dictionary:
 	var ik := TwoBoneIK.solve(rig.shoulder, wrist_target, rig.upper_len, rig.fore_len, rig.rest_pole, swivel_rad)
 	var elbow: Vector3 = ik["mid"]
 	var wrist: Vector3 = ik["end"]
