@@ -146,7 +146,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		if not wren_parents_dialogue.is_empty():
 			return wren_parents_dialogue
 	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
-	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
+	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
 		var living_accord_status := String(living_accord_state.get("status", ""))
 		# The elf queen also owns the earlier Silver Accord seal hand-off. Do not
