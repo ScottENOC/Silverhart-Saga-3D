@@ -490,13 +490,18 @@ static func _complete(simulation: WorldSimulation, resolution_id: String) -> Dic
 	journal.quests[quest_id]["effective_resolution"] = effective_id
 	var spec: Dictionary = OUTCOMES[quest_id][effective_id]
 	var consequences := _apply_campaign_effects(simulation, quest_id, effective_id, spec, resolution_id != "queen_decides", resolution_id, resolution_id != "queen_decides")
+	var xp_reward := 400 if quest_id == SECRETS else 300
+	var player := simulation.get_character(simulation.player_character_id)
+	if player != null:
+		player.experience += xp_reward
 	var state := _state(journal)
 	state["policies"]["last_resolution"] = effective_id
 	state["policies"]["last_quest"] = quest_id
 	journal.world_flags[STATE_KEY] = state
 	return {
 		"handled":true,"ok":true,"quest_completed":true,
-		"status_message":"Royal arc complete: %s." % String(CHAPTERS[quest_id]["title"]),
+		"status_message":"Royal arc complete: %s  ·  +%d XP." % [String(CHAPTERS[quest_id]["title"]), xp_reward],
+		"xp_reward":xp_reward,
 		"dialogue":{"speaker":"Queen Seraphine","text":String(spec["line"]),"choices":[{"id":"royal_governance_continue","label":"Then it is decided."}]},
 		"world_effects":{"quest_id":quest_id,"resolution":effective_id,"policy":state["policies"].duplicate(true)},
 		"behaviour_evidence":consequences.get("behaviour_evidence",{}),
