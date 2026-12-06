@@ -41,6 +41,8 @@ func enqueue(entry: Dictionary, world_seconds: float) -> Dictionary:
 		existing["tags"] = _unique_strings(existing.get("tags", []) + entry.get("tags", []), 16)
 		return {"ok":true,"merged":true,"entry":existing.duplicate(true)}
 	var stable_suffix := routed_key.sha256_text().substr(0, 16)
+	var urgency := clampi(int(entry.get("urgency", 0)), 0, 3)
+	var default_expiry := 43200.0 if urgency > 0 else 14400.0
 	var queued := {
 		"id":"party_reaction_%s_%s" % [str(roundi(world_seconds)), stable_suffix],
 		"event_id":event_id.left(MAX_ID_LENGTH),
@@ -49,11 +51,11 @@ func enqueue(entry: Dictionary, world_seconds: float) -> Dictionary:
 		"companion_name":String(entry.get("companion_name", "Companion")).left(96),
 		"merge_key":merge_key.left(128),
 		"topic":String(entry.get("topic", "what happened earlier")).left(180),
-		"urgency":clampi(int(entry.get("urgency", 0)), 0, 3),
+		"urgency":urgency,
 		"privacy_threshold":clampi(int(entry.get("privacy_threshold", 1)), 0, 3),
 		"created_at":world_seconds,
 		"last_updated_at":world_seconds,
-		"expires_at":world_seconds + maxf(60.0, float(entry.get("expires_after_seconds", 14400.0))),
+		"expires_at":world_seconds + maxf(60.0, float(entry.get("expires_after_seconds", default_expiry))),
 		"public_text":String(entry.get("public_text", "")).left(MAX_TEXT_LENGTH),
 		"whisper_text":String(entry.get("whisper_text", "")).left(MAX_TEXT_LENGTH),
 		"deferred_text":String(entry.get("deferred_text", "")).left(MAX_TEXT_LENGTH),
