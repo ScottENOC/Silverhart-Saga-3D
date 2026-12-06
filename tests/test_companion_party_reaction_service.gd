@@ -1,12 +1,14 @@
 extends SceneTree
 
 const PARTY_REACTIONS = preload("res://scripts/simulation/companion_party_reaction_service.gd")
+const WORLD_ADAPTER = preload("res://scripts/presentation/campaign_party_reaction_world_adapter.gd")
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 var _failures := 0
 
 
 func _initialize() -> void:
+	_test_source_privacy_distance_bands()
 	_test_unknown_perception_defers_without_inventing_witnesses()
 	_test_verified_public_channel_routes_immediate_reaction_once()
 	_test_companion_profile_can_prefer_deferral()
@@ -24,6 +26,15 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+
+func _test_source_privacy_distance_bands() -> void:
+	_check(WORLD_ADAPTER.privacy_level_from_nearest_listener_distance(3) == 0, "A listener within three hexes is the source's crowded privacy level")
+	_check(WORLD_ADAPTER.privacy_level_from_nearest_listener_distance(4) == 1, "The source's second privacy band begins after three hexes")
+	_check(WORLD_ADAPTER.privacy_level_from_nearest_listener_distance(7) == 1, "The source's second privacy band includes seven hexes")
+	_check(WORLD_ADAPTER.privacy_level_from_nearest_listener_distance(8) == 2, "The source's third privacy band begins after seven hexes")
+	_check(WORLD_ADAPTER.privacy_level_from_nearest_listener_distance(12) == 2, "The source's third privacy band includes twelve hexes")
+	_check(WORLD_ADAPTER.privacy_level_from_nearest_listener_distance(13) == 3, "Beyond twelve hexes is private")
 
 
 func _test_unknown_perception_defers_without_inventing_witnesses() -> void:
