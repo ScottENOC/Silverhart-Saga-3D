@@ -17,6 +17,14 @@ func _run() -> void:
 	root.add_child(actor)
 	assert(actor.configure(WREN_BODY), "Could not load accepted Wren companion GLB")
 	actor.character_id = "companion_wren_talbot"
+	assert(
+		actor._character_garment_asset_path("skirt", false) == WREN_SKIRT,
+		"Wren must resolve the canonical companion skirt, never the legacy body-name prototype"
+	)
+	assert(
+		actor._is_verified_fitted_garment(WREN_SKIRT, "skirt"),
+		"Wren skirt must have a successful fit manifest whose output hash matches the installed GLB"
+	)
 
 	# Piercing and all three fitted garments must coexist on the same accepted body/rig.
 	actor.apply_character_details({"piercings": ["nipple_left"]})
