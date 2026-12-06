@@ -136,6 +136,7 @@ func _test_tavern_brawl_uses_shared_outcome_policy() -> void:
 	var victory := TAVERN_BRAWL.resolve_brawl(simulation, started.get("session", {}))
 	_check(bool(victory.get("resolved", false)) and String(victory.get("outcome", "")) == "victory", "The shared evaluator should resolve the brawl after every rowdy is slain.")
 	_check(not simulation.is_in_combat, "The tavern brawl resolver should finish through the shared service.")
+	_check(simulation.get_character(TAVERN_BRAWL.ALLY_IDS[0]).side == "neutral", "The tavern brawl should restore its local allies to neutral after shared session restoration.")
 	simulation.free()
 
 

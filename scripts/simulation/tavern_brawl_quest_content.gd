@@ -149,6 +149,9 @@ static func resolve_brawl(simulation: WorldSimulation, session: Dictionary = {})
 		return combat_outcome
 	if not bool(combat_outcome.get("resolved", false)):
 		return {"ok": true, "resolved": false}
+	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation, lifecycle_session)
+	if not bool(combat_end.get("ok", false)):
+		return combat_end
 	for ally_id in ALLY_IDS:
 		var ally := simulation.get_character(ally_id)
 		if ally != null:
@@ -156,9 +159,6 @@ static func resolve_brawl(simulation: WorldSimulation, session: Dictionary = {})
 			ally.time_points = 0.0
 			ally.combat_dormant = false
 			ally.tags.erase("tavern_brawl_ally")
-	var combat_end := COMBAT_ENCOUNTER_SERVICE.end_active_combat(simulation, lifecycle_session)
-	if not bool(combat_end.get("ok", false)):
-		return combat_end
 	if String(combat_outcome.get("outcome", "")) == "defeat":
 		return {
 			"ok": true,
