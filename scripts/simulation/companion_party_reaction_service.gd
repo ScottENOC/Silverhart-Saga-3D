@@ -1,0 +1,263 @@
+class_name CompanionPartyReactionService
+extends RefCounted
+## Routes authored companion reactions using only a verified scene perception snapshot.
+## Unknown perception is deferred; this service never guesses hearing or line of sight.
+
+const STATE_META_KEY := "companion_party_reaction_state"
+const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
+
+const PROFILES := {
+	"wren_talbot":{"public":0.68,"whisper":0.14,"defer":0.18},
+	"ser_aldric_thorne":{"public":0.56,"whisper":0.12,"defer":0.32},
+	"mirabel_quill":{"public":0.38,"whisper":0.43,"defer":0.19},
+	"fenn_oakheart":{"public":0.14,"whisper":0.20,"defer":0.66},
+	"reyna_fletcher":{"public":0.14,"whisper":0.68,"defer":0.18},
+	"brother_alden":{"public":0.10,"whisper":0.16,"defer":0.74}
+}
+const MAX_PER_EVENT := 12
+
+
+static func state_for(simulation: WorldSimulation) -> CompanionPartyReactionState:
+	if simulation == null:
+		return null
+	if simulation.has_meta(STATE_META_KEY):
+		var existing: Variant = simulation.get_meta(STATE_META_KEY)
+		if existing is CompanionPartyReactionState:
+			return existing
+	var state := CompanionPartyReactionState.new()
+	simulation.set_meta(STATE_META_KEY, state)
+	return state
+
+
+static func route_reactions(
+	simulation: WorldSimulation,
+	reactions: Array,
+	event_id: String,
+	perception_snapshot: Dictionary = {}
+) -> Dictionary:
+	if simulation == null:
+		return {"ok":false,"reason":"missing_simulation","immediate":[],"queued":[]}
+	var state := state_for(simulation)
+	if state == null:
+		return {"ok":false,"reason":"missing_reaction_state","immediate":[],"queued":[]}
+	var now := simulation.clock.world_seconds
+	var immediate: Array[Dictionary] = []
+	var queued: Array[Dictionary] = []
+	var skipped: Array[String] = []
+	var clean_snapshot := _validated_snapshot(perception_snapshot, now)
+	var count := mini(reactions.size(), MAX_PER_EVENT)
+	for index in range(count):
+		var value: Variant = reactions[index]
+		if not value is Dictionary:
+			continue
+		var reaction: Dictionary = value
+		var companion_id := _canonical_companion_id(String(reaction.get("companion_id", "")))
+		if companion_id.is_empty() or not _party_contains(simulation, companion_id):
+			skipped.append(companion_id if not companion_id.is_empty() else "unknown_companion")
+			continue
+		var merge_key := String(reaction.get("merge_key", event_id)).strip_edges()
+		var routed_event_id := String(reaction.get("event_id", event_id)).strip_edges()
+		if routed_event_id.is_empty():
+			routed_event_id = event_id
+		var entry := reaction.duplicate(true)
+		entry["event_id"] = routed_event_id
+		entry["companion_id"] = companion_id
+		entry["companion_name"] = String(reaction.get("companion_name", _display_name(companion_id)))
+		entry["merge_key"] = merge_key
+		var channel := _choose_channel(companion_id, reaction, clean_snapshot)
+		var line := _line_for_channel(reaction, channel)
+		if channel != "defer" and not line.is_empty():
+			var routed_key := "%s:%s:%s" % [routed_event_id, companion_id, merge_key]
+			if state.routed_event_keys.has(routed_key):
+				continue
+			state.routed_event_keys.append(routed_key)
+			while state.routed_event_keys.size() > CompanionPartyReactionState.MAX_ROUTED_KEYS:
+				state.routed_event_keys.pop_front()
+			immediate.append({
+				"event_id":routed_event_id,
+				"companion_id":companion_id,
+				"companion_name":String(entry.get("companion_name", "Companion")),
+				"channel":channel,
+				"text":line,
+				"topic":String(reaction.get("topic", "the decision"))
+			})
+		else:
+			entry["deferred_text"] = String(reaction.get("deferred_text", line))
+			var result := state.enqueue(entry, now)
+			if bool(result.get("ok", false)):
+				queued.append(result.get("entry", {}))
+	return {"ok":true,"immediate":immediate,"queued":queued,"skipped":skipped}
+
+
+static func pending_for_companion(
+	simulation: WorldSimulation,
+	companion_id: String,
+	perception_snapshot: Dictionary = {}
+) -> Array[Dictionary]:
+	if simulation == null:
+		return []
+	var canonical_id := _canonical_companion_id(companion_id)
+	var snapshot := _validated_snapshot(perception_snapshot, simulation.clock.world_seconds)
+	var recipient: Dictionary = snapshot.get("recipients", {}).get(canonical_id, {})
+	var private_verified := bool(snapshot.get("verified", false)) and bool(recipient.get("private_conversation_allowed", false))
+	return state_for(simulation).pending_for(canonical_id, simulation.clock.world_seconds, private_verified)
+
+
+static func private_reaction_dialogue(simulation: WorldSimulation, entry_id: String) -> Dictionary:
+	if simulation == null:
+		return {"ok":false,"reason":"missing_simulation"}
+	var state := state_for(simulation)
+	var entry := state.entry_for_id(entry_id)
+	if entry.is_empty() or not ["available", "in_conversation"].has(String(entry.get("status", ""))):
+		return {"ok":false,"reason":"reaction_not_available"}
+	entry["status"] = "in_conversation"
+	var speaker := String(entry.get("companion_name", "Companion"))
+	var body := String(entry.get("deferred_text", "I wanted to talk about what happened earlier."))
+	if body.is_empty():
+		body = "I wanted to talk about what happened earlier."
+	return {
+		"ok":true,
+		"dialogue":{
+			"speaker":speaker,
+			"text":body,
+			"choices":[
+				{"id":"companion_private_reaction:%s:listen" % entry_id,"label":"Speak freely.","text":""},
+				{"id":"companion_private_reaction:%s:later" % entry_id,"label":"Not here. We will discuss this later.","text":""},
+				{"id":"companion_private_reaction:%s:close" % entry_id,"label":"I have made my decision.","text":""}
+			]
+		}
+	}
+
+
+static func resolve_private_reaction_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	if simulation == null or not choice_id.begins_with("companion_private_reaction:"):
+		return {"handled":false}
+	var payload := choice_id.trim_prefix("companion_private_reaction:")
+	var split := payload.rsplit(":", true, 1)
+	if split.size() != 2:
+		return {"handled":true,"ok":false,"reason":"invalid_private_reaction_choice"}
+	var entry_id := String(split[0])
+	var response_id := String(split[1])
+	var state := state_for(simulation)
+	var result := state.resolve(entry_id, response_id, simulation.clock.world_seconds)
+	if not bool(result.get("ok", false)):
+		return {"handled":true,"ok":false,"reason":String(result.get("reason", "reaction_not_available"))}
+	var entry: Dictionary = result.get("entry", {})
+	if bool(result.get("resolved", false)):
+		var tags := {"listen":["open_to_dissent"],"close":["closed_to_dissent","hierarchical"]}.get(response_id, [])
+		RUNTIME_STORE.record_player_choice(
+			simulation,
+			"private_reaction:%s:%s" % [entry_id, response_id],
+			"private_reaction:%s" % entry_id,
+			response_id,
+			{String(tags[0]):1.0, String(tags[1]):1.0} if tags.size() > 1 else {String(tags[0]):1.0},
+			{"context":String(entry.get("topic", "private_companion_reaction")),"companion_id":String(entry.get("companion_id", ""))},
+			[String(entry.get("companion_id", ""))]
+		)
+	return {
+		"handled":true,
+		"ok":true,
+		"close":true,
+		"pending":not bool(result.get("resolved", false)),
+		"dialogue":{
+			"speaker":String(entry.get("companion_name", "Companion")),
+			"text":"All right. We can return to this when the moment is right." if response_id == "later" else ("Thank you for hearing me." if response_id == "listen" else "I understand. I will not press you."),
+			"choices":[{"id":"continue","label":"Continue","text":""}]
+		}
+	}
+
+
+static func _validated_snapshot(snapshot: Dictionary, now: float) -> Dictionary:
+	if not bool(snapshot.get("verified", false)):
+		return {}
+	var captured_at := float(snapshot.get("captured_at", -1000000000.0))
+	if captured_at < 0.0 or absf(now - captured_at) > 3.0:
+		return {}
+	var raw_recipients: Variant = snapshot.get("recipients", {})
+	if not raw_recipients is Dictionary:
+		return {}
+	var recipients: Dictionary = {}
+	for key_value in raw_recipients:
+		var companion_id := _canonical_companion_id(String(key_value))
+		var value: Variant = raw_recipients[key_value]
+		if companion_id.is_empty() or not value is Dictionary:
+			continue
+		var channels: Array[String] = []
+		var raw_channels: Variant = value.get("channels", [])
+		if raw_channels is Array:
+			for channel_value in raw_channels:
+				var channel := String(channel_value)
+				if ["public", "whisper"].has(channel) and not channels.has(channel):
+					channels.append(channel)
+		recipients[companion_id] = {
+			"channels":channels,
+			"private_conversation_allowed":bool(value.get("private_conversation_allowed", false)),
+			"witnessed_choice":bool(value.get("witnessed_choice", false))
+		}
+	return {"verified":true,"captured_at":captured_at,"recipients":recipients}
+
+
+static func verified_witness_ids(simulation: WorldSimulation) -> Array[String]:
+	if simulation == null:
+		return []
+	var snapshot := simulation.get_dialogue_perception_snapshot()
+	if snapshot.is_empty():
+		return []
+	var witnesses: Array[String] = []
+	for companion_id_value in snapshot.get("recipients", {}):
+		var companion_id := _canonical_companion_id(String(companion_id_value))
+		var recipient: Dictionary = snapshot.recipients[companion_id_value]
+		if bool(recipient.get("witnessed_choice", false)) and _party_contains(simulation, companion_id) and not witnesses.has(companion_id):
+			witnesses.append(companion_id)
+	return witnesses
+
+
+static func _choose_channel(companion_id: String, reaction: Dictionary, snapshot: Dictionary) -> String:
+	var recipient: Dictionary = snapshot.get("recipients", {}).get(companion_id, {})
+	if not bool(snapshot.get("verified", false)):
+		return "defer"
+	var allowed: Array = recipient.get("channels", [])
+	var scores: Dictionary = PROFILES.get(companion_id, {"public":0.33,"whisper":0.33,"defer":0.34}).duplicate(true)
+	var urgency := float(reaction.get("urgency", 0))
+	scores["public"] = float(scores.get("public", 0.0)) + urgency * 0.08
+	scores["defer"] = float(scores.get("defer", 0.0)) - urgency * 0.05
+	if bool(reaction.get("criticism_of_player", false)):
+		scores["public"] = float(scores.get("public", 0.0)) - 0.18
+		scores["defer"] = float(scores.get("defer", 0.0)) + 0.16
+	if bool(reaction.get("sensitive", false)):
+		scores["public"] = float(scores.get("public", 0.0)) - 0.20
+		scores["whisper"] = float(scores.get("whisper", 0.0)) + 0.18
+	if bool(reaction.get("defer", false)):
+		return "defer"
+	var candidates: Array[String] = []
+	for channel in ["public", "whisper"]:
+		if allowed.has(channel) and not _line_for_channel(reaction, channel).is_empty():
+			candidates.append(channel)
+	if candidates.is_empty():
+		return "defer"
+	candidates.sort_custom(func(a: String, b: String) -> bool: return float(scores.get(a, 0.0)) > float(scores.get(b, 0.0)))
+	return candidates[0]
+
+
+static func _line_for_channel(reaction: Dictionary, channel: String) -> String:
+	if channel == "public":
+		return String(reaction.get("public_text", "")).strip_edges()
+	if channel == "whisper":
+		return String(reaction.get("whisper_text", "")).strip_edges()
+	return ""
+
+
+static func _party_contains(simulation: WorldSimulation, companion_id: String) -> bool:
+	for member_id_value in simulation.get_party_member_ids():
+		if _canonical_companion_id(String(member_id_value)) == companion_id:
+			return true
+	return false
+
+
+static func _canonical_companion_id(character_id: String) -> String:
+	return String(CAMPAIGN_CONTENT.CANONICAL_IDS.get(character_id, character_id.trim_prefix("companion_")))
+
+
+static func _display_name(companion_id: String) -> String:
+	return String(CAMPAIGN_CONTENT.DISPLAY_NAMES.get(companion_id, companion_id.replace("_", " ").capitalize()))
