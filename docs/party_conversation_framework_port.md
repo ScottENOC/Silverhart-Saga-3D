@@ -106,7 +106,7 @@ Added `CompanionPartyReactionState` and `CompanionPartyReactionService` as simul
 - If no verified channel is available, the reaction enters a bounded, deduplicated, mergeable and expiring private-conversation queue. The queue is included in campaign runtime save/restore.
 - Private follow-ups are added to that companion's conversation only when the scene snapshot explicitly allows a private conversation and meets the entry's privacy threshold. The player can listen, defer to a safer moment, or close the discussion; responses are recorded as explicit behaviour evidence.
 - Verified witness IDs are now taken only from per-companion `witnessed_choice` facts in the same snapshot. Party membership alone no longer creates witness evidence.
-- Immediate lines are returned as `party_reaction_presentation` and emitted through `WorldSimulation.companion_party_reaction_requested` for the world presentation host.
+- Immediate lines are returned as `party_reaction_presentation` and appended to the existing blocking dialogue response, with whisper lines explicitly labelled. This uses the current dialogue panel rather than introducing a competing UI framework.
 
 **Integration boundary:** this PR provides the shared perception contract and presentation handoff. The 3D world host still needs to publish snapshots from its actual physics/visibility queries and connect the reaction signal to the existing floating-text presentation. Until that adapter is connected, all cross-companion reactions safely defer; no guessed perception is used.
 
@@ -115,7 +115,7 @@ Added `CompanionPartyReactionState` and `CompanionPartyReactionService` as simul
 The following source features remain separate follow-up work:
 
 1. Port the missing target quest owners for `balrik_last_hold` and `wizard_vendetta`; their source outcome and reaction data is present but cannot run until those quests exist.
-2. Connect the world scene host to publish verified per-companion snapshots from actual 3D physics/visibility and hearing checks, then connect `companion_party_reaction_requested` to the existing floating-text presentation. Until then, immediate reactions are not guessed and remain deferred.
+2. Connect the world scene host to publish verified per-companion snapshots from actual 3D physics/visibility and hearing checks. Until then, immediate reactions are not guessed and remain deferred; the existing blocking dialogue panel displays any reaction that is eligible under a verified snapshot.
 3. Add companion expertise/voice weighting from actual character skills, classes and races.
 4. Add behaviour-conditioned player voice variants.
 5. Add Queen Seraphine's governance tags and reaction rules against real target quest outcomes.
