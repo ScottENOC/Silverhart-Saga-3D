@@ -258,6 +258,28 @@ def main():
                     "cache_key": cache_key, "body_sha256": body_hash,
                     "generator_sha256": generator_hash, "status": "failed", "error": str(exc),
                 }
+                # Clearance failures still produce an explicitly non-deployable
+                # review candidate. Record only files from this work directory;
+                # never copy them into the runtime garment path.
+                candidate_dir = output_dir / garment
+                preview = candidate_dir / (key + "-" + garment + "-preview.glb")
+                runtime = candidate_dir / (key + "-" + garment + "-runtime.glb")
+                review_dir = candidate_dir / "review"
+                diagnostic_dir = output_dir / "diagnostics"
+                if preview.is_file() or any(review_dir.glob("*.png")):
+                    candidate = {
+                        "status": "failed_fit_review_only",
+                        "error": str(exc),
+                        "preview_glb": str(preview.relative_to(root)) if preview.is_file() else None,
+                        "garment_only_glb": str(runtime.relative_to(root)) if runtime.is_file() else None,
+                        "review_dir": str(review_dir.relative_to(root)) if review_dir.is_dir() else None,
+                        "diagnostics_dir": str(diagnostic_dir.relative_to(root)) if diagnostic_dir.is_dir() else None,
+                    }
+                    if preview.is_file():
+                        candidate["preview_sha256"] = sha256_file(preview)
+                    if runtime.is_file():
+                        candidate["garment_only_sha256"] = sha256_file(runtime)
+                    manifest.setdefault("review_candidates", {})[garment] = candidate
                 write_json_atomic(manifest_path, manifest)
                 print("NPC_GARMENT_FIT_FAILED", key, garment, repr(exc), flush=True)
         if key == "player":
