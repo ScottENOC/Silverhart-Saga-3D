@@ -13,6 +13,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_begin_and_restore_all_participants()
+	_test_shared_outcome_evaluator_and_initiative_policy()
 	_test_reject_invalid_rosters_without_mutation()
 	_test_dire_wolf_domain_uses_shared_lifecycle()
 	_test_dire_wolf_resolution_is_domain_owned()
@@ -74,6 +75,33 @@ func _test_begin_and_restore_all_participants() -> void:
 	_check(companion.side == "neutral" and companion.combat_dormant, "A companion's original state should be restored.")
 	_check(wolf.side == "enemy" and wolf.combat_dormant, "An enemy's original state should be restored.")
 	_check(bystander.side == "neutral" and not bystander.combat_dormant, "Unrelated characters should not remain dormant after combat.")
+	simulation.free()
+
+
+func _test_shared_outcome_evaluator_and_initiative_policy() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	var enemy := CharacterState.new("enemy", "Enemy", Vector2i(1, 0))
+	player.time_points = 42.0
+	enemy.time_points = 37.0
+	simulation.register_character(player)
+	simulation.register_character(enemy)
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(
+		simulation, ["player"], ["enemy"], {"participant_time_points": 100.0}
+	)
+	_check(bool(started.get("ok", false)), "The shared service should accept a participant TP policy.")
+	_check(player.time_points == 100.0 and enemy.time_points == 100.0, "The shared service should apply participant TP after combat initialisation.")
+	var ongoing := ENCOUNTER_SERVICE.evaluate_outcome(simulation, started.get("session", {}))
+	_check(bool(ongoing.get("ok", false)) and not bool(ongoing.get("resolved", true)), "The shared evaluator should report an ongoing encounter.")
+	enemy.alive = false
+	enemy.health = 0
+	var victory := ENCOUNTER_SERVICE.evaluate_outcome(simulation, started.get("session", {}))
+	_check(bool(victory.get("resolved", false)) and String(victory.get("outcome", "")) == "victory", "The shared evaluator should report victory when the enemy roster cannot act.")
+	player.alive = false
+	player.health = 0
+	var simultaneous_defeat := ENCOUNTER_SERVICE.evaluate_outcome(simulation, started.get("session", {}))
+	_check(bool(simultaneous_defeat.get("resolved", false)) and String(simultaneous_defeat.get("outcome", "")) == "defeat", "Simultaneous incapacitation must not be reported as a party victory.")
+	ENCOUNTER_SERVICE.finish(simulation, started.get("session", {}))
 	simulation.free()
 
 

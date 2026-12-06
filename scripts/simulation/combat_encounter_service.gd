@@ -59,6 +59,13 @@ static func begin(
 			member.time_points = maxf(0.0, member.time_points - party_time_point_penalty)
 
 	simulation.start_combat()
+	# Apply authored initiative policy after the scheduler's normal start transition.
+	if start_modifiers.has("participant_time_points"):
+		var participant_time_points := maxf(0.0, float(start_modifiers.get("participant_time_points", 0.0)))
+		for character_id in party_ids + enemy_ids:
+			var participant := simulation.get_character(character_id)
+			if participant != null:
+				participant.time_points = participant_time_points
 	return {
 		"ok": true,
 		"session": {
@@ -86,3 +93,42 @@ static func finish(simulation: WorldSimulation, session: Dictionary) -> Dictiona
 		state.side = String(previous.get("side", state.side))
 		state.combat_dormant = bool(previous.get("combat_dormant", state.combat_dormant))
 	return {"ok": true}
+
+
+## The authoritative combat outcome check. Quest content applies consequences only.
+static func evaluate_outcome(simulation: WorldSimulation, session: Dictionary) -> Dictionary:
+	if simulation == null:
+		return {"ok": false, "resolved": false, "reason": "missing_simulation"}
+	var party_ids: Array[String] = []
+	var enemy_ids: Array[String] = []
+	for value in session.get("party_ids", []):
+		party_ids.append(String(value))
+	for value in session.get("enemy_ids", []):
+		enemy_ids.append(String(value))
+	if party_ids.is_empty() or enemy_ids.is_empty():
+		return {"ok": false, "resolved": false, "reason": "missing_participant_roster"}
+	var living_party := 0
+	var living_enemies := 0
+	for character_id in party_ids:
+		var participant := simulation.get_character(character_id)
+		if participant != null and participant.can_act():
+			living_party += 1
+	for character_id in enemy_ids:
+		var participant := simulation.get_character(character_id)
+		if participant != null and participant.can_act():
+			living_enemies += 1
+	if living_party > 0 and living_enemies > 0:
+		return {"ok": true, "resolved": false, "outcome": "ongoing", "living_party": living_party, "living_enemies": living_enemies}
+	# If both sides are incapacitated, do not grant victory to the party.
+	var outcome := "defeat" if living_party == 0 else "victory"
+	return {"ok": true, "resolved": true, "outcome": outcome, "living_party": living_party, "living_enemies": living_enemies}
+
+
+static func all_defeated(simulation: WorldSimulation, character_ids: Array[String]) -> bool:
+	if simulation == null:
+		return true
+	for character_id in character_ids:
+		var participant := simulation.get_character(character_id)
+		if participant != null and participant.can_act():
+			return false
+	return true

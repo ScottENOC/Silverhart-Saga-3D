@@ -75,8 +75,16 @@ static func resolve_combat(
 ) -> Dictionary:
 	if simulation == null:
 		return {"ok": false, "resolved": false, "reason": "missing_simulation"}
-	if party_defeated(simulation, party_ids):
-		finish(simulation, party_ids, session.get("previous_states", {}))
+	var lifecycle_session := session.duplicate(true)
+	lifecycle_session["party_ids"] = party_ids.duplicate()
+	lifecycle_session["enemy_ids"] = [DIRE_WOLF_ID]
+	var combat_outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, lifecycle_session)
+	if not bool(combat_outcome.get("ok", false)):
+		return combat_outcome
+	if not bool(combat_outcome.get("resolved", false)):
+		return {"ok": true, "resolved": false}
+	COMBAT_ENCOUNTER_SERVICE.finish(simulation, lifecycle_session)
+	if String(combat_outcome.get("outcome", "")) == "defeat":
 		return {
 			"ok": true,
 			"resolved": true,
@@ -85,14 +93,11 @@ static func resolve_combat(
 			"message": "The dire wolf drives you back. It is still stalking the farmstead. Tessa is safe for now, but we cannot leave the beast alive. We can try again when we're ready.",
 			"choice_label": "Continue."
 		}
-	if not dire_wolf_defeated(simulation):
-		return {"ok": true, "resolved": false}
-	finish(simulation, party_ids, session.get("previous_states", {}))
 	var objective_result := COMPANION_CAMPAIGN_CONTENT.complete_objective(journal, "reyna_dire_wolf_hunt", "dire_wolf_slain")
 	return {
 		"ok": bool(objective_result.get("ok", false)),
 		"resolved": true,
-		"outcome": "victory",
+		"outcome": String(combat_outcome.get("outcome", "victory")),
 		"speaker": "Reyna Fletcher",
 		"message": "Tessa is safe. Old Mac's farm can breathe again.",
 		"choice_label": "Continue.",

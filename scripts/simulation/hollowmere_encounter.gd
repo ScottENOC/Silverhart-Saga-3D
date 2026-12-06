@@ -71,25 +71,18 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 			encounter_party_ids.append(party_id)
 			controlled_ids.append(party_id)
 
-	var encounter_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, encounter_party_ids, ENEMY_IDS)
+	var encounter_result: Dictionary = COMBAT_ENCOUNTER_SERVICE.begin(simulation, encounter_party_ids, ENEMY_IDS, {"participant_time_points": float(ActionEconomy.COMBAT_TURN_READY_TP)})
 	if not bool(encounter_result.get("ok", false)):
 		return encounter_result
 
-	# The opening dialogue runs in exploration time, so TP can accumulate
-	# before combat. Reset after start_combat as well, because initiative
-	# modifiers are applied by that transition: every participant begins at
-	# exactly 100 TP, including Wren and the protagonist.
-	for character_id in encounter_party_ids + ENEMY_IDS:
-		var combatant := simulation.get_character(character_id)
-		if combatant != null:
-			combatant.time_points = ActionEconomy.COMBAT_TURN_READY_TP
-
 	var session: Dictionary = encounter_result.get("session", {})
+	session["controlled_ids"] = controlled_ids.duplicate()
 	return {
 		"ok": true,
 		"enemy_ids": ENEMY_IDS.duplicate(),
 		"party_ids": encounter_party_ids,
 		"controlled_ids": controlled_ids,
+		"session": session,
 		"previous_states": session.get("previous_states", {})
 	}
 
@@ -146,8 +139,16 @@ static func resolve_combat(
 ) -> Dictionary:
 	if simulation == null or journal == null:
 		return {"ok": false, "resolved": false, "reason": "missing_simulation_or_journal"}
-	if party_defeated(simulation, party_ids):
-		finish(simulation, session.get("previous_states", {}))
+	var lifecycle_session := session.duplicate(true)
+	lifecycle_session["party_ids"] = party_ids.duplicate()
+	lifecycle_session["enemy_ids"] = ENEMY_IDS.duplicate()
+	var combat_outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, lifecycle_session)
+	if not bool(combat_outcome.get("ok", false)):
+		return combat_outcome
+	if not bool(combat_outcome.get("resolved", false)):
+		return {"ok": true, "resolved": false}
+	finish(simulation, lifecycle_session.get("previous_states", {}))
+	if String(combat_outcome.get("outcome", "")) == "defeat":
 		journal.fail_quest(HOLLOWMERE_CAMPAIGN_CONTENT.QUEST_ID, "The party was defeated during the Ironbond shakedown.")
 		return {
 			"ok": true,
@@ -157,17 +158,13 @@ static func resolve_combat(
 			"message": "The soldiers overpower you. Garrick has no choice but to surrender the due. The confrontation is lost.",
 			"choice_label": "Continue."
 		}
-	if not enemies_defeated(simulation):
-		return {"ok": true, "resolved": false}
-	finish(simulation, session.get("previous_states", {}))
 	var completed := HOLLOWMERE_CAMPAIGN_CONTENT.complete_shakedown(journal)
-	var victory_text := HOLLOWMERE_CAMPAIGN_CONTENT.shakedown_victory_text()
 	return {
 		"ok": bool(completed.get("ok", false)),
 		"resolved": true,
-		"outcome": "victory",
+		"outcome": String(combat_outcome.get("outcome", "victory")),
 		"speaker": "Garrick Holt",
-		"message": victory_text,
+		"message": HOLLOWMERE_CAMPAIGN_CONTENT.shakedown_victory_text(),
 		"choice_label": "Continue.",
 		"speech_bubble_character_id": "garrick_holt"
 	}
