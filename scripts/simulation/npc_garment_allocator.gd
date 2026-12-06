@@ -25,7 +25,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		var locked_rng := RandomNumberGenerator.new()
 		locked_rng.seed = _stable_seed(state.id)
 		var locked_changed := false
-		for slot in ["armour", "helmet", "shirt", "shoes"]:
+		for slot in ["shirt", "shoes"]:
 			locked_changed = state.unequip_equipment_slot(slot) or locked_changed
 		for slot in ["underBottom", "underTop", "pants"]:
 			locked_changed = _ensure_slot(state, slot, "female", "female", locked_rng) or locked_changed
@@ -38,7 +38,7 @@ static func apply_to_state(state: CharacterState, npc_profile: Dictionary = {}) 
 		# Female fitting-supported NPCs use the wearer-specific Silverhart set:
 		# bra, briefs and skirt. Do not layer Ara's old generic shirt/trousers/
 		# shoes or armour over the fitted base-body garments.
-		for slot in ["armour", "helmet", "shirt", "shoes"]:
+		for slot in ["shirt", "shoes"]:
 			changed = state.unequip_equipment_slot(slot) or changed
 		for slot in ["underBottom", "underTop", "pants"]:
 			changed = _ensure_slot(state, slot, wearer_category, body_variant, rng) or changed
