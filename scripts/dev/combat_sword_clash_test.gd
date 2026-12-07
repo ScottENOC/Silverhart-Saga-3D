@@ -152,61 +152,94 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var wrist_to_hand := float(arm_rig.hand_len)
 	var root_floor_y := aldric.global_position.y
 	var best_distance := -1.0
-	var best_extension_error := INF
 	var best_extension_fraction := 0.0
 	var best_pose: Dictionary = {}
 	var candidate_rejections: Dictionary = {}
 	var candidate_samples: Array[String] = []
 	var candidates_tested := 0
-	# Search actual root positions. Every candidate is passed through the same
-	# weapon-arm solver and joint/collision constraints used by the live IK layer.
-	for distance_step in range(140):
-		var root_distance := 2.40 - float(distance_step) * 0.015
-		# The first sweep stopped at 0.60 m from the measured head surface,
-		# leaving the grip 9 cm beyond the arm's real reach. Continue the
-		# geometric placement search to 0.40 m; the solver's arm/body collision
-		# checks still decide whether a candidate is physically admissible.
-		if root_distance < 0.40:
-			break
-		aldric.global_position = Vector3(
-			contact_target.x - horizontal_approach_direction.x * root_distance,
-			root_floor_y,
-			contact_target.z - horizontal_approach_direction.z * root_distance
-		)
-		aldric.look_at(Vector3(contact_target.x, root_floor_y, contact_target.z), Vector3.UP)
+	var stance_correction_total := Vector3.ZERO
+	var stance_solved := false
+	var attack_direction := Vector3.ZERO
+	var final_grip_target := Vector3.ZERO
+	# Choose one static starting stance from the actual wrist target. The old
+	# 140-position sweep measured root-to-target distance and then searched until
+	# the IK happened to accept a pose. That is not the arm's reach: the shoulder
+	# is offset from the root, and the weapon grip is offset from the wrist.
+	#
+	# Instead solve the grip from the measured blade geometry, obtain the exact
+	# wrist target from WeaponArmPoseSolver, and translate the actor once along
+	# the horizontal shoulder-to-wrist line until the wrist is at the requested
+	# fraction of the measured upper-arm + forearm length. The resulting root
+	# transform is then frozen for the complete arm-only strike.
+	var desired_wrist_reach := (shoulder_to_elbow + elbow_to_wrist) * ARM_HAND_EXTENSION_FRACTION
+	for placement_iteration in range(10):
 		await get_tree().process_frame
-		var candidate_shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
-		var candidate_attack_direction := (contact_target - candidate_shoulder_world).normalized()
-		var candidate_grip_target := contact_target - candidate_attack_direction * blade_length * BLADE_CONTACT_FRACTION
+		var shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
+		attack_direction = (contact_target - shoulder_world).normalized()
+		if attack_direction.length_squared() < 0.99:
+			_fail("Could not derive a blade direction from Aldric's measured shoulder to the head contact point")
+			return
+		final_grip_target = contact_target - attack_direction * blade_length * BLADE_CONTACT_FRACTION
 		var candidate: Dictionary = _reach_weapon_grip(
-			aldric, aldric_skeleton, aldric_director, candidate_grip_target, candidate_attack_direction
+			aldric, aldric_skeleton, aldric_director, final_grip_target, attack_direction
 		)
 		candidates_tested += 1
 		var pose: Dictionary = candidate.get("weapon_pose", {})
-		var rejection_reason := ""
-		if not bool(candidate.get("ok", false)):
-			rejection_reason = str(candidate.get("reason", "weapon grip command rejected"))
-		elif not bool(pose.get("valid", false)):
-			rejection_reason = "invalid arm pose: %s" % str(pose.get("reasons", pose.get("reason", "unknown")))
-		elif not bool(pose.get("weapon_valid", false)):
-			rejection_reason = "invalid weapon orientation: %s" % str(pose.get("reason", "unknown"))
-		if rejection_reason != "":
-			candidate_rejections[rejection_reason] = int(candidate_rejections.get(rejection_reason, 0)) + 1
-			if candidate_samples.size() < 8:
-				candidate_samples.append("horizontal_contact_distance=%.3f reason=%s" % [root_distance, rejection_reason])
+		if pose.is_empty():
+			var reason := str(candidate.get("reason", "weapon grip solver returned no pose diagnostics"))
+			candidate_rejections[reason] = int(candidate_rejections.get(reason, 0)) + 1
+			_fail("Could not calculate the weapon's required wrist position: " + reason)
+			return
+		var wrist_model: Vector3
+		if pose.has("requested_wrist"):
+			wrist_model = pose["requested_wrist"]
+		elif pose.has("wrist"):
+			wrist_model = pose["wrist"]
 		else:
-			var grip_offset := float(pose.get("grip_offset_m", 0.0))
-			var solved_extension := (Vector3(pose["shoulder"]).distance_to(Vector3(pose["wrist"])) + grip_offset) / maxf(0.001, shoulder_to_elbow + elbow_to_wrist + grip_offset)
-			var extension_error := absf(solved_extension - ARM_HAND_EXTENSION_FRACTION)
-			if extension_error < best_extension_error:
-				best_extension_error = extension_error
-				best_extension_fraction = solved_extension
-				best_distance = root_distance
-				best_pose = pose.duplicate(true)
-		aldric_director.stop_reach(&"right")
-		if best_extension_error <= 0.005:
+			_fail("Weapon-arm solver did not return its measured wrist target")
+			return
+		var wrist_world: Vector3 = aldric_skeleton.global_transform * wrist_model
+		var vertical_delta := wrist_world.y - shoulder_world.y
+		if absf(vertical_delta) >= desired_wrist_reach:
+			_fail("The required wrist target is vertically outside Aldric's measured two-bone reach")
+			return
+		var horizontal_to_wrist := Vector3(
+			wrist_world.x - shoulder_world.x,
+			0.0,
+			wrist_world.z - shoulder_world.z
+		)
+		var current_horizontal_reach := horizontal_to_wrist.length()
+		var desired_horizontal_reach := sqrt(maxf(
+			0.0,
+			desired_wrist_reach * desired_wrist_reach - vertical_delta * vertical_delta
+		))
+		var horizontal_correction := current_horizontal_reach - desired_horizontal_reach
+		var pose_valid := bool(candidate.get("ok", false)) and bool(pose.get("valid", false)) and bool(pose.get("weapon_valid", false))
+		var measured_wrist_reach := shoulder_world.distance_to(wrist_world)
+		best_extension_fraction = measured_wrist_reach / maxf(0.001, shoulder_to_elbow + elbow_to_wrist)
+		if pose_valid and absf(horizontal_correction) <= 0.015:
+			best_pose = pose.duplicate(true)
+			best_distance = Vector2(
+				contact_target.x - aldric.global_position.x,
+				contact_target.z - aldric.global_position.z
+			).length()
+			stance_solved = true
+			aldric_director.stop_reach(&"right")
 			break
-	if best_distance < 0.0:
+		if absf(horizontal_correction) <= 0.015:
+			var reason := str(candidate.get("reason", pose.get("reason", pose.get("reasons", "pose rejected"))))
+			candidate_rejections[reason] = int(candidate_rejections.get(reason, 0)) + 1
+			_fail("The geometrically positioned wrist is still rejected by arm limits or body collision: " + reason)
+			return
+		if horizontal_to_wrist.length_squared() < 1.0e-8:
+			_fail("Cannot position Aldric's root: the required wrist target has no horizontal direction")
+			return
+		var root_translation := horizontal_to_wrist.normalized() * horizontal_correction
+		aldric.global_position += root_translation
+		stance_correction_total += root_translation
+		aldric.look_at(Vector3(contact_target.x, aldric.global_position.y, contact_target.z), Vector3.UP)
+		aldric_director.stop_reach(&"right")
+	if not stance_solved:
 		approach_metrics["arm_only_candidates_tested"] = candidates_tested
 		approach_metrics["arm_only_candidate_rejections"] = candidate_rejections
 		approach_metrics["arm_only_candidate_samples"] = candidate_samples
@@ -217,28 +250,16 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		approach_metrics["arm_only_arm_fore_m"] = elbow_to_wrist
 		approach_metrics["arm_only_hand_m"] = wrist_to_hand
 		approach_metrics["arm_only_contact_target"] = contact_target
-		approach_metrics["arm_only_horizontal_approach_direction"] = horizontal_approach_direction
-		approach_metrics["arm_only_root_floor_y"] = root_floor_y
-		print("COMBAT_ARM_ONLY_CANDIDATES tested=%d rejections=%s samples=%s contact=%s horizontal_direction=%s root_floor_y=%.3f capsule_fraction=%.3f radius=%.3f blade=%.3f arm=(%.3f,%.3f,%.3f)" % [
-			candidates_tested, str(candidate_rejections), str(candidate_samples), contact_target,
-			horizontal_approach_direction, root_floor_y, capsule_fraction, capsule_radius,
-			blade_length, shoulder_to_elbow, elbow_to_wrist, wrist_to_hand
-		])
-		_fail("No starting distance produced a valid, collision-free solved weapon-arm pose; see candidate rejection diagnostics")
+		approach_metrics["arm_only_root_translation_m"] = stance_correction_total
+		_fail("Could not derive a valid fixed starting stance from the measured shoulder, wrist, grip and blade geometry")
 		return
 
-	# Re-apply the selected solved geometry at the chosen root position, then
-	# begin 25 cm behind the target. No root or foot movement is permitted.
-	aldric.global_position = Vector3(
-		contact_target.x - horizontal_approach_direction.x * best_distance,
-		root_floor_y,
-		contact_target.z - horizontal_approach_direction.z * best_distance
-	)
-	aldric.look_at(Vector3(contact_target.x, root_floor_y, contact_target.z), Vector3.UP)
-	await get_tree().process_frame
+	# Re-evaluate the target from the final static stance, then establish the
+	# starting grip 25 cm behind the contact pose. No root or foot movement is
+	# permitted after this point.
 	var final_shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
-	var attack_direction := (contact_target - final_shoulder_world).normalized()
-	var final_grip_target := contact_target - attack_direction * blade_length * BLADE_CONTACT_FRACTION
+	attack_direction = (contact_target - final_shoulder_world).normalized()
+	final_grip_target = contact_target - attack_direction * blade_length * BLADE_CONTACT_FRACTION
 	var start_grip_target := final_grip_target - attack_direction * 0.25
 	var start_result: Dictionary = await _apply_targeted_weapon_grip(
 		aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier,
@@ -1546,7 +1567,10 @@ func _reach_weapon_grip(
 				str(weapon_pose.get("reason", "invalid pose")),
 				str(weapon_pose.get("reasons", [])),
 				str(weapon_pose.get("detail_reason", "none"))
-			]
+			],
+			# Preserve the solver's requested wrist even when the pose is invalid.
+			# Stance placement needs the geometric target, not a least-bad clamped pose.
+			"weapon_pose": weapon_pose
 		}
 
 	# ArmReachLayer's end effector is the rig's measured fingertip (or its
