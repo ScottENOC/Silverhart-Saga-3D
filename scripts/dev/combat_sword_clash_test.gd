@@ -133,15 +133,19 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var initial_shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
 	var capsule_fraction := clampf((initial_shoulder_world - capsule_a).dot(capsule_axis) / maxf(capsule_axis.length_squared(), 1.0e-8), 0.0, 1.0)
 	var capsule_near_point := capsule_a.lerp(capsule_b, capsule_fraction)
-	var horizontal_approach_direction := capsule_near_point - aldric.global_position
+	# The attack ray starts at the actual shoulder, not the actor root. Root
+	# position is not the arm's origin: using it shifts the capsule contact point
+	# sideways by the shoulder's lateral offset and then corrupts every distance
+	# derived from that point.
+	var horizontal_approach_direction := capsule_near_point - initial_shoulder_world
 	horizontal_approach_direction.y = 0.0
 	if horizontal_approach_direction.length_squared() < 1.0e-6:
-		_fail("Could not establish a horizontal approach direction from Aldric to Wren")
+		_fail("Could not establish a horizontal attack direction from Aldric's shoulder to Wren")
 		return
 	horizontal_approach_direction = horizontal_approach_direction.normalized()
-	# The blade contacts the near, horizontally-facing surface of the capsule.
-	# Keep the target at capsule_near_point's measured height; do not derive a
-	# diagonal root-to-head direction and use it to move Aldric vertically.
+	# Contact is the near-facing surface point at the capsule height closest to
+	# the shoulder. This point remains fixed while the one-time static stance is
+	# solved; the actor root is not animated during the strike.
 	var contact_target := capsule_near_point - horizontal_approach_direction * capsule_radius
 	var blade_length := float(_aldric_metrics.get("blade_length_m", 0.0))
 	if blade_length <= 0.10:
@@ -337,6 +341,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		"shoulder_to_contact_m": final_shoulder_world.distance_to(contact_target),
 		"root_separation_m": aldric.global_position.distance_to(wren.global_position),
 		"solved_extension_fraction": best_extension_fraction,
+		"static_stance_translation_m": stance_correction_total,
 		"elbow_flexion_deg": best_pose.get("elbow_flexion_deg", -1.0),
 		"shoulder_extension_deg": best_pose.get("shoulder_extension_deg", -1.0),
 		"wrist_deviation_deg": best_pose.get("wrist_deviation_deg", -1.0),
