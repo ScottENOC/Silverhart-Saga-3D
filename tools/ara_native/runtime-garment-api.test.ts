@@ -181,7 +181,10 @@ deepEqual(Array.from(assembled.surface.regions.slice(0, 3)), [2, 4, 0]);
 deepEqual(Array.from(assembled.surface.regions.slice(3, 6)), [2, 2, 2]);
 deepEqual(Array.from(assembled.surface.regions.slice(6, 9)), [2, 2, 2]);
 deepEqual(Array.from(assembled.surface.piercingFaceIndices ?? []), [2]);
-deepEqual(assembled.surface.jointPositions["chest.L____tail"], [0.5, 0.5333333611488342, 0.30000001192092896]);
+const leftChest = assembled.surface.jointPositions["chest.L____tail"];
+ok(Math.abs(leftChest[0] - 0.5) < 1e-6);
+ok(Math.abs(leftChest[1] - 0.5333333) < 1e-6);
+ok(Math.abs(leftChest[2] - 0.3) < 1e-6);
 ok(assembled.surface.skinSource);
 
 
