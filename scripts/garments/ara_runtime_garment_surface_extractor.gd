@@ -199,8 +199,10 @@ func _surface_arrays_with_live_blend_shapes(
 			continue
 		var shape_arrays := mesh_instance.mesh.surface_get_blend_shape_arrays(surface_index, shape_index)
 		if shape_arrays.size() <= Mesh.ARRAY_VERTEX or not shape_arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
-			return {"error": "Ara blend shape '%s' has no vertex delta array." % String(shape_name)}
+			continue # This morph does not affect this particular mesh surface.
 		var positions: PackedVector3Array = shape_arrays[Mesh.ARRAY_VERTEX]
+		if positions.is_empty():
+			continue
 		if positions.size() != base_vertices.size():
 			return {"error": "Ara blend shape '%s' vertex count does not match its source surface." % String(shape_name)}
 		var normals := shape_arrays[Mesh.ARRAY_NORMAL] if shape_arrays.size() > Mesh.ARRAY_NORMAL and shape_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
