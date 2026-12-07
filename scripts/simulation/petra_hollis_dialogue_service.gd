@@ -32,8 +32,9 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary, ogre
 			result["handled"] = true
 			return result
 		result["handled"] = true
-		if result.get("dialogue", {}) is Dictionary and not result.get("dialogue", {}).is_empty():
-			result["dialogue"] = _merge_topics(result.get("dialogue", {}), simulation, "petra_hollis")
+		var follow_up: Dictionary = result.get("dialogue", {})
+		if not follow_up.is_empty():
+			result["dialogue"] = _merge_topics(follow_up, simulation, "petra_hollis")
 		return result
 	if choice_id == "millbrook_dragon_topic":
 		var dragon_dialogue := MILLBROOK_DRAGON_CONTENT.dialogue_for_npc(simulation, "petra_hollis")
