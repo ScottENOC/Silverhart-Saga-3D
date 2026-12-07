@@ -82,7 +82,7 @@ static func can_purchase(character: CharacterState, skill_id: String, context: D
 		return {"ok": false, "reason": "quest_granted_only"}
 	var current_rank := maxi(0, int(character.skills.get(skill_id, 0)))
 	var max_ranks := int(skill.get("max_ranks", 0))
-	if max_ranks > 0 and current_rank >= max_ranks:
+	if max_ranks > 0 and current_rank >= max_ranks and not character.tags.has("campaign2_monster_npc"):
 		return {"ok": false, "reason": "maximum_rank_reached"}
 	var prerequisite_value: Variant = skill.get("prerequisite", null)
 	var prerequisite := "" if prerequisite_value == null else String(prerequisite_value)
