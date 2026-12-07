@@ -1,7 +1,6 @@
 class_name CampaignLocalQuestDialogueService
 extends RefCounted
 
-const WREN_PARENTS_DIALOGUE := preload("res://scripts/simulation/wren_parents_investigation_quest_dialogue_service.gd")
 const WREN_PRICE_DIALOGUE := preload("res://scripts/simulation/wren_price_of_silence_quest_dialogue_service.gd")
 const WREN_CROWN_DIALOGUE := preload("res://scripts/simulation/wren_crown_quiet_hand_quest_dialogue_service.gd")
 const MIRABEL_CONCORDANCE_DIALOGUE := preload("res://scripts/simulation/mirabel_unquiet_concordance_content.gd")
@@ -13,7 +12,6 @@ const REDDALE_INNKEEPER_CONTENT := preload("res://scripts/simulation/reddale_inn
 const FARM_WOLVES_CONTENT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
-const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const PETRA_HOLLIS_DIALOGUE_SERVICE = preload("res://scripts/simulation/petra_hollis_dialogue_service.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const ELDER_MARTA_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
@@ -461,7 +459,6 @@ static func resolve_choice(
 	var player := simulation.get_character(simulation.player_character_id)
 	var result: Dictionary = {}
 	var status_message := ""
-	var spawn_ogre := false
 	var spawn_goblins := false
 	var start_duel := false
 	var start_brawl := false
@@ -771,7 +768,7 @@ static func resolve_choice(
 		}))
 	var dialogue: Variant = result.get("dialogue", {})
 	var has_dialogue: bool = dialogue is Dictionary and not dialogue.is_empty()
-	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or choice_id.begins_with("toll_ogre_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait", "buried_road_accept", "elf_archivist_leave", "elf_archivist_thanks"]
+	var close_when_empty := choice_id.begins_with("brokk_") or choice_id.begins_with("ironbond_courier_") or (choice_id == "ore_road_depart" and spawn_goblins) or (choice_id == "ore_road_check_ambush" and bool(result.get("quest_completed", false))) or bool(result.get("close", false)) or choice_id in ["missing_child_decline", "missing_child_wait", "buried_road_accept", "elf_archivist_leave", "elf_archivist_thanks"]
 	return {
 		"handled": bool(result.get("handled", true)),
 		"ok": true,
@@ -781,7 +778,6 @@ static func resolve_choice(
 		"quest_completed": bool(result.get("quest_completed", false)),
 		"sally_started": bool(result.get("sally_started", false)),
 		"reason": String(result.get("reason", "")),
-		"spawn_ogre": spawn_ogre,
 		"spawn_goblins": spawn_goblins,
 		"enemy_ids": result.get("enemy_ids", []),
 		"start_duel": start_duel,
