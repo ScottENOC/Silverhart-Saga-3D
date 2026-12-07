@@ -323,8 +323,8 @@ func _runtime_garment_options(garment_id: String, appearance: Dictionary) -> Dic
 
 	var style := {
 		"pattern": String(appearance.get("pattern", "jersey")),
-		"color": String(appearance.get("color", "#09090B")),
-		"color2": String(appearance.get("color2", "#17171C"))
+		"color": String(appearance.get("color", appearance.get("colour", "#09090B"))),
+		"color2": String(appearance.get("color2", appearance.get("accent_colour", appearance.get("colour2", "#17171C"))))
 	}
 	for key in ["openwork", "gussetPattern", "bottomCut", "rise", "frontCoverage", "backCoverage", "legCut", "fabricTension"]:
 		if appearance.has(key):
@@ -340,9 +340,13 @@ func _runtime_garment_options(garment_id: String, appearance: Dictionary) -> Dic
 		var supplied_skirt: Variant = appearance.get("skirt", {})
 		if supplied_skirt is Dictionary:
 			skirt_parameters = supplied_skirt.duplicate(true)
-		for key in ["top", "lengthCm", "hemWidthRatio", "hemDepthRatio", "flareStart", "flareCurve", "profile", "easeCm", "looseness", "topEaseCm", "slits"]:
+		for key in ["top", "lengthCm", "hemWidthRatio", "hemDepthRatio", "flareStart", "flareCurve", "profile", "easeCm", "looseness", "topEaseCm", "slits", "opacity"]:
 			if appearance.has(key):
 				skirt_parameters[key] = appearance[key]
+		if appearance.has("skirt_length_cm"):
+			skirt_parameters["lengthCm"] = appearance["skirt_length_cm"]
+		if appearance.has("opacity"):
+			skirt_parameters["opacity"] = appearance["opacity"]
 		options["skirt"] = skirt_parameters
 	return options
 
@@ -519,8 +523,9 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
 			var appearance: Variant = garment_appearances.get(garment_id, {})
-			if appearance is Dictionary and not appearance.is_empty():
-				GarmentAppearance.apply_to(garment_attachments[garment_id], appearance)
+			if appearance is Dictionary and not appearance.is_empty() and not runtime_garment_options.has(garment_id):
+				# TypeScript-generated materials already contain their pattern, colour,
+				# alpha and normal maps. Do not overwrite them with the legacy catalog.
 
 	# Render clothing only through fitted, skinned attachments created from the
 	# equipped item map. This applies equally to generic Ara bodies and authored
