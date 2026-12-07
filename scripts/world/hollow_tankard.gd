@@ -1164,8 +1164,15 @@ func _migrate_saved_hollowmere_npc_progression() -> void:
 		var state := simulation.get_character(character_id)
 		if state == null:
 			continue
+		if character_id == "companion_wren_talbot":
+			# Equip the new bow before spending bow skill picks on a legacy save.
+			CampaignCharacterFactory._apply_starting_loadout(state, starting_loadouts)
+			CampaignCharacterFactory.ensure_wren_skirt_loadout(state)
 		var wren_needs_rebuild := character_id == "companion_wren_talbot" and (
-			state.class_level_sequence != ["rogue"] or String(state.equipment.get("weapon", "")) != "bow"
+			state.class_level_sequence != ["rogue"]
+			or String(state.equipment.get("weapon", "")) != "bow"
+			or int(state.skills.get("bow_hit", 0)) <= 0
+			or int(state.skills.get("bow_dmg", 0)) <= 0
 		)
 		if not state.skill_progression_initialized or wren_needs_rebuild:
 			var result := CampaignCharacterFactory.migrate_legacy_state(state, profile, wren_needs_rebuild)

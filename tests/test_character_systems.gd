@@ -412,11 +412,12 @@ func _test_campaign_character_factory() -> void:
 	previously_built_wren.equipment["weapon"] = "sword"
 	previously_built_wren.health = 10
 	previously_built_wren.max_health = 20
-	var forced_wren_migration := CampaignCharacterFactory.migrate_legacy_state(previously_built_wren, wren_profile, true)
-	_check(bool(forced_wren_migration.get("ok", false)) and previously_built_wren.class_level_sequence == ["rogue"], "Previously built Wren saves should be upgraded from Fighter to Rogue")
 	CampaignCharacterFactory._apply_starting_loadout(previously_built_wren, loadouts)
 	CampaignCharacterFactory.ensure_wren_skirt_loadout(previously_built_wren)
+	var forced_wren_migration := CampaignCharacterFactory.migrate_legacy_state(previously_built_wren, wren_profile, true)
+	_check(bool(forced_wren_migration.get("ok", false)) and previously_built_wren.class_level_sequence == ["rogue"], "Previously built Wren saves should be upgraded from Fighter to Rogue")
 	_check(String(previously_built_wren.equipment.get("weapon", "")) == "bow", "Saved Wren should receive the new starting bow")
+	_check(int(previously_built_wren.skills.get("bow_hit", 0)) >= 1 and int(previously_built_wren.skills.get("bow_dmg", 0)) >= 1, "Saved Wren should buy bow skills after her bow is restored")
 
 	var exact_orc := CharacterState.new("exact_orc", "Exact Orc")
 	var exact_orc_result := NPCSkillSpending.build_authored(exact_orc, "orc", ["fighter"], {"health": 3}, "test:exact-orc", {"base_health": 10, "spend_remaining_points": false})
