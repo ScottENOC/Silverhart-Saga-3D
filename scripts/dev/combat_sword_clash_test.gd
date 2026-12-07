@@ -666,6 +666,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var selected_contact_point := Vector3.ZERO
 	var selected_contact_offset := INF
 	var final_targeted: Dictionary = {}
+	var grip_rejection_reasons: Array[String] = []
 	for reach_sample in range(25):
 		var contact_offset := float(reach_sample) * 0.025
 		var candidate_contact := desired_contact_point - approach_direction * contact_offset
@@ -680,10 +681,12 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 			selected_contact_offset = contact_offset
 			final_targeted = candidate_result
 			break
+		grip_rejection_reasons.append("offset=%.3f: %s" % [contact_offset, str(candidate_result.get("reason", "unspecified"))])
 		aldric_director.stop_reach(&"right")
 		await get_tree().process_frame
 	if final_targeted.is_empty():
-		_fail("No valid hand-attached sword grip found within 0.60 m of Wren's nearest head-capsule surface point")
+		var rejection_summary := "; ".join(grip_rejection_reasons.slice(0, 8))
+		_fail("No valid hand-attached sword grip found within 0.60 m of Wren's nearest head-capsule surface point; first rejections: %s" % rejection_summary)
 		return
 	approach_metrics["closest_reachable_contact_offset_m"] = selected_contact_offset
 	approach_metrics["closest_reachable_contact_point"] = selected_contact_point
