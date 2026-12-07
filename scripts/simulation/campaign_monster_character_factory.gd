@@ -73,17 +73,48 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 				innate_skills[skill_id] = rank
 			else:
 				preferred_skills[skill_id] = rank
+		# Monster templates historically supplied fixed skill ranks. Purchase
+		# those exact ranks through SkillProgression instead of copying them.
+		# Random/savage archetypes contribute their first three source priorities.
+		for archetype_index in range(mini(3, archetype_skills.size())):
+			var archetype_skill := String(archetype_skills[archetype_index])
+			preferred_skills[archetype_skill] = maxi(1, int(preferred_skills.get(archetype_skill, 0)))
 		var requested_ranks := 0
 		for rank_value in preferred_skills.values():
 			requested_ranks += maxi(0, int(rank_value))
+		var class_priorities: Array[String] = []
+		for skill_id in preferred_skills:
+			var class_id := _class_for_skill(String(skill_id), SkillCatalog.get_skill(String(skill_id)))
+			if not class_priorities.has(class_id):
+				class_priorities.append(class_id)
+		if class_priorities.is_empty():
+			class_priorities.append("fighter")
 		var inferred_level := maxi(1, ceili(float(requested_ranks) / 3.0))
-		var level := maxi(inferred_level, int(profile.get("level", template.get("level", 1))))
-		var build_result := NPCSkillSpending.build_population(
-			state, state.race, level, "monster-npc:" + character_id,
-			{"preferred_skills": preferred_skills, "innate_skills": innate_skills, "archetype_skills": archetype_skills}
-		)
-		if not bool(build_result.get("ok", false)):
-			push_error("Could not build monster NPC progression for %s: %s" % [character_id, build_result])
+		var level := maxi(maxi(inferred_level, class_priorities.size()), int(profile.get("level", template.get("level", 1))))
+		var build_result: Dictionary = {}
+		var all_authored_ranks_purchased := false
+		for attempt in range(16):
+			var class_sequence: Array[String] = []
+			for class_index in range(level):
+				class_sequence.append(class_priorities[class_index % class_priorities.size()])
+			build_result = NPCSkillSpending.build_authored(
+				state, state.race, class_sequence, preferred_skills,
+				"monster-npc:" + character_id,
+				{"innate_skills": innate_skills, "spend_remaining_points": false, "force_rebuild": attempt > 0}
+			)
+			if not bool(build_result.get("ok", false)):
+				push_error("Could not build monster NPC progression for %s: %s" % [character_id, build_result])
+				return null
+			all_authored_ranks_purchased = true
+			for skill_id in preferred_skills:
+				if int(state.skills.get(skill_id, 0)) < int(preferred_skills[skill_id]):
+					all_authored_ranks_purchased = false
+					break
+			if all_authored_ranks_purchased:
+				break
+			level += 1
+		if not all_authored_ranks_purchased:
+			push_error("Monster NPC %s could not afford all source skill ranks through its inferred class progression." % character_id)
 			return null
 		state.base_health = base_hp
 		state.max_health = base_hp + maxi(0, int(state.skills.get("health", 0))) * 10
@@ -180,6 +211,21 @@ static func _append_tag(state: CharacterState, tag: String) -> void:
 	var normalized := tag.strip_edges()
 	if not normalized.is_empty() and not state.tags.has(normalized):
 		state.tags.append(normalized)
+
+
+static func _class_for_skill(skill_id: String, definition: Dictionary) -> String:
+	var tree := String(definition.get("tree", ""))
+	if tree == "divine" or skill_id == "learn_heal":
+		return "cleric"
+	if tree == "arcane" or skill_id == "learn_firebolt":
+		return "wizard"
+	if tree == "nature" or skill_id == "learn_summon_animal":
+		return "druid"
+	if tree == "monk":
+		return "monk"
+	if tree in ["rogue", "agility"] or skill_id.begins_with("stealth_") or skill_id.begins_with("dagger_"):
+		return "rogue"
+	return "fighter"
 
 
 static func _is_progression_humanoid(monster_type: String) -> bool:
