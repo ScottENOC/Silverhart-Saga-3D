@@ -205,6 +205,8 @@ func _surface_arrays_with_live_blend_shapes(
 		var normals := shape_arrays[Mesh.ARRAY_NORMAL] if shape_arrays.size() > Mesh.ARRAY_NORMAL and shape_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
 		if not normals.is_empty() and normals.size() != base_normals.size():
 			return {"error": "Ara blend shape '%s' normal count does not match its source surface." % String(shape_name)}
+		if normals.is_empty():
+			all_shapes_have_normals = false
 		shape_positions.append(positions)
 		shape_normals.append(normals)
 		shape_weights.append(weight)
@@ -233,10 +235,11 @@ func _surface_arrays_with_live_blend_shapes(
 			var normal := base_normals[vertex] * base_weight
 			for shape_index in range(shape_weights.size()):
 				position += shape_positions[shape_index][vertex] * shape_weights[shape_index]
-				if not shape_normals[shape_index].is_empty():
+				if all_shapes_have_normals:
 					normal += shape_normals[shape_index][vertex] * shape_weights[shape_index]
 			output_vertices[vertex] = position / divisor
-			output_normals[vertex] = normal.normalized()
+			if all_shapes_have_normals:
+				output_normals[vertex] = normal.normalized()
 	return {"vertices": output_vertices, "normals": output_normals}
 
 
