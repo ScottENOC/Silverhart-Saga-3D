@@ -1611,7 +1611,8 @@
         "breasts": 0,
         "legs": 0.46
       },
-      "source": "Hex-crpg/campaign2Content.js"
+      "source": "Hex-crpg/campaign2Content.js",
+      "faction_id": "silverhart_kingdom"
     },
     {
       "id": "baron_corwin_aldervale_human_male",
@@ -1640,7 +1641,8 @@
         "breasts": 0,
         "legs": 0.72
       },
-      "source": "Hex-crpg/campaign2Content.js"
+      "source": "Hex-crpg/campaign2Content.js",
+      "faction_id": "silverhart_kingdom"
     },
     {
       "id": "guildmaster_petra_voss_human_female",
@@ -1669,7 +1671,8 @@
         "breasts": 0.21,
         "legs": 0.48
       },
-      "source": "Hex-crpg/campaign2Content.js"
+      "source": "Hex-crpg/campaign2Content.js",
+      "faction_id": "ironbond_company"
     }
   ]
 }
