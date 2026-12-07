@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+import { throws } from "node:assert/strict";
 import { buildRuntimeGarment, type RuntimeBodySurface } from "./runtime-garment-api.ts";
 
 const landmarks: Record<string, [number, number, number]> = {
@@ -21,17 +21,17 @@ function surface(overrides: Partial<RuntimeBodySurface> = {}): RuntimeBodySurfac
   };
 }
 
-assert.throws(
+throws(
   () => buildRuntimeGarment(surface({ regions: new Uint8Array([0]) }), { kind: "skirt" }),
   /coordinate, normal, and region arrays have inconsistent lengths/,
 );
 
-assert.throws(
+throws(
   () => buildRuntimeGarment(surface({ coordinate_system: "metres" as RuntimeBodySurface["coordinate_system"] }), { kind: "skirt" }),
   /Unsupported runtime Ara body-surface schema or coordinate system/,
 );
 
-assert.throws(
+throws(
   () => buildRuntimeGarment(surface({
     coords: new Float32Array([0, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
@@ -42,7 +42,7 @@ assert.throws(
   /polygon topology is inconsistent/,
 );
 
-assert.throws(
+throws(
   () => buildRuntimeGarment(surface({
     coords: new Float32Array([0, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
@@ -53,7 +53,7 @@ assert.throws(
   /unknown anatomical region/,
 );
 
-assert.throws(
+throws(
   () => buildRuntimeGarment(surface({
     coords: new Float32Array([0, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
@@ -64,7 +64,7 @@ assert.throws(
   /references a missing vertex/,
 );
 
-assert.throws(
+throws(
   () => buildRuntimeGarment(surface({
     coords: new Float32Array([Number.NaN, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
@@ -75,7 +75,7 @@ assert.throws(
   /coordinates contain non-finite values/,
 );
 
-assert.throws(
+throws(
   () => buildRuntimeGarment(surface({
     coords: new Float32Array([0, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
