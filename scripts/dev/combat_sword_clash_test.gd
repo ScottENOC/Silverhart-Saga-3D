@@ -205,8 +205,29 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		var wrist_world: Vector3 = aldric_skeleton.global_transform * wrist_model
 		var vertical_delta := wrist_world.y - shoulder_world.y
 		if absf(vertical_delta) >= desired_wrist_reach:
-			_fail("The required wrist target is vertically outside Aldric's measured two-bone reach")
-			return
+			# The first capsule point is the point nearest shoulder height, but
+			# the measured hand/grip offset can move the required wrist vertically.
+			# Re-select the contact height along the actual head capsule axis rather
+			# than pretending horizontal root translation can solve vertical reach.
+			# Keep a margin inside the two-bone envelope so the live strike has room
+			# to move without relying on a fully extended arm.
+			var safe_vertical_delta := signf(vertical_delta) * desired_wrist_reach * 0.80
+			var contact_height_correction := safe_vertical_delta - vertical_delta
+			if absf(capsule_axis.y) < 0.05:
+				_fail("The head collision capsule has no vertical extent to correct Aldric's wrist height (delta=%.3f m reach=%.3f m)" % [vertical_delta, desired_wrist_reach])
+				return
+			var corrected_fraction := clampf(
+				capsule_fraction + contact_height_correction / capsule_axis.y,
+				0.0,
+				1.0
+			)
+			if absf(corrected_fraction - capsule_fraction) < 0.001:
+				_fail("The measured wrist target is vertically outside two-bone reach and the head capsule has no remaining contact-height range (delta=%.3f m reach=%.3f m capsule_fraction=%.3f)" % [vertical_delta, desired_wrist_reach, capsule_fraction])
+				return
+			capsule_fraction = corrected_fraction
+			capsule_near_point = capsule_a.lerp(capsule_b, capsule_fraction)
+			contact_target = capsule_near_point - horizontal_approach_direction * capsule_radius
+			continue
 		var horizontal_to_wrist := Vector3(
 			wrist_world.x - shoulder_world.x,
 			0.0,
