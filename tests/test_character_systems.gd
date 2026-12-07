@@ -4,6 +4,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_character_round_trip()
+	_test_base_health_regeneration_and_legacy_migration()
 	_test_skill_catalogue_and_progression()
 	_test_npc_skill_spending_and_companion_boundary()
 	_test_party_roster_ownership_and_wren_policy()
@@ -25,6 +26,8 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 		push_error(message)
 func _test_character_round_trip() -> void:
 	var original := CharacterState.new("npc_garrick_holt", "Garrick Holt", Vector2i(2, -1))
+	original.base_health = 100
+	original.max_health = 100
 	original.health = 73
 	original.time_points = 87.5
 	original.time_points_per_tick = 1.25
@@ -69,6 +72,76 @@ func _test_character_round_trip() -> void:
 	_check(restored.inventory.size() == 1, "Unequipped item should return to inventory")
 	_check(restored.remove_inventory_item("item_sword_001"), "Inventory item should be removable")
 	_check(restored.inventory.is_empty())
+
+func _test_base_health_regeneration_and_legacy_migration() -> void:
+	var normal := CharacterCreationRules.create_player_state({
+		"name": "Normal", "race": "human", "character_class": "fighter",
+		"game_mode": "campaign", "campaign_id": "2", "difficulty_mode": "normal"
+	}, "normal_hp_test", Vector2i.ZERO)
+	_check(normal.base_health == 10 and normal.max_health == 10, "Standard characters should start from the source 10 HP base")
+	var easy := CharacterCreationRules.create_player_state({
+		"name": "Easy", "race": "human", "character_class": "fighter",
+		"game_mode": "campaign", "campaign_id": "2", "difficulty_mode": "easy"
+	}, "easy_hp_test", Vector2i.ZERO)
+	_check(int(easy.skills.get("health", 0)) == 1 and easy.max_health == 20, "Easy difficulty's free Health rank should add exactly 10 HP")
+
+	var legacy := CharacterState.from_dict({
+		"id": "legacy_humanoid", "health": 50, "max_health": 100,
+		"skills": {"health": 2}, "tags": ["humanoid"],
+		"skill_effect_ranks_applied": {"health": 2}
+	})
+	_check(legacy.base_health == 10 and legacy.max_health == 30 and legacy.health == 15, "Legacy humanoid saves should migrate to 10 base HP while preserving their health percentage")
+	var legacy_monster := CharacterState.from_dict({
+		"id": "legacy_monster", "health": 120, "max_health": 120,
+		"skills": {"health": 2}, "tags": ["campaign2_monster_npc"],
+		"skill_effect_ranks_applied": {"health": 2}
+	})
+	_check(legacy_monster.base_health == 10 and legacy_monster.max_health == 30 and legacy_monster.health == 30, "Legacy monster factory fallback HP should migrate without removing Health skill bonuses")
+	var animal := CharacterState.from_dict({
+		"id": "legacy_wolf", "health": 40, "max_health": 80,
+		"skills": {}, "tags": ["animal"], "creature_kind": "wolf"
+	})
+	_check(animal.base_health == 80 and animal.max_health == 80 and animal.health == 40, "Creature-template health must not be forced onto the humanoid 10 HP baseline")
+
+	var regen := CharacterState.new("regen_test", "Regeneration Test")
+	_check(is_equal_approx(regen.health_regeneration_per_time_point(), 0.1), "Baseline regeneration should remain 0.1 HP per TP")
+	regen.skills["health_regen"] = 1
+	_check(is_equal_approx(regen.health_regeneration_per_time_point(), 0.2), "Health Regeneration rank one should add 0.1 HP per TP")
+	regen.skills["health_regen"] = 2
+	_check(is_equal_approx(regen.health_regeneration_per_time_point(), 0.3), "Health Regeneration rank two should add 0.2 HP per TP")
+
+	var progression := CharacterState.new("rebuild_test", "Rebuild Test")
+	var built := NPCSkillSpending.build_authored(progression, "human", ["fighter"], {"health": 1}, "rebuild-health-test")
+	_check(bool(built.get("ok", false)), "Authored NPC progression should build through SkillProgression")
+	_check(progression.max_health == progression.base_health + int(progression.skills.get("health", 0)) * 10, "Health ranks should derive max HP from the 10 HP base")
+	var reset := NPCSkillSpending.build_civilian(progression, "human")
+	_check(bool(reset.get("ok", false)) and progression.max_health == 10, "Rebuilding a character as a civilian should clear old Health bonuses")
+	var rebuilt := NPCSkillSpending.build_authored(progression, "human", ["fighter"], {"health": 1}, "rebuild-health-test-again", {"force_rebuild": true})
+	_check(bool(rebuilt.get("ok", false)) and progression.max_health == progression.base_health + int(progression.skills.get("health", 0)) * 10, "Rebuilding progression must not stack old Health bonuses")
+
+	var bow_user := CharacterState.new("bow_user", "Bow User")
+	bow_user.equipment["weapon"] = "hunting_bow"
+	bow_user.equipped_item_data["weapon"] = ItemCatalog.get_definition("hunting_bow")
+	bow_user.skills["bow_hit"] = 1
+	bow_user.skills["bow_dmg"] = 1
+	var bow_target := CharacterState.new("bow_target", "Bow Target")
+	var bow_options := CombatRules.options_with_skill_ranks(bow_user, bow_target, {})
+	_check(bool(bow_options.get("is_ranged", false)) and int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Hunting bows should use the shared ranged attack and bow-hit rules")
+	_check(CombatRules.raw_damage(bow_user, bow_options) == 5, "Hunting bow damage should combine base damage, weapon damage and bow damage skill ranks")
+
+	var fragile_target := CharacterState.new("armoured_target", "Armoured Target")
+	fragile_target.armour_reduction = 10
+	var guaranteed_attacker := CharacterState.new("guaranteed_attacker", "Guaranteed Attacker")
+	guaranteed_attacker.to_hit_melee = 100.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var minimum_damage := CombatRules.resolve_attack(guaranteed_attacker, fragile_target, {"time_point_cost": 0.0}, rng)
+	_check(bool(minimum_damage.get("hit", false)) and int(minimum_damage.get("damage", 0)) == 1, "Armour must not reduce a successful hit below the one-damage minimum")
+
+	var mortal := CharacterState.new("mortality_test", "Mortality Test")
+	_check(mortal.apply_damage(10) == "downed" and mortal.alive, "Zero HP should mean unconsciousness, not immediate death")
+	_check(mortal.apply_damage(5) == "died" and not mortal.alive, "True death should occur at the source negative-half-max-HP threshold")
+
 
 func _test_skill_catalogue_and_progression() -> void:
 	var definitions := SkillCatalog.definitions()
@@ -351,11 +424,13 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.companion_never_voluntarily_leaves, "Factory should apply Wren's permanent-loyalty rule")
 	_check(wren.companion_recruitment_initialized and wren.progression_mode == "companion", "Factory should prevent starting Wren from being processed as a fresh recruit")
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
+	_check(wren.level == 1 and wren.character_class == "rogue" and wren.class_levels.get("rogue", 0) == 1, "Wren must retain her current level-one Rogue build")
+	_check(wren.skill_progression_initialized and wren.max_health == wren.base_health + int(wren.skills.get("health", 0)) * 10, "Wren health must be derived from her Rogue skill-point build")
+	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with the source hunting bow equipped and her sword in reserve")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
 
-	# Wren's manifest entry intentionally has no progression block. Use Aldric,
-	# whose entry explicitly authors class levels and skill picks, to test that path.
+	# Aldric's authored multiclass progression remains a separate companion path.
 	var aldric := CampaignCharacterFactory.create_npc_state(
 		"companion_ser_aldric_thorne",
 		"Ser Aldric Thorne",
@@ -365,6 +440,14 @@ func _test_campaign_character_factory() -> void:
 	)
 	_check(aldric.level == 2 and aldric.class_levels.size() > 0, "Factory should preserve authored companion class progression")
 	_check(aldric.npc_authored_progression and aldric.skill_progression_initialized, "Factory should initialise authored companion skill progression")
+	var goblin := CampaignMonsterCharacterFactory.create_state({
+		"id": "progression_goblin_test", "name": "Progression Goblin", "monster_type": "goblin",
+		"monster_template": {"base_hp": 10, "tags": [], "default_equipment": []},
+		"custom_skills": {"health": 1, "sword_hit": 1}, "custom_equipment": ["sword"]
+	}, Vector2i.ZERO)
+	_check(goblin != null and goblin.skill_progression_initialized, "Humanoid monster NPCs should use shared skill-point progression")
+	if goblin != null:
+		_check(goblin.base_health == 10 and goblin.max_health == goblin.base_health + int(goblin.skills.get("health", 0)) * 10, "Monster NPC health should use the same 10 HP base and Health skill formula")
 
 
 func _test_race_class_character_creation() -> void:
