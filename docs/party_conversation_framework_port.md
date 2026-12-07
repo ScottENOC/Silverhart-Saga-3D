@@ -85,12 +85,12 @@ The companion interaction policy in Hex-crpg `partyConversationDynamics.js` (sou
 | Persistent authored player-choice evidence | Implemented in `PlayerBehaviourEvidenceState` |
 | 20 quest / 80 outcome tags and 10 cross-companion reactions | Data imported; nine chapter outcomes record immediately, eight companion quest services sync after choices, and remaining completed mappings backfill on companion conversation |
 | Source/target resolution reconciliation | Implemented with explicit aliases and target-only outcome interpretations |
-| Companion skill/class/race perspectives and party expertise | Not yet ported into dialogue option generation |
-| Behaviour-conditioned player voice variants | Not yet ported into authored dialogue choices |
+| Companion skill/class/race perspectives and party expertise | Implemented in `CompanionBehaviourDialogueService`, reading actual `CharacterState` race, class levels and skill ranks |
+| Behaviour-conditioned player voice variants | Implemented as an explicit authored-option shaper; the triad port now exposes its source hierarchical/delegate variants only after the corresponding evidence threshold is reached |
 | Per-companion public / whisper / deferred profiles | Not yet ported |
 | Audience, hearing and line-of-sight privacy | No shared dialogue-hearing or line-of-sight policy was found in `WorldSimulation`; only world hex-distance helpers are present. Do not approximate hearing with guessed hex radii |
 | Pending private conversation queue, merging, urgency and response memory | Not yet ported as a shared runtime service |
-| Queen policy tags and governance reactions | Not yet ported from `partyConversationDynamics.js` |
+| Queen policy tags and governance reactions | The ten source tag mappings are now recorded at Seraphine’s authoritative policy-resolution point; the separate authored companion reaction lines still need routing through the shared perception/presentation service |
 | Conversation topic memory and personality clues | Silverhart has `CompanionEvergreenDialogueService` and separate personality/relationship services; parity against source `companionConversationMemory.js` and its topic registry still needs a branch-by-branch audit |
 
 This separates actual port coverage from the presence of similarly named systems. In particular, having character skills and a dialogue panel is not proof that party expertise, conditional voice options or overhearing behaviour has been ported.
@@ -111,15 +111,25 @@ Added `CompanionPartyReactionState` and `CompanionPartyReactionService` as simul
 
 **Integration boundary:** the active Hollowmere `HollowTankard` world adapter now configures and refreshes the shared perception adapter before companion conversations and choice resolution, and presents immediate reactions through the existing ambient presenter. Other world scenes with independent actor maps must configure the same adapter if they are to support the same reaction behaviour.
 
+## Phase 5 — authored option shaping and Queen policy evidence
+
+Added `CompanionBehaviourDialogueService` as a shared, presentation-agnostic query layer:
+
+- `shape_player_options` preserves authored base options and adds only explicitly authored variants whose behaviour thresholds or character perspectives are satisfied. It never generates or rewrites dialogue text.
+- `find_contributors` filters active party members using the actual `CharacterState` race, class-level and skill data. Source aliases such as Arcana → arcane and Religion → divine are reconciled.
+- The triad scenes now expose the source hierarchical answer at `hierarchical >= 3` and the delegate answer at `delegates_judgement >= 3`. Only one extra answer is shown, matching the source cap. Resolving either records the authored tags; taking over slightly harms the pair bond, while delegation slightly improves it.
+- Seraphine’s nine direct policy outcomes now record the exact source `QUEEN_TAGS` interpretation. Choosing “let the Queen decide” records only `delegates_judgement`; the effective policy is deliberately not misattributed to the player.
+- Triad and Seraphine choices use the existing persistent player-behaviour evidence store and verified witness snapshot. No new alignment score or relationship side effect is inferred from tags.
+
+**Remaining Queen work:** port the source’s six sets of authored Queen-policy companion reaction lines (public/whisper/deferred) through `CompanionPartyReactionService` and the verified world perception adapter. The existing Seraphine approval changes are not a substitute for those spoken reactions.
 ## Deliberately not included yet
 
 The following source features remain separate follow-up work:
 
 1. Port the missing target quest owners for `balrik_last_hold` and `wizard_vendetta`; their source outcome and reaction data is present but cannot run until those quests exist.
 2. Wire the same perception/presentation adapter into any additional world scenes that do not use the HollowTankard world controller. The current active Hollowmere scene is wired; no other scene should invent its own hearing or privacy thresholds.
-3. Add companion expertise/voice weighting from actual character skills, classes and races.
-4. Add behaviour-conditioned player voice variants.
-5. Add Queen Seraphine's governance tags and reaction rules against real target quest outcomes.
+3. Route Queen Seraphine's source-authored companion reaction lines through the shared verified perception and ambient-dialogue presentation services.
+4. Complete the branch-by-branch parity audit for companion conversation topic memory and personality clue discovery.
 
 The private queue, expiry, merge policy, privacy thresholds, response memory and save/restore are implemented in phase 4. Do not implement hearing distance as guessed hex thresholds; the world host must own perception facts.
 

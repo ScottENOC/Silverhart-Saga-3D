@@ -5,6 +5,8 @@ extends RefCounted
 
 const CONTENT := preload("res://scripts/simulation/companion_triad_conversation_content.gd")
 const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+const BEHAVIOUR_DIALOGUE := preload("res://scripts/simulation/companion_behaviour_dialogue_service.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const META_KEY := "companion_triad_conversation_state"
 const MINUTE := 60.0
 const HOUR := 3600.0
@@ -244,12 +246,17 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		var participant_id := CONTEXTUAL_BANTER.canonical_id(String(choice.get("companion_id", "")))
 		if participant_id not in [String(scene.a), String(scene.b)]:
 			return {"handled": true, "ok": false, "reason": "not_a_discussion_participant"}
-		var options: Array[Dictionary] = [
+		var base_options: Array[Dictionary] = [
 			{"id":"companion_triad:%s:a" % String(scene.id),"label":String(scene.option_a)},
 			{"id":"companion_triad:%s:b" % String(scene.id),"label":String(scene.option_b)},
 			{"id":"companion_triad:%s:mediate" % String(scene.id),"label":String(scene.option_mediate)},
 			{"id":"companion_triad:%s:leave" % String(scene.id),"label":"Keep going. I want to hear where this ends."}
 		]
+		var variants: Array[Dictionary] = [
+			{"id":"companion_triad:%s:take_over" % String(scene.id),"label":"“Enough. We are doing it my way.”","min_behaviour":{"hierarchical":3.0},"tags":["hierarchical","centralising"]},
+			{"id":"companion_triad:%s:delegate" % String(scene.id),"label":"“You two can work this out without me.”","min_behaviour":{"delegates_judgement":3.0},"tags":["delegates_judgement","open_to_dissent"]}
+		]
+		var options := BEHAVIOUR_DIALOGUE.shape_player_options(simulation, base_options, variants, 1)
 		var opening_a := _sentence_start(String(scene.opening_a))
 		var opening_b := _sentence_start(String(scene.opening_b))
 		var opening_text := "%s: “%s.”\n\n%s: “%s.”" % [_first_name(String(scene.a_name)), opening_a, _first_name(String(scene.b_name)), opening_b]
@@ -271,7 +278,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	if not choice_id.begins_with(prefix):
 		return {"handled": true, "ok": false, "reason": "discussion_choice_mismatch"}
 	var outcome_id := choice_id.trim_prefix(prefix)
-	if outcome_id not in ["a", "b", "mediate", "leave"]:
+	if outcome_id not in ["a", "b", "mediate", "leave", "take_over", "delegate"]:
 		return {"handled": true, "ok": false, "reason": "unknown_discussion_choice"}
 	var text := _outcome_text(scene, outcome_id)
 	var choice_tags: Array = []
@@ -284,8 +291,25 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			choice_tags = ["mediating", "pluralism", "proportionality"]
 		"leave":
 			choice_tags = ["open_to_dissent", "delegates_judgement"]
-	var pair_delta := 1.0 if outcome_id in ["mediate", "leave"] else 0.0
-	if pair_delta > 0.0:
+		"take_over":
+			choice_tags = ["hierarchical", "centralising"]
+		"delegate":
+			choice_tags = ["delegates_judgement", "open_to_dissent"]
+	var pair_delta := -1.0 if outcome_id == "take_over" else (1.0 if outcome_id in ["mediate", "leave", "delegate"] else 0.0)
+	var evidence_tags: Dictionary = {}
+	for tag_value in choice_tags:
+		evidence_tags[String(tag_value)] = 1.0
+	if not evidence_tags.is_empty():
+		load("res://scripts/simulation/companion_campaign_runtime_store.gd").record_player_choice(
+			simulation,
+			"triad:%s:%s" % [String(scene.id), outcome_id],
+			"triad_conversation",
+			"%s:%s" % [String(scene.id), outcome_id],
+			evidence_tags,
+			{"scene_id":String(scene.id),"participants":[String(scene.a),String(scene.b)]},
+			PARTY_REACTIONS.verified_witness_ids(simulation)
+		)
+	if not is_zero_approx(pair_delta):
 		var event_key := "triad:%s:%s" % [String(scene.id), outcome_id]
 		simulation.companion_bonds.record_interaction(String(scene.a), String(scene.b), "triad_conversation", {"friendship": pair_delta}, event_key + ":a_to_b")
 		simulation.companion_bonds.record_interaction(String(scene.b), String(scene.a), "triad_conversation", {"friendship": pair_delta}, event_key + ":b_to_a")
@@ -325,6 +349,10 @@ static func _sentence_start(value: String) -> String:
 
 
 static func _outcome_text(scene: Dictionary, outcome_id: String) -> String:
+	if outcome_id == "take_over":
+		return "You cut across them and make the decision yourself. Both companions fall quiet; neither looks persuaded."
+	if outcome_id == "delegate":
+		return "You leave the decision with the two of them. They exchange a look and continue working toward an answer together."
 	if outcome_id == "mediate":
 		return "%s and %s both pause. Neither looks wholly converted, but the argument has moved somewhere more useful." % [String(scene.a_name), String(scene.b_name)]
 	if outcome_id == "leave":
