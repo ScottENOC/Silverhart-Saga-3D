@@ -287,7 +287,8 @@
         "firebolt_hit": 1,
         "firebolt_dmg": 1
       },
-      "default_equipment": []
+      "default_equipment": [],
+      "creature_size": 2
     }
   }
 }
