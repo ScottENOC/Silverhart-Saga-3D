@@ -2233,7 +2233,8 @@ func _test_wizard_vendetta_tower_ledger_interaction() -> void:
 	root.add_child(dialogue_panel)
 	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
 	root.add_child(conversation_controller)
-	assert(bool(conversation_controller.configure(dialogue_panel).get("ok", false)))
+	var conversation_config := conversation_controller.configure(dialogue_panel)
+	assert(bool(conversation_config.get("ok", false)), "Conversation controller configuration failed: %s (panel inside tree: %s)" % [String(conversation_config.get("reason", "unknown")), str(dialogue_panel.is_inside_tree())])
 	var world_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
 	root.add_child(world_interaction)
 	assert(bool(world_interaction.configure(simulation, runtime_host, conversation_controller).get("ok", false)))
@@ -2359,7 +2360,7 @@ func _test_espionage_quest_flows() -> void:
 	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_accept"}).get("quest_started", false)))
 	var double_cross_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(double_agent_simulation, ESPIONAGE_QUEST_CONTENT.GUILDMASTER_ID)
 	assert(_has_choice_prefix(double_cross_offer.get("choices", []), "spy_on_guild_double_agent_accept"))
-	assert(double_agent_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID).get("decisions", {}).get("double_cross_offered", false) == true, "The source records the offer as soon as the player sees it.")
+	assert(double_agent_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID).get("decisions", {}).get("double_cross_offered", "") == "yes", "The source records the offer as soon as the player sees it.")
 	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_double_agent_accept"}).get("ok", false)))
 	assert(bool(LOCAL_QUEST_DIALOGUE.read_spy_evidence(double_agent_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID).get("ok", false)))
 	var double_agent_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_turn_in"})
@@ -2380,7 +2381,7 @@ func _test_espionage_quest_flows() -> void:
 	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_accept"}).get("quest_started", false)))
 	var baron_double_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(baron_double_simulation, ESPIONAGE_QUEST_CONTENT.BARON_ID)
 	assert(_has_choice_prefix(baron_double_offer.get("choices", []), "spy_on_baron_double_agent_accept"))
-	assert(bool(baron_double_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("decisions", {}).get("double_cross_offered", false)))
+	assert(String(baron_double_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("decisions", {}).get("double_cross_offered", "")) == "yes")
 	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_double_agent_accept"}).get("ok", false)))
 	assert(bool(LOCAL_QUEST_DIALOGUE.read_spy_evidence(baron_double_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("ok", false)))
 	var baron_double_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_turn_in"})
