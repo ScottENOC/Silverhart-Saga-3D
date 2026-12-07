@@ -1804,8 +1804,9 @@ func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, direc
 	var prop_root := attachment.get_child(0) as Node3D if attachment.get_child_count() > 0 else null
 	if prop_root == null:
 		return false
-	var grip_world := attachment.global_transform * prop_root.transform.origin
-	var blade_axis := (attachment.global_transform.basis * prop_root.transform.basis * Vector3.UP).normalized()
+	var bone_pose := _weapon_attachment_pose(skeleton, director, attachment)
+	var grip_world := skeleton.global_transform * (bone_pose * attachment.transform * prop_root.transform.origin)
+	var blade_axis := (skeleton.global_transform.basis * bone_pose.basis * attachment.transform.basis * prop_root.transform.basis * Vector3.UP).normalized()
 	var to_contact := contact_world - grip_world
 	var along_blade := to_contact.dot(blade_axis)
 	var lateral_error := (to_contact - blade_axis * along_blade).length()
