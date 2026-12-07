@@ -13,7 +13,7 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 |---|---:|---:|---|
 | Named NPC roster | 120 named NPCs across three explicit rosters | All 120 stable tracker identities match current target profile or placement data | **No static identity-record gap; runtime integration remains unverified** |
 | Dialogue | At least 509 explicit dialogue call-sites; at least 416 literal lines passed directly to them | About 209 direct static utterances found in the current dialogue/content files | **Partial; no complete line/branch mapping exists** |
-| Quests | 72 explicit source quest IDs | 37 explicit target quest IDs; 28 exact ID matches | **44 enumerated source IDs have no exact target ID** |
+| Quests | 72 explicit source quest IDs | 71 source IDs have target-side content or an adapted module; 8 separate target-only IDs | **1 source quest has no target implementation: `orc_stronghold_trust`** |
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
 
