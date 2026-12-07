@@ -287,9 +287,8 @@ static func _set_faction_standing(journal: CampaignJournal, faction_id: String, 
 
 
 static func _reset_standing_if_negative(journal: CampaignJournal, faction_id: String, reason: String) -> void:
-	var current := journal.faction_standing(faction_id)
-	if current < 0.0:
-		journal.adjust_faction_standing(faction_id, int(ceil(-current)), reason)
+	if journal.faction_standing(faction_id) < 0.0:
+		_set_faction_standing(journal, faction_id, 0.0, reason)
 
 
 static func _has_item(player: CharacterState, item_id: String) -> bool:
