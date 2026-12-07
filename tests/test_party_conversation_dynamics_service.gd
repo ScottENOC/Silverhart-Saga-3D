@@ -2,6 +2,8 @@ extends SceneTree
 
 const DYNAMICS := preload("res://scripts/simulation/party_conversation_dynamics_service.gd")
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const TRIAD := preload("res://scripts/simulation/companion_triad_conversation_service.gd")
+const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 
 var _failures := 0
 
@@ -9,6 +11,7 @@ var _failures := 0
 func _initialize() -> void:
 	_test_behaviour_evidence_is_persistent_and_idempotent()
 	_test_behaviour_shaped_options()
+	_test_triad_exposes_source_behaviour_variants()
 	_test_expertise_and_class_perspectives()
 	_test_queen_reactions_use_verified_party_reaction_route()
 	if _failures > 0:
@@ -69,6 +72,34 @@ func _test_behaviour_shaped_options() -> void:
 		DYNAMICS.record_choice(simulation, "triad", "command_%d" % index, "party_social", ["hierarchical"])
 	var after := DYNAMICS.shape_player_options(simulation, base, variants, 2)
 	_check(after.size() == 2 and String(after[1].get("id", "")) == "hierarchical", "Repeated authored behaviour unlocks the matching extra answer")
+	simulation.free()
+
+
+func _test_triad_exposes_source_behaviour_variants() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	for companion_id in ["wren_talbot", "ser_aldric_thorne"]:
+		var character_id := "companion_" + companion_id
+		var companion := CharacterState.new(character_id, companion_id)
+		simulation.register_character(companion)
+		_check(bool(simulation.recruit_companion(character_id).get("ok", false)), "%s joins the triad dynamics test party" % character_id)
+	CONTEXTUAL_BANTER.seed_party_bonds(simulation)
+	simulation.companion_bonds.set_relationship("wren_talbot", "ser_aldric_thorne", {"familiarity":12.0,"friendship":30.0,"trust":25.0,"romantic_bond":0.0,"attraction":0.0})
+	simulation.companion_bonds.set_relationship("ser_aldric_thorne", "wren_talbot", {"familiarity":12.0,"friendship":30.0,"trust":25.0,"romantic_bond":0.0,"attraction":0.0})
+	for index in range(3):
+		DYNAMICS.record_choice(simulation, "prior_party_choices", "command_%d" % index, "party_social", ["hierarchical"])
+	TRIAD.offer(simulation, true)
+	var opened := TRIAD.resolve_choice(simulation, {"id":"companion_triad:join","companion_id":"wren_talbot"})
+	var choices: Array = opened.get("dialogue", {}).get("choices", [])
+	var has_take_over := false
+	for choice in choices:
+		if String(choice.get("id", "")).ends_with(":take_over"):
+			has_take_over = true
+	_check(has_take_over, "The triad dialogue actually exposes its behaviour-gated hierarchical response")
+	var resolved := TRIAD.resolve_choice(simulation, {"id":"companion_triad:wren_aldric_authority:take_over"})
+	_check(bool(resolved.get("ok", false)), "The hierarchical triad response resolves")
+	_check(DYNAMICS.behaviour_weight(simulation, "centralising") > 0.0, "The selected dynamic response records its behaviour evidence")
 	simulation.free()
 
 
