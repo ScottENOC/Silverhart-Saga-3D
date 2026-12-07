@@ -3442,6 +3442,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+			# Combat target selection takes priority over ordinary NPC/world
+			# interaction so clicking a soldier cannot open a dialogue instead.
+			if simulation.is_in_combat and combat_controller != null:
+				var combat_clicked_hex: Vector2i = _screen_position_to_hex(mouse_event.position)
+				if combat_clicked_hex != INVALID_HEX:
+					var combat_target_id := String(simulation.occupied_hexes.get(combat_clicked_hex, ""))
+					var combat_target := simulation.get_character(combat_target_id) if not combat_target_id.is_empty() else null
+					if combat_target != null and combat_target.side == "enemy":
+						combat_controller.request_player_attack(encounter_active, active_character_id, combat_target_id)
+						get_viewport().set_input_as_handled()
+						return
 			if world_interaction_controller != null and world_interaction_controller.handle_screen_click(mouse_event.position):
 				get_viewport().set_input_as_handled()
 				return
@@ -3452,13 +3463,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			var clicked_hex: Vector2i = _screen_position_to_hex(mouse_event.position)
 			if clicked_hex != INVALID_HEX:
-				if simulation.is_in_combat and combat_controller != null:
-					var clicked_character_id := String(simulation.occupied_hexes.get(clicked_hex, ""))
-					var clicked_character := simulation.get_character(clicked_character_id) if not clicked_character_id.is_empty() else null
-					if clicked_character != null and clicked_character.side == "enemy":
-						combat_controller.request_player_attack(encounter_active, active_character_id, clicked_character_id)
-						get_viewport().set_input_as_handled()
-						return
 				if camp_selection_mode:
 					_select_camp_site(clicked_hex)
 				else:
