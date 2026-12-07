@@ -152,6 +152,12 @@ func _run() -> void:
 	_check(bool(simulation.campaign_journal.world_flag(KRAGMOOR_DEEPHOLDS_CONTENT.PASSAGE_REVEALED_FLAG, false)), "Clearing the infestation must reveal the Sunken Deep passage.")
 	_check(runtime.has_floor_object(-4, "transition_-4_-5"), "Quest completion must add the missing stair to the Lower Tunnels presentation")
 	_check(bool(runtime.try_transition_at_stair(-5, Vector2i(890, -605)).get("ok", false)), "Quest completion must unlock the Sunken Deep stair")
+	_check(runtime.has_floor_object(-5, "sunken_warning"), "The source warning plaque must be presented in the Sunken Deep.")
+	_check(simulation.relocate_character("test_player", Vector2i(890, -604)), "The player must be able to approach the source warning plaque.")
+	var warning_read: Dictionary = runtime.interact_with_tile_object("test_player", "sunken_warning")
+	_check(bool(warning_read.get("ok", false)) and String(warning_read.get("dialogue", {}).get("text", "")).contains("WE DUG TOO GREEDILY"), "Interacting with the actual floor plaque must present and record the warning.")
+	var last_hold_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	_check(String(last_hold_offer.get("choices", [])[0].get("id", "")) == "kragmoor_last_hold_report_warning", "Reading the warning after clearing the nest must unlock Balrik's Last Hold quest.")
 
 	var saved_locations: Dictionary = simulation.multistory_location_states_to_dict()
 	var restored_simulation = SIMULATION.new()
