@@ -35,6 +35,17 @@ assert.throws(
   () => buildRuntimeGarment(surface({
     coords: new Float32Array([0, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
+    regions: new Uint8Array([0]),
+    faceSizes: new Uint8Array(),
+    faceVerts: new Uint32Array(),
+  }), { kind: "skirt" }),
+  /polygon topology is inconsistent/,
+);
+
+assert.throws(
+  () => buildRuntimeGarment(surface({
+    coords: new Float32Array([0, 0, 0]),
+    normals: new Float32Array([0, 1, 0]),
     regions: new Uint8Array([10]),
     faceSizes: new Uint8Array([3]),
     faceVerts: new Uint32Array([0, 0, 0]),
