@@ -1,0 +1,47 @@
+name: Runtime garment API
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "tools/ara_native/**"
+      - ".github/workflows/runtime-garment-api.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-garment-api-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typescript-api:
+    name: Type-check and test runtime garment API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/ara_native
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.19.0
+      - name: Install Ara native tool dependencies
+        run: pnpm install --no-frozen-lockfile
+      - name: Type-check runtime API, tests and CLI entry point
+        run: >-
+          pnpm exec tsc --noEmit
+          --allowImportingTsExtensions
+          --module NodeNext
+          --moduleResolution NodeNext
+          --target ES2022
+          --skipLibCheck
+          runtime-garment-api.ts
+          runtime-garment-api.test.ts
+          generate-ara-garment.ts
+      - name: Run runtime API input-contract tests
+        run: pnpm test:runtime-api
