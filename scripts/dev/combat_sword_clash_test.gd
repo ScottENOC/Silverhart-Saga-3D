@@ -685,8 +685,43 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		aldric_director.stop_reach(&"right")
 		await get_tree().process_frame
 	if final_targeted.is_empty():
+		# Reach is an outcome to show, not a reason to suppress the attempt.
+		# Keep the six-step approach, then play Aldric's authored slash from
+		# the actual end stance with the sword still attached to his hand.
+		# This capture is explicitly labelled out_of_reach; it is not a hit
+		# and does not claim that an IK target was solved.
 		var rejection_summary := "; ".join(grip_rejection_reasons.slice(0, 8))
-		_fail("No valid hand-attached sword grip found within 0.60 m of Wren's nearest head-capsule surface point; first rejections: %s" % rejection_summary)
+		approach_metrics["closest_reachable_contact_status"] = "out_of_reach"
+		approach_metrics["closest_reachable_contact_offset_m"] = null
+		approach_metrics["reach_rejection_summary"] = rejection_summary
+		approach_metrics["strike_attempt"] = "authored_sword_slash_at_maximum_approach"
+		approach_metrics["hit_claimed"] = false
+		aldric_director.stop_reach(&"right")
+		if aldric.animation_player != null and aldric.animation_player.has_animation("Sword slash"):
+			aldric.animation_player.speed_scale = 0.82
+			aldric.animation_player.play("Sword slash")
+			for attempt_frame in range(36):
+				await get_tree().process_frame
+				if capture:
+					await _save_frame(output_absolute, frame_cursor)
+				frame_cursor += 1
+			aldric.animation_player.pause()
+		else:
+			_fail("Cannot show an out-of-reach attempt: Aldric's Sword slash clip is unavailable")
+		approach_metrics["captured_attempt_frames"] = 36
+		approach_metrics["captured_root_separation_m"] = aldric.global_position.distance_to(wren.global_position)
+		print("COMBAT_APPROACH_ONLY contact_status=out_of_reach hit_claimed=false strike_attempt=authored_sword_slash rejection_summary=%s" % rejection_summary)
+		# Restore actor transforms so this diagnostic mode remains repeatable.
+		aldric.global_position = aldric_start
+		wren.global_position = wren_start
+		aldric_director.stop_reach(&"right")
+		aldric_director.stop_looking()
+		wren_director.stop_looking()
+		aldric_director.lean(0.0)
+		wren_director.lean(0.0)
+		aldric_director.stop_step(&"right")
+		aldric_director.stop_step(&"left")
+		await get_tree().process_frame
 		return
 	approach_metrics["closest_reachable_contact_offset_m"] = selected_contact_offset
 	approach_metrics["closest_reachable_contact_point"] = selected_contact_point
