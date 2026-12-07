@@ -143,6 +143,15 @@ jobs:
         run: |
           & $env:GODOT --headless --path . --jsb-run-tests
 
+      - name: Stage the QuickJS-NG extension for the Silverhart project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p addons/godotjs-ext/bin/windows
+          cp third_party/GodotJS-Ext/project/addons/godotjs-ext.daylily-zeleen/bin/windows/godotjs-ext.windows.editor.x86_64.dll addons/godotjs-ext/bin/windows/
+          cp third_party/GodotJS-Ext/project/addons/godotjs-ext.daylily-zeleen/bin/windows/godotjs-ext.windows.template_debug.x86_64.dll addons/godotjs-ext/bin/windows/
+          cp third_party/GodotJS-Ext/project/addons/godotjs-ext.daylily-zeleen/bin/windows/godotjs-ext.windows.template_release.x86_64.dll addons/godotjs-ext/bin/windows/
+
       - name: Build the self-contained Silverhart Ara generator bundle
         shell: bash
         working-directory: tools/ara_native
@@ -164,6 +173,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: godotjs-ext-quickjs-ng-windows-x86_64
-          path: third_party/GodotJS-Ext/project/addons/godotjs-ext.daylily-zeleen/bin/windows/
+          path: addons/godotjs-ext/bin/windows/
           if-no-files-found: warn
           retention-days: 14
