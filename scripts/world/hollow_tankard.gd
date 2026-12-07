@@ -2690,8 +2690,12 @@ func _move_shakedown_soldiers_inside() -> Dictionary:
 			if not simulation.map_data.is_walkable(destination) or simulation.is_hex_occupied(destination):
 				continue
 			var path := simulation.find_path(character_id, destination)
-			if path.size() > 1 and (best_path.is_empty() or path.size() < best_path.size()):
+			if path.size() > 1:
+				# Preferred positions are authored as a formation. Only fall back
+				# when this soldier's own slot cannot be reached; do not choose a
+				# shorter shared fallback that bunches everyone near the entrance.
 				best_path = path
+				break
 		if best_path.is_empty():
 			var state := simulation.get_character(character_id)
 			if state == null or not destinations.has(state.axial) or state.axial.y >= tavern_door.hex.y:
