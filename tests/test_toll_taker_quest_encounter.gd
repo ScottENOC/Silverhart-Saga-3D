@@ -61,6 +61,10 @@ func _test_encounter_victory_and_retreat() -> void:
 	_check(bool(started.get("ok", false)))
 	_check(simulation.is_in_combat)
 	var ogre := simulation.get_character(TOLL_ENCOUNTER.OGRE_ID)
+	ogre.unconscious = true
+	var unconscious_result := TOLL_ENCOUNTER.resolve_combat(simulation, journal, ["player"], started.session)
+	_check(not bool(unconscious_result.get("resolved", false)), "The Toll-Taker quest must not count an unconscious but living ogre as slain.")
+	ogre.unconscious = false
 	ogre.health = 0
 	ogre.alive = false
 	var victory := TOLL_ENCOUNTER.resolve_combat(simulation, journal, ["player"], started.session)

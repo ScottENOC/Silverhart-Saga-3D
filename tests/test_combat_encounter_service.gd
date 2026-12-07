@@ -13,6 +13,8 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_begin_and_restore_all_participants()
+	_test_shared_outcome_evaluator_and_initiative_policy()
+	_test_tavern_brawl_uses_shared_outcome_policy()
 	_test_reject_invalid_rosters_without_mutation()
 	_test_dire_wolf_domain_uses_shared_lifecycle()
 	_test_dire_wolf_resolution_is_domain_owned()
@@ -77,6 +79,70 @@ func _test_begin_and_restore_all_participants() -> void:
 	simulation.free()
 
 
+func _test_shared_outcome_evaluator_and_initiative_policy() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
+	var enemy := CharacterState.new("enemy", "Enemy", Vector2i(1, 0))
+	player.time_points = 42.0
+	enemy.time_points = 37.0
+	simulation.register_character(player)
+	simulation.register_character(enemy)
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(
+		simulation, ["player"], ["enemy"], {"participant_time_points": 100.0}
+	)
+	_check(bool(started.get("ok", false)), "The shared service should accept a participant TP policy.")
+	_check(player.time_points == 100.0 and enemy.time_points == 100.0, "The shared service should apply participant TP after combat initialisation.")
+	var ongoing := ENCOUNTER_SERVICE.evaluate_outcome(simulation, started.get("session", {}))
+	_check(bool(ongoing.get("ok", false)) and not bool(ongoing.get("resolved", true)), "The shared evaluator should report an ongoing encounter.")
+	enemy.alive = false
+	enemy.health = 0
+	var victory := ENCOUNTER_SERVICE.evaluate_outcome(simulation, started.get("session", {}))
+	_check(bool(victory.get("resolved", false)) and String(victory.get("outcome", "")) == "victory", "The shared evaluator should report victory when the enemy roster cannot act.")
+	player.alive = false
+	player.health = 0
+	var simultaneous_defeat := ENCOUNTER_SERVICE.evaluate_outcome(simulation, started.get("session", {}))
+	_check(bool(simultaneous_defeat.get("resolved", false)) and String(simultaneous_defeat.get("outcome", "")) == "defeat", "Simultaneous incapacitation must not be reported as a party victory.")
+	ENCOUNTER_SERVICE.finish(simulation, started.get("session", {}))
+	simulation.free()
+
+
+func _test_tavern_brawl_uses_shared_outcome_policy() -> void:
+	var simulation := WorldSimulation.new()
+	var journal := simulation.campaign_journal
+	journal.register_quest_definition(TAVERN_BRAWL.definition())
+	journal.start_quest(TAVERN_BRAWL.QUEST_ID)
+	var party_ids: Array[String] = [simulation.player_character_id, TAVERN_BRAWL.WREN_ID]
+	party_ids.append_array(TAVERN_BRAWL.ALLY_IDS)
+	var spawn_index := 0
+	for character_id in party_ids:
+		simulation.register_character(CharacterState.new(character_id, character_id, Vector2i(spawn_index, 0)))
+		spawn_index += 1
+	var enemy_ids: Array[String] = TAVERN_BRAWL.ENEMY_IDS.duplicate()
+	for enemy_id in enemy_ids:
+		simulation.register_character(CharacterState.new(enemy_id, enemy_id, Vector2i(spawn_index, 0)))
+		spawn_index += 1
+	var started: Dictionary = ENCOUNTER_SERVICE.begin(simulation, party_ids, enemy_ids)
+	_check(bool(started.get("ok", false)), "The tavern brawl participants should enter through the shared encounter service.")
+	for enemy_id in enemy_ids:
+		var enemy := simulation.get_character(enemy_id)
+		enemy.alive = false
+		enemy.health = 0
+	var living_brawler := simulation.get_character(enemy_ids[0])
+	living_brawler.alive = true
+	living_brawler.health = 5
+	living_brawler.unconscious = true
+	var ongoing := TAVERN_BRAWL.resolve_brawl(simulation, started.get("session", {}))
+	_check(not bool(ongoing.get("resolved", false)), "An unconscious but living rowdy must not count as slain in the brawl.")
+	living_brawler.unconscious = false
+	living_brawler.alive = false
+	living_brawler.health = 0
+	var victory := TAVERN_BRAWL.resolve_brawl(simulation, started.get("session", {}))
+	_check(bool(victory.get("resolved", false)) and String(victory.get("outcome", "")) == "victory", "The shared evaluator should resolve the brawl after every rowdy is slain.")
+	_check(not simulation.is_in_combat, "The tavern brawl resolver should finish through the shared service.")
+	_check(simulation.get_character(TAVERN_BRAWL.ALLY_IDS[0]).side == "neutral", "The tavern brawl should restore its local allies to neutral after shared session restoration.")
+	simulation.free()
+
+
 func _test_reject_invalid_rosters_without_mutation() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player", Vector2i.ZERO)
@@ -119,7 +185,7 @@ func _test_ironbond_domain_uses_shared_lifecycle() -> void:
 	var index := 0
 	for character_id in all_ids:
 		var state := CharacterState.new(character_id, character_id, Vector2i(index, 0))
-		if HOLLOWMERE_ENCOUNTER.PLAYER_CONTROLLED_IDS.has(character_id) or character_id == "companion_aldric":
+		if character_id in ["player", "companion_wren_talbot", "companion_aldric"]:
 			state.side = "player"
 		if character_id == "bystander":
 			state.combat_dormant = false
@@ -132,6 +198,8 @@ func _test_ironbond_domain_uses_shared_lifecycle() -> void:
 	wren_before.time_points = 150.0
 	for enemy_id in HOLLOWMERE_ENCOUNTER.ENEMY_IDS:
 		simulation.get_character(enemy_id).time_points = 150.0
+	simulation.party_member_ids.append("companion_wren_talbot")
+	simulation.party_member_ids.append("companion_aldric")
 	var started: Dictionary = HOLLOWMERE_ENCOUNTER.start(simulation, ["companion_aldric"])
 	var player := simulation.get_character("player")
 	_check(bool(started.get("ok", false)), "The Ironbond encounter should start through the shared lifecycle.")
@@ -228,10 +296,11 @@ func _test_ironbond_resolution_is_domain_owned() -> void:
 	var index := 0
 	for character_id in all_ids:
 		var state := CharacterState.new(character_id, character_id, Vector2i(index, 0))
-		if HOLLOWMERE_ENCOUNTER.PLAYER_CONTROLLED_IDS.has(character_id):
+		if character_id in ["player", "companion_wren_talbot"]:
 			state.side = "player"
 		simulation.register_character(state)
 		index += 1
+	simulation.party_member_ids.append("companion_wren_talbot")
 	var started: Dictionary = HOLLOWMERE_ENCOUNTER.start(simulation)
 	_check(bool(started.get("ok", false)), "Ironbond should start before domain resolution.")
 	for enemy_id in HOLLOWMERE_ENCOUNTER.ENEMY_IDS:

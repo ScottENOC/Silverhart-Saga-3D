@@ -78,36 +78,25 @@ static func resolve_combat(
 ) -> Dictionary:
 	if simulation == null:
 		return {"resolved": false, "reason": "missing_simulation"}
-	var enemy_ids: Array[String] = []
-	for value in session.get("enemy_ids", []):
-		enemy_ids.append(String(value))
-	if enemy_ids.is_empty():
-		return {"resolved": false, "reason": "missing_enemy_roster"}
-
-	var living_enemies := 0
-	for enemy_id in enemy_ids:
-		var enemy := simulation.get_character(enemy_id)
-		if enemy != null and enemy.can_act():
-			living_enemies += 1
-	var living_party := 0
-	for party_id in party_ids:
-		var member := simulation.get_character(party_id)
-		if member != null and member.can_act():
-			living_party += 1
-	if living_enemies > 0 and living_party > 0:
-		return {"resolved": false}
-
-	var outcome := "victory" if living_enemies == 0 else "defeat"
 	var lifecycle: Dictionary = session.get("lifecycle_session", {})
+	if lifecycle.is_empty():
+		return {"resolved": false, "reason": "missing_lifecycle_session"}
+	var combat_outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, lifecycle)
+	if not bool(combat_outcome.get("ok", false)):
+		return combat_outcome
+	if not bool(combat_outcome.get("resolved", false)):
+		return {"resolved": false}
 	var finished := COMBAT_ENCOUNTER_SERVICE.finish(simulation, lifecycle)
 	if not bool(finished.get("ok", false)):
 		return {"resolved": false, "reason": String(finished.get("reason", "encounter_cleanup_failed"))}
-
+	var enemy_ids: Array[String] = []
+	for value in lifecycle.get("enemy_ids", []):
+		enemy_ids.append(String(value))
 	var removed_actor_ids: Array[String] = []
 	for enemy_id in enemy_ids:
 		if simulation.unregister_character(enemy_id):
 			removed_actor_ids.append(enemy_id)
-
+	var outcome := String(combat_outcome.get("outcome", "defeat"))
 	return {
 		"resolved": true,
 		"outcome": outcome,

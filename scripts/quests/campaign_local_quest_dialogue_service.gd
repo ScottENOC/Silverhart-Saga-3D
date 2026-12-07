@@ -103,12 +103,12 @@ static func grant_disciple_evidence(simulation: WorldSimulation) -> Dictionary:
 	return DISCIPLE_EXPOSED_CONTENT.grant_evidence(simulation)
 
 
-static func resolve_oskar_duel(simulation: WorldSimulation) -> Dictionary:
-	return OSKARS_WAGER_CONTENT.resolve_duel(simulation)
+static func resolve_oskar_duel(simulation: WorldSimulation, session: Dictionary = {}) -> Dictionary:
+	return OSKARS_WAGER_CONTENT.resolve_duel(simulation, session)
 
 
-static func resolve_tavern_brawl(simulation: WorldSimulation) -> Dictionary:
-	return TAVERN_BRAWL_CONTENT.resolve_brawl(simulation)
+static func resolve_tavern_brawl(simulation: WorldSimulation, session: Dictionary = {}) -> Dictionary:
+	return TAVERN_BRAWL_CONTENT.resolve_brawl(simulation, session)
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:

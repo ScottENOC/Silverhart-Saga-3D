@@ -145,19 +145,9 @@ static func start_encounter(simulation: WorldSimulation, party_ids: Array[String
 
 
 static func party_defeated(simulation: WorldSimulation, party_ids: Array[String]) -> bool:
-	if simulation == null:
-		return true
-	for character_id in party_ids:
-		var member := simulation.get_character(character_id)
-		if member != null and member.can_act():
-			return false
-	return true
-
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, party_ids)
 static func enemies_defeated(simulation: WorldSimulation) -> bool:
-	return guardian_count_remaining(simulation) == 0
-
-
+	return COMBAT_ENCOUNTER_SERVICE.all_defeated(simulation, GUARDIAN_IDS)
 static func all_necromancer_minions_defeated(simulation: WorldSimulation) -> bool:
 	if simulation == null:
 		return false
@@ -226,8 +216,16 @@ static func resolve_combat(
 	if simulation == null or journal == null:
 		return {"ok": false, "resolved": false, "reason": "missing_simulation_or_journal"}
 	apply_defeat_consequences(journal, simulation)
-	if party_defeated(simulation, party_ids):
-		finish_encounter(simulation, session.get("previous_states", {}))
+	var lifecycle_session := session.duplicate(true)
+	lifecycle_session["party_ids"] = party_ids.duplicate()
+	lifecycle_session["enemy_ids"] = GUARDIAN_IDS.duplicate()
+	var combat_outcome: Dictionary = COMBAT_ENCOUNTER_SERVICE.evaluate_outcome(simulation, lifecycle_session)
+	if not bool(combat_outcome.get("ok", false)):
+		return combat_outcome
+	if not bool(combat_outcome.get("resolved", false)):
+		return {"ok": true, "resolved": false}
+	finish_encounter(simulation, lifecycle_session.get("previous_states", {}))
+	if String(combat_outcome.get("outcome", "")) == "defeat":
 		return {
 			"ok": true,
 			"resolved": true,
@@ -236,9 +234,6 @@ static func resolve_combat(
 			"message": "The guardians drive you back. They remain in the house, but you can return when the party is ready.",
 			"choice_label": "Retreat."
 		}
-	if not enemies_defeated(simulation):
-		return {"ok": true, "resolved": false}
-	finish_encounter(simulation, session.get("previous_states", {}))
 	var clearing := resolve_clearing(journal, simulation)
 	if bool(clearing.get("ok", false)) and bool(clearing.get("completed", false)):
 		return {

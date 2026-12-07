@@ -5,6 +5,7 @@ extends RefCounted
 ## their results. WorldSimulation remains authoritative for combat rules and state.
 
 const COMBAT_AI_SCRIPT = preload("res://scripts/simulation/combat_ai.gd")
+const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encounter_service.gd")
 
 signal resolution_check_requested
 
@@ -26,11 +27,13 @@ func configure(world_simulation: WorldSimulation, combat_hud: CampaignCombatHud)
 func begin_encounter(
 	encounter_enemy_ids: Array[String],
 	encounter_party_ids: Array[String],
-	controlled_character_ids: Array[String]
+	_legacy_controlled_character_ids: Array[String]
 ) -> void:
 	enemy_ids = encounter_enemy_ids.duplicate()
 	party_ids = encounter_party_ids.duplicate()
-	player_controlled_ids = controlled_character_ids.duplicate()
+	player_controlled_ids = _legacy_controlled_character_ids.duplicate()
+	if simulation != null:
+		player_controlled_ids = COMBAT_ENCOUNTER_SERVICE.player_controlled_ids(simulation, encounter_party_ids)
 	active = true
 	enemy_turn_processed = false
 	enemy_turn_waiting_for_reaction = false

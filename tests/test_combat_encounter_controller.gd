@@ -7,6 +7,7 @@ var _failures: int = 0
 
 func _initialize() -> void:
 	_test_encounter_roster_lifecycle()
+	_test_player_control_comes_from_campaign_party()
 	_test_wait_spends_one_tp_and_ends_turn()
 	if _failures > 0:
 		push_error("%d shared encounter controller assertion(s) failed." % _failures)
@@ -21,6 +22,22 @@ func _check(condition: bool, message: String) -> void:
 		_failures += 1
 		push_error(message)
 
+
+
+
+func _test_player_control_comes_from_campaign_party() -> void:
+	var simulation := WorldSimulation.new()
+	simulation.player_character_id = "player"
+	simulation.register_character(CharacterState.new("player", "Player", Vector2i.ZERO))
+	simulation.register_character(CharacterState.new("wren", "Wren", Vector2i(1, 0)))
+	simulation.register_character(CharacterState.new("ally", "Ally", Vector2i(2, 0)))
+	simulation.party_member_ids.append("wren")
+	var controller := COMBAT_ENCOUNTER_CONTROLLER.new() as CombatEncounterController
+	controller.configure(simulation, null)
+	controller.begin_encounter(["enemy"], ["player", "wren", "ally"], ["player", "ally"])
+	_check(controller.player_controlled_ids == ["player", "wren"], "Only the protagonist and actual party members should be player-controlled, regardless of a caller's suggested roster.")
+	controller.end_encounter()
+	simulation.free()
 
 
 func _test_wait_spends_one_tp_and_ends_turn() -> void:
