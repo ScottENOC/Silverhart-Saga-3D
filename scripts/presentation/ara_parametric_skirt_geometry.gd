@@ -116,7 +116,7 @@ static func _hull_ring(points: Array[Vector3], y: float, slab: float, nearest_fa
 	return ring
 
 
-static func _make_mesh(rings: Array, centre: Vector3, tile_u: float = 0.3, tile_v: float = 0.3) -> Dictionary:
+static func _make_mesh(rings: Array, centre: Vector3, skin_rings: Array = [], tile_u: float = 0.3, tile_v: float = 0.3) -> Dictionary:
 	if rings.size() < 2 or rings[0].size() < 3:
 		return {"mesh": null, "vertices": PackedVector3Array(), "skin_reference": PackedVector3Array()}
 	var columns: int = rings[0].size()
@@ -135,8 +135,10 @@ static func _make_mesh(rings: Array, centre: Vector3, tile_u: float = 0.3, tile_
 		for j in range(columns):
 			vertices.append(rings[i][j])
 			uvs.append(Vector2(float(j) / float(columns) * repeats, v_at[i]))
-			if rings[i].size() == rings.size():
-				pass
+			if not skin_rings.is_empty():
+				skin_reference.append(skin_rings[i][j])
+			else:
+				skin_reference.append(rings[i][j])
 	for i in range(rings.size() - 1):
 		for j in range(columns):
 			var a := i * columns + j
@@ -277,10 +279,10 @@ static func build(body_points: Array[Vector3], landmarks: Dictionary, supplied_p
 			var direction: Vector3 = directions[i][j]
 			var rb := body_radii[i][j] * (1.0 - looseness) + taut_radii[i][j] * looseness
 			var re := 1.0 / sqrt(pow(direction.x / rx, 2.0) + pow(direction.z / rz, 2.0))
-			var radius := maxf(body_radii[i][j], rb, rb + (re - rb) * flare)
+			var radius := maxf(body_radii[i][j], maxf(rb, rb + (re - rb) * flare))
 			row.append(Vector3(centre.x + direction.x * radius, ys[i], centre.y + direction.z * radius))
 		output_rings.append(row)
-	var skirt := _make_mesh(output_rings, Vector3(0.0, (top_y + bottom_y) * 0.5, torso_z))
+	var skirt := _make_mesh(output_rings, Vector3(0.0, (top_y + bottom_y) * 0.5, torso_z), base_rings)
 	if skirt.mesh == null:
 		return {"ok": false, "error": "Skirt loft failed"}
 	# Build the reference's two-ring waistband body plus raised rim as a separate mesh.
@@ -298,7 +300,7 @@ static func build(body_points: Array[Vector3], landmarks: Dictionary, supplied_p
 		"ok": true,
 		"mesh": skirt.mesh,
 		"waistband_mesh": band.mesh,
-		"skin_reference": skirt.vertices,
+		"skin_reference": skirt.skin_reference,
 		"length_clamped": length_clamped,
 		"info": {
 			"top_y_dm": top_y,
