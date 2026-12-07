@@ -1,82 +1,51 @@
-# Runtime procedural garment migration
+# Runtime procedural garment integration
 
 ## Decision
 
-The offline wearer-specific GLB garment pipeline is being replaced. The geometry in
-`tools/ara_native/vendor/src/core/garments/skirt_param.ts` is the reference
-implementation for the skirt. `tools/blender/render_ara_character_garment_review.py`
-is a renderer only; it is not the geometry source.
+Use the existing Ara/Silverhart TypeScript garment generator as the sole source of garment geometry. Do not port its geometry algorithms into GDScript, recreate its output with a second implementation, or maintain parallel implementations.
 
-Do not repair, rotate, regenerate, or add fallback behavior to the old Godot
-wearer-specific GLB attachment path as a solution to the inverted skirt.
+The approved upright player/Wren preview is produced by:
 
-## Required runtime architecture
+- `tools/ara_native/generate-ara-garment.ts`
+- `tools/ara_native/vendor/src/core/garments/skirt_param.ts`
+- its imported body, kit, ring, mesh, geometry and math dependencies.
 
-1. The equipped item selects a garment definition and stores shape and appearance
-   parameters. It must not select a wearer-specific geometry file.
-2. The runtime generator receives the accepted wearer's actual body surface,
-   skeleton/skin binding, and garment parameters.
-3. It generates the skirt body and waistband in memory. It must preserve the
-   reference generator's body-slice/hull fitting, ring loft, flare profile,
-   ease, looseness, hem ratios, floor clamp, slit handling, and skin-weight
-   reference mapping.
-4. The generated mesh is attached to the wearer's existing skeleton with valid
-   bone indices, weights, and bind data. It must animate with the hips and legs.
-5. Colour, fabric, texture, and transparency are applied independently through
-   the existing garment appearance data. Appearance changes must not require
-   geometry export or a GLB reload.
-6. Geometry parameters regenerate the in-memory mesh. No wearer-specific skirt
-   GLB or fit manifest is required at runtime.
+`tools/blender/render_ara_character_garment_review.py` is a renderer, not the geometry generator.
 
-## Porting constraint
+## What exists today
 
-The reference implementation is TypeScript and depends on the Ara body, ring,
-hull, loft, and mesh utilities. Godot cannot execute that TypeScript directly.
-The Godot implementation must therefore be a behavior-preserving port of those
-algorithms and their required helpers, not a visually similar replacement.
-Keep the TypeScript implementation as the reference until parity tests pass.
+The working generator is a Node/TypeScript command-line pipeline. It consumes a body-surface dataset exported from an accepted character GLB by `tools/blender/export_ara_character_body_surface.py`, calls the vendored TypeScript geometry implementation, and writes OBJ/MTL plus fit-data and diagnostic JSON. A later Blender attachment/export step creates wearer-specific rigged GLBs.
 
-## Migration sequence
+That is a useful proven geometry pipeline, but it is not an in-game runtime implementation. The current Godot project has no configured JavaScript runtime or GDExtension bridge. Calling Node as a child process would depend on an external Node installation and is not an acceptable shipped-game solution.
 
-### Phase 1 — runtime skirt parity
+## Required integration
 
-- Port the reference skirt generator and the minimum required geometry helpers.
-- Read the accepted character's actual skinned body surface and landmarks at
-  runtime; do not substitute a proxy body or offline wearer-specific skirt.
-- Generate skirt and waistband meshes in memory with equivalent skin weights.
-- Add deterministic geometry tests for ring count, bounds, hem/waist widths,
-  floor clamping, fallback slices, slit topology, and skin-weight mapping.
-- Add player and Wren runtime-scene tests using the accepted body assets.
-- Capture Godot runtime renders and compare them with the existing upright
-  player/Wren review renders.
+1. Preserve the TypeScript generator and its full dependency graph as the authoritative implementation.
+2. Separate its pure garment-building operation from the current CLI/file-system wrapper. The pure operation must accept a typed body surface, landmarks and garment parameters and return the exact generated mesh parts, materials and `skinAt` reference positions.
+3. Add a supported, distributable runtime bridge that executes that same implementation inside the game process. Evaluate and prove the bridge before writing a Godot adapter. Do not assume a bridge exists.
+4. Build the runtime body-surface input from the accepted wearer's actual body mesh, semantic regions, rig landmarks and face topology. This is input preparation only; it must not replace the TypeScript geometry algorithms.
+5. Convert the returned polygon meshes and `skinAt` positions into Godot mesh/skin data without changing vertex order or geometry. Preserve the reference implementation's skin mapping rather than nearest-vertex approximations.
+6. Drive geometry from garment definition/shape parameters and appearance from the existing appearance system. Appearance-only changes must not rebuild geometry.
+7. Validate the same generated result against player and Wren in-game, including animation deformation, before retiring the legacy attachment path.
 
-### Phase 2 — remove skirt legacy path
+## Explicitly rejected approach
 
-Only after Phase 1 passes:
-- Remove skirt GLB lookup and manifest verification from the actor path.
-- Remove skirt entries from wearer-specific garment build/publish workflows.
-- Remove skirt GLBs and manifest records once no consumer references them.
-- Keep the review renderer as a diagnostic consumer of generated geometry, not
-  as a runtime dependency.
+The discarded PR implementation added a new GDScript skirt generator and an approximate nearest-body-vertex weight transfer. That duplicates only part of the reference implementation and is not acceptable. It has been removed from this branch. Do not restore it or extend it.
 
-### Phase 3 — remaining garments
+## Migration order
 
-Apply the same runtime definition/generator architecture to bikini tops and
-bottoms, then other garment types. Do not delete their current runtime assets
-until equivalent runtime generators and tests are in place. The final state
-must have no wearer-specific garment GLB attachment system.
+- **Bridge proof:** demonstrate the vendored TypeScript generator running in-process in a distributable Godot build, with no Node/Blender installation required at game runtime.
+- **Skirt integration:** connect actual player and Wren body data and return the generator's exact skirt/waistband geometry and skin references to Godot.
+- **Parity and animation:** compare geometry to the approved preview and validate deformation in the game.
+- **Legacy retirement:** only after the replacement works, remove wearer-specific skirt GLB lookup and its build/publish outputs.
+- **Other garments:** migrate tops, bottoms and remaining garment families through the same generator/bridge architecture. Remove the old wearer-specific garment GLB attachment system only when every required garment family has a working replacement.
 
-## Non-negotiable acceptance criteria
+## Acceptance criteria
 
-- Player and Wren skirts hang downward in the Godot game and match the approved
-  review geometry, not merely a Blender combined-scene preview.
-- Skirts follow body animation without inversion, drift, or detached skinning.
-- Changing skirt length/flare/hem/ease parameters changes the in-memory mesh.
-- Changing colour/fabric/transparency changes appearance without rebuilding
-  geometry.
-- A missing body slice produces a documented, bounded fallback or a clear
-  diagnostic; it must not crash the character.
-- No runtime read of
-  `art/characters/ara_runtime/garments/characters/<character_id>/skirt.glb`
-  remains after the legacy skirt path is removed.
-- No merge until focused tests and actual runtime player/Wren captures pass.
+- The game executes the existing TypeScript generator implementation, not a GDScript rewrite or visual approximation.
+- Runtime does not require Node.js, Blender, network access or wearer-specific garment GLBs.
+- Player and Wren output matches the approved preview geometry and hangs correctly in Godot.
+- Garments deform with their wearer's skeleton without inversion, drift or detached skinning.
+- Shape changes regenerate geometry; appearance changes update materials independently.
+- Body-surface extraction and bridge failures produce actionable diagnostics.
+- No legacy path is removed before its replacement has passed the relevant runtime tests.
