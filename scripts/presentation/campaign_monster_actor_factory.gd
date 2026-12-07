@@ -17,6 +17,9 @@ static func create_actor(state: CharacterState, monster_kind: String) -> Node3D:
 		_build_wolf_rider(root)
 	elif monster_kind in ["spider", "cave_spider"]:
 		_build_spider(root)
+	elif monster_kind in ["dragon_young", "dragon"]:
+		root.scale = Vector3(1.65, 1.45, 1.65)
+		_build_dragon(root)
 	else:
 		_build_humanoid(root, monster_kind)
 	return root
@@ -104,6 +107,32 @@ static func _build_spider(root: Node3D) -> void:
 	for eye_index in range(4):
 		_add_sphere(root, "Eye_%d" % eye_index,
 			Vector3(-0.10 + float(eye_index) * 0.067, 0.56, 0.43), 0.035, _material(Color("#b58a45")))
+
+
+static func _build_dragon(root: Node3D) -> void:
+	var scale_material := _material(Color("#51413a"))
+	var belly_material := _material(Color("#302a28"))
+	var wing_material := _material(Color("#292626"))
+	var ember_material := _material(Color("#d45b20"))
+	_add_capsule(root, "Body", Vector3(0.0, 0.78, 0.0), 0.43, 1.65, scale_material)
+	_add_capsule(root, "Neck", Vector3(0.0, 1.10, 0.58), 0.22, 0.92, scale_material)
+	_add_sphere(root, "Head", Vector3(0.0, 1.45, 0.98), 0.30, scale_material)
+	_add_sphere(root, "Jaw", Vector3(0.0, 1.30, 1.13), 0.20, belly_material)
+	_add_capsule(root, "Tail", Vector3(0.0, 0.54, -0.91), 0.14, 1.25, scale_material)
+	_add_sphere(root, "TailSpade", Vector3(0.0, 0.52, -1.58), 0.18, belly_material)
+	_add_capsule(root, "Belly", Vector3(0.0, 0.67, 0.12), 0.28, 1.10, belly_material)
+	for side in [-1.0, 1.0]:
+		_add_box(root, "Wing_%s" % str(side), Vector3(side * 0.62, 1.08, -0.08),
+			Vector3(0.12, 0.92, 1.10), wing_material, Vector3(0.0, 0.0, side * -0.38))
+		_add_box(root, "WingFinger_%s" % str(side), Vector3(side * 0.90, 1.18, 0.10),
+			Vector3(0.08, 0.78, 0.12), scale_material, Vector3(0.0, 0.0, side * -0.68))
+		for depth in [-0.38, 0.42]:
+			_add_box(root, "Leg_%s_%s" % [str(side), str(depth)],
+				Vector3(side * 0.30, 0.30, depth), Vector3(0.20, 0.55, 0.22), scale_material)
+		_add_sphere(root, "Eye_%s" % str(side), Vector3(side * 0.18, 1.50, 1.20), 0.055, ember_material)
+		_add_box(root, "Horn_%s" % str(side), Vector3(side * 0.20, 1.73, 0.88),
+			Vector3(0.09, 0.34, 0.10), belly_material, Vector3(0.0, 0.0, side * 0.32))
+	_add_sphere(root, "ChestEmber", Vector3(0.0, 0.92, 0.42), 0.12, ember_material)
 
 
 static func _build_wolf_rider(root: Node3D) -> void:
