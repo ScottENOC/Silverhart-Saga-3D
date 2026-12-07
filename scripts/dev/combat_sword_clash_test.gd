@@ -1800,7 +1800,10 @@ func _weapon_grip_world_position(actor: AraCharacterActor, skeleton: Skeleton3D,
 	# Use the same final-pose snapshot as the arm diagnostics. Reading the
 	# Skeleton3D pose directly here can return the pre-modifier animation pose.
 	var bone_pose := _weapon_attachment_pose(skeleton, director, attachment)
-	return skeleton.global_transform * (bone_pose * attachment.transform * prop_root.transform.origin)
+	# Blade length is measured from the BoneAttachment origin in attachment space;
+	# use that same authored grip origin here. The imported prop-root translation
+	# moves its mesh relative to the socket and must not redefine the hand's grip.
+	return skeleton.global_transform * (bone_pose * attachment.transform.origin)
 
 
 func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
@@ -1813,7 +1816,9 @@ func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, direc
 	if prop_root == null:
 		return false
 	var bone_pose := _weapon_attachment_pose(skeleton, director, attachment)
-	var grip_world := skeleton.global_transform * (bone_pose * attachment.transform * prop_root.transform.origin)
+	# Match _measure_weapon_blade_length(): contact distances are measured from
+	# the BoneAttachment origin, not the imported prop-root mesh offset.
+	var grip_world := skeleton.global_transform * (bone_pose * attachment.transform.origin)
 	var blade_axis := (skeleton.global_transform.basis * bone_pose.basis * attachment.transform.basis * prop_root.transform.basis * Vector3.UP).normalized()
 	var to_contact := contact_world - grip_world
 	var along_blade := to_contact.dot(blade_axis)
