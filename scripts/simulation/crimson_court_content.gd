@@ -105,7 +105,8 @@ static func _turn_in_evidence(simulation: WorldSimulation) -> Dictionary:
 	var progress: Dictionary = journal.set_objective_progress(QUEST_ID, OBJECTIVE_ID, 1.0)
 	if not bool(progress.get("ok", false)):
 		return _failure("The evidence was received, but the quest objective could not be recorded.")
-	var completed: Dictionary = journal.complete_quest(QUEST_ID, {"resolution":"ashen_fang_delivered"})
+	journal.record_decision(QUEST_ID, "resolution", "ashen_fang_delivered")
+	var completed: Dictionary = journal.complete_quest(QUEST_ID)
 	if not bool(completed.get("ok", false)):
 		return _failure("The evidence was received, but the investigation could not be closed.")
 	player.gold += 30
