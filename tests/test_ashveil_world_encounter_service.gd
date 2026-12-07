@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ASHVEIL = preload("res://scripts/simulation/ashveil_world_encounter_service.gd")
+const WORLD_TERRAIN_DATA = preload("res://scripts/world/campaign2_world_terrain_data.gd")
 
 var failures := 0
 
@@ -17,6 +18,10 @@ func _initialize() -> void:
 
 
 func _test_source_build_and_actor() -> void:
+	var terrain_data := WORLD_TERRAIN_DATA.new()
+	var lair_site := terrain_data.encounter_site("ashveil_lair")
+	_check(not lair_site.is_empty(), "Ashveil should be anchored to the existing authored dragon-lair site.")
+	_check(Vector2i(int(lair_site.get("q", 0)), int(lair_site.get("r", 0))) == ASHVEIL.ASHVEIL_HEX, "Ashveil's spawn hex must match the existing lair presentation.")
 	var simulation := WorldSimulation.new()
 	var created := ASHVEIL.ensure_ashveil(simulation)
 	_check(bool(created.get("ok", false)) and bool(created.get("created", false)), "Ashveil should be registered once.")
