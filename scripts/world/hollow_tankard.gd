@@ -2656,7 +2656,7 @@ func _move_shakedown_soldiers_outside() -> void:
 		for step_index in range(1, path.size()):
 			if not simulation.try_move_character_step(character_id, path[step_index]):
 				break
-			await get_tree().create_timer(0.42).timeout
+			await get_tree().create_timer(0.24).timeout
 			if not is_instance_valid(self):
 				return
 
@@ -2691,7 +2691,7 @@ func _move_shakedown_soldiers_inside() -> void:
 		for step_index in range(1, best_path.size()):
 			if not simulation.try_move_character_step(character_id, best_path[step_index]):
 				break
-			await get_tree().create_timer(0.24).timeout
+			await get_tree().create_timer(0.42).timeout
 			if not is_instance_valid(self):
 				return
 	# Re-close the door once the soldiers have passed through. It stays
