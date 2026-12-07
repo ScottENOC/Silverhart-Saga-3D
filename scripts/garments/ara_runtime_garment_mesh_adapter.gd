@@ -8,13 +8,14 @@ const ARA_UNITS_PER_METRE := 10.0
 
 
 func attach_result(
-	model_root: Node3D,
+	target_parent: Node3D,
+	target_transform: Transform3D,
 	target_skeleton: Skeleton3D,
 	target_skin: Skin,
 	result: Dictionary,
 	garment_id: String
 ) -> Array[MeshInstance3D]:
-	if model_root == null or target_skeleton == null or target_skin == null:
+	if target_parent == null or target_skeleton == null or target_skin == null:
 		push_error("Cannot attach generated Ara garment without model root, live skeleton and source Skin.")
 		return []
 	var parts: Variant = result.get("parts", null)
@@ -41,7 +42,8 @@ func attach_result(
 		instance.set_meta("ara_external_garment", true)
 		instance.set_meta("ara_runtime_garment", garment_id)
 		instance.set_meta("ara_source_garment", String(part.get("sourceGarment", garment_id)))
-		model_root.add_child(instance)
+		instance.transform = target_transform
+		target_parent.add_child(instance)
 		instance.skeleton = instance.get_path_to(target_skeleton)
 		instance.material_override = _build_material(part, result.get("textures", {}))
 		attached.append(instance)
