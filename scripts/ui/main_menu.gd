@@ -1,6 +1,9 @@
 extends Control
 const CAMPAIGN_SCENE := "res://scenes/main.tscn"
 const ARENA_SCENE := "res://scenes/arena/arena_placeholder.tscn"
+const SAVE_LOAD_MENU_SCRIPT = preload("res://scripts/ui/save_load_menu.gd")
+
+var save_load_menu: CanvasLayer
 func _ready() -> void:
 	_build_interface()
 	AudioManager.enter_mode("menu")
@@ -44,6 +47,7 @@ func _build_interface() -> void:
 	column.add_child(HSeparator.new())
 	_add_mode_button(column, "CAMPAIGN", "A persistent world, stories and choices", _start_campaign)
 	_add_mode_button(column, "ARENA", "Standalone battles and arena progression", _start_arena)
+	_add_mode_button(column, "LOAD GAME", "Continue a saved campaign", _open_load_game)
 
 func _add_mode_button(parent: VBoxContainer, heading: String, detail: String, callback: Callable) -> void:
 	var button := Button.new()
@@ -69,6 +73,13 @@ func _add_mode_button(parent: VBoxContainer, heading: String, detail: String, ca
 	button.text = heading + "\n" + detail
 	button.pressed.connect(callback)
 	parent.add_child(button)
+
+func _open_load_game() -> void:
+	if save_load_menu == null:
+		save_load_menu = SAVE_LOAD_MENU_SCRIPT.new() as CanvasLayer
+		save_load_menu.name = "MainMenuSaveLoad"
+		add_child(save_load_menu)
+	save_load_menu.call("open_for_load")
 
 func _start_campaign() -> void:
 	AudioManager.enter_mode("campaign")
