@@ -39,8 +39,8 @@ func _run() -> void:
 	assert(result.waistband.face_sizes.size() >= 40)
 	assert(result.skin_at.size() == result.mesh.positions.size())
 	assert(result.y_top > result.y_bottom)
-	var upper_y := result.skin_at[1]
-	var lower_y := result.skin_at[result.skin_at.size() - 2]
+	var upper_y: float = float(result.skin_at[1])
+	var lower_y: float = float(result.skin_at[result.skin_at.size() - 2])
 	assert(lower_y <= upper_y, "lower skirt skin-follow coordinates should progress down the garment")
 	var invalid := SKIRT.build(body, 121.0)
 	assert(not invalid.ok, "out-of-range skirt length should return a diagnostic")
