@@ -2,6 +2,8 @@ extends SceneTree
 
 const CONTROLLER := preload("res://scripts/simulation/hollowmere_opening_sequence_controller.gd")
 const OPENING_CONTEXT := preload("res://scripts/simulation/hollowmere_opening_context.gd")
+const PLACEMENTS := preload("res://data/settlements/hollowmere/placements.gd")
+const TAVERN_LAYOUT := preload("res://data/settlements/hollowmere/interiors/hollow_tankard_layout.gd")
 
 var _events: Array[String] = []
 var _resolved := false
@@ -41,6 +43,9 @@ func _run() -> void:
 	_check(not _events.has("ambient:narrator"), "Narrator stage direction must not become a floating speech bubble.")
 	_check(_events.has("interactive"), "The opening should finish in the interactive dialogue mode.")
 	_check(OPENING_CONTEXT.TEXT.begins_with("The tavern door bangs open"), "The tavern stage direction should be separate contextual text.")
+	_check(PLACEMENTS.SHAKEDOWN_SOLDIER_INTERIOR_PREFERRED_HEXES[0] == Vector2i(0, 2), "Dray must stage deeper inside so he does not block the doorway for Tomlin and Hask.")
+	for staging_hex in PLACEMENTS.SHAKEDOWN_SOLDIER_INTERIOR_PREFERRED_HEXES:
+		_check(staging_hex.y < TAVERN_LAYOUT.DOOR_HEX.y, "Every Ironbond preferred staging hex must be beyond the tavern threshold.")
 	_check(_started_count == 1, "The shakedown should be marked started exactly once.")
 	controller.queue_free()
 

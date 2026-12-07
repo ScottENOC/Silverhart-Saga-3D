@@ -2683,14 +2683,22 @@ func _move_shakedown_soldiers_inside() -> Dictionary:
 		var destinations: Array[Vector2i] = [HOLLOWMERE_PLACEMENTS.SHAKEDOWN_SOLDIER_INTERIOR_PREFERRED_HEXES[index]]
 		destinations.append_array(HOLLOWMERE_PLACEMENTS.SHAKEDOWN_SOLDIER_INTERIOR_FALLBACK_HEXES)
 		for destination in destinations:
+			# Every staging point must be on the tavern side of the threshold.
+			# In particular, never leave a soldier occupying the door hex itself.
+			if destination.y >= tavern_door.hex.y:
+				continue
 			if not simulation.map_data.is_walkable(destination) or simulation.is_hex_occupied(destination):
 				continue
 			var path := simulation.find_path(character_id, destination)
-			if path.size() > 1 and (best_path.is_empty() or path.size() < best_path.size()):
+			if path.size() > 1:
+				# Preferred positions are authored as a formation. Only fall back
+				# when this soldier's own slot cannot be reached; do not choose a
+				# shorter shared fallback that bunches everyone near the entrance.
 				best_path = path
+				break
 		if best_path.is_empty():
 			var state := simulation.get_character(character_id)
-			if state == null or not destinations.has(state.axial):
+			if state == null or not destinations.has(state.axial) or state.axial.y >= tavern_door.hex.y:
 				push_error("Hollowmere shakedown could not find an interior path for %s." % character_id)
 				return {"ok": false, "reason": "no_interior_path", "character_id": character_id}
 		for step_index in range(1, best_path.size()):
@@ -2700,6 +2708,10 @@ func _move_shakedown_soldiers_inside() -> Dictionary:
 			await get_tree().create_timer(0.42).timeout
 			if not is_instance_valid(self):
 				return {"ok": false, "reason": "location_freed"}
+		var arrived_state := simulation.get_character(character_id)
+		if arrived_state == null or arrived_state.axial == tavern_door.hex or arrived_state.axial.y >= tavern_door.hex.y:
+			push_error("Hollowmere shakedown soldier %s did not clear the tavern threshold." % character_id)
+			return {"ok": false, "reason": "soldier_still_at_threshold", "character_id": character_id}
 	# Re-close the door once the soldiers have passed through. It stays
 	# unlocked, matching the source behaviour that lets the player leave later.
 	if tavern_door != null and tavern_door.is_passable() and not simulation.is_hex_occupied(tavern_door.hex):

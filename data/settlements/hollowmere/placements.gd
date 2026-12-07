@@ -49,7 +49,10 @@ const SHAKEDOWN_SOLDIER_WAIT_HEXES: Array[Vector2i] = [
 	Vector2i(-1, 6), Vector2i(0, 6), Vector2i(1, 6)
 ]
 const SHAKEDOWN_SOLDIER_INTERIOR_PREFERRED_HEXES: Array[Vector2i] = [
-	Vector2i(0, 3), Vector2i(-2, 3), Vector2i(2, 3)
+	# Keep Dray one hex deeper than the threshold. The door opens onto a
+	# narrow approach; parking the first soldier at (0, 3) blocks Tomlin and
+	# Hask from following him through the same doorway.
+	Vector2i(0, 2), Vector2i(-2, 3), Vector2i(2, 3)
 ]
 const SHAKEDOWN_SOLDIER_INTERIOR_FALLBACK_HEXES: Array[Vector2i] = [
 	Vector2i(-1, 3), Vector2i(1, 3), Vector2i(0, 2), Vector2i(2, 2), Vector2i(-2, 2)
