@@ -1472,8 +1472,10 @@ func _reach_weapon_grip(
 	if rig == null:
 		return {"ok": false, "reason": "right arm rig unavailable"}
 	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
-	var hand_origin_model: Vector3 = skeleton.get_bone_global_pose(int(bones["hand"])).origin
-	var hand_origin_world: Vector3 = skeleton.global_transform * hand_origin_model
+	var hand_index := int(bones["hand"])
+	var recorded_poses: Dictionary = director.anchor_recorder.poses if director != null and director.anchor_recorder != null else {}
+	var hand_pose: Transform3D = recorded_poses.get(hand_index, skeleton.get_bone_global_pose(hand_index))
+	var hand_origin_world: Vector3 = skeleton.global_transform * hand_pose.origin
 	var current_grip_world := _weapon_grip_world_position(actor, skeleton, director)
 	var current_grip_offset_world := current_grip_world - hand_origin_world
 	if current_grip_offset_world.length_squared() < 1e-8:
@@ -1482,7 +1484,7 @@ func _reach_weapon_grip(
 	# Some accepted rigs do not expose a middle-finger chain under the aliases
 	# used by ArmRigBuilder. In that case the live wrist-to-grip vector is the
 	# measured hand axis; do not reject an otherwise valid weapon attachment.
-	var hand_axis_world := _hand_finger_axis_world(skeleton)
+	var hand_axis_world := _hand_finger_axis_world(skeleton, director)
 	if hand_axis_world.length_squared() < 1e-8:
 		hand_axis_world = current_grip_offset_world.normalized()
 	var current_blade_axis_world := _sword_blade_axis(actor, skeleton, director)
@@ -1611,15 +1613,21 @@ func _live_arm_endpoint_metrics(skeleton: Skeleton3D, director: Variant, reach_r
 	}
 
 
-func _hand_finger_axis_world(skeleton: Skeleton3D) -> Vector3:
+func _hand_finger_axis_world(skeleton: Skeleton3D, director: Variant) -> Vector3:
 	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
 	if bones.is_empty():
 		return Vector3.ZERO
-	var hand := skeleton.get_bone_global_pose(int(bones["hand"])).origin
+	# Match the weapon socket and wrist diagnostics: both endpoints must come
+	# from the same post-modifier snapshot, not a mixture of final and stale poses.
+	var recorded: Dictionary = director.anchor_recorder.poses if director != null and director.anchor_recorder != null else {}
+	var hand_index := int(bones["hand"])
+	var hand_pose: Transform3D = recorded.get(hand_index, skeleton.get_bone_global_pose(hand_index))
+	var hand := hand_pose.origin
 	var tip_index := int(bones.get("finger_tip", -1))
 	if tip_index < 0:
 		return Vector3.ZERO
-	var tip := skeleton.get_bone_global_pose(tip_index).origin
+	var tip_pose: Transform3D = recorded.get(tip_index, skeleton.get_bone_global_pose(tip_index))
+	var tip := tip_pose.origin
 	return (skeleton.global_transform.basis * (tip - hand)).normalized()
 
 
