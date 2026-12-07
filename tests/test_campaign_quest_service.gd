@@ -21,6 +21,7 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
@@ -62,6 +63,7 @@ func _initialize() -> void:
 	_test_silver_flame_hunt_combat_resolution()
 	_test_silverleaf_tonic_source_flow()
 	_test_deepholds_letter_source_flow()
+	_test_deepholds_infestation_and_last_hold_chain()
 	_test_elven_gift_source_flow()
 	_test_sylvan_bowmaster_source_flow()
 	_test_silver_accord_source_flow()
@@ -92,7 +94,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 41, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 43, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
@@ -130,7 +132,7 @@ func _test_service_journal_facade() -> void:
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
 	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 41, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.size() == 43, "The service facade should expose every registered quest-content module.")
 	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
@@ -1717,6 +1719,66 @@ func _test_deepholds_letter_source_flow() -> void:
 	assert(String(brokk_after_delivery.get("text", "")).contains("Word came back from Kragmoor already"))
 	assert(not _has_choice_prefix(brokk_after_delivery.get("choices", []), "deepholds_letter_accept"), "Brokk must not offer the completed letter quest again.")
 	simulation.free()
+
+
+func _test_deepholds_infestation_and_last_hold_chain() -> void:
+	for resolution in ["seal_below", "survey_only", "bounded_reclamation"]:
+		var simulation := WorldSimulation.new()
+		var player := CharacterState.new("player", "Player")
+		simulation.register_character(player)
+		var registration := QUEST_REGISTRY.register_definitions(simulation)
+		assert(bool(registration.get("ok", false)))
+		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID))
+		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID))
+		var king_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "king_balrik_deepholm_dwarf_male")
+		assert(_has_choice_prefix(king_offer.get("choices", []), "deepholds_infestation_accept"))
+		var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "deepholds_infestation_accept"})
+		assert(bool(accepted.get("quest_started", false)))
+		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID).get("status", "")) == "active")
+		for character_id in DEEPHOLDS_QUEST_CONTENT.VERMIN_IDS:
+			var vermin := CharacterState.new(character_id, character_id)
+			vermin.side = "enemy"
+			vermin.tags.append("deepholds_vermin")
+			simulation.register_character(vermin)
+			vermin.alive = false
+			vermin.health = 0
+		assert(DEEPHOLDS_QUEST_CONTENT.vermin_are_cleared(simulation))
+		var turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "deepholds_infestation_turn_in"})
+		assert(bool(turn_in.get("quest_completed", false)))
+		assert(player.experience == DEEPHOLDS_QUEST_CONTENT.REWARD_EXPERIENCE)
+		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID).get("status", "")) == "completed")
+		var has_crystal := false
+		for item_value in player.inventory:
+			if item_value is Dictionary and String(item_value.get("id", "")) == "deep_crystal":
+				has_crystal = true
+		assert(has_crystal, "What Nests Below awards the source Deep Crystal item.")
+		var warning := LOCAL_QUEST_DIALOGUE.dialogue_for_world_object(simulation, "sunken_deep_warning")
+		assert(_has_choice_prefix(warning.get("choices", []), "sunken_deep_warning_read"))
+		var read_warning := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "sunken_deep_warning_read"})
+		assert(bool(read_warning.get("ok", false)))
+		assert(bool(simulation.campaign_journal.world_flag(DEEPHOLDS_QUEST_CONTENT.WARNING_FLAG, false)))
+		var report := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "balrik_last_hold_report_warning"})
+		assert(bool(report.get("quest_started", false)))
+		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID).get("status", "")) == "active")
+		var thrain_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+		assert(_has_choice_prefix(thrain_dialogue.get("choices", []), "balrik_last_hold_counsel_thrain"))
+		var counsel := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "balrik_last_hold_counsel_thrain"})
+		assert(bool(counsel.get("ok", false)))
+		var policy_choice := "balrik_last_hold_resolve_%s" % resolution
+		var policy := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": policy_choice})
+		assert(bool(policy.get("quest_completed", false)), "The Last Hold must preserve the %s policy outcome." % resolution)
+		var last_hold := simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID)
+		assert(String(last_hold.get("status", "")) == "completed")
+		assert(String(last_hold.get("decisions", {}).get("resolution", "")) == resolution)
+		var saved_policy: Dictionary = simulation.campaign_journal.world_flag(DEEPHOLDS_QUEST_CONTENT.POLICY_FLAG, {})
+		assert(String(saved_policy.get("resolution", "")) == resolution)
+		match resolution:
+			"seal_below":
+				assert(String(saved_policy.get("mode", "")) == "sealed" and not bool(saved_policy.get("survey", true)))
+			"survey_only":
+				assert(String(saved_policy.get("mode", "")) == "survey" and not bool(saved_policy.get("extraction", true)))
+			"bounded_reclamation":
+				assert(String(saved_policy.get("extraction_limit", "")) == "upper_safe_seam_only")
 
 
 func _test_elven_gift_source_flow() -> void:
