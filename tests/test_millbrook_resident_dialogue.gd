@@ -47,7 +47,7 @@ func _initialize() -> void:
 	var bran := DIALOGUE.dialogue_for_npc(simulation, "millbrook_smith")
 	if String(bran.choices[1].get("text", "")) != "Hunters tell stories. Smiths charge them for repairing whatever the story broke.":
 		failures.append("Bran's hills response should use the pre-dragon-hunt line before that quest is started")
-	simulation.campaign_journal.quests["dragon_hunt"] = {"status": "active"}
+	simulation.campaign_journal.quests["millbrook_dragon"] = {"status": "active"}
 	bran = DIALOGUE.dialogue_for_npc(simulation, "millbrook_smith")
 	if String(bran.choices[1].get("text", "")) != "Ask the hunters. I'm done laughing at scorch marks since people started finding them where no campfire was.":
 		failures.append("Bran's hills response should change once Dragon Hunt exists in the journal")
