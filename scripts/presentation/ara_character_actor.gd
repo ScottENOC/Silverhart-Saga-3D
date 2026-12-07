@@ -22,6 +22,7 @@ var portrait_renderer: CharacterPortraitRenderer
 var loaded_asset_path: String = ""
 var hair_instances: Array[MeshInstance3D] = []
 var garment_attachments: Dictionary = {}
+var runtime_garment_options: Dictionary = {}
 var equipment_attachments: Dictionary = {}
 var equipment_prop_ids: Dictionary = {}
 var equipment_socket_names: Dictionary = {}
@@ -265,6 +266,7 @@ func _clear_garment_attachments() -> void:
 			if is_instance_valid(instance):
 				instance.queue_free()
 	garment_attachments.clear()
+	runtime_garment_options.clear()
 
 
 func _set_garment_attachment_visible(
@@ -274,18 +276,29 @@ func _set_garment_attachment_visible(
 ) -> void:
 	if garment_id.is_empty() or body_variant not in ["female", "male"]:
 		return
-	if not garment_attachments.has(garment_id):
-		if not visible:
-			return
+	if not visible and not garment_attachments.has(garment_id):
+		return
+	if visible:
 		var options := _runtime_garment_options(garment_id, appearance)
 		if options.is_empty():
 			push_warning("No in-process Ara TypeScript builder is registered for equipped garment '%s'; legacy GLB loading is disabled." % garment_id)
 			return
-		if not build_and_attach_runtime_garment(garment_id, options):
-			return
+		if not garment_attachments.has(garment_id) or runtime_garment_options.get(garment_id, {}) != options:
+			if not build_and_attach_runtime_garment(garment_id, options):
+				return
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = visible
+
+
+func _refresh_runtime_garments_for_body() -> void:
+	if not is_inside_tree() or model_root == null or runtime_garment_options.is_empty():
+		return
+	for garment_id_variant in runtime_garment_options.keys():
+		var garment_id := String(garment_id_variant)
+		var options: Dictionary = runtime_garment_options.get(garment_id, {})
+		if not options.is_empty():
+			build_and_attach_runtime_garment(garment_id, options)
 
 
 func _runtime_garment_options(garment_id: String, appearance: Dictionary) -> Dictionary:
@@ -1499,6 +1512,8 @@ func apply_body_parameters(profile: Dictionary) -> void:
 	set_meta("body_parameters", values)
 	set_meta("body_morph_targets_applied", applied)
 	set_meta("body_morph_parameters_applied", applied_parameters)
+	if not runtime_garment_options.is_empty():
+		call_deferred("_refresh_runtime_garments_for_body")
 
 
 func apply_character_details(details: Dictionary) -> void:
