@@ -44,7 +44,7 @@ func _run() -> void:
 	}
 	var built: Dictionary = BODY.create({
 		"coords": coords,
-		"normals": PackedFloat32Array(),
+		"normals": coords.duplicate(),
 		"regions": regions,
 		"face_sizes": PackedByteArray(),
 		"face_verts": PackedInt32Array(),
