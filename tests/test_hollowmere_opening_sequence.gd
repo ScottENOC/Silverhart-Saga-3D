@@ -34,6 +34,7 @@ func _run() -> void:
 	_check(_events.find("prepare_scene") < _events.find("ambient:companion_wren_talbot"), "Characters should be seated before Wren's opening line.")
 	_check(_events.has("quest_started"), "The opening should start its quest through the injected service callback.")
 	_check(_events.has("ambient:companion_wren_talbot"), "The opening should begin with Wren's ambient line.")
+	_check(_events.find("move_inside") < _events.find("ambient:companion_wren_talbot"), "The Ironbond party must finish entering before Wren's opening line.")
 	_check(_events.has("ambient:dray_coltayne"), "The opening should present Dray's line as ambient dialogue.")
 	_check(_events.has("move_inside"), "The stage-direction beat should move the soldiers without presenting narrator text.")
 	_check(_events.find("move_inside") < _events.find("ambient:dray_coltayne"), "Soldiers should enter before the first Ironbond line is spoken.")
@@ -42,6 +43,24 @@ func _run() -> void:
 	_check(OPENING_CONTEXT.TEXT.begins_with("The tavern door bangs open"), "The tavern stage direction should be separate contextual text.")
 	_check(_started_count == 1, "The shakedown should be marked started exactly once.")
 	controller.queue_free()
+
+	var blocked := CONTROLLER.new()
+	root.add_child(blocked)
+	_events.clear()
+	await blocked.begin(
+		"human",
+		Callable(self, "_start_quest"),
+		Callable(self, "_present_ambient"),
+		Callable(self, "_fail_move_soldiers"),
+		Callable(self, "_present_interactive"),
+		Callable(self, "_is_resolved"),
+		0.01,
+		0.01,
+		0.01
+	)
+	_check(not _events.has("ambient:companion_wren_talbot"), "Opening dialogue must not start if the Ironbond entrance fails.")
+	_check(not _events.has("interactive"), "The interactive shakedown choice must remain blocked if the soldiers fail to enter.")
+	blocked.queue_free()
 
 	var skipped := CONTROLLER.new()
 	root.add_child(skipped)
@@ -91,3 +110,9 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures += 1
 		push_error(message)
+
+
+
+func _fail_move_soldiers() -> Dictionary:
+	_events.append("move_failed")
+	return {"ok": false, "reason": "test_failure"}
