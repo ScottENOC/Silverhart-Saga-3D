@@ -14,3 +14,4 @@ reloadable = false
 windows.debug.editor.x86_64 = "bin/windows/godotjs-ext.windows.editor.x86_64.dll"
 windows.debug.x86_64 = "bin/windows/godotjs-ext.windows.template_debug.x86_64.dll"
 windows.release.x86_64 = "bin/windows/godotjs-ext.windows.template_release.x86_64.dll"
+ios.release = "bin/ios/godotjs-ext.ios.template_release.xcframework"

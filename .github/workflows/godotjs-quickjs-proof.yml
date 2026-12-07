@@ -8,6 +8,7 @@ on:
       - "third_party/GodotJS-Ext"
       - ".github/workflows/godotjs-quickjs-proof.yml"
       - "project.godot"
+      - "addons/godotjs-ext/**"
       - "scripts/garments/**"
       - "scripts/presentation/ara_character_actor.gd"
       - "tests/test_runtime_garment_bridge.gd"
@@ -201,4 +202,49 @@ jobs:
           name: godotjs-ext-quickjs-ng-windows-x86_64
           path: addons/godotjs-ext/bin/windows/
           if-no-files-found: warn
+          retention-days: 14
+
+  ios-quickjs-ng:
+    name: Build iOS QuickJS-NG xcframework
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up GodotJS iOS build toolchain
+        uses: ./third_party/GodotJS-Ext/.github/actions/setup-godotjs-ext
+        with:
+          platform: ios
+          arch: arm64
+          engine: qjs-ng
+
+      - name: Build iOS device and simulator xcframework
+        uses: ./third_party/GodotJS-Ext/.github/actions/scons-build
+        with:
+          platform: ios
+          arch: arm64
+          target: template_release
+          engine: qjs-ng
+          profile: release
+
+      - name: Verify iOS export framework
+        shell: bash
+        run: |
+          set -euo pipefail
+          framework="third_party/GodotJS-Ext/bin/ios/godotjs-ext.ios.template_release.xcframework"
+          if [ ! -d "$framework" ]; then
+            echo "Expected iOS QuickJS-NG xcframework was not generated: $framework"
+            find third_party/GodotJS-Ext/bin/ios -maxdepth 2 -print 2>/dev/null || true
+            exit 1
+          fi
+          find "$framework" -maxdepth 3 -type f -print
+
+      - name: Upload iOS QuickJS-NG xcframework
+        uses: actions/upload-artifact@v4
+        with:
+          name: godotjs-ext-quickjs-ng-ios-arm64
+          path: third_party/GodotJS-Ext/bin/ios/godotjs-ext.ios.template_release.xcframework/
+          if-no-files-found: error
           retention-days: 14
