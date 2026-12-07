@@ -1155,17 +1155,25 @@ func _migrate_saved_hollowmere_npc_progression() -> void:
 	if not parsed is Dictionary:
 		push_warning("Could not parse Hollowmere profiles for legacy progression migration.")
 		return
+	var starting_loadouts := CampaignCharacterFactory.load_starting_loadouts()
 	for profile_value in parsed.get("characters", []):
 		if not profile_value is Dictionary:
 			continue
 		var profile: Dictionary = profile_value
 		var character_id := String(profile.get("game_id", profile.get("id", "")))
 		var state := simulation.get_character(character_id)
-		if state == null or state.skill_progression_initialized:
+		if state == null:
 			continue
-		var result := CampaignCharacterFactory.migrate_legacy_state(state, profile)
-		if not bool(result.get("ok", false)):
-			push_warning("Legacy Hollowmere NPC %s could not be migrated: %s" % [character_id, result])
+		var wren_needs_rebuild := character_id == "companion_wren_talbot" and (
+			state.class_level_sequence != ["rogue"] or String(state.equipment.get("weapon", "")) != "bow"
+		)
+		if not state.skill_progression_initialized or wren_needs_rebuild:
+			var result := CampaignCharacterFactory.migrate_legacy_state(state, profile, wren_needs_rebuild)
+			if not bool(result.get("ok", false)):
+				push_warning("Legacy Hollowmere NPC %s could not be migrated: %s" % [character_id, result])
+		if character_id == "companion_wren_talbot":
+			CampaignCharacterFactory._apply_starting_loadout(state, starting_loadouts)
+			CampaignCharacterFactory.ensure_wren_skirt_loadout(state)
 
 	var old_mac := simulation.get_character("old_mac")
 	if old_mac != null and not old_mac.skill_progression_initialized:

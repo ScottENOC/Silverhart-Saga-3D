@@ -115,10 +115,10 @@ static func create_npc_state(
 ## Rebuild a legacy saved NPC once when it predates shared skill progression.
 ## Preserve its current damage ratio and live inventory/equipment while replacing
 ## the old hand-authored/default combat stats with the current source profile.
-static func migrate_legacy_state(state: CharacterState, npc_profile: Dictionary) -> Dictionary:
+static func migrate_legacy_state(state: CharacterState, npc_profile: Dictionary, force_rebuild: bool = false) -> Dictionary:
 	if state == null:
 		return {"ok": false, "reason": "missing_character"}
-	if state.skill_progression_initialized:
+	if state.skill_progression_initialized and not force_rebuild:
 		return {"ok": true, "reason": "already_initialised"}
 
 	var previous_max_health := maxi(1, state.max_health)
@@ -155,7 +155,8 @@ static func migrate_legacy_state(state: CharacterState, npc_profile: Dictionary)
 			String(progression.get("race", state.race)),
 			class_sequence,
 			preferred_skills,
-			String(progression.get("seed", "campaign2-npc:" + state.id))
+			String(progression.get("seed", "campaign2-npc:" + state.id)),
+			{"force_rebuild": force_rebuild}
 		)
 	if not bool(build_result.get("ok", false)):
 		push_error("Could not migrate saved NPC %s through SkillProgression: %s" % [state.id, build_result])
@@ -186,13 +187,19 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 	for index in range(item_ids.size()):
 		var item_id := String(item_ids[index])
 		var instance_id := "start_%s_%s_%02d" % [state.id, item_id, index]
-		var item := ItemCatalog.create_instance(item_id, instance_id)
-		if item.is_empty():
-			push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
-			continue
-		if not state.add_inventory_item(item):
-			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
-			continue
+		var item_already_owned := false
+		for inventory_item in state.inventory:
+			if String(inventory_item.get("instance_id", "")) == instance_id:
+				item_already_owned = true
+				break
+		if not item_already_owned:
+			var item := ItemCatalog.create_instance(item_id, instance_id)
+			if item.is_empty():
+				push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
+				continue
+			if not state.add_inventory_item(item):
+				push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
+				continue
 		if not state.equip_inventory_item(instance_id):
 			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
