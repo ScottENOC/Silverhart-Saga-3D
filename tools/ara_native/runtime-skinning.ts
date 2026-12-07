@@ -218,9 +218,13 @@ export function transferRuntimeSkinWeights(
 ): Record<string, number | string> {
   const vertexCount = source.coords.length / 3;
   const influences = source.influencesPerVertex;
-  if (!Number.isInteger(vertexCount) || !Number.isInteger(influences) || influences < 1 || source.skeletonBoneIndices.length !== vertexCount * influences || source.weights.length !== vertexCount * influences)
+  if (!Number.isInteger(vertexCount) || vertexCount < 3 || !Number.isInteger(influences) || influences < 1 || source.skeletonBoneIndices.length !== vertexCount * influences || source.weights.length !== vertexCount * influences)
     throw new Error("Runtime source skin arrays do not match the declared influences per anatomical vertex");
   if (!source.targetBindIndices.length) throw new Error("Runtime output Skin has no bone bindings");
+  if (!source.faceSizes.length || source.faceVerts.length !== source.faceSizes.reduce((sum, size) => sum + size, 0) || source.faceSizes.some((size) => size < 3))
+    throw new Error("Runtime anatomical skin topology is inconsistent");
+  for (const value of source.coords) if (!Number.isFinite(value)) throw new Error("Runtime anatomical skin coordinates contain non-finite values");
+  for (const index of source.faceVerts) if (index >= vertexCount) throw new Error("Runtime anatomical skin topology references a missing vertex");
   for (let i = 0; i < source.weights.length; i++) {
     if (!Number.isFinite(source.weights[i]) || source.weights[i] < 0)
       throw new Error("Runtime source skin contains an invalid weight");
@@ -234,6 +238,7 @@ export function transferRuntimeSkinWeights(
   for (const part of parts) {
       const positions = part.mesh.positions;
       const vertexTotal = positions.length / 3;
+      if (!Number.isInteger(vertexTotal) || vertexTotal < 1) throw new Error("Runtime garment part has invalid vertex positions");
       const queries = part.skinAt ?? positions;
       if (queries.length !== positions.length)
         throw new Error("Runtime skinAt lookup length does not match garment vertex count");
