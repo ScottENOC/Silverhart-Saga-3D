@@ -53,11 +53,11 @@ function regionForBone(name: string): number {
   if (["spine", "chest", "breast", "clavicle"].some((p) => n.startsWith(p))) return REGION.torso;
   if (n.startsWith("neck")) return REGION.neck;
   if (["head", "jaw", "eye"].some((p) => n.startsWith(p))) return REGION.head;
-  if (n.includes("forearm")) return REGION.lowerarm;
-  if (n.includes("shoulder") || n.endsWith("arm")) return REGION.upperarm;
-  if (n.includes("hand") || ["thumb", "index", "middle", "ring", "pinky"].some((p) => n.includes(p))) return REGION.hand;
-  if (n.includes("upleg") || n.includes("thigh")) return REGION.upperleg;
-  if (n.endsWith("leg")) return REGION.lowerleg;
+  if (n.includes("forearm") || n.includes("lowerarm")) return REGION.lowerarm;
+  if (n.includes("shoulder") || n.includes("upperarm") || n.endsWith("arm") || n.includes("arm.")) return REGION.upperarm;
+  if (n.includes("hand") || n.includes("wrist") || n.includes("finger") || ["thumb", "index", "middle", "ring", "pinky"].some((p) => n.includes(p))) return REGION.hand;
+  if (n.includes("upperleg") || n.includes("upleg") || n.includes("thigh")) return REGION.upperleg;
+  if (n.includes("lowerleg") || n.includes("calf") || n.endsWith("leg")) return REGION.lowerleg;
   if (n.includes("foot") || n.includes("toe")) return REGION.foot;
   return 255;
 }
