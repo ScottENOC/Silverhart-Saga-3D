@@ -1,8 +1,9 @@
 class_name KragmoorRunesmithContent
 extends RefCounted
 ## Source-faithful quest flow for Thrain Emberhand's two-step runesmithing path.
-## Crafting recipes remain owned by the crafting system; this module owns only
-## the trust/teaching quests, inventory exchange and journal consequences.
+## The trust quest records the source for-hire unlock. The target repository
+## does not yet contain a shared crafting/recipe service, so the commission UI
+## remains a separate integration rather than being faked in this quest module.
 
 const TRUST_QUEST_ID := "kragmoor_runesmith_trust"
 const TEACH_QUEST_ID := "kragmoor_runesmith_teach"
@@ -10,6 +11,7 @@ const NPC_ID := "deepholds_runesmith"
 const NPC_NAME := "Thrain Emberhand"
 const FACTION_ID := "dwarven_kingdom"
 const ORE_ITEM_ID := "starmetal_ore"
+const CRAFTING_UNLOCK_FLAG := "thrain_crafting_unlocked"
 const TRUST_REWARD_STANDING := 15.0
 const TRUST_REWARD_KNOWLEDGE := 15.0
 const TEACH_REWARD_STANDING := 10.0
@@ -96,7 +98,7 @@ static func greeting(journal: CampaignJournal, player: CharacterState) -> Dictio
 			body = "The forge isn't a curiosity for tourists. Earn the mountain's trust first, then we'll talk."
 			choices.append(_choice("kragmoor_runesmith_wait", "Understood."))
 	elif taught:
-		body = "Back again. What do you need from the forge? The craft is yours now; use it well."
+		body = "Back again. What do you need from the forge? The craft is yours now; use it well. Thrain will also take commissions for a price."
 		choices.append(_choice("kragmoor_runesmith_leave", "Just passing through."))
 	elif teach_status == "active":
 		var needed := 1 if is_dwarf else 2
@@ -113,7 +115,7 @@ static func greeting(journal: CampaignJournal, player: CharacterState) -> Dictio
 		body = "You've more than proven your hands are steady and your word is good. The craft is yours to learn if you want it. Bring me %d shard%s of starmetal and I'll teach you myself." % [1 if is_dwarf else 2, "" if is_dwarf else "s"]
 		choices.append(_choice("kragmoor_runesmith_teach_accept", "I'm listening."))
 	else:
-		body = "Thrain studies you across the forge. " + "The mountain trusts your hands, but runesmithing is a deeper inheritance. Earn the Deepholds' confidence before asking me to teach it."
+		body = "Thrain studies you across the forge. I'll take commissions for a price, now that you've proved yourself. But runesmithing is a deeper inheritance. Earn the Deepholds' confidence before asking me to teach it."
 		choices.append(_choice("kragmoor_runesmith_wait", "Understood."))
 
 	return {"handled":true,"ok":true,"speaker":NPC_NAME,"text":body,"choices":choices}
@@ -208,6 +210,8 @@ static func _complete_ore_exchange(
 	if not bool(completed.get("ok", false)):
 		player.inventory = inventory_before
 		return _failure("The forge errand could not be completed.")
+	if quest_id == TRUST_QUEST_ID:
+		journal.set_world_flag(CRAFTING_UNLOCK_FLAG, true)
 	if grant_skill:
 		player.skills["runesmithing"] = maxi(1, int(player.skills.get("runesmithing", 0)))
 		player.free_skill_ranks["runesmithing"] = maxi(1, int(player.free_skill_ranks.get("runesmithing", 0)))
