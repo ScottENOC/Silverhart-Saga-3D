@@ -190,6 +190,7 @@ func _surface_arrays_with_live_blend_shapes(
 	var shape_positions: Array[PackedVector3Array] = []
 	var shape_normals: Array[PackedVector3Array] = []
 	var shape_weights: Array[float] = []
+	var all_shapes_have_normals := true
 	var total_weight := 0.0
 	for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
 		var shape_name := mesh_instance.mesh.get_blend_shape_name(shape_index)
