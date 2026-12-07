@@ -162,6 +162,177 @@ func _dump_garment_surface_report() -> void:
 			])
 	print("[Ara garment report] END")
 
+func _runtime_skirt_bone_region(bone_name: String) -> bool:
+	var value := bone_name.to_lower().replace("_", "").replace("mixamorig:", "")
+	return value.contains("spine") or value.contains("chest") or value.contains("hips") or value.contains("pelvis") or value.contains("anatomy") or value.contains("upleg") or value.contains("thigh") or value.contains("leg") or value.contains("foot") or value.contains("toe")
+
+
+func _runtime_skirt_bone_position(skeleton: Skeleton3D, candidates: Array[String]) -> Vector3:
+	for candidate in candidates:
+		var index := skeleton.find_bone(candidate)
+		if index >= 0:
+			var world_position: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(index).origin
+			return model_root.to_local(world_position) * 10.0
+	return Vector3(INF, INF, INF)
+
+
+func _runtime_skirt_body_source(skeleton: Skeleton3D) -> Dictionary:
+	var points: Array[Vector3] = []
+	var influences: Array[Dictionary] = []
+	var source_skin: Skin
+	var meshes: Array[MeshInstance3D] = []
+	_collect_skinned_meshes(model_root, meshes)
+	for mesh_instance in meshes:
+		if mesh_instance.mesh == null:
+			continue
+		if source_skin == null and mesh_instance.skin != null:
+			source_skin = mesh_instance.skin
+		for surface in range(mesh_instance.mesh.get_surface_count()):
+			var label := _surface_label(mesh_instance, surface)
+			if not label.contains("skin") and not label.contains("anatomy"):
+				continue
+			var arrays := mesh_instance.mesh.surface_get_arrays(surface)
+			if arrays.size() <= Mesh.ARRAY_WEIGHTS:
+				continue
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+			if bones.size() != vertices.size() * 4 or weights.size() != vertices.size() * 4:
+				continue
+			for vertex_index in range(vertices.size()):
+				var strongest := -1
+				var strongest_weight := 0.0
+				for slot in range(4):
+					var weight := weights[vertex_index * 4 + slot]
+					var bone_index := bones[vertex_index * 4 + slot]
+					if weight > strongest_weight and bone_index >= 0 and bone_index < skeleton.get_bone_count():
+						strongest = bone_index
+						strongest_weight = weight
+				if strongest < 0 or not _runtime_skirt_bone_region(String(skeleton.get_bone_name(strongest))):
+					continue
+				var model_point := model_root.to_local(mesh_instance.to_global(vertices[vertex_index]))
+				points.append(model_point * 10.0)
+				var vertex_bones := PackedInt32Array()
+				var vertex_weights := PackedFloat32Array()
+				for slot in range(4):
+					vertex_bones.append(bones[vertex_index * 4 + slot])
+					vertex_weights.append(weights[vertex_index * 4 + slot])
+				influences.append({"bones": vertex_bones, "weights": vertex_weights})
+	if points.size() < 32 or source_skin == null:
+		return {"ok": false, "error": "Accepted skinned body surfaces or their Skin resource were not found"}
+	var left_hip := _runtime_skirt_bone_position(skeleton, ["LeftUpLeg", "mixamorig:LeftUpLeg", "upperleg01.L"])
+	var right_hip := _runtime_skirt_bone_position(skeleton, ["RightUpLeg", "mixamorig:RightUpLeg", "upperleg01.R"])
+	var left_foot := _runtime_skirt_bone_position(skeleton, ["LeftFoot", "mixamorig:LeftFoot", "foot.L"])
+	var right_foot := _runtime_skirt_bone_position(skeleton, ["RightFoot", "mixamorig:RightFoot", "foot.R"])
+	var neck := _runtime_skirt_bone_position(skeleton, ["Neck", "mixamorig:Neck", "neck01"])
+	if left_hip.x == INF or right_hip.x == INF or left_foot.x == INF or right_foot.x == INF or neck.x == INF:
+		return {"ok": false, "error": "Required Ara skirt landmarks could not be resolved on the wearer's skeleton"}
+	var torso_z := 0.0
+	var torso_count := 0
+	for i in range(points.size()):
+		torso_z += points[i].z
+		torso_count += 1
+	torso_z /= maxf(1.0, float(torso_count))
+	return {
+		"ok": true,
+		"points": points,
+		"influences": influences,
+		"skin": source_skin,
+		"landmarks": {
+			"hip_y": (left_hip.y + right_hip.y) * 0.5,
+			"neck_y": neck.y,
+			"torso_z": torso_z,
+			"left_foot_y": left_foot.y,
+			"right_foot_y": right_foot.y
+		}
+	}
+
+
+func _runtime_skirt_skinned_mesh(source_mesh: ArrayMesh, skin_reference: PackedVector3Array, source_points: Array[Vector3], source_influences: Array[Dictionary], skin_resource: Skin, label: String) -> MeshInstance3D:
+	if source_mesh == null or source_mesh.get_surface_count() == 0 or skin_reference.is_empty():
+		return null
+	var source_arrays := source_mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = source_arrays[Mesh.ARRAY_VERTEX]
+	if vertices.size() != skin_reference.size():
+		push_warning("Procedural skirt %s skin-reference count does not match generated vertices" % label)
+		return null
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	bones.resize(vertices.size() * 4)
+	weights.resize(vertices.size() * 4)
+	for vertex_index in range(vertices.size()):
+		var nearest := -1
+		var nearest_distance := INF
+		for source_index in range(source_points.size()):
+			var distance := skin_reference[vertex_index].distance_squared_to(source_points[source_index])
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest = source_index
+		if nearest < 0:
+			return null
+		var influence: Dictionary = source_influences[nearest]
+		var source_bones: PackedInt32Array = influence.bones
+		var source_weights: PackedFloat32Array = influence.weights
+		for slot in range(4):
+			bones[vertex_index * 4 + slot] = source_bones[slot]
+			weights[vertex_index * 4 + slot] = source_weights[slot]
+	source_arrays[Mesh.ARRAY_BONES] = bones
+	source_arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var skinned := ArrayMesh.new()
+	skinned.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, source_arrays)
+	var material := StandardMaterial3D.new()
+	material.roughness = 0.82
+	skinned.surface_set_material(0, material)
+	skinned.surface_set_name(0, label)
+	var instance := MeshInstance3D.new()
+	instance.name = "Procedural_%s" % label
+	instance.mesh = skinned
+	instance.skin = skin_resource
+	instance.set_meta("ara_external_garment", true)
+	return instance
+
+
+func _load_procedural_skirt_attachment() -> bool:
+	var skeleton := _find_skeleton(model_root)
+	if skeleton == null:
+		push_warning("Cannot generate procedural skirt: wearer has no Skeleton3D")
+		return false
+	var source := _runtime_skirt_body_source(skeleton)
+	if not bool(source.get("ok", false)):
+		push_warning("Procedural skirt source unavailable for %s: %s" % [character_id, source.get("error", "unknown error")])
+		return false
+	var generator = load("res://scripts/presentation/ara_parametric_skirt_geometry.gd")
+	if generator == null:
+		push_error("Procedural skirt geometry script failed to load")
+		return false
+	var built: Dictionary = generator.build(source.points, source.landmarks, {})
+	if not bool(built.get("ok", false)):
+		push_warning("Procedural skirt generation failed for %s: %s" % [character_id, built.get("error", "unknown error")])
+		return false
+	var attachments: Array[MeshInstance3D] = []
+	var skirt := _runtime_skirt_skinned_mesh(built.mesh, built.skin_reference, source.points, source.influences, source.skin, "Skirt")
+	if skirt == null:
+		push_warning("Procedural skirt skin binding failed for %s" % character_id)
+		return false
+	model_root.add_child(skirt)
+	skirt.skeleton = model_root.get_path_to(skeleton)
+	attachments.append(skirt)
+	var waistband := _runtime_skirt_skinned_mesh(built.waistband_mesh, built.waistband_skin_reference, source.points, source.influences, source.skin, "Waistband")
+	if waistband != null:
+		model_root.add_child(waistband)
+		waistband.skeleton = model_root.get_path_to(skeleton)
+		attachments.append(waistband)
+	else:
+		skirt.queue_free()
+		push_warning("Procedural skirt waistband skin binding failed for %s" % character_id)
+		return false
+	for instance in attachments:
+		instance.visible = false
+	garment_attachments["skirt"] = attachments
+	print("[Ara procedural skirt] character=%s diagnostics=%s" % [character_id, JSON.stringify(built.info)])
+	return true
+
+
 func _character_garment_asset_path(garment_id: String) -> String:
 	if loaded_asset_path.is_empty() or character_id.is_empty():
 		return ""
@@ -223,6 +394,8 @@ func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
 func _load_garment_attachment(garment_id: String) -> bool:
 	if model_root == null:
 		return false
+	if garment_id == "skirt" and _load_procedural_skirt_attachment():
+		return true
 	var requires_fitted_asset := character_id in [
 		"player",
 		"companion_wren_talbot",
