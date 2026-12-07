@@ -316,7 +316,7 @@ static func _record_counsel(simulation: WorldSimulation, decision_id: String, co
 		_record_persistent_event(simulation, THRAIN_RELATIONSHIP_ID, "last_hold:asked_for_counsel", {
 			"familiarity": 2, "trust": 3, "friendship": 2
 		})
-	elif decision_id == "mirabel_counsel_heard":
+	elif decision_id == "mirabel_counsel_heard" and simulation.is_party_member(MIRABEL_COMPANION_ID):
 		var companion_relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
 		if companion_relationships != null:
 			companion_relationships.note_conversation(MIRABEL_COMPANION_ID, "mirabel:balrik_last_hold", 2)
