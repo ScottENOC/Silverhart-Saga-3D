@@ -19,7 +19,9 @@ func _run_tests() -> void:
 	player.gold = 1000
 	assert(bool(QUEST_REGISTRY.register_definitions(simulation).get("ok", false)))
 
-	_add_item(player, "starmetal_ore", "ore_a", 2)
+	# Materials may be carried as separate item instances; the recipe consumes across stacks.
+	_add_item(player, "starmetal_ore", "ore_a", 1)
+	_add_item(player, "starmetal_ore", "ore_b", 1)
 	var denied := CRAFTING.resolve_choice(simulation, "rune_forge_craft_starforged_blade")
 	assert(not bool(denied.get("ok", false)))
 	assert(String(denied.get("reason", "")) == "runesmithing_skill_required")
