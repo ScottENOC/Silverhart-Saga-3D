@@ -368,6 +368,9 @@ func _test_campaign_character_factory() -> void:
 		if profile_race in ["human", "dwarf", "elf", "goblin", "orc"]:
 			_check(built.base_health == 10, "Standard humanoid NPCs must use ten base HP: " + profile_id)
 		_check(built.base_damage == 1, "Hollowmere NPC base damage must use the canonical one-point base: " + profile_id)
+		var offhand_id := String(built.equipment.get("offhand", ""))
+		if String(ItemCatalog.get_definition(offhand_id).get("type", "")) == "shield":
+			_check(int(built.skills.get("shield_proficiency", 0)) >= 1, "NPCs carrying shields must buy shield proficiency: " + profile_id)
 	var wren := CampaignCharacterFactory.create_npc_state(
 		"companion_wren_talbot",
 		"Wren Talbot",

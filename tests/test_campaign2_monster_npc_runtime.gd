@@ -61,6 +61,11 @@ func _initialize() -> void:
 			push_error("Monster-backed NPC %s has incorrect health: base %d, current %d/%d expected base %d, %d/%d." % [character_id, state.base_health, state.health, state.max_health, expected_base_hp, expected_hp, expected_max_hp])
 			quit(1)
 			return
+		var offhand_id := String(state.equipment.get("offhand", ""))
+		if String(ItemCatalog.get_definition(offhand_id).get("type", "")) == "shield" and int(state.skills.get("shield_proficiency", 0)) < 1:
+			push_error("Monster-backed NPC %s carries a shield without purchasing shield proficiency." % character_id)
+			quit(1)
+			return
 		for item_id_variant in profile.get("custom_equipment", []):
 			var item_id := String(item_id_variant)
 			var found := false
