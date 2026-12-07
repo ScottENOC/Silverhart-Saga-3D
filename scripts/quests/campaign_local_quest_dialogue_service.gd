@@ -449,6 +449,8 @@ static func resolve_choice(
 		tribute_result["handled"] = true
 		if bool(tribute_result.get("quest_completed", false)):
 			tribute_result["status_message"] = "Quest complete: The Baron's Tribute. (+20 gold)"
+		elif not bool(tribute_result.get("ok", false)) and String(tribute_result.get("reason", "")) == "no_red_gem":
+			tribute_result["status_message"] = "You don't have the red gem the Baron requested."
 		if choice_id in ["baron_tribute_wait", "baron_tribute_leave"]:
 			tribute_result["close"] = true
 		return tribute_result
