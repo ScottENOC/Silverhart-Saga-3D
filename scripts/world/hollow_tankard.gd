@@ -2967,7 +2967,7 @@ func _restore_ashveil_actor() -> void:
 		self,
 		actor_by_id,
 		Callable(self, "_hex_world_position"),
-		_find_valid_spawn_hex(ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_HEX)
+		ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_HEX
 	)
 	if not bool(restored.get("ok", false)):
 		push_warning("Ashveil world actor could not be restored: %s" % restored)
