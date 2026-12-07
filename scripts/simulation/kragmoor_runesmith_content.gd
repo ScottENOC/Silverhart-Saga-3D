@@ -137,7 +137,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			if not bool(started.get("ok", false)):
 				return _failure("That forge errand cannot be started just now.")
 			journal.record_decision(TRUST_QUEST_ID, "accepted", "yes")
-			return _success(simulation, true, false)
+			return _success(simulation, true, false, 0, false, TRUST_QUEST_ID)
 		"kragmoor_runesmith_trust_turn_in":
 			return _complete_ore_exchange(simulation, TRUST_QUEST_ID, 1, "starmetal_delivered", TRUST_REWARD_STANDING, TRUST_REWARD_KNOWLEDGE, false)
 		"kragmoor_runesmith_teach_accept":
@@ -157,7 +157,7 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			if not bool(started.get("ok", false)):
 				return _failure("That teaching errand cannot be started just now.")
 			journal.record_decision(TEACH_QUEST_ID, "accepted", "yes")
-			return _success(simulation, true, false)
+			return _success(simulation, true, false, 0, false, TEACH_QUEST_ID)
 		"kragmoor_runesmith_teach_turn_in":
 			var needed := 1 if player.race.to_lower() == "dwarf" else 2
 			return _complete_ore_exchange(simulation, TEACH_QUEST_ID, needed, "teaching_ore_delivered", TEACH_REWARD_STANDING, TEACH_REWARD_KNOWLEDGE, true)
@@ -213,13 +213,13 @@ static func _complete_ore_exchange(
 		player.free_skill_ranks["runesmithing"] = maxi(1, int(player.free_skill_ranks.get("runesmithing", 0)))
 		player.sync_skill_effects()
 	journal.adjust_faction_reputation(FACTION_ID, standing_reward, knowledge_reward, "Thrain Emberhand's runesmithing quest")
-	return _success(simulation, false, true, needed, grant_skill)
+	return _success(simulation, false, true, needed, grant_skill, quest_id)
 
 
-static func _success(simulation: WorldSimulation, quest_started: bool, quest_completed: bool, ore_consumed: int = 0, skill_granted: bool = false) -> Dictionary:
-	var status_message := "Quest added: The Forge Trusts a Stranger." if quest_started and simulation.campaign_journal.quest_state(TRUST_QUEST_ID).is_empty() else ""
-	if quest_started and not status_message.is_empty() and String(simulation.campaign_journal.quest_state(TEACH_QUEST_ID).get("status", "")) == "active":
-		status_message = "Quest added: The Forge Remembers Its Own."
+static func _success(simulation: WorldSimulation, quest_started: bool, quest_completed: bool, ore_consumed: int = 0, skill_granted: bool = false, quest_id: String = "") -> Dictionary:
+	var status_message := ""
+	if quest_started:
+		status_message = "Quest added: The Forge Remembers Its Own." if quest_id == TEACH_QUEST_ID else "Quest added: The Forge Trusts a Stranger."
 	if quest_completed:
 		status_message = "Quest complete: The Forge Remembers Its Own. Runesmithing learned." if skill_granted else "Quest complete: The Forge Trusts a Stranger."
 	return {
