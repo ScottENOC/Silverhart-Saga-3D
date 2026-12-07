@@ -22,12 +22,12 @@ func _run() -> void:
 	assert(not front_hit.is_empty(), "front ray should intersect the quad")
 	assert(front_hit.face == 0)
 	assert(front_hit.p.distance_to(Vector3(0.25, 0.25, 0)) < 0.00001)
-	assert(front_hit.n.dot(Vector3.FORWARD) > 0.99, "front-facing ray normal should face +Z")
+	assert(front_hit.n.dot(Vector3.BACK) > 0.99, "front-facing ray normal should face +Z")
 
 	var back_built: Dictionary = PROJECTION.build_caster(surface, "back")
 	var back_hit: Dictionary = PROJECTION.hit(back_built.caster, 0.25, 0.25)
 	assert(not back_hit.is_empty())
-	assert(back_hit.n.dot(Vector3.BACK) > 0.99, "back-facing ray normal should face -Z")
+	assert(back_hit.n.dot(Vector3.FORWARD) > 0.99, "back-facing ray normal should face -Z")
 	assert(PROJECTION.hit(front_built.caster, 4.0, 4.0).is_empty(), "misses should return an empty result")
 
 	var grid: Array = []
@@ -36,7 +36,7 @@ func _run() -> void:
 		for j in range(3):
 			row.append(Vector3(float(j), float(i), 0.0))
 		grid.append(row)
-	var lifted: Array = PROJECTION.lift_grid(grid, 0.05, Vector3.FORWARD, 0)
+	var lifted: Array = PROJECTION.lift_grid(grid, 0.05, Vector3.BACK, 0)
 	assert(lifted.size() == 3 and lifted[1].size() == 3)
 	for row in lifted:
 		for point in row:
