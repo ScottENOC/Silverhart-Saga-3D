@@ -3452,6 +3452,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			var clicked_hex: Vector2i = _screen_position_to_hex(mouse_event.position)
 			if clicked_hex != INVALID_HEX:
+				if simulation.is_in_combat and combat_controller != null:
+					var clicked_character_id := String(simulation.occupied_hexes.get(clicked_hex, ""))
+					var clicked_character := simulation.get_character(clicked_character_id) if not clicked_character_id.is_empty() else null
+					if clicked_character != null and clicked_character.side == "enemy":
+						combat_controller.request_player_attack(encounter_active, active_character_id, clicked_character_id)
+						get_viewport().set_input_as_handled()
+						return
 				if camp_selection_mode:
 					_select_camp_site(clicked_hex)
 				else:
