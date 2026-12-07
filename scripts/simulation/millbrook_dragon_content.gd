@@ -85,6 +85,11 @@ static func ensure_ashveil(simulation: WorldSimulation, character_registry: Camp
 	var state := MONSTER_STATE_FACTORY.create_state(profile, spawn_hex)
 	if state == null:
 		return {"ok":false,"reason":"dragon_state_creation_failed"}
+	# The shared monster factory applies combat-template data; named NPC
+	# presentation traits remain profile-owned and must be copied onto the
+	# live CharacterState explicitly.
+	state.is_flying = bool(profile.get("is_flying", false))
+	state.creature_size = int(profile.get("creature_size", 1))
 	for tag_value in profile.get("source_tags", []):
 		var tag := String(tag_value)
 		if not state.tags.has(tag):
