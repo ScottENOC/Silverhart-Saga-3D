@@ -848,7 +848,7 @@ func _apply_targeted_weapon_grip(
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {
 			"ok": false,
-			"reason": "shared arm reach did not converge (frames=%d grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f grip_target_world=%s solver_wrist_world=%s requested_fingertip_world=%s planner_goal_world=%s planner_solved_tip_world=%s live_wrist_world=%s live_fingertip_bone_world=%s live_grip_world=%s solver_tip_offset_dir_world=%s planner_hand_dir_world=%s reasons=%s)" % [
+			"reason": "shared arm reach did not converge (frames=%d grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f grip_target_world=%s solver_wrist_world=%s requested_fingertip_world=%s planner_goal_world=%s planner_solved_tip_world=%s live_wrist_world=%s live_fingertip_bone_world=%s live_grip_world=%s solver_tip_offset_dir_world=%s planner_hand_dir_world=%s solver_expected_fingertip_world=%s planner_expected_fingertip_world=%s reasons=%s)" % [
 				convergence_frames, convergence_grip_error, str(reach_result.get("valid", false)),
 				str(reach_result.get("clamped", false)), str(reach_result.get("planner_clamped", false)),
 				float(reach_result.get("shortfall_m", 0.0)), str(grip_target_world),
@@ -861,6 +861,8 @@ func _apply_targeted_weapon_grip(
 				str(grip_world),
 				str(command.get("solver_tip_offset_dir_world", Vector3.ZERO)),
 				str(command.get("planner_hand_dir_world", Vector3.ZERO)),
+				str(command.get("solver_expected_fingertip_world", Vector3.ZERO)),
+				str(command.get("planner_expected_fingertip_world", Vector3.ZERO)),
 				str(reach_result.get("reasons", []))
 			],
 			"shortfall_m": shortfall,
