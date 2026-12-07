@@ -146,9 +146,6 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 
 	if target_skin == null:
 		return _failure("Character model contains no recognised skinned Skin_Anatomy surface.")
-	for bone_index in range(target_bind_indices.size()):
-		if target_bind_indices[bone_index] == 65535:
-			continue
 	var joint_positions := {}
 	for joint_key in JOINT_ALIASES:
 		var bone_index := _find_bone_by_aliases(skeleton, JOINT_ALIASES[joint_key])
@@ -165,7 +162,8 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 		"skeletonBoneNames": skeleton_names,
 		"targetBindIndices": target_bind_indices,
 		"jointPositions": joint_positions,
-		"bodyVariant": body_variant
+		"bodyVariant": body_variant,
+		"targetSkin": target_skin
 	}
 
 
