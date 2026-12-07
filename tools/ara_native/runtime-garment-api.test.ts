@@ -27,6 +27,11 @@ assert.throws(
 );
 
 assert.throws(
+  () => buildRuntimeGarment(surface({ coordinate_system: "metres" as RuntimeBodySurface["coordinate_system"] }), { kind: "skirt" }),
+  /Unsupported runtime Ara body-surface schema or coordinate system/,
+);
+
+assert.throws(
   () => buildRuntimeGarment(surface({
     coords: new Float32Array([0, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
