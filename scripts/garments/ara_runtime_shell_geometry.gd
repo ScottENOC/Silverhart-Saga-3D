@@ -89,7 +89,7 @@ static func build_shell(body: AraRuntimeBody, spec: Dictionary) -> Dictionary:
 			edge_counts[edge] = int(edge_counts.get(edge, 0)) + 1
 
 	if int(spec.get("relax", 0)) > 0:
-		_relax_interior(face_starts, body, remap, positions, edge_counts, vertex_count, int(spec.get("relax", 0)))
+		positions = _relax_interior(face_starts, body, positions, remap, edge_counts, vertex_count, int(spec.get("relax", 0)))
 
 	var boundary_neighbors: Dictionary = {}
 	for start in face_starts:
@@ -209,7 +209,8 @@ static func _face_neighbors(face: int, face_verts: PackedInt32Array, edge_faces:
 	return output
 
 
-static func _relax_interior(face_starts: Array[int], body: AraRuntimeBody, remap: Dictionary, positions: PackedFloat32Array, edge_counts: Dictionary, vertex_count: int, passes: int) -> void:
+static func _relax_interior(face_starts: Array[int], body: AraRuntimeBody, positions_in: PackedFloat32Array, remap: Dictionary, edge_counts: Dictionary, vertex_count: int, passes: int) -> PackedFloat32Array:
+	var positions := positions_in.duplicate()
 	var neighbors: Dictionary = {}
 	var boundary: Dictionary = {}
 	for start in face_starts:
@@ -242,9 +243,7 @@ static func _relax_interior(face_starts: Array[int], body: AraRuntimeBody, remap
 			next[offset + 1] = relaxed.y
 			next[offset + 2] = relaxed.z
 		positions = next
-	# Copy back into the caller's packed array (Packed arrays are value-like).
-	# This helper is intentionally inlined by passing the same array through the result.
-	# GDScript packed arrays use copy-on-write, so write each relaxed coordinate back below.
+	return positions
 
 
 static func _shell_vertex(vertex: int, body: AraRuntimeBody, offset_spec: Variant, remap: Dictionary, positions: PackedFloat32Array, references: PackedInt32Array) -> int:
