@@ -3,6 +3,7 @@ extends RefCounted
 ## first personal quest. Quest state and persistence remain in CompanionQuestChainState.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const REYNA_EMPTY_BLIND_QUEST_ID := "reyna_empty_blind"
 
@@ -203,6 +204,7 @@ static func _reyna_resolution_dialogue(simulation: WorldSimulation) -> Dictionar
 			"view_id": String(view.get("id", "")),
 			"label": String(view.get("label", "Ask for their view."))
 		})
+	choices.append({"id":"reyna_empty_blind_review_menu","label":"Consider what the others may think of each choice."})
 	choices.append({"id": "continue", "label": "Not yet."})
 	return {
 		"text": "Reyna keeps her voice low. “Tamsin and the others got people killed. They were also prisoners when this started, and now they know the raiders’ routes better than half the garrison. There is no version where I get my old hunting partner back untouched. So: what do we do with the person she is now?”",
@@ -385,6 +387,15 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 			"ok":true,
 			"dialogue":{"speaker":"Reyna Fletcher","text":response,"choices":[{"id":"continue","label":"Right."}]}
 		}
+	if choice_id == "reyna_empty_blind_review_menu":
+		var outcomes := ["turn_in","witness_deal","double_agent","let_disappear"]
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review_menu(simulation, REYNA_EMPTY_BLIND_QUEST_ID, outcomes, "reyna_empty_blind_review:", "reyna_empty_blind_review_back")}
+	if choice_id.begins_with("reyna_empty_blind_review:"):
+		var outcome := choice_id.trim_prefix("reyna_empty_blind_review:")
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review(simulation, REYNA_EMPTY_BLIND_QUEST_ID, outcome, "reyna_empty_blind_review_back")}
+	if choice_id == "reyna_empty_blind_review_back":
+		var current := _reyna_resolution_dialogue(simulation)
+		return {"handled":true,"ok":true,"dialogue":{"speaker":"Reyna Fletcher","text":String(current.get("text","")),"choices":current.get("choices",[])}}
 	if choice_id == "reyna_empty_blind_resolve":
 		var resolution_id := String(choice.get("resolution_id", ""))
 		var resolved := chain.resolve_prerequisite(
