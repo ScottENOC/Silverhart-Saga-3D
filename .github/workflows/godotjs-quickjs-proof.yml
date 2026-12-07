@@ -255,12 +255,24 @@ jobs:
             find third_party/GodotJS-Ext/bin/ios -maxdepth 2 -print 2>/dev/null || true
             exit 1
           fi
+          python - "$framework/Info.plist" <<'PY'
+          import plistlib, sys
+          with open(sys.argv[1], "rb") as stream:
+              info = plistlib.load(stream)
+          libraries = info.get("AvailableLibraries", [])
+          platforms = {(item.get("SupportedPlatform"), item.get("SupportedPlatformVariant"), tuple(item.get("SupportedArchitectures", []))) for item in libraries}
+          print("XCFramework slices:", platforms)
+          if not any(platform == "ios" and variant is None and "arm64" in archs for platform, variant, archs in platforms):
+              raise SystemExit("Missing iOS device arm64 slice")
+          if not any(platform == "ios" and variant == "simulator" and "arm64" in archs for platform, variant, archs in platforms):
+              raise SystemExit("Missing iOS simulator arm64 slice")
+          PY
           find "$framework" -maxdepth 3 -type f -print
 
       - name: Upload iOS QuickJS-NG xcframework
         uses: actions/upload-artifact@v4
         with:
           name: godotjs-ext-quickjs-ng-ios-arm64
-          path: third_party/GodotJS-Ext/bin/ios/godotjs-ext.ios.template_release.xcframework/
+          path: third_party/GodotJS-Ext/bin/ios/
           if-no-files-found: error
           retention-days: 14

@@ -58,3 +58,27 @@ build must preserve the required notices and provide the corresponding
 relinking/modification rights and materials under the LGPL terms. This is a
 technical integration note, not a legal opinion; distribution packaging still
 needs a deliberate licence-compliance review.
+
+## iOS export and sideloading
+
+The extension manifest includes an iOS release entry. The
+**GodotJS QuickJS-NG compatibility proof** workflow has a separate macOS job
+that builds both the iPhone-device and Apple-silicon simulator slices and
+packages them as an XCFramework artifact. Download the artifact named
+`godotjs-ext-quickjs-ng-ios-arm64` from a successful workflow run.
+
+On a Mac with Xcode installed, install the downloaded artifact into the project:
+
+```sh
+bash tools/ci/install_godotjs_ios_runtime.sh ~/Downloads/godotjs-ext-quickjs-ng-ios-arm64.zip
+```
+
+Then export the Godot project for iOS and complete the Xcode build/signing
+steps. Godot's iOS exporter requires macOS and Xcode; a Windows-only machine
+cannot produce the final signed IPA. The native extension is platform-specific,
+but the TypeScript garment generator and its generated runtime bundle remain
+the same source across Windows and iOS.
+
+A future automated IPA workflow can run on a macOS CI runner, but it will need
+the Apple signing certificate and provisioning profile supplied as protected
+CI secrets. The iOS XCFramework build alone does not sign or produce an IPA.
