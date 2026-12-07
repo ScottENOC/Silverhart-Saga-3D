@@ -19,6 +19,8 @@ const IRONBOND_MISSING_COURIER = preload("res://scripts/simulation/ironbond_miss
 const BARON_TRIBUTE = preload("res://scripts/simulation/baron_tribute_content.gd")
 const DWARVEN_AMBASSADOR = preload("res://scripts/simulation/dwarven_ambassador_content.gd")
 const DEEPHOLDS_LETTER = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const DEEPHOLDS_QUESTS = preload("res://scripts/simulation/deepholds_quest_content.gd")
+const KRAGMOOR_RUNESMITH = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_content.gd")
 const ORE_ROAD_REOPENED = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -58,6 +60,10 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "baron_tribute", "register": Callable(BARON_TRIBUTE, "register_definition")},
 	{"id": "dwarven_toll", "register": Callable(DWARVEN_AMBASSADOR, "register_definition")},
 	{"id": "deepholds_letter", "register": Callable(DEEPHOLDS_LETTER, "register_definition")},
+	{"id": "deepholds_infestation", "register": Callable(DEEPHOLDS_QUESTS, "register_infestation_definition")},
+	{"id": "balrik_last_hold", "register": Callable(DEEPHOLDS_QUESTS, "register_last_hold_definition")},
+	{"id": "kragmoor_runesmith_trust", "register": Callable(KRAGMOOR_RUNESMITH, "register_trust_definition")},
+	{"id": "kragmoor_runesmith_teach", "register": Callable(KRAGMOOR_RUNESMITH, "register_teach_definition")},
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
 	{"id": "buried_road", "register": Callable(ORE_ROAD_REOPENED, "register_buried_road_definition")},

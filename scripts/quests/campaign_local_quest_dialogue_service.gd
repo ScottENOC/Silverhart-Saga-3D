@@ -35,6 +35,8 @@ const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_co
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
+const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -77,6 +79,10 @@ static func record_goblin_scout_note_read(simulation: WorldSimulation) -> Dictio
 
 static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
+
+
+static func read_sunken_deep_warning(simulation: WorldSimulation) -> Dictionary:
+	return DEEPHOLDS_QUEST_CONTENT.read_warning(simulation)
 
 
 static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictionary:
@@ -268,8 +274,17 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
-	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador"]:
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+		var letter_dialogue := DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not letter_dialogue.is_empty():
+			return letter_dialogue
+		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["deepholds_foreman", "foreman_dornik_coalbeard", "dornik_coalbeard"]:
+		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["deepholds_runesmith", "thrain_emberhand"]:
+		return KRAGMOOR_RUNESMITH_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -307,6 +322,8 @@ static func dialogue_for_world_object(simulation: WorldSimulation, object_id: St
 		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
 		return NECROMANCER_HUNT_CONTENT.dialogue_for_phylactery_core(simulation)
+	if object_id in ["sunken_deep_warning", "sunken_warning"]:
+		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_world_object(simulation, object_id)
 	return {}
 
 ## Single world/battle integration point for both sides of the Northwatch siege.
@@ -366,6 +383,10 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("kragmoor_runesmith_"):
+		return KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("balrik_last_hold_") or choice_id == "sunken_deep_warning_read":
+		return DEEPHOLDS_QUEST_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "wizard_vendetta_open_queen":
 		var queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
 		if queen_dialogue.is_empty():
