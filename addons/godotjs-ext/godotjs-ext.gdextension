@@ -1,0 +1,16 @@
+[information]
+name = "GodotJS-Ext (QuickJS-NG)"
+version = "pinned cb2b868"
+description = "Embedded TypeScript/JavaScript runtime for Silverhart Saga 3D."
+author = "Daylily-Zeleen"
+repo = "https://github.com/Daylily-Zeleen/GodotJS-Ext"
+
+[configuration]
+entry_symbol = "jsb_gdextension_init"
+compatibility_minimum = 4.7
+reloadable = false
+
+[libraries]
+windows.debug.editor.x86_64 = "bin/windows/godotjs-ext.windows.editor.x86_64.dll"
+windows.debug.x86_64 = "bin/windows/godotjs-ext.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "bin/windows/godotjs-ext.windows.template_release.x86_64.dll"
