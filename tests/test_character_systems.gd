@@ -403,6 +403,33 @@ func _test_campaign_character_factory() -> void:
 	_check(bool(migration.get("ok", false)) and legacy_wren.skill_progression_initialized, "Legacy saved companions should be rebuilt through shared progression")
 	_check(legacy_wren.class_level_sequence == ["rogue"] and legacy_wren.progression_mode == "companion", "Legacy Wren should migrate to the authored Rogue build")
 	_check(legacy_wren.health == roundi(float(legacy_wren.max_health) * 0.5), "Legacy NPC migration should preserve the current health ratio")
+	var previously_built_wren := CharacterState.new("companion_wren_talbot", "Wren Talbot")
+	previously_built_wren.skill_progression_initialized = true
+	previously_built_wren.class_level_sequence = ["fighter"]
+	previously_built_wren.level = 1
+	previously_built_wren.progression_mode = "companion"
+	previously_built_wren.side = "player"
+	previously_built_wren.equipment["weapon"] = "sword"
+	previously_built_wren.health = 10
+	previously_built_wren.max_health = 20
+	var forced_wren_migration := CampaignCharacterFactory.migrate_legacy_state(previously_built_wren, wren_profile, true)
+	_check(bool(forced_wren_migration.get("ok", false)) and previously_built_wren.class_level_sequence == ["rogue"], "Previously built Wren saves should be upgraded from Fighter to Rogue")
+	CampaignCharacterFactory._apply_starting_loadout(previously_built_wren, loadouts)
+	CampaignCharacterFactory.ensure_wren_skirt_loadout(previously_built_wren)
+	_check(String(previously_built_wren.equipment.get("weapon", "")) == "bow", "Saved Wren should receive the new starting bow")
+
+	var exact_orc := CharacterState.new("exact_orc", "Exact Orc")
+	var exact_orc_result := NPCSkillSpending.build_authored(exact_orc, "orc", ["fighter"], {"health": 3}, "test:exact-orc", {"base_health": 10, "spend_remaining_points": false})
+	_check(bool(exact_orc_result.get("ok", false)) and int(exact_orc.skills.get("health", 0)) == 3, "Orc encounter builds should purchase their authored Health ranks")
+	var exact_goblin := CharacterState.new("exact_goblin", "Exact Goblin")
+	var exact_goblin_result := NPCSkillSpending.build_authored(exact_goblin, "goblin", ["fighter", "rogue"], {"health": 1, "meleeDamage": 1, "stealth_rogue": 1}, "test:exact-goblin", {"base_health": 10, "spend_remaining_points": false})
+	_check(bool(exact_goblin_result.get("ok", false)) and int(exact_goblin.skills.get("stealth_rogue", 0)) == 1, "Goblin encounter builds should purchase their authored stealth ranks")
+	var exact_ogre := CharacterState.new("exact_ogre", "Exact Ogre")
+	var exact_ogre_result := NPCSkillSpending.build_authored(exact_ogre, "ogre", ["fighter", "fighter", "fighter"], {"health": 3, "club_hit": 2, "club_dmg": 2}, "test:exact-ogre", {"base_health": 140, "spend_remaining_points": false})
+	_check(bool(exact_ogre_result.get("ok", false)) and exact_ogre.max_health == 170 and int(exact_ogre.skills.get("club_dmg", 0)) == 2, "Ogre encounter builds should derive HP and club damage from base stats and skills")
+	var exact_skeleton := CharacterState.new("exact_skeleton", "Exact Skeleton")
+	var exact_skeleton_result := NPCSkillSpending.build_authored(exact_skeleton, "skeleton", ["fighter"], {"health": 1, "sword_hit": 1, "sword_dmg": 1}, "test:exact-skeleton", {"base_health": 40, "spend_remaining_points": false})
+	_check(bool(exact_skeleton_result.get("ok", false)) and exact_skeleton.max_health == 50 and int(exact_skeleton.skills.get("sword_dmg", 0)) == 1, "Skeleton encounter builds should use the shared skill system")
 
 	# Aldric's entry explicitly authors class levels and skill picks.
 	var aldric := CampaignCharacterFactory.create_npc_state(
