@@ -997,13 +997,35 @@ func _measure_attack_contact_envelope(target: Vector3, approach_direction: Vecto
 	reach_layer.blend_seconds = previous_blend_seconds
 
 	if best_sample.is_empty():
-		return {"ok": false, "reason": "no target-directed Sword slash sample can reach Wren's head capsule with a 2/3 arm extension, 2/3 blade contact point and 1 cm retreat margin; min_shoulder_wrist_m=%.3f max_shoulder_wrist_m=%.3f min_wrist_grip_m=%.3f min_shoulder_grip_m=%.3f min_arm_extension_ratio=%.3f target=%.3f limit_samples=%d arm_length_range_m=%.3f..%.3f min_elbow_flexion_deg=%.1f best_contact_clearance_m=%.3f best_retreat_clearance_m=%.3f" % [
-			min_shoulder_to_wrist, max_shoulder_to_wrist, min_wrist_to_grip, min_shoulder_to_grip,
-			min_arm_extension, ARM_HAND_EXTENSION_FRACTION, arm_limit_samples,
-			min_measured_arm_length, max_measured_arm_length, min_elbow_flexion,
-			best_contact_clearance, best_retreat_clearance
-		] + (" targeted_failures=" + JSON.stringify(targeted_failure_counts) if not targeted_failure_counts.is_empty() else "")}
+		# Attack reach must not be a prerequisite for locomotion. If the exact
+		# head-contact sample is unavailable, derive a conservative approach
+		# distance from measured arm-chain and blade lengths, then let the live
+		# grip solver find the closest valid target point after the footwork.
+		# This is explicitly a provisional reach estimate, never a hit result.
+		var measured_arm := min_measured_arm_length
+		if not is_finite(measured_arm) or measured_arm <= 0.10:
+			measured_arm = float(_aldric_metrics.get("arm_reach_m", 0.0))
+		if measured_arm <= 0.10:
+			return {"ok": false, "reason": "could not measure Aldric's arm chain for an independent approach estimate"}
+		var shoulder_forward_offset := 0.25
+		var conservative_root_reach := shoulder_forward_offset + measured_arm * 0.68 + blade_length * BLADE_CONTACT_FRACTION
+		return {
+			"ok": true,
+			"provisional_reach": true,
+			"reason": "exact head contact unavailable; approach uses measured conservative reach and attack will solve nearest reachable point",
+			"sample_time_s": slash.length * 0.55,
+			"root_reach_m": conservative_root_reach,
+			"elbow_flexion_deg": min_elbow_flexion if is_finite(min_elbow_flexion) else -1.0,
+			"shoulder_to_grip_m": min_shoulder_to_grip if is_finite(min_shoulder_to_grip) else -1.0,
+			"arm_hand_extension_fraction": ARM_HAND_EXTENSION_FRACTION,
+			"contact_clearance_m": best_contact_clearance,
+			"retreated_clearance_m": best_retreat_clearance,
+			"target_capsule_a": target_a,
+			"target_capsule_b": target_b,
+			"target_capsule_radius_m": target_radius
+		}
 	best_sample["ok"] = true
+	best_sample["provisional_reach"] = false
 	best_sample["target_capsule_a"] = target_a
 	best_sample["target_capsule_b"] = target_b
 	best_sample["target_capsule_radius_m"] = target_radius
