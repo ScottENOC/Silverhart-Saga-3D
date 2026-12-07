@@ -26,6 +26,7 @@ const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_de
 const CRIMSON_COURT_CONTENT = preload("res://scripts/simulation/crimson_court_content.gd")
 const ESPIONAGE_QUEST_CONTENT = preload("res://scripts/simulation/espionage_quest_content.gd")
 const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dragon_content.gd")
+const ITEM_CATALOG_SCRIPT = preload("res://scripts/simulation/item_catalog.gd")
 const PERSISTENT_RELATIONSHIPS = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
@@ -51,6 +52,7 @@ func _initialize() -> void:
 	_test_kragmoor_deepholds_quests()
 	_test_crimson_court_source_flow()
 	_test_espionage_quest_flows()
+	_test_baron_tribute_shared_dialogue_route()
 	_test_millbrook_dragon_source_flow()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
@@ -2271,6 +2273,7 @@ func _test_espionage_quest_flows() -> void:
 	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_accept"}).get("quest_started", false)))
 	var double_cross_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(double_agent_simulation, ESPIONAGE_QUEST_CONTENT.GUILDMASTER_ID)
 	assert(_has_choice_prefix(double_cross_offer.get("choices", []), "spy_on_guild_double_agent_accept"))
+	assert(bool(double_agent_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID).get("decisions", {}).get("double_cross_offered", false)), "The source records the offer as soon as the player sees it.")
 	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_double_agent_accept"}).get("ok", false)))
 	assert(bool(LOCAL_QUEST_DIALOGUE.read_spy_evidence(double_agent_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_GUILD_ID).get("ok", false)))
 	var double_agent_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(double_agent_simulation, {"id":"spy_on_guild_turn_in"})
@@ -2279,6 +2282,51 @@ func _test_espionage_quest_flows() -> void:
 	assert(float(double_agent_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 0.0)) == -40.0)
 	assert(float(double_agent_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, 0.0)) == 10.0)
 	double_agent_simulation.free()
+
+	# The mirrored double-agent path at the Baron.
+	var baron_double_simulation := WorldSimulation.new()
+	var baron_double_player := CharacterState.new("player", "Player")
+	baron_double_player.side = "player"
+	baron_double_simulation.register_character(baron_double_player)
+	baron_double_simulation.player_character_id = baron_double_player.id
+	baron_double_simulation.campaign_journal.seed_merchant_influence(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 40.0)
+	QUEST_REGISTRY.register_definitions(baron_double_simulation)
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_accept"}).get("quest_started", false)))
+	var baron_double_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(baron_double_simulation, ESPIONAGE_QUEST_CONTENT.BARON_ID)
+	assert(_has_choice_prefix(baron_double_offer.get("choices", []), "spy_on_baron_double_agent_accept"))
+	assert(bool(baron_double_simulation.campaign_journal.quest_state(ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("decisions", {}).get("double_cross_offered", false)))
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_double_agent_accept"}).get("ok", false)))
+	assert(bool(LOCAL_QUEST_DIALOGUE.read_spy_evidence(baron_double_simulation, ESPIONAGE_QUEST_CONTENT.SPY_ON_BARON_ID).get("ok", false)))
+	var baron_double_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(baron_double_simulation, {"id":"spy_on_baron_turn_in"})
+	assert(bool(baron_double_turn_in.get("quest_completed", false)))
+	assert(baron_double_player.gold == 60)
+	assert(float(baron_double_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.KINGDOM_ID, 0.0)) == 10.0)
+	assert(float(baron_double_simulation.campaign_journal.faction_standings.get(ESPIONAGE_QUEST_CONTENT.IRONBOND_ID, 0.0)) == -40.0)
+	baron_double_simulation.free()
+
+
+func _test_baron_tribute_shared_dialogue_route() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.side = "player"
+	simulation.register_character(player)
+	simulation.player_character_id = player.id
+	QUEST_REGISTRY.register_definitions(simulation)
+	var initial_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "reddale_baron")
+	assert(_has_choice_prefix(initial_dialogue.get("choices", []), "baron_tribute_offer"), "The shared dialogue route must preserve the Baron's existing tribute quest.")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"baron_tribute_offer"})
+	assert(bool(accepted.get("handled", false)) and not accepted.get("dialogue", {}).is_empty())
+	var gem := ITEM_CATALOG_SCRIPT.create_instance("gem_red", "baron_tribute_red_gem")
+	assert(not gem.is_empty() and player.add_inventory_item(gem))
+	var present_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "reddale_baron")
+	assert(_has_choice_prefix(present_dialogue.get("choices", []), "baron_tribute_present"))
+	var completed := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"baron_tribute_present"})
+	assert(bool(completed.get("handled", false)) and bool(completed.get("quest_completed", false)))
+	assert(player.gold == 20 and not _has_test_item(player, "gem_red"))
+	assert(float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0)) == 10.0)
+	assert(float(simulation.campaign_journal.faction_knowledge.get("silverhart_kingdom", 0.0)) == 15.0)
+	assert(float(simulation.campaign_journal.npc_standings.get("baron_corwin_aldervale", 0.0)) == 20.0)
+	simulation.free()
 
 
 func _test_millbrook_dragon_source_flow() -> void:
