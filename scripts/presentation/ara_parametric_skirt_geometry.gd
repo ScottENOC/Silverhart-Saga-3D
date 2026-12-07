@@ -243,11 +243,13 @@ static func build(body_points: Array[Vector3], landmarks: Dictionary, supplied_p
 	var fallbacks := 0
 	for y in ys:
 		var hull := _hull_ring(source, y, cm(0.9))
+		var used_fallback := false
 		if hull.is_empty(): hull = _hull_ring(source, y, cm(2.5))
 		if hull.is_empty(): hull = _hull_ring(source, y, cm(5.0))
 		if hull.is_empty(): hull = _hull_ring(source, y, cm(7.5), true)
 		if hull.is_empty():
 			fallbacks += 1
+			used_fallback = true
 			if not previous.is_empty():
 				hull = []
 				for p in previous: hull.append(Vector3(p.x, y, p.z))
@@ -255,7 +257,8 @@ static func build(body_points: Array[Vector3], landmarks: Dictionary, supplied_p
 				for j in range(RING_SAMPLES):
 					var angle := -PI + TAU * float(j) / float(RING_SAMPLES)
 					hull.append(Vector3(sin(angle) * cm(17.0), y, torso_z + cos(angle) * cm(12.0)))
-		hull = _body_ring_from_hull(source, hull, y, top_y, hip, params)
+		if not used_fallback:
+			hull = _body_ring_from_hull(source, hull, y, top_y, hip, params)
 		previous = hull
 		var centre := Vector2.ZERO
 		for p in hull: centre += Vector2(p.x, p.z) / float(hull.size())
