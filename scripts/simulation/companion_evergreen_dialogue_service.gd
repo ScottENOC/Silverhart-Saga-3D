@@ -239,7 +239,8 @@ static func _topics_for_character(simulation: WorldSimulation, character_id: Str
 					label = "Has Tamsin changed how you think about relying on people?"
 				"uncounted_aftermath":
 					label = "Has “The Uncounted” changed how you think about attachment?"
-		result.append({"id":"companion_evergreen:%s:%s" % [id, topic_id], "label":label, "priority":int(topic.priority), "topic_id":topic_id, "companion_id":id, "reactive":String(topic.get("reactive", "")), "milestone":bool(topic.get("milestone", false))})
+		var is_milestone := bool(topic.get("milestone", not String(topic.get("quest", "")).is_empty() and not topic.get("resolution_lines", {}).is_empty()))
+		result.append({"id":"companion_evergreen:%s:%s" % [id, topic_id], "label":label, "priority":int(topic.priority), "topic_id":topic_id, "companion_id":id, "reactive":not String(topic.get("reactive", "")).is_empty(), "milestone":is_milestone})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.priority) > int(b.priority))
 	return result
 
