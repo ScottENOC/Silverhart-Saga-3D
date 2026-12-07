@@ -408,6 +408,18 @@ func _test_race_class_character_creation() -> void:
 	_check(round_trip.race == "human" and round_trip.character_class == "fighter")
 	_check(round_trip.attributes == fighter.attributes and round_trip.class_levels == fighter.class_levels)
 	_check(round_trip.gold == 65 and round_trip.campaign_id == "2")
+	_check(round_trip.base_health == 10 and round_trip.max_health == fighter.max_health, "Base health survives character save round-trip")
+	var legacy_humanoid := CharacterState.from_dict({
+		"id": "legacy_humanoid", "health": 80, "max_health": 100,
+		"skills": {"health": 1}, "skill_effect_ranks_applied": {"health": 1}
+	})
+	_check(legacy_humanoid.base_health == 10 and legacy_humanoid.max_health == 20 and legacy_humanoid.health == 16, "Legacy humanoid save migrates to ten base HP while preserving damage ratio")
+	var legacy_monster := CharacterState.from_dict({
+		"id": "legacy_monster", "health": 20, "max_health": 40,
+		"skills": {"health": 2}, "tags": ["campaign2_monster_npc"],
+		"skill_effect_ranks_applied": {"health": 2}
+	})
+	_check(legacy_monster.base_health == 20 and legacy_monster.max_health == 40 and legacy_monster.health == 20, "Legacy monster save retains its template base HP")
 
 	var rogue_profile := profile.duplicate(true)
 	rogue_profile["race"] = "dwarf"
@@ -543,12 +555,13 @@ func _test_canonical_weapon_skill_runtime() -> void:
 
 func _test_core_character_skill_runtime() -> void:
 	var character := CharacterState.new("core_skill_character", "Core Skill Character")
-	character.health = 60
-	character.max_health = 100
+	character.health = 6
+	character.max_health = 10
+	character.base_health = 10
 	character.attributes = {"endurance": 3, "agility": 2, "rogue": 2}
 	SkillProgression.initialise(character)
 	_check(bool(SkillProgression.purchase(character, "health").get("ok", false)))
-	_check(character.max_health == 110 and character.health == 70, "Health adds ten current and maximum HP per rank")
+	_check(character.base_health == 10 and character.max_health == 20 and character.health == 16, "Health adds ten current and maximum HP per rank from a ten-HP base")
 	_check(bool(SkillProgression.purchase(character, "health_regen").get("ok", false)))
 	_check(is_equal_approx(character.health_regeneration_per_time_point(), 0.2), "Constitution adds 0.1 HP regeneration per TP")
 	_check(bool(SkillProgression.purchase(character, "timePointRate").get("ok", false)))
