@@ -260,6 +260,9 @@ func build_and_attach_runtime_garment(
 			if is_instance_valid(previous):
 				previous.queue_free()
 	garment_attachments[garment_id] = attached
+	# Keep the exact successful appearance parameters so body morph changes can
+	# rebuild this garment and identical equipment refreshes do not regenerate it.
+	runtime_garment_options[garment_id] = garment_options.duplicate(true)
 	return true
 
 func _clear_garment_attachments() -> void:
@@ -516,16 +519,14 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 	# hide the source garment and leave a character naked.
 	for garment_id in garment_attachments.keys():
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
-	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
 		var appearance: Variant = garment_appearances.get(garment_id, {})
 		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {})
-		if garment_attachments.has(garment_id):
-			active_replacements.append(garment_id)
 
-	# Render clothing only through fitted, skinned attachments created from the
-	# equipped item map. This applies equally to generic Ara bodies and authored
-	# companion/NPC GLBs; unequipped baked garment surfaces are hidden.
+	# Supported garments are replaced exclusively by the in-process TypeScript
+	# generator. Never reveal a baked/legacy garment surface when generation
+	# fails; unsupported garment families retain their authored source surface
+	# until their TypeScript builders are implemented.
 	if model_root != null:
 		var character_meshes: Array[MeshInstance3D] = []
 		_collect_meshes(model_root, character_meshes)
@@ -545,14 +546,13 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 				# runtime mesh; unequipping therefore cannot leave baked clothing
 				# behind on companion or generated NPC GLBs.
 				var hide_source_garment := _is_known_garment_surface(label)
-				# A fitted attachment replaces its matching baked surface only after
-				# the attachment has loaded successfully. If one wearer's generated
-				# GLB is missing or invalid, keep that equipped source surface visible
-				# rather than leaving a hole in the outfit. Unequipped baked layers
-				# remain hidden.
+				# Do not fall back to the retired fitted-GLB/baked garment system
+				# for a garment family now owned by the TypeScript runtime.
 				for garment_id in visible_garments:
 					if _garment_label_matches(label, garment_id):
-						hide_source_garment = active_replacements.has(garment_id)
+						var appearance: Variant = garment_appearances.get(garment_id, {})
+						var options := _runtime_garment_options(garment_id, appearance if appearance is Dictionary else {})
+						hide_source_garment = not options.is_empty()
 						break
 				if hide_source_garment:
 					_set_modular_surface_visible(mesh_instance, surface, false)
