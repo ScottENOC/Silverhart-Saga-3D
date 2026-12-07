@@ -38,6 +38,15 @@ function textureKey(uri: string | undefined): string {
 export default class AraGarmentGeneratorRuntime extends RefCounted {
   /** Build one garment using the live wearer's extracted Ara surface. */
   build_garment(surfaceInput: RuntimeCharacterSurfaceInput, options: RuntimeGarmentOptions): GDictionary {
+    try {
+      return this._build_garment_unchecked(surfaceInput, options);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return GDictionary.create({ error: message });
+    }
+  }
+
+  private _build_garment_unchecked(surfaceInput: RuntimeCharacterSurfaceInput, options: RuntimeGarmentOptions): GDictionary {
     // GDScript dictionaries arrive as GDictionary wrappers. Use their
     // supported proxy view so the existing plain-object API can consume them.
     const input = (surfaceInput as unknown as GDictionary).proxy() as unknown as RuntimeCharacterSurfaceInput;
