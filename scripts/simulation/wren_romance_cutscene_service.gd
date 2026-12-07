@@ -158,7 +158,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	var state := state_for(simulation)
 	var active_scene := String(state.get("active_scene", ""))
 	var choice_id := String(choice.get("id", ""))
-	var relationships := RELATIONSHIP_STORE.relationship_state_for(simulation)
+	var relationships := _relationship_state_for(simulation)
 	if relationships == null:
 		return {"handled": true, "ok": false, "reason": "missing_relationship_state"}
 
