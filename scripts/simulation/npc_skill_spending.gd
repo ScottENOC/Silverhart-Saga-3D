@@ -499,6 +499,8 @@ static func _spend_all(character: CharacterState, preferred: Dictionary, archety
         spent_before += int(value)
     var required: Array[String] = []
     required.append_array(_armor_training_for_item(String(character.equipment.get("armor", ""))))
+    if _has_shield(character):
+        required.append("shield_proficiency")
     if character.is_rider or character.tags.has("requires_riding_skill"):
         required.append("riding")
     for class_id in character.class_level_sequence:

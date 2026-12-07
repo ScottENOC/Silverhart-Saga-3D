@@ -96,7 +96,8 @@
           "bow_dmg",
           "stealth_rogue"
         ],
-        "seed": "canonical-companion:Wren Talbot"
+        "seed": "canonical-companion:Wren Talbot",
+        "spend_remaining_points": false
       }
     },
     {
