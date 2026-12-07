@@ -6,6 +6,8 @@
 
 This is a tracking ledger, not a claim that a static profile or quest resource is playable. Unverified fields remain `not_assessed` rather than being inferred from file presence.
 
+**Implementation update — PR #787 (2026-12-07):** the eight quest rows updated below have source-to-target modules and registry/dialogue wiring in the combined PR. They remain `content_recorded_unverified` and `adapter_pending` until CI and in-world validation establish more. The baseline target snapshot remains historical `dev`, not the open PR.
+
 ## Status vocabulary and ownership
 
 | Field | Allowed values | Meaning |
@@ -174,13 +176,13 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `aldric_broken_vigil` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `aldric_measure_of_oath` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `aldric_weight_of_command` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `balrik_last_hold` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `balrik_last_hold` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` | Three source policy outcomes are implemented in the Deepholds follow-on; CI and live Balrik/Thrain dialogue validation pending |
 | `baron_tribute` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `border_war` | playable_human_sally_partial | spatial_runtime_integrated | PR #677 / `tests/test_northwatch_sally_encounter.gd` | Rurik Voss and Ysolde Hart dialogue, scout-note gate, source four-escort roster, targetable siege engine, combat resolution, 1,000 XP and persistent engine removal are integrated; the greenskin assault route and later war progression remain |
 | `buried_road` | logic_tested | adapter_pending | PR #677 / `tests/test_campaign_quest_service.gd` | Corran Vale dialogue, persistent prerequisite objective, safe-resolution completion and Ore Road Reopened follow-up are covered; live NPC interaction still needs in-world validation |
 | `corvane_watch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `crimson_court` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `deepholds_infestation` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `crimson_court` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` | Grave evidence, Ashen Fang turn-in, Adelram rewards and vampire lead flag are implemented; physical click/runtime validation pending |
+| `deepholds_infestation` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` | Vermin encounter registration, completion rewards, Deep Crystal and Sunken Deep warning/passage progression are implemented; CI and in-world validation pending |
 | `deepholds_letter` | logic_tested | spatial_dependency_pending | PR #596 / `tests/test_campaign_quest_service.gd` | Source letter quest logic and source-flow regression are present; Brokk and King Balrik live interaction anchors remain map-stream dependencies |
 | `disciple_exposed` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `druid_grove` | content_recorded_unverified | adapter_pending | PR #722 / `tests/test_campaign_quest_service.gd` | PR #722 ports the source quest definitions and dialogue/choice flow; the three wolf spawn descriptors are source-derived, but their world actor adapter is not connected. Elder Nessa has no confirmed live placement; unicorn patrol actor and Knowledge: Nature tracking interaction remain pending. Not playable yet. |
@@ -204,9 +206,9 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `hidden_bodies` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `ironbond_missing_courier` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `ironbond_pitch` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
-| `kragmoor_runesmith_teach` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `kragmoor_runesmith_trust` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `millbrook_dragon` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `kragmoor_runesmith_teach` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` | Source race/skill gates and runesmith teaching/skill progression are implemented; CI and live Thrain interaction validation pending |
+| `kragmoor_runesmith_trust` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` | Dwarven standing, starmetal hand-in and Thrain trust progression are implemented; CI and live Thrain interaction validation pending |
+| `millbrook_dragon` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` | Petra dialogue, Ashveil lair interaction, combatant/hoard and post-kill resolution are connected; live encounter validation pending |
 | `mirabel_borrowed_voice` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `mirabel_place_for_dangerous_books` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `mirabel_unquiet_concordance` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
@@ -226,8 +228,8 @@ Source quest IDs are stable source keys and must be preserved exactly. Exact tar
 | `seraphine_what_crown_may_hide` | content_recorded_unverified | adapter_pending | PR #753 / `tests/test_seraphine_governance_arc_content.gd` | Charter review, narrow seals and royal secrets are ported; learned-trait inference awaits the shared personality-knowledge service |
 | `silver_accord` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `silverleaf_tonic` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `spy_on_baron` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
-| `spy_on_guild` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
+| `spy_on_baron` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` / `docs/stealth_system_vision.md` | Manor records, source influence gate, mirrored double-agent branch and rewards are implemented; stealth is explicitly an auto-success placeholder pending shared perception |
+| `spy_on_guild` | content_recorded_unverified | adapter_pending | PR #787 / `tests/test_campaign_quest_service.gd` / `docs/stealth_system_vision.md` | Guildhouse records, source kingdom-standing gate, mirrored double-agent branch and rewards are implemented; stealth is explicitly an auto-success placeholder pending shared perception |
 | `stolen_delivery` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |
 | `sylvan_bowmaster_teach` | missing_exact_id | not_assessed | — | No exact target ID in the audit snapshot; semantic/adapted mapping must be assessed separately |
 | `tavern_brawl` | content_recorded_unverified | not_assessed | — | Exact target ID recorded; verify source branches, rewards, persistence and regression coverage |

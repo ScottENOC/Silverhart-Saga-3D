@@ -17,6 +17,8 @@ This is the campaign-content companion to [the map-only gap audit](campaign2_gap
 
 These are inventory counts, not a completion percentage. A profile, placement, dialogue string or quest ID is not proof that the associated actor can spawn, the full dialogue tree is reachable, or the quest's consequences work in a playable campaign.
 
+**Implementation update — PR #787 (2026-12-07, pending CI and merge):** the eight outstanding quest IDs listed below now have target content modules, central registry entries and shared dialogue/service routing in the combined eight-quest PR. The Deepholds infestation and Balrik chain, plus Thrain's two runesmith quests, are in the first slice; Crimson Court, Millbrook Dragon and the two Reddale espionage quests are in the second. Physical world interactions and named NPC placements are included where required. These rows are not marked complete until CI passes and the change is merged; the baseline counts above remain the historical `dev` snapshot.
+
 ## Current tracking policy — authoritative row-level ledger
 
 The [Campaign 2 migration tracker](campaign2_migration_tracker.md) is now the working source of truth for individual NPC and quest rows. It preserves 120 stable NPC tracking keys (98 extracted legacy record IDs plus 22 namespaced Millbrook/Emberlode audit keys) and all 72 source quest IDs. It separates campaign-content status from world/placement status; static file presence is not treated as runtime validation.
@@ -148,15 +150,15 @@ I compared each target definition and its stated objective against the source qu
 
 **Campaign 2 dialogue/index IDs — 11**
 
-- [ ] `crimson_court`
-- [ ] `deepholds_infestation`
+- [x] `crimson_court` — ported in PR #787; CI/merge pending.
+- [x] `deepholds_infestation` — ported in PR #787; CI/merge pending.
 - [ ] `druid_grove`
 - [x] `guild_sunken_cache` — exact quest ID and source fence offer ported in PR #730; sea-cave location, Rook Talvane encounter and stealth/combat integration remain pending.
-- [ ] `kragmoor_runesmith_teach`
-- [ ] `kragmoor_runesmith_trust`
-- [ ] `millbrook_dragon`
-- [ ] `spy_on_baron`
-- [ ] `spy_on_guild`
+- [x] `kragmoor_runesmith_teach` — ported in PR #787; CI/merge pending.
+- [x] `kragmoor_runesmith_trust` — ported in PR #787; CI/merge pending.
+- [x] `millbrook_dragon` — ported in PR #787; CI/merge pending.
+- [x] `spy_on_baron` — ported in PR #787; CI/merge pending.
+- [x] `spy_on_guild` — ported in PR #787; CI/merge pending.
 - [ ] `unicorn_tracking`
 - [x] `wizard_vendetta` — source three-way resolution, evidence pickup and physical tower-ledger interaction are ported; validate the in-engine click presentation.
 
@@ -165,7 +167,7 @@ I compared each target definition and its stated objective against the source qu
 - [ ] `aelwen_living_accord`
 - [ ] `aldric_broken_vigil`
 - [ ] `aldric_measure_of_oath`
-- [ ] `balrik_last_hold`
+- [x] `balrik_last_hold` — ported in PR #787; CI/merge pending.
 - [ ] `mirabel_unquiet_concordance`
 - [ ] `wren_parents`
 - [ ] `wren_price_of_silence`

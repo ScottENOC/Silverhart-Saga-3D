@@ -4,6 +4,7 @@ const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
+const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 
 var failures: int = 0
 
@@ -294,12 +295,59 @@ func _run() -> void:
 		_check(mine_runtime.is_floor_visible(-2) and not mine_runtime.is_floor_visible(-1), "Only the active Emberlode mine floor may be visible")
 
 	
+
+	# Campaign-owned named NPC placements and physical Reddale evidence reads
+	# must use the shared multi-story runtime rather than scene-owned quest logic.
+	var reddale_simulation = SIMULATION.new()
+	root.add_child(reddale_simulation)
+	var reddale_player := CharacterState.new("reddale_evidence_test_player", "Reddale Evidence Tester", Vector2i(146, 13))
+	reddale_player.side = "player"
+	reddale_simulation.register_character(reddale_player)
+	reddale_simulation.player_character_id = reddale_player.id
+	reddale_simulation.campaign_journal.seed_faction_reputation("silverhart_kingdom", 20.0, 0.0)
+	reddale_simulation.campaign_journal.seed_merchant_influence("ironbond_company", "silverhart_kingdom", 40.0)
+	var reddale_registration: Dictionary = QUEST_REGISTRY.register_definitions(reddale_simulation)
+	_check(bool(reddale_registration.get("ok", false)), "Reddale espionage quest definitions must register before reading the source records")
+	_check(bool(reddale_simulation.campaign_journal.start_quest("spy_on_baron").get("ok", false)), "Spy on Baron must be active before reading manor tariffs")
+	_check(bool(reddale_simulation.campaign_journal.start_quest("spy_on_guild").get("ok", false)), "Spy on Guild must be active before reading guild ledgers")
+	var cathedral_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "silverhart_grand_cathedral", reddale_simulation)
+	_check(bool(cathedral_load.get("ok", false)), "The Grand Cathedral must load its campaign-owned High Cleric placement")
+	var cathedral_runtime = cathedral_load.get("runtime")
+	if cathedral_runtime != null:
+		_check(cathedral_runtime.has_floor_actor(0, "high_cleric_adelram_human_male"), "High Cleric Adelram must spawn from the campaign placement registry")
+	var manor_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "reddale_manor", reddale_simulation)
+	_check(bool(manor_load.get("ok", false)), "Reddale Manor must load its campaign-owned Baron placement")
+	var manor_runtime = manor_load.get("runtime")
+	if manor_runtime != null:
+		_check(manor_runtime.has_floor_actor(0, "baron_corwin_aldervale_human_male"), "Baron Corwin must spawn from the campaign placement registry")
+		var manor_read: Dictionary = manor_runtime.interact_with_tile_object(reddale_player.id, "baron_tariff_records")
+		_check(bool(manor_read.get("ok", false)) and String(manor_read.get("status_message", "")).contains("auto-success placeholder"), "Reading the manor tariff records must route through the explicit espionage placeholder")
+		_check(_has_inventory_item(reddale_player, "baron_tariff_evidence"), "Manor interaction must award the tariff evidence item")
+	reddale_player.axial = Vector2i(146, 33)
+	var guildhouse_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "reddale_guildhouse", reddale_simulation)
+	_check(bool(guildhouse_load.get("ok", false)), "Reddale Guildhouse must load its campaign-owned Guildmaster placement")
+	var guildhouse_runtime = guildhouse_load.get("runtime")
+	if guildhouse_runtime != null:
+		_check(guildhouse_runtime.has_floor_actor(0, "guildmaster_petra_voss_human_female"), "Guildmaster Petra Voss must spawn from the campaign placement registry")
+		var guild_read: Dictionary = guildhouse_runtime.interact_with_tile_object(reddale_player.id, "guildhouse_ledgers")
+		_check(bool(guild_read.get("ok", false)) and String(guild_read.get("status_message", "")).contains("auto-success placeholder"), "Reading the guild ledgers must route through the explicit espionage placeholder")
+		_check(_has_inventory_item(reddale_player, "guild_ledger_evidence"), "Guildhouse interaction must award the ledger evidence item")
+
 	if failures > 0:
 		push_error("%d multi-story runtime integration test(s) failed." % failures)
 		quit(1)
 		return
 	print("Kragmoor floor presentation, quest-gated traversal and campaign persistence validated.")
 	quit(0)
+
+func _has_inventory_item(character: CharacterState, item_id: String) -> bool:
+	if character == null:
+		return false
+	for item_value in character.inventory:
+		if item_value is Dictionary and String(item_value.get("id", "")) == item_id:
+			return true
+	return false
+
 
 func _check(condition: bool, message: String) -> void:
 	if condition:

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "source": "Campaign-owned placements for named actors omitted from map-only multi-story location definitions.",
+  "placements": [
+    {
+      "location_id": "silverhart_grand_cathedral",
+      "floor": 0,
+      "actors": [
+        {
+          "id": "high_cleric_adelram_human_male",
+          "character_id": "high_cleric_adelram_human_male",
+          "name": "High Cleric Adelram",
+          "dialogue_id": "high_cleric_adelram",
+          "position": {
+            "q": 14,
+            "r": -452
+          }
+        }
+      ]
+    },
+    {
+      "location_id": "reddale_manor",
+      "floor": 0,
+      "actors": [
+        {
+          "id": "baron_corwin_aldervale_human_male",
+          "character_id": "baron_corwin_aldervale_human_male",
+          "name": "Baron Corwin Aldervale",
+          "dialogue_id": "reddale_baron",
+          "position": {
+            "q": 145,
+            "r": 13
+          }
+        }
+      ]
+    },
+    {
+      "location_id": "reddale_guildhouse",
+      "floor": 0,
+      "actors": [
+        {
+          "id": "guildmaster_petra_voss_human_female",
+          "character_id": "guildmaster_petra_voss_human_female",
+          "name": "Guildmaster Petra Voss",
+          "dialogue_id": "reddale_guildmaster",
+          "position": {
+            "q": 145,
+            "r": 33
+          }
+        }
+      ]
+    }
+  ]
+}
