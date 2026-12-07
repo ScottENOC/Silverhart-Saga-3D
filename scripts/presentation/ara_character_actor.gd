@@ -294,6 +294,10 @@ func _set_garment_attachment_visible(
 func _refresh_runtime_garments_for_body() -> void:
 	if not is_inside_tree() or model_root == null or runtime_garment_options.is_empty():
 		return
+	# Detail nodes may be creating piercing meshes on the same tree transition.
+	await get_tree().process_frame
+	if not is_inside_tree() or model_root == null:
+		return
 	for garment_id_variant in runtime_garment_options.keys():
 		var garment_id := String(garment_id_variant)
 		var options: Dictionary = runtime_garment_options.get(garment_id, {})
