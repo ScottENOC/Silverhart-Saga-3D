@@ -209,7 +209,7 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
         combined_innate[skill_id] = maxi(int(combined_innate.get(skill_id, 0)), int(options.innate_skills[skill_id]))
     _apply_innate_skills(character, combined_innate)
     var archetype: Array = options.get("archetype_skills", [])
-    var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed)
+    var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed, bool(options.get("spend_remaining_points", true)))
     _check_equipment_legality(character)
     character.npc_unspent_skill_points = SkillProgression.available_points(character)
     return {"ok": true, "reason": "npc_built", "level": character.level, "budget": character.npc_skill_point_budget, "remaining": character.npc_unspent_skill_points, "spending": result, "warnings": character.npc_progression_warnings.duplicate(true)}
@@ -496,7 +496,7 @@ static func _priority_list(character: CharacterState, preferred: Dictionary, arc
             add.call(String(skill_id))
     return priorities
 
-static func _spend_all(character: CharacterState, preferred: Dictionary, archetype: Array, seed: String) -> Dictionary:
+static func _spend_all(character: CharacterState, preferred: Dictionary, archetype: Array, seed: String, spend_remaining_points: bool = true) -> Dictionary:
     var spent_before := 0
     for value in character.skill_spent_by_pool.values():
         spent_before += int(value)
@@ -519,33 +519,34 @@ static func _spend_all(character: CharacterState, preferred: Dictionary, archety
             guard += 1
             if not _spend_with_prerequisites(character, String(skill_id), true):
                 break
-    var priorities := _priority_list(character, preferred, archetype)
-    var progress := true
-    var passes := 0
-    while progress and SkillProgression.available_points(character) > 0 and passes < 60:
-        progress = false
-        passes += 1
-        for skill_id in priorities:
-            if _spend_with_prerequisites(character, skill_id, false):
-                progress = true
-            if SkillProgression.available_points(character) <= 0:
+    if spend_remaining_points:
+        var priorities := _priority_list(character, preferred, archetype)
+        var progress := true
+        var passes := 0
+        while progress and SkillProgression.available_points(character) > 0 and passes < 60:
+            progress = false
+            passes += 1
+            for skill_id in priorities:
+                if _spend_with_prerequisites(character, skill_id, false):
+                    progress = true
+                if SkillProgression.available_points(character) <= 0:
+                    break
+        var rng := _rng(seed + ":fallback")
+        var safety := 0
+        while SkillProgression.available_points(character) > 0 and safety < 300:
+            safety += 1
+            var candidates: Array[String] = []
+            for skill_id in SkillCatalog.all_skill_ids():
+                var skill := SkillCatalog.get_skill(skill_id)
+                if _contextually_suitable(character, skill_id, skill) and _rank_legal(character, skill_id, false):
+                    var check := SkillProgression.can_purchase(character, skill_id)
+                    if bool(check.get("ok", false)) or String(check.get("reason", "")) == "funding_pool_choice_required":
+                        candidates.append(skill_id)
+            if candidates.is_empty():
                 break
-    var rng := _rng(seed + ":fallback")
-    var safety := 0
-    while SkillProgression.available_points(character) > 0 and safety < 300:
-        safety += 1
-        var candidates: Array[String] = []
-        for skill_id in SkillCatalog.all_skill_ids():
-            var skill := SkillCatalog.get_skill(skill_id)
-            if _contextually_suitable(character, skill_id, skill) and _rank_legal(character, skill_id, false):
-                var check := SkillProgression.can_purchase(character, skill_id)
-                if bool(check.get("ok", false)) or String(check.get("reason", "")) == "funding_pool_choice_required":
-                    candidates.append(skill_id)
-        if candidates.is_empty():
-            break
-        var picked := candidates[rng.randi_range(0, candidates.size() - 1)]
-        if not _spend_with_prerequisites(character, picked, false):
-            break
+            var picked := candidates[rng.randi_range(0, candidates.size() - 1)]
+            if not _spend_with_prerequisites(character, picked, false):
+                break
     var spent_after := 0
     for value in character.skill_spent_by_pool.values():
         spent_after += int(value)
