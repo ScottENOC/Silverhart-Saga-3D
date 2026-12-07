@@ -84,9 +84,9 @@ func update_combat(encounter_active: bool, selected_character_id: String) -> voi
 		enemy_ids,
 		party_ids
 	)
-	# WorldSimulation emits the move immediately; HollowTankard animates that
-	# hex step over 0.36s. Hold the next AI action briefly so the player can
-	# actually watch the movement instead of seeing several turns pile up.
+	# WorldSimulation emits the move immediately; HollowTankard animates the
+	# hex step over roughly 0.4s. Hold the next AI action through the walk-cycle
+	# grace period so the player can watch the movement instead of seeing turns pile up.
 	if not enemy_turn_waiting_for_reaction:
 		ai_action_pause_until_msec = Time.get_ticks_msec() + 560
 
