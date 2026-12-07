@@ -1156,6 +1156,9 @@
       "progression": {
         "race": "orc",
         "class_levels": [
+          "fighter",
+          "fighter",
+          "fighter",
           "fighter"
         ],
         "skill_picks": [
