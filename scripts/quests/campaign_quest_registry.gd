@@ -42,6 +42,7 @@ const THIEVES_GUILD = preload("res://scripts/simulation/thieves_guild_campaign_c
 const DRUID_GROVE = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const WIZARD_VENDETTA = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const KRAGMOOR_RUNESMITH = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const KRAGMOOR_DEEPHOLDS = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -89,6 +90,8 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "wizard_vendetta", "register": Callable(WIZARD_VENDETTA, "register_definition")},
 	{"id": "kragmoor_runesmith_trust", "register": Callable(KRAGMOOR_RUNESMITH, "register_definitions")},
 	{"id": "kragmoor_runesmith_teach", "register": Callable(KRAGMOOR_RUNESMITH, "register_definitions")},
+	{"id": "deepholds_infestation", "register": Callable(KRAGMOOR_DEEPHOLDS, "register_definitions")},
+	{"id": "balrik_last_hold", "register": Callable(KRAGMOOR_DEEPHOLDS, "register_definitions")},
 ]
 
 
