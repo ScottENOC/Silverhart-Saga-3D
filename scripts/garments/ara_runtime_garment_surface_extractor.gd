@@ -77,10 +77,13 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 			var arrays := mesh_instance.mesh.surface_get_arrays(surface_index)
 			if arrays.size() <= Mesh.ARRAY_VERTEX or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 				return _failure("Recognised Ara surface has no vertex array: %s/%s" % [mesh_instance.name, surface_name])
-			var local_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var deformed_arrays := _surface_arrays_with_live_blend_shapes(mesh_instance, surface_index, arrays)
+			if deformed_arrays.has("error"):
+				return _failure(String(deformed_arrays.error))
+			var local_vertices: PackedVector3Array = deformed_arrays.vertices
+			var local_normals: PackedVector3Array = deformed_arrays.normals
 			if local_vertices.is_empty():
 				continue
-			var local_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
 			if local_normals.size() != local_vertices.size():
 				return _failure("Recognised Ara surface has no matching normal array: %s/%s" % [mesh_instance.name, surface_name])
 			var transform_to_reference := reference_mesh.global_transform.affine_inverse() * mesh_instance.global_transform
@@ -173,6 +176,68 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 		"targetParent": target_parent,
 		"targetTransform": reference_mesh.transform
 	}
+
+
+func _surface_arrays_with_live_blend_shapes(
+	mesh_instance: MeshInstance3D,
+	surface_index: int,
+	base_arrays: Array
+) -> Dictionary:
+	var base_vertices: PackedVector3Array = base_arrays[Mesh.ARRAY_VERTEX]
+	var base_normals: PackedVector3Array = base_arrays[Mesh.ARRAY_NORMAL] if base_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
+	if base_vertices.is_empty() or base_normals.size() != base_vertices.size():
+		return {"error": "Ara source surface has invalid base vertex/normal arrays."}
+	var shape_positions: Array[PackedVector3Array] = []
+	var shape_normals: Array[PackedVector3Array] = []
+	var shape_weights: Array[float] = []
+	var total_weight := 0.0
+	for shape_index in range(mesh_instance.mesh.get_blend_shape_count()):
+		var shape_name := mesh_instance.mesh.get_blend_shape_name(shape_index)
+		var weight := mesh_instance.get_blend_shape_value(shape_name)
+		if absf(weight) < 0.000001:
+			continue
+		var shape_arrays := mesh_instance.mesh.surface_get_blend_shape_arrays(surface_index, shape_index)
+		if shape_arrays.size() <= Mesh.ARRAY_VERTEX or not shape_arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+			return {"error": "Ara blend shape '%s' has no vertex delta array." % String(shape_name)}
+		var positions: PackedVector3Array = shape_arrays[Mesh.ARRAY_VERTEX]
+		if positions.size() != base_vertices.size():
+			return {"error": "Ara blend shape '%s' vertex count does not match its source surface." % String(shape_name)}
+		var normals := shape_arrays[Mesh.ARRAY_NORMAL] if shape_arrays.size() > Mesh.ARRAY_NORMAL and shape_arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
+		if not normals.is_empty() and normals.size() != base_normals.size():
+			return {"error": "Ara blend shape '%s' normal count does not match its source surface." % String(shape_name)}
+		shape_positions.append(positions)
+		shape_normals.append(normals)
+		shape_weights.append(weight)
+		total_weight += weight
+
+	var output_vertices := base_vertices.duplicate()
+	var output_normals := base_normals.duplicate()
+	if shape_weights.is_empty():
+		return {"vertices": output_vertices, "normals": output_normals}
+	if mesh_instance.mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE:
+		for shape_index in range(shape_weights.size()):
+			var weight := shape_weights[shape_index]
+			var positions := shape_positions[shape_index]
+			var normals := shape_normals[shape_index]
+			for vertex in range(output_vertices.size()):
+				output_vertices[vertex] += positions[vertex] * weight
+				if not normals.is_empty():
+					output_normals[vertex] += normals[vertex] * weight
+	else:
+		# Normalized blend shapes are absolute targets. Blend the neutral base
+		# with each active target, normalizing when their combined weight > 1.
+		var base_weight := maxf(0.0, 1.0 - total_weight)
+		var divisor := maxf(1.0, total_weight)
+		for vertex in range(output_vertices.size()):
+			var position := base_vertices[vertex] * base_weight
+			var normal := base_normals[vertex] * base_weight
+			for shape_index in range(shape_weights.size()):
+				position += shape_positions[shape_index][vertex] * shape_weights[shape_index]
+				if not shape_normals[shape_index].is_empty():
+					normal += shape_normals[shape_index][vertex] * shape_weights[shape_index]
+			output_vertices[vertex] = position / divisor
+			output_normals[vertex] = normal.normalized()
+	return {"vertices": output_vertices, "normals": output_normals}
 
 
 func _find_anatomy_mesh(mesh_instances: Array[MeshInstance3D]) -> MeshInstance3D:
