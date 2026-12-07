@@ -87,8 +87,36 @@ function validateBodySurface(surface: RuntimeBodySurface): void {
   for (const region of surface.regions) {
     if (region !== 255 && region > 9) throw new Error("Runtime body-surface contains an unknown anatomical region");
   }
-  if (!surface.jointPositions?.["chest.L____tail"] || !surface.jointPositions?.["chest.R____tail"])
-    throw new Error("Runtime body surface is missing body-derived chest fitting landmarks");
+  const requiredJoints = [
+    "upperleg01.L____head", "upperleg01.R____head",
+    "neck01____head", "upperarm01.L____head", "upperarm01.R____head",
+    "chest.L____tail", "chest.R____tail",
+  ];
+  for (const name of requiredJoints) {
+    const joint = surface.jointPositions?.[name];
+    if (!joint || joint.length !== 3 || !joint.every(Number.isFinite))
+      throw new Error("Runtime body surface is missing a valid body-derived joint landmark: " + name);
+  }
+  const regionCounts = new Uint32Array(10);
+  for (const region of surface.regions) if (region !== 255) regionCounts[region]++;
+  if (!regionCounts[0] || !regionCounts[2])
+    throw new Error("Runtime body surface must contain head and torso vertices for Ara fitting");
+  const limbJoints: Record<number, string[]> = {
+    4: ["upperarm01.L____head", "upperarm01.R____head", "lowerarm01.L____head", "lowerarm01.R____head"],
+    5: ["lowerarm01.L____head", "lowerarm01.R____head", "wrist.L____head", "wrist.R____head"],
+    6: ["wrist.L____head", "wrist.R____head", "finger3-3.L____head", "finger3-3.R____head"],
+    7: ["upperleg01.L____head", "upperleg01.R____head", "lowerleg01.L____head", "lowerleg01.R____head"],
+    8: ["lowerleg01.L____head", "lowerleg01.R____head", "foot.L____head", "foot.R____head"],
+    9: ["foot.L____head", "foot.R____head", "toe3-1.L____head", "toe3-1.R____head"],
+  };
+  for (const [regionText, names] of Object.entries(limbJoints)) {
+    if (!regionCounts[Number(regionText)]) continue;
+    for (const name of names) {
+      const joint = surface.jointPositions[name];
+      if (!joint || joint.length !== 3 || !joint.every(Number.isFinite))
+        throw new Error("Runtime body surface is missing a limb landmark required by its anatomical regions: " + name);
+    }
+  }
 }
 
 function createContext(surface: RuntimeBodySurface, texturePaths?: RuntimeGarmentOptions["texturePaths"]): {
