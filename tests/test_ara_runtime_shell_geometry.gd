@@ -24,7 +24,6 @@ func _run() -> void:
 	body.regions = PackedByteArray()
 	body.face_sizes = PackedByteArray()
 	body.face_verts = PackedInt32Array()
-	body.info = []
 	for z in range(side):
 		for x in range(side):
 			body.coords.append(float(x) * 0.1)
