@@ -12,6 +12,8 @@ var end_turn_button: Button
 var wait_button: Button
 var parley_button: Button
 var status_label: Label
+var combat_log: RichTextLabel
+var combat_log_entries: Array[String] = []
 
 
 func _ready() -> void:
@@ -23,7 +25,7 @@ func _ready() -> void:
 func _create_controls() -> void:
 	attack_button = Button.new()
 	attack_button.name = "AttackButton"
-	attack_button.text = "Attack [Space]"
+	attack_button.text = "Choose target"
 	attack_button.position = Vector2(840.0, 70.0)
 	attack_button.custom_minimum_size = Vector2(145.0, 42.0)
 	attack_button.pressed.connect(func(): attack_requested.emit())
@@ -60,13 +62,41 @@ func _create_controls() -> void:
 	status_label.custom_minimum_size = Vector2(360.0, 54.0)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(status_label)
+
+	combat_log = RichTextLabel.new()
+	combat_log.name = "CombatLog"
+	combat_log.position = Vector2(22.0, 0.0)
+	combat_log.anchor_top = 1.0
+	combat_log.anchor_bottom = 1.0
+	combat_log.offset_top = -174.0
+	combat_log.offset_bottom = -18.0
+	combat_log.custom_minimum_size = Vector2(440.0, 156.0)
+	combat_log.scroll_following = true
+	combat_log.bbcode_enabled = false
+	combat_log.fit_content = false
+	combat_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var log_panel := StyleBoxFlat.new()
+	log_panel.bg_color = Color(0.055, 0.045, 0.035, 0.88)
+	log_panel.border_color = Color(0.58, 0.45, 0.25, 0.85)
+	log_panel.set_border_width_all(1)
+	log_panel.set_corner_radius_all(5)
+	log_panel.content_margin_left = 10.0
+	log_panel.content_margin_right = 10.0
+	log_panel.content_margin_top = 7.0
+	log_panel.content_margin_bottom = 7.0
+	combat_log.add_theme_stylebox_override("normal", log_panel)
+	combat_log.add_theme_color_override("default_color", Color(0.95, 0.9, 0.8))
+	combat_log.add_theme_font_size_override("normal_font_size", 14)
+	add_child(combat_log)
 	visible = false
 
 
 func present(combat_visible: bool, can_end_turn: bool, can_attack: bool, status_text: String, can_parley: bool = false) -> void:
 	visible = combat_visible
 	if not combat_visible:
+		combat_log.visible = false
 		return
+	combat_log.visible = true
 	end_turn_button.disabled = not can_end_turn
 	wait_button.disabled = not can_end_turn
 	attack_button.disabled = not can_attack
@@ -77,3 +107,16 @@ func present(combat_visible: bool, can_end_turn: bool, can_attack: bool, status_
 
 func set_status_text(status_text: String) -> void:
 	status_label.text = status_text
+
+
+
+func add_combat_log_entry(entry: String) -> void:
+	var clean_entry := entry.strip_edges()
+	if clean_entry.is_empty():
+		return
+	combat_log_entries.append(clean_entry)
+	while combat_log_entries.size() > 8:
+		combat_log_entries.pop_front()
+	if combat_log != null:
+		combat_log.text = "\n".join(combat_log_entries)
+		combat_log.scroll_to_line(maxi(0, combat_log.get_line_count() - 1))
