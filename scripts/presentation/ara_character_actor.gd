@@ -1528,6 +1528,8 @@ func _apply_appearance_details(profile: Dictionary) -> void:
 	var piercings: Array = detail_profile.get("piercings", [])
 	var tattoos: Array = detail_profile.get("tattoos", [])
 	if model_root == null or (piercings.is_empty() and tattoos.is_empty()):
+		if not runtime_garment_options.is_empty() and is_inside_tree():
+			call_deferred("_refresh_runtime_garments_for_body")
 		return
 	appearance_details = ARA_CHARACTER_DETAILS.new() as AraCharacterDetails
 	appearance_details.name = "CharacterAppearanceDetails"
@@ -1538,6 +1540,8 @@ func _apply_appearance_details(profile: Dictionary) -> void:
 		"shaft_embed_percent": float(detail_profile.get("shaft_embed_percent", 80.0)),
 		"tattoo_ink": str(detail_profile.get("tattoo_ink", "#28252d"))
 	})
+	if not runtime_garment_options.is_empty() and is_inside_tree():
+		call_deferred("_refresh_runtime_garments_for_body")
 
 func apply_npc_parameters(params: Dictionary) -> void:
 	if model_root == null:
