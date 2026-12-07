@@ -60,7 +60,7 @@ static func take_turn(
         simulation.try_end_current_turn(true)
         return false
 
-    if HexGrid.distance(combatant.axial, target.axial) <= attack_range_for(combatant):
+    if can_attack_target(simulation, combatant, target):
         var result := simulation.try_attack_character(
             combatant.id,
             target.id,
@@ -158,7 +158,7 @@ static func _try_firebolt(simulation: WorldSimulation, combatant: CharacterState
     var distance := HexGrid.distance(combatant.axial, target.axial)
     # Keep melee as the preferred close-range action; Firebolt is the AI's
     # ranged option and prevents a caster from endlessly pathing into melee.
-    if distance <= attack_range_for(combatant) or distance > spell_range:
+    if can_attack_target(simulation, combatant, target) or distance > spell_range:
         return {}
     return simulation.submit_action(
         SimulationActionRequest.cast_spell(combatant.id, target.id, spell),
@@ -197,23 +197,71 @@ static func best_approach_step(
     if simulation == null or enemy == null or target == null:
         return INVALID_HEX
 
+    var map_data := simulation.map_data
+    if map_data == null or not map_data.has_cell(target.axial):
+        var fallback_path: Array[Vector2i] = []
+        for adjacent in HexGrid.neighbors(target.axial):
+            if not map_data.is_walkable(adjacent) or simulation.is_hex_occupied(adjacent):
+                continue
+            var adjacent_path := simulation.find_path(enemy.id, adjacent)
+            if adjacent_path.size() > 1 and (fallback_path.is_empty() or adjacent_path.size() < fallback_path.size()):
+                fallback_path = adjacent_path
+        return fallback_path[1] if fallback_path.size() > 1 else INVALID_HEX
+
+    var max_range := attack_range_for(enemy, simulation, target)
     var best_path: Array[Vector2i] = []
-    for destination in HexGrid.neighbors(target.axial):
-        if not simulation.map_data.is_walkable(destination) or simulation.is_hex_occupied(destination):
-            continue
-        var path := simulation.find_path(enemy.id, destination)
-        if path.size() < 2:
-            continue
-        if best_path.is_empty() or path.size() < best_path.size():
-            best_path = path
+    for q in range(target.axial.x - max_range, target.axial.x + max_range + 1):
+        for r in range(target.axial.y - max_range, target.axial.y + max_range + 1):
+            var destination := Vector2i(q, r)
+            var distance := HexGrid.distance(destination, target.axial)
+            if distance <= 0 or distance > max_range:
+                continue
+            if not map_data.is_walkable(destination) or simulation.is_hex_occupied(destination):
+                continue
+            if map_data.has_cell(destination) and not VisionRules.has_line_of_sight(map_data, destination, target.axial):
+                continue
+            var path := simulation.find_path(enemy.id, destination)
+            if path.size() < 2:
+                continue
+            if best_path.is_empty() or path.size() < best_path.size():
+                best_path = path
     return best_path[1] if best_path.size() > 1 else INVALID_HEX
 
 
-static func attack_range_for(attacker: CharacterState) -> int:
+static func attack_range_for(attacker: CharacterState, simulation: WorldSimulation = null, target: CharacterState = null) -> int:
     if attacker == null:
         return 1
+    var weapon_id := String(attacker.equipment.get("weapon", ""))
     var weapon: Dictionary = attacker.equipped_item_data.get("weapon", {})
-    return maxi(1, 1 + int(weapon.get("range", 0)))
+    if weapon.is_empty() and not weapon_id.is_empty():
+        weapon = ItemCatalog.get_definition(weapon_id)
+    var result := maxi(1, 1 + int(weapon.get("range", 0)))
+    if weapon_id == "bow":
+        result += maxi(0, int(attacker.skills.get("elf_bow_range", 0))) * 4
+    if String(weapon.get("subType", "")) == "ranged" and simulation != null and simulation.map_data != null and target != null:
+        if simulation.map_data.has_cell(attacker.axial) and simulation.map_data.has_cell(target.axial):
+            if simulation.map_data.elevation_at(attacker.axial) > simulation.map_data.elevation_at(target.axial):
+                result += 2
+    return result
+
+
+static func validate_attack_target(simulation: WorldSimulation, attacker: CharacterState, target: CharacterState) -> Dictionary:
+    if attacker == null or target == null:
+        return {"ok": false, "reason": "missing_combatant"}
+    var distance := HexGrid.distance(attacker.axial, target.axial)
+    var attack_range := attack_range_for(attacker, simulation, target)
+    if distance > attack_range:
+        return {"ok": false, "reason": "target_out_of_range", "distance": distance, "range": attack_range}
+    if simulation != null and simulation.map_data != null:
+        var map_data := simulation.map_data
+        if map_data.has_cell(attacker.axial) and map_data.has_cell(target.axial):
+            if not VisionRules.has_line_of_sight(map_data, attacker.axial, target.axial):
+                return {"ok": false, "reason": "line_of_sight_blocked", "distance": distance, "range": attack_range}
+    return {"ok": true, "distance": distance, "range": attack_range}
+
+
+static func can_attack_target(simulation: WorldSimulation, attacker: CharacterState, target: CharacterState) -> bool:
+    return bool(validate_attack_target(simulation, attacker, target).get("ok", false))
 
 
 static func attack_options_for(attacker: CharacterState) -> Dictionary:
@@ -222,6 +270,8 @@ static func attack_options_for(attacker: CharacterState) -> Dictionary:
 
     var weapon_id := String(attacker.equipment.get("weapon", ""))
     var weapon: Dictionary = attacker.equipped_item_data.get("weapon", {})
+    if weapon.is_empty() and not weapon_id.is_empty():
+        weapon = ItemCatalog.get_definition(weapon_id)
     var options := {
         "time_point_cost": 10.0,
         "weapon_id": weapon_id,
