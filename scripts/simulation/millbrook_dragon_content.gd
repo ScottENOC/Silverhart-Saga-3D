@@ -85,6 +85,10 @@ static func ensure_ashveil(simulation: WorldSimulation, character_registry: Camp
 	var state := MONSTER_STATE_FACTORY.create_state(profile, spawn_hex)
 	if state == null:
 		return {"ok":false,"reason":"dragon_state_creation_failed"}
+	for tag_value in profile.get("source_tags", []):
+		var tag := String(tag_value)
+		if not state.tags.has(tag):
+			state.tags.append(tag)
 	state.gold = 750
 	_add_hoard_item(state, "glowing_ring", 0)
 	_add_hoard_item(state, "stormcaller_spear", 1)
