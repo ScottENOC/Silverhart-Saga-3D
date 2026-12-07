@@ -35,7 +35,17 @@ func begin(
 	if start_quest.is_valid():
 		start_quest.call()
 	await get_tree().create_timer(initial_pause_seconds).timeout
-	if not is_inside_tree():
+	if not is_inside_tree() or _resolved(is_shakedown_resolved):
+		return
+	# The Ironbond party must physically enter and finish their walk before
+	# anyone begins the opening dialogue. The location adapter awaits every
+	# movement segment, so this is a real presentation gate, not a delay guess.
+	if move_soldiers_inside.is_valid():
+		var movement_result: Variant = await move_soldiers_inside.call()
+		if movement_result is Dictionary and not bool(movement_result.get("ok", false)):
+			push_warning("Hollowmere opening dialogue was held because the Ironbond party did not finish entering: %s" % movement_result)
+			return
+	if not is_inside_tree() or _resolved(is_shakedown_resolved):
 		return
 	if present_ambient.is_valid():
 		present_ambient.call("companion_wren_talbot", "Well, here we are then. Try not to get us both killed, yeah?")
@@ -49,12 +59,8 @@ func begin(
 		var line: Dictionary = line_value
 		var speaker_id := String(line.get("speaker_id", "dray_coltayne"))
 		var presentation_result: Variant = null
-		if speaker_id == "narrator":
-			if move_soldiers_inside.is_valid():
-				await move_soldiers_inside.call()
-		else:
-			if present_ambient.is_valid():
-				presentation_result = present_ambient.call(speaker_id, String(line.get("text", "")))
+		if speaker_id != "narrator" and present_ambient.is_valid():
+			presentation_result = present_ambient.call(speaker_id, String(line.get("text", "")))
 		var display_duration := line_pause_seconds
 		if presentation_result is Dictionary and bool(presentation_result.get("ok", false)):
 			display_duration = maxf(display_duration, float(presentation_result.get("duration_seconds", 0.0)))

@@ -17,6 +17,7 @@ var player_controlled_ids: Array[String] = []
 var active: bool = false
 var enemy_turn_processed: bool = false
 var enemy_turn_waiting_for_reaction: bool = false
+var ai_action_pause_until_msec: int = 0
 
 
 func configure(world_simulation: WorldSimulation, combat_hud: CampaignCombatHud) -> void:
@@ -46,6 +47,7 @@ func end_encounter() -> void:
 	player_controlled_ids.clear()
 	enemy_turn_processed = false
 	enemy_turn_waiting_for_reaction = false
+	ai_action_pause_until_msec = 0
 	update_hud(false, "")
 
 
@@ -65,6 +67,8 @@ func update_combat(encounter_active: bool, selected_character_id: String) -> voi
 		return
 	if simulation.has_pending_reaction():
 		return
+	if Time.get_ticks_msec() < ai_action_pause_until_msec:
+		return
 	var current := simulation.get_current_turn_character()
 	if current == null or enemy_turn_processed:
 		return
@@ -80,35 +84,70 @@ func update_combat(encounter_active: bool, selected_character_id: String) -> voi
 		enemy_ids,
 		party_ids
 	)
+	# WorldSimulation emits the move immediately; HollowTankard animates the
+	# hex step over roughly 0.4s. Hold the next AI action through the walk-cycle
+	# grace period so the player can watch the movement instead of seeing turns pile up.
+	if not enemy_turn_waiting_for_reaction:
+		ai_action_pause_until_msec = Time.get_ticks_msec() + 560
 
 
-func request_player_attack(encounter_active: bool, selected_character_id: String) -> void:
-	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+func request_player_attack(encounter_active: bool, selected_character_id: String, target_id: String = "") -> void:
+	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction() or Time.get_ticks_msec() < ai_action_pause_until_msec:
 		return
 	var current := simulation.get_current_turn_character()
 	if current == null or current.id != selected_character_id or current.side != "player":
-		hud.set_status_text("It is not this character turn. Switch party members with Tab.")
+		if hud != null:
+			hud.set_status_text("It is not this character's turn. Switch party members with Tab.")
 		return
-	var target := _nearest_enemy_in_attack_range(current)
-	if target == null:
-		hud.set_status_text("No enemy in reach. Move closer to an enemy first.")
+	if target_id.is_empty():
+		if hud != null:
+			hud.set_status_text("Click a highlighted enemy to choose your attack target.")
 		return
-	var weapon_id := String(current.equipment.get("weapon", ""))
-	var result := simulation.try_attack_character(current.id, target.id, {
-		"time_point_cost": 10.0,
-		"weapon_id": weapon_id
-	}, int(current.id.hash() + target.id.hash()))
+	var target := simulation.get_character(target_id)
+	if target == null or not enemy_ids.has(target_id) or not target.can_be_targeted() or target.side == current.side:
+		if hud != null:
+			hud.set_status_text("That is not a valid enemy target.")
+		return
+	var distance := HexGrid.distance(current.axial, target.axial)
+	var attack_range := COMBAT_AI_SCRIPT.attack_range_for(current)
+	if distance > attack_range:
+		if hud != null:
+			hud.set_status_text("%s is out of reach. Move closer first." % target.display_name)
+		return
+	var options := COMBAT_AI_SCRIPT.attack_options_for(current)
+	var result := simulation.try_attack_character(
+		current.id,
+		target.id,
+		options,
+		int(current.id.hash() + target.id.hash())
+	)
 	if bool(result.get("pending", false)) or simulation.has_pending_reaction():
-		hud.set_status_text("Resolving a defensive reaction...")
-	elif bool(result.get("ok", false)):
-		hud.set_status_text("Attack resolved against %s." % target.display_name)
-	else:
+		if hud != null:
+			hud.set_status_text("Waiting for a defensive reaction...")
+	elif not bool(result.get("ok", false)) and hud != null:
 		hud.set_status_text("Attack unavailable: %s" % String(result.get("reason", "unknown")))
 	resolution_check_requested.emit()
 
 
+func valid_attack_target_ids(selected_character_id: String) -> Array[String]:
+	var result: Array[String] = []
+	if simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+		return result
+	var attacker := simulation.get_character(selected_character_id)
+	if attacker == null or not attacker.can_act():
+		return result
+	var attack_range := COMBAT_AI_SCRIPT.attack_range_for(attacker)
+	for enemy_id in enemy_ids:
+		var enemy := simulation.get_character(enemy_id)
+		if enemy == null or not enemy.can_be_targeted() or enemy.side == attacker.side:
+			continue
+		if HexGrid.distance(attacker.axial, enemy.axial) <= attack_range:
+			result.append(enemy_id)
+	return result
+
+
 func request_end_player_turn(encounter_active: bool, selected_character_id: String) -> void:
-	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction() or Time.get_ticks_msec() < ai_action_pause_until_msec:
 		return
 	var current := simulation.get_current_turn_character()
 	if current == null or current.id != selected_character_id or current.side != "player":
@@ -118,7 +157,7 @@ func request_end_player_turn(encounter_active: bool, selected_character_id: Stri
 
 ## Hex-crpg's Wait action spends exactly 1 TP and immediately ends this turn.
 func request_wait(encounter_active: bool, selected_character_id: String) -> void:
-	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction() or Time.get_ticks_msec() < ai_action_pause_until_msec:
 		return
 	var current := simulation.get_current_turn_character()
 	if current == null or current.id != selected_character_id or current.side != "player":
@@ -138,12 +177,14 @@ func update_hud(encounter_active: bool, selected_character_id: String) -> void:
 		hud.present(false, false, false, "", false)
 		return
 	var current := simulation.get_current_turn_character()
-	var player_turn := current != null and current.side == "player" and current.id == selected_character_id and current.can_act() and not simulation.has_pending_reaction()
-	var can_attack := player_turn and _nearest_enemy_in_attack_range(current) != null
+	var player_turn := current != null and current.side == "player" and current.id == selected_character_id and current.can_act() and not simulation.has_pending_reaction() and Time.get_ticks_msec() >= ai_action_pause_until_msec
+	var can_attack := player_turn and not valid_attack_target_ids(current.id).is_empty()
 	var can_parley := player_turn and _nearby_lich_boss(current) != null
 	var status_text := ""
 	if simulation.has_pending_reaction():
 		status_text = "Reaction pending..."
+	elif Time.get_ticks_msec() < ai_action_pause_until_msec:
+		status_text = "Watching the movement..."
 	elif current == null:
 		status_text = "Waiting for the next combat turn..."
 	elif current.side == "enemy":
