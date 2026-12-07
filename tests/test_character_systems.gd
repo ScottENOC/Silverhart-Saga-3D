@@ -345,7 +345,7 @@ func _test_campaign_character_factory() -> void:
 			continue
 		var profile: Dictionary = profile_value
 		var profile_id := String(profile.get("game_id", ""))
-		if profile_id.is_empty() or profile_id == "player":
+		if profile_id.is_empty() or profile_id in ["player", "player_avatar"]:
 			continue
 		var built := CampaignCharacterFactory.create_npc_state(
 			profile_id,
