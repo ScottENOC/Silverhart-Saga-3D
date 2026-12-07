@@ -84,13 +84,48 @@ func _ready() -> void:
 func _capture_arm_only_strike() -> void:
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
+	# Keep this preview useful even when the geometric IK acceptance fails.
+	# The fallback is a visibly animated authored sword slash, not a claim that
+	# the IK solution passed. Both actor roots remain fixed throughout.
 	await _run_arm_only_strike(true, output_absolute, 0)
+	if not failures.is_empty():
+		await _capture_failed_ik_fallback(output_absolute)
+
+
+func _capture_failed_ik_fallback(output_absolute: String) -> void:
+	var aldric_root := aldric.global_transform
+	var wren_root := wren.global_transform
+	var frame_index := 0
+	# Leave Wren stationary and let Aldric perform the existing authored slash
+	# clip so the requested GIF still shows an attack attempt when IK is rejected.
+	if wren.animation_player != null:
+		wren.animation_player.stop()
+	if aldric.animation_player != null and aldric.animation_player.has_animation("Sword slash"):
+		aldric.animation_player.speed_scale = 0.82
+		aldric.animation_player.play("Sword slash")
+	else:
+		_fail("Fallback capture unavailable: Aldric has no Sword slash animation")
+	for index in range(36):
+		await get_tree().process_frame
+		# Guard against any animation/root-motion track moving either actor node.
+		aldric.global_transform = aldric_root
+		wren.global_transform = wren_root
+		await _save_frame(output_absolute, frame_index)
+		frame_index += 1
+	if aldric.animation_player != null:
+		aldric.animation_player.pause()
+	approach_metrics["capture_fallback"] = "authored Sword slash after IK rejection"
+	approach_metrics["requested_root_separation_m"] = 1.3
+	approach_metrics["captured_root_separation_m"] = aldric.global_position.distance_to(wren.global_position)
+	approach_metrics["fallback_root_motion_suppressed"] = true
 
 
 func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
 	camera.size = 4.4
-	wren.position = Vector3(-0.658, 0.0, 0.38)
-	aldric.position = Vector3(0.658, 0.0, -0.38)
+	# Explicit root-to-root test spacing: 1.300 m, measured horizontally.
+	# The two actors face one another and neither root is translated to make IK pass.
+	wren.position = Vector3(-0.650, 0.0, 0.0)
+	aldric.position = Vector3(0.650, 0.0, 0.0)
 	aldric.look_at(wren.global_position + Vector3.UP * 1.0, Vector3.UP)
 	if wren.animation_player != null:
 		wren.animation_player.stop()
