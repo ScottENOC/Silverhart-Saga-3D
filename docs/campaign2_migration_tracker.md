@@ -6,6 +6,8 @@
 
 This is a tracking ledger, not a claim that a static profile or quest resource is playable. Unverified fields remain `not_assessed` rather than being inferred from file presence.
 
+**Current quest reconciliation (2026-12-08):** the row-level quest status snapshot below predates PRs #785 and #794 and its `missing_exact_id` flags are stale. The refreshed source-to-target census and outstanding mechanic list are in [the 2026-12-08 quest mechanics reconciliation](campaign2_quest_mechanics_reconciliation_2026-12-08.md). At the post-#794 `dev` snapshot, 71 of 72 source IDs have target-side content or an adapted module; `orc_stronghold_trust` is the remaining source quest with no target implementation found. Do not use the old row-level missing-ID totals as current counts.
+
 ## Status vocabulary and ownership
 
 | Field | Allowed values | Meaning |
