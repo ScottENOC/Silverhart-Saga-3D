@@ -226,8 +226,9 @@ static func grid_outline(grid: Array) -> Array[Vector3]:
 
 static func _outward_at(outward: Variant, row: int, column: int) -> Vector3:
 	if outward is Callable:
-		return (outward as Callable).call(row, column)
-	return Vector3(outward).normalized()
+		return outward.call(row, column)
+	var direction: Vector3 = outward
+	return direction.normalized()
 
 
 static func _uv_index(uvs: PackedFloat32Array, lookup: Dictionary, uv: Vector2) -> int:
