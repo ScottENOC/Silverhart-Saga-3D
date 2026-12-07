@@ -602,6 +602,8 @@ func _test_canonical_weapon_skill_runtime() -> void:
 	var bow_result := CombatRules.resolve_attack(bow_attacker, target, {"time_point_cost": 1.0}, rng)
 	_check(is_equal_approx(float(bow_result.get("hit_chance", 0.0)), 55.0), "Bow proficiency adds five percentage points")
 	_check(int(bow_result.get("raw_damage", 0)) == 4, "Bow damage uses the same two-damage-per-rank weapon skill rule")
+	bow_attacker.skills["elf_bow_range"] = 1
+	_check(CombatAI.attack_range_for(bow_attacker) == 25, "Elf Bow Mastery adds four hexes of range per rank")
 
 	var axe_attacker := CharacterState.new("axe_skill_attacker", "Axe Skill Attacker")
 	axe_attacker.time_points = 20.0

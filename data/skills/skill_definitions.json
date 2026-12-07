@@ -403,7 +403,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "bow_hit",
@@ -415,7 +415,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "brace",
@@ -945,7 +945,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "elf_darkvision",
