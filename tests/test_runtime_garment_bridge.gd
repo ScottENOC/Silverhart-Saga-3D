@@ -25,6 +25,7 @@ func _run() -> void:
 	assert(await _wait_for_garment(player, "bikini_top"), "Equipment did not route the player's bikini top through the TypeScript generator")
 	assert(player.get_meta("body_parameters", {}).get("muscle", -1.0) == 0.8, "Player body parameters were not applied before garment generation")
 	_assert_live_skinned_parts(player, "bikini_top")
+	_assert_generated_textures(player, "bikini_top")
 	print("ARA_LIVE_PLAYER_TYPESCRIPT_GARMENT_OK")
 	player.queue_free()
 	await process_frame
@@ -87,3 +88,19 @@ func _wait_for_garment(actor: AraCharacterActor, garment_id: String) -> bool:
 			return true
 		await process_frame
 	return actor.garment_attachments.has(garment_id)
+
+
+func _assert_generated_textures(actor: AraCharacterActor, garment_id: String) -> void:
+	var has_albedo := false
+	var has_normal := false
+	for mesh_value in actor.garment_attachments.get(garment_id, []):
+		var mesh_instance := mesh_value as MeshInstance3D
+		if mesh_instance == null:
+			continue
+		var material := mesh_instance.get_active_material(0) as StandardMaterial3D
+		if material == null:
+			continue
+		has_albedo = has_albedo or material.albedo_texture != null
+		has_normal = has_normal or (material.normal_enabled and material.normal_texture != null)
+	assert(has_albedo, "TypeScript-generated bikini top lost its albedo pattern texture in the game material adapter")
+	assert(has_normal, "TypeScript-generated bikini top lost its normal map in the game material adapter")
