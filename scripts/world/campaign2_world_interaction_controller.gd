@@ -70,8 +70,8 @@ func interact_with_exploration_site(site_id: String) -> Dictionary:
 		String(dialogue.get("text", "")),
 		dialogue.get("choices", []),
 		"neutral",
-		site_id,
-		"world_exploration_site"
+		"player",
+		"world_exploration_site:%s" % site_id
 	)
 	if not bool(prompt.get("ok", false)):
 		push_warning("Could not present exploration-site interaction: %s" % prompt)
