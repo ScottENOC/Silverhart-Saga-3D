@@ -51,6 +51,7 @@ func _test_source_build_and_actor() -> void:
 
 func _test_combat_resolution_and_xp() -> void:
 	var simulation := WorldSimulation.new()
+	simulation.campaign_journal = CampaignJournal.new()
 	var player := CharacterState.new("player", "Adventurer")
 	simulation.register_character(player)
 	ASHVEIL.ensure_ashveil(simulation)
