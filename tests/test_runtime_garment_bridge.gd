@@ -25,7 +25,7 @@ func _run() -> void:
 	await process_frame
 	assert(player.get_meta("body_parameters", {}).get("muscle", -1.0) == 0.8, "Player body parameters were not applied before garment generation")
 	assert(player.garment_attachments.has("bikini_top"), "Equipment did not route the player's bikini top through the TypeScript generator")
-	_assert_live_skinned_parts(player, "runtime_proof_player_top")
+	_assert_live_skinned_parts(player, "bikini_top")
 	print("ARA_LIVE_PLAYER_TYPESCRIPT_GARMENT_OK")
 	player.queue_free()
 	await process_frame
@@ -44,7 +44,7 @@ func _run() -> void:
 	root.add_child(wren)
 	await process_frame
 	assert(wren.garment_attachments.has("skirt"), "Equipment did not route Wren's skirt through the TypeScript generator")
-	_assert_live_skinned_parts(wren, "runtime_proof_wren_skirt")
+	_assert_live_skinned_parts(wren, "skirt")
 	print("ARA_LIVE_WREN_TYPESCRIPT_GARMENT_OK")
 	wren.queue_free()
 	await process_frame
