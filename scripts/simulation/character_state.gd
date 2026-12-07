@@ -598,43 +598,23 @@ static func from_dict(data: Dictionary) -> CharacterState:
 	if data.has("base_health"):
 		state.base_health = maxi(1, int(data.get("base_health", 10)))
 	else:
-		# Legacy humanoid saves inherited the erroneous 100 HP CharacterState default.
-		# Preserve the damage ratio, but restore the source 10 HP base. Creatures
-		# and monster-template NPCs retain their explicit template base.
+		# All PC-style humanoids, including monster races, use the source 10 HP
+		# baseline. Only non-humanoid creature/construct templates keep their
+		# explicit template base. Preserve the saved damage ratio in either case.
 		var race_id := state.race.to_lower()
-		var standard_humanoid_races := ["human", "dwarf", "elf", "goblin", "orc"]
-		var preserve_template_base := (
+		var is_creature_template := (
 			not state.creature_kind.is_empty()
-			or state.tags.has("monster")
-			or state.tags.has("campaign2_monster_npc")
-			or state.tags.has("skeleton")
 			or state.tags.has("animal")
-			or state.tags.has("construct")
-			or state.tags.has("siege_engine")
 			or state.tags.has("wolf")
 			or state.tags.has("bear")
 			or state.tags.has("dire_wolf")
 			or state.tags.has("farm_wolf")
+			or state.tags.has("construct")
+			or state.tags.has("siege_engine")
 			or race_id in ["animal", "wolf", "bear", "dire_wolf", "boar", "hawk", "siege_engine"]
 		)
 		var inferred_base_health := maxi(1, saved_max_health - saved_health_rank * 10)
-		if (
-			not state.creature_kind.is_empty()
-			or state.tags.has("animal")
-			or state.tags.has("wolf")
-			or state.tags.has("bear")
-			or state.tags.has("dire_wolf")
-			or state.tags.has("farm_wolf")
-			or state.tags.has("construct")
-			or state.tags.has("siege_engine")
-		):
-			state.base_health = inferred_base_health
-		elif race_id in standard_humanoid_races:
-			state.base_health = 10
-		elif preserve_template_base:
-			state.base_health = 10 if inferred_base_health == 100 else inferred_base_health
-		else:
-			state.base_health = 10
+		state.base_health = inferred_base_health if is_creature_template else 10
 		var migrated_max_health := state.base_health + saved_health_rank * 10
 		var health_ratio := float(saved_health) / float(saved_max_health)
 		state.max_health = maxi(1, migrated_max_health)
