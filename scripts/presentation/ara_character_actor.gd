@@ -235,7 +235,7 @@ func build_and_attach_runtime_garment(
 	if generator_script == null:
 		push_error("GodotJS garment generator script is unavailable. Check the GodotJS runtime installation.")
 		return false
-	var generator := generator_script.new()
+	var generator: Variant = generator_script.new()
 	if generator == null or not generator.has_method("build_garment"):
 		push_error("GodotJS garment generator did not expose build_garment().")
 		return false
