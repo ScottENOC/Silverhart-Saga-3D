@@ -402,10 +402,11 @@ The eight quest IDs identified in the previous shortlist are now implemented on 
 Runtime wiring added in the same PR:
 
 - Campaign-owned placements for High Cleric Adelram, Baron Corwin Aldervale and Guildmaster Petra Voss are stored separately from map-only interior definitions.
-- Reddale manor tariff records and guild ledgers now route through the shared quest dialogue service.
-- Vampire grave and Ashveil lair have ray-pickable world interaction areas routed through the shared world interaction controller.
+- Reddale manor tariff records and guild ledgers now route through the shared quest dialogue service. The existing Baron's Tribute route is composed into that same service rather than shadowed, and Petra's Wren-parent, Toll-Taker and dragon topics are merged rather than replacing one another.
+- Vampire grave and Ashveil lair have ray-pickable world interaction areas routed through the shared world interaction controller. Crimson Court now follows source order: Adelram offers the investigation first, the grave yields the ashen fang, and `vampire_lead_confirmed` is set only on turn-in.
+- Ashveil uses the source quest title/dialogue and records the source 10-hex lair-reveal request. The current world has no fog-of-war reveal consumer, so this is recorded as a campaign flag; the dragon actor is materialised when the player interacts with the lair site, rather than automatically on chunk load.
 - Regression coverage exercises quest registration, evidence recovery, rewards, faction outcomes, NPC placement records and the two world-site click paths.
 
-**Stealth boundary:** the two Reddale espionage quests deliberately record `auto_success_placeholder`. They do not simulate guard vision, camouflage, movement noise, equipment noise or detection failure. The intended shared visual/auditory stealth design and prerequisites are documented in [stealth_system_vision.md](stealth_system_vision.md).
+**Stealth boundary:** the two Reddale espionage quests deliberately record `auto_success_placeholder`. They do not simulate guard vision, camouflage, movement noise, equipment noise or detection failure. The intended shared visual/auditory stealth design and prerequisites are documented in [stealth_system_vision.md](stealth_system_vision.md). The source's separate post-completion Guild Assassin stalking/ambush tail is not yet ported; it needs a shared stalking/perception AI contract and remains a follow-up rather than being silently omitted from the source comparison.
 
 **Audit scope warning:** this closes the eight-item shortlist only. It does not establish that all 72 source quest IDs, all 69 source dialogue IDs, every branch, or every authored NPC is fully ported. The historical exact-ID gap figures above must be recalculated against the merged dev tree after PR #783 lands; do not subtract the eight mechanically from a stale or internally inconsistent snapshot.
