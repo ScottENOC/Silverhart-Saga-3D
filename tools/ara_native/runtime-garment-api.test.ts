@@ -94,13 +94,12 @@ const skinPart = {
   skinAt: new Float32Array([0.25, 0.25, 0]),
 };
 const skinDiagnostics = transferRuntimeSkinWeights(
+  [skinPart],
   {
     coords: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
     faceSizes: new Uint8Array([3]),
     faceVerts: new Uint32Array([0, 1, 2]),
-  },
-  [skinPart],
-  {
+    influencesPerVertex: 4,
     skeletonBoneIndices: new Uint16Array([
       0, 0, 0, 0,
       1, 1, 1, 1,
