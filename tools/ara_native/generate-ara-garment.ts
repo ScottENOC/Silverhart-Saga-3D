@@ -8,12 +8,8 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { makeBody } from "./vendor/src/core/garments/body.ts";
-import { SWIMWEAR } from "./vendor/src/core/garments/swimwear.ts";
-import { buildSilverhartSkirt } from "./vendor/src/core/garments/skirt.ts";
-import { buildParametricSkirt, type SkirtSlit } from "./vendor/src/core/garments/skirt_param.ts";
 import { PATTERNS, type Pattern } from "./vendor/src/core/garments/textures.ts";
-import type { GCtx, GarmentStyle, GPart } from "./vendor/src/core/garments/kit.ts";
+import { buildRuntimeGarment, type RuntimeBodySurface } from "./runtime-garment-api.ts";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -52,7 +48,7 @@ const skirtOpacity = skirtNumber("--opacity", 1);
 const skirtOver = args.includes("--skirt-over") ? arg("--skirt-over") : "briefs";
 const skirtSlitWidth = skirtNumber("--skirt-slit-width-cm", 8);
 const slitFlags: [string, number][] = [["--skirt-slit-left", 90], ["--skirt-slit-right", -90], ["--skirt-slit-front", 0], ["--skirt-slit-back", 180]];
-const skirtSlits: SkirtSlit[] = slitFlags.filter(([flag]) => args.includes(flag)).map(([flag, angleDeg]) => ({angleDeg, heightCm:Number(arg(flag)), widthCm:skirtSlitWidth}));
+const skirtSlits = slitFlags.filter(([flag]) => args.includes(flag)).map(([flag, angleDeg]) => ({angleDeg, heightCm:Number(arg(flag)), widthCm:skirtSlitWidth}));
 const skirtProfile = args.includes("--skirt-profile") ? arg("--skirt-profile").split(",").map(pair => pair.split(":").map(Number) as [number,number]).filter(pair => pair.length===2 && pair.every(Number.isFinite)) : undefined;
 if (!["bikini", "skirt"].includes(garmentKind)) throw new Error("Unsupported garment family: " + garmentKind);
 if (!Number.isFinite(skirtOpacity) || skirtOpacity < 0 || skirtOpacity > 1) throw new Error("--opacity must be between 0 and 1");
@@ -88,46 +84,39 @@ if (coords.length / 3 !== regions.length || coords.length !== normals.length)
   throw new Error("Character body surface vertex arrays have inconsistent lengths");
 if (faceSizes.length !== surface.faceCount || faceVerts.length !== faceSizes.reduce((a: number, b: number) => a + b, 0))
   throw new Error("Character body surface polygon topology is inconsistent");
-const body = makeBody(coords, normals, regions, {}, faceSizes, faceVerts, surface.jointPositions);
-
-const generatedTextures = new Map<string, { alpha: boolean }>();
-const diagnostics: Record<string, unknown> = {};
-const g: GCtx = {
-  body, bodyVariant: Number(profile.params.gender) === 1 ? "male" : "female", faceVerts: body.faceVerts, piercingFaces: new Set<number>(surface.piercingFaceIndices ?? []),
-  diagnostics, layered: { top: false, bottom: false }, underwear: false, outfits: {},
-  texture(key, make) {
-    const existing = generatedTextures.get(key);
-    if (existing) return { map: key + ".png", alpha: existing.alpha };
-    const tex = make();
-    generatedTextures.set(key, { alpha: tex.alpha });
-    writeFileSync(join(outDir, key + ".png"), tex.color);
-    if (tex.normal) writeFileSync(join(outDir, key + "_n.png"), tex.normal);
-    return { map: key + ".png", normalMap: tex.normal ? key + "_n.png" : undefined, alpha: tex.alpha };
-  },
+const runtimeSurface: RuntimeBodySurface = {
+  schema: 1,
+  coordinate_system: "Ara XYZ, decimetres",
+  coords, normals, regions, faceSizes, faceVerts,
+  joints: surface.joints ?? {},
+  jointPositions: surface.jointPositions,
+  piercingFaceIndices: surface.piercingFaceIndices ?? [],
+  bodyVariant: Number(profile.params.gender) === 1 ? "male" : "female",
 };
-const topStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, debugColors };
-const bottomStyle: GarmentStyle = { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut, fabricTension };
-const bottomDef = SWIMWEAR.find(x => x.id === "bikini_bottom");
-const topDef = SWIMWEAR.find(x => x.id === "bikini_top");
-if (!bottomDef || !topDef) throw new Error("Pinned Ara source is missing bikini_top or bikini_bottom");
-let parts: any[];
+const generatedTextures = new Map<string, { alpha: boolean }>();
+let diagnostics: Record<string, unknown> = {};
+let parts: any[] = [];
 try {
-  parts = garmentKind === "skirt"
-    ? (() => {
-        const built = buildParametricSkirt(g, {top:skirtTop,lengthCm:skirtLengthCm,hemWidthRatio:skirtHemWidthRatio,hemDepthRatio:skirtHemDepth,flareStart:skirtFlareStart,flareCurve:skirtFlareCurve,easeCm:skirtEase,looseness:skirtLooseness,topEaseCm:skirtOver==="none"?0.2:0.6,profile:skirtProfile,slits:skirtSlits});
-        return [
-          { mesh: built.mesh, material: { name: "Silverhart skirt fabric", color: selectedColour, roughness: 0.82, metalness: 0, alpha: skirtOpacity < 1 ? "blend" : "opaque", opacity: skirtOpacity, doubleSided: true }, sourceGarment: "silverhart_skirt", hides: undefined, smooth: true, skinAt: built.skinAt },
-          { mesh: built.waistband, material: { name: "Silverhart skirt waistband", color: selectedAccent, roughness: 0.82, metalness: 0, alpha: skirtOpacity < 1 ? "blend" : "opaque", opacity: skirtOpacity, doubleSided: true }, sourceGarment: "silverhart_skirt_waistband", hides: undefined, smooth: true },
-        ];
-      })()
-    : onlyTop
-      ? topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" }))
-      : onlyBottom
-        ? bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" }))
-        : [
-          ...topDef.build(g, topStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_top" })),
-          ...bottomDef.build(g, bottomStyle).map((p: GPart) => ({ ...p, sourceGarment: "bikini_bottom" })),
-        ];
+  const runtime = buildRuntimeGarment(runtimeSurface, {
+    kind: garmentKind === "skirt" ? "skirt" : onlyTop ? "bikini_top" : onlyBottom ? "bikini_bottom" : "bikini",
+    style: { pattern: selectedPattern, color: selectedColour, color2: selectedAccent },
+    topStyle: { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, debugColors },
+    bottomStyle: { pattern: selectedPattern, color: selectedColour, color2: selectedAccent, openwork, gussetPattern, bottomCut, debugColors, noGusset, rise, frontCoverage, backCoverage, legCut, fabricTension },
+    skirt: {
+      top: skirtTop, lengthCm: skirtLengthCm, hemWidthRatio: skirtHemWidthRatio,
+      hemDepthRatio: skirtHemDepth, flareStart: skirtFlareStart, flareCurve: skirtFlareCurve,
+      easeCm: skirtEase, looseness: skirtLooseness, topEaseCm: skirtOver === "none" ? 0.2 : 0.6,
+      profile: skirtProfile, slits: skirtSlits, opacity: skirtOpacity,
+    },
+    texturePaths: (key) => ({ map: key + ".png", normalMap: key + "_n.png" }),
+  });
+  parts = runtime.parts;
+  diagnostics = runtime.diagnostics;
+  for (const [key, texture] of Object.entries(runtime.textures)) {
+    generatedTextures.set(key, { alpha: texture.alpha });
+    writeFileSync(join(outDir, key + ".png"), texture.color);
+    if (texture.normal) writeFileSync(join(outDir, key + "_n.png"), texture.normal);
+  }
 } catch (error) {
   // Preserve the exact fitting diagnostics even when a garment fails before OBJ export.
   writeFileSync(join(outDir, "failure-diagnostics.json"), JSON.stringify({
