@@ -72,17 +72,9 @@ func _run() -> void:
 	if not _check(mesh.uvs.size() > 0, "loft must generate UV coordinates"):
 		return
 
+	# This loft's native face order is inward for the chosen cylindrical rings.
+	# Feed it directly to orient_outward; reversing it here would make it outward.
 	var inward := mesh.duplicate(true)
-	var reversed: PackedInt32Array = inward.face_verts.duplicate()
-	for face in range(inward.face_sizes.size()):
-		var start := face * 4
-		var a := reversed[start]
-		reversed[start] = reversed[start + 3]
-		reversed[start + 3] = a
-		a = reversed[start + 1]
-		reversed[start + 1] = reversed[start + 2]
-		reversed[start + 2] = a
-	inward.face_verts = reversed
 	var oriented: Dictionary = RING.orient_outward(inward, Vector3(0, 0.5, 0))
 	if not _check(oriented.face_verts != inward.face_verts, "inward-facing loft must be reversed"):
 		return
