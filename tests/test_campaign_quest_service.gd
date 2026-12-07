@@ -2282,7 +2282,9 @@ func _test_espionage_quest_flows() -> void:
 
 func _test_millbrook_dragon_source_flow() -> void:
 	var simulation := WorldSimulation.new()
-	var lair_hex := Vector2i(101, -366)
+	var terrain_data := WORLD_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
+	var lair_site := terrain_data.encounter_site("ashveil_lair")
+	var lair_hex := Vector2i(int(lair_site.get("q", 0)), int(lair_site.get("r", 0)))
 	var player := CharacterState.new("player", "Player", lair_hex + Vector2i(-1, 0))
 	player.side = "player"
 	simulation.register_character(player)
