@@ -2,6 +2,7 @@ extends SceneTree
 
 const CAMP_ASSETS := [
 	"res://art/environment/camp/canvas_backpack_bedroll.glb",
+	"res://art/environment/camp/canvas_ridge_tent.glb",
 	"res://art/environment/camp/cookware/cast-iron-skillet.glb",
 ]
 
@@ -53,6 +54,9 @@ func _test_imported_asset(asset_path: String) -> void:
 	if asset_path.contains("backpack"):
 		min_extent = 0.30
 		max_extent = 0.90
+	elif asset_path.contains("canvas_ridge_tent"):
+		min_extent = 3.0
+		max_extent = 6.0
 	_check(largest_extent >= min_extent and largest_extent <= max_extent, "%s should have plausible asset-specific metre-scale dimensions (largest extent: %.3f m; expected %.2f–%.2f m)." % [asset_path, largest_extent, min_extent, max_extent])
 	print("Camp prop dimensions: %s = %.3f m max extent (%d meshes)." % [asset_path, largest_extent, mesh_count])
 	instance.free()

@@ -1,0 +1,74 @@
+name: Import Canvas Ridge Tent
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - dev
+    paths:
+      - .github/workflows/import-camp-tent.yml
+      - tools/import-camp-tent.py
+      - tests/test_camp_prop_assets.gd
+  push:
+    branches:
+      - dev
+    paths:
+      - .github/workflows/import-camp-tent.yml
+      - tools/import-camp-tent.py
+      - tests/test_camp_prop_assets.gd
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-camp-tent-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import-camp-tent:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out requested branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: true
+      - name: Download selected CC BY 4.0 tent model
+        run: python tools/import-camp-tent.py
+      - name: Validate GLB container and dimensions metadata
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("art/environment/camp/canvas_ridge_tent.glb")
+          data = path.read_bytes()
+          if len(data) < 100_000 or data[:4] != b"glTF":
+              raise SystemExit("Canvas Ridge Tent is not a valid GLB.")
+          declared_length = int.from_bytes(data[8:12], "little")
+          if declared_length != len(data):
+              raise SystemExit(f"GLB length mismatch: header={declared_length}, actual={len(data)}")
+          print(f"Validated {path}: {len(data):,} bytes")
+          PY
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+      - name: Import project resources through Godot
+        run: godot --headless --editor --path . --quit
+      - name: Validate imported camp assets including the tent
+        run: godot --headless --path . --script res://tests/test_camp_prop_assets.gd
+      - name: Commit imported tent asset
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/environment/camp/canvas_ridge_tent.glb
+          if git diff --cached --quiet; then
+            echo "Canvas Ridge Tent is already current."
+            exit 0
+          fi
+          git commit -m "art: import Canvas Ridge camp tent"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
