@@ -24,7 +24,7 @@ static func register_definitions(simulation: WorldSimulation) -> Dictionary:
 
 
 static func decorate_resident_dialogue(simulation: WorldSimulation, npc_id: String, base_dialogue: Dictionary) -> Dictionary:
-	if npc_id not in [PETRA_ID, PETRA_PROFILE_ID, "petra_hollis_human_female"]:
+	if npc_id not in [PETRA_ID, PETRA_PROFILE_ID, "petra_hollis_human_female", "millbrook_petra_hollis"]:
 		return base_dialogue
 	var dialogue: Dictionary = base_dialogue.duplicate(true) if not base_dialogue.is_empty() else {
 		"speaker":"Petra Hollis",
