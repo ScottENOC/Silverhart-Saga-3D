@@ -848,7 +848,7 @@ func _apply_targeted_weapon_grip(
 		reach_layer.blend_seconds = previous_blend_seconds
 		return {
 			"ok": false,
-			"reason": "shared arm reach did not converge (frames=%d grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f grip_target_world=%s solver_wrist_world=%s requested_fingertip_world=%s planner_goal_world=%s planner_solved_tip_world=%s live_wrist_world=%s live_fingertip_bone_world=%s live_grip_world=%s solver_tip_offset_dir_world=%s planner_hand_dir_world=%s solver_expected_fingertip_world=%s planner_expected_fingertip_world=%s reasons=%s)" % [
+			"reason": "shared arm reach did not converge (frames=%d grip_error_m=%.4f valid=%s clamped=%s planner_clamped=%s shortfall_m=%.4f grip_target_world=%s solver_wrist_world=%s requested_fingertip_world=%s planner_goal_world=%s planner_solved_tip_world=%s planner_solved_wrist_world=%s planner_solved_elbow_world=%s live_wrist_world=%s live_fingertip_bone_world=%s live_grip_world=%s solver_tip_offset_dir_world=%s planner_hand_dir_world=%s solver_expected_fingertip_world=%s planner_expected_fingertip_world=%s reasons=%s)" % [
 				convergence_frames, convergence_grip_error, str(reach_result.get("valid", false)),
 				str(reach_result.get("clamped", false)), str(reach_result.get("planner_clamped", false)),
 				float(reach_result.get("shortfall_m", 0.0)), str(grip_target_world),
@@ -856,6 +856,8 @@ func _apply_targeted_weapon_grip(
 				str(command.get("requested_fingertip_world", Vector3.ZERO)),
 				str(reach_result.get("goal_world", Vector3.ZERO)),
 				str(endpoint_metrics.get("planner_solved_tip_world", Vector3.ZERO)),
+				str(endpoint_metrics.get("planner_solved_wrist_world", Vector3.ZERO)),
+				str(endpoint_metrics.get("planner_solved_elbow_world", Vector3.ZERO)),
 				str(endpoint_metrics.get("live_wrist_world", Vector3.ZERO)),
 				str(endpoint_metrics.get("live_fingertip_bone_world", Vector3.ZERO)),
 				str(grip_world),
@@ -1581,13 +1583,23 @@ func _live_arm_endpoint_metrics(skeleton: Skeleton3D, reach_result: Dictionary) 
 	if fingertip_index >= 0:
 		fingertip_world = skeleton.global_transform * skeleton.get_bone_global_pose(fingertip_index).origin
 	var solved_tip_world := Vector3.ZERO
+	var solved_wrist_world := Vector3.ZERO
+	var solved_elbow_world := Vector3.ZERO
 	if reach_result.has("tip"):
 		var solved_tip_model: Vector3 = reach_result["tip"]
 		solved_tip_world = skeleton.global_transform * solved_tip_model
+	if reach_result.has("wrist"):
+		var solved_wrist_model: Vector3 = reach_result["wrist"]
+		solved_wrist_world = skeleton.global_transform * solved_wrist_model
+	if reach_result.has("elbow"):
+		var solved_elbow_model: Vector3 = reach_result["elbow"]
+		solved_elbow_world = skeleton.global_transform * solved_elbow_model
 	return {
 		"live_wrist_world": wrist_world,
 		"live_fingertip_bone_world": fingertip_world,
-		"planner_solved_tip_world": solved_tip_world
+		"planner_solved_tip_world": solved_tip_world,
+		"planner_solved_wrist_world": solved_wrist_world,
+		"planner_solved_elbow_world": solved_elbow_world
 	}
 
 
