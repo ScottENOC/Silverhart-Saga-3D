@@ -263,6 +263,17 @@ static func _turn_in(simulation: WorldSimulation, quest_id: String) -> Dictionar
 	player.gold += 40 + bonus_gold
 	player.experience += 150
 	journal.set_world_flag("%s_completed" % quest_id, true)
+	if quest_id == SPY_ON_GUILD_ID:
+		var ironbond_standing := float(journal.faction_standings.get(IRONBOND_ID, 0.0))
+		if ironbond_standing <= -10.0 and double_agent_for != IRONBOND_ID:
+			journal.set_world_flag("guild_assassin_retaliation_pending", true)
+			journal.record_decision(quest_id, "guild_assassin_retaliation", {
+				"triggered":true,
+				"ironbond_standing":ironbond_standing,
+				"spawn_offset_q":10,
+				"spawn_offset_r":-4,
+				"behavior":"stalk"
+			})
 	simulation.action_committed.emit(SimulationEvent.new("quest_completed", player.id, quest_id, {"resolution":"evidence_delivered","double_agent_for":double_agent_for}))
 	return {
 		"handled":true,
