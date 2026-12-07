@@ -231,36 +231,13 @@ static func best_approach_step(
 
 
 static func attack_range_for(attacker: CharacterState, simulation: WorldSimulation = null, target: CharacterState = null) -> int:
-    if attacker == null:
-        return 1
-    var weapon_id := String(attacker.equipment.get("weapon", ""))
-    var weapon: Dictionary = attacker.equipped_item_data.get("weapon", {})
-    if weapon.is_empty() and not weapon_id.is_empty():
-        weapon = ItemCatalog.get_definition(weapon_id)
-    var result := maxi(1, 1 + int(weapon.get("range", 0)))
-    if weapon_id == "bow":
-        result += maxi(0, int(attacker.skills.get("elf_bow_range", 0))) * 4
-    if String(weapon.get("subType", "")) == "ranged" and simulation != null and simulation.map_data != null and target != null:
-        if simulation.map_data.has_cell(attacker.axial) and simulation.map_data.has_cell(target.axial):
-            if simulation.map_data.elevation_at(attacker.axial) > simulation.map_data.elevation_at(target.axial):
-                result += 2
-    return result
+	var map_data: HexMapData = simulation.map_data if simulation != null else null
+	return CombatRules.attack_range_for(attacker, map_data, target)
 
 
 static func validate_attack_target(simulation: WorldSimulation, attacker: CharacterState, target: CharacterState) -> Dictionary:
-    if attacker == null or target == null:
-        return {"ok": false, "reason": "missing_combatant"}
-    var distance := HexGrid.distance(attacker.axial, target.axial)
-    var attack_range := attack_range_for(attacker, simulation, target)
-    if distance > attack_range:
-        return {"ok": false, "reason": "target_out_of_range", "distance": distance, "range": attack_range}
-    if simulation != null and simulation.map_data != null:
-        var map_data := simulation.map_data
-        if map_data.has_cell(attacker.axial) and map_data.has_cell(target.axial):
-            if not VisionRules.has_line_of_sight(map_data, attacker.axial, target.axial):
-                return {"ok": false, "reason": "line_of_sight_blocked", "distance": distance, "range": attack_range}
-    return {"ok": true, "distance": distance, "range": attack_range}
-
+	var map_data: HexMapData = simulation.map_data if simulation != null else null
+	return CombatRules.validate_attack_target(map_data, attacker, target)
 
 static func can_attack_target(simulation: WorldSimulation, attacker: CharacterState, target: CharacterState) -> bool:
     return bool(validate_attack_target(simulation, attacker, target).get("ok", false))
