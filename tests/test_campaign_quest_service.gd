@@ -221,6 +221,7 @@ func _test_kragmoor_deepholds_quests() -> void:
 
 	var warning := LOCAL_QUEST_DIALOGUE.read_sunken_deep_warning(simulation)
 	assert(bool(warning.get("ok", false)))
+	assert(String(warning.get("dialogue", {}).get("text", "")).contains("WE DUG TOO GREEDILY"), "Reading the plaque presents the source warning rather than only setting a hidden flag.")
 	var last_hold_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
 	assert(String(last_hold_offer.get("choices", [])[0].get("id", "")) == "kragmoor_last_hold_report_warning")
 	var reported := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_last_hold_report_warning"})
