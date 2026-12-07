@@ -604,6 +604,8 @@ func _test_canonical_weapon_skill_runtime() -> void:
 	_check(int(bow_result.get("raw_damage", 0)) == 4, "Bow damage uses the same two-damage-per-rank weapon skill rule")
 	bow_attacker.skills["elf_bow_range"] = 1
 	_check(CombatAI.attack_range_for(bow_attacker) == 25, "Elf Bow Mastery adds four hexes of range per rank")
+	for skill_id in ["health", "health_regen", "meleeDamage", "unarmed_hit", "unarmed_dmg", "sword_hit", "sword_dmg", "axe_hit", "axe_dmg", "bow_hit", "bow_dmg", "spear_hit", "spear_dmg", "dagger_hit", "dagger_dmg", "club_hit", "club_dmg", "elf_bow_range"]:
+		_check(not bool(SkillCatalog.get_skill(skill_id).get("requires_runtime_port", true)), "Implemented combat skill should not be marked as awaiting runtime port: " + skill_id)
 
 	var axe_attacker := CharacterState.new("axe_skill_attacker", "Axe Skill Attacker")
 	axe_attacker.time_points = 20.0
