@@ -463,6 +463,21 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.level == 1 and wren.character_class == "rogue" and wren.class_levels.get("rogue", 0) == 1, "Wren must retain her current level-one Rogue build")
 	_check(wren.skill_progression_initialized and wren.max_health == wren.base_health + int(wren.skills.get("health", 0)) * 10, "Wren health must be derived from her Rogue skill-point build")
 	var npc_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	for companion_id in ["reyna_fletcher", "mirabel_quill", "ser_aldric_thorne"]:
+		var companion_profile: Dictionary = {}
+		for profile in npc_manifest.get("characters", []):
+			if String(profile.get("id", "")) == companion_id:
+				companion_profile = profile
+				break
+		var companion_state := CampaignCharacterFactory.create_npc_state(
+			String(companion_profile.get("game_id", companion_id)),
+			String(companion_profile.get("name", companion_id)),
+			Vector2i.ZERO,
+			companion_profile,
+			loadouts
+		)
+		_check(companion_state.skill_progression_initialized and companion_state.level == companion_profile.get("progression", {}).get("class_levels", []).size(), "%s should use its authored companion class progression" % companion_id)
+		_check(companion_state.max_health == companion_state.base_health + int(companion_state.skills.get("health", 0)) * 10, "%s health should derive from its purchased Health ranks" % companion_id)
 	var nix_profile: Dictionary = {}
 	var warlord_profile: Dictionary = {}
 	for profile in npc_manifest.get("characters", []):
