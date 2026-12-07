@@ -185,10 +185,22 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			merged_guild_dialogue["choices"] = merged_guild_choices
 			return merged_guild_dialogue
 	var seraphine_counsel_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
-	if not seraphine_counsel_dialogue.is_empty():
+	var is_seraphine_queen := npc_id in [SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen", "queen_seraphine", "silverhart_queen_human_female"]
+	if not seraphine_counsel_dialogue.is_empty() and not is_seraphine_queen:
 		return seraphine_counsel_dialogue
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
+		if is_seraphine_queen and not seraphine_counsel_dialogue.is_empty():
+			var combined_queen_choices: Array = wren_crown_dialogue.get("choices", []).duplicate(true)
+			for counsel_choice in seraphine_counsel_dialogue.get("choices", []):
+				var already_offered := false
+				for existing_choice in combined_queen_choices:
+					if String(existing_choice.get("id", "")) == String(counsel_choice.get("id", "")):
+						already_offered = true
+						break
+				if String(counsel_choice.get("id", "")) != "conversation_end" and not already_offered:
+					combined_queen_choices.append(counsel_choice.duplicate(true))
+			wren_crown_dialogue["choices"] = combined_queen_choices
 		return wren_crown_dialogue
 	var mirabel_dialogue := MIRABEL_CONCORDANCE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not mirabel_dialogue.is_empty():
