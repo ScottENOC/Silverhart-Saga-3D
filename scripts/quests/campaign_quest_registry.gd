@@ -41,6 +41,7 @@ const NORTHWATCH_BORDER_WAR = preload("res://scripts/simulation/northwatch_borde
 const THIEVES_GUILD = preload("res://scripts/simulation/thieves_guild_campaign_content.gd")
 const DRUID_GROVE = preload("res://scripts/simulation/druid_grove_quest_content.gd")
 const WIZARD_VENDETTA = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
+const KRAGMOOR_RUNESMITH = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 
 # Keep quest IDs explicit here so duplicate registration can be prevented
 # without relying on implementation-specific Script reflection.
@@ -86,6 +87,8 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "thieves_guild_chain", "register": Callable(THIEVES_GUILD, "register_definitions")},
 	{"id": "druid_grove", "register": Callable(DRUID_GROVE, "register_definitions")},
 	{"id": "wizard_vendetta", "register": Callable(WIZARD_VENDETTA, "register_definition")},
+	{"id": "kragmoor_runesmith_trust", "register": Callable(KRAGMOOR_RUNESMITH, "register_definitions")},
+	{"id": "kragmoor_runesmith_teach", "register": Callable(KRAGMOOR_RUNESMITH, "register_definitions")},
 ]
 
 
