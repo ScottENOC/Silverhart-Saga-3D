@@ -36,6 +36,7 @@ const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_li
 const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
+const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -276,8 +277,10 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		if not letter_dialogue.is_empty():
 			return letter_dialogue
 		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
-	if npc_id in ["deepholds_foreman", "foreman_dornik_coalbeard", "dornik_coalbeard", "deepholds_runesmith", "thrain_emberhand"]:
+	if npc_id in ["deepholds_foreman", "foreman_dornik_coalbeard", "dornik_coalbeard"]:
 		return DEEPHOLDS_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["deepholds_runesmith", "thrain_emberhand"]:
+		return KRAGMOOR_RUNESMITH_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -376,6 +379,8 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("kragmoor_runesmith_"):
+		return KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("balrik_last_hold_") or choice_id == "sunken_deep_warning_read":
 		return DEEPHOLDS_QUEST_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "wizard_vendetta_open_queen":
