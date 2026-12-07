@@ -736,6 +736,7 @@ func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i,
 			state = CharacterState.new(character_id, String(creature_data.get("name", character_id)), hex)
 			state.progression_mode = "npc"
 			state.side = "enemy"
+			state.race = String(creature_data.get("kind", "monster"))
 			state.combat_dormant = false
 			state.max_health = 10
 			state.health = 10
@@ -743,7 +744,21 @@ func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i,
 			if custom_skills is Dictionary:
 				state.skills = custom_skills.duplicate(true)
 			state.sync_skill_effects()
-			state.health = state.max_health
+			if creature_data.has("max_health"):
+				state.max_health = maxi(1, int(creature_data.get("max_health", state.max_health)))
+			if creature_data.has("health"):
+				state.health = clampi(int(creature_data.get("health", state.max_health)), -state.max_health, state.max_health)
+			else:
+				state.health = state.max_health
+			var inventory_specs: Variant = creature_data.get("inventory", [])
+			if inventory_specs is Array:
+				for item_index in range(inventory_specs.size()):
+					var item_id := String(inventory_specs[item_index]).strip_edges()
+					if item_id.is_empty():
+						continue
+					var item := ItemCatalog.create_instance(item_id, "monster_%s_%s_%d" % [character_id, item_id, item_index])
+					if not item.is_empty():
+						state.add_inventory_item(item)
 			simulation.register_character(state)
 			state = simulation.get_character(character_id)
 		if state == null:
