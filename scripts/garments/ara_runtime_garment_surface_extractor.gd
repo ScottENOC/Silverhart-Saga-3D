@@ -205,7 +205,7 @@ func _find_bone_by_aliases(skeleton: Skeleton3D, aliases: Array) -> int:
 	for alias in aliases:
 		var wanted := String(alias).to_lower().replace("_", "").replace(".", "")
 		for bone_index in range(names.size()):
-			if names[bone_index] == wanted:
+			if names[bone_index] == wanted or names[bone_index].ends_with(":" + wanted) or names[bone_index].ends_with("|" + wanted):
 				return bone_index
 	return -1
 
