@@ -14,6 +14,7 @@ const FARM_WOLVES_CONTENT = preload("res://scripts/simulation/farm_wolves_quest.
 const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
+const TOLL_TAKER_ENCOUNTER = preload("res://scripts/simulation/toll_taker_quest_encounter.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const ELDER_MARTA_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -180,11 +181,36 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
 	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female", "millbrook_petra_hollis"]:
-		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
-		if not wren_parents_dialogue.is_empty():
-			return MILLBROOK_DRAGON_CONTENT.decorate_resident_dialogue(simulation, npc_id, wren_parents_dialogue)
-		var petra_resident_dialogue := MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, "millbrook_petra_hollis")
-		return MILLBROOK_DRAGON_CONTENT.decorate_resident_dialogue(simulation, npc_id, petra_resident_dialogue)
+		var base_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		if base_dialogue.is_empty():
+			base_dialogue = MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, "millbrook_petra_hollis")
+		var petra_player: CharacterState = simulation.get_character(simulation.player_character_id)
+		var toll_dialogue: Dictionary = TOLL_TAKER_CONTENT.greeting(
+			simulation.campaign_journal,
+			petra_player,
+			TOLL_TAKER_ENCOUNTER.is_alive(simulation)
+		)
+		if base_dialogue.is_empty():
+			base_dialogue = toll_dialogue
+		elif not toll_dialogue.is_empty():
+			var merged_petra_dialogue: Dictionary = base_dialogue.duplicate(true)
+			var merged_text := String(merged_petra_dialogue.get("text", ""))
+			var toll_text := String(toll_dialogue.get("text", ""))
+			if not toll_text.is_empty() and toll_text != merged_text:
+				merged_text += "\n\n" + toll_text if not merged_text.is_empty() else toll_text
+			merged_petra_dialogue["text"] = merged_text
+			var merged_choices: Array = merged_petra_dialogue.get("choices", []).duplicate(true)
+			for toll_choice in toll_dialogue.get("choices", []):
+				var duplicate_choice := false
+				for existing_choice in merged_choices:
+					if String(existing_choice.get("id", "")) == String(toll_choice.get("id", "")):
+						duplicate_choice = true
+						break
+				if not duplicate_choice:
+					merged_choices.append(toll_choice.duplicate(true))
+			merged_petra_dialogue["choices"] = merged_choices
+			base_dialogue = merged_petra_dialogue
+		return MILLBROOK_DRAGON_CONTENT.decorate_resident_dialogue(simulation, npc_id, base_dialogue)
 	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
