@@ -399,6 +399,18 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			return
 		_aldric_wrist_modifier.set_angle_radians(float(command.get("hand_roll_rad", 0.0)))
 		await get_tree().process_frame
+		var upright_sample := _measure_upright_balance(aldric_skeleton)
+		if not bool(upright_sample.get("ok", false)):
+			_fail("Aldric lost upright balance during strike frame %d: %s" % [frame, str(upright_sample.get("reason", "unknown"))])
+			return
+		approach_metrics["maximum_strike_torso_pitch_deg"] = maxf(
+				float(approach_metrics.get("maximum_strike_torso_pitch_deg", 0.0)),
+				float(upright_sample.get("torso_pitch_deg", 0.0))
+		)
+		approach_metrics["maximum_strike_com_offset_m"] = maxf(
+				float(approach_metrics.get("maximum_strike_com_offset_m", 0.0)),
+				float(upright_sample.get("com_offset_m", 0.0))
+			)
 		var reach_result: Dictionary = aldric_director.reach_layer.result(&"right")
 		var solved_pose: Dictionary = command.get("weapon_pose", {})
 		if not bool(reach_result.get("valid", false)) or bool(reach_result.get("clamped", false)):
@@ -2066,6 +2078,43 @@ func _validate_boundary_pose(actor: Node3D, skeleton: Skeleton3D, hex_center: Ve
 	)
 	for issue in result.get("errors", []):
 		_fail("%s combat boundary stance: %s" % [actor.name, str(issue)])
+
+
+## Per-frame upright/balance gate for the Aldric strike. Uses measured pelvis,
+## upper-spine and head positions plus the actual planted-foot pair. This is a
+## conservative presentation proxy, not a rigid-body mass simulation.
+func _measure_upright_balance(skeleton: Skeleton3D) -> Dictionary:
+	var hips_bone := ARM_RIG_BUILDER.find_bone(skeleton, ARM_RIG_BUILDER.ALIASES["hips"])
+	var spine_bone := ARM_RIG_BUILDER.find_bone(skeleton, ARM_RIG_BUILDER.ALIASES["spine_top"])
+	var head_bone := ARM_RIG_BUILDER.find_bone(skeleton, ["Head"])
+	if hips_bone < 0 or spine_bone < 0 or head_bone < 0:
+		return {"ok": false, "reason": "pelvis, upper spine or head bone is unavailable"}
+	var hips := skeleton.global_transform * skeleton.get_bone_global_pose(hips_bone).origin
+	var spine := skeleton.global_transform * skeleton.get_bone_global_pose(spine_bone).origin
+	var head := skeleton.global_transform * skeleton.get_bone_global_pose(head_bone).origin
+	var torso_axis := (spine - hips).normalized()
+	var head_axis := (head - hips).normalized()
+	var torso_pitch := rad_to_deg(torso_axis.angle_to(Vector3.UP))
+	var head_pitch := rad_to_deg(head_axis.angle_to(Vector3.UP))
+	var left_foot := _foot_world_position(skeleton, &"left")
+	var right_foot := _foot_world_position(skeleton, &"right")
+	var support_midpoint := (left_foot + right_foot) * 0.5
+	var centre_of_mass := hips * 0.55 + spine * 0.30 + head * 0.15
+	var com_offset := Vector2(
+		centre_of_mass.x - support_midpoint.x,
+		centre_of_mass.z - support_midpoint.z
+	).length()
+	var support_radius := maxf(0.18, Vector2(
+		left_foot.x - right_foot.x,
+		left_foot.z - right_foot.z
+	).length() * 0.5 + 0.06)
+	if torso_pitch > 18.0:
+		return {"ok": false, "reason": "pelvis-to-chest pitch %.1f deg exceeds 18 deg" % torso_pitch, "torso_pitch_deg": torso_pitch, "head_pitch_deg": head_pitch, "com_offset_m": com_offset}
+	if head_pitch > 24.0:
+		return {"ok": false, "reason": "pelvis-to-head pitch %.1f deg exceeds 24 deg" % head_pitch, "torso_pitch_deg": torso_pitch, "head_pitch_deg": head_pitch, "com_offset_m": com_offset}
+	if com_offset > support_radius:
+		return {"ok": false, "reason": "projected COM is %.3f m from support midpoint (limit %.3f m)" % [com_offset, support_radius], "torso_pitch_deg": torso_pitch, "head_pitch_deg": head_pitch, "com_offset_m": com_offset}
+	return {"ok": true, "torso_pitch_deg": torso_pitch, "head_pitch_deg": head_pitch, "com_offset_m": com_offset, "support_radius_m": support_radius}
 
 
 func _toe_forward_world(skeleton: Skeleton3D, rig: Dictionary, foot_pose: Transform3D, side: StringName) -> Vector3:
