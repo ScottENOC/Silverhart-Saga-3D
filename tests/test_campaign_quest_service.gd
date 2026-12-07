@@ -40,6 +40,9 @@ const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendett
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
 const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
+const WORLD_TERRAIN_DATA_SCRIPT = preload("res://scripts/world/campaign2_world_terrain_data.gd")
+const VAMPIRE_GRAVE_PRESENTATION = preload("res://scripts/world/world_vampire_grave_presentation.gd")
+const DRAGON_LAIR_PRESENTATION = preload("res://scripts/world/world_dragon_lair_presentation.gd")
 
 
 func _initialize() -> void:
@@ -81,6 +84,7 @@ func _initialize() -> void:
 	_test_sunken_cache_stealth_placeholder()
 	_test_wizard_vendetta_three_resolutions()
 	await _test_wizard_vendetta_tower_ledger_interaction()
+	await _test_world_site_interaction_clicks()
 	print("Campaign quest service tests passed.")
 	quit(0)
 
@@ -2318,6 +2322,99 @@ func _has_test_item(character: CharacterState, item_id: String) -> bool:
 		if String(item_value.get("id", "")) == item_id:
 			return true
 	return false
+
+
+func _test_world_site_interaction_clicks() -> void:
+	var terrain_data := WORLD_TERRAIN_DATA_SCRIPT.new() as Campaign2WorldTerrainData
+	var grave_site := terrain_data.encounter_site("vampire_grave")
+	var grave_hex := Vector2i(int(grave_site.get("q", 0)), int(grave_site.get("r", 0)))
+	var grave_simulation := WorldSimulation.new()
+	root.add_child(grave_simulation)
+	var grave_player := CharacterState.new("grave_click_player", "Grave Click Player", grave_hex)
+	grave_player.side = "player"
+	grave_simulation.register_character(grave_player)
+	grave_simulation.player_character_id = grave_player.id
+	assert(bool(QUEST_REGISTRY.register_definitions(grave_simulation).get("ok", false)))
+	var grave_runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	root.add_child(grave_runtime_host)
+	grave_runtime_host.configure(grave_simulation)
+	var dialogue_panel := CampaignDialoguePanel.new()
+	root.add_child(dialogue_panel)
+	var conversation_controller := CONVERSATION_CONTROLLER_SCRIPT.new() as CampaignConversationController
+	root.add_child(conversation_controller)
+	assert(bool(conversation_controller.configure(dialogue_panel).get("ok", false)))
+	var grave_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+	root.add_child(grave_interaction)
+	assert(bool(grave_interaction.configure(grave_simulation, grave_runtime_host, conversation_controller).get("ok", false)))
+	var grave_parent := Node3D.new()
+	root.add_child(grave_parent)
+	var grave_chunk := VAMPIRE_GRAVE_PRESENTATION.present_chunk(grave_parent, terrain_data, Vector2i(-264, 24), 24, HexGrid.DEFAULT_RADIUS_M)
+	assert(bool(grave_chunk.get("ok", false)))
+	var grave_root := grave_parent.get_node_or_null("VampireGravePresentation") as Node3D
+	var grave_area := grave_root.get_node_or_null("VampireGraveInteractionArea") as Area3D
+	assert(grave_area != null)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	var target_position := grave_area.global_position
+	camera.global_position = target_position + Vector3(0.0, 5.0, 8.0)
+	camera.look_at(target_position, Vector3.UP)
+	camera.current = true
+	await process_frame
+	await physics_frame
+	assert(grave_interaction.handle_screen_click(camera.unproject_position(target_position)), "A world click must reach the physical Vampire Grave interaction area.")
+	assert(_has_test_item(grave_player, CRIMSON_COURT_CONTENT.FANG_ITEM_ID), "The world click must recover the ashen fang.")
+	assert(dialogue_panel.body_label.text.contains("ashen fang"))
+	conversation_controller.select_choice("conversation_end")
+	grave_interaction.free()
+	grave_runtime_host.free()
+	grave_simulation.free()
+	grave_parent.free()
+
+	var lair_site := terrain_data.encounter_site("ashveil_lair")
+	var lair_hex := Vector2i(int(lair_site.get("q", 0)), int(lair_site.get("r", 0)))
+	var dragon_simulation := WorldSimulation.new()
+	root.add_child(dragon_simulation)
+	var dragon_player := CharacterState.new("dragon_click_player", "Dragon Click Player", lair_hex + Vector2i(-1, 0))
+	dragon_player.side = "player"
+	dragon_simulation.register_character(dragon_player)
+	dragon_simulation.player_character_id = dragon_player.id
+	assert(bool(QUEST_REGISTRY.register_definitions(dragon_simulation).get("ok", false)))
+	var dragon_runtime_host := MULTISTORY_RUNTIME_HOST_SCRIPT.new() as Campaign2MultiStoryRuntimeHost
+	root.add_child(dragon_runtime_host)
+	dragon_runtime_host.configure(dragon_simulation)
+	var dragon_interaction := WORLD_INTERACTION_CONTROLLER_SCRIPT.new() as Campaign2WorldInteractionController
+	root.add_child(dragon_interaction)
+	assert(bool(dragon_interaction.configure(dragon_simulation, dragon_runtime_host, conversation_controller).get("ok", false)))
+	var dragon_parent := Node3D.new()
+	root.add_child(dragon_parent)
+	var chunk_min := Vector2i(floori(float(lair_hex.x) / 24.0) * 24, floori(float(lair_hex.y) / 24.0) * 24)
+	var dragon_chunk := DRAGON_LAIR_PRESENTATION.present_chunk(dragon_parent, terrain_data, chunk_min, 24, HexGrid.DEFAULT_RADIUS_M)
+	assert(bool(dragon_chunk.get("ok", false)) and bool(dragon_chunk.get("interaction_site", false)))
+	var lair_root := dragon_parent.get_node_or_null("AshveilLairInteractionSite") as Node3D
+	var lair_area := lair_root.get_node_or_null("AshveilLairInteractionArea") as Area3D
+	assert(lair_area != null)
+	target_position = lair_area.global_position
+	camera.global_position = target_position + Vector3(0.0, 5.0, 8.0)
+	camera.look_at(target_position, Vector3.UP)
+	await process_frame
+	await physics_frame
+	assert(dragon_interaction.handle_screen_click(camera.unproject_position(target_position)), "A world click must reach the physical Ashveil lair interaction area.")
+	var ashveil := dragon_simulation.get_character(MILLBROOK_DRAGON_CONTENT.DRAGON_ID)
+	assert(ashveil != null and ashveil.alive, "Clicking the lair must register Ashveil as a hostile combatant.")
+	var actor_found := false
+	for child in lair_root.get_children():
+		if child.has_meta("campaign2_npc_id") and String(child.get_meta("campaign2_npc_id", "")) == MILLBROOK_DRAGON_CONTENT.DRAGON_ID:
+			actor_found = true
+	assert(actor_found, "Clicking the lair must attach the dragon actor to the world site presentation.")
+	assert(dialogue_panel.body_label.text.contains("Ashveil"))
+	conversation_controller.select_choice("conversation_end")
+	dragon_interaction.free()
+	dragon_runtime_host.free()
+	dragon_simulation.free()
+	dragon_parent.free()
+	camera.free()
+	conversation_controller.free()
+	dialogue_panel.free()
 
 
 func _test_wizard_vendetta_three_resolutions() -> void:
