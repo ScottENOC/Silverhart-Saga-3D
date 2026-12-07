@@ -156,11 +156,30 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	aldric.look_at(wren.global_position + Vector3.UP * 1.0, Vector3.UP)
 	if wren.animation_player != null:
 		wren.animation_player.stop()
-	if aldric.animation_player != null:
-		_play_clip(aldric, "Sword idle (guard)")
+	# Do not freeze the first frame of "Sword idle (guard)": that clip opens
+	# in a pronounced backward-leaning guard pose, putting Aldric's shoulders
+	# far behind his planted feet. Start from the ordinary standing idle instead.
+	if not aldric.play_idle():
+		_fail("Aldric has no ordinary standing idle animation for the arm-only strike")
+		return
+	for _settle_frame in range(12):
 		await get_tree().process_frame
+	if aldric.animation_player != null:
 		aldric.animation_player.pause()
 	await get_tree().process_frame
+	var hips_bone := ARM_RIG_BUILDER.find_bone(aldric_skeleton, ARM_RIG_BUILDER.ALIASES["hips"])
+	var torso_bone := ARM_RIG_BUILDER.find_bone(aldric_skeleton, ARM_RIG_BUILDER.ALIASES["spine_top"])
+	if hips_bone < 0 or torso_bone < 0:
+		_fail("Aldric's pelvis-to-chest axis is unavailable for upright stance validation")
+		return
+	var hips_world := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(hips_bone).origin
+	var torso_world := aldric_skeleton.global_transform * aldric_skeleton.get_bone_global_pose(torso_bone).origin
+	var torso_axis := (torso_world - hips_world).normalized()
+	var torso_pitch_deg := rad_to_deg(torso_axis.angle_to(Vector3.UP))
+	approach_metrics["aldric_initial_torso_pitch_deg"] = torso_pitch_deg
+	if torso_pitch_deg > 18.0:
+		_fail("Aldric's standing idle is not upright: pelvis-to-chest pitch is %.1f degrees (maximum 18)" % torso_pitch_deg)
+		return
 
 	if wren.equipment_attachments.has("weapon"):
 		_fail("Arm-only strike setup equipped Wren with a weapon")
