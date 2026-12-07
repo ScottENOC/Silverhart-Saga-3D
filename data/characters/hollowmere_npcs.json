@@ -91,10 +91,10 @@
         "skill_picks": [
           "health",
           "bow_hit",
-          "bow_dmg",
-          "stealth_rogue"
+          "bow_dmg"
         ],
-        "seed": "canonical-companion:Wren Talbot"
+        "seed": "canonical-companion:Wren Talbot",
+        "spend_remaining_points": false
       }
     },
     {
