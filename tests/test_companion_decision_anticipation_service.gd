@@ -38,8 +38,9 @@ func _test_source_decision_maps() -> void:
 		for outcome in outcomes:
 			_check(ANTICIPATION.DECISION_THEMES[quest_id].has(outcome), "%s retains the %s decision theme." % [quest_id, outcome])
 		var menu := ANTICIPATION.decision_review_menu(null, quest_id, outcomes, "review:", "back")
-		_check(menu.get("choices", []).size() == outcomes.size() + 1, "%s review menu includes every outcome and a return choice." % quest_id)
-		_check(String(menu.get("choices", [])[menu.get("choices", []).size() - 1].get("id", "")) == "back", "%s review menu has a return route." % quest_id)
+		var menu_choices: Array = menu.get("choices", [])
+		_check(menu_choices.size() == outcomes.size() + 1, "%s review menu includes every outcome and a return choice." % quest_id)
+		_check(String(menu_choices[menu_choices.size() - 1].get("id", "")) == "back", "%s review menu has a return route." % quest_id)
 
 
 func _test_review_is_knowledge_gated_and_read_only() -> void:
