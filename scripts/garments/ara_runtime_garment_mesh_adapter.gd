@@ -18,7 +18,7 @@ func attach_result(
 		push_error("Cannot attach generated Ara garment without model root, live skeleton and source Skin.")
 		return []
 	var parts: Variant = result.get("parts", null)
-	if not parts is Array and not parts is PackedArray:
+	if not parts is Array:
 		push_error("Ara TypeScript generator returned no part array.")
 		return []
 
