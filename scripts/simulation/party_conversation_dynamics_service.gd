@@ -5,6 +5,7 @@ extends RefCounted
 
 const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const MAX_EXTRA_OPTIONS := 2
+const BEHAVIOUR_MEMORY_META_KEY := "player_behaviour_evidence_state"
 const QUEEN_TAGS := {
 	"public_audit":["accountable_authority","procedural","transparency"],
 	"emergency_seizure":["centralising","expedient","security_first"],
@@ -105,13 +106,12 @@ static func record_choice(
 static func _behaviour_memory_for(simulation: WorldSimulation) -> PlayerBehaviourEvidenceState:
 	if simulation == null:
 		return null
-	const META_KEY := "player_behaviour_evidence_state"
-	if simulation.has_meta(META_KEY):
-		var existing: Variant = simulation.get_meta(META_KEY)
+	if simulation.has_meta(BEHAVIOUR_MEMORY_META_KEY):
+		var existing: Variant = simulation.get_meta(BEHAVIOUR_MEMORY_META_KEY)
 		if existing is PlayerBehaviourEvidenceState:
 			return existing
 	var memory := PlayerBehaviourEvidenceState.new()
-	simulation.set_meta(META_KEY, memory)
+	simulation.set_meta(BEHAVIOUR_MEMORY_META_KEY, memory)
 	return memory
 
 
