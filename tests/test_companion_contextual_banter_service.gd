@@ -115,7 +115,7 @@ func _test_camp_context_and_save_restore() -> void:
 		{"walkable": true, "site_id": "test_rainy_camp", "started_at": 100.0},
 		simulation.get_party_member_ids(),
 		{"weather_type": "rain"},
-		{"tents": 1}
+		{"tents": 1, "tent_capacity": 7, "tent_max_capacity": 7}
 	)
 	_check(bool(result.get("ok", false)), "A test camp can be established")
 	var exchange := SERVICE.on_camp_started(simulation, simulation.camp_simulation.site)
