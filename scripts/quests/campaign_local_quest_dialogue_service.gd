@@ -39,6 +39,7 @@ const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_ru
 const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
 const CRIMSON_COURT_CONTENT = preload("res://scripts/simulation/crimson_court_content.gd")
 const ESPIONAGE_QUEST_CONTENT = preload("res://scripts/simulation/espionage_quest_content.gd")
+const BARON_TRIBUTE_CONTENT = preload("res://scripts/simulation/baron_tribute_content.gd")
 const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dragon_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
@@ -141,6 +142,13 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var espionage_dialogue := ESPIONAGE_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if not espionage_dialogue.is_empty():
 		return espionage_dialogue
+	if npc_id in ["baron_corwin_aldervale_human_male", "baron_corwin_aldervale", "reddale_baron"]:
+		var tribute_dialogue := BARON_TRIBUTE_CONTENT.greeting(
+			simulation.campaign_journal,
+			simulation.get_character(simulation.player_character_id)
+		)
+		if bool(tribute_dialogue.get("ok", false)):
+			return tribute_dialogue
 	var runesmith_dialogue := KRAGMOOR_RUNESMITH_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if not runesmith_dialogue.is_empty():
 		return KRAGMOOR_DEEPHOLDS_CONTENT.decorate_thrain_dialogue(simulation, runesmith_dialogue)
@@ -409,6 +417,17 @@ static func resolve_choice(
 		return CRIMSON_COURT_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("spy_on_baron_") or choice_id.begins_with("spy_on_guild_") or choice_id == "espionage_leave":
 		return ESPIONAGE_QUEST_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("baron_tribute_"):
+		var tribute_player: CharacterState = simulation.get_character(simulation.player_character_id)
+		var tribute_result: Dictionary = BARON_TRIBUTE_CONTENT.resolve_choice(simulation.campaign_journal, tribute_player, choice_id)
+		if String(tribute_result.get("reason", "")) == "unknown_choice":
+			return {"handled":false}
+		tribute_result["handled"] = true
+		if bool(tribute_result.get("quest_completed", false)):
+			tribute_result["status_message"] = "Quest complete: The Baron's Tribute. (+20 gold)"
+		if choice_id in ["baron_tribute_wait", "baron_tribute_leave"]:
+			tribute_result["close"] = true
+		return tribute_result
 	if choice_id.begins_with("millbrook_dragon_"):
 		return MILLBROOK_DRAGON_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "wizard_vendetta_open_queen":
