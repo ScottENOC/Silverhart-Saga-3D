@@ -199,11 +199,11 @@ function nearestTriangle(point: Vec3, node: BvhNode, coords: Float32Array, best:
       nearestTriangle(point, node.left, coords, best);
       nearestTriangle(point, node.right, coords, best);
     } else {
-      nearestTriangle(point, node.right, triangles, best);
-      nearestTriangle(point, node.left, triangles, best);
+      nearestTriangle(point, node.right, coords, best);
+      nearestTriangle(point, node.left, coords, best);
     }
-  } else if (node.left) nearestTriangle(point, node.left, triangles, best);
-  else if (node.right) nearestTriangle(point, node.right, triangles, best);
+  } else if (node.left) nearestTriangle(point, node.left, coords, best);
+  else if (node.right) nearestTriangle(point, node.right, coords, best);
 }
 
 export function transferRuntimeSkinWeights(
@@ -223,8 +223,7 @@ export function transferRuntimeSkinWeights(
   if (!triangles.length) throw new Error("Runtime skin source contains no triangles");
   const tree = buildBvh(triangles);
   let garmentVertices = 0, maxDistance = 0, totalInfluences = 0, maxInfluences = 0;
-  try {
-    for (const part of parts) {
+  for (const part of parts) {
       const positions = part.mesh.positions;
       const vertexTotal = positions.length / 3;
       const queries = part.skinAt ?? positions;
@@ -269,8 +268,7 @@ export function transferRuntimeSkinWeights(
         maxInfluences = Math.max(maxInfluences, strongest.length);
         maxDistance = Math.max(maxDistance, Math.sqrt(best.distance));
       }
-      part.mesh.skin = { j: outputJoints, w: outputWeights };
-    }
+    part.mesh.skin = { j: outputJoints, w: outputWeights };
   }
   return {
     sourceTriangleCount: triangles.length,
