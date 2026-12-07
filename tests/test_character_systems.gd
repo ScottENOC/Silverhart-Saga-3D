@@ -756,6 +756,7 @@ func _test_canonical_weapon_skill_runtime() -> void:
 
 func _test_core_character_skill_runtime() -> void:
 	var character := CharacterState.new("core_skill_character", "Core Skill Character")
+	character.base_health = 100
 	character.health = 60
 	character.max_health = 100
 	character.attributes = {"endurance": 3, "agility": 2, "rogue": 2}
