@@ -134,6 +134,22 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return {}
 	var crimson_dialogue := CRIMSON_COURT_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if not crimson_dialogue.is_empty():
+		# High Cleric Adelram also serves as counsel in Seraphine's final
+		# chapter. Keep the Crimson Court conversation as the base, but expose
+		# the active governance consultation rather than letting either quest
+		# shadow the other.
+		var crimson_counsel_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_counselor(simulation, npc_id)
+		if not crimson_counsel_dialogue.is_empty():
+			var combined_crimson_choices: Array = crimson_dialogue.get("choices", []).duplicate(true)
+			for counsel_choice in crimson_counsel_dialogue.get("choices", []):
+				var already_offered := false
+				for existing_choice in combined_crimson_choices:
+					if String(existing_choice.get("id", "")) == String(counsel_choice.get("id", "")):
+						already_offered = true
+						break
+				if not already_offered:
+					combined_crimson_choices.append(counsel_choice.duplicate(true))
+			crimson_dialogue["choices"] = combined_crimson_choices
 		return crimson_dialogue
 	if npc_id in ["baron_corwin_aldervale_human_male", "baron_corwin_aldervale", "reddale_baron"]:
 		var tribute_dialogue := BARON_TRIBUTE_CONTENT.greeting(
