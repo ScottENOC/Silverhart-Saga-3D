@@ -61,6 +61,7 @@ func _add_heading(text: String) -> void:
 func _add_action_button(label: String, action: Callable) -> void:
 	var action_button := Button.new()
 	action_button.text = label
+	action_button.focus_mode = Control.FOCUS_NONE
 	action_button.custom_minimum_size = BUTTON_SIZE
 	action_button.pressed.connect(action)
 	content_box.add_child(action_button)
