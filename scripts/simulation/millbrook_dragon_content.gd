@@ -20,7 +20,8 @@ static func register_definitions(journal: CampaignJournal) -> Dictionary:
 	return journal.register_quest_definition({
 		"id":QUEST_ID,
 		"title":"Ashveil of the Ashfall Peaks",
-		"description":"Hunt Ashveil, the young dragon nesting in the old lair in the Ashfall Peaks, east of Millbrook.",
+		"giver":"Petra Hollis",
+		"description":"A dragon has been raiding livestock and burning outbuildings east of Millbrook. Petra marked its lair on the map — this is a dangerous, high-level fight, not a wolf hunt. Slay it and return to Petra.",
 		"objectives":[{"id":OBJECTIVE_ID,"description":"Slay Ashveil, the ember-scaled dragon","target":1.0,"required":true}]
 	})
 
@@ -57,6 +58,7 @@ static func decorate_resident_dialogue(simulation: WorldSimulation, npc_id: Stri
 		if not current_text.contains("house gone quiet"):
 			dialogue["text"] = current_text + ("\n\n" if not current_text.is_empty() else "") + "Don't get many travelers this far. Word is something's stirred up trouble on the road south of here — a house gone quiet, no smoke from the chimney, that sort of thing. Folks are saying it's a dragon. Probably just frightened talk, but..."
 		choices.append({"id":"millbrook_dragon_topic","label":"What was that about a dragon?"})
+		choices.append({"id":"millbrook_dragon_house","label":"I've been to that house."})
 	dialogue["choices"] = choices
 	return dialogue
 
@@ -109,15 +111,21 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		"millbrook_dragon_topic":
 			return {"handled":true,"ok":true,"dialogue":{
 				"speaker":"Petra Hollis",
-				"text":"There's an old lair up in the Ashfall Peaks. If it's really a dragon, that's where it'll be. Take care.",
+				"text":"You've heard, then. Something's nested out east in the high rocks — nobody's seen it up close and lived to draw it proper, but we've seen what it leaves behind. The Aldric barn's a scorch mark now. We've lost more sheep than I can count to something swooping down out of a clear sky. Whatever it is, it's not natural-sized, and it is not friendly.",
 				"choices":[{"id":"millbrook_dragon_accept","label":"I'll go kill it."},{"id":"millbrook_dragon_leave","label":"That's not my problem."}]
+			}}
+		"millbrook_dragon_house":
+			return {"handled":true,"ok":true,"dialogue":{
+				"speaker":"Petra Hollis",
+				"text":"Then you know more than I care to. Keep whatever you found to yourself, if you can.",
+				"choices":[{"id":"millbrook_dragon_leave","label":"Noted."}]
 			}}
 		"millbrook_dragon_accept":
 			return _start_quest(simulation)
 		"millbrook_dragon_status":
 			return {"handled":true,"ok":true,"dialogue":{
 				"speaker":"Petra Hollis",
-				"text":"Please tell me you're not going up there without a plan. I marked the direction on your map.",
+				"text":"Please tell me you're not going up there without a real plan. Ashveil's no wolf pack — that thing burned the Aldric barn to cinders and carried off half our flock in one night, and it barely noticed we were there at all. I marked the direction on your map. That's the most I can do for you.",
 				"choices":[{"id":"millbrook_dragon_leave","label":"I'll be careful."}]
 			}}
 		"millbrook_dragon_report_kill":
@@ -148,7 +156,12 @@ static func _start_quest(simulation: WorldSimulation) -> Dictionary:
 		"handled":true,
 		"ok":true,
 		"quest_started":true,
-		"status_message":"The Ashveil hunt is active. Find the dragon's lair east of Millbrook, defeat it, and return to Petra."
+		"dialogue":{
+			"speaker":"Petra Hollis",
+			"text":"Brave, or mad — we'll see which. I've marked roughly where the smoke rises from, out past the ridgeline. Understand me: this isn't a bandit or a hungry wolf. Whole villages have burned to things smaller than what's living up there. Go in with everything you've got, or don't go at all.",
+			"choices":[{"id":"millbrook_dragon_leave","label":"Understood."}]
+		},
+		"status_message":"The Ashveil hunt is active."
 	}
 
 
@@ -173,7 +186,7 @@ static func _complete_quest(simulation: WorldSimulation) -> Dictionary:
 		"handled":true,
 		"ok":true,
 		"quest_completed":true,
-		"status_message":"Petra hears that Ashveil is dead. Her gratitude and Millbrook's standing with the crown rise sharply."
+		"status_message":"Gods above. You actually did it. I don't know how Millbrook thanks someone for that, but I'll make sure it does — and the crown will hear Ashveil's dead by nightfall, one way or another. Whatever you carried out of that cave, you earned every coin of it."
 	}
 
 
