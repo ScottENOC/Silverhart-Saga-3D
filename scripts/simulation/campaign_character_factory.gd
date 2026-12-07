@@ -83,7 +83,8 @@ static func create_npc_state(
 			String(progression.get("race", state.race)),
 			class_sequence,
 			preferred_skills,
-			String(progression.get("seed", "campaign-npc:" + character_id))
+			String(progression.get("seed", "campaign-npc:" + character_id)),
+			{"spend_remaining_points": bool(progression.get("spend_remaining_points", true))}
 		)
 	if not bool(build_result.get("ok", false)):
 		push_error("Could not build campaign NPC %s: %s" % [character_id, build_result])
