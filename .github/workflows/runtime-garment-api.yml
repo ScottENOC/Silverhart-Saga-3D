@@ -36,10 +36,11 @@ jobs:
         run: >-
           pnpm exec tsc --noEmit
           --allowImportingTsExtensions
-          --module NodeNext
-          --moduleResolution NodeNext
           --target ES2022
-          --skipLibCheck
+          --module ESNext
+          --moduleResolution Bundler
+          --allowImportingTsExtensions
+          --types node
           runtime-garment-api.ts
           runtime-garment-api.test.ts
           generate-ara-garment.ts
