@@ -107,9 +107,9 @@ func _capture_failed_ik_fallback(output_absolute: String) -> void:
 	var wren_left_foot := _foot_world_position(wren_skeleton, &"left")
 	var wren_right_foot := _foot_world_position(wren_skeleton, &"right")
 	var frame_index := 0
-	# Pin all four feet at their measured starting positions. The fallback slash
-	# may animate the full skeleton, but the live leg IK holds both characters'
-	# feet planted while Aldric's authored upper-body attack remains visible.
+	# Pin Aldric's feet through his leg director. Wren's guard animation is
+	# stopped below, so her skeleton remains in its starting pose. Both actor
+	# roots are independently held at their measured transforms while capturing.
 	if aldric_director != null:
 		aldric_director.step(&"left", aldric_left_foot, {"lift_m": 0.0, "duration_s": 0.01})
 		aldric_director.step(&"right", aldric_right_foot, {"lift_m": 0.0, "duration_s": 0.01})
