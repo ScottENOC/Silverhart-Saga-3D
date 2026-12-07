@@ -2399,7 +2399,8 @@ func _test_world_site_interaction_clicks() -> void:
 	assert(bool(grave_interaction.configure(grave_simulation, grave_runtime_host, conversation_controller).get("ok", false)))
 	var grave_parent := Node3D.new()
 	root.add_child(grave_parent)
-	var grave_chunk := VAMPIRE_GRAVE_PRESENTATION.present_chunk(grave_parent, terrain_data, Vector2i(-264, 24), 24, HexGrid.DEFAULT_RADIUS_M)
+	var grave_chunk_min := Vector2i(floori(float(grave_hex.x) / 24.0) * 24, floori(float(grave_hex.y) / 24.0) * 24)
+	var grave_chunk := VAMPIRE_GRAVE_PRESENTATION.present_chunk(grave_parent, terrain_data, grave_chunk_min, 24, HexGrid.DEFAULT_RADIUS_M)
 	assert(bool(grave_chunk.get("ok", false)))
 	var grave_root := grave_parent.get_node_or_null("VampireGravePresentation") as Node3D
 	var grave_area := grave_root.get_node_or_null("VampireGraveInteractionArea") as Area3D
