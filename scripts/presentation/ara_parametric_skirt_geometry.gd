@@ -116,6 +116,37 @@ static func _hull_ring(points: Array[Vector3], y: float, slab: float, nearest_fa
 	return ring
 
 
+static func _body_ring_from_hull(source: Array[Vector3], hull: Array[Vector3], y: float, top_y: float, hip_y: float, params: Dictionary) -> Array[Vector3]:
+	var centre := Vector2.ZERO
+	for point in hull:
+		centre += Vector2(point.x, point.z) / float(hull.size())
+	var blend := _smooth(clampf((hip_y - cm(2.0) - y) / cm(8.0), 0.0, 1.0))
+	var far := PackedFloat32Array()
+	far.resize(RING_SAMPLES)
+	var slab := cm(0.9)
+	for point in source:
+		if absf(point.y - y) > slab:
+			continue
+		var dx := point.x - centre.x
+		var dz := point.z - centre.y
+		var angle := atan2(dx, dz)
+		var bin := roundi(((angle + PI) / TAU) * RING_SAMPLES) % RING_SAMPLES
+		far[bin] = maxf(far[bin], Vector2(dx, dz).length())
+	var ease := cm(float(params.get("top_ease_cm", 0.2))) + (cm(float(params.get("ease_cm", 0.35))) - cm(float(params.get("top_ease_cm", 0.2)))) * _smooth(clampf((top_y - y) / cm(6.0), 0.0, 1.0))
+	var result: Array[Vector3] = []
+	for point in hull:
+		var dx := point.x - centre.x
+		var dz := point.z - centre.y
+		var radius := maxf(0.000001, Vector2(dx, dz).length())
+		var angle := atan2(dx, dz)
+		var bin := roundi(((angle + PI) / TAU) * RING_SAMPLES) % RING_SAMPLES
+		var neighbour_max := maxf(far[(bin + RING_SAMPLES - 1) % RING_SAMPLES], maxf(far[bin], far[(bin + 1) % RING_SAMPLES]))
+		var star := minf(neighbour_max, radius) if neighbour_max > 0.0 else radius
+		var fitted_radius := star * (1.0 - blend) + radius * blend + ease
+		result.append(Vector3(centre.x + dx / radius * fitted_radius, y, centre.y + dz / radius * fitted_radius))
+	return result
+
+
 static func _make_mesh(rings: Array, centre: Vector3, skin_rings: Array = [], tile_u: float = 0.3, tile_v: float = 0.3) -> Dictionary:
 	if rings.size() < 2 or rings[0].size() < 3:
 		return {"mesh": null, "vertices": PackedVector3Array(), "skin_reference": PackedVector3Array()}
@@ -224,6 +255,7 @@ static func build(body_points: Array[Vector3], landmarks: Dictionary, supplied_p
 				for j in range(RING_SAMPLES):
 					var angle := -PI + TAU * float(j) / float(RING_SAMPLES)
 					hull.append(Vector3(sin(angle) * cm(17.0), y, torso_z + cos(angle) * cm(12.0)))
+		hull = _body_ring_from_hull(source, hull, y, top_y, hip, params)
 		previous = hull
 		var centre := Vector2.ZERO
 		for p in hull: centre += Vector2(p.x, p.z) / float(hull.size())
