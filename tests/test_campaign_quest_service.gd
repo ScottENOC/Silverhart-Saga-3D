@@ -2282,7 +2282,6 @@ func _test_campaign_npc_placement_registry() -> void:
 		assert(actors.size() == 1, "Each new quest-giver must have one campaign-owned interior placement.")
 		assert(String(actors[0].get("character_id", "")) == String(entry.id))
 		assert(not character_registry.get_npc_definition(String(entry.id)).is_empty(), "Every placed quest-giver must have a named NPC profile.")
-	placements.free()
 
 
 func _has_test_item(character: CharacterState, item_id: String) -> bool:
