@@ -31,7 +31,8 @@ const ARM_REACH_SAFETY_RATIO := 0.94
 const HEAD_TARGET_FRACTION := 0.82
 const SWORD_TRAVEL_TIME_S := 0.30
 const BLADE_CONTACT_FRACTION := 2.0 / 3.0
-const ARM_HAND_EXTENSION_FRACTION := 0.90
+const ARM_HAND_EXTENSION_FRACTION := 2.0 / 3.0
+const ARM_ONLY_WRIST_EXTENSION_FRACTION := 0.90
 const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
@@ -236,7 +237,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	# the horizontal shoulder-to-wrist line until the wrist is at the requested
 	# fraction of the measured upper-arm + forearm length. The resulting root
 	# transform is then frozen for the complete arm-only strike.
-	var desired_wrist_reach := (shoulder_to_elbow + elbow_to_wrist) * ARM_HAND_EXTENSION_FRACTION
+	var desired_wrist_reach := (shoulder_to_elbow + elbow_to_wrist) * ARM_ONLY_WRIST_EXTENSION_FRACTION
 	var aldric_seed_root := aldric.global_position
 	for placement_iteration in range(10):
 		await get_tree().process_frame
@@ -409,7 +410,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		"static_stance_translation_m": stance_correction_total,
 		"placement_strategy": "whole_actor_root_translation_to_90_percent_measured_arm_reach",
 		"seed_root_separation_m": wren.global_position.distance_to(aldric_seed_root),
-		"requested_wrist_extension_fraction": ARM_HAND_EXTENSION_FRACTION,
+		"requested_wrist_extension_fraction": ARM_ONLY_WRIST_EXTENSION_FRACTION,
 		"whole_actor_root_translation_applied": true,
 		"elbow_flexion_deg": best_pose.get("elbow_flexion_deg", -1.0),
 		"shoulder_extension_deg": best_pose.get("shoulder_extension_deg", -1.0),
