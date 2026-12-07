@@ -121,7 +121,7 @@ function validateMeshSurface(surface: RuntimeMeshSurfaceInput): number {
   const vertexCount = surface.coords.length / 3;
   if (!Number.isInteger(vertexCount) || surface.normals.length !== surface.coords.length)
     throw new Error("Live Ara mesh surface has inconsistent coordinate/normal arrays: " + surface.meshName);
-  if (surface.faceVerts.length !== surface.faceSizes.reduce((sum, size) => sum + size, 0) || surface.faceSizes.some((size) => size < 3))
+  if (surface.faceVerts.length !== surface.faceSizes.reduce((sum, size) => sum + size, 0) || surface.faceSizes.some((size) => size < 3 || size > 255))
     throw new Error("Live Ara mesh surface has invalid polygon topology: " + surface.meshName);
   for (const value of surface.coords) if (!Number.isFinite(value)) throw new Error("Live Ara mesh surface has non-finite coordinates: " + surface.meshName);
   for (const index of surface.faceVerts) if (index >= vertexCount) throw new Error("Live Ara mesh surface references a missing vertex: " + surface.meshName);
@@ -138,9 +138,9 @@ function appendSurface(
   faceVerts: number[],
 ): void {
   const offset = coords.length / 3;
-  coords.push(...input.coords);
-  normals.push(...input.normals);
-  regions.push(...regionsForVertices);
+  for (const value of input.coords) coords.push(value);
+  for (const value of input.normals) normals.push(value);
+  for (const region of regionsForVertices) regions.push(region);
   for (const size of input.faceSizes) faceSizes.push(size);
   for (const index of input.faceVerts) faceVerts.push(index + offset);
 }
@@ -259,10 +259,8 @@ export function assembleRuntimeBodySurface(input: RuntimeCharacterSurfaceInput):
   }
 
   const jointPositions: Record<string, Vec3> = { ...input.jointPositions };
-  const leftAnchor = leftNipplePoints.length ? mean(leftNipplePoints) : estimateChestAnchor(anatomyCoordArray, anatomyRegionArray, jointPositions, 1);
-  const rightAnchor = rightNipplePoints.length ? mean(rightNipplePoints) : estimateChestAnchor(anatomyCoordArray, anatomyRegionArray, jointPositions, -1);
-  jointPositions["chest.L____tail"] = jointPositions["chest.L____tail"] ?? leftAnchor;
-  jointPositions["chest.R____tail"] = jointPositions["chest.R____tail"] ?? rightAnchor;
+  jointPositions["chest.L____tail"] = jointPositions["chest.L____tail"] ?? (leftNipplePoints.length ? mean(leftNipplePoints) : estimateChestAnchor(anatomyCoordArray, anatomyRegionArray, jointPositions, 1));
+  jointPositions["chest.R____tail"] = jointPositions["chest.R____tail"] ?? (rightNipplePoints.length ? mean(rightNipplePoints) : estimateChestAnchor(anatomyCoordArray, anatomyRegionArray, jointPositions, -1));
 
   const surface: RuntimeBodySurface = {
     schema: 1,
