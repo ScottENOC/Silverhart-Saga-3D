@@ -95,7 +95,20 @@ func _capture_arm_only_strike() -> void:
 func _capture_failed_ik_fallback(output_absolute: String) -> void:
 	var aldric_root := aldric.global_transform
 	var wren_root := wren.global_transform
+	var aldric_left_foot := _foot_world_position(aldric_skeleton, &"left")
+	var aldric_right_foot := _foot_world_position(aldric_skeleton, &"right")
+	var wren_left_foot := _foot_world_position(wren_skeleton, &"left")
+	var wren_right_foot := _foot_world_position(wren_skeleton, &"right")
 	var frame_index := 0
+	# Pin all four feet at their measured starting positions. The fallback slash
+	# may animate the full skeleton, but the live leg IK holds both characters'
+	# feet planted while Aldric's authored upper-body attack remains visible.
+	aldric_director.step(&"left", aldric_left_foot, {"lift_m": 0.0, "duration_s": 0.01})
+	aldric_director.step(&"right", aldric_right_foot, {"lift_m": 0.0, "duration_s": 0.01})
+	wren_director.step(&"left", wren_left_foot, {"lift_m": 0.0, "duration_s": 0.01})
+	wren_director.step(&"right", wren_right_foot, {"lift_m": 0.0, "duration_s": 0.01})
+	for _settle in range(3):
+		await get_tree().process_frame
 	# Leave Wren stationary and let Aldric perform the existing authored slash
 	# clip so the requested GIF still shows an attack attempt when IK is rejected.
 	if wren.animation_player != null:
@@ -114,10 +127,14 @@ func _capture_failed_ik_fallback(output_absolute: String) -> void:
 		frame_index += 1
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
-	approach_metrics["capture_fallback"] = "authored Sword slash after IK rejection"
+	approach_metrics["capture_fallback"] = "authored Sword slash with all four feet pinned after IK rejection"
 	approach_metrics["requested_root_separation_m"] = 1.3
 	approach_metrics["captured_root_separation_m"] = aldric.global_position.distance_to(wren.global_position)
 	approach_metrics["fallback_root_motion_suppressed"] = true
+	approach_metrics["fallback_aldric_left_foot_drift_m"] = _foot_world_position(aldric_skeleton, &"left").distance_to(aldric_left_foot)
+	approach_metrics["fallback_aldric_right_foot_drift_m"] = _foot_world_position(aldric_skeleton, &"right").distance_to(aldric_right_foot)
+	approach_metrics["fallback_wren_left_foot_drift_m"] = _foot_world_position(wren_skeleton, &"left").distance_to(wren_left_foot)
+	approach_metrics["fallback_wren_right_foot_drift_m"] = _foot_world_position(wren_skeleton, &"right").distance_to(wren_right_foot)
 
 
 func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
