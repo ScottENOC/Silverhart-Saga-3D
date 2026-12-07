@@ -37,11 +37,18 @@ static func register_definitions(journal: CampaignJournal) -> Dictionary:
 		}
 	]
 	var failures: Array[String] = []
+	var registered_ids: Array[String] = []
 	for definition in definitions:
+		var quest_id := String(definition.get("id", ""))
+		if journal.quest_definitions.has(quest_id):
+			registered_ids.append(quest_id)
+			continue
 		var registered: Dictionary = journal.register_quest_definition(definition)
-		if not bool(registered.get("ok", false)):
-			failures.append("%s:%s" % [String(definition.id), String(registered.get("reason", "unknown"))])
-	return {"ok":failures.is_empty(),"failures":failures,"registered_quest_ids":[SPY_ON_BARON_ID,SPY_ON_GUILD_ID]}
+		if bool(registered.get("ok", false)):
+			registered_ids.append(quest_id)
+		else:
+			failures.append("%s:%s" % [quest_id, String(registered.get("reason", "unknown"))])
+	return {"ok":failures.is_empty(),"failures":failures,"registered_quest_ids":registered_ids}
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
