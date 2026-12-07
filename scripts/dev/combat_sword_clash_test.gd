@@ -447,7 +447,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var weapon_attachment := aldric.equipment_attachments["weapon"] as Node3D
 	if weapon_attachment.transform.origin.distance_to(_aldric_weapon_rest_transform.origin) > 0.0001 or weapon_attachment.transform.basis.is_equal_approx(_aldric_weapon_rest_transform.basis) == false:
 		_fail("Sword attachment transform changed; weapon must remain rigidly attached to Aldric's hand")
-	approach_metrics = {
+	approach_metrics.merge({
 		"starting_horizontal_contact_distance_m": best_distance,
 		"root_floor_y_m": root_floor_y,
 		"shoulder_to_contact_m": final_shoulder_world.distance_to(contact_target),
@@ -474,7 +474,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		"maximum_grip_error_m": max_grip_error,
 		"minimum_solver_clearance_m": min_solver_clearance,
 		"strike_frames": 24
-	}
+	}, true)
 	print("COMBAT_IK_STRIKE horizontal_contact_distance_m=%.3f root_separation_m=%.3f shoulder_to_contact_m=%.3f root_floor_y_m=%.3f solved_extension_fraction=%.3f upper_arm=%.3f forearm=%.3f hand=%.3f grip_offset=%.3f blade=%.3f head_radius=%.3f contact_clearance=%.4f max_grip_error=%.3f min_solver_clearance=%.3f" % [
 		best_distance, aldric.global_position.distance_to(wren.global_position),
 		final_shoulder_world.distance_to(contact_target), root_floor_y, best_extension_fraction,
