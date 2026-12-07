@@ -36,6 +36,7 @@ func _simulation() -> WorldSimulation:
 	player.skills = {"arcane":0,"survival":1}
 	simulation.register_character(player)
 	var scholar := CharacterState.new("companion_mirabel_quill", "Mirabel Quill")
+	scholar.axial = Vector2i(1, 0)
 	scholar.character_class = "wizard"
 	scholar.class_levels = {"wizard":3}
 	scholar.skills = {"arcane":4}
@@ -79,9 +80,12 @@ func _test_triad_exposes_source_behaviour_variants() -> void:
 	var simulation := WorldSimulation.new()
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
+	var companion_offset: int = 1
 	for companion_id in ["wren_talbot", "ser_aldric_thorne"]:
 		var character_id: String = "companion_" + String(companion_id)
 		var companion := CharacterState.new(character_id, companion_id)
+		companion.axial = Vector2i(companion_offset, 0)
+		companion_offset += 1
 		simulation.register_character(companion)
 		_check(bool(simulation.recruit_companion(character_id).get("ok", false)), "%s joins the triad dynamics test party" % character_id)
 	CONTEXTUAL_BANTER.seed_party_bonds(simulation)
