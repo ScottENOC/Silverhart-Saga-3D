@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: native-ara-garment-generator-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   native-runtime-tests:
