@@ -337,8 +337,8 @@ func _run() -> void:
 
 
 func _test_campaign_npc_placements() -> void:
-	var placements := NPC_PLACEMENT_REGISTRY.new()
-	var character_registry := CHARACTER_REGISTRY.new()
+	var placements: Campaign2CampaignNpcPlacementRegistry = NPC_PLACEMENT_REGISTRY.new()
+	var character_registry: Campaign2CharacterDefinitionRegistry = CHARACTER_REGISTRY.new()
 	var cathedral := placements.actors_for("silverhart_grand_cathedral", 0)
 	var manor := placements.actors_for("reddale_manor", 0)
 	var guildhouse := placements.actors_for("reddale_guildhouse", 0)
