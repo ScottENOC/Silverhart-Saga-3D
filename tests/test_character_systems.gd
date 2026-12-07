@@ -382,6 +382,7 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.class_level_sequence == ["rogue"] and wren.level == 1, "Wren's starting build must remain a level-one Rogue")
 	_check(wren.npc_authored_progression and wren.skill_progression_initialized, "Wren must be built through shared skill-point progression")
 	_check(wren.base_health == 10 and wren.max_health == 10 + int(wren.skills.get("health", 0)) * 10, "Wren's health must come from the ten-HP base plus Health ranks")
+	_check(int(wren.skills.get("health", 0)) == 1 and wren.max_health == 20 and int(wren.skills.get("health_regen", 0)) == 0, "Wren's authored Rogue build should keep exactly its three skill picks without automatic spending")
 	_check(String(wren.equipment.get("weapon", "")) == "bow" and String(wren.equipped_item_data.get("weapon", {}).get("subType", "")) == "ranged", "Wren should start with the source bow equipped")
 	_check(int(wren.skills.get("bow_hit", 0)) >= 1 and int(wren.skills.get("bow_dmg", 0)) >= 1, "Wren's Rogue build should purchase bow proficiency and damage")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
@@ -398,11 +399,7 @@ func _test_campaign_character_factory() -> void:
 	legacy_wren.health = 50
 	legacy_wren.max_health = 100
 	legacy_wren.side = "player"
-	var legacy_wren_profile := {
-		"party": {"starts_in_party": true, "never_voluntarily_leaves": true},
-		"progression": {"race": "human", "class_levels": ["rogue"], "skill_picks": ["health"], "seed": "legacy:wren"}
-	}
-	var migration := CampaignCharacterFactory.migrate_legacy_state(legacy_wren, legacy_wren_profile)
+	var migration := CampaignCharacterFactory.migrate_legacy_state(legacy_wren, wren_profile)
 	_check(bool(migration.get("ok", false)) and legacy_wren.skill_progression_initialized, "Legacy saved companions should be rebuilt through shared progression")
 	_check(legacy_wren.class_level_sequence == ["rogue"] and legacy_wren.progression_mode == "companion", "Legacy Wren should migrate to the authored Rogue build")
 	_check(legacy_wren.health == roundi(float(legacy_wren.max_health) * 0.5), "Legacy NPC migration should preserve the current health ratio")
