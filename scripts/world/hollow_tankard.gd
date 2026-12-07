@@ -2661,20 +2661,20 @@ func _move_shakedown_soldiers_outside() -> void:
 				return
 
 
-func _move_shakedown_soldiers_inside() -> void:
+func _move_shakedown_soldiers_inside() -> Dictionary:
 	# The source opening has the soldiers open the locked front door, enter on
 	# foot, then close it behind them. Unlocking is permanent so the player can
 	# open it from inside and leave after the encounter.
 	var tavern_door := simulation.building_registry.get_door(TAVERN_FRONT_DOOR_ID)
 	if tavern_door == null:
 		push_error("Hollowmere shakedown cannot open the missing Tankard front door.")
-		return
+		return {"ok": false, "reason": "missing_tavern_door"}
 	if tavern_door.locked and not simulation.building_registry.unlock_door(TAVERN_FRONT_DOOR_ID):
 		push_error("Hollowmere shakedown could not unlock the Tankard front door.")
-		return
+		return {"ok": false, "reason": "could_not_unlock_tavern_door"}
 	if not tavern_door.is_passable() and not simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, true):
 		push_error("Hollowmere shakedown could not open the Tankard front door.")
-		return
+		return {"ok": false, "reason": "could_not_open_tavern_door"}
 	# Do not let the first soldier clip through a still-animating closed leaf.
 	await get_tree().create_timer(0.5).timeout
 	for index in range(HOLLOWMERE_ENCOUNTER_SCRIPT.ENEMY_IDS.size()):
@@ -2688,16 +2688,23 @@ func _move_shakedown_soldiers_inside() -> void:
 			var path := simulation.find_path(character_id, destination)
 			if path.size() > 1 and (best_path.is_empty() or path.size() < best_path.size()):
 				best_path = path
+		if best_path.is_empty():
+			var state := simulation.get_character(character_id)
+			if state == null or not destinations.has(state.axial):
+				push_error("Hollowmere shakedown could not find an interior path for %s." % character_id)
+				return {"ok": false, "reason": "no_interior_path", "character_id": character_id}
 		for step_index in range(1, best_path.size()):
 			if not simulation.try_move_character_step(character_id, best_path[step_index]):
-				break
+				push_error("Hollowmere shakedown movement failed for %s." % character_id)
+				return {"ok": false, "reason": "movement_step_failed", "character_id": character_id}
 			await get_tree().create_timer(0.42).timeout
 			if not is_instance_valid(self):
-				return
+				return {"ok": false, "reason": "location_freed"}
 	# Re-close the door once the soldiers have passed through. It stays
 	# unlocked, matching the source behaviour that lets the player leave later.
 	if tavern_door != null and tavern_door.is_passable() and not simulation.is_hex_occupied(tavern_door.hex):
 		simulation.building_registry.set_door_open(TAVERN_FRONT_DOOR_ID, false)
+	return {"ok": true}
 
 
 func _show_speech_bubble(character_id: String, text: String) -> Dictionary:
