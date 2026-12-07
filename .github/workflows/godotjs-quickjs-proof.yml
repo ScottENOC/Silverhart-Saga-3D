@@ -213,6 +213,22 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Set up Node and pnpm for the GodotJS source build
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.19.0
+
+      - name: Build the embedded GodotJS runtime sources
+        shell: bash
+        working-directory: third_party/GodotJS-Ext/scripts
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
       - name: Set up GodotJS iOS build toolchain
         uses: ./third_party/GodotJS-Ext/.github/actions/setup-godotjs-ext
         with:
