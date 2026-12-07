@@ -49,14 +49,14 @@ on:
 permissions:
   contents: write
 
+# Apply cancellation even when the PR-only job guard skips the legacy fit batch.
+concurrency:
+  group: female-npc-garment-build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   incremental-npc-fit-batch:
     if: github.event_name == 'workflow_dispatch'
-    concurrency:
-      # Serialize only asset-producing jobs; a cancelled batch's always-run Godot
-      # regression job must not hold up the next fitting batch.
-      group: female-npc-garment-build-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
