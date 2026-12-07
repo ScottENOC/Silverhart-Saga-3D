@@ -36,7 +36,7 @@ export interface RuntimeBodySurface {
   piercingFaceIndices?: number[];
   bodyVariant?: "male" | "female";
   /** Live source-surface weights in skeleton-bone index space, plus the output Skin bind remap. */
-  skin?: RuntimeSkinSource;
+  skinSource?: RuntimeSkinSource;
 }
 
 export interface RuntimeGarmentOptions {
@@ -201,7 +201,7 @@ export function buildRuntimeGarment(
   }
 
   if (!parts.length) throw new Error("Runtime garment builder returned no mesh parts");
-  if (surface.skin) diagnostics.skinning = transferRuntimeSkinWeights(surface, parts, surface.skin);
+  if (surface.skinSource) diagnostics.skinning = transferRuntimeSkinWeights(parts, surface.skinSource);
   for (const [index, part] of parts.entries()) {
     const mesh = part.mesh;
     if (!mesh.positions.length || !mesh.faceSizes.length || !mesh.faceVerts.length)
