@@ -145,11 +145,17 @@ func _test_base_health_regeneration_and_legacy_migration() -> void:
 	distant_target.axial = Vector2i(19, 0)
 	var out_of_range := CombatAI.validate_attack_target(ranged_simulation, high_ground_shooter, distant_target)
 	_check(String(out_of_range.get("reason", "")) == "target_out_of_range", "The central attack validator should reject targets beyond weapon range")
+	ranged_simulation.register_character(high_ground_shooter)
+	ranged_simulation.register_character(distant_target)
+	var authoritative_range_result := ranged_simulation._resolve_attack_action(high_ground_shooter.id, distant_target.id, {"time_point_cost": 0.0}, 42)
+	_check(String(authoritative_range_result.get("reason", "")) == "target_out_of_range", "The authoritative simulation action must reject out-of-range bow attacks")
 	distant_target.axial = Vector2i(18, 0)
 	ranged_simulation.map_data.cells[Vector2i(9, 0)]["blocks_vision"] = true
 	ranged_simulation.map_data.cells[Vector2i(9, 0)]["vision_block_height"] = 10.0
 	var blocked_shot := CombatAI.validate_attack_target(ranged_simulation, high_ground_shooter, distant_target)
 	_check(String(blocked_shot.get("reason", "")) == "line_of_sight_blocked", "Ranged attacks should require source-style line of sight")
+	var authoritative_los_result := ranged_simulation._resolve_attack_action(high_ground_shooter.id, distant_target.id, {"time_point_cost": 0.0}, 43)
+	_check(String(authoritative_los_result.get("reason", "")) == "line_of_sight_blocked", "The authoritative simulation action must reject shots through opaque terrain")
 	ranged_simulation.free()
 
 	var fragile_target := CharacterState.new("armoured_target", "Armoured Target")
