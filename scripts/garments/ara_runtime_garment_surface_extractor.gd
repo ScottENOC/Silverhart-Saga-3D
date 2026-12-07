@@ -53,7 +53,7 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
 			var material := mesh_instance.get_active_material(surface_index)
 			var material_name := material.resource_name if material != null else ""
-			var surface_name := mesh_instance.mesh.surface_get_name(surface_index) if mesh_instance.mesh is ArrayMesh else ""
+			var surface_name := (mesh_instance.mesh as ArrayMesh).surface_get_name(surface_index) if mesh_instance.mesh is ArrayMesh else ""
 			var label := (mesh_instance.name + " " + surface_name + " " + material_name).to_lower()
 			var is_piercing := mesh_instance.name.to_lower().begins_with("piercing") or label.contains("piercing")
 			var is_anatomy := material_name.to_lower() in ["skin_anatomy", "skin"]
