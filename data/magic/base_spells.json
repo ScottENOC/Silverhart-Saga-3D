@@ -165,7 +165,7 @@
       "name": "Dragon Breath",
       "school": "arcane",
       "type": "aoe_damage",
-      "base_mana": 20,
+      "base_mana": 15,
       "base_magnitude": 15,
       "base_range": 4,
       "base_radius": 1,
@@ -176,7 +176,9 @@
       "valid_tags": [],
       "exclude_tags": [],
       "summons": [],
-      "self_target": false
+      "self_target": false,
+      "magnitude": 12,
+      "range": 3
     },
     {
       "id": "entangle",
