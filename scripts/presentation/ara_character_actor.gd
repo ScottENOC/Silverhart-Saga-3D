@@ -252,9 +252,17 @@ func build_and_attach_runtime_garment(
 		push_error("Ara TypeScript garment generation failed for %s: %s" % [garment_id, String(generated.get("error", "unknown error"))])
 		return false
 	var adapter := RUNTIME_GARMENT_MESH_ADAPTER.new() as AraRuntimeGarmentMeshAdapter
+	var was_visible := true
+	if garment_attachments.has(garment_id):
+		for previous in garment_attachments[garment_id]:
+			if is_instance_valid(previous):
+				was_visible = previous.visible
+				break
 	var attached := adapter.attach_result(target_parent, target_transform, target_skeleton, target_skin, generated, garment_id)
 	if attached.is_empty():
 		return false
+	for instance in attached:
+		instance.visible = was_visible
 	if garment_attachments.has(garment_id):
 		for previous in garment_attachments[garment_id]:
 			if is_instance_valid(previous):
