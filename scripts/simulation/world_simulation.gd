@@ -1845,7 +1845,7 @@ func _resolve_attack_action(attacker_id: String, target_id: String, options: Dic
     var target := get_character(target_id)
     if attacker == null or target == null:
         return SimulationActionResult.new("attack", false, "missing_combatant", attacker_id, target_id).to_dict()
-    var attack_validation := CombatAI.validate_attack_target(self, attacker, target)
+    var attack_validation := CombatRules.validate_attack_target(map_data, attacker, target)
     if not bool(attack_validation.get("ok", false)):
         return SimulationActionResult.new("attack", false, String(attack_validation.get("reason", "invalid_target")), attacker_id, target_id, attack_validation).to_dict()
     var rng := RandomNumberGenerator.new()
