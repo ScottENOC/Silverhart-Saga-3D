@@ -5,6 +5,8 @@ extends RefCounted
 
 const CONTENT := preload("res://scripts/simulation/companion_triad_conversation_content.gd")
 const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+const PARTY_DYNAMICS := preload("res://scripts/simulation/party_conversation_dynamics_service.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const META_KEY := "companion_triad_conversation_state"
 const MINUTE := 60.0
 const HOUR := 3600.0
@@ -244,12 +246,17 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		var participant_id := CONTEXTUAL_BANTER.canonical_id(String(choice.get("companion_id", "")))
 		if participant_id not in [String(scene.a), String(scene.b)]:
 			return {"handled": true, "ok": false, "reason": "not_a_discussion_participant"}
-		var options: Array[Dictionary] = [
+		var base_options: Array[Dictionary] = [
 			{"id":"companion_triad:%s:a" % String(scene.id),"label":String(scene.option_a)},
 			{"id":"companion_triad:%s:b" % String(scene.id),"label":String(scene.option_b)},
 			{"id":"companion_triad:%s:mediate" % String(scene.id),"label":String(scene.option_mediate)},
 			{"id":"companion_triad:%s:leave" % String(scene.id),"label":"Keep going. I want to hear where this ends."}
 		]
+		var behaviour_variants: Array[Dictionary] = [
+			{"id":"companion_triad:%s:take_over" % String(scene.id),"label":"“Enough. We are doing it my way.”","min_behaviour":{"hierarchical":3.0},"tags":["hierarchical","centralising"]},
+			{"id":"companion_triad:%s:delegate" % String(scene.id),"label":"“You two can work this out without me.”","min_behaviour":{"delegates_judgement":3.0},"tags":["delegates_judgement","open_to_dissent"]}
+		]
+		var options := PARTY_DYNAMICS.shape_player_options(simulation, base_options, behaviour_variants, 1)
 		var opening_a := _sentence_start(String(scene.opening_a))
 		var opening_b := _sentence_start(String(scene.opening_b))
 		var opening_text := "%s: “%s.”\n\n%s: “%s.”" % [_first_name(String(scene.a_name)), opening_a, _first_name(String(scene.b_name)), opening_b]
@@ -271,7 +278,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	if not choice_id.begins_with(prefix):
 		return {"handled": true, "ok": false, "reason": "discussion_choice_mismatch"}
 	var outcome_id := choice_id.trim_prefix(prefix)
-	if outcome_id not in ["a", "b", "mediate", "leave"]:
+	if outcome_id not in ["a", "b", "mediate", "leave", "take_over", "delegate"]:
 		return {"handled": true, "ok": false, "reason": "unknown_discussion_choice"}
 	var text := _outcome_text(scene, outcome_id)
 	var choice_tags: Array = []
@@ -284,8 +291,13 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			choice_tags = ["mediating", "pluralism", "proportionality"]
 		"leave":
 			choice_tags = ["open_to_dissent", "delegates_judgement"]
-	var pair_delta := 1.0 if outcome_id in ["mediate", "leave"] else 0.0
-	if pair_delta > 0.0:
+		"take_over":
+			choice_tags = ["hierarchical", "centralising"]
+		"delegate":
+			choice_tags = ["delegates_judgement", "open_to_dissent"]
+	var behaviour_record := PARTY_DYNAMICS.record_choice(simulation, "triad_conversation", "%s:%s" % [String(scene.id), outcome_id], "party_social", choice_tags, _verified_witnesses(simulation))
+	var pair_delta := 1.0 if outcome_id in ["mediate", "leave", "delegate"] else (-1.0 if outcome_id == "take_over" else 0.0)
+	if not is_zero_approx(pair_delta):
 		var event_key := "triad:%s:%s" % [String(scene.id), outcome_id]
 		simulation.companion_bonds.record_interaction(String(scene.a), String(scene.b), "triad_conversation", {"friendship": pair_delta}, event_key + ":a_to_b")
 		simulation.companion_bonds.record_interaction(String(scene.b), String(scene.a), "triad_conversation", {"friendship": pair_delta}, event_key + ":b_to_a")
@@ -303,12 +315,17 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	return {
 		"handled": true,
 		"ok": true,
+		"behaviour_evidence": behaviour_record,
 		"dialogue": {
 			"speaker": String(scene.a_name) + " & " + String(scene.b_name),
 			"text": text,
 			"choices": [{"id":"continue","label":"Continue.","text":""}]
 		}
 	}
+
+
+static func _verified_witnesses(simulation: WorldSimulation) -> Array[String]:
+	return PARTY_REACTIONS.verified_witness_ids(simulation)
 
 
 static func _first_name(full_name: String) -> String:
@@ -325,6 +342,10 @@ static func _sentence_start(value: String) -> String:
 
 
 static func _outcome_text(scene: Dictionary, outcome_id: String) -> String:
+	if outcome_id == "take_over":
+		return "You cut across them and impose your decision. Both companions fall silent; the disagreement is settled, not reconciled."
+	if outcome_id == "delegate":
+		return "%s and %s exchange a look, then return to the question without asking you to arbitrate." % [_first_name(String(scene.a_name)), _first_name(String(scene.b_name))]
 	if outcome_id == "mediate":
 		return "%s and %s both pause. Neither looks wholly converted, but the argument has moved somewhere more useful." % [String(scene.a_name), String(scene.b_name)]
 	if outcome_id == "leave":
