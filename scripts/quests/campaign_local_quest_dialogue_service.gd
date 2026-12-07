@@ -35,6 +35,7 @@ const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_co
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -114,6 +115,9 @@ static func resolve_tavern_brawl(simulation: WorldSimulation, session: Dictionar
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var runesmith_dialogue := KRAGMOOR_RUNESMITH_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if not runesmith_dialogue.is_empty():
+		return runesmith_dialogue
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
 		return wren_crown_dialogue
@@ -508,6 +512,13 @@ static func resolve_choice(
 			status_message = "Quest added: A Tonic for the Sickbed."
 		elif bool(result.get("quest_completed", false)):
 			status_message = "Quest complete: A Tonic for the Sickbed  ·  +20 gold  ·  +50 XP"
+	elif choice_id.begins_with("kragmoor_runesmith_"):
+		result = KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("brokk_") or choice_id.begins_with("deepholds_letter_"):
 		result = DEEPHOLDS_LETTER_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
