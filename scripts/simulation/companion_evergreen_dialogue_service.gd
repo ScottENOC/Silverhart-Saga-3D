@@ -105,7 +105,7 @@ static func _suggested_topics_for_character(simulation: WorldSimulation, charact
 		if uses == 0:
 			salience += 15.0
 		salience -= minf(18.0, float(uses) * 3.0)
-		if not String(topic.get("reactive", "")).is_empty():
+		if bool(topic.get("reactive", false)):
 			salience += 10.0
 		if bool(topic.get("milestone", false)):
 			salience += 18.0
