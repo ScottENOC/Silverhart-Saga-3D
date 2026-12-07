@@ -81,6 +81,10 @@ static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
 
 
+static func read_sunken_deep_warning(simulation: WorldSimulation) -> Dictionary:
+	return DEEPHOLDS_QUEST_CONTENT.read_warning(simulation)
+
+
 static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictionary:
 	return WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 
