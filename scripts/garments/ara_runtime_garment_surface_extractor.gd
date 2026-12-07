@@ -64,10 +64,14 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 			var material := mesh_instance.get_active_material(surface_index)
 			var material_name := material.resource_name if material != null else ""
 			var surface_name := (mesh_instance.mesh as ArrayMesh).surface_get_name(surface_index) if mesh_instance.mesh is ArrayMesh else ""
+			if material_name.is_empty():
+				material_name = surface_name
 			var label := (mesh_instance.name + " " + surface_name + " " + material_name).to_lower()
+			var material_key := material_name.to_lower().replace("_", " ").replace("-", " ")
+			var surface_key := surface_name.to_lower().replace("_", " ").replace("-", " ")
 			var is_piercing := mesh_instance.name.to_lower().begins_with("piercing") or label.contains("piercing")
-			var is_anatomy := material_name.to_lower() in ["skin_anatomy", "skin"]
-			var is_detail := material_name.to_lower() == "skin details"
+			var is_anatomy := material_key.contains("skin anatomy") or surface_key.contains("skin anatomy") or material_key == "skin" or surface_key in ["skin", "anatomy"]
+			var is_detail := (material_key.contains("skin") and material_key.contains("detail")) or (surface_key.contains("skin") and surface_key.contains("detail")) or surface_key == "details"
 			if not is_piercing and not is_anatomy and not is_detail:
 				continue
 			var arrays := mesh_instance.mesh.surface_get_arrays(surface_index)
@@ -178,7 +182,10 @@ func _find_anatomy_mesh(mesh_instances: Array[MeshInstance3D]) -> MeshInstance3D
 		for surface_index in range(mesh_instance.mesh.get_surface_count()):
 			var material := mesh_instance.get_active_material(surface_index)
 			var material_name := material.resource_name.to_lower() if material != null else ""
-			if material_name in ["skin_anatomy", "skin"]:
+			var surface_name := (mesh_instance.mesh as ArrayMesh).surface_get_name(surface_index).to_lower() if mesh_instance.mesh is ArrayMesh else ""
+			var material_key := material_name.replace("_", " ").replace("-", " ")
+			var surface_key := surface_name.replace("_", " ").replace("-", " ")
+			if material_key.contains("skin anatomy") or surface_key.contains("skin anatomy") or material_key == "skin" or surface_key in ["skin", "anatomy"]:
 				return mesh_instance
 	return null
 
