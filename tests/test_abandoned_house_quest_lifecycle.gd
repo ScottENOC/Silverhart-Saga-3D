@@ -39,6 +39,11 @@ func _test_approach_starts_quest_and_registers_guardians() -> void:
 	assert(String(simulation.campaign_journal.quest_state(QUEST.QUEST_ID).get("status", "")) == "active")
 	assert(result.get("guardian_ids", []).size() == QUEST.GUARDIAN_IDS.size())
 	assert(QUEST.guardian_count_remaining(simulation) == QUEST.GUARDIAN_IDS.size())
+	for guardian_id in QUEST.GUARDIAN_IDS:
+		var guardian := simulation.get_character(String(guardian_id))
+		assert(guardian != null and guardian.skill_progression_initialized and guardian.npc_authored_progression)
+		assert(guardian.base_health == 10 and guardian.max_health == 10 + int(guardian.skills.get("health", 0)) * 10)
+		assert(int(guardian.skills.get("health", 0)) >= 1 and int(guardian.skills.get("sword_dmg", 0)) >= 1 and guardian.base_damage == 1)
 	var repeat := QUEST.prepare_approach(simulation, "player")
 	assert(bool(repeat.get("ok", false)))
 	assert(QUEST.guardian_count_remaining(simulation) == QUEST.GUARDIAN_IDS.size())
