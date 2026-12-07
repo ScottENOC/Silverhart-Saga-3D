@@ -618,7 +618,16 @@ static func from_dict(data: Dictionary) -> CharacterState:
 			or race_id in ["animal", "wolf", "bear", "dire_wolf", "boar", "hawk", "siege_engine"]
 		)
 		var inferred_base_health := maxi(1, saved_max_health - saved_health_rank * 10)
-		if not state.creature_kind.is_empty():
+		if (
+			not state.creature_kind.is_empty()
+			or state.tags.has("animal")
+			or state.tags.has("wolf")
+			or state.tags.has("bear")
+			or state.tags.has("dire_wolf")
+			or state.tags.has("farm_wolf")
+			or state.tags.has("construct")
+			or state.tags.has("siege_engine")
+		):
 			state.base_health = inferred_base_health
 		elif race_id in standard_humanoid_races:
 			state.base_health = 10
