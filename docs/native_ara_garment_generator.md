@@ -40,3 +40,10 @@ The primitive layer is still in progress. The shell implementation has a synthet
 - `nearest(point)` uses the exact closest-point-on-triangle region tests, returning the nearest surface point, outward-facing normal, distance and source face.
 
 The implementation deliberately does not substitute nearest body vertices or projected-axis hits. The current first port scans the selected triangle set directly, matching the reference algorithm. Its cost must be profiled on production Ara anatomy before it is used for dense garment grids; any acceleration must preserve the same hit and nearest results. A focused Godot regression test covers far-side radial hits, nearest triangle projection, normal orientation and degenerate rays.
+
+
+## Native Silverhart skirt geometry
+
+`AraRuntimeSkirtGeometry` ports the Silverhart skirt pattern and the shared hull-loft skirt primitive. It builds wearer-specific horizontal hull rings from torso, hip and leg anatomy; retries sparse cross-sections at the same 2.5/5/7.5 cm slab thresholds; preserves non-decreasing radial flare down the hem; lofts the skirt surface; and builds the separate closed solid waistband. It also emits the same per-vertex skin-follow coordinates used by the source builder, progressively transitioning from pelvis-following upper cloth to the actual lower-skirt surface.
+
+The focused test uses a synthetic articulated body surface and checks the skirt, waistband, skin-follow array and invalid-length diagnostics. Production Ara-body parity and live equipment attachment remain separate integration gates.
