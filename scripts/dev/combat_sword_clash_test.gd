@@ -658,12 +658,70 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		_fail("Selected target-directed Sword slash contact lacks 10 mm head-capsule penetration (clearance %.3f m)" % final_clearance)
 	if retreat_clearance > 0.0:
 		_fail("Selected Sword slash contact loses head-capsule intersection after a 1 cm retreat (clearance %.3f m)" % retreat_clearance)
-	if capture:
-		_play_clip(aldric, "Sword idle (guard)")
+	# Turn the measured approach into a real, unblocked strike. Wren remains
+	# stationary; the Sword slash clip supplies Aldric's whole-body performance,
+	# while the attached sword grip is continuously solved toward Wren's measured
+	# head target. This is deliberately not a parry/clash test.
+	var slash_player := aldric.animation_player
+	var strike_start_grip := final_grip_target - approach_direction * 0.25
+	slash_player.play("Sword slash")
+	slash_player.pause()
+	slash_player.seek(maxf(0.0, float(strike_envelope.get("sample_time_s", 0.0)) - SWORD_TRAVEL_TIME_S), true)
+	var start_strike_pose: Dictionary = await _apply_targeted_weapon_grip(
+		aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier,
+		strike_start_grip, approach_direction
+	)
+	if not bool(start_strike_pose.get("ok", false)):
+		_fail("Aldric could not establish the moving strike's starting grip: %s" % str(start_strike_pose.get("reason", "unknown")))
+		return
+	var strike_minimum_clearance := INF
+	var maximum_strike_torso_pitch := 0.0
+	var maximum_strike_com_offset := 0.0
+	var wren_strike_root := wren.global_transform
+	var wren_strike_left_foot := _foot_world_position(wren_skeleton, &"left")
+	var wren_strike_right_foot := _foot_world_position(wren_skeleton, &"right")
+	for strike_frame in range(24):
+		var strike_t := float(strike_frame + 1) / 24.0
+		var strike_eased := strike_t * strike_t * (3.0 - 2.0 * strike_t)
+		var desired_grip := strike_start_grip.lerp(final_grip_target, strike_eased)
+		var animation_time := lerpf(
+			maxf(0.0, float(strike_envelope.get("sample_time_s", 0.0)) - SWORD_TRAVEL_TIME_S),
+			float(strike_envelope.get("sample_time_s", 0.0)),
+			strike_t
+		)
+		slash_player.seek(animation_time, true)
 		await get_tree().process_frame
-		if aldric.animation_player != null:
-			aldric.animation_player.pause()
-		for hold in range(12):
+		var strike_reach: Dictionary = await _apply_targeted_weapon_grip(
+			aldric, aldric_skeleton, aldric_director, _aldric_wrist_modifier,
+			desired_grip, approach_direction
+		)
+		if not bool(strike_reach.get("ok", false)):
+			_fail("Aldric's target-directed sword strike failed at frame %d: %s" % [strike_frame, str(strike_reach.get("reason", "unknown"))])
+			return
+		var upright_sample := _measure_upright_balance(aldric_skeleton)
+		if not bool(upright_sample.get("ok", false)):
+			_fail("Aldric lost upright balance during approach strike frame %d: %s" % [strike_frame, str(upright_sample.get("reason", "unknown"))])
+			return
+		maximum_strike_torso_pitch = maxf(maximum_strike_torso_pitch, float(upright_sample.get("torso_pitch_deg", 0.0)))
+		maximum_strike_com_offset = maxf(maximum_strike_com_offset, float(upright_sample.get("com_offset_m", 0.0)))
+		var live_grip := _weapon_grip_world_position(aldric, aldric_skeleton, aldric_director)
+		var live_axis := _sword_blade_axis(aldric, aldric_skeleton, aldric_director)
+		var live_contact := live_grip + live_axis * blade_length * BLADE_CONTACT_FRACTION
+		var live_clearance := _point_segment_distance(
+			live_contact, strike_envelope["target_capsule_a"], strike_envelope["target_capsule_b"]
+		) - float(strike_envelope["target_capsule_radius_m"])
+		strike_minimum_clearance = minf(strike_minimum_clearance, live_clearance)
+		if capture:
+			await _save_frame(output_absolute, frame_cursor)
+		frame_cursor += 1
+	if wren.global_transform.origin.distance_to(wren_strike_root.origin) > 0.001:
+		_fail("Wren's actor root moved during Aldric's strike")
+	if _foot_world_position(wren_skeleton, &"left").distance_to(wren_strike_left_foot) > 0.01 or _foot_world_position(wren_skeleton, &"right").distance_to(wren_strike_right_foot) > 0.01:
+		_fail("Wren's feet moved while she was the stationary strike target")
+	if strike_minimum_clearance > 0.015:
+		_fail("Aldric's moving sword did not reach Wren's measured head capsule (best clearance %.3f m)" % strike_minimum_clearance)
+	if capture:
+		for hold in range(8):
 			await get_tree().process_frame
 			await _save_frame(output_absolute, frame_cursor)
 			frame_cursor += 1
