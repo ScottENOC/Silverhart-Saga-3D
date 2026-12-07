@@ -445,17 +445,17 @@ func _test_hollowmere_encounter() -> void:
 	player.time_points = 151.0
 	simulation.register_character(player)
 	var wren := CampaignCharacterFactory.create_npc_state(
-		"companion_wren_talbot", "Wren Talbot", Vector2i(1, 0),
+		"companion_wren_talbot", "Wren Talbot", Vector2i(0, 1),
 		profiles_by_game_id.get("companion_wren_talbot", {}), loadouts
 	)
 	simulation.register_character(wren)
-	var dray := CampaignCharacterFactory.create_npc_state("dray_coltayne", "Dray Coltayne", Vector2i(0, 1), profiles_by_game_id.get("dray_coltayne", {}), loadouts)
-	var tomlin := CampaignCharacterFactory.create_npc_state("tomlin_brask", "Tomlin Brask", Vector2i(1, 1), profiles_by_game_id.get("tomlin_brask", {}), loadouts)
-	var hask := CampaignCharacterFactory.create_npc_state("hask_greel", "Hask Greel", Vector2i(2, 1), profiles_by_game_id.get("hask_greel", {}), loadouts)
-	var garrick := CampaignCharacterFactory.create_npc_state("garrick_holt", "Garrick Holt", Vector2i(3, 1), profiles_by_game_id.get("garrick_holt", {}), loadouts)
-	var mira := CampaignCharacterFactory.create_npc_state("mira_ashbrook", "Mira Ashbrook", Vector2i(4, 1), profiles_by_game_id.get("mira_ashbrook", {}), loadouts)
-	var oskar := CampaignCharacterFactory.create_npc_state("oskar_vinn", "Oskar Vinn", Vector2i(5, 1), profiles_by_game_id.get("oskar_vinn", {}), loadouts)
-	var bystander := CampaignCharacterFactory.create_npc_state("wick_hallow", "Wick Hallow", Vector2i(6, 1), profiles_by_game_id.get("wick_hallow", {}), loadouts)
+	var dray := CampaignCharacterFactory.create_npc_state("dray_coltayne", "Dray Coltayne", Vector2i(1, 1), profiles_by_game_id.get("dray_coltayne", {}), loadouts)
+	var tomlin := CampaignCharacterFactory.create_npc_state("tomlin_brask", "Tomlin Brask", Vector2i(2, 1), profiles_by_game_id.get("tomlin_brask", {}), loadouts)
+	var hask := CampaignCharacterFactory.create_npc_state("hask_greel", "Hask Greel", Vector2i(1, 0), profiles_by_game_id.get("hask_greel", {}), loadouts)
+	var garrick := CampaignCharacterFactory.create_npc_state("garrick_holt", "Garrick Holt", Vector2i(2, 0), profiles_by_game_id.get("garrick_holt", {}), loadouts)
+	var mira := CampaignCharacterFactory.create_npc_state("mira_ashbrook", "Mira Ashbrook", Vector2i(3, 1), profiles_by_game_id.get("mira_ashbrook", {}), loadouts)
+	var oskar := CampaignCharacterFactory.create_npc_state("oskar_vinn", "Oskar Vinn", Vector2i(4, 1), profiles_by_game_id.get("oskar_vinn", {}), loadouts)
+	var bystander := CampaignCharacterFactory.create_npc_state("wick_hallow", "Wick Hallow", Vector2i(5, 1), profiles_by_game_id.get("wick_hallow", {}), loadouts)
 	for combatant in [dray, tomlin, hask, garrick, mira, oskar, bystander]:
 		simulation.register_character(combatant)
 	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
