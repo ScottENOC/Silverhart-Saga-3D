@@ -9,7 +9,7 @@ const SKILL_ALIASES := {"arcana":"arcane","knowledgearcana":"arcane","religion":
 static func behaviour_weight(simulation: WorldSimulation, tag: String) -> float:
 	if simulation == null:
 		return 0.0
-	var memory := load("res://scripts/simulation/companion_campaign_runtime_store.gd").behaviour_memory_for(simulation)
+	var memory: PlayerBehaviourEvidenceState = load("res://scripts/simulation/companion_campaign_runtime_store.gd").behaviour_memory_for(simulation)
 	return memory.score_for(tag) if memory != null else 0.0
 
 
@@ -18,7 +18,7 @@ static func shape_player_options(simulation: WorldSimulation, base_options: Arra
 	for option_value in base_options:
 		if option_value is Dictionary:
 			result.append(option_value.duplicate(true))
-	var character := simulation.get_character(character_id) if simulation != null else null
+	var character: CharacterState = simulation.get_character(character_id) if simulation != null else null
 	var eligible: Array[Dictionary] = []
 	for variant_value in variants:
 		if not variant_value is Dictionary:
