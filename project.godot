@@ -29,3 +29,6 @@ run/max_fps=60
 AudioManager="*res://scripts/audio/audio_manager.gd"
 DevModeSettings="*res://scripts/autoload/dev_mode_settings.gd"
 SaveManager="*res://scripts/save/save_manager.gd"
+
+[gdextensions]
+paths=PackedStringArray("res://third_party/GodotJS-Ext/project/addons/godotjs-ext.daylily-zeleen/godotjs-ext.gdextension")
