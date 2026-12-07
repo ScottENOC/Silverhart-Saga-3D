@@ -1,7 +1,7 @@
 class_name AraRuntimeGarmentSurfaceExtractor
 extends RefCounted
 ## Extracts the actual imported Ara wearer surfaces and Skin binding from
-## Godot. Coordinates are transformed into model-root space and Ara decimetres;
+## Godot. Coordinates are transformed into the source anatomy mesh's local space and Ara decimetres;
 ## semantic regions, detail projection and chest landmarks are assembled by
 ## the existing TypeScript runtime-body-surface implementation.
 
@@ -40,12 +40,22 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 
 	var mesh_instances: Array[MeshInstance3D] = []
 	_collect_meshes(model_root, mesh_instances)
-	var surfaces: Array[Dictionary] = []
-	var target_skin: Skin
+	var reference_mesh := _find_anatomy_mesh(mesh_instances)
+	if reference_mesh == null or reference_mesh.skin == null:
+		return _failure("Character model contains no skinned Skin_Anatomy reference mesh.")
+	var target_skin: Skin = reference_mesh.skin
+	var target_parent := reference_mesh.get_parent() as Node3D
+	if target_parent == null:
+		return _failure("Ara anatomy mesh parent is not a Node3D; cannot preserve its skin bind frame.")
 	var target_bind_indices := PackedInt32Array()
 	target_bind_indices.resize(skeleton.get_bone_count())
 	for i in range(target_bind_indices.size()):
 		target_bind_indices[i] = 65535
+	for bind_index in range(target_skin.get_bind_count()):
+		var skeleton_bone := target_skin.get_bind_bone(bind_index)
+		if skeleton_bone >= 0 and skeleton_bone < target_bind_indices.size():
+			target_bind_indices[skeleton_bone] = bind_index
+	var surfaces: Array[Dictionary] = []
 
 	for mesh_instance in mesh_instances:
 		if mesh_instance.mesh == null:
@@ -69,14 +79,14 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 			var local_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
 			if local_normals.size() != local_vertices.size():
 				return _failure("Recognised Ara surface has no matching normal array: %s/%s" % [mesh_instance.name, surface_name])
-			var transform_to_model := model_root.global_transform.affine_inverse() * mesh_instance.global_transform
-			var normal_transform := transform_to_model.basis.inverse().transposed()
+			var transform_to_reference := reference_mesh.global_transform.affine_inverse() * mesh_instance.global_transform
+			var normal_transform := transform_to_reference.basis.inverse().transposed()
 			var coords := PackedFloat32Array()
 			var normals := PackedFloat32Array()
 			coords.resize(local_vertices.size() * 3)
 			normals.resize(local_normals.size() * 3)
 			for vertex in range(local_vertices.size()):
-				var p := transform_to_model * local_vertices[vertex]
+				var p := transform_to_reference * local_vertices[vertex]
 				var n := (normal_transform * local_normals[vertex]).normalized()
 				var offset := vertex * 3
 				coords[offset] = p.x * ARA_UNITS_PER_METRE
@@ -116,13 +126,7 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 			if is_anatomy:
 				if mesh_instance.skin == null:
 					return _failure("Ara anatomical surface has no Skin binding: %s" % mesh_instance.name)
-				if target_skin == null:
-					target_skin = mesh_instance.skin
-					for bind_index in range(target_skin.get_bind_count()):
-						var skeleton_bone := target_skin.get_bind_bone(bind_index)
-						if skeleton_bone >= 0 and skeleton_bone < target_bind_indices.size():
-							target_bind_indices[skeleton_bone] = bind_index
-				elif not _same_skin_binding(target_skin, mesh_instance.skin):
+				if not _same_skin_binding(target_skin, mesh_instance.skin):
 					return _failure("Ara anatomy surfaces use different Skin bind layouts; refusing to mix bone indices.")
 
 				var raw_bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES] if arrays[Mesh.ARRAY_BONES] is PackedInt32Array else PackedInt32Array()
@@ -144,8 +148,6 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 				input_surface["influencesPerVertex"] = influences
 			surfaces.append(input_surface)
 
-	if target_skin == null:
-		return _failure("Character model contains no recognised skinned Skin_Anatomy surface.")
 	var joint_positions := {}
 	for joint_key in JOINT_ALIASES:
 		var bone_index := _find_bone_by_aliases(skeleton, JOINT_ALIASES[joint_key])
@@ -154,7 +156,7 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 				continue
 			return _failure("Ara body is missing required fitting landmark bone for %s. Available bones: %s" % [joint_key, ", ".join(skeleton_names)])
 		var skeleton_rest := skeleton.get_bone_global_rest(bone_index)
-		var model_position := model_root.global_transform.affine_inverse() * (skeleton.global_transform * skeleton_rest.origin)
+		var model_position := reference_mesh.global_transform.affine_inverse() * (skeleton.global_transform * skeleton_rest.origin)
 		joint_positions[joint_key] = [model_position.x * ARA_UNITS_PER_METRE, model_position.y * ARA_UNITS_PER_METRE, model_position.z * ARA_UNITS_PER_METRE]
 
 	return {
@@ -163,8 +165,22 @@ func extract(model_root: Node3D, body_variant: String) -> Dictionary:
 		"targetBindIndices": target_bind_indices,
 		"jointPositions": joint_positions,
 		"bodyVariant": body_variant,
-		"targetSkin": target_skin
+		"targetSkin": target_skin,
+		"targetParent": target_parent,
+		"targetTransform": reference_mesh.transform
 	}
+
+
+func _find_anatomy_mesh(mesh_instances: Array[MeshInstance3D]) -> MeshInstance3D:
+	for mesh_instance in mesh_instances:
+		if mesh_instance.mesh == null or mesh_instance.skin == null:
+			continue
+		for surface_index in range(mesh_instance.mesh.get_surface_count()):
+			var material := mesh_instance.get_active_material(surface_index)
+			var material_name := material.resource_name.to_lower() if material != null else ""
+			if material_name in ["skin_anatomy", "skin"]:
+				return mesh_instance
+	return null
 
 
 func _same_skin_binding(a: Skin, b: Skin) -> bool:
