@@ -166,8 +166,8 @@
       "school": "arcane",
       "type": "aoe_damage",
       "base_mana": 15,
-      "base_magnitude": 15,
-      "base_range": 4,
+      "base_magnitude": 12,
+      "base_range": 3,
       "base_radius": 1,
       "needs_hit_check": false,
       "ongoing": false,
@@ -176,9 +176,7 @@
       "valid_tags": [],
       "exclude_tags": [],
       "summons": [],
-      "self_target": false,
-      "magnitude": 12,
-      "range": 3
+      "self_target": false
     },
     {
       "id": "entangle",
