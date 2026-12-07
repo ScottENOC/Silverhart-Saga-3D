@@ -530,13 +530,13 @@ func _test_source_conversation_memory_salience_and_history() -> void:
 	_check(memory.get("history", []).size() == 1, "A meaningful evergreen conversation is appended to companion history.")
 	_check(String(memory.get("last_meaningful", {}).get("topic_id", "")) == "road_smalltalk", "The last meaningful conversation is retained for later companion systems.")
 	_check(int(memory.get("last_meaningful", {}).get("variant_index", -1)) == int(first_response.get("variant_index", -2)), "Conversation memory records the exact authored dialogue variant.")
-	var saved := SERVICE.to_dict(simulation)
+	var saved := STORE.to_dict(simulation)
 	var restored := WorldSimulation.new()
 	_add_companion(restored, "wren_talbot")
 	_add_companion(restored, "player")
-	SERVICE.restore(restored, saved)
+	_check(STORE.restore(restored, saved), "The existing campaign runtime store restores evergreen dialogue state.")
 	var restored_memory := SERVICE.memory_for_companion(restored, "wren_talbot")
-	_check(restored_memory == memory, "Conversation history and last meaningful topic survive save/load.")
+	_check(restored_memory == memory, "Conversation history and last meaningful topic survive campaign save/load.")
 
 	for use_index in range(40):
 		restored.clock.world_seconds += 3.0 * 86400.0
