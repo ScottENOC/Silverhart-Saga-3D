@@ -264,15 +264,60 @@ func _clear_garment_attachments() -> void:
 	garment_attachments.clear()
 
 
-func _set_garment_attachment_visible(garment_id: String, visible: bool) -> void:
+func _set_garment_attachment_visible(
+	garment_id: String,
+	visible: bool,
+	appearance: Dictionary = {}
+) -> void:
 	if garment_id.is_empty() or body_variant not in ["female", "male"]:
 		return
 	if not garment_attachments.has(garment_id):
-		if not visible or not _load_garment_attachment(garment_id):
+		if not visible:
+			return
+		var options := _runtime_garment_options(garment_id, appearance)
+		if options.is_empty():
+			push_warning("No in-process Ara TypeScript builder is registered for equipped garment '%s'; legacy GLB loading is disabled." % garment_id)
+			return
+		if not build_and_attach_runtime_garment(garment_id, options):
 			return
 	for instance in garment_attachments.get(garment_id, []):
 		if is_instance_valid(instance):
 			instance.visible = visible
+
+
+func _runtime_garment_options(garment_id: String, appearance: Dictionary) -> Dictionary:
+	var kind := ""
+	match garment_id:
+		"skirt":
+			kind = "skirt"
+		"bikini_top", "bra", "halter_bra_lace", "halter_bra_fishnet":
+			kind = "bikini_top"
+		"bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs":
+			kind = "bikini_bottom"
+		_:
+			return {}
+
+	var style := {
+		"pattern": String(appearance.get("pattern", "jersey")),
+		"color": String(appearance.get("color", "#09090B")),
+		"color2": String(appearance.get("color2", "#17171C"))
+	}
+	for key in ["openwork", "gussetPattern", "bottomCut", "rise", "frontCoverage", "backCoverage", "legCut", "fabricTension"]:
+		if appearance.has(key):
+			style[key] = appearance[key]
+	if garment_id in ["halter_bra_lace", "lace_briefs"]:
+		style["openwork"] = "lace"
+	elif garment_id in ["halter_bra_fishnet", "fishnet_briefs"]:
+		style["openwork"] = "fishnet"
+
+	var options := {"kind": kind, "style": style}
+	if kind == "skirt":
+		var skirt_parameters: Dictionary = appearance.get("skirt", {})
+		for key in ["top", "lengthCm", "hemWidthRatio", "hemDepthRatio", "flareStart", "flareCurve", "profile", "easeCm", "looseness", "topEaseCm", "slits"]:
+			if appearance.has(key):
+				skirt_parameters[key] = appearance[key]
+		options["skirt"] = skirt_parameters
+	return options
 
 
 func _load_garment_attachment(garment_id: String) -> bool:
@@ -435,7 +480,8 @@ func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
 		_set_garment_attachment_visible(_safe_text(garment_id), false)
 	var active_replacements: Array[String] = []
 	for garment_id in visible_garments:
-		_set_garment_attachment_visible(garment_id, true)
+		var appearance: Variant = garment_appearances.get(garment_id, {})
+		_set_garment_attachment_visible(garment_id, true, appearance if appearance is Dictionary else {})
 		if garment_attachments.has(garment_id):
 			active_replacements.append(garment_id)
 			var appearance: Variant = garment_appearances.get(garment_id, {})
