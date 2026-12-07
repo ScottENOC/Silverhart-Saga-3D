@@ -103,6 +103,14 @@ func interact_with_object(
 				body = "Your inventory is full. You cannot take the evidence page."
 			"unsupported_read_id":
 				body = "There is nothing here that you can read yet."
+			"quest_not_active":
+				body = String(result.get("status_message", "There is no active assignment for these records."))
+			"evidence_item_unavailable":
+				body = "Your inventory cannot accept the evidence item."
+			"dragon_template_missing":
+				body = "The lair is present, but the dragon's encounter profile is unavailable."
+			"no_free_spawn_hex":
+				body = "There is no safe space for the dragon to emerge from the lair."
 			_:
 				return result
 	if body.is_empty():
