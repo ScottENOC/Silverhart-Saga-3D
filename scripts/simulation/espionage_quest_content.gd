@@ -58,9 +58,9 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return {}
 	var journal = simulation.campaign_journal
 	var player := simulation.get_character(simulation.player_character_id)
-	if npc_id in [BARON_ID, "baron_corwin_aldervale", "reddale_baron"]:
+	if npc_id in [BARON_ID, "baron_corwin_aldervale", "baron_corwin_aldervale_human_male", "reddale_baron"]:
 		return _baron_dialogue(journal, player)
-	if npc_id in [GUILDMASTER_ID, "guildmaster_petra_voss", "reddale_guildmaster"]:
+	if npc_id in [GUILDMASTER_ID, "guildmaster_petra_voss", "guildmaster_petra_voss_human_female", "petra_voss", "reddale_guildmaster"]:
 		return _guildmaster_dialogue(journal, player)
 	return {}
 
