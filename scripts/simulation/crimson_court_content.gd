@@ -16,8 +16,8 @@ static func register_definitions(journal: CampaignJournal) -> Dictionary:
 		return {"ok":false,"reason":"missing_campaign_journal"}
 	var definition := {
 		"id":QUEST_ID,
-		"title":"The Crimson Court",
-		"description":"Investigate the drained livestock and recover proof of the blood-drinker behind it for High Cleric Adelram.",
+		"title":"Whispers of the Crimson Court",
+		"description":"Investigate reports of exsanguinated livestock in the western wilds and bring any evidence to High Cleric Adelram.",
 		"objectives":[
 			{"id":OBJECTIVE_ID,"description":"Deliver the ashen fang to High Cleric Adelram","target":1.0,"required":true}
 		]
@@ -33,14 +33,12 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var state: Dictionary = journal.quest_state(QUEST_ID)
 	var status := String(state.get("status", ""))
 	if status == "completed":
-		return _dialogue(CLERIC_NAME, "The fang has been examined. The court has been warned, and the western farms will no longer be left to guess at the darkness beyond their fences.", [{"id":"crimson_court_leave","label":"The people deserve to know."}])
+		return _dialogue(CLERIC_NAME, "The Grand Cathedral keeps the gods' peace over the whole kingdom — and thanks to you, we now know a little more of what we're keeping the peace against.", [{"id":"crimson_court_leave","label":"Good to know."}])
 	if status == "active":
 		if _has_item(player, FANG_ITEM_ID):
-			return _dialogue(CLERIC_NAME, "You found it. That is no animal's tooth. Give it to me; I will have the wardens and the court act on proof, not rumour.", [{"id":"crimson_court_turn_in","label":"I recovered the ashen fang."},{"id":"crimson_court_leave","label":"Not yet."}])
-		return _dialogue(CLERIC_NAME, "The grave has yielded a lead, but I still need the fang itself. Return when you have recovered it.", [{"id":"crimson_court_leave","label":"I will return."}])
-	if bool(journal.world_flag(LEAD_FLAG, false)):
-		return _dialogue(CLERIC_NAME, "The journal and fang confirm that something is feeding on the western livestock. I need you to bring the evidence to the cathedral so the court can act openly.", [{"id":"crimson_court_accept","label":"I will bring the evidence to the court."},{"id":"crimson_court_leave","label":"I need time."}])
-	return _dialogue(CLERIC_NAME, "The western farms report livestock drained of blood, but rumour is not proof. Search the shallow grave near the western road. The journal there may explain what happened.", [{"id":"crimson_court_leave","label":"I will investigate the grave."}])
+			return _dialogue(CLERIC_NAME, "A fang, drained of its own blood rather than another's — just as the old texts describe. So it's true, then. Something in the west isn't merely dying of hunger. Thank you for this. The Cathedral will want to know a great deal more, before long.", [{"id":"crimson_court_turn_in","label":"Hand it over."}])
+		return _dialogue(CLERIC_NAME, "Still nothing from the west? Livestock drained, not torn — that's not wolves, whatever the farmers want to believe. Keep looking.", [{"id":"crimson_court_leave","label":"I'm still looking."}])
+	return _dialogue(CLERIC_NAME, "The Grand Cathedral keeps the gods' peace over the whole kingdom — a bigger flock than Hollowmere's little chapel, but the same gods listening. Lately, though, something troubles me: reports from west of here, livestock found drained of blood rather than torn apart. Wolves don't drink, traveler. I fear something older is stirring.", [{"id":"crimson_court_accept","label":"I'll look into it."},{"id":"crimson_court_leave","label":"Good to know."}])
 
 
 static func read_vampire_grave(simulation: WorldSimulation, site_hex: Vector2i) -> Dictionary:
@@ -51,17 +49,16 @@ static func read_vampire_grave(simulation: WorldSimulation, site_hex: Vector2i) 
 		return {"ok":false,"reason":"missing_player"}
 	if _hex_distance(player.axial, site_hex) > 1:
 		return {"ok":false,"reason":"object_not_nearby"}
-	if bool(simulation.campaign_journal.world_flag(LEAD_FLAG, false)) or _has_item(player, FANG_ITEM_ID):
-		return {"ok":true,"already_searched":true,"status_message":"The shallow grave has already been searched. The journal and ashen fang are in your possession."}
+	if _has_item(player, FANG_ITEM_ID):
+		return {"ok":true,"already_searched":true,"status_message":"You've already taken what this grave had to give."}
 	var fang := ITEM_CATALOG.create_instance(FANG_ITEM_ID, "vampire_grave_ashen_fang")
 	if fang.is_empty() or not player.add_inventory_item(fang):
 		return {"ok":false,"reason":"evidence_item_unavailable"}
-	simulation.campaign_journal.set_world_flag(LEAD_FLAG, true)
 	simulation.action_committed.emit(SimulationEvent.new("world_object_interacted", player.id, "vampire_grave", {"evidence":FANG_ITEM_ID}))
 	return {
 		"ok":true,
 		"evidence_recovered":true,
-		"status_message":"The buried journal describes livestock found bloodless and a figure seen near the western road. Beneath its cover you recover an ashen fang, sharp and blackened at the tip."
+		"status_message":"A sheep's carcass lies half-buried and long picked over by crows. No claw marks, no torn flesh — just two clean punctures at the throat, drained dry. Wedged nearby is a single, unnaturally long fang, still faintly warm to the touch. You take it."
 	}
 
 
@@ -80,8 +77,6 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 
 static func _start_quest(simulation: WorldSimulation) -> Dictionary:
 	var journal = simulation.campaign_journal
-	if not bool(journal.world_flag(LEAD_FLAG, false)):
-		return _failure("Adelram will not begin a formal investigation without the grave evidence.")
 	var started: Dictionary = journal.start_quest(QUEST_ID)
 	if not bool(started.get("ok", false)):
 		return _failure("The Crimson Court investigation could not be started.")
@@ -113,6 +108,7 @@ static func _turn_in_evidence(simulation: WorldSimulation) -> Dictionary:
 	player.experience += 150
 	journal.adjust_npc_reputation("adelram", 15.0, 20.0, "Delivered the ashen fang to High Cleric Adelram")
 	journal.adjust_faction_reputation("silverhart_kingdom", 15.0, 20.0, "Delivered proof of the western blood-drinker")
+	journal.set_world_flag(LEAD_FLAG, true)
 	journal.set_world_flag("crimson_court_resolved", true)
 	simulation.action_committed.emit(SimulationEvent.new("quest_completed", player.id, QUEST_ID, {"resolution":"ashen_fang_delivered"}))
 	return {
