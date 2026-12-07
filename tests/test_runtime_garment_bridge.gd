@@ -11,10 +11,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var player := ARA_CHARACTER_ACTOR.new() as AraCharacterActor
-	root.add_child(player)
-	await process_frame
 	assert(player.configure(PLAYER_BODY), "Player Ara body failed to configure")
 	player.body_variant = "female"
+	player.apply_body_parameters({"muscle": 0.8, "weight": 0.7, "height": 0.65, "proportions": 0.4, "breasts": 0.8, "legs": 0.6})
 	player.apply_equipment_visuals({
 		"underwear": {
 			"id": "bikini_top",
@@ -22,6 +21,9 @@ func _run() -> void:
 			"garment_appearance": {"pattern": "jersey", "color": "#09090B", "color2": "#17171C"}
 		}
 	})
+	root.add_child(player)
+	await process_frame
+	assert(player.get_meta("body_parameters", {}).get("muscle", -1.0) == 0.8, "Player body parameters were not applied before garment generation")
 	assert(player.garment_attachments.has("bikini_top"), "Equipment did not route the player's bikini top through the TypeScript generator")
 	_assert_live_skinned_parts(player, "runtime_proof_player_top")
 	print("ARA_LIVE_PLAYER_TYPESCRIPT_GARMENT_OK")
@@ -29,10 +31,9 @@ func _run() -> void:
 	await process_frame
 
 	var wren := ARA_CHARACTER_ACTOR.new() as AraCharacterActor
-	root.add_child(wren)
-	await process_frame
 	assert(wren.configure(WREN_BODY), "Wren Ara body failed to configure")
 	wren.body_variant = "female"
+	wren.apply_body_parameters({"muscle": 0.6, "weight": 0.6, "height": 0.5, "proportions": 0.5, "breasts": 0.55, "legs": 0.55})
 	wren.apply_equipment_visuals({
 		"clothing": {
 			"id": "skirt",
@@ -40,6 +41,8 @@ func _run() -> void:
 			"garment_appearance": {"pattern": "jersey", "color": "#202027", "color2": "#101014"}
 		}
 	})
+	root.add_child(wren)
+	await process_frame
 	assert(wren.garment_attachments.has("skirt"), "Equipment did not route Wren's skirt through the TypeScript generator")
 	_assert_live_skinned_parts(wren, "runtime_proof_wren_skirt")
 	print("ARA_LIVE_WREN_TYPESCRIPT_GARMENT_OK")
