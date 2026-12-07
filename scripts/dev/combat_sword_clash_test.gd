@@ -36,6 +36,7 @@ const ARM_ONLY_WRIST_EXTENSION_FRACTION := 0.90
 const RETREAT_SECONDS := 0.46
 
 var capture_frames := false
+var capture_output_dir := OUTPUT_DIR
 var approach_only := false
 var arm_only := false
 var approach_metrics: Dictionary = {}
@@ -490,8 +491,13 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 
 
 func _capture_approach_only() -> void:
-	var output_absolute := ProjectSettings.globalize_path("res://build/combat-approach/frames")
+	var output_absolute := ProjectSettings.globalize_path(capture_output_dir)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
+	var existing_frames := DirAccess.open(output_absolute)
+	if existing_frames != null:
+		for filename in existing_frames.get_files():
+			if filename.begins_with("frame_") and filename.ends_with(".png"):
+				existing_frames.remove(filename)
 	for index in range(READY_FRAMES):
 		await get_tree().process_frame
 		await _save_frame(output_absolute, index)
