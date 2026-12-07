@@ -159,7 +159,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var merged_choices: Array = merged_dialogue.get("choices", []).duplicate(true)
 		for quest_choice in mirabel_dialogue.get("choices", []):
 			var exists := false
-			for existing_choice in merged_choices:
+			for existing_choice in petra_merged_choices:
 				if String(existing_choice.get("id", "")) == String(quest_choice.get("id", "")):
 					exists = true
 					break
@@ -179,21 +179,22 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			petra_dialogue = toll_dialogue
 		elif not toll_dialogue.is_empty():
 			var merged_petra_dialogue: Dictionary = petra_dialogue.duplicate(true)
-			var merged_text := String(merged_petra_dialogue.get("text", ""))
+			var petra_merged_text := String(merged_petra_dialogue.get("text", ""))
 			var toll_text := String(toll_dialogue.get("text", ""))
-			if not toll_text.is_empty() and toll_text != merged_text:
-				merged_text += "\\n\\n" + toll_text if not merged_text.is_empty() else toll_text
-			merged_petra_dialogue["text"] = merged_text
-			var merged_choices: Array = merged_petra_dialogue.get("choices", []).duplicate(true)
-			for toll_choice in toll_dialogue.get("choices", []):
+			if not toll_text.is_empty() and toll_text != petra_merged_text:
+				petra_merged_text += "\\n\\n" + toll_text if not petra_merged_text.is_empty() else toll_text
+			merged_petra_dialogue["text"] = petra_merged_text
+			var petra_merged_choices: Array = merged_petra_dialogue.get("choices", []).duplicate(true)
+			for toll_choice_variant in toll_dialogue.get("choices", []):
+				var toll_choice: Dictionary = toll_choice_variant
 				var duplicate_choice := false
 				for existing_choice in merged_choices:
 					if String(existing_choice.get("id", "")) == String(toll_choice.get("id", "")):
 						duplicate_choice = true
 						break
 				if not duplicate_choice:
-					merged_choices.append(toll_choice.duplicate(true))
-			merged_petra_dialogue["choices"] = merged_choices
+					petra_merged_choices.append(toll_choice.duplicate(true))
+			merged_petra_dialogue["choices"] = petra_merged_choices
 			petra_dialogue = merged_petra_dialogue
 		return MILLBROOK_DRAGON_CONTENT.decorate_resident_dialogue(simulation, npc_id, petra_dialogue)
 	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
