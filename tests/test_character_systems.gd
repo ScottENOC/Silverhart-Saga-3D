@@ -427,7 +427,7 @@ func _test_race_class_character_creation() -> void:
 	})
 	_check(legacy_humanoid.base_health == 10 and legacy_humanoid.max_health == 20 and legacy_humanoid.health == 16, "Legacy humanoid save migrates to ten base HP while preserving damage ratio")
 	var legacy_monster := CharacterState.from_dict({
-		"id": "legacy_monster", "health": 20, "max_health": 40,
+		"id": "legacy_monster", "race": "revenant", "health": 20, "max_health": 40,
 		"skills": {"health": 2}, "tags": ["campaign2_monster_npc"],
 		"skill_effect_ranks_applied": {"health": 2}
 	})
