@@ -198,7 +198,9 @@ static func best_approach_step(
         return INVALID_HEX
 
     var map_data := simulation.map_data
-    if map_data == null or not map_data.has_cell(target.axial):
+    if map_data == null:
+        return INVALID_HEX
+    if not map_data.has_cell(target.axial):
         var fallback_path: Array[Vector2i] = []
         for adjacent in HexGrid.neighbors(target.axial):
             if not map_data.is_walkable(adjacent) or simulation.is_hex_occupied(adjacent):
