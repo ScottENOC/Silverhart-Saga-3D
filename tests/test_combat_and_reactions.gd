@@ -279,6 +279,7 @@ func _test_combat_resolution() -> void:
 func _test_status_effects_and_combat_debuffs() -> void:
     var attacker := CharacterState.new("status_attacker", "Status Attacker")
     attacker.health = 50
+    attacker.base_health = 100
     attacker.max_health = 100
     attacker.skills["life_drain"] = 1
     attacker.skills["lich_grave_chill"] = 2
@@ -319,6 +320,7 @@ func _test_status_effects_and_combat_debuffs() -> void:
 
     var ranged_attacker := CharacterState.new("ranged_status_attacker", "Ranged Status Attacker")
     ranged_attacker.health = 50
+    ranged_attacker.base_health = 100
     ranged_attacker.max_health = 100
     ranged_attacker.skills["poison_bite"] = 1
     ranged_attacker.skills["life_drain"] = 1
@@ -330,6 +332,7 @@ func _test_status_effects_and_combat_debuffs() -> void:
 
     var ticking := CharacterState.new("status_ticking", "Status Ticking")
     ticking.health = 100
+    ticking.base_health = 100
     ticking.max_health = 100
     ticking.poison_remaining_tp = 10.0
     ticking.poison_damage_per_tp = 2.0
@@ -366,6 +369,7 @@ func _test_status_effects_and_combat_debuffs() -> void:
 
 func _test_downed_and_death_lifecycle() -> void:
     var target := CharacterState.new("target", "Target")
+    target.base_health = 100
     target.max_health = 100
     target.health = 20
     _check(target.apply_damage(40) == "downed")
@@ -402,6 +406,7 @@ func _test_unified_action_contract() -> void:
     attacker.base_damage = 10
     attacker.time_points = 20.0
     victim.health = 10
+    victim.base_health = 100
     victim.max_health = 100
     sim.register_character(attacker)
     sim.register_character(victim)
@@ -425,6 +430,7 @@ func _test_attack_waits_for_parry_resolution() -> void:
     attacker.time_points = 30.0
     defender.time_points = 20.0
     defender.health = 100
+    defender.base_health = 100
     defender.max_health = 100
     defender.to_hit_melee = 100.0
     defender.base_damage = 2
