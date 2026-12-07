@@ -120,7 +120,7 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 ### Counts
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
-- Target: **59 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
+- Historical target inventory at the 2026-11-26 snapshot: **59 unique registered quest IDs**. This count is superseded by the current reconciliation below; aggregate modules and adapted quest content mean the current source coverage cannot be inferred from the old registry total.
 - Historical exact-ID overlap at the 2026-11-26 snapshot: **51** (superseded).
 - Historical unmatched source IDs at that snapshot: **21** (superseded).
 - Current reconciliation: **71 of 72** source IDs have target-side content or an adapted module; **`orc_stronghold_trust`** has no target implementation found.
