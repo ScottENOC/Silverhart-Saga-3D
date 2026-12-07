@@ -13,6 +13,8 @@ const TRUST_REWARD_KNOWLEDGE := 15.0
 const TEACH_REWARD_STANDING := 10.0
 const TEACH_REWARD_KNOWLEDGE := 10.0
 const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
+const PERSISTENT_RELATIONSHIP_STORE = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const THRAIN_RELATIONSHIP_ID := "thrain_emberhand"
 
 
 static func trust_definition() -> Dictionary:
@@ -55,7 +57,8 @@ static func _register_definition(journal: CampaignJournal, definition: Dictionar
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null or npc_id.to_lower() not in [NPC_ID, "thrain_emberhand"]:
 		return {}
-	var base := _runesmith_dialogue(simulation)
+	_sync_story_events(simulation)
+	var base := _decorate_relationship_topics(simulation, _runesmith_dialogue(simulation))
 	var counsel := DEEPHOLDS_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if base.is_empty():
 		return counsel
@@ -143,6 +146,8 @@ static func _runesmith_dialogue(simulation: WorldSimulation) -> Dictionary:
 static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": true, "ok": false, "reason": "missing_campaign"}
+	if choice_id.begins_with("kragmoor_runesmith_reflection_") or choice_id.begins_with("kragmoor_runesmith_philosophy_"):
+		return _resolve_relationship_reflection(simulation, choice_id)
 	match choice_id:
 		"kragmoor_runesmith_trust_accept":
 			return _accept_trust(simulation)
@@ -189,6 +194,7 @@ static func _turn_in_trust(simulation: WorldSimulation) -> Dictionary:
 	if not bool(completed.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
 	journal.adjust_faction_reputation(DWARVEN_FACTION_ID, TRUST_REWARD_STANDING, TRUST_REWARD_KNOWLEDGE, "kragmoor_runesmith_trust_completed")
+	_sync_story_events(simulation)
 	journal.set_world_flag("thrain_runesmith_crafting_unlocked", true)
 	return {"handled": true, "ok": true, "quest_completed": true, "close": true,
 		"status_message": "Quest complete: The Forge Trusts a Stranger. Thrain now recognises you as a trusted customer at the forge."}
@@ -235,8 +241,164 @@ static func _turn_in_teaching(simulation: WorldSimulation) -> Dictionary:
 	player.skills["runesmithing"] = mini(max_ranks, int(player.skills.get("runesmithing", 0)) + 1)
 	player.sync_skill_effects()
 	journal.adjust_faction_reputation(DWARVEN_FACTION_ID, TEACH_REWARD_STANDING, TEACH_REWARD_KNOWLEDGE, "kragmoor_runesmith_teach_completed")
+	_sync_story_events(simulation)
 	return {"handled": true, "ok": true, "quest_completed": true, "close": true,
 		"skill_granted": "runesmithing", "status_message": "Quest complete: The Forge Remembers Its Own. You have learned Runesmithing."}
+
+
+static func _sync_story_events(simulation: WorldSimulation) -> void:
+	if simulation == null or simulation.campaign_journal == null:
+		return
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return
+	var relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
+	if relationships == null:
+		return
+	var trust_status := String(simulation.campaign_journal.quest_state(TRUST_QUEST_ID).get("status", ""))
+	if trust_status == "completed":
+		relationships.record_event(THRAIN_RELATIONSHIP_ID, "thrain:forge_trusts_stranger:completed", {
+			"familiarity": 4,
+			"trust": 6,
+			"friendship": 3
+		})
+	var teach_status := String(simulation.campaign_journal.quest_state(TEACH_QUEST_ID).get("status", ""))
+	if teach_status == "completed" or int(player.skills.get("runesmithing", 0)) > 0:
+		var inherited := player.race.to_lower() == "dwarf"
+		relationships.record_event(
+			THRAIN_RELATIONSHIP_ID,
+			"thrain:forge_remembers_own:taught_dwarf" if inherited else "thrain:forge_remembers_own:taught_outsider",
+			{"familiarity": 4, "trust": 6, "friendship": 4} if inherited else {"familiarity": 5, "trust": 9, "friendship": 5}
+		)
+
+
+static func _decorate_relationship_topics(simulation: WorldSimulation, base_dialogue: Dictionary) -> Dictionary:
+	if base_dialogue.is_empty() or simulation == null or simulation.campaign_journal == null:
+		return base_dialogue
+	var journal := simulation.campaign_journal
+	var player := simulation.get_character(simulation.player_character_id)
+	if player == null:
+		return base_dialogue
+	var relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
+	if relationships == null:
+		return base_dialogue
+	var snapshot: Dictionary = relationships.snapshot(THRAIN_RELATIONSHIP_ID)
+	var trust_state: Dictionary = journal.quest_state(TRUST_QUEST_ID)
+	var trust_status := String(trust_state.get("status", ""))
+	var teach_state: Dictionary = journal.quest_state(TEACH_QUEST_ID)
+	var teach_status := String(teach_state.get("status", ""))
+	var last_hold: Dictionary = journal.quest_state(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID)
+	var last_hold_status := String(last_hold.get("status", ""))
+	var choices: Array = base_dialogue.get("choices", []).duplicate(true)
+	if trust_status in ["active", "completed", "failed"]:
+		_append_relationship_choice(choices, "kragmoor_runesmith_reflection_trust", "Was the starmetal really a test of ore?")
+	if teach_status in ["active", "completed", "failed"] or int(player.skills.get("runesmithing", 0)) > 0:
+		_append_relationship_choice(choices, "kragmoor_runesmith_reflection_teaching", "What does it mean for a craft to be a birthright?")
+	if last_hold_status == "completed":
+		_append_relationship_choice(choices, "kragmoor_runesmith_reflection_last_hold", "What do you think of Balrik’s decision below the hold?")
+	if int(snapshot.get("familiarity", 0)) >= 8:
+		_append_relationship_choice(choices, "kragmoor_runesmith_philosophy_tradition", "What is tradition actually for?")
+	if int(snapshot.get("friendship", 0)) >= 12:
+		_append_relationship_choice(choices, "kragmoor_runesmith_philosophy_inheritance", "Do you really think runesmithing belongs to dwarves?")
+	var dialogue := base_dialogue.duplicate(true)
+	dialogue["choices"] = choices
+	return dialogue
+
+
+static func _append_relationship_choice(choices: Array, choice_id: String, label: String) -> void:
+	for choice_value in choices:
+		if choice_value is Dictionary and String(choice_value.get("id", "")) == choice_id:
+			return
+	choices.append({"id": choice_id, "label": label})
+
+
+static func _resolve_relationship_reflection(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	var player := simulation.get_character(simulation.player_character_id)
+	var relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
+	if player == null or relationships == null:
+		return {"handled": true, "ok": false, "reason": "missing_relationship_context"}
+	var journal := simulation.campaign_journal
+	var key := ""
+	var delta: Dictionary = {}
+	var response := ""
+	match choice_id:
+		"kragmoor_runesmith_reflection_trust":
+			var status := String(journal.quest_state(TRUST_QUEST_ID).get("status", ""))
+			key = "thrain:reflection:trust_quest:%s" % status
+			delta = {"familiarity": 2, "trust": 1, "friendship": 2}
+			response = _trust_quest_text(status)
+		"kragmoor_runesmith_reflection_teaching":
+			var teach_status := String(journal.quest_state(TEACH_QUEST_ID).get("status", ""))
+			var inherited := player.race.to_lower() == "dwarf"
+			key = "thrain:reflection:teaching:%s" % ("dwarf" if inherited else "outsider")
+			delta = {"familiarity": 3, "friendship": 3}
+			response = _teaching_text(teach_status, int(player.skills.get("runesmithing", 0)) > 0, inherited)
+		"kragmoor_runesmith_reflection_last_hold":
+			var last_hold := journal.quest_state(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID)
+			var resolution := String(last_hold.get("decisions", {}).get("resolution", ""))
+			key = "thrain:reflection:last_hold:%s" % resolution
+			delta = {"familiarity": 2, "friendship": 3}
+			response = _last_hold_text(String(last_hold.get("status", "")), resolution)
+		"kragmoor_runesmith_philosophy_tradition":
+			key = "thrain:philosophy:tradition"
+			delta = {"familiarity": 3, "trust": 1, "friendship": 4}
+			response = _philosophy_text(relationships.snapshot(THRAIN_RELATIONSHIP_ID))
+		"kragmoor_runesmith_philosophy_inheritance":
+			var inherited := player.race.to_lower() == "dwarf"
+			key = "thrain:philosophy:inheritance:%s" % ("dwarf" if inherited else "outsider")
+			delta = {"familiarity": 2, "friendship": 3}
+			response = _inheritance_text(inherited)
+		_:
+			return {"handled": false}
+	relationships.note_conversation(THRAIN_RELATIONSHIP_ID, key, delta)
+	return {"handled": true, "ok": true, "dialogue": _dialogue("Thrain Emberhand", response, [
+		{"id": "conversation_end", "label": "Fair enough."}
+	])}
+
+
+static func _trust_quest_text(status: String) -> String:
+	if status == "completed":
+		return "Thrain turns a starmetal shaving between two blackened fingers. “The shard was never the point. Plenty of fools can find rare metal. You brought it back without boasting, cheating me, or getting yourself killed for the story.” He snorts. “That told me more than the ore did.”"
+	if status == "active":
+		return "“Starmetal is difficult enough to find that it filters out most liars,” Thrain says. “The rest it filters by patience. I am not asking whether you are lucky enough to touch rare metal. I am asking whether you can be trusted to bring something valuable to a forge without deciding that makes you a master.”"
+	return "“Trust in a forge is practical,” Thrain says. “You stand beside heat, expensive metal and work that can kill someone years after you finish it. I do not need to like you before I work beside you. I need to believe you understand consequences.”"
+
+
+static func _teaching_text(status: String, skill_learned: bool, is_dwarf: bool) -> String:
+	var learned := status == "completed" or skill_learned
+	if not learned and is_dwarf:
+		return "Thrain folds his arms. “A dwarf should not have to petition a surface guild for the bones of a craft our halls kept alive. That is what I mean by birthright.” His eyes narrow. “Do not confuse birthright with competence. The forge will correct that misunderstanding faster than I can.”"
+	if not learned:
+		return "“Runesmithing is dwarven craft,” Thrain says. “That is history, not an insult.” He pauses. “History is also full of things becoming coffins because the people guarding them decided nobody outside the family could ever be worthy. Earn my trust first. Then we can argue about where the boundary belongs.”"
+	if is_dwarf:
+		return "“Being dwarf-born opened the door sooner,” Thrain says. “Good. A people ought to be able to hand its own craft to its own children without making them prove they deserve their grandparents.” He points at the forge. “After the door, though, the work judges you. Blood does not straighten a bad rune.”"
+	return "Thrain studies you across the forge. “I did not teach you because I decided runesmithing had stopped being dwarven. I taught you because you learned how to carry a dwarven craft without treating it like loot.” He taps the anvil. “Tradition survives by choosing its heirs carefully. Blood is one way. Conduct is another.”"
+
+
+static func _last_hold_text(status: String, resolution: String) -> String:
+	if status != "completed":
+		return "“The old warning matters,” Thrain says. “So does the fact somebody carved it instead of collapsing the whole stair behind them. Warnings are meant for descendants who may know more than you did. Otherwise you write a tombstone.”"
+	if resolution == "bounded_reclamation":
+		return "Thrain nods toward the lower galleries. “That is the policy I would have chosen. Measure first. Work the safe seam this side of the ward. Stop where we said we would stop.” His expression hardens. “The test is not whether the first cart comes back full. It is whether the twentieth crew still respects a limit written before any of them saw what lies beyond it.”"
+	if resolution == "survey_only":
+		return "“Survey without extraction was sensible,” Thrain says. “Knowledge does not become greed merely because miners gathered it.” He smiles faintly. “And if the survey says leave the place shut, we will have a better reason than fear inherited without context.”"
+	if resolution == "seal_below":
+		return "Thrain shrugs. “I would have surveyed it. Balrik chose survival over another gamble, and a king of the last Deephold has earned the right to be difficult to impress with promises of recovery.” He looks toward the sealed stair. “Just do not teach the children that closing one dangerous door means doors are bad.”"
+	return "“Whatever policy we chose, the warning still belongs beside it,” Thrain says. “A rule without its reason becomes superstition in a generation.”"
+
+
+static func _philosophy_text(snapshot: Dictionary) -> String:
+	if int(snapshot.get("trust", 0)) < 15:
+		return "Thrain gives you a flat look. “Everyone wants the old secrets before they have learned the new basics. Make something that does not break first. Philosophy after.”"
+	if int(snapshot.get("friendship", 0)) < 15:
+		return "“Tradition is a chain of custody,” Thrain says. “Someone taught me what not to cut, what not to heat, which rune a clever apprentice always thinks can be shortened. I pass that on because dead smiths cannot correct the next clever apprentice themselves.”"
+	return "Thrain rests both hands on the anvil. “Dwarves can be idiots about tradition. We call something sacred when sometimes we mean nobody living wants responsibility for changing it.” He grunts. “But outsiders can be idiots too. They see a closed door and assume the moral achievement is opening it. The hard part is knowing which door protects a people and which one merely protects an old habit.”"
+
+
+static func _inheritance_text(is_dwarf: bool) -> String:
+	if is_dwarf:
+		return "“There is value in knowing a craft belongs to your people,” Thrain says. “Not because the mountain stamped our names on iron at creation. Because generations of dwarves kept the knowledge alive through halls that fell, migrations, bad kings and worse winters.” He gestures toward you. “Inheritance means you receive that labour before you have earned it. Your job is to become worthy of what you were given.”"
+	return "“When I say the craft is ours, I am not claiming the universe forbids your hands from learning it,” Thrain says. “I mean dwarves paid the cost of keeping it alive. If you learn it, respect that history. Add to the craft if you can. Do not scrape the maker’s mark off and announce you invented the anvil.”"
 
 
 static func _ore_count(player: CharacterState) -> int:
