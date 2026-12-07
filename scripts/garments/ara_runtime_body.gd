@@ -157,7 +157,7 @@ func _build_coordinate_model() -> Dictionary:
 				if length < 0.000001:
 					return {"ok": false, "error": "Ara Body has a zero-length limb axis for region %d, side %d." % [region, side]}
 				var direction := delta / length
-				var reference := Vector3.UP if region == REGION_FOOT else Vector3.FORWARD
+				var reference := Vector3.UP if region == REGION_FOOT else Vector3(0.0, 0.0, 1.0)
 				var front := _normalise(reference - direction * reference.dot(direction))
 				var lateral_axis := front.cross(direction)
 				limb_frames[key] = {"a": a, "d": direction, "len": length, "side": lateral_axis, "front": front}
