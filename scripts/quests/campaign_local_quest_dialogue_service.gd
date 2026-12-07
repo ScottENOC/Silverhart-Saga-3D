@@ -33,6 +33,7 @@ const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
+const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
@@ -144,7 +145,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not wren_parents_dialogue.is_empty():
 			return wren_parents_dialogue
-	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, "silverhart_queen_human_female", "queen_seraphine"]:
+	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
+	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
 		var living_accord_status := String(living_accord_state.get("status", ""))
 		# The elf queen also owns the earlier Silver Accord seal hand-off. Do not
@@ -161,7 +163,21 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 						"label": "I have another matter concerning Court Wizard Thessaly."
 					})
 					living_accord_dialogue["choices"] = combined_choices
+				if not seraphine_arc_dialogue.is_empty():
+					var merged_choices: Array = living_accord_dialogue.get("choices", []).duplicate(true)
+					for arc_choice in seraphine_arc_dialogue.get("choices", []):
+						var arc_choice_id := String(arc_choice.get("id", ""))
+						var already_present := false
+						for existing_choice in merged_choices:
+							if String(existing_choice.get("id", "")) == arc_choice_id:
+								already_present = true
+								break
+						if arc_choice_id != "conversation_end" and not already_present:
+							merged_choices.append(arc_choice)
+					living_accord_dialogue["choices"] = merged_choices
 				return living_accord_dialogue
+	if not seraphine_arc_dialogue.is_empty():
+		return seraphine_arc_dialogue
 	if npc_id in [WIZARD_VENDETTA_CONTENT.CORSTANE_ID, "lady_corstane", WIZARD_VENDETTA_CONTENT.THESSALY_ID, "court_wizard_thessaly", WIZARD_VENDETTA_CONTENT.QUEEN_ID, "elf_queen"]:
 		var wizard_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, npc_id)
 		if not wizard_dialogue.is_empty():
@@ -355,6 +371,8 @@ static func resolve_choice(
 		if queen_dialogue.is_empty():
 			return {"handled": true, "ok": false, "reason": "queen_evidence_dialogue_unavailable"}
 		return {"handled": true, "ok": true, "dialogue": queen_dialogue}
+	if choice_id.begins_with("seraphine_arc_"):
+		return SERAPHINE_GOVERNANCE_ARC.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("wizard_vendetta_"):
 		return WIZARD_VENDETTA_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("mirabel_concordance_"):

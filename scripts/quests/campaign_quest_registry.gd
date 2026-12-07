@@ -32,6 +32,7 @@ const ELVEN_GIFT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD = preload("res://scripts/simulation/silver_accord_content.gd")
 const AELWEN_LIVING_ACCORD = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
+const SERAPHINE_GOVERNANCE_ARC = preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DISCIPLE_EXPOSED = preload("res://scripts/simulation/disciple_exposed_quest_content.gd")
 const NECROMANCER_HUNT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const REDDALE_WATCH = preload("res://scripts/simulation/reddale_watch_quest_content.gd")
@@ -71,6 +72,9 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "sylvan_bowmaster_teach", "register": Callable(SYLVAN_BOWMASTER, "register_definition")},
 	{"id": "silver_accord", "register": Callable(SILVER_ACCORD, "register_definition")},
 	{"id": "aelwen_living_accord", "register": Callable(AELWEN_LIVING_ACCORD, "register_definition")},
+	{"id": "seraphine_crown_and_company", "register": Callable(SERAPHINE_GOVERNANCE_ARC, "register_definitions")},
+	{"id": "seraphine_border_decree", "register": Callable(SERAPHINE_GOVERNANCE_ARC, "register_definitions")},
+	{"id": "seraphine_what_crown_may_hide", "register": Callable(SERAPHINE_GOVERNANCE_ARC, "register_definitions")},
 	{"id": "disciple_exposed", "register": Callable(DISCIPLE_EXPOSED, "register_definition")},
 	{"id": "necromancer_hunt", "register": Callable(NECROMANCER_HUNT, "register_definition")},
 	{"id": "necromancer_lichdom", "register": Callable(NECROMANCER_HUNT, "register_lichdom_definition")},
