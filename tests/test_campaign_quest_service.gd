@@ -35,6 +35,7 @@ const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_li
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
+const MULTISTORY_LOCATION_RUNTIME_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_runtime.gd")
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
 const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
 
@@ -1733,9 +1734,37 @@ func _test_deepholds_infestation_and_last_hold_chain() -> void:
 		assert(bool(registration.get("ok", false)))
 		var map_registry := MULTISTORY_LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
 		assert(map_registry.validation_errors.is_empty())
-		var kragmoor_state := simulation.register_multistory_location_state(map_registry.get_definition("kragmoor"))
+		var kragmoor_definition: Dictionary = map_registry.get_definition("kragmoor")
+		var kragmoor_state := simulation.register_multistory_location_state(kragmoor_definition)
 		assert(kragmoor_state != null)
 		assert(not kragmoor_state.is_transition_available(-4, -5, Vector2i(890, -605)))
+		var runtime := MULTISTORY_LOCATION_RUNTIME_SCRIPT.new() as Campaign2MultiStoryLocationRuntime
+		runtime.simulation = simulation
+		runtime.definition = kragmoor_definition
+		var creature_group := Node3D.new()
+		var lower_tunnels: Dictionary = {}
+		var sunken_deep: Dictionary = {}
+		for floor_value in kragmoor_definition.get("floors", []):
+			if not floor_value is Dictionary:
+				continue
+			if int(floor_value.get("floor", 999)) == -4:
+				lower_tunnels = floor_value
+			elif int(floor_value.get("floor", 999)) == -5:
+				sunken_deep = floor_value
+		runtime._present_floor_creatures(creature_group, lower_tunnels.get("creatures", []), Vector2i(908, -626), -4)
+		runtime._present_floor_creatures(creature_group, sunken_deep.get("creatures", []), Vector2i(908, -626), -5)
+		assert(simulation.get_character("deepholds_spider_01").max_health == 30)
+		assert(simulation.get_character("deepholds_broodmother").max_health == 70)
+		var horror := simulation.get_character("ember_wreathed_horror")
+		assert(horror != null and horror.max_health == 160 and horror.health == 160)
+		var horror_ore_count := 0
+		var horror_crystal_count := 0
+		for loot in horror.inventory:
+			if String(loot.get("id", "")) == "starmetal_ore":
+				horror_ore_count += int(loot.get("quantity", 1))
+			elif String(loot.get("id", "")) == "deep_crystal":
+				horror_crystal_count += int(loot.get("quantity", 1))
+		assert(horror_ore_count == 2 and horror_crystal_count == 1, "The authored Sunken Deep dragon must retain its source loot.")
 		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID))
 		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID))
 		var king_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "king_balrik_deepholm_dwarf_male")
@@ -1744,10 +1773,8 @@ func _test_deepholds_infestation_and_last_hold_chain() -> void:
 		assert(bool(accepted.get("quest_started", false)))
 		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID).get("status", "")) == "active")
 		for character_id in DEEPHOLDS_QUEST_CONTENT.VERMIN_IDS:
-			var vermin := CharacterState.new(character_id, character_id)
-			vermin.side = "enemy"
-			vermin.tags.append("deepholds_vermin")
-			simulation.register_character(vermin)
+			var vermin := simulation.get_character(character_id)
+			assert(vermin != null and vermin.tags.has("deepholds_vermin"))
 			vermin.alive = false
 			vermin.health = 0
 		assert(DEEPHOLDS_QUEST_CONTENT.vermin_are_cleared(simulation))
