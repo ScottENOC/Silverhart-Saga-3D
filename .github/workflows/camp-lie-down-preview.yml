@@ -1,0 +1,82 @@
+name: Camp lie-down GIF preview
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'tests/camp_lie_down_test_scene.gd'
+      - 'scenes/prototypes/camp_lie_down_test_scene.tscn'
+      - 'scripts/presentation/ara_character_actor.gd'
+      - 'scripts/presentation/campaign_character_actor_factory.gd'
+      - 'scripts/presentation/hex_actor_presentation.gd'
+      - 'scripts/presentation/camp_world_presentation.gd'
+      - 'tools/import-camp-tent.py'
+      - 'art/environment/camp/**'
+      - 'art/characters/**'
+      - 'project.godot'
+      - '.github/workflows/camp-lie-down-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: camp-lie-down-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Render three-character Ara lie-down GIF
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out PR branch
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: false
+
+      - name: Download selected CC BY canvas ridge tent
+        run: python tools/import-camp-tent.py
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Install GIF capture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg
+
+      - name: Render the actual Ara scene
+        run: |
+          mkdir -p artifacts
+          timeout --signal=TERM --kill-after=10s 240s env CAMP_LIE_DOWN_CAPTURE=1 xvfb-run -a godot \
+            --path . \
+            --scene res://scenes/prototypes/camp_lie_down_test_scene.tscn \
+            --rendering-method gl_compatibility \
+            --resolution 960x540
+
+      - name: Assemble phone-friendly GIF
+        run: |
+          test -n "$(find artifacts/camp-lie-down-frames -maxdepth 1 -name 'frame_*.png' -print -quit)"
+          ffmpeg -hide_banner -loglevel warning -y \
+            -framerate 12 -i artifacts/camp-lie-down-frames/frame_%04d.png \
+            -vf "fps=12,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3" \
+            -loop 0 artifacts/camp-three-character-lie-down.gif
+          ls -lh artifacts/camp-three-character-lie-down.gif
+
+      - name: Upload GIF and capture diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: camp-three-character-lie-down-gif
+          path: |
+            artifacts/camp-three-character-lie-down.gif
+            artifacts/camp-lie-down-frames/
+            art/environment/camp/canvas_ridge_tent.glb
+          if-no-files-found: warn
+          retention-days: 7

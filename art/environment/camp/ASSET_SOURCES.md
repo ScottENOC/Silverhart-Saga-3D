@@ -27,3 +27,9 @@ The converted game asset remains a GLB and preserves the model's scene, material
 ## Runtime fallback
 
 Before external files are installed, the camp presenter keeps procedural fallback meshes so the camp remains usable. Once the GLBs exist at the paths above, the real canvas backpack replaces the box-built rucksack and the cast-iron skillet replaces the temporary pan. Food ingredients remain procedural until a visually compatible food prop is selected.
+
+## Canvas ridge tent
+
+- **Canvas Ridge Tent:** vinish.dev, [Free Tent and Canopy 3D Models](https://vinish.dev/free-3d-models/tents-and-canopies), direct GLB: `https://vinish-models.pages.dev/tents-and-canopies/canvas-ridge-tent.glb`. CC BY 4.0; commercial use is permitted with attribution. Published dimensions 3.95 × 4.65 × 1.93 m; 4,772 triangles; 385 KB. Project path: `art/environment/camp/canvas_ridge_tent.glb`.
+- The model has an open, tied-back entrance, canvas panels, wooden ridge supports and guy ropes. It is used with the game's existing authoritative bedroll positions rather than replacing the sleeping-position system.
+- Required credit: **Canvas Ridge Tent** by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
