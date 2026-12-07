@@ -1671,6 +1671,12 @@ func _reach_weapon_grip(
 		{"hand_dir": hand_direction_world, "clamp_to_reach": false}
 	)
 	if not bool(reach_command.get("ok", false)):
+		# Preserve the geometric wrist target even when the live reach layer
+		# rejects it from the current root position. The setup placer uses this
+		# measurement to translate Aldric's entire actor before trying again.
+		reach_command["weapon_pose"] = weapon_pose
+		reach_command["solver_wrist_world"] = solver_wrist_world
+		reach_command["requested_fingertip_world"] = fingertip_target_world
 		return reach_command
 	reach_command["hand_roll_rad"] = float(weapon_pose.get("hand_roll_rad", 0.0))
 	reach_command["weapon_pose"] = weapon_pose
