@@ -6,6 +6,8 @@ extends Node3D
 
 var simulation: WorldSimulation
 var runtime_host: Campaign2MultiStoryRuntimeHost
+const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+
 var conversation_controller: CampaignConversationController
 
 
@@ -39,7 +41,15 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 	if hit.is_empty():
 		return false
 	var collider: Object = hit.get("collider")
-	if collider == null or not collider.has_meta("campaign2_tile_object_id"):
+	if collider == null:
+		return false
+	if collider.has_meta("campaign2_exploration_site_id"):
+		var site_id := String(collider.get_meta("campaign2_exploration_site_id", ""))
+		if site_id.is_empty():
+			return false
+		interact_with_exploration_site(site_id)
+		return true
+	if not collider.has_meta("campaign2_tile_object_id"):
 		return false
 	var object_id := String(collider.get_meta("campaign2_tile_object_id", ""))
 	var object_label := String(collider.get_meta("campaign2_tile_object_label", "Document"))
@@ -47,6 +57,27 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 		return false
 	interact_with_object(object_id, object_label)
 	return true
+
+func interact_with_exploration_site(site_id: String) -> Dictionary:
+	if simulation == null or conversation_controller == null:
+		return {"ok": false, "reason": "controller_not_configured"}
+	var dialogue := LOCAL_QUEST_DIALOGUE_SERVICE.dialogue_for_exploration_site(simulation, site_id)
+	if dialogue.is_empty():
+		return {"ok": false, "reason": "unsupported_exploration_site"}
+	var prompt := conversation_controller.present_prompt(
+		String(dialogue.get("speaker", "World Site")),
+		"",
+		String(dialogue.get("text", "")),
+		dialogue.get("choices", []),
+		"neutral",
+		"player",
+		"world_exploration_site:%s" % site_id
+	)
+	if not bool(prompt.get("ok", false)):
+		push_warning("Could not present exploration-site interaction: %s" % prompt)
+		return {"ok": false, "reason": "could_not_present_interaction", "detail": prompt}
+	return {"ok": true, "dialogue": dialogue}
+
 
 func interact_with_object(object_id: String, object_label: String = "Document") -> Dictionary:
 	if simulation == null or runtime_host == null or conversation_controller == null:
