@@ -719,6 +719,31 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
 
+	_register_kragmoor_vermin_actors(actors)
+
+
+## The source marks Kragmoor's lower-tunnel monsters as a distinct encounter
+## roster. Register their stable CharacterState IDs once the floor actors have
+## been loaded so quest completion follows actual deaths, not a scene timer.
+func _register_kragmoor_vermin_actors(actors: Array) -> void:
+	if simulation == null:
+		return
+	var vermin_ids: Array[String] = []
+	for actor_variant in actors:
+		if not actor_variant is Dictionary:
+			continue
+		var actor_data: Dictionary = actor_variant
+		var character_id := String(actor_data.get("character_id", actor_data.get("id", ""))).strip_edges()
+		if character_id.is_empty():
+			continue
+		var state := simulation.get_character(character_id)
+		if state != null and state.tags.has("deepholds_vermin"):
+			vermin_ids.append(character_id)
+	if not vermin_ids.is_empty():
+		var registered := LOCAL_QUEST_DIALOGUE_SERVICE.register_kragmoor_vermin_encounter(simulation, vermin_ids)
+		if not bool(registered.get("ok", false)):
+			push_warning("Kragmoor vermin roster could not be registered: %s" % registered)
+
 func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i) -> void:
 	for object_variant in tile_objects:
 		if not object_variant is Dictionary:
