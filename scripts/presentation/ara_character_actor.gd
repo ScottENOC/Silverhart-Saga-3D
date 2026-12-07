@@ -245,6 +245,9 @@ func build_and_attach_runtime_garment(
 	if not generated is Dictionary:
 		push_error("GodotJS garment generator returned an invalid result for %s." % garment_id)
 		return false
+	if generated.has("error"):
+		push_error("Ara TypeScript garment generation failed for %s: %s" % [garment_id, String(generated.get("error", "unknown error"))])
+		return false
 	var adapter := RUNTIME_GARMENT_MESH_ADAPTER.new() as AraRuntimeGarmentMeshAdapter
 	var attached := adapter.attach_result(target_parent, target_transform, target_skeleton, target_skin, generated, garment_id)
 	if attached.is_empty():
@@ -312,7 +315,10 @@ func _runtime_garment_options(garment_id: String, appearance: Dictionary) -> Dic
 
 	var options := {"kind": kind, "style": style}
 	if kind == "skirt":
-		var skirt_parameters: Dictionary = appearance.get("skirt", {})
+		var skirt_parameters: Dictionary = {}
+		var supplied_skirt: Variant = appearance.get("skirt", {})
+		if supplied_skirt is Dictionary:
+			skirt_parameters = supplied_skirt.duplicate(true)
 		for key in ["top", "lengthCm", "hemWidthRatio", "hemDepthRatio", "flareStart", "flareCurve", "profile", "easeCm", "looseness", "topEaseCm", "slits"]:
 			if appearance.has(key):
 				skirt_parameters[key] = appearance[key]
