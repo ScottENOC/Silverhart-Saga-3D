@@ -2190,3 +2190,6 @@ func _toe_forward_world(skeleton: Skeleton3D, rig: Dictionary, foot_pose: Transf
 		var toe_position := skeleton.get_bone_global_pose(toe_bone).origin
 		return (skeleton.global_transform.basis * (toe_position - foot_pose.origin)).normalized()
 	return (skeleton.global_transform.basis * rig["frame_forward"]).normalized()
+
+
+# The combined approach-and-strike capture is intentionally Wren-unblocked.
