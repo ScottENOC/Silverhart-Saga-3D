@@ -90,6 +90,15 @@ static func ensure_ashveil(simulation: WorldSimulation, character_registry: Camp
 	# live CharacterState explicitly.
 	state.is_flying = bool(profile.get("is_flying", false))
 	state.creature_size = int(profile.get("creature_size", 1))
+	for spell_id_value in profile.get("known_spells", []):
+		var spell_id := String(spell_id_value).strip_edges()
+		if spell_id.is_empty():
+			continue
+		if not state.unlocked_base_spells.has(spell_id):
+			state.unlocked_base_spells.append(spell_id)
+		var prepared_spell := PreparedSpell.create(spell_id)
+		if prepared_spell != null and prepared_spell.is_valid():
+			state.prepared_spells.append(prepared_spell.to_dict())
 	for tag_value in profile.get("source_tags", []):
 		var tag := String(tag_value)
 		if not state.tags.has(tag):
