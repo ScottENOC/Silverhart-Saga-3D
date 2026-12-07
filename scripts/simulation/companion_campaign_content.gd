@@ -35,7 +35,6 @@ const PROFILES := {
 }
 
 const CANONICAL_IDS := {
-	"companion_wren_talbot": "wren_talbot",
 	"companion_wren_talbot":"wren_talbot",
 	"companion_ser_aldric_thorne":"ser_aldric_thorne",
 	"companion_nix_sharpear":"nix_sharpear",
