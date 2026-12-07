@@ -6,6 +6,9 @@ on:
     paths:
       - 'scripts/ui/combat_initiative_*.gd'
       - 'scripts/dev/combat_sword_clash_test.gd'
+      - 'scripts/dev/combat_hex_approach_test.gd'
+      - 'scenes/dev/combat_hex_approach_test.tscn'
+      - 'tools/review/capture_combat_hex_approach.gd'
       - 'scripts/dev/aldric_stance_step_test.gd'
       - 'tools/review/capture_aldric_stance_step.gd'
       - 'scenes/dev/aldric_stance_step_test.tscn'
@@ -155,6 +158,45 @@ jobs:
           cat "$REPORT"
           grep -Fq 'ALDRIC_STANCE_STEP_VALIDATION=passed' "$REPORT"
 
+
+      - name: Capture isolated one-hex-gap Aldric approach
+        run: |
+          set -euo pipefail
+          mkdir -p build/combat-approach
+          xvfb-run -a godot --rendering-method gl_compatibility --fixed-fps 24 --path . --script res://tools/review/capture_combat_hex_approach.gd
+
+      - name: Assemble one-hex-gap approach GIF
+        if: always()
+        run: |
+          set -euo pipefail
+          FRAME_DIR="build/combat-approach/frames"
+          if [[ -s "$FRAME_DIR/frame_000.png" ]]; then
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -vf "fps=12,scale=960:-1:flags=lanczos,palettegen" "build/combat-approach/palette.png"
+            ffmpeg -y -framerate 24 -i "$FRAME_DIR/frame_%03d.png" -i "build/combat-approach/palette.png" -lavfi "fps=12,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer" -loop 0 "build/combat-approach/aldric-one-hex-approach.gif"
+          else
+            echo "No isolated approach frames were captured."
+          fi
+
+      - name: Upload one-hex-gap approach preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aldric-one-hex-approach-preview
+          path: |
+            build/combat-approach/aldric-one-hex-approach.gif
+            build/combat-approach/validation.txt
+            build/combat-approach/frames/*.png
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Require successful one-hex-gap approach validation
+        if: always()
+        run: |
+          set -euo pipefail
+          REPORT="build/combat-approach/validation.txt"
+          test -f "$REPORT"
+          cat "$REPORT"
+          grep -Fq 'COMBAT_APPROACH_VALIDATION=passed' "$REPORT"
 
       - name: Capture isolated IK-driven Aldric sword strike
         run: |
