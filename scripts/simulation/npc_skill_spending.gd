@@ -181,6 +181,21 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
         if CharacterCreationRules.class_definition(class_id).is_empty():
             return {"ok": false, "reason": "unknown_class", "class_id": class_id}
     character.race = race
+    character.base_health = maxi(1, int(options.get("base_health", 10)))
+    character.max_health = character.base_health
+    character.health = character.max_health
+    character.skill_effect_ranks_applied.clear()
+    character.health_regen_remainder = 0.0
+    character.base_damage = 1
+    character.to_hit_melee = 0.0
+    character.to_hit_ranged = 0.0
+    character.to_hit_spell = 0.0
+    character.passive_dodge = 0.0
+    character.base_reduction = 0
+    character.armour_reduction = 0
+    character.shield_reduction = 0
+    character.helmet_reduction = 0
+    character.temp_reduction = 0
     character.character_class = sequence[0]
     character.class_level_sequence = sequence.duplicate()
     character.class_levels = _counts(sequence)
@@ -208,7 +223,8 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
         combined_innate[skill_id] = maxi(int(combined_innate.get(skill_id, 0)), int(options.innate_skills[skill_id]))
     _apply_innate_skills(character, combined_innate)
     var archetype: Array = options.get("archetype_skills", [])
-    var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed)
+    var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed, bool(options.get("spend_remaining_points", true)))
+    character.sync_skill_effects()
     _check_equipment_legality(character)
     character.npc_unspent_skill_points = SkillProgression.available_points(character)
     return {"ok": true, "reason": "npc_built", "level": character.level, "budget": character.npc_skill_point_budget, "remaining": character.npc_unspent_skill_points, "spending": result, "warnings": character.npc_progression_warnings.duplicate(true)}
@@ -217,6 +233,21 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
     if character == null:
         return {"ok": false, "reason": "missing_character"}
     character.race = race
+    character.base_health = 10
+    character.max_health = 10
+    character.health = 10
+    character.skill_effect_ranks_applied.clear()
+    character.health_regen_remainder = 0.0
+    character.base_damage = 1
+    character.to_hit_melee = 0.0
+    character.to_hit_ranged = 0.0
+    character.to_hit_spell = 0.0
+    character.passive_dodge = 0.0
+    character.base_reduction = 0
+    character.armour_reduction = 0
+    character.shield_reduction = 0
+    character.helmet_reduction = 0
+    character.temp_reduction = 0
     character.character_class = ""
     character.class_level_sequence.clear()
     character.class_levels.clear()
@@ -230,13 +261,19 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
     character.companion_recruitment_initialized = false
     character.skills.clear()
     character.free_skill_ranks.clear()
+    character.npc_innate_skills.clear()
+    character.skill_effect_ranks_applied.clear()
     character.npc_skill_point_budget = 0
     character.npc_unspent_skill_points = 0
     character.npc_preferred_skills.clear()
     character.npc_progression_warnings.clear()
+    character.npc_equipment_legality_warnings.clear()
+    character.npc_progression_seed = ""
     character.progression_mode = "civilian"
     character.npc_authored_progression = false
+    character.npc_unspent_skill_points = 0
     SkillProgression.initialise(character)
+    character.sync_skill_effects()
     return {"ok": true, "reason": "civilian_built", "budget": 0}
 
 static func recruit_companion(character: CharacterState, preferred_skills: Dictionary = {}, seed: String = "") -> Dictionary:
@@ -456,12 +493,14 @@ static func _priority_list(character: CharacterState, preferred: Dictionary, arc
             add.call(String(skill_id))
     return priorities
 
-static func _spend_all(character: CharacterState, preferred: Dictionary, archetype: Array, seed: String) -> Dictionary:
+static func _spend_all(character: CharacterState, preferred: Dictionary, archetype: Array, seed: String, spend_remaining_points: bool = true) -> Dictionary:
     var spent_before := 0
     for value in character.skill_spent_by_pool.values():
         spent_before += int(value)
     var required: Array[String] = []
     required.append_array(_armor_training_for_item(String(character.equipment.get("armor", ""))))
+    if _has_shield(character):
+        required.append("shield_proficiency")
     if character.is_rider or character.tags.has("requires_riding_skill"):
         required.append("riding")
     for class_id in character.class_level_sequence:
@@ -479,33 +518,35 @@ static func _spend_all(character: CharacterState, preferred: Dictionary, archety
             guard += 1
             if not _spend_with_prerequisites(character, String(skill_id), true):
                 break
-    var priorities := _priority_list(character, preferred, archetype)
-    var progress := true
-    var passes := 0
-    while progress and SkillProgression.available_points(character) > 0 and passes < 60:
-        progress = false
-        passes += 1
-        for skill_id in priorities:
-            if _spend_with_prerequisites(character, skill_id, false):
-                progress = true
-            if SkillProgression.available_points(character) <= 0:
+    var priorities: Array[String] = []
+    if spend_remaining_points:
+        priorities = _priority_list(character, preferred, archetype)
+        var progress := true
+        var passes := 0
+        while progress and SkillProgression.available_points(character) > 0 and passes < 60:
+            progress = false
+            passes += 1
+            for skill_id in priorities:
+                if _spend_with_prerequisites(character, skill_id, false):
+                    progress = true
+                if SkillProgression.available_points(character) <= 0:
+                    break
+        var rng := _rng(seed + ":fallback")
+        var safety := 0
+        while SkillProgression.available_points(character) > 0 and safety < 300:
+            safety += 1
+            var candidates: Array[String] = []
+            for skill_id in SkillCatalog.all_skill_ids():
+                var skill := SkillCatalog.get_skill(skill_id)
+                if _contextually_suitable(character, skill_id, skill) and _rank_legal(character, skill_id, false):
+                    var check := SkillProgression.can_purchase(character, skill_id)
+                    if bool(check.get("ok", false)) or String(check.get("reason", "")) == "funding_pool_choice_required":
+                        candidates.append(skill_id)
+            if candidates.is_empty():
                 break
-    var rng := _rng(seed + ":fallback")
-    var safety := 0
-    while SkillProgression.available_points(character) > 0 and safety < 300:
-        safety += 1
-        var candidates: Array[String] = []
-        for skill_id in SkillCatalog.all_skill_ids():
-            var skill := SkillCatalog.get_skill(skill_id)
-            if _contextually_suitable(character, skill_id, skill) and _rank_legal(character, skill_id, false):
-                var check := SkillProgression.can_purchase(character, skill_id)
-                if bool(check.get("ok", false)) or String(check.get("reason", "")) == "funding_pool_choice_required":
-                    candidates.append(skill_id)
-        if candidates.is_empty():
-            break
-        var picked := candidates[rng.randi_range(0, candidates.size() - 1)]
-        if not _spend_with_prerequisites(character, picked, false):
-            break
+            var picked := candidates[rng.randi_range(0, candidates.size() - 1)]
+            if not _spend_with_prerequisites(character, picked, false):
+                break
     var spent_after := 0
     for value in character.skill_spent_by_pool.values():
         spent_after += int(value)

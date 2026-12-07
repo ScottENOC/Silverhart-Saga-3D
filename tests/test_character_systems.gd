@@ -25,7 +25,7 @@ func _check(condition: bool, message: String = "Assertion failed") -> void:
 		push_error(message)
 func _test_character_round_trip() -> void:
 	var original := CharacterState.new("npc_garrick_holt", "Garrick Holt", Vector2i(2, -1))
-	original.health = 73
+	original.health = 7
 	original.time_points = 87.5
 	original.time_points_per_tick = 1.25
 	original.total_time_points_spent = 42.0
@@ -36,7 +36,7 @@ func _test_character_round_trip() -> void:
 	_check(restored.id == original.id)
 	_check(restored.display_name == original.display_name)
 	_check(restored.axial == original.axial)
-	_check(restored.health == 73)
+	_check(restored.health == 7)
 	_check(is_equal_approx(restored.time_points, 87.5))
 	_check(is_equal_approx(restored.time_points_per_tick, 1.25))
 	_check(is_equal_approx(restored.total_time_points_spent, 42.0))
@@ -340,6 +340,37 @@ func _test_campaign_character_factory() -> void:
 		return
 
 	var loadouts := CampaignCharacterFactory.load_starting_loadouts()
+	for profile_value in manifest.get("characters", []):
+		if not profile_value is Dictionary:
+			continue
+		var profile: Dictionary = profile_value
+		var profile_id := String(profile.get("game_id", ""))
+		if profile_id.is_empty() or profile_id in ["player", "player_avatar"]:
+			continue
+		var built := CampaignCharacterFactory.create_npc_state(
+			profile_id,
+			String(profile.get("name", profile_id)),
+			Vector2i.ZERO,
+			profile,
+			loadouts
+		)
+		_check(built != null and built.skill_progression_initialized, "Every Hollowmere NPC must initialise a progression build: " + profile_id)
+		if built == null:
+			continue
+		var authored_progression: Dictionary = profile.get("progression", {})
+		var authored_classes: Array = authored_progression.get("class_levels", profile.get("class_levels", []))
+		if not authored_classes.is_empty():
+			_check(built.npc_authored_progression and built.class_level_sequence.size() == authored_classes.size(), "Classed Hollowmere NPCs must use their authored class levels: " + profile_id)
+		else:
+			_check(built.progression_mode == "civilian", "Unclassed Hollowmere NPCs must use the civilian build: " + profile_id)
+		_check(built.max_health == built.base_health + int(built.skills.get("health", 0)) * 10, "Hollowmere NPC HP must be base health plus purchased Health ranks: " + profile_id)
+		var profile_race := String(profile.get("race", "human")).to_lower()
+		if profile_race in ["human", "dwarf", "elf", "goblin", "orc"]:
+			_check(built.base_health == 10, "Standard humanoid NPCs must use ten base HP: " + profile_id)
+		_check(built.base_damage == 1, "Hollowmere NPC base damage must use the canonical one-point base: " + profile_id)
+		var offhand_id := String(built.equipment.get("offhand", ""))
+		if String(ItemCatalog.get_definition(offhand_id).get("type", "")) == "shield":
+			_check(int(built.skills.get("shield_proficiency", 0)) >= 1, "NPCs carrying shields must buy shield proficiency: " + profile_id)
 	var wren := CampaignCharacterFactory.create_npc_state(
 		"companion_wren_talbot",
 		"Wren Talbot",
@@ -351,11 +382,60 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.companion_never_voluntarily_leaves, "Factory should apply Wren's permanent-loyalty rule")
 	_check(wren.companion_recruitment_initialized and wren.progression_mode == "companion", "Factory should prevent starting Wren from being processed as a fresh recruit")
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
+	_check(wren.class_level_sequence == ["rogue"] and wren.level == 1, "Wren's starting build must remain a level-one Rogue")
+	_check(wren.npc_authored_progression and wren.skill_progression_initialized, "Wren must be built through shared skill-point progression")
+	_check(wren.base_health == 10 and wren.max_health == 10 + int(wren.skills.get("health", 0)) * 10, "Wren's health must come from the ten-HP base plus Health ranks")
+	_check(int(wren.skills.get("health", 0)) == 1 and wren.max_health == 20 and int(wren.skills.get("health_regen", 0)) == 0, "Wren's authored Rogue build should keep exactly its three skill picks without automatic spending")
+	_check(String(wren.equipment.get("weapon", "")) == "bow" and String(wren.equipped_item_data.get("weapon", {}).get("subType", "")) == "ranged", "Wren should start with the source bow equipped")
+	_check(int(wren.skills.get("bow_hit", 0)) >= 1 and int(wren.skills.get("bow_dmg", 0)) >= 1, "Wren's Rogue build should purchase bow proficiency and damage")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
 
-	# Wren's manifest entry intentionally has no progression block. Use Aldric,
-	# whose entry explicitly authors class levels and skill picks, to test that path.
+	# NPCs without a source class build must still receive the explicit civilian
+	# progression state rather than retaining CharacterState defaults.
+	var civilian := CampaignCharacterFactory.create_npc_state(
+		"unclassed_test_npc", "Unclassed Test NPC", Vector2i.ZERO, {"params": {"gender": 1}}, loadouts
+	)
+	_check(civilian.skill_progression_initialized and civilian.progression_mode == "civilian", "Unclassed NPCs must initialise through the zero-point civilian build")
+	_check(civilian.base_health == 10 and civilian.max_health == 10 and civilian.base_damage == 1, "Civilian defaults must use canonical base combat values")
+	var legacy_wren := CharacterState.new("legacy_wren", "Wren Talbot")
+	legacy_wren.health = 50
+	legacy_wren.max_health = 100
+	legacy_wren.side = "player"
+	var migration := CampaignCharacterFactory.migrate_legacy_state(legacy_wren, wren_profile)
+	_check(bool(migration.get("ok", false)) and legacy_wren.skill_progression_initialized, "Legacy saved companions should be rebuilt through shared progression")
+	_check(legacy_wren.class_level_sequence == ["rogue"] and legacy_wren.progression_mode == "companion", "Legacy Wren should migrate to the authored Rogue build")
+	_check(legacy_wren.health == roundi(float(legacy_wren.max_health) * 0.5), "Legacy NPC migration should preserve the current health ratio")
+	var previously_built_wren := CharacterState.new("companion_wren_talbot", "Wren Talbot")
+	previously_built_wren.skill_progression_initialized = true
+	previously_built_wren.class_level_sequence = ["fighter"]
+	previously_built_wren.level = 1
+	previously_built_wren.progression_mode = "companion"
+	previously_built_wren.side = "player"
+	previously_built_wren.equipment["weapon"] = "sword"
+	previously_built_wren.health = 10
+	previously_built_wren.max_health = 20
+	CampaignCharacterFactory._apply_starting_loadout(previously_built_wren, loadouts)
+	CampaignCharacterFactory.ensure_wren_skirt_loadout(previously_built_wren)
+	var forced_wren_migration := CampaignCharacterFactory.migrate_legacy_state(previously_built_wren, wren_profile, true)
+	_check(bool(forced_wren_migration.get("ok", false)) and previously_built_wren.class_level_sequence == ["rogue"], "Previously built Wren saves should be upgraded from Fighter to Rogue")
+	_check(String(previously_built_wren.equipment.get("weapon", "")) == "bow", "Saved Wren should receive the new starting bow")
+	_check(int(previously_built_wren.skills.get("bow_hit", 0)) >= 1 and int(previously_built_wren.skills.get("bow_dmg", 0)) >= 1, "Saved Wren should buy bow skills after her bow is restored")
+
+	var exact_orc := CharacterState.new("exact_orc", "Exact Orc")
+	var exact_orc_result := NPCSkillSpending.build_authored(exact_orc, "orc", ["fighter"], {"health": 3}, "test:exact-orc", {"base_health": 10, "spend_remaining_points": false})
+	_check(bool(exact_orc_result.get("ok", false)) and int(exact_orc.skills.get("health", 0)) == 3, "Orc encounter builds should purchase their authored Health ranks")
+	var exact_goblin := CharacterState.new("exact_goblin", "Exact Goblin")
+	var exact_goblin_result := NPCSkillSpending.build_authored(exact_goblin, "goblin", ["fighter", "rogue"], {"health": 1, "meleeDamage": 1, "stealth_rogue": 1}, "test:exact-goblin", {"base_health": 10, "spend_remaining_points": false})
+	_check(bool(exact_goblin_result.get("ok", false)) and int(exact_goblin.skills.get("stealth_rogue", 0)) == 1, "Goblin encounter builds should purchase their authored stealth ranks")
+	var exact_ogre := CharacterState.new("exact_ogre", "Exact Ogre")
+	var exact_ogre_result := NPCSkillSpending.build_authored(exact_ogre, "ogre", ["fighter", "fighter"], {"health": 3, "club_hit": 2, "club_dmg": 2}, "test:exact-ogre", {"base_health": 10})
+	_check(bool(exact_ogre_result.get("ok", false)) and exact_ogre.base_health == 10 and exact_ogre.max_health == 10 + int(exact_ogre.skills.get("health", 0)) * 10 and int(exact_ogre.skills.get("club_dmg", 0)) == 2, "Ogre encounter builds should use ten base HP and purchased Health/club damage")
+	var exact_skeleton := CharacterState.new("exact_skeleton", "Exact Skeleton")
+	var exact_skeleton_result := NPCSkillSpending.build_authored(exact_skeleton, "skeleton", ["fighter"], {"health": 1, "sword_hit": 1, "sword_dmg": 1}, "test:exact-skeleton", {"base_health": 10})
+	_check(bool(exact_skeleton_result.get("ok", false)) and exact_skeleton.base_health == 10 and exact_skeleton.max_health == 10 + int(exact_skeleton.skills.get("health", 0)) * 10 and int(exact_skeleton.skills.get("sword_dmg", 0)) == 1, "Skeleton encounter builds should use ten base HP and shared skill progression")
+
+	# Aldric's entry explicitly authors class levels and skill picks.
 	var aldric := CampaignCharacterFactory.create_npc_state(
 		"companion_ser_aldric_thorne",
 		"Ser Aldric Thorne",
@@ -396,6 +476,24 @@ func _test_race_class_character_creation() -> void:
 	_check(round_trip.race == "human" and round_trip.character_class == "fighter")
 	_check(round_trip.attributes == fighter.attributes and round_trip.class_levels == fighter.class_levels)
 	_check(round_trip.gold == 65 and round_trip.campaign_id == "2")
+	_check(round_trip.base_health == 10 and round_trip.max_health == fighter.max_health, "Base health survives character save round-trip")
+	var legacy_humanoid := CharacterState.from_dict({
+		"id": "legacy_humanoid", "health": 80, "max_health": 100,
+		"skills": {"health": 1}, "skill_effect_ranks_applied": {"health": 1}
+	})
+	_check(legacy_humanoid.base_health == 10 and legacy_humanoid.max_health == 20 and legacy_humanoid.health == 16, "Legacy humanoid save migrates to ten base HP while preserving damage ratio")
+	var legacy_monster := CharacterState.from_dict({
+		"id": "legacy_monster", "race": "revenant", "health": 20, "max_health": 40,
+		"skills": {"health": 2}, "tags": ["campaign2_monster_npc"],
+		"skill_effect_ranks_applied": {"health": 2}
+	})
+	_check(legacy_monster.base_health == 10 and legacy_monster.max_health == 30 and legacy_monster.health == 15, "Legacy humanoid monster saves migrate to ten base HP while preserving damage ratio")
+	var legacy_animal := CharacterState.from_dict({
+		"id": "legacy_bear", "race": "human", "creature_kind": "bear",
+		"health": 200, "max_health": 220, "skills": {"health": 4},
+		"tags": ["animal"], "skill_effect_ranks_applied": {"health": 4}
+	})
+	_check(legacy_animal.base_health == 180 and legacy_animal.max_health == 220 and legacy_animal.health == 200, "Legacy animal templates retain their explicit base HP even when race defaults to human")
 
 	var rogue_profile := profile.duplicate(true)
 	rogue_profile["race"] = "dwarf"
@@ -491,6 +589,30 @@ func _test_canonical_weapon_skill_runtime() -> void:
 	_check(is_equal_approx(float(result.get("hit_chance", 0.0)), 55.0), "Sword variants derive canonical sword_hit rank")
 	_check(int(result.get("raw_damage", 0)) == 6, "Sword variants derive sword_dmg in the normal resolver")
 
+	var bow_attacker := CharacterState.new("bow_skill_attacker", "Bow Skill Attacker")
+	bow_attacker.time_points = 20.0
+	bow_attacker.base_damage = 1
+	bow_attacker.skills["bow_hit"] = 1
+	bow_attacker.skills["bow_dmg"] = 1
+	var bow := ItemCatalog.create_instance("bow", "skill_bow")
+	_check(bow_attacker.add_inventory_item(bow) and bow_attacker.equip_inventory_item("skill_bow"))
+	var bow_options := CombatRules.options_with_skill_ranks(bow_attacker, target, {})
+	_check(bool(bow_options.get("is_ranged", false)) and int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Bow resolves through ranged hit rules and bow_hit")
+	rng.seed = 11
+	var bow_result := CombatRules.resolve_attack(bow_attacker, target, {"time_point_cost": 1.0}, rng)
+	_check(is_equal_approx(float(bow_result.get("hit_chance", 0.0)), 55.0), "Bow proficiency adds five percentage points")
+	_check(int(bow_result.get("raw_damage", 0)) == 4, "Bow damage uses the same two-damage-per-rank weapon skill rule")
+	bow_attacker.skills["elf_bow_range"] = 1
+	_check(CombatAI.attack_range_for(bow_attacker) == 25, "Elf Bow Mastery adds four hexes of range per rank")
+	for skill_id in ["health", "health_regen", "meleeDamage", "unarmed_hit", "unarmed_dmg", "sword_hit", "sword_dmg", "axe_hit", "axe_dmg", "bow_hit", "bow_dmg", "spear_hit", "spear_dmg", "dagger_hit", "dagger_dmg", "club_hit", "club_dmg", "elf_bow_range"]:
+		_check(not bool(SkillCatalog.get_skill(skill_id).get("requires_runtime_port", true)), "Implemented combat skill should not be marked as awaiting runtime port: " + skill_id)
+	var regeneration := CharacterState.new("health_regen_test", "Health Regen Test")
+	_check(is_equal_approx(regeneration.health_regeneration_per_time_point(), 0.1), "Every character retains the source baseline 0.1 HP regeneration per TP")
+	regeneration.skills["health_regen"] = 1
+	_check(is_equal_approx(regeneration.health_regeneration_per_time_point(), 0.2), "Health Regeneration rank one adds 0.1 HP per TP")
+	regeneration.skills["health_regen"] = 2
+	_check(is_equal_approx(regeneration.health_regeneration_per_time_point(), 0.3), "Health Regeneration rank two adds 0.2 HP per TP")
+
 	var axe_attacker := CharacterState.new("axe_skill_attacker", "Axe Skill Attacker")
 	axe_attacker.time_points = 20.0
 	axe_attacker.base_damage = 1
@@ -531,14 +653,19 @@ func _test_canonical_weapon_skill_runtime() -> void:
 
 func _test_core_character_skill_runtime() -> void:
 	var character := CharacterState.new("core_skill_character", "Core Skill Character")
-	character.health = 60
-	character.max_health = 100
+	character.health = 6
+	character.max_health = 10
+	character.base_health = 10
 	character.attributes = {"endurance": 3, "agility": 2, "rogue": 2}
 	SkillProgression.initialise(character)
 	_check(bool(SkillProgression.purchase(character, "health").get("ok", false)))
-	_check(character.max_health == 110 and character.health == 70, "Health adds ten current and maximum HP per rank")
+	_check(character.base_health == 10 and character.max_health == 20 and character.health == 16, "Health adds ten current and maximum HP per rank from a ten-HP base")
 	_check(bool(SkillProgression.purchase(character, "health_regen").get("ok", false)))
 	_check(is_equal_approx(character.health_regeneration_per_time_point(), 0.2), "Constitution adds 0.1 HP regeneration per TP")
+	var baseline_regen := CharacterState.new("baseline_regen", "Baseline Regen")
+	_check(is_equal_approx(baseline_regen.health_regeneration_per_time_point(), 0.1), "Health regeneration has a 0.1 HP per TP baseline")
+	baseline_regen.skills["health_regen"] = 2
+	_check(is_equal_approx(baseline_regen.health_regeneration_per_time_point(), 0.3), "Each Health Regeneration rank adds another 0.1 HP per TP")
 	_check(bool(SkillProgression.purchase(character, "timePointRate").get("ok", false)))
 	_check(is_equal_approx(character.time_points_per_tick, 1.05), "Time Point Rate adds 0.05 TP per tick per rank")
 	_check(bool(SkillProgression.purchase(character, "quickRecovery").get("ok", false)))

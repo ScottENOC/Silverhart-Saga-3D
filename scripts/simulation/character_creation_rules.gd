@@ -65,6 +65,9 @@ static func create_player_state(profile: Dictionary, character_id: String, start
 	state.ironman_mode = bool(profile.get("ironman_mode", false))
 	state.gender_presentation = String(profile.get("gender_presentation", "Masculine"))
 	state.pronouns = String(profile.get("pronouns", "they/them"))
+	state.base_health = 10
+	state.health = 10
+	state.max_health = 10
 	state.class_levels = {class_id: 1}
 	state.class_level_sequence = [class_id]
 	state.gold = int(_data().get("starting_resources", {}).get(state.campaign_id, 0))

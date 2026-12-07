@@ -267,8 +267,9 @@ func _create_summon(simulation: Variant, caster: CharacterState, prepared: Prepa
 	summon.side = caster.side
 	summon.race = kind
 	summon.creature_kind = kind
-	summon.health = int(profile["health"])
-	summon.max_health = int(profile["health"])
+	summon.base_health = int(profile["health"])
+	summon.health = summon.base_health
+	summon.max_health = summon.base_health
 	summon.base_damage = int(profile["damage"])
 	for tag in profile["tags"]:
 		summon.tags.append(String(tag))

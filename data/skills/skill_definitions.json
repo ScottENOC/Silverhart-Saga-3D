@@ -307,7 +307,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "axe_hit",
@@ -319,7 +319,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "axe_rend",
@@ -403,7 +403,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "bow_hit",
@@ -415,7 +415,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "brace",
@@ -511,7 +511,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "club_hit",
@@ -523,7 +523,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "companion_agi_end",
@@ -571,7 +571,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "dagger_feint",
@@ -595,7 +595,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "dagger_parry",
@@ -945,7 +945,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "elf_darkvision",
@@ -1237,7 +1237,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "health_regen",
@@ -1249,7 +1249,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "heavy_armor_training",
@@ -2001,7 +2001,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "natural_senses",
@@ -2666,7 +2666,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "spear_halt",
@@ -2690,7 +2690,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "spear_intercept",
@@ -2858,7 +2858,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "sword_feint",
@@ -2894,7 +2894,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "sword_parry",
@@ -3002,7 +3002,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "unarmed_hit",
@@ -3014,7 +3014,7 @@
       "active": false,
       "reaction": false,
       "dynamic_prerequisite": false,
-      "requires_runtime_port": true
+      "requires_runtime_port": false
     },
     {
       "id": "unarmed_reaction_block",

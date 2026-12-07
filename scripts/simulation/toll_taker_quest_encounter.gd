@@ -9,7 +9,7 @@ const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encoun
 
 const OGRE_ID := "toll_taker_ogre"
 const OGRE_HEX: Vector2i = ABANDONED_HOUSE.HOUSE_CENTRE + Vector2i(12, 8)
-const OGRE_HEALTH := 140
+const OGRE_BASE_HEALTH := 10
 
 
 static func is_alive(simulation: WorldSimulation) -> bool:
@@ -27,19 +27,26 @@ static func ensure_ogre(simulation: WorldSimulation, spawn_hex: Vector2i = OGRE_
 		return {"ok": true, "created": false, "character": existing}
 	var ogre := CharacterState.new(OGRE_ID, "Toll-Taker Ogre", spawn_hex)
 	ogre.race = "ogre"
-	ogre.character_class = "brute"
-	ogre.level = 3
-	ogre.health = OGRE_HEALTH
-	ogre.max_health = OGRE_HEALTH
-	ogre.base_damage = 9
-	ogre.to_hit_melee = 6.0
-	ogre.skills = {"club_hit": 2, "club_dmg": 2, "health": 3}
 	ogre.side = "enemy"
 	ogre.combat_dormant = true
-	ogre.time_points = ogre.max_time_points
 	ogre.tags.append("monster")
+	ogre.tags.append("campaign2_monster_npc")
 	ogre.tags.append("ogre")
 	ogre.tags.append("toll_taker_ogre")
+	var club := ItemCatalog.create_instance("club", "start_toll_taker_ogre_club")
+	if club.is_empty() or not ogre.add_inventory_item(club) or not ogre.equip_inventory_item("start_toll_taker_ogre_club"):
+		return {"ok": false, "reason": "ogre_weapon_setup_failed"}
+	var build_result := NPCSkillSpending.build_authored(
+		ogre,
+		"ogre",
+		["fighter", "fighter"],
+		{"club_hit": 2, "club_dmg": 2, "health": 3},
+		"toll-taker-ogre",
+		{"base_health": OGRE_BASE_HEALTH}
+	)
+	if not bool(build_result.get("ok", false)):
+		return {"ok": false, "reason": "ogre_progression_failed", "detail": build_result}
+	ogre.time_points = ogre.max_time_points
 	simulation.register_character(ogre)
 	return {"ok": true, "created": true, "character": ogre}
 

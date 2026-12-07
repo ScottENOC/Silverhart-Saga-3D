@@ -39,38 +39,64 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		push_error("Monster NPC %s has no resolved source template '%s'." % [character_id, monster_type])
 		return null
 
-	var base_hp := maxi(1, int(profile.get("base_hp", template.get("base_hp", 100))))
 	var state := CharacterState.new(character_id, String(profile.get("name", character_id)), spawn_hex)
 	state.progression_mode = "npc"
 	state.race = _race_for_monster_type(monster_type)
+	# PC-style humanoid monsters use the same ten-point baseline as players.
+	# Legacy template HP is represented by class levels and purchased Health.
+	state.base_health = 10
+	state.max_health = state.base_health
+	state.health = state.max_health
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
-	state.max_health = base_hp
-	state.health = base_hp
 
-	var skills_value: Variant = template.get("skills", {}) if bool(profile.get("uses_template_skills", false)) else profile.get("custom_skills", {})
-	if not skills_value is Dictionary:
-		push_error("Monster NPC %s has invalid source combat skills." % character_id)
-		return null
-	state.skills = skills_value.duplicate(true)
-	state.sync_skill_effects()
-
-	# Source defaultEquipment:'random'/'savage' rolls an archetype and spends
-	# three ranks down its priority list. Use a stable per-identity roll so
-	# streamed/reloaded named NPCs retain the same authored build.
+	# Resolve equipment before spending points: armour and weapon choices
+	# constrain which proficiencies the shared NPC builder may purchase.
 	if bool(profile.get("uses_template_equipment", false)):
 		_apply_template_equipment(state, template)
 	else:
 		_equip_source_items(state, profile.get("custom_equipment", []))
 
-	# Some source bosses explicitly assign hp/maxHp after createMonster. These
-	# absolute values take precedence over the template + skill-derived total.
-	if profile.has("max_health"):
-		state.max_health = maxi(1, int(profile.get("max_health", state.max_health)))
-	if profile.has("health"):
-		state.health = clampi(int(profile.get("health", state.max_health)), -state.max_health, state.max_health)
-	else:
-		state.health = state.max_health
+	var skills_value: Variant = template.get("skills", {}) if bool(profile.get("uses_template_skills", false)) else profile.get("custom_skills", {})
+	if not skills_value is Dictionary:
+		push_error("Monster NPC %s has invalid source combat skills." % character_id)
+		return null
+	var preferred_skills := state.npc_preferred_skills.duplicate(true)
+	var innate_skills: Dictionary = {}
+	for skill_id_variant in skills_value:
+		var skill_id := String(skill_id_variant)
+		var rank := maxi(0, int(skills_value[skill_id_variant]))
+		if rank <= 0:
+			continue
+		var definition := SkillCatalog.get_skill(skill_id)
+		if definition.is_empty() or String(definition.get("tree", "")) == "monster_skills":
+			innate_skills[skill_id] = rank
+		else:
+			preferred_skills[skill_id] = maxi(int(preferred_skills.get(skill_id, 0)), rank)
+
+	var class_sequence: Array[String] = []
+	for class_id_variant in profile.get("class_levels", []):
+		class_sequence.append(String(class_id_variant))
+	if class_sequence.is_empty():
+		var inferred_class := String(profile.get("character_class", state.character_class))
+		if inferred_class.is_empty():
+			var weapon_id := String(state.equipment.get("weapon", ""))
+			inferred_class = "rogue" if weapon_id == "dagger" else "fighter"
+		for _level in range(maxi(1, int(profile.get("level", 1)))):
+			class_sequence.append(inferred_class)
+
+	var build_result := NPCSkillSpending.build_authored(
+		state,
+		state.race,
+		class_sequence,
+		preferred_skills,
+		String(profile.get("seed", "campaign2-monster:" + character_id)),
+		{"base_health": 10, "innate_skills": innate_skills}
+	)
+	if not bool(build_result.get("ok", false)):
+		push_error("Monster NPC %s could not be built through SkillProgression: %s" % [character_id, build_result])
+		return null
+
 
 	for tag_variant in template.get("tags", []):
 		_append_tag(state, String(tag_variant))
@@ -84,7 +110,6 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 	_append_tag(state, "campaign2_monster_npc")
 	state.time_points = state.max_time_points
 	return state
-
 
 static func _apply_template_equipment(state: CharacterState, template: Dictionary) -> void:
 	var policy := String(template.get("default_equipment_policy", ""))
@@ -108,8 +133,8 @@ static func _apply_template_equipment(state: CharacterState, template: Dictionar
 		var skill_priority: Array = archetype.get("skills", [])
 		for index in range(mini(3, skill_priority.size())):
 			var skill_id := String(skill_priority[index])
-			state.skills[skill_id] = int(state.skills.get(skill_id, 0)) + 1
-		state.sync_skill_effects()
+			state.npc_preferred_skills[skill_id] = int(state.npc_preferred_skills.get(skill_id, 0)) + 1
+		state.character_class = "rogue" if String(archetype.get("weapon", "")) == "dagger" else "fighter"
 		_append_tag(state, "combat_archetype:" + String(archetype.get("id", "")))
 		return
 	var default_items: Variant = template.get("default_equipment", [])
@@ -162,6 +187,6 @@ static func _race_for_monster_type(monster_type: String) -> String:
 		"orc":
 			return "orc"
 		"revenant":
-			return "undead"
+			return "revenant"
 		_:
 			return monster_type

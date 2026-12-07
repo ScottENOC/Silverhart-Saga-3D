@@ -163,7 +163,8 @@ static func create_state(
     var base_health := int(profile["health"])
     var health_variance := roundi(base_health * 0.05)
     var health_delta := rng.randi_range(-health_variance, health_variance)
-    state.max_health = maxi(1, base_health + health_delta)
+    state.base_health = maxi(1, base_health + health_delta)
+    state.max_health = state.base_health
     state.health = state.max_health
     state.base_damage = int(profile["damage"])
     state.to_hit_melee = float(profile["to_hit"])

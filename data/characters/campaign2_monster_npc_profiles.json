@@ -23,8 +23,14 @@
       "side": "neutral",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinChief",
       "faction_id": "goblin_tribe",
-      "base_hp": 20,
-      "exp_value": 300
+      "base_hp": 10,
+      "exp_value": 300,
+      "class_levels": [
+        "fighter",
+        "fighter",
+        "rogue"
+      ],
+      "seed": "campaign2-monster:chief_skarnub"
     },
     {
       "id": "gralk_bonecaster",
@@ -43,8 +49,12 @@
       "side": "neutral",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinShaman",
       "faction_id": "goblin_tribe",
-      "base_hp": 20,
-      "exp_value": 300
+      "base_hp": 10,
+      "exp_value": 300,
+      "class_levels": [
+        "cleric"
+      ],
+      "seed": "campaign2-monster:gralk_bonecaster"
     },
     {
       "id": "nix_sharpear",
@@ -65,8 +75,13 @@
       "side": "neutral",
       "faction_id": "goblin_tribe",
       "source": "Hex-crpg/campaign2Content.js:campaign2GoblinLieutenant",
-      "base_hp": 20,
-      "exp_value": 300
+      "base_hp": 10,
+      "exp_value": 300,
+      "class_levels": [
+        "rogue",
+        "fighter"
+      ],
+      "seed": "campaign2-monster:nix_sharpear"
     },
     {
       "id": "warlord_grukk_ironhide",
@@ -91,7 +106,13 @@
       "color": "#7a3a1f",
       "source": "Hex-crpg/campaign2Content.js:campaign2OrcWarlord",
       "base_hp": 10,
-      "exp_value": 200
+      "exp_value": 200,
+      "class_levels": [
+        "fighter",
+        "fighter",
+        "fighter"
+      ],
+      "seed": "campaign2-monster:warlord_grukk_ironhide"
     },
     {
       "id": "grondle",
@@ -108,7 +129,12 @@
       "base_hp": 10,
       "exp_value": 100,
       "uses_template_skills": true,
-      "uses_template_equipment": true
+      "uses_template_equipment": true,
+      "class_levels": [
+        "fighter",
+        "rogue"
+      ],
+      "seed": "campaign2-monster:grondle"
     },
     {
       "id": "kesh",
@@ -125,7 +151,12 @@
       "base_hp": 10,
       "exp_value": 200,
       "uses_template_skills": true,
-      "uses_template_equipment": true
+      "uses_template_equipment": true,
+      "class_levels": [
+        "fighter",
+        "rogue"
+      ],
+      "seed": "campaign2-monster:kesh"
     },
     {
       "id": "malachar_vessel_seeker",
@@ -133,8 +164,6 @@
       "title": "The Vessel-Seeker",
       "monster_type": "revenant",
       "base_hp": 10,
-      "health": 90,
-      "max_health": 90,
       "exp_value": 550,
       "custom_skills": {
         "health": 8,
@@ -158,7 +187,18 @@
       "runtime_tags": [
         "necromancer_boss"
       ],
-      "source": "Hex-crpg/campaign2World.js:buildNecromancerCrypt"
+      "source": "Hex-crpg/campaign2World.js:buildNecromancerCrypt",
+      "class_levels": [
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter"
+      ],
+      "seed": "campaign2-monster:malachar_vessel_seeker"
     },
     {
       "id": "corvin_ashgrave_lich",
@@ -166,8 +206,6 @@
       "title": "The Lich",
       "monster_type": "revenant",
       "base_hp": 10,
-      "health": 130,
-      "max_health": 130,
       "exp_value": 550,
       "custom_skills": {
         "health": 12,
@@ -192,7 +230,18 @@
         "corvin_ashgrave_lich"
       ],
       "dialogue_id": "corvin_ashgrave_lich",
-      "source": "Hex-crpg/campaign2World.js:buildLichBarrow"
+      "source": "Hex-crpg/campaign2World.js:buildLichBarrow",
+      "class_levels": [
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter",
+        "fighter"
+      ],
+      "seed": "campaign2-monster:corvin_ashgrave_lich"
     }
   ],
   "templates": {

@@ -191,13 +191,24 @@ static func register_ambush_goblins(simulation: WorldSimulation, spawn_hexes: Ar
 			continue
 		var goblin := CharacterState.new(character_id, "Skarn-tooth Straggler", spawn_hexes[index])
 		goblin.side = "enemy"
-		goblin.max_health = 55
-		goblin.health = 55
-		goblin.base_damage = 5
-		goblin.to_hit_melee = 4.0
-		goblin.skills = {"attack_hit": 1, "attack_dmg": 1}
+		goblin.race = "goblin"
 		goblin.tags.append("goblin")
 		goblin.tags.append("emberlode_ambush")
+		goblin.tags.append("campaign2_monster_npc")
+		var club := ItemCatalog.create_instance("club", "start_%s_club" % character_id)
+		if club.is_empty() or not goblin.add_inventory_item(club) or not goblin.equip_inventory_item("start_%s_club" % character_id):
+			return {"ok": false, "reason": "goblin_weapon_setup_failed", "character_id": character_id}
+		var build_result := NPCSkillSpending.build_authored(
+			goblin,
+			"goblin",
+			["fighter"],
+			{"club_hit": 1, "club_dmg": 1},
+			"ore-road-straggler:" + character_id,
+			{"base_health": 10}
+		)
+		if not bool(build_result.get("ok", false)):
+			return {"ok": false, "reason": "goblin_progression_failed", "character_id": character_id, "detail": build_result}
+		goblin.time_points = goblin.max_time_points
 		simulation.register_character(goblin)
 		if simulation.get_character(character_id) == null:
 			return {"ok": false, "reason": "goblin_registration_failed", "character_id": character_id}

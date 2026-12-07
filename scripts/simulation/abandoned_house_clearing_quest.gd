@@ -19,7 +19,7 @@ const GUARDIAN_HEXES: Array[Vector2i] = [
 	Vector2i(15, -177),
 	Vector2i(14, -175)
 ]
-const GUARDIAN_HEALTH := 40
+const GUARDIAN_BASE_HEALTH := 10
 const REPUTATION_PENALTY := -5
 const REPUTATION_KNOWLEDGE_GAIN := 5
 const REPUTATION_APPLIED_TAG := "abandoned_house_reputation_applied"
@@ -80,18 +80,28 @@ static func ensure_guardians(simulation: WorldSimulation) -> Dictionary:
 		if simulation.get_character(guardian_id) != null:
 			continue
 		var guardian := CharacterState.new(guardian_id, "Skeletal guardian", GUARDIAN_HEXES[index])
-		guardian.race = "undead"
-		guardian.character_class = "warrior"
-		guardian.health = GUARDIAN_HEALTH
-		guardian.max_health = GUARDIAN_HEALTH
-		guardian.base_damage = 5
-		guardian.to_hit_melee = 5.0
-		guardian.skills = {"sword_hit": 1, "sword_dmg": 1, "health": 1}
-		guardian.tags.append("undead")
-		guardian.tags.append("skeleton")
-		guardian.tags.append("necromancerMinion")
+		guardian.race = "skeleton"
 		guardian.side = "enemy"
 		guardian.combat_dormant = true
+		guardian.tags.append("undead")
+		guardian.tags.append("skeleton")
+		guardian.tags.append("campaign2_monster_npc")
+		guardian.tags.append("necromancerMinion")
+		var sword := ItemCatalog.create_instance("sword", "start_%s_sword" % guardian_id)
+		if sword.is_empty() or not guardian.add_inventory_item(sword) or not guardian.equip_inventory_item("start_%s_sword" % guardian_id):
+			push_error("Could not equip skeletal guardian %s." % guardian_id)
+			continue
+		var build_result := NPCSkillSpending.build_authored(
+			guardian,
+			"skeleton",
+			["fighter"],
+			{"sword_hit": 1, "sword_dmg": 1, "health": 1},
+			"abandoned-house:" + guardian_id,
+			{"base_health": GUARDIAN_BASE_HEALTH}
+		)
+		if not bool(build_result.get("ok", false)):
+			push_error("Could not build skeletal guardian %s through SkillProgression: %s" % [guardian_id, build_result])
+			continue
 		guardian.time_points = guardian.max_time_points
 		simulation.register_character(guardian)
 		created.append(guardian_id)

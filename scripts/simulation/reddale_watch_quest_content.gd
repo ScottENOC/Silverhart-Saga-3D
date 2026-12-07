@@ -219,17 +219,26 @@ static func _register_encounter(simulation: WorldSimulation, quest_id: String, s
 		var character_id := id_prefix if id_prefix == BORDER_SCOUT_ID else "%s%02d" % [id_prefix, index + 1]
 		var enemy := CharacterState.new(character_id, display_name, spawn_hexes[index])
 		enemy.side = "enemy"
-		enemy.race = "Goblin" if faction_tag == "goblin" else "Orc"
-		# Hex-crpg/monsters.js defines both with 10 base HP. Health ranks add
-		# the source bonus through CharacterState.sync_skill_effects on registration.
-		enemy.max_health = 10
-		enemy.health = 10
-		enemy.skills = {"meleeDamage": 1, "health": 1, "stealth_rogue": 1} if faction_tag == "goblin" else {"health": 3}
+		enemy.race = faction_tag
 		enemy.tags.append(faction_tag)
+		var class_sequence: Array[String] = ["fighter", "rogue"] if faction_tag == "goblin" else ["fighter"]
+		var preferred_skills: Dictionary = {"meleeDamage": 1, "health": 1, "stealth_rogue": 1} if faction_tag == "goblin" else {"health": 3}
+		var build_result := NPCSkillSpending.build_authored(
+			enemy,
+			faction_tag,
+			class_sequence,
+			preferred_skills,
+			"reddale-watch:" + character_id,
+			{"base_health": 10}
+		)
+		if not bool(build_result.get("ok", false)):
+			return {"ok": false, "reason": "enemy_progression_failed", "character_id": character_id, "detail": build_result}
+		enemy.time_points = enemy.max_time_points
 		if quest_id == EYES_ON_BORDER_ID:
 			enemy.tags.append("silverhart_border_levy")
 		enemy.tags.append("reddale_quest_encounter")
 		enemy.tags.append(quest_id)
+		enemy.tags.append("campaign2_monster_npc")
 		simulation.register_character(enemy)
 		if simulation.get_character(character_id) == null:
 			return {"ok": false, "reason": "enemy_registration_failed", "character_id": character_id}

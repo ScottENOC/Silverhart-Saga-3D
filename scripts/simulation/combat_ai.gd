@@ -213,7 +213,11 @@ static func attack_range_for(attacker: CharacterState) -> int:
     if attacker == null:
         return 1
     var weapon: Dictionary = attacker.equipped_item_data.get("weapon", {})
-    return maxi(1, 1 + int(weapon.get("range", 0)))
+    var attack_range := 1 + int(weapon.get("range", 0))
+    if String(attacker.equipment.get("weapon", "")) == "bow":
+        # Hex-crpg Elf Bow Mastery adds four hexes of range per rank.
+        attack_range += int(attacker.skills.get("elf_bow_range", 0)) * 4
+    return maxi(1, attack_range)
 
 
 static func attack_options_for(attacker: CharacterState) -> Dictionary:

@@ -21,7 +21,8 @@ static func escort_specs() -> Array[Dictionary]:
 			"health_rank": 3,
 			"experience": 200,
 			"offset": Vector2i(3, 0),
-			"skills": {"health": 3}
+			"skills": {"health": 3},
+			"class_levels": ["fighter"]
 		},
 		{
 			"character_id": "northwatch_sally_orc_02",
@@ -31,7 +32,8 @@ static func escort_specs() -> Array[Dictionary]:
 			"health_rank": 3,
 			"experience": 200,
 			"offset": Vector2i(0, 3),
-			"skills": {"health": 3}
+			"skills": {"health": 3},
+			"class_levels": ["fighter"]
 		},
 		{
 			"character_id": "northwatch_sally_goblin_01",
@@ -41,7 +43,8 @@ static func escort_specs() -> Array[Dictionary]:
 			"health_rank": 1,
 			"experience": 100,
 			"offset": Vector2i(-3, 0),
-			"skills": {"health": 1, "melee_damage": 1, "stealth_rogue": 1}
+			"skills": {"health": 1, "meleeDamage": 1, "stealth_rogue": 1},
+			"class_levels": ["fighter", "rogue"]
 		},
 		{
 			"character_id": "northwatch_sally_goblin_02",
@@ -51,7 +54,8 @@ static func escort_specs() -> Array[Dictionary]:
 			"health_rank": 1,
 			"experience": 100,
 			"offset": Vector2i(0, -3),
-			"skills": {"health": 1, "melee_damage": 1, "stealth_rogue": 1}
+			"skills": {"health": 1, "meleeDamage": 1, "stealth_rogue": 1},
+			"class_levels": ["fighter", "rogue"]
 		}
 	]
 
@@ -61,8 +65,10 @@ static func create_engine_state(hex: Vector2i = ENGINE_HEX) -> CharacterState:
 	state.character_class = "construct"
 	state.level = 1
 	state.progression_mode = "npc"
-	state.health = 60
-	state.max_health = 60
+	state.creature_kind = "siege_engine"
+	state.base_health = 60
+	state.health = state.base_health
+	state.max_health = state.base_health
 	state.base_damage = 0
 	state.time_points = 0.0
 	state.time_points_per_tick = 0.0
@@ -79,33 +85,42 @@ static func create_escort_state(spec: Dictionary, spawn_hex: Vector2i) -> Charac
 	var kind := String(spec.get("kind", "goblin"))
 	var state := CharacterState.new(character_id, String(spec.get("display_name", kind.capitalize())), spawn_hex)
 	state.race = kind
-	state.character_class = "fighter"
-	state.level = 1
-	state.progression_mode = "npc"
-	state.npc_progression_seed = "northwatch-sally:" + character_id
-	state.skills = spec.get("skills", {}).duplicate(true)
-	state.health = int(spec.get("base_hp", 10))
-	state.max_health = state.health
-	state.base_damage = 1
 	state.side = "enemy"
 	state.combat_dormant = true
-	state.time_points = ActionEconomy.COMBAT_TURN_READY_TP
-	state.time_points_per_tick = 1.0
-	state.max_time_points = ActionEconomy.DEFAULT_MAX_TP
 	state.is_rider = kind == "wolf_rider_goblin"
 	if state.is_rider:
 		state.creature_kind = "wolf"
 	state.impassable_to_player = true
-	state.tags = ["monster", "greenskin", "northwatch_sally_escort", kind]
+	state.tags = ["monster", "campaign2_monster_npc", "greenskin", "northwatch_sally_escort", kind]
+	var class_sequence: Array[String] = []
+	for class_id in spec.get("class_levels", []):
+		class_sequence.append(String(class_id))
+	if class_sequence.is_empty():
+		class_sequence = ["fighter"] if kind == "orc" else ["fighter", "rogue"]
+	var preferred_skills: Dictionary = spec.get("skills", {}).duplicate(true)
+	var build_result := NPCSkillSpending.build_authored(
+		state,
+		kind,
+		class_sequence,
+		preferred_skills,
+		"northwatch-sally:" + character_id,
+		{"base_health": 10}
+	)
+	if not bool(build_result.get("ok", false)):
+		push_error("Could not build Northwatch escort %s through SkillProgression: %s" % [character_id, build_result])
+		return null
+	state.time_points = ActionEconomy.COMBAT_TURN_READY_TP
+	state.time_points_per_tick = 1.0
+	state.max_time_points = ActionEconomy.DEFAULT_MAX_TP
 	return state
 
 
 static func apply_source_health_rank(state: CharacterState, spec: Dictionary) -> void:
 	if state == null:
 		return
-	var effective_health := int(spec.get("base_hp", 10)) + int(spec.get("health_rank", 0)) * 10
-	state.max_health = effective_health
-	state.health = effective_health
+	state.base_health = 10
+	state.sync_skill_effects()
+	state.health = state.max_health
 
 
 static func enemy_rewards() -> Dictionary:

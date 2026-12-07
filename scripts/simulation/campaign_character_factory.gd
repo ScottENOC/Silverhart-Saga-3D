@@ -66,24 +66,36 @@ static func create_npc_state(
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		ensure_wren_skirt_loadout(state)
 
-	var progression: Dictionary = npc_profile.get("progression", {})
-	if not progression.is_empty():
-		var class_sequence: Array[String] = []
-		for class_id in progression.get("class_levels", []):
-			class_sequence.append(String(class_id))
+	var progression: Dictionary = npc_profile.get("progression", {}).duplicate(true)
+	if progression.is_empty() and (npc_profile.has("class_levels") or npc_profile.has("skill_picks")):
+		progression = {
+			"race": state.race,
+			"class_levels": npc_profile.get("class_levels", []),
+			"skill_picks": npc_profile.get("skill_picks", []),
+			"seed": npc_profile.get("seed", "campaign2-npc:" + character_id)
+		}
+	var class_sequence: Array[String] = []
+	for class_id in progression.get("class_levels", []):
+		class_sequence.append(String(class_id))
+	var build_result: Dictionary
+	if class_sequence.is_empty():
+		build_result = NPCSkillSpending.build_civilian(state, state.race)
+	else:
 		var preferred_skills: Dictionary = {}
 		for skill_id in progression.get("skill_picks", []):
 			var key := String(skill_id)
 			preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
-		var build_result := NPCSkillSpending.build_authored(
+		build_result = NPCSkillSpending.build_authored(
 			state,
-			String(progression.get("race", "human")),
+			String(progression.get("race", state.race)),
 			class_sequence,
 			preferred_skills,
-			String(progression.get("seed", "canonical-companion:" + character_id))
+			String(progression.get("seed", "campaign2-npc:" + character_id)),
+			{"spend_remaining_points": bool(progression.get("spend_remaining_points", true))}
 		)
-		if not bool(build_result.get("ok", false)):
-			push_error("Could not build canonical companion %s: %s" % [character_id, build_result])
+	if not bool(build_result.get("ok", false)):
+		push_error("Could not build NPC %s through SkillProgression: %s" % [character_id, build_result])
+		NPCSkillSpending.build_civilian(state, state.race)
 
 	for extra_item_id in npc_profile.get("extra_inventory", []):
 		var extra_item := ItemCatalog.create_instance(String(extra_item_id), "start_%s_extra_%s" % [character_id, String(extra_item_id)])
@@ -101,6 +113,76 @@ static func create_npc_state(
 	return state
 
 
+## Rebuild a legacy saved NPC once when it predates shared skill progression.
+## Preserve its current damage ratio and live inventory/equipment while replacing
+## the old hand-authored/default combat stats with the current source profile.
+static func migrate_legacy_state(state: CharacterState, npc_profile: Dictionary, force_rebuild: bool = false) -> Dictionary:
+	if state == null:
+		return {"ok": false, "reason": "missing_character"}
+	if state.skill_progression_initialized and not force_rebuild:
+		return {"ok": true, "reason": "already_initialised"}
+
+	var previous_max_health := maxi(1, state.max_health)
+	var health_ratio := float(state.health) / float(previous_max_health)
+	var previous_time_points := state.time_points
+	var previous_regen_remainder := state.health_regen_remainder
+	var previous_side := state.side
+	var previous_dormant := state.combat_dormant
+	var previous_recruited := state.companion_recruitment_initialized
+	var previous_never_leaves := state.companion_never_voluntarily_leaves
+	var previous_mode := state.progression_mode
+
+	var progression: Dictionary = npc_profile.get("progression", {}).duplicate(true)
+	if progression.is_empty() and (npc_profile.has("class_levels") or npc_profile.has("skill_picks")):
+		progression = {
+			"race": state.race,
+			"class_levels": npc_profile.get("class_levels", []),
+			"skill_picks": npc_profile.get("skill_picks", []),
+			"seed": npc_profile.get("seed", "campaign2-npc:" + state.id)
+		}
+	var class_sequence: Array[String] = []
+	for class_id in progression.get("class_levels", []):
+		class_sequence.append(String(class_id))
+	var build_result: Dictionary
+	if class_sequence.is_empty():
+		build_result = NPCSkillSpending.build_civilian(state, state.race)
+	else:
+		var preferred_skills: Dictionary = {}
+		for skill_id in progression.get("skill_picks", []):
+			var key := String(skill_id)
+			preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
+		build_result = NPCSkillSpending.build_authored(
+			state,
+			String(progression.get("race", state.race)),
+			class_sequence,
+			preferred_skills,
+			String(progression.get("seed", "campaign2-npc:" + state.id)),
+			{
+				"force_rebuild": force_rebuild,
+				"spend_remaining_points": bool(progression.get("spend_remaining_points", true))
+			}
+		)
+	if not bool(build_result.get("ok", false)):
+		push_error("Could not migrate saved NPC %s through SkillProgression: %s" % [state.id, build_result])
+		build_result = NPCSkillSpending.build_civilian(state, state.race)
+
+	state.health = clampi(roundi(health_ratio * float(state.max_health)), -state.max_health, state.max_health)
+	state.time_points = clampf(previous_time_points, 0.0, state.max_time_points)
+	state.health_regen_remainder = previous_regen_remainder
+	state.side = previous_side
+	state.combat_dormant = previous_dormant
+	var party_rules: Dictionary = npc_profile.get("party", {})
+	state.companion_never_voluntarily_leaves = previous_never_leaves or bool(party_rules.get("never_voluntarily_leaves", false))
+	state.companion_recruitment_initialized = previous_recruited or bool(party_rules.get("starts_in_party", false))
+	if bool(party_rules.get("starts_in_party", false)):
+		state.side = "player"
+		state.combat_dormant = false
+		state.progression_mode = "companion"
+	elif previous_mode == "companion":
+		state.progression_mode = "companion"
+	return build_result
+
+
 static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Dictionary) -> void:
 	var item_ids: Variant = starting_loadouts.get(state.id, [])
 	if not item_ids is Array:
@@ -109,13 +191,19 @@ static func _apply_starting_loadout(state: CharacterState, starting_loadouts: Di
 	for index in range(item_ids.size()):
 		var item_id := String(item_ids[index])
 		var instance_id := "start_%s_%s_%02d" % [state.id, item_id, index]
-		var item := ItemCatalog.create_instance(item_id, instance_id)
-		if item.is_empty():
-			push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
-			continue
-		if not state.add_inventory_item(item):
-			push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
-			continue
+		var item_already_owned := false
+		for inventory_item in state.inventory:
+			if String(inventory_item.get("instance_id", "")) == instance_id:
+				item_already_owned = true
+				break
+		if not item_already_owned:
+			var item := ItemCatalog.create_instance(item_id, instance_id)
+			if item.is_empty():
+				push_error("Unknown starting item '%s' for %s." % [item_id, state.id])
+				continue
+			if not state.add_inventory_item(item):
+				push_error("Could not add starting item '%s' to %s." % [item_id, state.id])
+				continue
 		if not state.equip_inventory_item(instance_id):
 			push_error("Could not equip starting item '%s' on %s." % [item_id, state.id])
 
