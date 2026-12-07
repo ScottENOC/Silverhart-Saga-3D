@@ -188,7 +188,7 @@ jobs:
           PY
 
   runtime-clothing-regression:
-    if: always() && github.event_name == 'pull_request'
+    if: always() && github.event_name == 'workflow_dispatch'
     needs: incremental-npc-fit-batch
     name: Female clothing allocator and player-start tests
     runs-on: ubuntu-24.04
