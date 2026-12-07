@@ -159,6 +159,19 @@ jobs:
           pnpm install --no-frozen-lockfile
           pnpm build:godot-runtime
 
+      - name: Generate the GodotJS API store for the main Silverhart project
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf .godot
+          "$GODOT" --headless --editor --path . --quit || true
+          test -f .godot/extension_list.cfg
+          "$GODOT" --headless --editor --path . --dump-extension-api-with-docs || true
+          test -f extension_api.json
+          "$GODOT" --headless --editor --path . --godotjs-api-generate extension_api.json --quit || true
+          test -f .godot/.api_dumping/header.capi
+          test -f .godot/.api_dumping/classes/GodotJSScript.capi
+
       - name: Import Silverhart with the embedded GodotJS extension
         shell: bash
         run: "$GODOT --headless --editor --path . --quit"
