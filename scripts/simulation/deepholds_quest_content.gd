@@ -159,6 +159,11 @@ static func _last_hold_dialogue(simulation: WorldSimulation) -> Dictionary:
 	var choices: Array[Dictionary] = []
 	if String(decisions.get("thrain_counsel_heard", "")) != "yes":
 		choices.append({"id": "balrik_last_hold_counsel_thrain", "label": "Ask Thrain what the forge would advise."})
+	if String(decisions.get("mirabel_counsel_heard", "")) != "yes":
+		for companion_id_variant in simulation.party_member_ids:
+			if String(companion_id_variant).to_lower().begins_with("mirabel"):
+				choices.append({"id": "balrik_last_hold_counsel_mirabel", "label": "Ask Mirabel to study the warning."})
+				break
 	choices.append({"id": "balrik_last_hold_resolve_seal_below", "label": "Re-seal the Sunken Deep. Kragmoor has survived by knowing what not to risk."})
 	choices.append({"id": "balrik_last_hold_resolve_survey_only", "label": "Authorise a small survey, with no extraction and written stopping conditions."})
 	choices.append({"id": "balrik_last_hold_resolve_bounded_reclamation", "label": "Survey it, reinforce the safe upper gallery, and reclaim only what lies this side of the old wards."})
