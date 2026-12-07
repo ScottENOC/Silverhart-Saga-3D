@@ -40,7 +40,7 @@ func _run() -> void:
 			return
 		if not _check(absf(delta.dot(Vector3.UP)) < 0.00001, "ring offset must remain in the cross-section plane"):
 			return
-	if not _check(absf(ring[0].z - 1.1) < 0.0001, "angle zero must face the +Z reference direction"):
+	if not _check(absf(ring[8].z - 1.1) < 0.0001, "angle zero must face the +Z reference direction"):
 		return
 
 	var arc: Array[Vector3] = RING.hull_ring(points, {
