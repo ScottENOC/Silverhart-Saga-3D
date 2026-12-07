@@ -411,7 +411,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 		"mirabel_concordance_staying_flirt":
 			return _apply_moving_choice(simulation,"staying_flirt",{"rootedness":3},{"friendship":2,"romantic_bond":2,"attraction":2},{"familiarity":1},"Mirabel’s smile becomes very deliberate. “Careful. That almost sounded like an offer to become a counterexample.”")
 		"mirabel_concordance_review_menu":
-			return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review_menu(simulation, QUEST_ID, ["preserve_open","preserve_sealed","destroy_appendix","experiment"], "mirabel_concordance_review:", "mirabel_concordance_review_back")}
+			return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review_menu(simulation, QUEST_ID, ["preserve_open","preserve_sealed","destroy_appendix","experiment"], "mirabel_concordance_review_", "mirabel_concordance_review_back")}
 		"mirabel_concordance_review_back":
 			return _open_resolution(simulation).get("dialogue", {})
 		"mirabel_concordance_review_preserve_open", "mirabel_concordance_review_preserve_sealed", "mirabel_concordance_review_destroy_appendix", "mirabel_concordance_review_experiment":
