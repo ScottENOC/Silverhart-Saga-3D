@@ -11,6 +11,7 @@ const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
+const MONSTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_monster_actor_factory.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
@@ -689,6 +690,7 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 	_present_floor_objects(group, build_result.get("tile_objects", []), anchor)
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
 	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
+	_present_floor_creatures(group, build_result.get("creatures", []), anchor, floor_number)
 
 func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor_number: int) -> void:
 	if character_registry == null:
@@ -716,6 +718,55 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
+
+func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i, floor_number: int) -> void:
+	if simulation == null:
+		return
+	for creature_variant in creatures:
+		if not creature_variant is Dictionary:
+			continue
+		var creature_data: Dictionary = creature_variant
+		var character_id := String(creature_data.get("id", "")).strip_edges()
+		if character_id.is_empty():
+			continue
+		var position_data: Dictionary = creature_data.get("position", {})
+		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
+		var state := simulation.get_character(character_id)
+		if state == null:
+			state = CharacterState.new(character_id, String(creature_data.get("name", character_id)), hex)
+			state.progression_mode = "npc"
+			state.side = "enemy"
+			state.combat_dormant = false
+			state.max_health = 10
+			state.health = 10
+			var custom_skills: Variant = creature_data.get("custom_skills", {})
+			if custom_skills is Dictionary:
+				state.skills = custom_skills.duplicate(true)
+			state.sync_skill_effects()
+			state.health = state.max_health
+			simulation.register_character(state)
+			state = simulation.get_character(character_id)
+		if state == null:
+			push_error("Could not register multi-story creature %s." % character_id)
+			continue
+		if String(definition.get("id", "")) == "kragmoor" and String(creature_data.get("kind", "")) == "spider" and not state.tags.has("deepholds_vermin"):
+			state.tags.append("deepholds_vermin")
+		if not state.tags.has("campaign2_multistory_creature"):
+			state.tags.append("campaign2_multistory_creature")
+		var floor_tag := "multistory_floor:%d" % floor_number
+		if not state.tags.has(floor_tag):
+			state.tags.append(floor_tag)
+		if not state.alive:
+			continue
+		var monster_kind := String(creature_data.get("kind", ""))
+		var actor := MONSTER_ACTOR_FACTORY.create_actor(state, monster_kind)
+		if actor == null:
+			continue
+		actor.position = HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, 0.1)
+		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
+		actor.set_meta("multistory_floor", floor_number)
+		group.add_child(actor)
+
 
 func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i) -> void:
 	for object_variant in tile_objects:
