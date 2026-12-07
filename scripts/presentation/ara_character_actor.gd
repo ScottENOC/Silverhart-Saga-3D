@@ -225,8 +225,10 @@ func build_and_attach_runtime_garment(
 	if body_input.has("error"):
 		return false
 	var target_skin := body_input.get("targetSkin") as Skin
-	if target_skin == null:
-		push_error("Ara live-body extraction did not return the character's Skin binding.")
+	var target_parent := body_input.get("targetParent") as Node3D
+	var target_transform: Transform3D = body_input.get("targetTransform", Transform3D.IDENTITY)
+	if target_skin == null or target_parent == null:
+		push_error("Ara live-body extraction did not return its source Skin binding frame.")
 		return false
 	var generator_script := load("res://scripts/garments/ara_garment_generator_runtime.js") as Script
 	if generator_script == null:
@@ -244,7 +246,7 @@ func build_and_attach_runtime_garment(
 		push_error("GodotJS garment generator returned an invalid result for %s." % garment_id)
 		return false
 	var adapter := RUNTIME_GARMENT_MESH_ADAPTER.new() as AraRuntimeGarmentMeshAdapter
-	var attached := adapter.attach_result(model_root, target_skeleton, target_skin, generated, garment_id)
+	var attached := adapter.attach_result(target_parent, target_transform, target_skeleton, target_skin, generated, garment_id)
 	if attached.is_empty():
 		return false
 	if garment_attachments.has(garment_id):
