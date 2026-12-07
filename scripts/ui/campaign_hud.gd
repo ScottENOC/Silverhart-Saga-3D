@@ -131,7 +131,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	game_menu.name = "GameMenu"
 	game_menu.add_item("Controls", 0)
 	game_menu.add_separator()
-	game_menu.add_item("Settings…", 1)
+	game_menu.add_item("Developer options…", 1)
 	game_menu.add_item("Save game…", 2)
 	game_menu.add_item("Load game…", 3)
 	game_menu.add_separator()
@@ -359,6 +359,7 @@ func _create_interface(simulation: WorldSimulation, camera_rig: OrbitCameraRig, 
 	reaction_prompt.name = "ReactionPrompt"
 	reaction_prompt.choice_selected.connect(func(choice_id: String, request_id: int): reaction_choice_selected.emit(choice_id, request_id))
 	add_child(reaction_prompt)
+	_disable_button_focus_navigation(layer)
 
 
 func _build_settings_dialog(parent: Node) -> void:
@@ -561,3 +562,10 @@ func present_narrative_cutscene(cutscene: Dictionary) -> void:
 		null,
 		String(cutscene.get("expression", "neutral"))
 	)
+
+
+func _disable_button_focus_navigation(node: Node) -> void:
+	for child in node.get_children():
+		if child is Button:
+			(child as Button).focus_mode = Control.FOCUS_NONE
+		_disable_button_focus_navigation(child)
