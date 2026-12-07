@@ -223,7 +223,13 @@ static func on_camp_started(simulation: WorldSimulation, _site: Dictionary = {})
 		for arrangement_value in camp.sleeping_arrangements:
 			var arrangement: Dictionary = arrangement_value
 			var ids: Array = arrangement.get("character_ids", [])
-			if ids.has(player_id) and ids.has(companion_id):
+			var shares_shelter_with_player := false
+			if ids.has(player_id):
+				for occupant_id_value in ids:
+					if canonical_id(String(occupant_id_value)) == companion_id:
+						shares_shelter_with_player = true
+						break
+			if shares_shelter_with_player:
 				var seen_key := "shared_tent:%s" % companion_id
 				if not state["seen"].has(seen_key):
 					state["seen"][seen_key] = true
