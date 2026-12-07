@@ -909,6 +909,8 @@ static func _resolution_response(result: Dictionary) -> Dictionary:
 		"ok": true,
 		"quest_completed": true,
 		"world_effects": result.get("world_effects", {}),
+		"party_reaction_presentation": result.get("party_reaction_presentation", {}),
+		"behaviour_evidence": result.get("behaviour_evidence", {}),
 		"status_message": String(result.get("status_message", "")),
 		"dialogue": _dialogue("Queen Seraphine Corrin", String(result.get("text", "")), [{"id": "conversation_end", "label": "Then it is decided."}])
 	}
