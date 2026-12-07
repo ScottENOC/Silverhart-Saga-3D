@@ -1611,10 +1611,7 @@
         "breasts": 0,
         "legs": 0.46
       },
-      "source": {
-        "repository": "ScottENOC/Hex-crpg",
-        "file": "campaign2Content.js"
-      }
+      "source": "Hex-crpg/campaign2Content.js"
     },
     {
       "id": "baron_corwin_aldervale_human_male",
@@ -1643,10 +1640,7 @@
         "breasts": 0,
         "legs": 0.72
       },
-      "source": {
-        "repository": "ScottENOC/Hex-crpg",
-        "file": "campaign2Content.js"
-      }
+      "source": "Hex-crpg/campaign2Content.js"
     },
     {
       "id": "guildmaster_petra_voss_human_female",
@@ -1675,10 +1669,7 @@
         "breasts": 0.21,
         "legs": 0.48
       },
-      "source": {
-        "repository": "ScottENOC/Hex-crpg",
-        "file": "campaign2Content.js"
-      }
+      "source": "Hex-crpg/campaign2Content.js"
     }
   ]
 }
