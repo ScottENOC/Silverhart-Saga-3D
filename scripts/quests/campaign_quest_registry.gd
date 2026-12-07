@@ -23,6 +23,7 @@ const DEEPHOLDS_QUESTS = preload("res://scripts/simulation/deepholds_quest_conte
 const KRAGMOOR_RUNESMITH = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 const CRIMSON_COURT = preload("res://scripts/simulation/crimson_court_quest_content.gd")
 const REDDALE_ESPIONAGE = preload("res://scripts/simulation/reddale_espionage_quest_content.gd")
+const MILLBROOK_DRAGON = preload("res://scripts/simulation/millbrook_dragon_quest_content.gd")
 const CORVANE_AMBASSADOR = preload("res://scripts/simulation/corvane_ambassador_content.gd")
 const ORE_ROAD_REOPENED = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const STOLEN_DELIVERY = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -69,6 +70,7 @@ const QUEST_CONTENT_MODULES: Array[Dictionary] = [
 	{"id": "crimson_court", "register": Callable(CRIMSON_COURT, "register_definition")},
 	{"id": "spy_on_guild", "register": Callable(REDDALE_ESPIONAGE, "register_spy_on_guild")},
 	{"id": "spy_on_baron", "register": Callable(REDDALE_ESPIONAGE, "register_spy_on_baron")},
+	{"id": "millbrook_dragon", "register": Callable(MILLBROOK_DRAGON, "register_definition")},
 	{"id": "corvane_watch", "register": Callable(CORVANE_AMBASSADOR, "register_definition")},
 	{"id": "ore_road_reopened", "register": Callable(ORE_ROAD_REOPENED, "register_definition")},
 	{"id": "buried_road", "register": Callable(ORE_ROAD_REOPENED, "register_buried_road_definition")},
