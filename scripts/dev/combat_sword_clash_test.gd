@@ -241,7 +241,7 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	# transform is then frozen for the complete arm-only strike.
 	var desired_wrist_reach := (shoulder_to_elbow + elbow_to_wrist) * ARM_ONLY_WRIST_EXTENSION_FRACTION
 	var aldric_seed_root := aldric.global_position
-	for placement_iteration in range(10):
+	for placement_iteration in range(16):
 		await get_tree().process_frame
 		var shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
 		attack_direction = (contact_target - shoulder_world).normalized()
@@ -269,14 +269,27 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			return
 		var wrist_world: Vector3 = aldric_skeleton.global_transform * wrist_model
 		var measured_wrist_reach := shoulder_world.distance_to(wrist_world)
-		# Set the whole character at 90% of measured upper-arm + forearm reach.
-		# Crucially, translate Aldric.global_position: this carries pelvis, torso,
-		# shoulder and both feet together. Moving only the feet would leave the
-		# shoulder behind and reproduce the original false reach failure.
-		var reach_error := measured_wrist_reach - desired_wrist_reach
+		# Solve the horizontal component from the current shoulder-to-wrist
+		# vector on every iteration. Reusing the seed approach direction lets
+		# Aldric walk straight through Wren and continue away from the target.
+		var wrist_delta := wrist_world - shoulder_world
+		var vertical_delta := wrist_delta.y
+		if absf(vertical_delta) >= desired_wrist_reach:
+			_fail("Wrist target is vertically outside the 90%% arm-reach envelope (vertical=%.3f m, reach=%.3f m)" % [vertical_delta, desired_wrist_reach])
+			return
+		var horizontal_to_wrist := Vector3(wrist_delta.x, 0.0, wrist_delta.z)
+		var current_horizontal_reach := horizontal_to_wrist.length()
+		if current_horizontal_reach < 0.001:
+			_fail("Cannot solve whole-body stance: wrist target has no horizontal separation from Aldric's shoulder")
+			return
+		var desired_horizontal_reach := sqrt(maxf(
+			0.0,
+			desired_wrist_reach * desired_wrist_reach - vertical_delta * vertical_delta
+		))
+		var horizontal_correction := current_horizontal_reach - desired_horizontal_reach
 		var pose_valid := bool(candidate.get("ok", false)) and bool(pose.get("valid", false)) and bool(pose.get("weapon_valid", false))
 		best_extension_fraction = measured_wrist_reach / maxf(0.001, shoulder_to_elbow + elbow_to_wrist)
-		if pose_valid and absf(reach_error) <= 0.015:
+		if pose_valid and absf(horizontal_correction) <= 0.015:
 			best_pose = pose.duplicate(true)
 			best_distance = Vector2(
 				contact_target.x - aldric.global_position.x,
@@ -285,18 +298,15 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			stance_solved = true
 			aldric_director.stop_reach(&"right")
 			break
-		if absf(reach_error) <= 0.015:
+		if absf(horizontal_correction) <= 0.015:
 			var reason := str(candidate.get("reason", pose.get("reason", pose.get("reasons", "pose rejected"))))
 			candidate_rejections[reason] = int(candidate_rejections.get(reason, 0)) + 1
-			_fail("The measured 90%-extension wrist pose is rejected by arm limits or body collision: " + reason)
+			_fail("The measured 90%%-extension wrist pose is rejected by arm limits or body collision: " + reason)
 			return
-		if horizontal_approach_direction.length_squared() < 1.0e-8:
-			_fail("Cannot position Aldric's whole actor root: the target approach direction is degenerate")
-			return
-		# Move the entire actor along the shoulder-to-target line, then recompute
-		# the skeleton, shoulder and weapon grip on the next iteration. This is
-		# setup placement only; both actor roots are frozen once the strike begins.
-		var root_translation := horizontal_approach_direction * clampf(reach_error, -0.35, 0.35)
+		# Translate the entire actor along the *current* shoulder-to-wrist line.
+		# This moves pelvis, torso, shoulder and feet together; recomputing the
+		# vector each pass prevents crossing the target and continuing past it.
+		var root_translation := horizontal_to_wrist.normalized() * clampf(horizontal_correction, -0.20, 0.20)
 		aldric.global_position += root_translation
 		stance_correction_total += root_translation
 		await get_tree().process_frame
