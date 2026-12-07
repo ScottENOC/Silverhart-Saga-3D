@@ -12,6 +12,7 @@ on:
       - "tests/test_ara_runtime_ring_geometry.gd"
       - "tests/test_ara_runtime_projection.gd"
       - "tests/test_ara_runtime_shell_geometry.gd"
+      - "tests/test_ara_runtime_radial_caster.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -54,3 +55,5 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_projection.gd
       - name: Test native fitted shell construction and hems
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_shell_geometry.gd
+      - name: Test native radial garment casting and nearest-surface projection
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_radial_caster.gd
