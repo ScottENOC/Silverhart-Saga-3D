@@ -18,10 +18,11 @@ The shipped game will generate Ara garments in native Godot/GDScript. The existi
 2. Ara body coordinate model (VInfo, joints, axes and landmarks).
 3. Geometry, ring, projection, fitted-shell and mesh-assembly primitives.
 4. Radial casting and wearer-fitted skirt/waistband geometry.
-5. Bikini top and bottom builders, compared against TypeScript reference fixtures.
-6. Native Godot ArrayMesh, material and texture attachment to the wearer's live Skeleton3D/Skin.
-7. Player and Wren in-game fit/deformation review.
-8. Route all supported equipment through the native generator, then remove the old GLB catalogue/allocator and the abandoned GodotJS bridge.
+5. Bikini bottom panel, drape and gusset geometry; then bikini top.
+6. Complete swimwear trims/materials and compare both builders against TypeScript reference fixtures.
+7. Native Godot ArrayMesh, material and texture attachment to the wearer's live Skeleton3D/Skin.
+8. Player and Wren in-game fit/deformation review.
+9. Route all supported equipment through the native generator, then remove the old GLB catalogue/allocator and the abandoned GodotJS bridge.
 
 ## Current implementation
 
@@ -33,12 +34,13 @@ The shipped game will generate Ara garments in native Godot/GDScript. The existi
 - `ara_runtime_shell_geometry.gd`: fitted body-face selection, UV seam correction, shell offsets, optional Laplacian relaxation, hem smoothing, inner rim construction and source-body vertex references.
 - `ara_runtime_radial_caster.gd`: exact triangle ray hits and closest-point-on-triangle projection for the radial garment builders.
 - `ara_runtime_skirt_geometry.gd`: wearer-fitted skirt surface, solid waistband and per-vertex skin-follow coordinates.
+- `ara_runtime_bikini_bottom_geometry.gd`: native front/back brief panels, shared side-seam sampling, neighbour recovery for radial misses, fabric-tension morphological drape, and a continuous underside-clearance gusset. Returns UV-mapped panel meshes and diagnostics; cords, trims, swimwear materials and skin binding are not yet part of this builder.
 
 ## Validation status
 
-All current focused native regression tests pass in CI on commit `78d144236a10909cb2e13773666d63ad031b3f03`. The native workflow covers the body coordinate model, mesh assembly, live surface assembly, barycentric skin transfer, ring geometry, projected patches, fitted shells, radial casting and skirt/waistband geometry. GDScript indentation, PR-focused validation and combat initiative CI are also green.
+The current focused native regression tests pass through the skirt/waistband milestone on commit `78d144236a10909cb2e13773666d63ad031b3f03`. A new bikini-bottom fixture and CI step have been added on the current PR head, but that run has not yet reported a result. The bottom test checks generated front/back panels, shared gusset joins, mesh topology and non-empty geometry on a synthetic closed body surface.
 
-These are algorithm/regression tests, not proof of production-body parity. The shell, radial caster and skirt currently have synthetic fixtures; the native output has not yet been compared comprehensively against TypeScript on accepted production Ara bodies. The bikini builders and full live equipment path are not implemented yet. This PR is deliberately not merge-ready.
+These are algorithm/regression tests, not proof of production-body parity. The shell, radial caster, skirt and first bikini-bottom builder still need comparison against TypeScript on accepted production Ara bodies. The bottom currently returns fitted panel/gusset geometry only; trim cords, material selection, garment-part assembly and live skin binding remain outstanding. The bikini top and full live equipment path are not implemented yet. This PR is deliberately not merge-ready.
 
 ## Radial garment projection
 
