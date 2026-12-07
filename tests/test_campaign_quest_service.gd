@@ -22,6 +22,7 @@ const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_h
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
@@ -40,6 +41,7 @@ const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campa
 func _initialize() -> void:
 	_test_registry_registration()
 	_test_kragmoor_runesmith_quests()
+	_test_kragmoor_deepholds_quests()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
 	_test_unconfigured_service_fails_safely()
@@ -94,7 +96,7 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 43, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 45, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
@@ -178,6 +180,76 @@ func _inventory_count(character: CharacterState, item_id: String) -> int:
 	return total
 
 
+
+func _test_kragmoor_deepholds_quests() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	simulation.register_character(player)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID))
+	assert(simulation.campaign_journal.quest_definitions.has(KRAGMOOR_DEEPHOLDS_CONTENT.LAST_HOLD_ID))
+
+	var king_opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	assert(String(king_opening.get("choices", [])[0].get("id", "")) == "deepholds_infestation_accept")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"deepholds_infestation_accept"})
+	assert(bool(accepted.get("quest_started", false)))
+	var foreman := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_foreman")
+	assert(String(foreman.get("speaker", "")) == "Foreman Dornik Coalbeard")
+
+	var vermin_a := CharacterState.new("deepholds_vermin_a", "Tunnel Vermin A", Vector2i(20, 20))
+	var vermin_b := CharacterState.new("deepholds_vermin_b", "Tunnel Vermin B", Vector2i(21, 20))
+	vermin_a.side = "enemy"
+	vermin_b.side = "enemy"
+	simulation.register_character(vermin_a)
+	simulation.register_character(vermin_b)
+	var roster: Array[String] = ["deepholds_vermin_a", "deepholds_vermin_b"]
+	var registered_roster := LOCAL_QUEST_DIALOGUE.register_kragmoor_vermin_encounter(simulation, roster)
+	assert(bool(registered_roster.get("ok", false)))
+	assert(vermin_a.tags.has("deepholds_vermin") and vermin_b.tags.has("deepholds_vermin"))
+	vermin_a.alive = false
+	LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID).get("status", "")) == "active", "The infestation must remain active while any registered vermin survives.")
+	vermin_b.alive = false
+	var cleared_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID).get("status", "")) == "completed")
+	assert(player.experience == 200)
+	assert(_inventory_count(player, "deep_crystal") == 1)
+	assert(bool(simulation.campaign_journal.world_flag(KRAGMOOR_DEEPHOLDS_CONTENT.PASSAGE_REVEALED_FLAG, false)))
+	assert(String(cleared_dialogue.get("speaker", "")) == "King Balrik Deepholm")
+
+	var warning := LOCAL_QUEST_DIALOGUE.read_sunken_deep_warning(simulation)
+	assert(bool(warning.get("ok", false)))
+	var last_hold_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	assert(String(last_hold_offer.get("choices", [])[0].get("id", "")) == "kragmoor_last_hold_report_warning")
+	var reported := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_last_hold_report_warning"})
+	assert(bool(reported.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.LAST_HOLD_ID).get("status", "")) == "active")
+
+	var thraintalk := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+	var counsel_choice := ""
+	for choice_value in thraintalk.get("choices", []):
+		if String(choice_value.get("id", "")) == "kragmoor_last_hold_thrain_counsel":
+			counsel_choice = String(choice_value.id)
+	assert(counsel_choice == "kragmoor_last_hold_thrain_counsel", "Thrain's counsel should be available through his existing dialogue.")
+	var counsel := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":counsel_choice})
+	assert(bool(counsel.get("ok", false)))
+	assert(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.LAST_HOLD_ID).get("decisions", {}).has("thrain_counsel"))
+
+	var decision_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	var survey_choice := ""
+	for choice_value in decision_dialogue.get("choices", []):
+		if String(choice_value.get("id", "")) == "kragmoor_last_hold_survey":
+			survey_choice = String(choice_value.id)
+	assert(survey_choice == "kragmoor_last_hold_survey")
+	var policy_result := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":survey_choice})
+	assert(bool(policy_result.get("quest_completed", false)))
+	assert(String(simulation.campaign_journal.world_flag(KRAGMOOR_DEEPHOLDS_CONTENT.POLICY_FLAG, {}).get("mode", "")) == "survey")
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.LAST_HOLD_ID).get("status", "")) == "completed")
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_last_hold_survey"}).get("ok", false)) == false, "The Last Hold must not resolve twice.")
+	simulation.free()
+
+
 func _test_campaign_coordinator_initialization() -> void:
 	var simulation := WorldSimulation.new()
 	var coordinator := CAMPAIGN_COORDINATOR.new()
@@ -207,7 +279,7 @@ func _test_service_journal_facade() -> void:
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
 	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 43, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.size() == 45, "The service facade should expose every registered quest-content module.")
 	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
