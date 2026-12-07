@@ -35,6 +35,15 @@ function textureKey(uri: string | undefined): string {
   return decodeURIComponent(encoded);
 }
 
+/** Convert nested Godot dictionary wrappers as well as the top-level value. */
+function dictionaryProxy<T>(value: unknown): T {
+  if (value && typeof value === "object") {
+    const candidate = value as { proxy?: () => unknown };
+    if (typeof candidate.proxy === "function") return candidate.proxy() as T;
+  }
+  return value as T;
+}
+
 export default class AraGarmentGeneratorRuntime extends RefCounted {
   /** Build one garment using the live wearer's extracted Ara surface. */
   build_garment(surfaceInput: RuntimeCharacterSurfaceInput, options: RuntimeGarmentOptions): GDictionary {
@@ -47,26 +56,39 @@ export default class AraGarmentGeneratorRuntime extends RefCounted {
   }
 
   private _build_garment_unchecked(surfaceInput: RuntimeCharacterSurfaceInput, options: RuntimeGarmentOptions): GDictionary {
-    // GDScript dictionaries arrive as GDictionary wrappers. Use their
-    // supported proxy view so the existing plain-object API can consume them.
-    const input = (surfaceInput as unknown as GDictionary).proxy() as unknown as RuntimeCharacterSurfaceInput;
-    const garmentOptions = (options as unknown as GDictionary).proxy() as unknown as RuntimeGarmentOptions;
-    const inputSurfaces = Array.from(input.surfaces);
-    // Godot's Packed*Array values arrive as typed arrays. Normalize element
-    // widths at the boundary before calling the shared API.
+    // GDScript dictionaries can be nested inside GArray values. Convert each
+    // wrapper explicitly; a shallow top-level proxy is not sufficient for the
+    // surface records, joint map, or nested appearance options.
+    const input = dictionaryProxy<RuntimeCharacterSurfaceInput>(surfaceInput);
+    const rawOptions = dictionaryProxy<RuntimeGarmentOptions>(options);
+    const rawSurfaces = Array.from(input.surfaces as unknown as Iterable<unknown>);
     const normalizedInput: RuntimeCharacterSurfaceInput = {
       ...input,
       skeletonBoneNames: Array.from(input.skeletonBoneNames),
       targetBindIndices: Uint16Array.from(input.targetBindIndices),
-      surfaces: inputSurfaces.map((surface) => ({
-        ...surface,
-        coords: Float32Array.from(surface.coords),
-        normals: Float32Array.from(surface.normals),
-        faceSizes: Uint8Array.from(surface.faceSizes),
-        faceVerts: Uint32Array.from(surface.faceVerts),
-        ...(surface.skeletonBoneIndices ? { skeletonBoneIndices: Uint16Array.from(surface.skeletonBoneIndices) } : {}),
-        ...(surface.weights ? { weights: Float32Array.from(surface.weights) } : {}),
-      })),
+      jointPositions: Object.fromEntries(
+        Object.entries(dictionaryProxy<Record<string, unknown>>(input.jointPositions))
+          .map(([name, position]) => [name, Array.from(position as ArrayLike<number>) as [number, number, number]]),
+      ),
+      surfaces: rawSurfaces.map((rawSurface) => {
+        const surface = dictionaryProxy<RuntimeCharacterSurfaceInput["surfaces"][number]>(rawSurface);
+        return {
+          ...surface,
+          coords: Float32Array.from(surface.coords),
+          normals: Float32Array.from(surface.normals),
+          faceSizes: Uint8Array.from(surface.faceSizes),
+          faceVerts: Uint32Array.from(surface.faceVerts),
+          ...(surface.skeletonBoneIndices ? { skeletonBoneIndices: Uint16Array.from(surface.skeletonBoneIndices) } : {}),
+          ...(surface.weights ? { weights: Float32Array.from(surface.weights) } : {}),
+        };
+      }),
+    };
+    const garmentOptions: RuntimeGarmentOptions = {
+      ...rawOptions,
+      ...(rawOptions.style ? { style: dictionaryProxy<NonNullable<RuntimeGarmentOptions["style"]>>(rawOptions.style) } : {}),
+      ...(rawOptions.topStyle ? { topStyle: dictionaryProxy<NonNullable<RuntimeGarmentOptions["topStyle"]>>(rawOptions.topStyle) } : {}),
+      ...(rawOptions.bottomStyle ? { bottomStyle: dictionaryProxy<NonNullable<RuntimeGarmentOptions["bottomStyle"]>>(rawOptions.bottomStyle) } : {}),
+      ...(rawOptions.skirt ? { skirt: dictionaryProxy<NonNullable<RuntimeGarmentOptions["skirt"]>>(rawOptions.skirt) } : {}),
     };
     const assembly = assembleRuntimeBodySurface(normalizedInput);
     const built = buildRuntimeGarment(assembly.surface, garmentOptions);
