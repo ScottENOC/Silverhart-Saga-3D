@@ -8,6 +8,7 @@ on:
       - "tests/test_ara_runtime_skinning.gd"
       - "tests/test_ara_runtime_body_surface.gd"
       - "tests/test_ara_runtime_body.gd"
+      - "tests/test_ara_runtime_mesh_assembler.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -36,6 +37,8 @@ jobs:
         run: godot --headless --editor --path . --quit
       - name: Test native Ara body coordinate model
         run: godot --headless --path . --script res://tests/test_ara_runtime_body.gd
+      - name: Test native mesh assembly and angle-weighted normals
+        run: godot --headless --path . --script res://tests/test_ara_runtime_mesh_assembler.gd
       - name: Test native live body-surface assembly
         run: godot --headless --path . --script res://tests/test_ara_runtime_body_surface.gd
       - name: Test native barycentric skin transfer
