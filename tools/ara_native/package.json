@@ -9,7 +9,8 @@
     "build": "tsx build-fitting-data.ts",
     "generate": "tsx generate-ara-garment.ts",
     "generate:bikini": "tsx generate-ara-garment.ts --garment bikini",
-    "generate:skirt": "tsx generate-ara-garment.ts --garment skirt"
+    "generate:skirt": "tsx generate-ara-garment.ts --garment skirt",
+    "test:runtime-api": "tsx runtime-garment-api.test.ts"
   },
   "dependencies": {
     "fflate": "0.8.3"
