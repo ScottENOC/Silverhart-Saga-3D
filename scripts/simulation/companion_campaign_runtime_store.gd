@@ -100,7 +100,7 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 	if relationships == null or quest_chain == null or wren_arc == null or behaviour_memory == null or party_reactions == null or evergreen_dialogue == null:
 		return {}
 	return {
-		"version": 5,
+		"version": 6,
 		"relationships": relationships.to_dict(),
 		"quest_chain": quest_chain.to_dict(),
 		"wren_character_arc": wren_arc.to_dict(),
