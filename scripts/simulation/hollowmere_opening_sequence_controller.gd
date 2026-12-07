@@ -41,7 +41,10 @@ func begin(
 	# anyone begins the opening dialogue. The location adapter awaits every
 	# movement segment, so this is a real presentation gate, not a delay guess.
 	if move_soldiers_inside.is_valid():
-		await move_soldiers_inside.call()
+		var movement_result: Variant = await move_soldiers_inside.call()
+		if movement_result is Dictionary and not bool(movement_result.get("ok", false)):
+			push_warning("Hollowmere opening dialogue was held because the Ironbond party did not finish entering: %s" % movement_result)
+			return
 	if not is_inside_tree() or _resolved(is_shakedown_resolved):
 		return
 	if present_ambient.is_valid():
