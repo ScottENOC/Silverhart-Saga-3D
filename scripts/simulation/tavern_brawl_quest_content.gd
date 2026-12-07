@@ -6,6 +6,7 @@ extends RefCounted
 
 const QUEST_ID := "tavern_brawl"
 const OSKAR_QUEST_ID := "oskars_wager"
+const OSKAR_ID := "oskar_vinn"
 const ALLY_IDS: Array[String] = ["garrick_holt", "mira_ashbrook", "oskar_vinn"]
 const WREN_ID := "companion_wren_talbot"
 const ENEMY_IDS: Array[String] = [
