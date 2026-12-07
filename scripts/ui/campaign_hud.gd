@@ -71,6 +71,12 @@ var _configured: bool = false
 var _simulation: WorldSimulation
 
 
+func show_social_notification(message: String) -> void:
+	if resource_status_label == null:
+		return
+	resource_status_label.text = message.strip_edges()
+
+
 func configure(simulation: WorldSimulation, camera_rig: OrbitCameraRig, active_character_id: String) -> Dictionary:
 	if _configured:
 		return {"ok": false, "reason": "campaign_hud_already_configured"}
