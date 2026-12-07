@@ -2211,7 +2211,8 @@ func _test_crimson_court_source_flow() -> void:
 	assert(player.gold == 30 and player.experience == 150)
 	assert(not _has_test_item(player, CRIMSON_COURT_CONTENT.FANG_ITEM_ID))
 	assert(float(simulation.campaign_journal.faction_standings.get("silverhart_kingdom", 0.0)) == 15.0)
-	assert(float(simulation.campaign_journal.faction_knowledge.get("silverhart_kingdom", 0.0)) == 20.0)
+	assert(float(simulation.campaign_journal.npc_standings.get(CRIMSON_COURT_CONTENT.CLERIC_ID, 0.0)) == 15.0)
+	assert(float(simulation.campaign_journal.npc_knowledge.get(CRIMSON_COURT_CONTENT.CLERIC_ID, 0.0)) == 20.0)
 	simulation.free()
 
 
