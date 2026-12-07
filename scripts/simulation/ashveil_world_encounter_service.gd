@@ -43,9 +43,6 @@ static func ensure_ashveil(simulation: WorldSimulation, spawn_hex: Vector2i = AS
 			"firebolt_dmg": 1
 		},
 		"monster_template": {
-			"base_damage": 8,
-			"to_hit_melee": 5.0,
-			"to_hit_spell": 4.0,
 			"tags": ["dragon", "flying", "fire"]
 		}
 	}
@@ -71,9 +68,6 @@ static func ensure_ashveil(simulation: WorldSimulation, spawn_hex: Vector2i = AS
 	dragon.level = 8
 	dragon.side = "enemy"
 	dragon.combat_dormant = true
-	dragon.base_damage = 8
-	dragon.to_hit_melee = 5.0
-	dragon.to_hit_spell = 4.0
 	for tag in ["ashveil", "millbrook_dragon", "boss"]:
 		if not dragon.tags.has(tag):
 			dragon.tags.append(tag)
