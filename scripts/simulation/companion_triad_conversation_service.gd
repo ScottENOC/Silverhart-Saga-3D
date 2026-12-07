@@ -6,6 +6,7 @@ extends RefCounted
 const CONTENT := preload("res://scripts/simulation/companion_triad_conversation_content.gd")
 const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const PARTY_DYNAMICS := preload("res://scripts/simulation/party_conversation_dynamics_service.gd")
+const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const META_KEY := "companion_triad_conversation_state"
 const MINUTE := 60.0
 const HOUR := 3600.0
