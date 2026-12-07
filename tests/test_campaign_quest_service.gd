@@ -141,6 +141,7 @@ func _test_kragmoor_runesmith_quests() -> void:
 	var trust_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_runesmith_trust_turn_in"})
 	assert(bool(trust_turn_in.get("quest_completed", false)), "Thrain accepts one real starmetal shard.")
 	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TRUST_QUEST_ID).get("status", "")) == "completed")
+	assert(bool(simulation.campaign_journal.world_flag(KRAGMOOR_RUNESMITH_CONTENT.CRAFTING_UNLOCK_FLAG, false)), "The trust quest preserves Thrain's source commission unlock.")
 	assert(player.inventory.is_empty(), "The trust quest consumes its starmetal shard.")
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("dwarven_kingdom", 0.0)), 15.0))
 
