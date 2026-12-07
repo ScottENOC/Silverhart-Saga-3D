@@ -15,10 +15,12 @@ const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster
 static func register_definitions(journal: CampaignJournal) -> Dictionary:
 	if journal == null:
 		return {"ok":false,"reason":"missing_campaign_journal"}
+	if journal.quest_definitions.has(QUEST_ID):
+		return {"ok":true,"already_registered":true}
 	return journal.register_quest_definition({
 		"id":QUEST_ID,
-		"title":"Ashveil of the Lair",
-		"description":"Find the ember-scaled dragon Ashveil at its lair and end the threat to Millbrook.",
+		"title":"Ashveil of the Ashfall Peaks",
+		"description":"Hunt Ashveil, the young dragon nesting in the old lair in the Ashfall Peaks, east of Millbrook.",
 		"objectives":[{"id":OBJECTIVE_ID,"description":"Slay Ashveil, the ember-scaled dragon","target":1.0,"required":true}]
 	})
 
@@ -29,23 +31,26 @@ static func decorate_resident_dialogue(simulation: WorldSimulation, npc_id: Stri
 		return base_dialogue
 	var dialogue: Dictionary = base_dialogue.duplicate(true) if not base_dialogue.is_empty() else {
 		"speaker":"Petra Hollis",
-		"text":"Millbrook has suffered enough. The dragon in the eastern lair must be stopped.",
+		"text":"Don't get many travelers this far. Word is something's stirred up trouble on the road south of here — a house gone quiet, no smoke from the chimney, that sort of thing. Folks are saying it's a dragon. Probably just frightened talk, but...",
 		"choices":[]
 	}
+	var current_text := String(dialogue.get("text", ""))
+	if not current_text.contains("house gone quiet") and not current_text.contains("Ashfall Peaks"):
+		dialogue["text"] = current_text + ("\n\n" if not current_text.is_empty() else "") + "Don't get many travelers this far. Word is something's stirred up trouble on the road south of here — a house gone quiet, no smoke from the chimney, that sort of thing. Folks are saying it's a dragon. Probably just frightened talk, but..."
 	var journal = simulation.campaign_journal
 	var state: Dictionary = journal.quest_state(QUEST_ID)
 	var status := String(state.get("status", ""))
-	if status == "completed":
-		return dialogue
 	var choices: Array = dialogue.get("choices", []).duplicate(true)
 	if status == "active":
 		var dragon := simulation.get_character(DRAGON_ID)
 		if dragon != null and not dragon.alive:
-			choices.append({"id":"millbrook_dragon_report_kill","label":"Ashveil is dead. Millbrook is safe."})
+			choices.append({"id":"millbrook_dragon_report_kill","label":"It's dead."})
 		else:
-			choices.append({"id":"millbrook_dragon_status","label":"Tell me again where the lair is."})
+			choices.append({"id":"millbrook_dragon_status","label":"Please tell me where the lair is again."})
+	elif status == "completed":
+		choices.append({"id":"millbrook_dragon_completed","label":"How's the valley doing?"})
 	else:
-		choices.append({"id":"millbrook_dragon_topic","label":"Tell me about the dragon."})
+		choices.append({"id":"millbrook_dragon_topic","label":"What was that about a dragon?"})
 	dialogue["choices"] = choices
 	return dialogue
 
@@ -98,19 +103,25 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 		"millbrook_dragon_topic":
 			return {"handled":true,"ok":true,"dialogue":{
 				"speaker":"Petra Hollis",
-				"text":"An ember-scaled dragon has made its lair east of Millbrook. It has burned livestock and driven people from the fields. I cannot promise a safe hunt, only that the village will remember whoever ends this.",
-				"choices":[{"id":"millbrook_dragon_accept","label":"I will hunt Ashveil."},{"id":"millbrook_dragon_leave","label":"I need to prepare."}]
+				"text":"There's an old lair up in the Ashfall Peaks. If it's really a dragon, that's where it'll be. Take care.",
+				"choices":[{"id":"millbrook_dragon_accept","label":"I'll go kill it."},{"id":"millbrook_dragon_leave","label":"That's not my problem."}]
 			}}
 		"millbrook_dragon_accept":
 			return _start_quest(simulation)
 		"millbrook_dragon_status":
 			return {"handled":true,"ok":true,"dialogue":{
 				"speaker":"Petra Hollis",
-				"text":"The lair lies east of Millbrook, marked by the blackened outcrop. Ashveil must be slain before the village can rest.",
-				"choices":[{"id":"millbrook_dragon_report_kill","label":"Ashveil is dead."},{"id":"millbrook_dragon_leave","label":"I will return."}]
+				"text":"Please tell me you're not going up there without a plan. I marked the direction on your map.",
+				"choices":[{"id":"millbrook_dragon_leave","label":"I'll be careful."}]
 			}}
 		"millbrook_dragon_report_kill":
 			return _complete_quest(simulation)
+		"millbrook_dragon_completed":
+			return {"handled":true,"ok":true,"dialogue":{
+				"speaker":"Petra Hollis",
+				"text":"The valley owes you a debt. Take care on the road.",
+				"choices":[{"id":"millbrook_dragon_leave","label":"Take care, Petra."}]
+			}}
 		"millbrook_dragon_leave":
 			return {"handled":true,"ok":true,"close":true}
 	return {"handled":false}
@@ -120,6 +131,8 @@ static func _start_quest(simulation: WorldSimulation) -> Dictionary:
 	var started: Dictionary = simulation.campaign_journal.start_quest(QUEST_ID)
 	if not bool(started.get("ok", false)):
 		return _failure("Petra's dragon hunt could not be started.")
+	simulation.campaign_journal.set_world_flag("millbrook_dragon_lair_revealed", true)
+	simulation.campaign_journal.record_decision(QUEST_ID, "lair_reveal_radius", 10)
 	var dragon := simulation.get_character(DRAGON_ID)
 	if dragon != null and not dragon.alive:
 		var completed := _complete_quest(simulation)
