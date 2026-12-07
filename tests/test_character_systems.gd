@@ -527,6 +527,20 @@ func _test_canonical_weapon_skill_runtime() -> void:
 	_check(is_equal_approx(float(result.get("hit_chance", 0.0)), 55.0), "Sword variants derive canonical sword_hit rank")
 	_check(int(result.get("raw_damage", 0)) == 6, "Sword variants derive sword_dmg in the normal resolver")
 
+	var bow_attacker := CharacterState.new("bow_skill_attacker", "Bow Skill Attacker")
+	bow_attacker.time_points = 20.0
+	bow_attacker.base_damage = 1
+	bow_attacker.skills["bow_hit"] = 1
+	bow_attacker.skills["bow_dmg"] = 1
+	var bow := ItemCatalog.create_instance("bow", "skill_bow")
+	_check(bow_attacker.add_inventory_item(bow) and bow_attacker.equip_inventory_item("skill_bow"))
+	var bow_options := CombatRules.options_with_skill_ranks(bow_attacker, target, {})
+	_check(bool(bow_options.get("is_ranged", false)) and int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Bow resolves through ranged hit rules and bow_hit")
+	rng.seed = 11
+	var bow_result := CombatRules.resolve_attack(bow_attacker, target, {"time_point_cost": 1.0}, rng)
+	_check(is_equal_approx(float(bow_result.get("hit_chance", 0.0)), 55.0), "Bow proficiency adds five percentage points")
+	_check(int(bow_result.get("raw_damage", 0)) == 4, "Bow damage uses the same two-damage-per-rank weapon skill rule")
+
 	var axe_attacker := CharacterState.new("axe_skill_attacker", "Axe Skill Attacker")
 	axe_attacker.time_points = 20.0
 	axe_attacker.base_damage = 1
@@ -576,6 +590,10 @@ func _test_core_character_skill_runtime() -> void:
 	_check(character.base_health == 10 and character.max_health == 20 and character.health == 16, "Health adds ten current and maximum HP per rank from a ten-HP base")
 	_check(bool(SkillProgression.purchase(character, "health_regen").get("ok", false)))
 	_check(is_equal_approx(character.health_regeneration_per_time_point(), 0.2), "Constitution adds 0.1 HP regeneration per TP")
+	var baseline_regen := CharacterState.new("baseline_regen", "Baseline Regen")
+	_check(is_equal_approx(baseline_regen.health_regeneration_per_time_point(), 0.1), "Health regeneration has a 0.1 HP per TP baseline")
+	baseline_regen.skills["health_regen"] = 2
+	_check(is_equal_approx(baseline_regen.health_regeneration_per_time_point(), 0.3), "Each Health Regeneration rank adds another 0.1 HP per TP")
 	_check(bool(SkillProgression.purchase(character, "timePointRate").get("ok", false)))
 	_check(is_equal_approx(character.time_points_per_tick, 1.05), "Time Point Rate adds 0.05 TP per tick per rank")
 	_check(bool(SkillProgression.purchase(character, "quickRecovery").get("ok", false)))
