@@ -8,9 +8,15 @@
  */
 
 export interface RuntimeSkinSource {
-  /** Four source skeleton bone indices per body vertex (not Skin bind indices). */
+  /** Anatomical skin surface only; fitting details and piercings are deliberately excluded. */
+  coords: Float32Array;
+  faceSizes: Uint8Array;
+  faceVerts: Uint32Array;
+  /** Number of source influences stored for each body vertex (normally 4 or 8). */
+  influencesPerVertex: number;
+  /** Source Skeleton3D bone indices, not Skin bind indices. */
   skeletonBoneIndices: Uint16Array;
-  /** Four source influence weights per body vertex. */
+  /** Source influence weights. */
   weights: Float32Array;
   /** Maps Skeleton3D bone index -> bind index in the output MeshInstance3D Skin. */
   targetBindIndices: Uint16Array;
@@ -207,19 +213,21 @@ function nearestTriangle(point: Vec3, node: BvhNode, coords: Float32Array, best:
 }
 
 export function transferRuntimeSkinWeights(
-  surface: RuntimeSkinSurface,
   parts: RuntimeSkinnablePart[],
   source: RuntimeSkinSource,
 ): Record<string, number | string> {
-  const vertexCount = surface.coords.length / 3;
-  if (!Number.isInteger(vertexCount) || source.skeletonBoneIndices.length !== vertexCount * 4 || source.weights.length !== vertexCount * 4)
-    throw new Error("Runtime source skin arrays must contain four influences per body vertex");
+  const vertexCount = source.coords.length / 3;
+  const influences = source.influencesPerVertex;
+  if (!Number.isInteger(vertexCount) || !Number.isInteger(influences) || influences < 1 || source.skeletonBoneIndices.length !== vertexCount * influences || source.weights.length !== vertexCount * influences)
+    throw new Error("Runtime source skin arrays do not match the declared influences per anatomical vertex");
   if (!source.targetBindIndices.length) throw new Error("Runtime output Skin has no bone bindings");
   for (let i = 0; i < source.weights.length; i++) {
     if (!Number.isFinite(source.weights[i]) || source.weights[i] < 0)
       throw new Error("Runtime source skin contains an invalid weight");
   }
-  const triangles = makeTriangles(surface);
+  if (source.faceVerts.length !== source.faceSizes.reduce((sum, size) => sum + size, 0) || source.faceSizes.some((size) => size < 3))
+    throw new Error("Runtime anatomical skin topology is inconsistent");
+  const triangles = makeTriangles(source);
   if (!triangles.length) throw new Error("Runtime skin source contains no triangles");
   const tree = buildBvh(triangles);
   let garmentVertices = 0, maxDistance = 0, totalInfluences = 0, maxInfluences = 0;
@@ -236,7 +244,7 @@ export function transferRuntimeSkinWeights(
         const query: Vec3 = [queries[offset], queries[offset + 1], queries[offset + 2]];
         if (!query.every(Number.isFinite)) throw new Error("Runtime garment skinAt contains non-finite coordinates");
         const best = { distance: INF, triangle: null as Triangle | null, bary: [1, 0, 0] as [number, number, number] };
-        nearestTriangle(query, tree, surface.coords, best);
+        nearestTriangle(query, tree, source.coords, best);
         if (!best.triangle) throw new Error("Could not find an anatomical skin triangle for garment vertex " + vertex);
         const triangle = best.triangle;
         const sourceVertices = [triangle.a, triangle.b, triangle.c];
@@ -245,8 +253,8 @@ export function transferRuntimeSkinWeights(
           const bodyVertex = sourceVertices[corner];
           const factor = best.bary[corner];
           if (factor <= 0) continue;
-          for (let influence = 0; influence < 4; influence++) {
-            const sourceOffset = bodyVertex * 4 + influence;
+          for (let influence = 0; influence < influences; influence++) {
+            const sourceOffset = bodyVertex * influences + influence;
             const weight = source.weights[sourceOffset] * factor;
             if (weight <= 1e-5) continue;
             const skeletonBone = source.skeletonBoneIndices[sourceOffset];
