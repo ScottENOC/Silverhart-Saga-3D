@@ -4,6 +4,7 @@ extends RefCounted
 ## CompanionQuestChainState owns persistent quest, clue, relationship and arc state.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const QUEST_ID := "alden_uncounted"
 const COMPANION_ID := "brother_alden"
@@ -134,6 +135,14 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				var response := String(option.get("response", "Alden gives a quiet nod. “Then let’s begin with the records.”"))
 				return {"handled":true,"ok":true,"dialogue":{"speaker":COMPANION_NAME,"text":response,"choices":[{"id":"continue","label":"Let’s go."}]}}
 		return _choice_failure(COMPANION_NAME, "Alden has no answer to that.")
+	if choice_id == "alden_uncounted_review_menu":
+		var outcomes := ["restore_names","quiet_memorial","hunt_missing","rites_over_names"]
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review_menu(simulation, QUEST_ID, outcomes, "alden_uncounted_review:", "alden_uncounted_review_back")}
+	if choice_id.begins_with("alden_uncounted_review:"):
+		var outcome := choice_id.trim_prefix("alden_uncounted_review:")
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review(simulation, QUEST_ID, outcome, "alden_uncounted_review_back")}
+	if choice_id == "alden_uncounted_review_back":
+		return {"handled":true,"ok":true,"dialogue":_resolution_dialogue(simulation)}
 	if choice_id == "alden_uncounted_resolve":
 		var resolution_id := String(choice.get("resolution_id", ""))
 		var resolved := chain.resolve_prerequisite(
@@ -198,6 +207,7 @@ static func _resolution_dialogue(simulation: WorldSimulation) -> Dictionary:
 		})
 	if not _companion_views(simulation).is_empty():
 		choices.append({"id":"alden_uncounted_counsel","label":"Ask what the others think."})
+	choices.append({"id":"alden_uncounted_review_menu","label":"Consider what the others may think of each choice."})
 	choices.append({"id":"continue","label":"Not yet."})
 	return {
 		"body":"Alden lays the garrison roll beside the cathedral book. “Three names recovered. Three still unknown. One body missing between here and Silverhart.” He looks up. “The monastery taught me not to cling to names, titles or bodies. I am beginning to wonder when letting go becomes an excuse not to hold anyone accountable.”",
