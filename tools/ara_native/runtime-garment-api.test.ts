@@ -84,9 +84,15 @@ throws(
     regions: new Uint8Array([0]),
     faceSizes: new Uint8Array([3]),
     faceVerts: new Uint32Array([0, 0, 0]),
-    jointPositions: {},
+    jointPositions: {
+      "upperleg01.L____head": [0, 0, 0],
+      "upperleg01.R____head": [0, 0, 0],
+      "neck01____head": [0, 2, 0],
+      "upperarm01.L____head": [1, 1, 0],
+      "upperarm01.R____head": [-1, 1, 0],
+    },
   }), { kind: "skirt" }),
-  /missing body-derived chest fitting landmarks/,
+  /missing a valid body-derived joint landmark: chest.L____tail/,
 );
 
 
