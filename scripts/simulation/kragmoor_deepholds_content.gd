@@ -311,7 +311,7 @@ static func _start_last_hold(simulation: WorldSimulation) -> Dictionary:
 	journal.record_decision(LAST_HOLD_ID, "warning_reported", "yes")
 	var relationships := PERSISTENT_RELATIONSHIPS.state_for(simulation)
 	if relationships != null:
-		relationships.record_event("balrik_deepholm", "last_hold:warning_reported", {"familiarity":3,"trust":4,"friendship":2}, "Reported the Sunken Deep warning to King Balrik")
+		relationships.record_event("balrik_deepholm", "last_hold:warning_reported", {"familiarity":3,"trust":4,"friendship":2})
 	return {
 		"handled":true,"ok":true,"quest_started":true,
 		"status_message":"Quest added: The Last Hold.",
@@ -331,7 +331,7 @@ static func _record_counsel(simulation: WorldSimulation, decision_id: String) ->
 	if decision_id == "thrain_counsel":
 		var relationships := PERSISTENT_RELATIONSHIPS.state_for(simulation)
 		if relationships != null:
-			relationships.record_event("thrain_emberhand", "last_hold:asked_for_counsel", {"familiarity":2,"trust":3,"friendship":2}, "Asked Thrain for counsel on the Sunken Deep")
+			relationships.record_event("thrain_emberhand", "last_hold:asked_for_counsel", {"familiarity":2,"trust":3,"friendship":2})
 	else:
 		var companion_relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
 		if companion_relationships != null:
@@ -373,8 +373,8 @@ static func _resolve_policy(simulation: WorldSimulation, resolution: String) -> 
 	var relationship_state := PERSISTENT_RELATIONSHIPS.state_for(simulation)
 	if relationship_state != null:
 		var relationship_deltas: Dictionary = policy.get("relationship_deltas", {})
-		relationship_state.record_event("balrik_deepholm", "last_hold:resolution:" + resolution, relationship_deltas.get("balrik", {}), "Resolved the future of the Sunken Deep")
-		relationship_state.record_event("thrain_emberhand", "last_hold:resolution:" + resolution, relationship_deltas.get("thrain", {}), "Resolved the future of the Sunken Deep")
+		relationship_state.record_event("balrik_deepholm", "last_hold:resolution:" + resolution, relationship_deltas.get("balrik", {}))
+		relationship_state.record_event("thrain_emberhand", "last_hold:resolution:" + resolution, relationship_deltas.get("thrain", {}))
 	return {
 		"handled":true,"ok":true,"quest_completed":true,"status_message":"Quest complete: The Last Hold.",
 		"dialogue":{"speaker":BALRIK_NAME,"text":text,"choices":[{"id":"deepholds_king_leave","label":"Then it is decided."}]}
@@ -395,7 +395,7 @@ static func _balrik_memory_dialogue(simulation: WorldSimulation) -> Dictionary:
 		line = "When I say Kragmoor is the last hold, that is not a boast. The northern halls did not all fall in glorious battles. Some emptied. Some starved. Some made one clever gamble too many. We took their survivors in and learned to count survival as an achievement."
 	else:
 		line = "There are old maps in the vault with three dwarven crowns stamped across them. Children look at them and think they are history. I look at them and remember people arriving at Kragmoor with everything they owned tied to their backs. So yes, I am suspicious of grand recoveries. I am also tired of teaching our young that survival is the only future they are allowed to imagine."
-	relationships.record_event("balrik_deepholm", "balrik:last_hold_memory", {"familiarity":3,"trust":1,"friendship":4}, "Shared a memory of the northern holds")
+	relationships.record_event("balrik_deepholm", "balrik:last_hold_memory", {"familiarity":3,"trust":1,"friendship":4})
 	return {"handled":true,"ok":true,"dialogue":{"speaker":BALRIK_NAME,"text":line,"choices":[{"id":"deepholds_king_leave","label":"That makes the choice clearer."}]}}
 
 
