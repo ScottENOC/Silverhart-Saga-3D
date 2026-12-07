@@ -7,8 +7,8 @@
 ## Executive result
 
 - The pinned source inventory contains **72 quest IDs**: 49 Campaign 2 quest IDs, nine companion-chain chapters, eleven named character-arc quests, and three Seraphine governance quests.
-- **71 of 72 source IDs have a target-side representation** in `dev` at this snapshot. This is an ID/content-presence result only; it does not prove every source branch, reward, persistence rule, encounter or world interaction is complete.
-- The one source quest with no corresponding target quest implementation is **`orc_stronghold_trust` — Prove Your Strength**. The source offers it through Warlord Grukk Ironhide and resolves it by killing the troll east of Skarnak's Hold, then grants the source rewards and standing. The target tree has no matching quest content or troll-encounter adapter.
+- **71 of 72 source IDs have target-side content or an adapted content module** in `dev` at this snapshot. Some are implemented through shared modules or companion-chain state rather than a one-to-one quest file. This is a content-presence result only; it does not prove every source branch, reward, persistence rule, encounter or world interaction is complete.
+- The one source quest with no corresponding target quest implementation found is **`orc_stronghold_trust` — Prove Your Strength**. The source offers it through Warlord Grukk Ironhide and resolves it by killing the troll east of Skarnak's Hold, then grants the source rewards and standing. The target tree has no matching quest content or troll-encounter adapter.
 - The target has eight separate target-only quest IDs. They should remain distinct unless a source-level equivalence is demonstrated.
 - The most important non-stealth mechanics gaps are the Druid Grove/unicorn world behaviour, the greenskin assault side of Northwatch, and Runesmith crafting/commissions. The current PR from this audit starts the Runesmith crafting slice.
 
