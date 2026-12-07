@@ -7,7 +7,6 @@ const CONTENT := preload("res://scripts/simulation/companion_triad_conversation_
 const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const BEHAVIOUR_DIALOGUE := preload("res://scripts/simulation/companion_behaviour_dialogue_service.gd")
 const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
-const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const META_KEY := "companion_triad_conversation_state"
 const MINUTE := 60.0
 const HOUR := 3600.0
@@ -301,7 +300,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 	for tag_value in choice_tags:
 		evidence_tags[String(tag_value)] = 1.0
 	if not evidence_tags.is_empty():
-		RUNTIME_STORE.record_player_choice(
+		load("res://scripts/simulation/companion_campaign_runtime_store.gd").record_player_choice(
 			simulation,
 			"triad:%s:%s" % [String(scene.id), outcome_id],
 			"triad_conversation",
