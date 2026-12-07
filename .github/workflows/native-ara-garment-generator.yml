@@ -9,6 +9,7 @@ on:
       - "tests/test_ara_runtime_body_surface.gd"
       - "tests/test_ara_runtime_body.gd"
       - "tests/test_ara_runtime_mesh_assembler.gd"
+      - "tests/test_ara_runtime_ring_geometry.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -43,3 +44,5 @@ jobs:
         run: godot --headless --path . --script res://tests/test_ara_runtime_body_surface.gd
       - name: Test native barycentric skin transfer
         run: godot --headless --path . --script res://tests/test_ara_runtime_skinning.gd
+      - name: Test native hull rings and ring loft geometry
+        run: godot --headless --path . --script res://tests/test_ara_runtime_ring_geometry.gd
