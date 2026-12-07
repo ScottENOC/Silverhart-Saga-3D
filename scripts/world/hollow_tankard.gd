@@ -3719,6 +3719,10 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 		_refresh_tavern_floor_presentation()
 	if character_id == "player" and wilderness_creature_spawner != null:
 		wilderness_creature_spawner.player_moved(to_hex)
+	if simulation != null and simulation.is_in_combat and combat_hud != null:
+		var moved_state := simulation.get_character(character_id)
+		if moved_state != null:
+			combat_hud.add_combat_log_entry("%s moves." % moved_state.display_name)
 
 
 func _on_combat_action_resolved(result: Dictionary) -> void:
@@ -3741,7 +3745,7 @@ func _on_combat_action_resolved(result: Dictionary) -> void:
 		else:
 			combat_hud.add_combat_log_entry("%s misses %s." % [actor_name, target_name])
 	elif action_type == "cast_spell":
-		var spell_id := String(payload.get("spell_id", "spell"))
+		var spell_id := String(payload.get("spell_id", payload.get("effect", "spell")) )
 		var damage := int(payload.get("damage", 0))
 		if bool(payload.get("hit", false)):
 			combat_hud.add_combat_log_entry("%s casts %s on %s (%d damage)." % [actor_name, spell_id.capitalize(), target_name, damage])
