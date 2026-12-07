@@ -66,6 +66,17 @@ assert.throws(
 
 assert.throws(
   () => buildRuntimeGarment(surface({
+    coords: new Float32Array([Number.NaN, 0, 0]),
+    normals: new Float32Array([0, 1, 0]),
+    regions: new Uint8Array([0]),
+    faceSizes: new Uint8Array([3]),
+    faceVerts: new Uint32Array([0, 0, 0]),
+  }), { kind: "skirt" }),
+  /coordinates contain non-finite values/,
+);
+
+assert.throws(
+  () => buildRuntimeGarment(surface({
     coords: new Float32Array([0, 0, 0]),
     normals: new Float32Array([0, 1, 0]),
     regions: new Uint8Array([0]),
