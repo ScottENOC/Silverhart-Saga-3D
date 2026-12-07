@@ -36,6 +36,7 @@ const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_li
 const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -84,6 +85,14 @@ static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictio
 	return WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 
 
+static func register_kragmoor_vermin_encounter(simulation: WorldSimulation, character_ids: Array[String]) -> Dictionary:
+	return KRAGMOOR_DEEPHOLDS_CONTENT.register_vermin_encounter(simulation, character_ids)
+
+
+static func read_sunken_deep_warning(simulation: WorldSimulation) -> Dictionary:
+	return KRAGMOOR_DEEPHOLDS_CONTENT.record_sunken_deep_warning_read(simulation)
+
+
 static func register_reddale_missing_watch_encounter(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.register_missing_watch_goblins(simulation, spawn_hexes)
 
@@ -117,7 +126,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		return {}
 	var runesmith_dialogue := KRAGMOOR_RUNESMITH_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if not runesmith_dialogue.is_empty():
-		return runesmith_dialogue
+		return KRAGMOOR_DEEPHOLDS_CONTENT.decorate_thrain_dialogue(simulation, runesmith_dialogue)
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
 		return wren_crown_dialogue
@@ -272,8 +281,15 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
-	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador"]:
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+		var letter_dialogue := DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not letter_dialogue.is_empty():
+			return letter_dialogue
+		return KRAGMOOR_DEEPHOLDS_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["deepholds_foreman", "deepholds_foreman_dwarf_male"]:
+		return KRAGMOOR_DEEPHOLDS_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -514,6 +530,13 @@ static func resolve_choice(
 			status_message = "Quest complete: A Tonic for the Sickbed  ·  +20 gold  ·  +50 XP"
 	elif choice_id.begins_with("kragmoor_runesmith_"):
 		result = KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("kragmoor_last_hold_"):
+		result = KRAGMOOR_DEEPHOLDS_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
 		if not bool(result.get("ok", false)):
