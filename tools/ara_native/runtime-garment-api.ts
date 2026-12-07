@@ -40,8 +40,8 @@ export interface RuntimeGarmentOptions {
   kind: RuntimeGarmentKind;
   style?: Partial<GarmentStyle>;
   skirt?: Partial<SkirtParams> & { opacity?: number };
-  /** Optional material texture identifier policy; defaults to runtime:// URIs. */
-  textureUri?: (key: string) => string;
+  /** Optional texture identifiers; defaults to runtime:// URIs. */
+  texturePaths?: (key: string) => { map: string; normalMap: string };
 }
 
 export interface RuntimeGarmentPart extends GPart {
@@ -108,12 +108,15 @@ function createContext(surface: RuntimeBodySurface): {
     underwear: false,
     outfits: {},
     texture(key, make) {
-      const uri = options.textureUri?.(key) ?? ("runtime://" + encodeURIComponent(key));
-      if (!textures[uri]) textures[uri] = make();
+      if (!textures[key]) textures[key] = make();
+      const paths = options.texturePaths?.(key) ?? {
+        map: "runtime://" + encodeURIComponent(key) + "#color",
+        normalMap: "runtime://" + encodeURIComponent(key) + "#normal",
+      };
       return {
-        map: uri,
-        normalMap: textures[uri].normal ? uri + "#normal" : undefined,
-        alpha: textures[uri].alpha,
+        map: paths.map,
+        normalMap: textures[key].normal ? paths.normalMap : undefined,
+        alpha: textures[key].alpha,
       };
     },
   };
