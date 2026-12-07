@@ -33,7 +33,7 @@ func _run() -> void:
 	assert(standard.get("ok", false), "Default procedural skirt build failed: %s" % standard.get("error", "unknown"))
 	assert(standard.mesh is ArrayMesh and standard.mesh.get_surface_count() == 1, "Skirt body did not produce an ArrayMesh")
 	assert(standard.waistband_mesh is ArrayMesh, "Skirt waistband did not produce an ArrayMesh")
-	assert(standard.skin_reference.size() == standard.mesh.surface_get_array_len(0), "Skirt skin reference count differs from generated vertex count")
+	assert(standard.skin_reference.size() == standard.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(), "Skirt skin reference count differs from generated vertex count")
 	var standard_vertices: PackedVector3Array = standard.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	assert(standard_vertices.size() > 500, "Skirt geometry unexpectedly has too few vertices")
 	var min_y := INF
