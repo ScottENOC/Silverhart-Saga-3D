@@ -63,9 +63,7 @@ var _wood_gathering: Dictionary = {}
 var _tent_setup_running: Dictionary = {}
 var _pre_sleep_actor_transforms: Dictionary = {}
 var _pre_sleep_actor_rotations: Dictionary = {}
-var _pre_sleep_actor_local_transforms: Dictionary = {}
 var _sleep_position_index_by_character: Dictionary = {}
-var _sleep_final_destination_by_character: Dictionary = {}
 var _cook_phase_by_character: Dictionary = {}
 var _cook_task_running: Dictionary = {}
 var _meal_cook_character_id: String = ""
@@ -169,7 +167,6 @@ func stop() -> void:
 	_active_character_ids.clear()
 	_destination_by_character.clear()
 	_sleep_position_index_by_character.clear()
-	_sleep_final_destination_by_character.clear()
 	_activity_by_character.clear()
 	_activity_reached_by_character.clear()
 	_fire_starting.clear()
@@ -288,19 +285,10 @@ func _process_companion_step(character_id: String) -> void:
 	if state == null or not state.alive or not state.can_act():
 		_active_character_ids.erase(character_id)
 		_destination_by_character.erase(character_id)
-		_sleep_final_destination_by_character.erase(character_id)
 		_activity_by_character.erase(character_id)
 		return
 	var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
 	if state.axial == destination:
-		# Tent sleepers first converge on the same open-end entrance hex. Once
-		# they reach it, advance their authoritative destination to their own
-		# assigned sleeping hex; normal pathfinding and movement still do the work.
-		if _sleep_final_destination_by_character.has(character_id):
-			_destination_by_character[character_id] = _sleep_final_destination_by_character[character_id]
-			_sleep_final_destination_by_character.erase(character_id)
-			_activity_reached_by_character[character_id] = false
-			return
 		var activity := String(_activity_by_character.get(character_id, "socialise"))
 		if activity == "eat_meal" and not _meal_servings_presented.has(character_id):
 			var serving_actor: Variant = _actor_for_id(character_id)
@@ -655,7 +643,6 @@ func _plan_tent_layout() -> void:
 	var camp := simulation.camp_simulation
 	var tent_offsets: Array[Dictionary] = []
 	var tent_sleep_hexes: Array = []
-	var tent_entrance_hexes: Array[Vector2i] = []
 	var reserved: Dictionary = {}
 	var setup_hexes: Array[Vector2i] = []
 	for arrangement in camp.sleeping_arrangements:
@@ -705,16 +692,6 @@ func _plan_tent_layout() -> void:
 		for neighbour in HexGrid.neighbors(pair[0]):
 			if HexGrid.neighbors(pair[1]).has(neighbour):
 				shared_entrances.append(neighbour)
-		# The entrance nearest the fire/camp centre is the shared front opening.
-		# All tent occupants converge on this one cell before splitting to mats.
-		var entrance_hex := INVALID_HEX
-		var entrance_distance := 2147483647
-		for candidate in shared_entrances:
-			var distance := HexGrid.distance(candidate, _camp_hex)
-			if distance < entrance_distance:
-				entrance_distance = distance
-				entrance_hex = candidate
-		tent_entrance_hexes.append(entrance_hex)
 		for sleeping_hex in pair:
 			for neighbour in HexGrid.neighbors(sleeping_hex):
 				if pair.has(neighbour) or shared_entrances.has(neighbour):
@@ -730,7 +707,6 @@ func _plan_tent_layout() -> void:
 		reserved[pair[1]] = true
 	camp.site["tent_offsets"] = tent_offsets
 	camp.site["tent_sleep_hexes"] = tent_sleep_hexes
-	camp.site["tent_entrance_hexes"] = tent_entrance_hexes
 	# The companion assigned to erect the tent walks to one of its actual
 	# sleeping-footprint hexes, so the setup animation happens at the prop.
 	for character_id_value in camp.party_ids:
@@ -809,13 +785,11 @@ func move_party_to_sleeping_positions() -> void:
 	stop()
 	var camp := simulation.camp_simulation
 	var tent_sleep_hexes: Array = camp.site.get("tent_sleep_hexes", [])
-	var tent_entrance_hexes: Array = camp.site.get("tent_entrance_hexes", [])
 	for arrangement in camp.sleeping_arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
 		if tent_index < 0 or tent_index >= tent_sleep_hexes.size():
 			continue
 		var target_hexes: Array = tent_sleep_hexes[tent_index]
-		var entrance_hex: Vector2i = tent_entrance_hexes[tent_index] if tent_index < tent_entrance_hexes.size() else INVALID_HEX
 		var member_ids: Array = arrangement.get("character_ids", [])
 		var sleeper_ids: Array[String] = []
 		for member_id_value in member_ids:
@@ -833,12 +807,7 @@ func move_party_to_sleeping_positions() -> void:
 			var target_hex: Vector2i = target_value
 			var occupant_id := String(simulation.occupied_hexes.get(target_hex, ""))
 			if sleeper_ids.has(occupant_id):
-				var occupant_state := simulation.get_character(occupant_id)
-				if occupant_state != null and occupant_state.axial != target_hex and entrance_hex != INVALID_HEX and occupant_state.axial != entrance_hex:
-					_destination_by_character[occupant_id] = entrance_hex
-					_sleep_final_destination_by_character[occupant_id] = target_hex
-				else:
-					_destination_by_character[occupant_id] = target_hex
+				_destination_by_character[occupant_id] = target_hex
 				_sleep_position_index_by_character[occupant_id] = target_index
 			elif occupant_id.is_empty():
 				available_target_indices.append(target_index)
@@ -852,12 +821,7 @@ func move_party_to_sleeping_positions() -> void:
 			if target_index < 0:
 				continue
 			var target_hex: Vector2i = target_hexes[target_index]
-			var member_state := simulation.get_character(character_id)
-			if member_state != null and member_state.axial != target_hex and entrance_hex != INVALID_HEX and member_state.axial != entrance_hex:
-				_destination_by_character[character_id] = entrance_hex
-				_sleep_final_destination_by_character[character_id] = target_hex
-			else:
-				_destination_by_character[character_id] = target_hex
+			_destination_by_character[character_id] = target_hex
 			_sleep_position_index_by_character[character_id] = target_index
 			available_target_indices.erase(target_index)
 		for character_id_value in _destination_by_character:
@@ -922,75 +886,48 @@ func move_party_to_sleeping_positions() -> void:
 
 
 func _orient_sleeping_party(camp: CampSimulation) -> void:
-	# Place every sleeper on the bedroll assigned by CampWorldPresentation.
+	# Align every sleeper with the long axis of the mat assigned to their tent.
 	# The player is included here just like recruited companions.
 	var camp_position_value: Variant = camp.site.get("position", Vector3.ZERO)
 	var camp_position: Vector3 = camp_position_value if camp_position_value is Vector3 else Vector3.ZERO
-	var tent_offsets: Array = camp.site.get("tent_offsets", [])
-	var bedroll_index := 0
 	for arrangement in camp.sleeping_arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
-		if tent_index >= 0:
-			if tent_index >= tent_offsets.size() or not tent_offsets[tent_index] is Dictionary:
-				bedroll_index += arrangement.get("character_ids", []).size()
+		if tent_index < 0:
+			continue
+		var tent_offsets: Array = camp.site.get("tent_offsets", [])
+		if tent_index >= tent_offsets.size() or not tent_offsets[tent_index] is Dictionary:
+			continue
+		var tent_offset: Dictionary = tent_offsets[tent_index]
+		var yaw := float(tent_offset.get("rotation_y", 0.0))
+		var tent_position_value: Variant = tent_offset.get("position", Vector3.ZERO)
+		var tent_position: Vector3 = tent_position_value if tent_position_value is Vector3 else Vector3.ZERO
+		var sleep_positions: Array = tent_offset.get("sleep_positions", [])
+		var member_ids: Array = arrangement.get("character_ids", [])
+		for member_index in range(member_ids.size()):
+			var member_id := String(member_ids[member_index])
+			if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) != "sleep":
 				continue
-			var tent_offset: Dictionary = tent_offsets[tent_index]
-			var yaw := float(tent_offset.get("rotation_y", 0.0))
-			var tent_position_value: Variant = tent_offset.get("position", Vector3.ZERO)
-			var tent_position: Vector3 = tent_position_value if tent_position_value is Vector3 else Vector3.ZERO
-			var sleep_positions: Array = tent_offset.get("sleep_positions", [])
-			var member_ids: Array = arrangement.get("character_ids", [])
-			for member_index in range(member_ids.size()):
-				var member_id := String(member_ids[member_index])
-				if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) == "sleep":
-					var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
-					if actor == null or not is_instance_valid(actor):
-						push_warning("Camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
-					else:
-						_prepare_sleeping_actor(actor, member_id, yaw, true)
-						var actor_root := actor.get_parent() as Node3D if actor is Node else null
-						var sleep_position_index := int(_sleep_position_index_by_character.get(member_id, member_index))
-						if actor_root != null and sleep_position_index >= 0 and sleep_position_index < sleep_positions.size() and sleep_positions[sleep_position_index] is Vector3:
-							var sleep_local: Vector3 = sleep_positions[sleep_position_index]
-							var sleep_world := camp_position + tent_position + sleep_local.rotated(Vector3.UP, yaw)
-							sleep_world.y = camp_position.y
-							actor_root.global_position = sleep_world
-				bedroll_index += 1
-		else:
-			# Open-air sleeping bags are arranged radially around the camp.
-			# Match the same index, position and tangent used by the prop presenter.
-			var outdoor_ids: Array = arrangement.get("sleeping_bag_character_ids", [])
-			for member_id_value in outdoor_ids:
-				var member_id := String(member_id_value)
-				var angle := TAU * float(bedroll_index) / 6.0
-				var bedroll_offset := Vector3(cos(angle) * 2.0, 0.09, sin(angle) * 2.0)
-				var yaw := -atan2(bedroll_offset.z, bedroll_offset.x)
-				if String(camp.assignments.get(member_id, {}).get("activity", "sleep")) == "sleep":
-					var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
-					if actor == null or not is_instance_valid(actor):
-						push_warning("Outdoor camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
-					else:
-						_prepare_sleeping_actor(actor, member_id, yaw, false)
-						var actor_root := actor.get_parent() as Node3D if actor is Node else null
-						if actor_root != null:
-							actor_root.global_position = camp_position + bedroll_offset
-				bedroll_index += 1
-
-
-func _prepare_sleeping_actor(actor: Variant, member_id: String, yaw: float, lower_under_canvas: bool) -> void:
-	var actor_root := actor.get_parent() as Node3D if actor is Node else null
-	if actor_root != null and not _pre_sleep_actor_transforms.has(member_id):
-		_pre_sleep_actor_transforms[member_id] = actor_root.global_transform
-		_pre_sleep_actor_rotations[member_id] = actor.global_rotation if actor is Node3D else Vector3.ZERO
-		_pre_sleep_actor_local_transforms[member_id] = actor.transform if actor is Node3D else Transform3D.IDENTITY
-	if actor.has_method("set_camp_sleep_orientation"):
-		actor.call("set_camp_sleep_orientation", yaw)
-	elif actor is Node3D:
-		(actor as Node3D).global_rotation.y = yaw
-	if lower_under_canvas and actor is Node3D:
-		var actor_node := actor as Node3D
-		var original_transform: Transform3D = _pre_sleep_actor_local_transforms.get(member_id, actor_node.transform)
-		actor_node.position.y = original_transform.origin.y - 0.12
+			var actor: Variant = _actor_lookup.call(member_id) if _actor_lookup.is_valid() else null
+			if actor == null or not is_instance_valid(actor):
+				push_warning("Camp sleep could not orient actor '%s': actor lookup returned no live node." % member_id)
+				continue
+			var actor_root := actor.get_parent() as Node3D if actor is Node else null
+			if actor_root != null and not _pre_sleep_actor_transforms.has(member_id):
+				_pre_sleep_actor_transforms[member_id] = actor_root.global_transform
+				_pre_sleep_actor_rotations[member_id] = actor.global_rotation if actor is Node3D else Vector3.ZERO
+			if actor.has_method("set_camp_sleep_orientation"):
+				actor.call("set_camp_sleep_orientation", yaw)
+			elif actor is Node3D:
+				(actor as Node3D).global_rotation.y = yaw
+			var sleep_position_index := int(_sleep_position_index_by_character.get(member_id, member_index))
+			if sleep_position_index < 0 or sleep_position_index >= sleep_positions.size() or not sleep_positions[sleep_position_index] is Vector3:
+				continue
+			if actor_root == null:
+				continue
+			var sleep_local: Vector3 = sleep_positions[sleep_position_index]
+			var sleep_world := camp_position + tent_position + sleep_local.rotated(Vector3.UP, yaw)
+			sleep_world.y = camp_position.y
+			actor_root.global_position = sleep_world
 
 
 func restore_sleeping_party_positions() -> void:
@@ -1004,11 +941,8 @@ func restore_sleeping_party_positions() -> void:
 			actor_root.global_transform = _pre_sleep_actor_transforms[member_id]
 		if actor is Node3D and _pre_sleep_actor_rotations.has(member_id):
 			(actor as Node3D).global_rotation = _pre_sleep_actor_rotations[member_id]
-		if actor is Node3D and _pre_sleep_actor_local_transforms.has(member_id):
-			(actor as Node3D).transform = _pre_sleep_actor_local_transforms[member_id]
 	_pre_sleep_actor_transforms.clear()
 	_pre_sleep_actor_rotations.clear()
-	_pre_sleep_actor_local_transforms.clear()
 
 
 func complete_camp_setup_activity(character_id: String) -> bool:

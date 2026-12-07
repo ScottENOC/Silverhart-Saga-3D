@@ -225,6 +225,9 @@ func _run_sequence() -> void:
 		if actor.has_method("stop_moving"):
 			actor.call("stop_moving")
 		if index < 2:
+			# Lower the Ara model within its actor root, keeping the root and
+			# bedroll at ground level so the sleepers sit beneath the canvas.
+			ara.position.y -= 0.12
 			actor.global_position = target + IN_TENT_SLEEP_OFFSET
 		else:
 			# Match the outdoor bedroll's radial-layout tangent so Mirabel lies
