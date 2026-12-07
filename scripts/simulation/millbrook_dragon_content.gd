@@ -12,10 +12,10 @@ const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
 
 
-static func register_definitions(simulation: WorldSimulation) -> Dictionary:
-	if simulation == null or simulation.campaign_journal == null:
+static func register_definitions(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
 		return {"ok":false,"reason":"missing_campaign_journal"}
-	return simulation.campaign_journal.register_quest_definition({
+	return journal.register_quest_definition({
 		"id":QUEST_ID,
 		"title":"Ashveil of the Lair",
 		"description":"Find the ember-scaled dragon Ashveil at its lair and end the threat to Millbrook.",
