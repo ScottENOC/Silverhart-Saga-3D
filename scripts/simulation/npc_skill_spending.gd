@@ -12,6 +12,7 @@ const NON_PLAYER_RACE_BONUSES := {
 	"skeleton": {"strength": 1, "endurance": 2, "weapons": 1},
 	"zombie": {"strength": 2, "endurance": 4}
 }
+const MONSTER_RACES := ["goblin", "orc", "ogre", "troll", "revenant", "skeleton", "zombie", "minotaur", "harpy"]
 const RACIAL_TREES := {"dwarf": "dwarf", "elf": "elf", "goblin": "goblin", "orc": "orc"}
 const RACE_PACKAGES := {
 	"human": [["fighter", 18.0], ["rogue", 16.0], ["cleric", 12.0], ["wizard", 12.0], ["druid", 10.0], ["monk", 8.0], ["fighter/rogue", 8.0], ["fighter/cleric", 6.0], ["rogue/wizard", 5.0], ["fighter/wizard", 3.0], ["rogue/druid", 2.0]],
@@ -153,6 +154,10 @@ static func build_population(character: CharacterState, race: String, level: int
 	merged["mode"] = "population"
 	merged["authored"] = false
 	return build_npc(character, merged)
+
+static func is_monster_race(race: String) -> bool:
+	return MONSTER_RACES.has(race.to_lower().strip_edges())
+
 
 static func build_authored(character: CharacterState, race: String, class_sequence: Array[String], preferred_skills: Dictionary, seed: String, options: Dictionary = {}) -> Dictionary:
 	if class_sequence.is_empty():
