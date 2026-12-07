@@ -40,10 +40,10 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		return null
 
 	var is_progression_humanoid := _is_progression_humanoid(monster_type)
-	if not is_progression_humanoid:
-		state.creature_kind = monster_type
 	var base_hp := maxi(1, int(profile.get("base_hp", template.get("base_hp", 10))))
 	var state := CharacterState.new(character_id, String(profile.get("name", character_id)), spawn_hex)
+	if not is_progression_humanoid:
+		state.creature_kind = monster_type
 	state.progression_mode = "npc"
 	state.race = _race_for_monster_type(monster_type)
 	state.side = String(profile.get("side", "neutral"))
