@@ -14,7 +14,7 @@ const GUILDMASTER_ID := "guildmaster_petra_voss_human_female"
 const BARON_NAME := "Baron Corwin Aldervale"
 const GUILDMASTER_NAME := "Guildmaster Petra Voss"
 const KINGDOM_ID := "silverhart_kingdom"
-const IRONBOND_ID := "ironbond_merchants"
+const IRONBOND_ID := "ironbond_company"
 const DOUBLE_CROSS_STANDING := -40
 const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
 
@@ -25,14 +25,16 @@ static func register_definitions(journal: CampaignJournal) -> Dictionary:
 	var definitions := [
 		{
 			"id":SPY_ON_BARON_ID,
-			"title":"Spy on the Baron",
-			"description":"Recover Baron Corwin Aldervale's private tariff records for Guildmaster Petra Voss.",
+			"title":"A Look at the Ledgers",
+			"giver":GUILDMASTER_NAME,
+			"description":"Sneak into the Reddale manor and find the Baron's real tariff records, without being seen.",
 			"objectives":[{"id":OBJECTIVE_ID,"description":"Recover the baron's tariff records","target":1.0,"required":true}]
 		},
 		{
 			"id":SPY_ON_GUILD_ID,
-			"title":"Spy on the Guild",
-			"description":"Recover the merchants guild's private ledgers for Baron Corwin Aldervale.",
+			"title":"Eyes on the Guildhouse",
+			"giver":BARON_NAME,
+			"description":"Sneak into the Reddale guildhouse and find Ironbond's real ledgers, without being seen.",
 			"objectives":[{"id":OBJECTIVE_ID,"description":"Recover the guild's private ledger pages","target":1.0,"required":true}]
 		}
 	]
@@ -120,25 +122,35 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 static func _baron_dialogue(journal: CampaignJournal, player: CharacterState) -> Dictionary:
 	var guild_state: Dictionary = journal.quest_state(SPY_ON_GUILD_ID)
 	var baron_state: Dictionary = journal.quest_state(SPY_ON_BARON_ID)
+	var tribute_state: Dictionary = journal.quest_state("baron_tribute")
 	var guild_status := String(guild_state.get("status", ""))
 	var baron_status := String(baron_state.get("status", ""))
+	var tribute_status := String(tribute_state.get("status", ""))
+
+	# Source order: the Baron first confronts an active Ironbond spy mission.
 	if baron_status == "active" and not _decision_recorded(baron_state, "double_cross_offered"):
-		return _dialogue(BARON_NAME, "Petra Voss sent you to spy on me. I can see the shape of it. Serve Silverhart instead, and your work will be remembered.", [
-			{"id":"spy_on_baron_double_agent_accept","label":"I am loyal to Silverhart, not Petra."},
-			{"id":"spy_on_baron_double_agent_decline","label":"You are mistaken about me."}
+		journal.record_decision(SPY_ON_BARON_ID, "double_cross_offered", true)
+		return _dialogue(BARON_NAME, "I know Ironbond's coin when I smell it on someone. You've been pretending to court their favour so you could slip into my manor unnoticed — clever. Keep playing their spy, but bring what you learn to me first, and I'll see you rewarded properly. Cross me instead, and you'll find Reddale a very hard place to work in.", [
+			{"id":"spy_on_baron_double_agent_accept","label":"I'm your man on the inside now."},
+			{"id":"spy_on_baron_double_agent_decline","label":"You're wrong about me."}
 		])
+
+	# The tribute branch owns the Baron while that quest is active.
+	if tribute_status == "active":
+		return {}
 	if guild_status == "active":
 		if _has_item(player, GUILD_EVIDENCE_ID):
-			return _dialogue(BARON_NAME, "You have the guild's private ledgers? Let me see what they have been hiding.", [{"id":"spy_on_guild_turn_in","label":"I recovered the guild ledgers."},{"id":"spy_on_guild_leave","label":"Not yet."}])
-		return _dialogue(BARON_NAME, "The guild's private ledgers will show which shipments have been kept from the crown. Bring me the pages from their guildhouse.", [{"id":"spy_on_guild_leave","label":"I will find them."}])
+			return _dialogue(BARON_NAME, "You look like someone who's been somewhere they shouldn't. Tell me you found something.", [{"id":"spy_on_guild_turn_in","label":"Here — their ledgers. (Give evidence)"},{"id":"spy_on_guild_leave","label":"Not yet."}])
+		return _dialogue(BARON_NAME, "Still nothing from the guildhouse? Take your time — but not too much of it.", [{"id":"spy_on_guild_leave","label":"Working on it."}])
+	if guild_status == "failed":
+		return _dialogue(BARON_NAME, "Word reached me you were caught snooping around the guildhouse. That's put us both in a poor position. I won't ask that of you again.", [{"id":"spy_on_guild_leave","label":"..."}])
 	if guild_status == "completed":
 		return _dialogue(BARON_NAME, "The guild's books are no longer a mystery. You have done the kingdom a service.", [{"id":"spy_on_guild_leave","label":"The truth should be on record."}])
+
 	var kingdom_standing := float(journal.faction_standings.get(KINGDOM_ID, 0.0))
-	if guild_status.is_empty() and baron_status.is_empty() and kingdom_standing >= 20.0:
-		return _dialogue(BARON_NAME, "The merchants guild has grown comfortable hiding shipments and tariffs from the crown. I need someone to recover their private ledgers. Bring the pages to me, and I will see you rewarded.", [{"id":"spy_on_guild_accept","label":"I will investigate the guild."},{"id":"spy_on_guild_leave","label":"I cannot commit to that."}])
-	if guild_status.is_empty() and baron_status.is_empty():
-		return _dialogue(BARON_NAME, "The crown needs reliable allies before I can entrust you with a matter involving the merchants guild.", [{"id":"spy_on_guild_leave","label":"I understand."}])
-	return _dialogue(BARON_NAME, "Reddale's affairs are not yours to manage today.", [{"id":"espionage_leave","label":"Very well."}])
+	if guild_status.is_empty() and baron_status.is_empty() and tribute_status.is_empty() and kingdom_standing >= 20.0:
+		return _dialogue(BARON_NAME, "Ironbond's books don't add up, and Voss won't open them for any tax man I send. I need someone who isn't a tax man. Get into their guildhouse, find their real ledgers, and bring them to me — quietly. If you're seen, this goes badly for both of us.", [{"id":"spy_on_guild_accept","label":"I'll do it."},{"id":"spy_on_guild_leave","label":"Not my business."}])
+	return {}
 
 
 static func _guildmaster_dialogue(journal: CampaignJournal, player: CharacterState) -> Dictionary:
@@ -146,23 +158,29 @@ static func _guildmaster_dialogue(journal: CampaignJournal, player: CharacterSta
 	var guild_state: Dictionary = journal.quest_state(SPY_ON_GUILD_ID)
 	var baron_status := String(baron_state.get("status", ""))
 	var guild_status := String(guild_state.get("status", ""))
+
+	# Source order: Petra confronts the player about the Baron's active assignment.
 	if guild_status == "active" and not _decision_recorded(guild_state, "double_cross_offered"):
-		return _dialogue(GUILDMASTER_NAME, "You're carrying the Baron's assignment into my house. Work for Ironbond instead. Keep your cover, and bring us what you learn.", [
-			{"id":"spy_on_guild_double_agent_accept","label":"I will work for Ironbond from inside the Baron's circle."},
-			{"id":"spy_on_guild_double_agent_decline","label":"I am only here for the ledgers."}
+		journal.record_decision(SPY_ON_GUILD_ID, "double_cross_offered", true)
+		return _dialogue(GUILDMASTER_NAME, "I know why you're really here. The Baron's got you creeping through my guildhouse, doesn't he? Don't bother lying — I've seen that look before. Good work getting this close. Now here's what happens next: you keep pretending to work for him, and you bring what you find to me first. I'll make it worth your while. Unless, of course, I'm wrong, and you're actually loyal to him — in which case, I've got ways of making Reddale very uncomfortable for you.", [
+			{"id":"spy_on_guild_double_agent_accept","label":"I'm your man on the inside now."},
+			{"id":"spy_on_guild_double_agent_decline","label":"You're wrong about me."}
 		])
 	if baron_status == "active":
 		if _has_item(player, BARON_EVIDENCE_ID):
-			return _dialogue(GUILDMASTER_NAME, "Those are the Baron's tariff records? Give them here. We will know exactly where his skimming begins.", [{"id":"spy_on_baron_turn_in","label":"I recovered the tariff records."},{"id":"spy_on_baron_leave","label":"Not yet."}])
-		return _dialogue(GUILDMASTER_NAME, "The Baron's private tariff records are kept in his manor. Recover the tally and bring it back to me.", [{"id":"spy_on_baron_leave","label":"I will find the records."}])
+			return _dialogue(GUILDMASTER_NAME, "You've the look of someone who's been in the manor and not through the front door. Well?", [{"id":"spy_on_baron_turn_in","label":"Here — his steward's own tally. (Give evidence)"},{"id":"spy_on_baron_leave","label":"Not yet."}])
+		return _dialogue(GUILDMASTER_NAME, "Still no word from the manor? The Baron's private tariff records are kept with his steward. Bring me the tally.", [{"id":"spy_on_baron_leave","label":"I'm working on it."}])
+	if baron_status == "failed":
+		return _dialogue(GUILDMASTER_NAME, "I heard his steward caught someone poking around the manor. That was meant to stay quiet. I won't send you back in.", [{"id":"spy_on_baron_leave","label":"Understood."}])
 	if baron_status == "completed":
 		return _dialogue(GUILDMASTER_NAME, "The Baron's accounts are no longer beyond our reach. You have earned your place in this work.", [{"id":"spy_on_baron_leave","label":"The records speak for themselves."}])
+
 	var influence := journal.merchant_influence_for(IRONBOND_ID, KINGDOM_ID)
 	if baron_status.is_empty() and guild_status.is_empty() and influence >= 40.0:
-		return _dialogue(GUILDMASTER_NAME, "Baron Corwin has been skimming tariffs from shipments that pass through Reddale. I need his private tally from the manor. Bring it to me, and Ironbond will remember the favour.", [{"id":"spy_on_baron_accept","label":"I will recover the Baron's tariff records."},{"id":"spy_on_baron_leave","label":"I cannot take that risk."}])
+		return _dialogue(GUILDMASTER_NAME, "Baron Corwin has been skimming tariffs from shipments that pass through Reddale. I need his private tally from the manor. Bring it to me, and Ironbond will remember the favour.", [{"id":"spy_on_baron_accept","label":"I'll do it."},{"id":"spy_on_baron_leave","label":"Not my business."}])
 	if baron_status.is_empty() and guild_status.is_empty():
 		return _dialogue(GUILDMASTER_NAME, "Ironbond's influence in the kingdom is not yet strong enough to risk a direct move against the Baron.", [{"id":"spy_on_baron_leave","label":"I understand."}])
-	return _dialogue(GUILDMASTER_NAME, "The guild has no further business for you today.", [{"id":"espionage_leave","label":"Very well."}])
+	return _dialogue(GUILDMASTER_NAME, "Welcome to the Ironbond guildhouse. We trade in trust and discretion.", [{"id":"espionage_leave","label":"Very well."}])
 
 
 static func _start_quest(simulation: WorldSimulation, quest_id: String) -> Dictionary:
@@ -193,7 +211,7 @@ static func _resolve_double_cross(simulation: WorldSimulation, quest_id: String,
 	if String(state.get("status", "")) != "active":
 		return _failure("There is no active assignment to double-cross.")
 	var decisions: Dictionary = state.get("decisions", {})
-	if decisions.has("double_cross_offered"):
+	if decisions.has("double_agent_for") or decisions.has("double_cross_declined"):
 		return _failure("That offer has already been answered.")
 	journal.record_decision(quest_id, "double_cross_offered", true)
 	if accepted:
