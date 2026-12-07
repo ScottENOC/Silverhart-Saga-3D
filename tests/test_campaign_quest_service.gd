@@ -34,6 +34,7 @@ const DRUID_GROVE_CONTENT = preload("res://scripts/simulation/druid_grove_quest_
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const WIZARD_VENDETTA_CONTENT = preload("res://scripts/simulation/wizard_vendetta_quest_content.gd")
 const MULTISTORY_RUNTIME_HOST_SCRIPT = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
+const MULTISTORY_LOCATION_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_multistory_location_registry.gd")
 const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaign2_world_interaction_controller.gd")
 const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campaign_conversation_controller.gd")
 
@@ -1730,6 +1731,11 @@ func _test_deepholds_infestation_and_last_hold_chain() -> void:
 		simulation.register_character(player)
 		var registration := QUEST_REGISTRY.register_definitions(simulation)
 		assert(bool(registration.get("ok", false)))
+		var map_registry := MULTISTORY_LOCATION_REGISTRY_SCRIPT.new() as Campaign2MultiStoryLocationRegistry
+		assert(map_registry.validation_errors.is_empty())
+		var kragmoor_state := simulation.register_multistory_location_state(map_registry.get_definition("kragmoor"))
+		assert(kragmoor_state != null)
+		assert(not kragmoor_state.is_transition_available(-4, -5, Vector2i(890, -605)))
 		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID))
 		assert(simulation.campaign_journal.quest_definitions.has(DEEPHOLDS_QUEST_CONTENT.LAST_HOLD_ID))
 		var king_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "king_balrik_deepholm_dwarf_male")
@@ -1749,6 +1755,7 @@ func _test_deepholds_infestation_and_last_hold_chain() -> void:
 		assert(bool(turn_in.get("quest_completed", false)))
 		assert(player.experience == DEEPHOLDS_QUEST_CONTENT.REWARD_EXPERIENCE)
 		assert(String(simulation.campaign_journal.quest_state(DEEPHOLDS_QUEST_CONTENT.INFESTATION_ID).get("status", "")) == "completed")
+		assert(kragmoor_state.is_transition_available(-4, -5, Vector2i(890, -605)), "Completing What Nests Below must unlock the physical Sunken Deep stair.")
 		var has_crystal := false
 		for item_value in player.inventory:
 			if item_value is Dictionary and String(item_value.get("id", "")) == "deep_crystal":
