@@ -237,12 +237,10 @@ func build_and_attach_runtime_garment(
 		return false
 	var generator := generator_script.new()
 	if generator == null or not generator.has_method("build_garment"):
-		if is_instance_valid(generator):
-			generator.free()
 		push_error("GodotJS garment generator did not expose build_garment().")
 		return false
 	var generated: Variant = generator.call("build_garment", body_input, garment_options)
-	generator.free()
+	# The TypeScript facade extends RefCounted; let its reference count release it.
 	if not generated is Dictionary:
 		push_error("GodotJS garment generator returned an invalid result for %s." % garment_id)
 		return false
