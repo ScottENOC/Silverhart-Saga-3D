@@ -80,7 +80,7 @@ func _test_triad_exposes_source_behaviour_variants() -> void:
 	var player := CharacterState.new("player", "Player")
 	simulation.register_character(player)
 	for companion_id in ["wren_talbot", "ser_aldric_thorne"]:
-		var character_id := "companion_" + companion_id
+		var character_id: String = "companion_" + String(companion_id)
 		var companion := CharacterState.new(character_id, companion_id)
 		simulation.register_character(companion)
 		_check(bool(simulation.recruit_companion(character_id).get("ok", false)), "%s joins the triad dynamics test party" % character_id)
