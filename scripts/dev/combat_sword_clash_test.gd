@@ -268,11 +268,6 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 			_fail("Weapon-arm solver did not return its measured wrist target")
 			return
 		var wrist_world: Vector3 = aldric_skeleton.global_transform * wrist_model
-		var horizontal_to_wrist := Vector3(
-			wrist_world.x - shoulder_world.x,
-			0.0,
-			wrist_world.z - shoulder_world.z
-		)
 		var measured_wrist_reach := shoulder_world.distance_to(wrist_world)
 		# Set the whole character at 90% of measured upper-arm + forearm reach.
 		# Crucially, translate Aldric.global_position: this carries pelvis, torso,
