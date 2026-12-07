@@ -189,9 +189,22 @@ static func _make_mesh(rings: Array, centre: Vector3, skin_rings: Array = [], ti
 			var swap := indices[i + 1]
 			indices[i + 1] = indices[i + 2]
 			indices[i + 2] = swap
+	var normals := PackedVector3Array()
+	normals.resize(vertices.size())
+	for i in range(0, indices.size(), 3):
+		var a: int = indices[i]
+		var b: int = indices[i + 1]
+		var c: int = indices[i + 2]
+		var face_normal := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).normalized()
+		normals[a] += face_normal
+		normals[b] += face_normal
+		normals[c] += face_normal
+	for i in range(normals.size()):
+		normals[i] = normals[i].normalized()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
