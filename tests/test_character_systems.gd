@@ -129,6 +129,13 @@ func _test_base_health_regeneration_and_legacy_migration() -> void:
 	_check(bool(bow_options.get("is_ranged", false)) and int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Hunting bows should use the shared ranged attack and bow-hit rules")
 	_check(CombatAI.attack_range_for(bow_user) == 16, "A hunting bow should have the source 1 + 15 hex attack range")
 	_check(CombatRules.raw_damage(bow_user, bow_options) == 5, "Hunting bow damage should combine base damage, weapon damage and bow damage skill ranks")
+	var sword_user := CharacterState.new("sword_user", "Sword User")
+	sword_user.equipment["weapon"] = "sword"
+	sword_user.equipped_item_data["weapon"] = ItemCatalog.get_definition("sword")
+	sword_user.skills["sword_dmg"] = 1
+	sword_user.skills["meleeDamage"] = 1
+	var sword_options := CombatRules.options_with_skill_ranks(sword_user, bow_target, {})
+	_check(CombatRules.raw_damage(sword_user, sword_options) == 7, "Melee damage should add two per weapon-damage rank and one per meleeDamage rank")
 
 	var ranged_simulation := WorldSimulation.new()
 	for q in range(0, 19):
