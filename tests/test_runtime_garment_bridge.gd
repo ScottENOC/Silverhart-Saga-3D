@@ -68,7 +68,9 @@ func _assert_live_skinned_parts(actor: AraCharacterActor, garment_id: String) ->
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
 		assert(not vertices.is_empty(), "Generated garment has no vertices")
+		assert(tangents.size() == vertices.size() * 4, "Generated garment has no valid tangent frame for its normal maps")
 		assert(bones.size() == vertices.size() * 4, "Generated garment bone array is not four influences per vertex")
 		assert(weights.size() == bones.size(), "Generated garment weight array does not match bone array")
 		for vertex in range(vertices.size()):
