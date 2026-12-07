@@ -23,18 +23,19 @@ func _ready() -> void:
 	aldric.global_position = Vector3(HEX_CENTRE_SPACING.x * 0.5, 0.0, HEX_CENTRE_SPACING.z * 0.5)
 	aldric.look_at(wren.global_position, Vector3.UP)
 
-	# Use the rigs' authored rest poses; no guard, slash, or parry animation.
-	for actor in [wren, aldric]:
-		if actor.animation_player != null:
-			actor.animation_player.stop()
-		var source := _find_skeleton(actor.animation_source_root) if actor.animation_source_root != null else null
-		if source != null:
-			source.reset_bone_poses()
-		var target := _find_skeleton(actor.model_root)
-		if target != null:
-			target.reset_bone_poses()
-	for _settle in range(4):
+	# Restore the previously reviewed standing/guard presentation. The newer
+	# rest-pose reset produced a 44.9-degree pelvis-to-chest lean in the separate
+	# strike fixture and is not the pose used by the working Aldric approach.
+	# Let the authored guard idle settle, then pause it so the footfall test is
+	# repeatable while preserving the same upright starting presentation.
+	_play_clip(wren, "Sword idle (guard)")
+	_play_clip(aldric, "Sword idle (guard)")
+	for _settle in range(12):
 		await get_tree().process_frame
+	if wren.animation_player != null:
+		wren.animation_player.pause()
+	if aldric.animation_player != null:
+		aldric.animation_player.pause()
 
 	camera.size = 4.4
 	var output_absolute := ProjectSettings.globalize_path(APPROACH_OUTPUT_DIR)
