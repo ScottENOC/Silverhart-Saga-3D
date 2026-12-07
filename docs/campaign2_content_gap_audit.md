@@ -121,9 +121,9 @@ The existing [NPC and dialogue extraction index](campaign2_npc_dialogue_index.md
 
 - Source: **72 explicit quest IDs** — 49 from the Campaign 2 dialogue/index scan, nine companion quest chapters, eleven named character-arc quests and three Seraphine arc quests.
 - Target: **59 unique quest IDs** registered on `dev` across the central quest registry, companion first-contact content, companion chapter chains and prerequisite quests.
-- Exact ID overlap: **51**.
-- Source IDs without an exact target ID: **21**.
-- Target-only IDs: **8**.
+- Historical exact-ID overlap at the 2026-11-26 snapshot: **51** (superseded).
+- Historical unmatched source IDs at that snapshot: **21** (superseded).
+- Current reconciliation: **71 of 72** source IDs have target-side content or an adapted module; **`orc_stronghold_trust`** has no target implementation found.\n- Target-only IDs: **8**. See [the 2026-12-08 quest mechanics reconciliation](campaign2_quest_mechanics_reconciliation_2026-12-08.md).
 
 An exact-ID difference is not proof that an entire storyline is absent. Some target quests may be adapted or renamed; those need an explicit source-to-target mapping and branch/consequence verification before being treated as migrated.
 
