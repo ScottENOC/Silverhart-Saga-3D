@@ -16,7 +16,7 @@ The shipped game will generate Ara garments in native Godot/GDScript. The existi
 
 1. Live body-surface assembly and semantic regions.
 2. Ara body coordinate model (VInfo, joints, axes and landmarks).
-3. Geometry, ring, projection, shell and mesh-assembly primitives.
+3. Geometry, ring, projection, fitted-shell and mesh-assembly primitives.
 4. Bikini top and bottom builders, compared against TypeScript reference fixtures.
 5. Parametric skirt builder, compared against TypeScript reference fixtures.
 6. Native Godot ArrayMesh, material and texture attachment to the wearer's live Skeleton3D/Skin.
@@ -27,6 +27,6 @@ The shipped game will generate Ara garments in native Godot/GDScript. The existi
 
 - ara_runtime_skinning.gd: native BVH nearest-triangle search, Ericson closest-point/barycentric calculation, source influence interpolation, strongest-four reduction, target Skin bind remapping and normalisation.
 - ara_runtime_body_surface_assembler.gd: native port of the TypeScript live surface assembly, including semantic bone regions, detail projection, piercing inclusion and chest landmark estimation.
-- test_ara_runtime_skinning.gd: synthetic barycentric/bone-remapping regression test.
+- ara_runtime_ring_geometry.gd and ara_runtime_projection.gd: native ring/loft and projected-patch/raycast primitives.\n- ara_runtime_shell_geometry.gd: fitted body-face selection, UV seam correction, shell offsets, optional Laplacian relaxation, 24-pass hem smoothing, inner rim construction, and source-body vertex references.\n- Focused regression tests cover the shell surface, rim topology, UV references, no-rim mode and empty-coverage diagnostics.
 
-The initial skinning test is the first CI gate. The port is not considered complete until all generator stages have reference comparisons and the live player/Wren meshes deform correctly in Godot.
+The primitive layer is still in progress. The shell implementation has a synthetic topology regression test, but has not yet been compared against TypeScript output on a production Ara body. The port is not considered complete until all generator stages have reference comparisons and the live player/Wren meshes deform correctly in Godot.
