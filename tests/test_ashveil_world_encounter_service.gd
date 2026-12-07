@@ -21,6 +21,7 @@ func _test_source_build_and_actor() -> void:
 	var terrain_data := WORLD_TERRAIN_DATA.new()
 	var lair_site := terrain_data.encounter_site("ashveil_lair")
 	_check(not lair_site.is_empty(), "Ashveil should be anchored to the existing authored dragon-lair site.")
+	_check(String(lair_site.get("kind", "")) == "dragon_lair", "The existing Ashveil site should retain its dragon-lair kind.")
 	_check(Vector2i(int(lair_site.get("q", 0)), int(lair_site.get("r", 0))) == ASHVEIL.ASHVEIL_HEX, "Ashveil's spawn hex must match the existing lair presentation.")
 	var simulation := WorldSimulation.new()
 	var created := ASHVEIL.ensure_ashveil(simulation)
