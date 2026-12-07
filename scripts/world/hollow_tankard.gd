@@ -2388,11 +2388,6 @@ func _show_streamed_npc_dialogue(actor: Node3D, target_state: CharacterState) ->
 		if bool(courier_conversation.get("ok", false)):
 			_show_dialogue(String(courier_conversation.get("speaker", target_state.display_name)), String(courier_conversation.get("text", "")), courier_conversation.get("choices", []))
 		return
-	if dialogue_id == "petra_hollis":
-		var petra_conversation := TOLL_TAKER_CONTENT_SCRIPT.greeting(simulation.campaign_journal, TOLL_TAKER_ENCOUNTER_SCRIPT.is_alive(simulation))
-		if bool(petra_conversation.get("ok", false)):
-			_show_dialogue(String(petra_conversation.get("speaker", target_state.display_name)), String(petra_conversation.get("text", "")), petra_conversation.get("choices", []))
-		return
 	if dialogue_id == "reddale_innkeeper": 
 		var nella_conversation := NELLA_CONTENT_SCRIPT.greeting(simulation.campaign_journal, simulation.get_character(simulation.player_character_id), abandoned_house_journal_read)
 		if bool(nella_conversation.get("ok", false)):
