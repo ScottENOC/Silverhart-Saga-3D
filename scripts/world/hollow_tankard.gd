@@ -19,6 +19,7 @@ const COMPANION_DIALOGUE_SERVICE = preload("res://scripts/simulation/companion_c
 const FARM_WOLVES_QUEST_SCRIPT = preload("res://scripts/simulation/farm_wolves_quest.gd")
 const TOLL_TAKER_CONTENT_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
 const TOLL_TAKER_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/toll_taker_quest_encounter.gd")
+const ASHVEIL_ENCOUNTER_SCRIPT = preload("res://scripts/simulation/ashveil_world_encounter_service.gd")
 const ELDER_MARTA_CONTENT_SCRIPT = preload("res://scripts/simulation/elder_marta_content.gd")
 const ELDER_LOCKET_PICKUP_SCRIPT = preload("res://scripts/simulation/elder_locket_pickup_content.gd")
 const NELLA_CONTENT_SCRIPT = preload("res://scripts/simulation/reddale_innkeeper_content.gd")
@@ -246,6 +247,7 @@ func _ready() -> void:
 	_refresh_dwelling_world_presentation()
 	_restore_abandoned_house_guardian_actors()
 	_restore_toll_ogre_actor()
+	_restore_ashveil_actor()
 	_restore_active_lich_hunt_wave()
 	_initialise_companion_relationship_context()
 	var initial_player_state := simulation.get_character("player")
@@ -2036,9 +2038,6 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		var local_status := String(local_quest_result.get("status_message", ""))
 		if not local_status.is_empty() and resource_status_label != null:
 			resource_status_label.text = local_status
-		if bool(local_quest_result.get("quest_completed", false)):
-			_check_encounter_resolution()
-			return
 		var local_dialogue: Variant = local_quest_result.get("dialogue", {})
 		if local_dialogue is Dictionary and not local_dialogue.is_empty():
 			_show_dialogue(
@@ -2046,7 +2045,10 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 				String(local_dialogue.get("text", "")),
 				local_dialogue.get("choices", [])
 			)
-		elif bool(local_quest_result.get("close", false)):
+		if bool(local_quest_result.get("quest_completed", false)):
+			_check_encounter_resolution()
+			return
+		if (not local_dialogue is Dictionary or local_dialogue.is_empty()) and bool(local_quest_result.get("close", false)):
 			_close_dialogue()
 		return
 	var ambassador_result := CAMPAIGN_AMBASSADOR_DIALOGUE_SERVICE.resolve_choice(simulation, choice)
@@ -2246,6 +2248,9 @@ func _interact_with_character(character_id: String) -> void:
 	if character_id == TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_ID:
 		_begin_toll_taker_encounter()
 		return
+	if character_id == ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_ID:
+		_begin_ashveil_encounter()
+		return
 	if character_id in [FARMSTEAD_DIRE_WOLF_SCRIPT.DIRE_WOLF_ID, REYNA_RESCUE_SERVICE.CHILD_ID]:
 		var interaction: Dictionary = REYNA_RESCUE_SERVICE.interaction_for_character(simulation, character_id)
 		match String(interaction.get("action", "")):
@@ -2337,7 +2342,7 @@ func _refresh_nearby_interactions() -> void:
 	# Hostile campaign actors are handled by their encounter-specific systems;
 	# the existing dire wolf is the one local exception with a direct engage UI.
 	for index in range(nearby.size() - 1, -1, -1):
-		if bool(nearby[index].get("hostile", false)) and String(nearby[index].get("id", "")) not in [FARMSTEAD_DIRE_WOLF_SCRIPT.DIRE_WOLF_ID, TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_ID]:
+		if bool(nearby[index].get("hostile", false)) and String(nearby[index].get("id", "")) not in [FARMSTEAD_DIRE_WOLF_SCRIPT.DIRE_WOLF_ID, TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_ID, ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_ID]:
 			nearby.remove_at(index)
 	# Party members are normally excluded from the NPC interaction service.
 	# Keep nearby companion conversations reachable without switching control.
@@ -2390,11 +2395,6 @@ func _show_streamed_npc_dialogue(actor: Node3D, target_state: CharacterState) ->
 		var courier_conversation := IRONBOND_MISSING_COURIER_CONTENT_SCRIPT.greeting(simulation.campaign_journal)
 		if bool(courier_conversation.get("ok", false)):
 			_show_dialogue(String(courier_conversation.get("speaker", target_state.display_name)), String(courier_conversation.get("text", "")), courier_conversation.get("choices", []))
-		return
-	if dialogue_id == "petra_hollis":
-		var petra_conversation := TOLL_TAKER_CONTENT_SCRIPT.greeting(simulation.campaign_journal, TOLL_TAKER_ENCOUNTER_SCRIPT.is_alive(simulation))
-		if bool(petra_conversation.get("ok", false)):
-			_show_dialogue(String(petra_conversation.get("speaker", target_state.display_name)), String(petra_conversation.get("text", "")), petra_conversation.get("choices", []))
 		return
 	if dialogue_id == "reddale_innkeeper": 
 		var nella_conversation := NELLA_CONTENT_SCRIPT.greeting(simulation.campaign_journal, simulation.get_character(simulation.player_character_id), abandoned_house_journal_read)
@@ -2945,6 +2945,7 @@ func _restore_farm_wolf_actor_presentations() -> void:
 func _dynamic_campaign_character_records() -> Dictionary:
 	var records := ABANDONED_HOUSE_QUEST_SCRIPT.dynamic_character_records(simulation)
 	records.merge(TOLL_TAKER_ENCOUNTER_SCRIPT.dynamic_character_records(simulation), true)
+	records.merge(ASHVEIL_ENCOUNTER_SCRIPT.dynamic_character_records(simulation), true)
 	return records
 
 
@@ -2956,6 +2957,20 @@ func _restore_toll_ogre_actor() -> void:
 		TOLL_TAKER_ENCOUNTER_SCRIPT.ensure_ogre(simulation, _find_valid_spawn_hex(TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_HEX))
 	if TOLL_TAKER_ENCOUNTER_SCRIPT.is_alive(simulation):
 		_spawn_toll_ogre_actor()
+
+
+func _restore_ashveil_actor() -> void:
+	if simulation == null:
+		return
+	var restored := ASHVEIL_ENCOUNTER_SCRIPT.restore_actor(
+		simulation,
+		self,
+		actor_by_id,
+		Callable(self, "_hex_world_position"),
+		_find_valid_spawn_hex(ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_HEX)
+	)
+	if not bool(restored.get("ok", false)):
+		push_warning("Ashveil world actor could not be restored: %s" % restored)
 
 
 func _spawn_toll_ogre_actor() -> void:
@@ -3014,6 +3029,36 @@ func _begin_toll_taker_encounter() -> void:
 	_activate_combat_controller([TOLL_TAKER_ENCOUNTER_SCRIPT.OGRE_ID], party_ids_active, controlled_ids)
 	_update_combat_ui()
 	_show_dialogue("Toll-Taker Ogre", "The hulking creature rises from its roadside camp, hefting a crude iron-shod club. It has no intention of letting you pass.", [{"id": "continue", "label": "Stand your ground.", "text": ""}])
+
+
+func _begin_ashveil_encounter() -> void:
+	_close_dialogue()
+	var active_state := simulation.get_character(active_character_id)
+	var dragon := simulation.get_character(ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_ID)
+	if active_state == null or dragon == null or not simulation.are_characters_within_hex_range(active_character_id, ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_ID, 2):
+		_show_dialogue("Ashveil's Lair", "The dragon is still some distance away.", [{"id": "continue", "label": "Continue", "text": ""}])
+		return
+	var party_ids: Array[String] = []
+	for party_id_value in simulation.get_party_member_ids():
+		party_ids.append(String(party_id_value))
+	var started := ASHVEIL_ENCOUNTER_SCRIPT.start_encounter(simulation, party_ids)
+	if not bool(started.get("ok", false)):
+		_show_dialogue("Ashveil's Lair", "You cannot face Ashveil just now: %s." % String(started.get("reason", "unknown error")).replace("_", " "), [{"id": "continue", "label": "Continue", "text": ""}])
+		return
+	active_combat_session = started.get("session", {})
+	active_encounter_resolver = Callable(ASHVEIL_ENCOUNTER_SCRIPT, "resolve_combat")
+	var party_ids_active: Array[String] = []
+	var controlled_ids: Array[String] = []
+	for party_id_value in started.get("party_ids", []):
+		var party_id := String(party_id_value)
+		party_ids_active.append(party_id)
+		controlled_ids.append(party_id)
+	encounter_active = true
+	if not party_ids_active.has(active_character_id):
+		active_character_id = simulation.player_character_id
+	_activate_combat_controller([ASHVEIL_ENCOUNTER_SCRIPT.ASHVEIL_ID], party_ids_active, controlled_ids)
+	_update_combat_ui()
+	_show_dialogue("Ashveil", "A vast young dragon unfolds its wings above the scorched stones. Heat rolls from its jaws as it turns to face you.", [{"id": "continue", "label": "Stand your ground.", "text": ""}])
 
 
 func _restore_abandoned_house_guardian_actors() -> void:
