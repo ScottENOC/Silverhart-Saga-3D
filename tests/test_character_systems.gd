@@ -455,6 +455,7 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
 	_check(wren.level == 1 and wren.character_class == "rogue" and wren.class_levels.get("rogue", 0) == 1, "Wren must retain her current level-one Rogue build")
 	_check(wren.skill_progression_initialized and wren.max_health == wren.base_health + int(wren.skills.get("health", 0)) * 10, "Wren health must be derived from her Rogue skill-point build")
+	_check(int(wren.skills.get("health", 0)) == 1 and int(wren.skills.get("bow_hit", 0)) == 1 and int(wren.skills.get("bow_dmg", 0)) == 1, "Wren's level-one Rogue build should purchase exactly Health, Bow Hit and Bow Damage")
 	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with the source hunting bow equipped and her sword in reserve")
 	_check(bool(CombatAI.attack_options_for(wren).get("is_ranged", false)) and CombatAI.attack_range_for(wren) == 16, "Wren's equipped hunting bow should be a usable 16-hex ranged weapon")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
