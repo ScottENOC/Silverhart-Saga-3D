@@ -220,6 +220,11 @@ static func _next_instance_id(player: CharacterState, recipe_id: String) -> Stri
 				exists = true
 				break
 		if not exists:
+			for equipped_value in player.equipped_item_data.values():
+				if equipped_value is Dictionary and String(equipped_value.get("instance_id", "")) == candidate:
+					exists = true
+					break
+		if not exists:
 			return candidate
 		sequence += 1
 	return ""
