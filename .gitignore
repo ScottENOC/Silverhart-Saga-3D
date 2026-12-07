@@ -30,3 +30,6 @@ art/characters/ara_runtime/
 !art/characters/ara_runtime/props/
 !art/characters/ara_runtime/props/*.glb
 art/characters/ara_runtime_package/
+
+# Generated self-contained GodotJS Ara garment runtime bundle
+/scripts/garments/ara_garment_generator_runtime.js
