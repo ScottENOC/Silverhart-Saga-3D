@@ -256,6 +256,9 @@ func _test_combat_resolution() -> void:
     var sim := WorldSimulation.new()
     var sim_attacker := CharacterState.new("sim_hero", "Hero", Vector2i.ZERO)
     var sim_target := CharacterState.new("sim_guard", "Guard", Vector2i(1, 0))
+    sim_target.base_health = 100
+    sim_target.health = 100
+    sim_target.max_health = 100
     sim_attacker.to_hit_melee = 100.0
     sim_attacker.base_damage = 12
     sim_attacker.time_points = 50.0
