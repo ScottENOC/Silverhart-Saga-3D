@@ -70,8 +70,6 @@ static func register_definitions(journal: CampaignJournal) -> Dictionary:
 static func register_vermin_encounter(simulation: WorldSimulation, character_ids: Array[String]) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {"ok":false,"reason":"missing_campaign"}
-	if String(simulation.campaign_journal.quest_state(INFESTATION_ID).get("status", "")) != "active":
-		return {"ok":false,"reason":"infestation_not_active"}
 	if character_ids.is_empty():
 		return {"ok":false,"reason":"empty_vermin_roster"}
 	var validated: Array[String] = []
@@ -269,6 +267,8 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return _resolve_policy(simulation, "survey_only")
 		"kragmoor_last_hold_bounded_reclamation":
 			return _resolve_policy(simulation, "bounded_reclamation")
+		"kragmoor_last_hold_counsel_done":
+			return {"handled":true,"ok":true,"close":true}
 		_:
 			return {"handled":false,"ok":false,"reason":"unknown_choice"}
 
@@ -316,13 +316,13 @@ static func _resolve_policy(simulation: WorldSimulation, resolution: String) -> 
 	var text := ""
 	match resolution:
 		"seal_below":
-			policy = {"mode":"sealed","survey":false,"extraction":false,"warded_threshold":true,"resolution":resolution}
+			policy = {"mode":"sealed","survey":false,"extraction":false,"warded_threshold":true,"resolution":resolution,"relationship_deltas":{"balrik":{"familiarity":3,"trust":7,"friendship":4},"thrain":{"trust":3,"friendship":2}}}
 			text = "Balrik nods once. Then we keep the hold we have instead of gambling it against a hole our dead were frightened enough to wall shut. I do not call that cowardice."
 		"survey_only":
-			policy = {"mode":"survey","survey":true,"extraction":false,"warded_threshold":true,"resolution":resolution}
+			policy = {"mode":"survey","survey":true,"extraction":false,"warded_threshold":true,"resolution":resolution,"relationship_deltas":{"balrik":{"familiarity":4,"trust":10,"friendship":6},"thrain":{"trust":6,"friendship":4}}}
 			text = "Three surveyors. Thrain chooses them. They map, test the wards, and bring nothing back merely because it shines. Sensible kingdoms tend to outlive exciting ones."
 		"bounded_reclamation":
-			policy = {"mode":"bounded_reclamation","survey":true,"extraction":true,"extraction_limit":"upper_safe_seam_only","warded_threshold":true,"resolution":resolution}
+			policy = {"mode":"bounded_reclamation","survey":true,"extraction":true,"extraction_limit":"upper_safe_seam_only","warded_threshold":true,"resolution":resolution,"relationship_deltas":{"balrik":{"familiarity":4,"trust":7,"friendship":4},"thrain":{"trust":8,"friendship":5}}}
 			text = "Survey first. Reinforce the upper gallery. If Thrain marks a seam this side of the old ward as safe, we work that seam and not one pace farther. If it becomes greed, I close the stair myself."
 		_:
 			return _failure("That is not a recognised Deepholds policy.")
@@ -339,7 +339,7 @@ static func _resolve_policy(simulation: WorldSimulation, resolution: String) -> 
 	journal.adjust_npc_reputation(KING_ID, 7.0, 4.0, "Helped Balrik decide the future of the Sunken Deep")
 	journal.adjust_npc_reputation(THRAIN_ID, 5.0, 3.0, "Helped the Deepholds choose a bounded policy for the Sunken Deep")
 	if state.get("decisions", {}).has("mirabel_counsel"):
-		journal.adjust_npc_reputation("mirabel_quill", 2.0, 2.0, "Considered Mirabel's counsel on the Sunken Deep")
+		journal.adjust_npc_reputation(_mirabel_party_id(simulation), 2.0, 2.0, "Considered Mirabel's counsel on the Sunken Deep")
 	return {
 		"handled":true,"ok":true,"quest_completed":true,"status_message":"Quest complete: The Last Hold.",
 		"dialogue":{"speaker":BALRIK_NAME,"text":text,"choices":[{"id":"deepholds_king_leave","label":"Then it is decided."}]}
@@ -347,8 +347,14 @@ static func _resolve_policy(simulation: WorldSimulation, resolution: String) -> 
 
 
 static func _mirabel_is_present(simulation: WorldSimulation) -> bool:
-	var party_ids := simulation.get_party_member_ids()
-	return party_ids.has("mirabel_quill") or party_ids.has("companion_mirabel_quill")
+	return not _mirabel_party_id(simulation).is_empty()
+
+
+static func _mirabel_party_id(simulation: WorldSimulation) -> String:
+	for party_id in simulation.get_party_member_ids():
+		if String(party_id).to_lower().contains("mirabel"):
+			return String(party_id)
+	return ""
 
 
 static func _has_item_instance(player: CharacterState, instance_id: String) -> bool:
