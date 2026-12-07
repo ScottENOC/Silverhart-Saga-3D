@@ -5,7 +5,6 @@ extends RefCounted
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
-const CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_campaign_content.gd")
 const MAX_EXTRA_OPTIONS := 2
 const QUEEN_TAGS := {
 	"public_audit":["accountable_authority","procedural","transparency"],
@@ -87,10 +86,10 @@ static func record_choice(
 	)
 
 
-static func class_level(character: CharacterState, class_name: String) -> int:
+static func class_level(character: CharacterState, class_filter: String) -> int:
 	if character == null:
 		return 0
-	var wanted := _normalise(class_name)
+	var wanted := _normalise(class_filter)
 	for key_value in character.class_levels:
 		if _normalise(String(key_value)) == wanted:
 			return maxi(0, int(character.class_levels[key_value]))
@@ -117,8 +116,8 @@ static func qualifies_perspective(character: CharacterState, perspective: Dictio
 	var race := String(perspective.get("race", ""))
 	if not race.is_empty() and _normalise(character.race) != _normalise(race):
 		return false
-	var class_name := String(perspective.get("class_name", ""))
-	if not class_name.is_empty() and class_level(character, class_name) < int(perspective.get("min_level", 1)):
+	var class_filter := String(perspective.get("class_name", ""))
+	if not class_filter.is_empty() and class_level(character, class_filter) < int(perspective.get("min_level", 1)):
 		return false
 	var skill := String(perspective.get("skill", ""))
 	if not skill.is_empty() and skill_value(character, skill) < float(perspective.get("min_skill", 1.0)):
@@ -181,7 +180,7 @@ static func find_contributors(
 		return result
 	var skill := String(requirements.get("skill", ""))
 	var min_skill := float(requirements.get("min_skill", 1.0))
-	var class_name := String(requirements.get("class_name", ""))
+	var class_filter := String(requirements.get("class_name", ""))
 	var min_level := int(requirements.get("min_level", 1))
 	var race := String(requirements.get("race", ""))
 	var ids := simulation.get_party_member_ids()
@@ -193,7 +192,7 @@ static func find_contributors(
 			continue
 		if not skill.is_empty() and skill_value(character, skill) < min_skill:
 			continue
-		if not class_name.is_empty() and class_level(character, class_name) < min_level:
+		if not class_filter.is_empty() and class_level(character, class_filter) < min_level:
 			continue
 		if not race.is_empty() and _normalise(character.race) != _normalise(race):
 			continue
@@ -202,7 +201,7 @@ static func find_contributors(
 			"display_name":character.display_name,
 			"skill":skill,
 			"skill_value":skill_value(character, skill) if not skill.is_empty() else 0.0,
-			"class_level":class_level(character, class_name) if not class_name.is_empty() else 0
+			"class_level":class_level(character, class_filter) if not class_filter.is_empty() else 0
 		})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a.get("skill_value", 0.0)) > float(b.get("skill_value", 0.0))
