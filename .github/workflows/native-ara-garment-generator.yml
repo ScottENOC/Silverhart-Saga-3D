@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/garments/ara_runtime_*.gd"
       - "tests/test_ara_runtime_skinning.gd"
+      - "tests/test_ara_runtime_body_surface.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -32,5 +33,7 @@ jobs:
           use-dotnet: false
       - name: Import the project
         run: godot --headless --editor --path . --quit
+      - name: Test native live body-surface assembly
+        run: godot --headless --path . --script res://tests/test_ara_runtime_body_surface.gd
       - name: Test native barycentric skin transfer
         run: godot --headless --path . --script res://tests/test_ara_runtime_skinning.gd
