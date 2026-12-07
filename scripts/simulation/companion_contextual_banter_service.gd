@@ -409,7 +409,7 @@ static func run_banter(simulation: WorldSimulation, force: bool = false, context
 	var parts: Array[String] = []
 	for index in range(0, row.size(), 2):
 		parts.append("%s: %s" % [String(row[index]), String(row[index + 1])])
-	var text := PackedStringArray(parts).join("  ")
+	var text: String = "  ".join(PackedStringArray(parts))
 	state["last_banter_at"] = now
 	var pair_interactions: Dictionary = state.get("pair_interactions", {})
 	pair_interactions[String(chosen.key)] = interactions + 1
