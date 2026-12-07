@@ -2038,8 +2038,9 @@ func _select_dialogue_choice(choice: Dictionary) -> void:
 		var local_status := String(local_quest_result.get("status_message", ""))
 		if not local_status.is_empty() and resource_status_label != null:
 			resource_status_label.text = local_status
-		var local_dialogue: Variant = local_quest_result.get("dialogue", {})
-		var has_local_dialogue := local_dialogue is Dictionary and not local_dialogue.is_empty()
+		var local_dialogue_value: Variant = local_quest_result.get("dialogue", {})
+		var local_dialogue: Dictionary = local_dialogue_value if local_dialogue_value is Dictionary else {}
+		var has_local_dialogue := not local_dialogue.is_empty()
 		if has_local_dialogue:
 			_show_dialogue(
 				String(local_dialogue.get("speaker", "Campaign")),
