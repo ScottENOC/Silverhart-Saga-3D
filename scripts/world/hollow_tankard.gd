@@ -2830,6 +2830,12 @@ func _on_combat_turn_started(character_id: String) -> void:
 			party_switch_button.text = "Active: " + display_name + "  [Tab] Switch"
 		if character_panel != null:
 			character_panel.set_character(character_id)
+	else:
+		# Keep the acting opponent in view during autonomous turns so their
+		# approach and attack presentation is not happening off-camera.
+		var acting_actor := actor_by_id.get(character_id) as Node3D
+		if acting_actor != null and camera_rig != null:
+			camera_rig.follow_target = acting_actor
 
 
 func _update_combat(_delta: float) -> void:
