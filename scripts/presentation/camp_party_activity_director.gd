@@ -64,6 +64,7 @@ var _tent_setup_running: Dictionary = {}
 var _pre_sleep_actor_transforms: Dictionary = {}
 var _pre_sleep_actor_rotations: Dictionary = {}
 var _sleep_position_index_by_character: Dictionary = {}
+var _sleep_final_destination_by_character: Dictionary = {}
 var _cook_phase_by_character: Dictionary = {}
 var _cook_task_running: Dictionary = {}
 var _meal_cook_character_id: String = ""
@@ -167,6 +168,7 @@ func stop() -> void:
 	_active_character_ids.clear()
 	_destination_by_character.clear()
 	_sleep_position_index_by_character.clear()
+	_sleep_final_destination_by_character.clear()
 	_activity_by_character.clear()
 	_activity_reached_by_character.clear()
 	_fire_starting.clear()
@@ -285,10 +287,19 @@ func _process_companion_step(character_id: String) -> void:
 	if state == null or not state.alive or not state.can_act():
 		_active_character_ids.erase(character_id)
 		_destination_by_character.erase(character_id)
+		_sleep_final_destination_by_character.erase(character_id)
 		_activity_by_character.erase(character_id)
 		return
 	var destination: Vector2i = _destination_by_character.get(character_id, state.axial)
 	if state.axial == destination:
+		# Tent sleepers first converge on the same open-end entrance hex. Once
+		# they reach it, advance their authoritative destination to their own
+		# assigned sleeping hex; normal pathfinding and movement still do the work.
+		if _sleep_final_destination_by_character.has(character_id):
+			_destination_by_character[character_id] = _sleep_final_destination_by_character[character_id]
+			_sleep_final_destination_by_character.erase(character_id)
+			_activity_reached_by_character[character_id] = false
+			return
 		var activity := String(_activity_by_character.get(character_id, "socialise"))
 		if activity == "eat_meal" and not _meal_servings_presented.has(character_id):
 			var serving_actor: Variant = _actor_for_id(character_id)
@@ -643,6 +654,7 @@ func _plan_tent_layout() -> void:
 	var camp := simulation.camp_simulation
 	var tent_offsets: Array[Dictionary] = []
 	var tent_sleep_hexes: Array = []
+	var tent_entrance_hexes: Array[Vector2i] = []
 	var reserved: Dictionary = {}
 	var setup_hexes: Array[Vector2i] = []
 	for arrangement in camp.sleeping_arrangements:
@@ -692,6 +704,16 @@ func _plan_tent_layout() -> void:
 		for neighbour in HexGrid.neighbors(pair[0]):
 			if HexGrid.neighbors(pair[1]).has(neighbour):
 				shared_entrances.append(neighbour)
+		# The entrance nearest the fire/camp centre is the shared front opening.
+		# All tent occupants converge on this one cell before splitting to mats.
+		var entrance_hex := INVALID_HEX
+		var entrance_distance := 2147483647
+		for candidate in shared_entrances:
+			var distance := HexGrid.distance(candidate, _camp_hex)
+			if distance < entrance_distance:
+				entrance_distance = distance
+				entrance_hex = candidate
+		tent_entrance_hexes.append(entrance_hex)
 		for sleeping_hex in pair:
 			for neighbour in HexGrid.neighbors(sleeping_hex):
 				if pair.has(neighbour) or shared_entrances.has(neighbour):
@@ -707,6 +729,7 @@ func _plan_tent_layout() -> void:
 		reserved[pair[1]] = true
 	camp.site["tent_offsets"] = tent_offsets
 	camp.site["tent_sleep_hexes"] = tent_sleep_hexes
+	camp.site["tent_entrance_hexes"] = tent_entrance_hexes
 	# The companion assigned to erect the tent walks to one of its actual
 	# sleeping-footprint hexes, so the setup animation happens at the prop.
 	for character_id_value in camp.party_ids:
@@ -785,11 +808,13 @@ func move_party_to_sleeping_positions() -> void:
 	stop()
 	var camp := simulation.camp_simulation
 	var tent_sleep_hexes: Array = camp.site.get("tent_sleep_hexes", [])
+	var tent_entrance_hexes: Array = camp.site.get("tent_entrance_hexes", [])
 	for arrangement in camp.sleeping_arrangements:
 		var tent_index := int(arrangement.get("tent_index", -1))
 		if tent_index < 0 or tent_index >= tent_sleep_hexes.size():
 			continue
 		var target_hexes: Array = tent_sleep_hexes[tent_index]
+		var entrance_hex: Vector2i = tent_entrance_hexes[tent_index] if tent_index < tent_entrance_hexes.size() else INVALID_HEX
 		var member_ids: Array = arrangement.get("character_ids", [])
 		var sleeper_ids: Array[String] = []
 		for member_id_value in member_ids:
@@ -807,7 +832,12 @@ func move_party_to_sleeping_positions() -> void:
 			var target_hex: Vector2i = target_value
 			var occupant_id := String(simulation.occupied_hexes.get(target_hex, ""))
 			if sleeper_ids.has(occupant_id):
-				_destination_by_character[occupant_id] = target_hex
+				var occupant_state := simulation.get_character(occupant_id)
+				if occupant_state != null and occupant_state.axial != target_hex and entrance_hex != INVALID_HEX and occupant_state.axial != entrance_hex:
+					_destination_by_character[occupant_id] = entrance_hex
+					_sleep_final_destination_by_character[occupant_id] = target_hex
+				else:
+					_destination_by_character[occupant_id] = target_hex
 				_sleep_position_index_by_character[occupant_id] = target_index
 			elif occupant_id.is_empty():
 				available_target_indices.append(target_index)
@@ -821,7 +851,12 @@ func move_party_to_sleeping_positions() -> void:
 			if target_index < 0:
 				continue
 			var target_hex: Vector2i = target_hexes[target_index]
-			_destination_by_character[character_id] = target_hex
+			var member_state := simulation.get_character(character_id)
+			if member_state != null and member_state.axial != target_hex and entrance_hex != INVALID_HEX and member_state.axial != entrance_hex:
+				_destination_by_character[character_id] = entrance_hex
+				_sleep_final_destination_by_character[character_id] = target_hex
+			else:
+				_destination_by_character[character_id] = target_hex
 			_sleep_position_index_by_character[character_id] = target_index
 			available_target_indices.erase(target_index)
 		for character_id_value in _destination_by_character:
