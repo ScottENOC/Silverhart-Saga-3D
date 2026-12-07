@@ -11,6 +11,7 @@ const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_react
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
 const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const PERSONALITY_DIALOGUE := preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
+const TRIAD_CONVERSATIONS := preload("res://scripts/simulation/companion_triad_conversation_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
@@ -42,6 +43,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			wren_choices.append(personality_choice)
 		for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
 			wren_choices.append(contextual_choice)
+		for triad_choice in TRIAD_CONVERSATIONS.choices_for_companion(simulation, canonical_id):
+			wren_choices.append(triad_choice)
 		var parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
 		for parents_choice_value in parents_dialogue.get("choices", []):
 			if parents_choice_value is Dictionary:
@@ -104,6 +107,8 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 				choices.append(mirabel_choice_value.duplicate(true))
 	for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
 		choices.append(contextual_choice)
+	for triad_choice in TRIAD_CONVERSATIONS.choices_for_companion(simulation, canonical_id):
+		choices.append(triad_choice)
 	for personality_choice in PERSONALITY_DIALOGUE.choices_for_companion(simulation, canonical_id):
 		choices.append(personality_choice)
 	var chapter_dialogue := chapter_dialogue_for_companion(simulation, character_id)
@@ -316,6 +321,9 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	var triad_result := TRIAD_CONVERSATIONS.resolve_choice(simulation, choice)
+	if bool(triad_result.get("handled", false)):
+		return triad_result
 	var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
 	if bool(contextual_result.get("handled", false)):
 		return contextual_result
