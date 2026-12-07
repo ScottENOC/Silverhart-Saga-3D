@@ -184,10 +184,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var base_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if base_dialogue.is_empty():
 			base_dialogue = MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, "millbrook_petra_hollis")
-		var petra_player: CharacterState = simulation.get_character(simulation.player_character_id)
 		var toll_dialogue: Dictionary = TOLL_TAKER_CONTENT.greeting(
 			simulation.campaign_journal,
-			petra_player,
 			TOLL_TAKER_ENCOUNTER.is_alive(simulation)
 		)
 		if base_dialogue.is_empty():
