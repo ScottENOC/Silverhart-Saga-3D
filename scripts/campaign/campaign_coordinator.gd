@@ -7,10 +7,12 @@ const QUEST_SERVICE_SCRIPT = preload("res://scripts/quests/campaign_quest_servic
 const HOLLOWMERE_CONTENT = preload("res://scripts/simulation/hollowmere_campaign_content.gd")
 const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+const TRIAD_CONVERSATIONS = preload("res://scripts/simulation/companion_triad_conversation_service.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
 
 signal narrative_cutscene_requested(cutscene: Dictionary)
 signal contextual_banter_requested(cutscene: Dictionary)
+signal triad_conversation_available(message: String)
 
 var simulation: WorldSimulation
 var quest_service: CampaignQuestService
@@ -66,6 +68,9 @@ func _on_world_tick(_tick_index: int, world_seconds: float) -> void:
 	var contextual_exchange := CONTEXTUAL_BANTER.tick(simulation, world_seconds)
 	if not contextual_exchange.is_empty():
 		contextual_banter_requested.emit(contextual_exchange)
+	var triad_offer := TRIAD_CONVERSATIONS.tick(simulation, world_seconds)
+	if bool(triad_offer.get("offered", false)):
+		triad_conversation_available.emit(String(triad_offer.get("message", "Two companions have started a discussion. Talk to either of them to join.")))
 	var cutscene := WREN_ROMANCE_CUTSCENES.next_cutscene(simulation)
 	if not cutscene.is_empty():
 		narrative_cutscene_requested.emit(cutscene)
@@ -89,6 +94,9 @@ func _on_camp_started(site: Dictionary) -> void:
 	var exchange := CONTEXTUAL_BANTER.on_camp_started(simulation, site)
 	if not exchange.is_empty():
 		contextual_banter_requested.emit(exchange)
+	var triad_offer := TRIAD_CONVERSATIONS.on_camp_started(simulation)
+	if bool(triad_offer.get("offered", false)):
+		triad_conversation_available.emit(String(triad_offer.get("message", "Two companions have started a discussion. Talk to either of them to join.")))
 
 
 func _on_combat_started() -> void:
