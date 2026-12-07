@@ -2507,7 +2507,7 @@ func _test_world_site_interaction_clicks() -> void:
 	await process_frame
 	await physics_frame
 	assert(grave_interaction.handle_screen_click(camera.unproject_position(target_position)), "A world click must reach the physical Vampire Grave interaction area.")
-	assert(_has_test_item(grave_player, CRIMSON_COURT_CONTENT.FANG_ITEM_ID), "The world click must recover the ashen fang.")
+	assert(_has_test_item(grave_player, CRIMSON_COURT_CONTENT.FANG_ITEM_ID), "The world click must recover the ashen fang. Interaction: %s; player hex: %s; grave hex: %s; inventory: %s" % [str(grave_interaction.last_interaction_result), str(grave_player.axial), str(grave_hex), str(grave_player.inventory)])
 	assert(dialogue_panel.body_label.text.contains("fang"))
 	conversation_controller.select_choice("conversation_end")
 	grave_interaction.free()
