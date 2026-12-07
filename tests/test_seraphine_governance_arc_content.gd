@@ -188,7 +188,7 @@ func _test_state_survives_campaign_journal_save_restore() -> void:
 	ARC.can_start(simulation, ARC.BORDER) # Ensure definitions are registered on the source journal.
 	for quest_id in [ARC.COMPANY, ARC.BORDER, ARC.SECRETS]:
 		# The public definition catalogue is data-only and can be re-registered after loading.
-		var state := simulation.campaign_journal.quest_definitions.get(quest_id, {})
+		var state: Dictionary = simulation.campaign_journal.quest_definitions.get(quest_id, {}) as Dictionary
 		if not state.is_empty():
 			restored.register_quest_definition(state)
 	restored.load_dict(saved)
