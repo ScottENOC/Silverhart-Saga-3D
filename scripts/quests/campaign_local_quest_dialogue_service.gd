@@ -167,10 +167,13 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if npc_id in ["guildmaster_petra_voss_human_female", "guildmaster_petra_voss", "petra_voss", "reddale_guildmaster"]:
 		var guild_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		var guild_espionage_dialogue := ESPIONAGE_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+		var guild_seraphine_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 		var merged_guild_dialogue: Dictionary = guild_espionage_dialogue.duplicate(true) if not guild_espionage_dialogue.is_empty() else guild_price_dialogue.duplicate(true)
+		if merged_guild_dialogue.is_empty() and not guild_seraphine_dialogue.is_empty():
+			merged_guild_dialogue = guild_seraphine_dialogue.duplicate(true)
 		if not merged_guild_dialogue.is_empty():
 			var merged_guild_choices: Array = merged_guild_dialogue.get("choices", []).duplicate(true)
-			for additional_dialogue in [guild_price_dialogue, guild_espionage_dialogue]:
+			for additional_dialogue in [guild_price_dialogue, guild_espionage_dialogue, guild_seraphine_dialogue]:
 				for additional_choice in additional_dialogue.get("choices", []):
 					var duplicate_choice := false
 					for existing_choice in merged_guild_choices:
@@ -181,6 +184,9 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 						merged_guild_choices.append(additional_choice.duplicate(true))
 			merged_guild_dialogue["choices"] = merged_guild_choices
 			return merged_guild_dialogue
+	var seraphine_counsel_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
+	if not seraphine_counsel_dialogue.is_empty():
+		return seraphine_counsel_dialogue
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
 		return wren_crown_dialogue
@@ -214,7 +220,6 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		if not wren_parents_dialogue.is_empty():
 			petra_dialogue = wren_parents_dialogue
 		return MILLBROOK_DRAGON_CONTENT.decorate_resident_dialogue(simulation, npc_id, petra_dialogue)
-	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
 		var living_accord_status := String(living_accord_state.get("status", ""))
