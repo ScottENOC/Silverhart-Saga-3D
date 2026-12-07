@@ -191,7 +191,7 @@ static func _turn_in_trust(simulation: WorldSimulation) -> Dictionary:
 	journal.adjust_faction_reputation(DWARVEN_FACTION_ID, TRUST_REWARD_STANDING, TRUST_REWARD_KNOWLEDGE, "kragmoor_runesmith_trust_completed")
 	journal.set_world_flag("thrain_runesmith_crafting_unlocked", true)
 	return {"handled": true, "ok": true, "quest_completed": true, "close": true,
-		"status_message": "Quest complete: The Forge Trusts a Stranger. Thrain will craft for you now, for a price."}
+		"status_message": "Quest complete: The Forge Trusts a Stranger. Thrain now recognises you as a trusted customer at the forge."}
 
 
 static func _accept_teaching(simulation: WorldSimulation) -> Dictionary:
