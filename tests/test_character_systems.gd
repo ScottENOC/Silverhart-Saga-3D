@@ -571,6 +571,25 @@ func _test_legacy_snapshot_progression_migration() -> void:
 	_check(int(restored.skills.get("bow_hit", 0)) == 1 and int(restored.skills.get("bow_dmg", 0)) == 1, "Legacy Wren saves should restore her authored bow skills")
 	_check(restored.max_health == 20 and restored.health == 10, "Legacy Wren health should preserve its 50 percent ratio against her corrected 20 HP maximum")
 	_check(restored.base_damage == 1 and is_zero_approx(restored.to_hit_melee), "Legacy Wren saves should discard encounter-era hard-coded attack bonuses")
+	var stale_wren := CampaignCharacterFactory.create_npc_state("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, wren_profile, loadouts)
+	var stale_simulation := WorldSimulation.new()
+	stale_simulation.register_character(stale_wren)
+	var old_fighter_diff := {
+		"skill_progression_initialized": true,
+		"class_level_sequence": ["fighter"],
+		"class_levels": {"fighter": 1},
+		"character_class": "fighter",
+		"level": 1,
+		"skills": {"sword_hit": 1, "sword_dmg": 1},
+		"health": 10,
+		"max_health": 100
+	}
+	CampaignSimulationSnapshotRestorer.restore(stale_simulation, {
+		"character_diffs": {"companion_wren_talbot": old_fighter_diff},
+		"party_member_ids": ["companion_wren_talbot"]
+	})
+	var refreshed_wren := stale_simulation.get_character("companion_wren_talbot")
+	_check(refreshed_wren.character_class == "rogue" and int(refreshed_wren.skills.get("bow_hit", 0)) == 1, "Legacy Wren saves with her previous Fighter build should refresh to her current Rogue build")
 
 
 func _test_race_class_character_creation() -> void:
