@@ -497,6 +497,14 @@ func _test_campaign_character_factory() -> void:
 		"custom_skills": {"health": 1, "sword_hit": 1}, "custom_equipment": ["sword"]
 	}, Vector2i.ZERO)
 	_check(goblin != null and goblin.skill_progression_initialized, "Humanoid monster NPCs should use shared skill-point progression")
+	var wolf := CampaignMonsterCharacterFactory.create_state({
+		"id": "creature_template_wolf_test", "name": "Creature Template Wolf", "monster_type": "wolf",
+		"monster_template": {"base_hp": 100, "tags": [], "default_equipment": []},
+		"custom_skills": {}, "custom_equipment": []
+	}, Vector2i.ZERO)
+	_check(wolf != null and wolf.creature_kind == "wolf" and wolf.base_health == 100 and wolf.max_health == 100, "Non-humanoid creature templates must preserve their own base HP instead of inheriting the humanoid 10 HP baseline")
+	var wolf_round_trip := CharacterState.from_dict(wolf.to_dict())
+	_check(wolf_round_trip.creature_kind == "wolf" and wolf_round_trip.base_health == 100 and wolf_round_trip.max_health == 100, "Creature-template base HP must survive character save/load")
 	if goblin != null:
 		_check(goblin.base_health == 10 and goblin.max_health == goblin.base_health + int(goblin.skills.get("health", 0)) * 10, "Monster NPC health should use the same 10 HP base and Health skill formula")
 
