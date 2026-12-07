@@ -237,6 +237,7 @@ func _ready() -> void:
 
 	if restored_from_save:
 		_apply_save_data(pending_save_data)
+		_migrate_saved_hollowmere_npc_progression()
 		var saved_multistory_location := String(pending_save_data.get("active_multistory_location_id", ""))
 		if not saved_multistory_location.is_empty():
 			var restored_location := enter_multistory_location(saved_multistory_location)
@@ -1141,6 +1142,44 @@ func _create_characters() -> void:
 	if bool(wolf_result.get("ok", false)):
 		_spawn_farmstead_dire_wolf()
 	_refresh_tavern_floor_presentation()
+
+
+func _migrate_saved_hollowmere_npc_progression() -> void:
+	if simulation == null:
+		return
+	var profile_file := FileAccess.open("res://data/characters/hollowmere_npcs.json", FileAccess.READ)
+	if profile_file == null:
+		push_warning("Could not open Hollowmere profiles for legacy progression migration.")
+		return
+	var parsed: Variant = JSON.parse_string(profile_file.get_as_text())
+	if not parsed is Dictionary:
+		push_warning("Could not parse Hollowmere profiles for legacy progression migration.")
+		return
+	for profile_value in parsed.get("characters", []):
+		if not profile_value is Dictionary:
+			continue
+		var profile: Dictionary = profile_value
+		var character_id := String(profile.get("game_id", profile.get("id", "")))
+		var state := simulation.get_character(character_id)
+		if state == null or state.skill_progression_initialized:
+			continue
+		var result := CampaignCharacterFactory.migrate_legacy_state(state, profile)
+		if not bool(result.get("ok", false)):
+			push_warning("Legacy Hollowmere NPC %s could not be migrated: %s" % [character_id, result])
+
+	var old_mac := simulation.get_character("old_mac")
+	if old_mac != null and not old_mac.skill_progression_initialized:
+		var old_mac_profile := {
+			"progression": {
+				"race": "human",
+				"class_levels": ["fighter"],
+				"skill_picks": ["health"],
+				"seed": "hollowmere:Old Mac"
+			}
+		}
+		var old_mac_result := CampaignCharacterFactory.migrate_legacy_state(old_mac, old_mac_profile)
+		if not bool(old_mac_result.get("ok", false)):
+			push_warning("Legacy Old Mac progression could not be migrated: %s" % old_mac_result)
 
 
 func _process_party_reaction_privacy() -> void:

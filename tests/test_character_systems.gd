@@ -366,6 +366,18 @@ func _test_campaign_character_factory() -> void:
 	)
 	_check(civilian.skill_progression_initialized and civilian.progression_mode == "civilian", "Unclassed NPCs must initialise through the zero-point civilian build")
 	_check(civilian.base_health == 10 and civilian.max_health == 10 and civilian.base_damage == 1, "Civilian defaults must use canonical base combat values")
+	var legacy_wren := CharacterState.new("legacy_wren", "Wren Talbot")
+	legacy_wren.health = 50
+	legacy_wren.max_health = 100
+	legacy_wren.side = "player"
+	var legacy_wren_profile := {
+		"party": {"starts_in_party": true, "never_voluntarily_leaves": true},
+		"progression": {"race": "human", "class_levels": ["rogue"], "skill_picks": ["health"], "seed": "legacy:wren"}
+	}
+	var migration := CampaignCharacterFactory.migrate_legacy_state(legacy_wren, legacy_wren_profile)
+	_check(bool(migration.get("ok", false)) and legacy_wren.skill_progression_initialized, "Legacy saved companions should be rebuilt through shared progression")
+	_check(legacy_wren.class_level_sequence == ["rogue"] and legacy_wren.progression_mode == "companion", "Legacy Wren should migrate to the authored Rogue build")
+	_check(legacy_wren.health == roundi(float(legacy_wren.max_health) * 0.5), "Legacy NPC migration should preserve the current health ratio")
 
 	# Aldric's entry explicitly authors class levels and skill picks.
 	var aldric := CampaignCharacterFactory.create_npc_state(
