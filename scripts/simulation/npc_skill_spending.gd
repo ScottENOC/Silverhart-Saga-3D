@@ -180,6 +180,7 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
     for class_id in sequence:
         if CharacterCreationRules.class_definition(class_id).is_empty():
             return {"ok": false, "reason": "unknown_class", "class_id": class_id}
+    _reset_build_derived_state(character)
     character.race = race
     character.character_class = sequence[0]
     character.class_level_sequence = sequence.duplicate()
@@ -216,6 +217,7 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
 static func build_civilian(character: CharacterState, race: String = "human") -> Dictionary:
     if character == null:
         return {"ok": false, "reason": "missing_character"}
+    _reset_build_derived_state(character)
     character.race = race
     character.character_class = ""
     character.class_level_sequence.clear()
@@ -230,6 +232,24 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
     character.companion_recruitment_initialized = false
     character.skills.clear()
     character.free_skill_ranks.clear()
+    character.npc_innate_skills.clear()
+    character.skill_effect_ranks_applied.clear()
+    character.health_regen_remainder = 0.0
+    character.base_health = 10
+    character.health = 10
+    character.max_health = 10
+    character.base_damage = 1
+    character.to_hit_melee = 0.0
+    character.to_hit_ranged = 0.0
+    character.to_hit_spell = 0.0
+    character.passive_dodge = 0.0
+    character.base_reduction = 0
+    character.armour_reduction = 0
+    character.shield_reduction = 0
+    character.helmet_reduction = 0
+    character.temp_reduction = 0
+    character.npc_equipment_legality_warnings.clear()
+    character.npc_progression_seed = ""
     character.npc_skill_point_budget = 0
     character.npc_unspent_skill_points = 0
     character.npc_preferred_skills.clear()
@@ -289,6 +309,23 @@ static func grant_npc_level(character: CharacterState, class_id: String, grant_i
         "remaining": character.npc_unspent_skill_points
     }
 
+static func _reset_build_derived_state(character: CharacterState) -> void:
+    character.base_health = 10
+    character.health = 10
+    character.max_health = 10
+    character.skill_effect_ranks_applied.clear()
+    character.health_regen_remainder = 0.0
+    character.base_damage = 1
+    character.to_hit_melee = 0.0
+    character.to_hit_ranged = 0.0
+    character.to_hit_spell = 0.0
+    character.passive_dodge = 0.0
+    character.base_reduction = 0
+    character.armour_reduction = 0
+    character.shield_reduction = 0
+    character.helmet_reduction = 0
+    character.temp_reduction = 0
+
 static func _build_empty_attributes() -> Dictionary:
     var result := {}
     for pool in ["strength", "endurance", "agility", "weapons", "divine", "nature", "arcane", "wildcard", "fighter", "rogue", "cleric", "wizard", "druid", "monk", "Way of the open palm", "dwarf", "elf", "goblin", "orc"]:
@@ -345,8 +382,11 @@ static func _contextually_suitable(character: CharacterState, skill_id: String, 
     for prefix in ["sword_", "axe_", "bow_", "spear_", "dagger_", "club_"]:
         if skill_id.begins_with(prefix):
             var equipped_weapon := _weapon_id(character)
-            if not equipped_weapon.is_empty() and equipped_weapon != prefix.trim_suffix("_"):
-                return false
+            if not equipped_weapon.is_empty():
+                var definition := ItemCatalog.get_definition(equipped_weapon)
+                var equipped_family := CombatRules.weapon_skill_family(equipped_weapon, definition)
+                if equipped_family != prefix.trim_suffix("_"):
+                    return false
     return true
 
 static func _soft_cap(skill_id: String) -> int:
