@@ -21,6 +21,21 @@ static func _add_grave_site(parent: Node3D, terrain_data: Campaign2WorldTerrainD
 	root.position = HexGrid.axial_to_world(grave_hex, radius, terrain_data.elevation_for_hex(grave_hex))
 	parent.add_child(root)
 
+	var interaction_area := Area3D.new()
+	interaction_area.name = "VampireGraveInteractionArea"
+	interaction_area.collision_layer = 1
+	interaction_area.collision_mask = 0
+	interaction_area.input_ray_pickable = true
+	interaction_area.set_meta("campaign2_exploration_site_id", "vampire_grave")
+	interaction_area.set_meta("campaign2_exploration_site_label", "A Shallow Grave")
+	var interaction_shape := CollisionShape3D.new()
+	var interaction_sphere := SphereShape3D.new()
+	interaction_sphere.radius = 1.8
+	interaction_shape.shape = interaction_sphere
+	interaction_shape.position = Vector3(0.0, 0.45, 0.0)
+	interaction_area.add_child(interaction_shape)
+	root.add_child(interaction_area)
+
 	var earth := _material(Color("#594a37"))
 	var fresh_soil := _material(Color("#756044"))
 	var wool := _material(Color("#c2bca8"))
