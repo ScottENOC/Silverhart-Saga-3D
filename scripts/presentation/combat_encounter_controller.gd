@@ -17,6 +17,7 @@ var player_controlled_ids: Array[String] = []
 var active: bool = false
 var enemy_turn_processed: bool = false
 var enemy_turn_waiting_for_reaction: bool = false
+var ai_action_pause_until_msec: int = 0
 
 
 func configure(world_simulation: WorldSimulation, combat_hud: CampaignCombatHud) -> void:
@@ -46,6 +47,7 @@ func end_encounter() -> void:
 	player_controlled_ids.clear()
 	enemy_turn_processed = false
 	enemy_turn_waiting_for_reaction = false
+	ai_action_pause_until_msec = 0
 	update_hud(false, "")
 
 
@@ -65,6 +67,8 @@ func update_combat(encounter_active: bool, selected_character_id: String) -> voi
 		return
 	if simulation.has_pending_reaction():
 		return
+	if Time.get_ticks_msec() < ai_action_pause_until_msec:
+		return
 	var current := simulation.get_current_turn_character()
 	if current == null or enemy_turn_processed:
 		return
@@ -80,10 +84,15 @@ func update_combat(encounter_active: bool, selected_character_id: String) -> voi
 		enemy_ids,
 		party_ids
 	)
+	# WorldSimulation emits the move immediately; HollowTankard animates that
+	# hex step over 0.36s. Hold the next AI action briefly so the player can
+	# actually watch the movement instead of seeing several turns pile up.
+	if not enemy_turn_waiting_for_reaction:
+		ai_action_pause_until_msec = Time.get_ticks_msec() + 450
 
 
 func request_player_attack(encounter_active: bool, selected_character_id: String, target_id: String = "") -> void:
-	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction() or Time.get_ticks_msec() < ai_action_pause_until_msec:
 		return
 	var current := simulation.get_current_turn_character()
 	if current == null or current.id != selected_character_id or current.side != "player":
@@ -138,7 +147,7 @@ func valid_attack_target_ids(selected_character_id: String) -> Array[String]:
 
 
 func request_end_player_turn(encounter_active: bool, selected_character_id: String) -> void:
-	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction() or Time.get_ticks_msec() < ai_action_pause_until_msec:
 		return
 	var current := simulation.get_current_turn_character()
 	if current == null or current.id != selected_character_id or current.side != "player":
@@ -148,7 +157,7 @@ func request_end_player_turn(encounter_active: bool, selected_character_id: Stri
 
 ## Hex-crpg's Wait action spends exactly 1 TP and immediately ends this turn.
 func request_wait(encounter_active: bool, selected_character_id: String) -> void:
-	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction():
+	if not active or not encounter_active or simulation == null or not simulation.is_in_combat or simulation.has_pending_reaction() or Time.get_ticks_msec() < ai_action_pause_until_msec:
 		return
 	var current := simulation.get_current_turn_character()
 	if current == null or current.id != selected_character_id or current.side != "player":
@@ -168,12 +177,14 @@ func update_hud(encounter_active: bool, selected_character_id: String) -> void:
 		hud.present(false, false, false, "", false)
 		return
 	var current := simulation.get_current_turn_character()
-	var player_turn := current != null and current.side == "player" and current.id == selected_character_id and current.can_act() and not simulation.has_pending_reaction()
+	var player_turn := current != null and current.side == "player" and current.id == selected_character_id and current.can_act() and not simulation.has_pending_reaction() and Time.get_ticks_msec() >= ai_action_pause_until_msec
 	var can_attack := player_turn and not valid_attack_target_ids(current.id).is_empty()
 	var can_parley := player_turn and _nearby_lich_boss(current) != null
 	var status_text := ""
 	if simulation.has_pending_reaction():
 		status_text = "Reaction pending..."
+	elif Time.get_ticks_msec() < ai_action_pause_until_msec:
+		status_text = "Watching the movement..."
 	elif current == null:
 		status_text = "Waiting for the next combat turn..."
 	elif current.side == "enemy":
