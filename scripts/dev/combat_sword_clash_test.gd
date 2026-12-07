@@ -1641,7 +1641,7 @@ func _adjust_weapon_roll(
 	var solved: Dictionary = EQUIPMENT_GRIP_SOLVER.axial_roll_delta(
 		_sword_blade_axis(actor, skeleton, director),
 		desired_blade_axis,
-		_hand_finger_axis_world(skeleton)
+		_hand_finger_axis_world(skeleton, director)
 	)
 	if not bool(solved.get("valid", false)):
 		_fail("%s equipment grip cannot reach blade orientation: %s" % [actor.name, solved.get("reason", "unknown constraint")])
