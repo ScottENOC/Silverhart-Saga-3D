@@ -51,6 +51,9 @@ func _run() -> void:
 	normals.append_array(PackedFloat32Array([0.0, -1.0, 0.0]))
 	regions.append(AraRuntimeBody.REGION_UPPERLEG)
 	body.info.append({"region": AraRuntimeBody.REGION_UPPERLEG, "side": 1, "t": 0.1, "theta": 0.0, "tt": 0.0, "tth": 0.0, "ax": 0.0})
+	body.coords = coords
+	body.normals = normals
+	body.regions = regions
 	for sample in range(SEGMENTS):
 		sizes.append(3)
 		verts.append(bottom_centre)
