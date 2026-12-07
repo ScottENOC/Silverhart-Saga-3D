@@ -19,10 +19,9 @@ const DOUBLE_CROSS_STANDING := -40
 const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
 
 
-static func register_definitions(simulation: WorldSimulation) -> Dictionary:
-	if simulation == null or simulation.campaign_journal == null:
+static func register_definitions(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
 		return {"ok":false,"reason":"missing_campaign_journal"}
-	var journal = simulation.campaign_journal
 	var definitions := [
 		{
 			"id":SPY_ON_BARON_ID,
