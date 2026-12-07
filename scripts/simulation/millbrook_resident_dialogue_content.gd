@@ -61,7 +61,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 		var resident_dialogue: Dictionary = RESIDENTS[npc_id].duplicate(true)
 		if npc_id == "millbrook_smith":
 			var hills_choice: Dictionary = resident_dialogue["choices"][1]
-			hills_choice["text"] = "Ask the hunters. I'm done laughing at scorch marks since people started finding them where no campfire was." if simulation.campaign_journal.quests.has("dragon_hunt") else "Hunters tell stories. Smiths charge them for repairing whatever the story broke."
+			var dragon_quest_status := String(simulation.campaign_journal.quest_state("millbrook_dragon").get("status", ""))
+			hills_choice["text"] = "Ask the hunters. I'm done laughing at scorch marks since people started finding them where no campfire was." if dragon_quest_status in ["active", "completed"] else "Hunters tell stories. Smiths charge them for repairing whatever the story broke."
 		return resident_dialogue
 	if not SIMPLE_RESIDENTS.has(npc_id):
 		return {}
