@@ -224,6 +224,9 @@ func _test_kragmoor_deepholds_quests() -> void:
 	LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
 	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID).get("status", "")) == "active", "The infestation must remain active while any registered vermin survives.")
 	vermin_b.alive = false
+	var foreman_after_clear := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_foreman")
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID).get("status", "")) == "active", "Dornik reports the clear but does not turn in the King's quest.")
+	assert(String(foreman_after_clear.get("text", "")).contains("Crews are already back"))
 	var cleared_dialogue := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
 	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID).get("status", "")) == "completed")
 	assert(player.experience == 200)
