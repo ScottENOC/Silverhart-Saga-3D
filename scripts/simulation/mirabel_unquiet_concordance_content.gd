@@ -12,6 +12,7 @@ const THESSALY_IDS := ["court_wizard_thessaly", "royal_wizard"]
 const MIRELLA_ID := "mirella_thorn"
 const RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const ARC_STATE = preload("res://scripts/simulation/mirabel_character_arc_state.gd")
+const DECISION_ANTICIPATION = preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 
 const CLUES := {
 	"ruin_folio":{
@@ -289,7 +290,8 @@ static func _open_resolution(simulation: WorldSimulation) -> Dictionary:
 		{"id":"mirabel_concordance_resolve_preserve_open","label":"“Keep the whole thing. Knowledge needs scrutiny, not a locked door.”"},
 		{"id":"mirabel_concordance_resolve_preserve_sealed","label":"“Preserve it, but keep the dangerous appendix restricted.”"},
 		{"id":"mirabel_concordance_resolve_destroy_appendix","label":"“Keep the harmless scholarship. Destroy the binding method.”"},
-		{"id":"mirabel_concordance_resolve_experiment","label":"“Before deciding, we test the method under controlled conditions.”"}
+		{"id":"mirabel_concordance_resolve_experiment","label":"“Before deciding, we test the method under controlled conditions.”"},
+		{"id":"mirabel_concordance_review_menu","label":"Consider what the others may think of each choice."}
 	])}
 
 
@@ -408,6 +410,13 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			return _apply_moving_choice(simulation,"staying_keep_moving",{"rootedness":-8},{"friendship":2},{"familiarity":1},"“Exactly.” Mirabel points at you. “Someone in this party understands sensible luggage.”")
 		"mirabel_concordance_staying_flirt":
 			return _apply_moving_choice(simulation,"staying_flirt",{"rootedness":3},{"friendship":2,"romantic_bond":2,"attraction":2},{"familiarity":1},"Mirabel’s smile becomes very deliberate. “Careful. That almost sounded like an offer to become a counterexample.”")
+		"mirabel_concordance_review_menu":
+			return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review_menu(simulation, QUEST_ID, ["preserve_open","preserve_sealed","destroy_appendix","experiment"], "mirabel_concordance_review:", "mirabel_concordance_review_back")}
+		"mirabel_concordance_review_back":
+			return _open_resolution(simulation).get("dialogue", {})
+		"mirabel_concordance_review_preserve_open", "mirabel_concordance_review_preserve_sealed", "mirabel_concordance_review_destroy_appendix", "mirabel_concordance_review_experiment":
+			var outcome := choice_id.trim_prefix("mirabel_concordance_review_")
+			return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review(simulation, QUEST_ID, outcome, "mirabel_concordance_review_back")}
 		"mirabel_concordance_resolve_preserve_open":
 			return _complete(simulation,"preserve_open")
 		"mirabel_concordance_resolve_preserve_sealed":
