@@ -1544,7 +1544,8 @@ func _reach_weapon_grip(
 	# lands at the solver's grip-derived wrist position.
 	var fingertip_target_model: Vector3 = weapon_pose["wrist"] + weapon_pose["hand_dir"] * float(rig.hand_len)
 	var fingertip_target_world: Vector3 = skeleton.global_transform * fingertip_target_model
-	var solver_wrist_world: Vector3 = skeleton.global_transform * Vector3(weapon_pose["wrist"])
+	var solver_wrist_model: Vector3 = weapon_pose["wrist"]
+	var solver_wrist_world: Vector3 = skeleton.global_transform * solver_wrist_model
 	var solver_tip_offset_dir_world: Vector3 = (skeleton.global_transform.basis * Vector3(weapon_pose.get("tip_offset_dir", weapon_pose["hand_dir"]))).normalized()
 	var hand_direction_world: Vector3 = (skeleton.global_transform.basis * weapon_pose["hand_dir"]).normalized()
 	var reach_command: Dictionary = director.reach(
@@ -1579,7 +1580,8 @@ func _live_arm_endpoint_metrics(skeleton: Skeleton3D, reach_result: Dictionary) 
 		fingertip_world = skeleton.global_transform * skeleton.get_bone_global_pose(fingertip_index).origin
 	var solved_tip_world := Vector3.ZERO
 	if reach_result.has("tip"):
-		solved_tip_world = skeleton.global_transform * Vector3(reach_result["tip"])
+		var solved_tip_model: Vector3 = reach_result["tip"]
+		solved_tip_world = skeleton.global_transform * solved_tip_model
 	return {
 		"live_wrist_world": wrist_world,
 		"live_fingertip_bone_world": fingertip_world,
