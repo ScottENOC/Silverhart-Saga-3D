@@ -13,6 +13,7 @@ var simulation: WorldSimulation
 var runtime_host: Campaign2MultiStoryRuntimeHost
 var conversation_controller: CampaignConversationController
 var character_registry: Campaign2CharacterDefinitionRegistry
+var last_interaction_result: Dictionary = {}
 
 
 func configure(
@@ -54,7 +55,7 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 		return false
 	var site_node := collider.get_parent() as Node3D
 	var site_hex: Vector2i = collider.get_meta("campaign2_world_site_hex", Vector2i.ZERO)
-	interact_with_object(object_id, object_label, site_node, site_hex)
+	last_interaction_result = interact_with_object(object_id, object_label, site_node, site_hex)
 	return true
 
 func interact_with_object(
