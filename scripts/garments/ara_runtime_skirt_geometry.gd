@@ -70,7 +70,7 @@ static func build(body: AraRuntimeBody, length_cm: float = 45.0, arc: Variant = 
 	skin_at.resize(mesh.positions.size())
 	var pelvis_weight_y := hip_y - 0.25
 	for offset in range(0, mesh.positions.size(), 3):
-		var y := mesh.positions[offset + 1]
+		var y: float = float(mesh.positions[offset + 1])
 		var down_skirt := clampf((y_top - y) / (y_top - y_bottom), 0.0, 1.0)
 		var leg_influence := clampf((down_skirt - 0.25) / 0.75, 0.0, 1.0)
 		var pelvis_follow_y := maxf(y, pelvis_weight_y)
