@@ -109,8 +109,14 @@ func _build_material(part: Dictionary, textures: Dictionary) -> StandardMaterial
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED if bool(data.get("doubleSided", true)) else BaseMaterial3D.CULL_BACK
 	var opacity := clampf(float(data.get("opacity", 1.0)), 0.0, 1.0)
 	material.albedo_color.a = opacity
-	if String(data.get("alpha", "opaque")) == "blend" or opacity < 1.0:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	match String(data.get("alpha", "opaque")):
+		"blend":
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		"mask":
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_:
+			if opacity < 1.0:
+				material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	var texture_key := String(part.get("textureKey", ""))
 	var normal_key := String(part.get("normalTextureKey", ""))
