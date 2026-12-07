@@ -46,8 +46,10 @@ func _test_source_escort_roster_and_placeholder_presentation() -> void:
 		counts[kind] = int(counts.get(kind, 0)) + 1
 		var state := SALLY.create_escort_state(spec, SALLY.ENGINE_HEX + spec.get("offset", Vector2i.ZERO))
 		SALLY.apply_source_health_rank(state, spec)
-		var expected_hp := int(spec.get("base_hp", 10)) + int(spec.get("health_rank", 0)) * 10
-		_check(state.max_health == expected_hp and state.health == expected_hp, "Source health ranks must be reflected in effective monster HP.")
+		var expected_hp := 10 + int(state.skills.get("health", 0)) * 10
+		_check(state.skill_progression_initialized and state.npc_authored_progression, "Northwatch escorts must use the shared authored skill build.")
+		_check(int(state.skills.get("health", 0)) >= int(spec.get("health_rank", 0)), "Authored Health picks must be purchased before automatic NPC spending.")
+		_check(state.base_health == 10 and state.max_health == expected_hp and state.health == expected_hp, "Northwatch HP must be ten base HP plus purchased Health ranks.")
 		var actor := MONSTER_ACTOR_FACTORY.create_actor(state, kind)
 		_check(actor != null and actor.get_child_count() > 0, "Each non-human combatant must have a visible placeholder actor.")
 		if actor != null:
