@@ -63,11 +63,12 @@ function regionForBone(name: string): number {
 }
 
 function materialKind(surface: RuntimeMeshSurfaceInput): "anatomy" | "detail" | "piercing" | "other" {
-  const material = surface.materialName.toLowerCase().trim();
+  const material = surface.materialName.toLowerCase().trim().replace(/[_-]+/g, " ");
+  const surfaceName = surface.surfaceName.toLowerCase().trim().replace(/[_-]+/g, " ");
   const mesh = surface.meshName.toLowerCase();
-  if (mesh.startsWith("piercing") || material === "ara_piercing_silver" || material === "piercing") return "piercing";
-  if (material === "skin_anatomy" || material === "skin") return "anatomy";
-  if (material === "skin details") return "detail";
+  if (mesh.startsWith("piercing") || material.includes("ara piercing") || material === "piercing" || surfaceName.includes("piercing")) return "piercing";
+  if (material.includes("skin anatomy") || surfaceName.includes("skin anatomy") || material === "skin" || surfaceName === "skin" || surfaceName === "anatomy") return "anatomy";
+  if ((material.includes("skin") && material.includes("detail")) || (surfaceName.includes("skin") && surfaceName.includes("detail")) || surfaceName === "details") return "detail";
   return "other";
 }
 
