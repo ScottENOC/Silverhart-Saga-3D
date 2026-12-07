@@ -13,6 +13,7 @@ static func create_bear(simulation: WorldSimulation, hex: Vector2i) -> Dictionar
 	var bear := CharacterState.new(BEAR_ID, "Grain-raiding bear", hex)
 	bear.race = "bear"
 	bear.character_class = "beast"
+	bear.creature_kind = "bear"
 	bear.base_health = 180
 	bear.health = bear.base_health
 	bear.max_health = bear.base_health

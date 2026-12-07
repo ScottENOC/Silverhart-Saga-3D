@@ -601,8 +601,23 @@ static func from_dict(data: Dictionary) -> CharacterState:
 		# Legacy humanoid saves inherited the erroneous 100 HP CharacterState default.
 		# Preserve the damage ratio, but restore the source 10 HP base. Creatures
 		# and monster-template NPCs retain their explicit template base.
-		var preserve_template_base := not state.creature_kind.is_empty() or state.tags.has("campaign2_monster_npc")
-		state.base_health = maxi(1, saved_max_health - saved_health_rank * 10) if preserve_template_base else 10
+		var race_id := state.race.to_lower()
+		var standard_humanoid_races := ["human", "dwarf", "elf", "goblin", "orc"]
+		var preserve_template_base := (
+			not state.creature_kind.is_empty()
+			or state.tags.has("monster")
+			or state.tags.has("campaign2_monster_npc")
+			or state.tags.has("skeleton")
+			or state.tags.has("animal")
+			or race_id in ["animal", "wolf", "bear", "dire_wolf", "boar", "hawk"]
+		)
+		var inferred_base_health := maxi(1, saved_max_health - saved_health_rank * 10)
+		if race_id in standard_humanoid_races:
+			state.base_health = 10
+		elif preserve_template_base:
+			state.base_health = 10 if inferred_base_health == 100 and state.creature_kind.is_empty() else inferred_base_health
+		else:
+			state.base_health = 10
 		var migrated_max_health := state.base_health + saved_health_rank * 10
 		var health_ratio := float(saved_health) / float(saved_max_health)
 		state.max_health = maxi(1, migrated_max_health)

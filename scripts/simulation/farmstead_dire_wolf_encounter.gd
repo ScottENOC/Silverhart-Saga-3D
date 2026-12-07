@@ -14,6 +14,7 @@ static func create_dire_wolf(simulation: WorldSimulation, hex: Vector2i) -> Dict
 	wolf.race = "wolf"
 	wolf.character_class = "beast"
 	# register_character applies Health ranks: 120 base + 3 ranks = 150 HP.
+	wolf.creature_kind = "dire_wolf"
 	wolf.base_health = 120
 	wolf.health = wolf.base_health
 	wolf.max_health = wolf.base_health

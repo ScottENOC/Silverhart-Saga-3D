@@ -106,6 +106,7 @@ static func ensure_wolves(simulation: WorldSimulation, spawn_hexes: Array[Vector
 		var wolf := CharacterState.new(wolf_id, "Wolf", spawn_hexes[index])
 		wolf.side = "enemy"
 		wolf.combat_dormant = true
+		wolf.creature_kind = "wolf"
 		wolf.base_health = 75
 		wolf.max_health = wolf.base_health
 		wolf.health = wolf.max_health
