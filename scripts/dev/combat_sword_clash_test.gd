@@ -84,6 +84,13 @@ func _ready() -> void:
 func _capture_arm_only_strike() -> void:
 	var output_absolute := ProjectSettings.globalize_path(OUTPUT_DIR)
 	DirAccess.make_dir_recursive_absolute(output_absolute)
+	# This is a fresh diagnostic capture: never let stale PNGs masquerade as
+	# frames from the current run.
+	var existing_frames := DirAccess.open(output_absolute)
+	if existing_frames != null:
+		for filename in existing_frames.get_files():
+			if filename.begins_with("frame_") and filename.ends_with(".png"):
+				existing_frames.remove(filename)
 	# Keep this preview useful even when the geometric IK acceptance fails.
 	# The fallback is a visibly animated authored sword slash, not a claim that
 	# the IK solution passed. Both actor roots remain fixed throughout.
@@ -103,10 +110,11 @@ func _capture_failed_ik_fallback(output_absolute: String) -> void:
 	# Pin all four feet at their measured starting positions. The fallback slash
 	# may animate the full skeleton, but the live leg IK holds both characters'
 	# feet planted while Aldric's authored upper-body attack remains visible.
-	aldric_director.step(&"left", aldric_left_foot, {"lift_m": 0.0, "duration_s": 0.01})
-	aldric_director.step(&"right", aldric_right_foot, {"lift_m": 0.0, "duration_s": 0.01})
-	wren_director.step(&"left", wren_left_foot, {"lift_m": 0.0, "duration_s": 0.01})
-	wren_director.step(&"right", wren_right_foot, {"lift_m": 0.0, "duration_s": 0.01})
+	if aldric_director != null:
+		aldric_director.step(&"left", aldric_left_foot, {"lift_m": 0.0, "duration_s": 0.01})
+		aldric_director.step(&"right", aldric_right_foot, {"lift_m": 0.0, "duration_s": 0.01})
+	# The arm-only fixture intentionally has no Wren PoseDirector. Wren's
+	# animation is stopped, so there is no need to invoke a missing director.
 	for _settle in range(3):
 		await get_tree().process_frame
 	# Leave Wren stationary and let Aldric perform the existing authored slash
@@ -127,8 +135,8 @@ func _capture_failed_ik_fallback(output_absolute: String) -> void:
 		frame_index += 1
 	if aldric.animation_player != null:
 		aldric.animation_player.pause()
-	approach_metrics["capture_fallback"] = "authored Sword slash with all four feet pinned after IK rejection"
-	approach_metrics["requested_root_separation_m"] = 1.3
+	approach_metrics["capture_fallback"] = "authored Sword slash after IK rejection; both actor roots held fixed"
+	approach_metrics["requested_root_separation_m"] = 0.65
 	approach_metrics["captured_root_separation_m"] = aldric.global_position.distance_to(wren.global_position)
 	approach_metrics["fallback_root_motion_suppressed"] = true
 	approach_metrics["fallback_aldric_left_foot_drift_m"] = _foot_world_position(aldric_skeleton, &"left").distance_to(aldric_left_foot)
@@ -139,10 +147,10 @@ func _capture_failed_ik_fallback(output_absolute: String) -> void:
 
 func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_offset: int = 0) -> void:
 	camera.size = 4.4
-	# Explicit root-to-root test spacing: 1.300 m, measured horizontally.
-	# The two actors face one another and neither root is translated to make IK pass.
-	wren.position = Vector3(-0.650, 0.0, 0.0)
-	aldric.position = Vector3(0.650, 0.0, 0.0)
+	# Explicit root-to-root test spacing: 0.650 m, measured horizontally.
+	# Both roots stay fixed at this spacing; IK is not allowed to reposition Aldric.
+	wren.position = Vector3(-0.325, 0.0, 0.0)
+	aldric.position = Vector3(0.325, 0.0, 0.0)
 	aldric.look_at(wren.global_position + Vector3.UP * 1.0, Vector3.UP)
 	if wren.animation_player != null:
 		wren.animation_player.stop()
@@ -311,10 +319,11 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		if horizontal_to_wrist.length_squared() < 1.0e-8:
 			_fail("Cannot position Aldric's root: the required wrist target has no horizontal direction")
 			return
-		var root_translation := horizontal_to_wrist.normalized() * horizontal_correction
-		aldric.global_position += root_translation
-		stance_correction_total += root_translation
-		aldric.look_at(Vector3(contact_target.x, aldric.global_position.y, contact_target.z), Vector3.UP)
+		# Do not silently close the distance by sliding Aldric's root. The requested
+		# 0.650 m root spacing is a fixed test condition; if the wrist cannot reach
+		# from here, report the IK miss and let the independent fallback be captured.
+		_fail("Fixed 0.650 m root spacing leaves %.3f m horizontal wrist-reach error; preserving both roots and capturing the authored slash instead" % horizontal_correction)
+		return
 		aldric_director.stop_reach(&"right")
 	if not stance_solved:
 		approach_metrics["arm_only_candidates_tested"] = candidates_tested
