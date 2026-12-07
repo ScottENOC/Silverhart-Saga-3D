@@ -129,9 +129,14 @@ static func skill_value(character: CharacterState, skill_name: String) -> float:
 	if character == null:
 		return 0.0
 	var wanted := _normalise(skill_name)
+	var aliases: Array[String] = [wanted]
+	if wanted == "knowledgearcana":
+		aliases.append("arcane")
+	elif wanted == "religion":
+		aliases.append("divine")
 	for bag in [character.skills, character.free_skill_ranks, character.npc_innate_skills]:
 		for key_value in bag:
-			if _normalise(String(key_value)) == wanted:
+			if aliases.has(_normalise(String(key_value))):
 				var value: Variant = bag[key_value]
 				if value is Dictionary:
 					return float(value.get("total", value.get("value", value.get("rank", 0.0))))
