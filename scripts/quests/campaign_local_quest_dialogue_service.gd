@@ -14,6 +14,7 @@ const FARM_WOLVES_CONTENT = preload("res://scripts/simulation/farm_wolves_quest.
 const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
+const TOLL_TAKER_ENCOUNTER = preload("res://scripts/simulation/toll_taker_quest_encounter.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const ELDER_MARTA_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -35,6 +36,12 @@ const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_co
 const AELWEN_LIVING_ACCORD_CONTENT = preload("res://scripts/simulation/aelwen_living_accord_content.gd")
 const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
+const CRIMSON_COURT_CONTENT = preload("res://scripts/simulation/crimson_court_content.gd")
+const ESPIONAGE_QUEST_CONTENT = preload("res://scripts/simulation/espionage_quest_content.gd")
+const BARON_TRIBUTE_CONTENT = preload("res://scripts/simulation/baron_tribute_content.gd")
+const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dragon_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -83,6 +90,22 @@ static func read_wizard_corruption_ledger(simulation: WorldSimulation) -> Dictio
 	return WIZARD_VENDETTA_CONTENT.read_corruption_ledger(simulation)
 
 
+static func register_kragmoor_vermin_encounter(simulation: WorldSimulation, character_ids: Array[String]) -> Dictionary:
+	return KRAGMOOR_DEEPHOLDS_CONTENT.register_vermin_encounter(simulation, character_ids)
+
+
+static func read_sunken_deep_warning(simulation: WorldSimulation) -> Dictionary:
+	return KRAGMOOR_DEEPHOLDS_CONTENT.record_sunken_deep_warning_read(simulation)
+
+
+static func read_vampire_grave(simulation: WorldSimulation, site_hex: Vector2i) -> Dictionary:
+	return CRIMSON_COURT_CONTENT.read_vampire_grave(simulation, site_hex)
+
+
+static func read_spy_evidence(simulation: WorldSimulation, quest_id: String) -> Dictionary:
+	return ESPIONAGE_QUEST_CONTENT.read_evidence(simulation, quest_id)
+
+
 static func register_reddale_missing_watch_encounter(simulation: WorldSimulation, spawn_hexes: Array[Vector2i]) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.register_missing_watch_goblins(simulation, spawn_hexes)
 
@@ -114,6 +137,22 @@ static func resolve_tavern_brawl(simulation: WorldSimulation, session: Dictionar
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var crimson_court_dialogue := CRIMSON_COURT_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if not crimson_court_dialogue.is_empty():
+		return crimson_court_dialogue
+	var espionage_dialogue := ESPIONAGE_QUEST_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if not espionage_dialogue.is_empty():
+		return espionage_dialogue
+	if npc_id in ["baron_corwin_aldervale_human_male", "baron_corwin_aldervale", "reddale_baron"]:
+		var tribute_dialogue := BARON_TRIBUTE_CONTENT.greeting(
+			simulation.campaign_journal,
+			simulation.get_character(simulation.player_character_id)
+		)
+		if bool(tribute_dialogue.get("ok", false)):
+			return tribute_dialogue
+	var runesmith_dialogue := KRAGMOOR_RUNESMITH_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if not runesmith_dialogue.is_empty():
+		return KRAGMOOR_DEEPHOLDS_CONTENT.decorate_thrain_dialogue(simulation, runesmith_dialogue)
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
 		return wren_crown_dialogue
@@ -141,10 +180,35 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var wren_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
-	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female"]:
-		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
-		if not wren_parents_dialogue.is_empty():
-			return wren_parents_dialogue
+	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female", "millbrook_petra_hollis"]:
+		var base_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		if base_dialogue.is_empty():
+			base_dialogue = MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, "millbrook_petra_hollis")
+		var toll_dialogue: Dictionary = TOLL_TAKER_CONTENT.greeting(
+			simulation.campaign_journal,
+			TOLL_TAKER_ENCOUNTER.is_alive(simulation)
+		)
+		if base_dialogue.is_empty():
+			base_dialogue = toll_dialogue
+		elif not toll_dialogue.is_empty():
+			var merged_petra_dialogue: Dictionary = base_dialogue.duplicate(true)
+			var merged_text := String(merged_petra_dialogue.get("text", ""))
+			var toll_text := String(toll_dialogue.get("text", ""))
+			if not toll_text.is_empty() and toll_text != merged_text:
+				merged_text += "\n\n" + toll_text if not merged_text.is_empty() else toll_text
+			merged_petra_dialogue["text"] = merged_text
+			var merged_choices: Array = merged_petra_dialogue.get("choices", []).duplicate(true)
+			for toll_choice in toll_dialogue.get("choices", []):
+				var duplicate_choice := false
+				for existing_choice in merged_choices:
+					if String(existing_choice.get("id", "")) == String(toll_choice.get("id", "")):
+						duplicate_choice = true
+						break
+				if not duplicate_choice:
+					merged_choices.append(toll_choice.duplicate(true))
+			merged_petra_dialogue["choices"] = merged_choices
+			base_dialogue = merged_petra_dialogue
+		return MILLBROOK_DRAGON_CONTENT.decorate_resident_dialogue(simulation, npc_id, base_dialogue)
 	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
@@ -229,7 +293,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if npc_id.begins_with("millbrook_"):
 		var millbrook_dialogue := MILLBROOK_RESIDENT_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 		if not millbrook_dialogue.is_empty():
-			return millbrook_dialogue
+			return MILLBROOK_DRAGON_CONTENT.decorate_resident_dialogue(simulation, npc_id, millbrook_dialogue)
 	if npc_id in ["old_hessa_dwarf_female", "old_hessa"]:
 		var player := simulation.get_character(simulation.player_character_id)
 		if player == null:
@@ -268,8 +332,15 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
-	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador", "king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+	if npc_id in ["ambassador_brokk_stonehammer_dwarf_male", "ambassador_brokk_stonehammer", "dwarven_ambassador"]:
 		return DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["king_balrik_deepholm_dwarf_male", "king_balrik_deepholm", "balrik_deepholm", "dwarf_king"]:
+		var letter_dialogue := DEEPHOLDS_LETTER_CONTENT.dialogue_for_npc(simulation, npc_id)
+		if not letter_dialogue.is_empty():
+			return letter_dialogue
+		return KRAGMOOR_DEEPHOLDS_CONTENT.dialogue_for_npc(simulation, npc_id)
+	if npc_id in ["deepholds_foreman", "deepholds_foreman_dwarf_male"]:
+		return KRAGMOOR_DEEPHOLDS_CONTENT.dialogue_for_npc(simulation, npc_id)
 	if npc_id in ["hendra_wells", "hendra"]:
 		return greeting_for_character(simulation, npc_id)
 	if npc_id == "garrick_holt":
@@ -366,6 +437,25 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("crimson_court_"):
+		return CRIMSON_COURT_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("spy_on_baron_") or choice_id.begins_with("spy_on_guild_") or choice_id == "espionage_leave":
+		return ESPIONAGE_QUEST_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("baron_tribute_"):
+		var tribute_player: CharacterState = simulation.get_character(simulation.player_character_id)
+		var tribute_result: Dictionary = BARON_TRIBUTE_CONTENT.resolve_choice(simulation.campaign_journal, tribute_player, choice_id)
+		if String(tribute_result.get("reason", "")) == "unknown_choice":
+			return {"handled":false}
+		tribute_result["handled"] = true
+		if bool(tribute_result.get("quest_completed", false)):
+			tribute_result["status_message"] = "Quest complete: The Baron's Tribute. (+20 gold)"
+		elif not bool(tribute_result.get("ok", false)) and String(tribute_result.get("reason", "")) == "red_gem_missing":
+			tribute_result["status_message"] = "You don't have the red gem the Baron requested."
+		if choice_id in ["baron_tribute_wait", "baron_tribute_leave"]:
+			tribute_result["close"] = true
+		return tribute_result
+	if choice_id.begins_with("millbrook_dragon_"):
+		return MILLBROOK_DRAGON_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id == "wizard_vendetta_open_queen":
 		var queen_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, WIZARD_VENDETTA_CONTENT.QUEEN_ID)
 		if queen_dialogue.is_empty():
@@ -508,6 +598,20 @@ static func resolve_choice(
 			status_message = "Quest added: A Tonic for the Sickbed."
 		elif bool(result.get("quest_completed", false)):
 			status_message = "Quest complete: A Tonic for the Sickbed  ·  +20 gold  ·  +50 XP"
+	elif choice_id.begins_with("kragmoor_runesmith_"):
+		result = KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
+	elif choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("kragmoor_last_hold_") or choice_id in ["deepholds_king_leave", "deepholds_foreman_leave"]:
+		result = KRAGMOOR_DEEPHOLDS_CONTENT.resolve_choice(simulation, choice_id)
+		if not bool(result.get("handled", false)):
+			return {"handled": false}
+		if not bool(result.get("ok", false)):
+			return result
+		status_message = String(result.get("status_message", ""))
 	elif choice_id.begins_with("brokk_") or choice_id.begins_with("deepholds_letter_"):
 		result = DEEPHOLDS_LETTER_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):

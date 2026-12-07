@@ -918,7 +918,11 @@
                 "starmetal_ore",
                 "starmetal_ore",
                 "deep_crystal"
-              ]
+              ],
+              "known_spells": [
+                "dragon_breath"
+              ],
+              "creature_size": 2
             }
           ]
         }
@@ -1507,7 +1511,8 @@
               "position": {
                 "q": 147,
                 "r": 33
-              }
+              },
+              "read_id": "guild_ledgers"
             }
           ],
           "actors": [],
@@ -1637,7 +1642,8 @@
               "position": {
                 "q": 147,
                 "r": 13
-              }
+              },
+              "read_id": "baron_tariffs"
             }
           ],
           "actors": [],

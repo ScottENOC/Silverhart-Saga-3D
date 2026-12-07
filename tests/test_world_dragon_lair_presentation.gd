@@ -29,8 +29,19 @@ func _test_lair_outcrop_dressing() -> void:
 	_check(bool(result.get("ok", false)), "Ashveil lair presentation should succeed")
 	_check(int(result.get("rock_count", 0)) >= 8, "The radius-six outcrop should receive a visible ring of jagged rocks")
 	_check(result.get("anchor") == centre, "The outcrop dressing must report and use the canonical lair anchor")
-	_check(parent.get_child_count() == int(result.get("rock_count", 0)), "Each generated outcrop rock should have one stable root")
+	_check(bool(result.get("interaction_site", false)), "The owning chunk must also expose the lair interaction site.")
+	_check(parent.get_child_count() == int(result.get("rock_count", 0)) + 1, "Each generated outcrop rock and the lair interaction site should have one stable root.")
+	var site_root := parent.get_node_or_null("AshveilLairInteractionSite") as Node3D
+	_check(site_root != null, "The lair must have a dedicated interaction-site root.")
+	if site_root != null:
+		var interaction_area := site_root.get_node_or_null("AshveilLairInteractionArea") as Area3D
+		_check(interaction_area != null and interaction_area.input_ray_pickable, "The lair interaction area must be ray-pickable.")
+		_check(String(interaction_area.get_meta("campaign2_tile_object_id", "")) == "ashveil_lair", "The lair collider must route to the Ashveil world site.")
+		_check(interaction_area.get_meta("campaign2_world_site_hex") == centre, "The lair collider must preserve the canonical site hex.")
+		_check(interaction_area.get_node_or_null("InteractionCollision") is CollisionShape3D, "The lair interaction area must have a collision shape.")
 	for child in parent.get_children():
+		if child.name == "AshveilLairInteractionSite":
+			continue
 		var parts := String(child.name).split("_")
 		_check(parts.size() >= 3 and parts[0] == "AshveilOutcropRock", "Outcrop props should use stable Ashveil IDs")
 		if parts.size() >= 3:

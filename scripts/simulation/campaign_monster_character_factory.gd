@@ -43,6 +43,11 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 	var state := CharacterState.new(character_id, String(profile.get("name", character_id)), spawn_hex)
 	state.progression_mode = "npc"
 	state.race = _race_for_monster_type(monster_type)
+	state.creature_kind = monster_type
+	var template_tags: Array = template.get("tags", [])
+	state.is_flying = bool(profile.get("is_flying", template_tags.has("flying")))
+	state.movement_mode = "flying" if state.is_flying else "ground"
+	state.creature_size = maxi(1, int(profile.get("creature_size", template.get("creature_size", 1))))
 	state.side = String(profile.get("side", "neutral"))
 	state.combat_dormant = state.side == "neutral"
 	state.max_health = base_hp
@@ -54,6 +59,20 @@ static func create_state(profile: Dictionary, spawn_hex: Vector2i) -> CharacterS
 		return null
 	state.skills = skills_value.duplicate(true)
 	state.sync_skill_effects()
+	state.current_mana = state.max_mana
+	var known_spells_value: Variant = profile.get("known_spells", [])
+	if known_spells_value is Array:
+		for spell_value in known_spells_value:
+			var spell_id := String(spell_value).strip_edges()
+			if spell_id.is_empty() or state.unlocked_base_spells.has(spell_id):
+				continue
+			if SpellRules.get_base_spell(spell_id).is_empty():
+				push_warning("Monster NPC %s references unknown spell '%s'." % [character_id, spell_id])
+				continue
+			state.unlocked_base_spells.append(spell_id)
+			var prepared := PreparedSpell.create(spell_id)
+			if prepared != null and prepared.is_valid():
+				state.prepared_spells.append(prepared.to_dict())
 
 	# Source defaultEquipment:'random'/'savage' rolls an archetype and spends
 	# three ranks down its priority list. Use a stable per-identity roll so

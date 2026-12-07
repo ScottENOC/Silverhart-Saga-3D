@@ -34,6 +34,12 @@ func _test_vampire_grave_is_owned_by_one_streamed_chunk() -> void:
 	assert(grave.get_node_or_null("ShatteredFang") != null, "The source-described fang should be visible")
 	assert(grave.get_node_or_null("BuriedJournal/LeatherCover") != null, "The source Vampire Grave journal should be physically visible")
 	assert(grave.get_node_or_null("BuriedJournal/ParchmentPages") != null, "The source journal should retain a visible parchment block")
+	var interaction_area := grave.get_node_or_null("VampireGraveInteractionArea") as Area3D
+	assert(interaction_area != null and interaction_area.input_ray_pickable, "The grave journal site must be ray-pickable.")
+	assert(String(interaction_area.get_meta("campaign2_tile_object_id", "")) == "vampire_grave")
+	assert(String(interaction_area.get_meta("campaign2_tile_object_label", "")) == "Buried Journal")
+	assert(interaction_area.get_meta("campaign2_world_site_hex") == grave_hex)
+	assert(interaction_area.get_node_or_null("InteractionCollision") is CollisionShape3D)
 	var expected := HexGrid.axial_to_world(grave_hex, HexGrid.DEFAULT_RADIUS_M, terrain_data.elevation_for_hex(grave_hex))
 	assert(grave.position.distance_to(expected) < 0.001, "The presentation must use the canonical geography anchor")
 	parent.free()

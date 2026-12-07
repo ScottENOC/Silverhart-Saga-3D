@@ -4,6 +4,11 @@ const SIMULATION = preload("res://scripts/simulation/world_simulation.gd")
 const LOCATION_LOADER = preload("res://scripts/world/campaign2_location_loader.gd")
 const MULTISTORY_RUNTIME_HOST = preload("res://scripts/world/campaign2_multistory_runtime_host.gd")
 const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
+const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
+const LOCAL_QUEST_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
+const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
+const NPC_PLACEMENT_REGISTRY = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
+const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 var failures: int = 0
 
@@ -11,6 +16,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	_test_campaign_npc_placements()
 	# Sil'thandriel's great-tree stair must be usable by the same externally
 	# controlled player actor as the regional surface movement simulation.
 	var tree_simulation = SIMULATION.new()
@@ -39,6 +45,7 @@ func _run() -> void:
 	# deliberately no entry/return teleport contract or round-trip helper.
 
 	var simulation = SIMULATION.new()
+	simulation.player_character_id = "test_player"
 	root.add_child(simulation)
 	var player_state := CharacterState.new("test_player", "Test Player", Vector2i(908, -609))
 	player_state.side = "player"
@@ -49,6 +56,8 @@ func _run() -> void:
 	var companion_two := CharacterState.new("test_companion_two", "Test Companion Two", Vector2i(909, -609))
 	companion_two.side = "player"
 	simulation.register_character(companion_two)
+	var quest_registration := QUEST_REGISTRY.register_definitions(simulation)
+	_check(bool(quest_registration.get("ok", false)), "Campaign registry must provide the real Kragmoor quest definitions before its location streams.")
 	var player_actor := Node3D.new()
 	var companion_one_actor := Node3D.new()
 	var companion_two_actor := Node3D.new()
@@ -79,6 +88,17 @@ func _run() -> void:
 	_check(runtime.has_floor_actor(-1, "hall_guard_01") and runtime.has_floor_actor(-1, "hall_guard_02"), "Both source-authored hall guards must be presented")
 	_check(runtime.has_floor_actor(-2, "deepholds_trader") and runtime.has_floor_actor(-2, "deepholds_runesmith"), "Ingra and Thrain must be presented in the Vault and Runeforge")
 	_check(runtime.has_floor_actor(-3, "deepholds_foreman"), "Foreman Dornik must be presented in the Deep Mine")
+	for creature_id in ["deepholds_spider_01", "deepholds_spider_02", "deepholds_broodmother"]:
+		var vermin_state := simulation.get_character(creature_id)
+		_check(vermin_state != null and vermin_state.alive and vermin_state.tags.has("deepholds_vermin"), "Kragmoor lower-tunnel creature %s must become a tagged combatant." % creature_id)
+		_check(runtime.has_floor_actor(-4, creature_id), "Kragmoor lower-tunnel creature %s must receive a non-human world presentation." % creature_id)
+	var horror_state := simulation.get_character("ember_wreathed_horror")
+	_check(horror_state != null and horror_state.alive and horror_state.is_flying and horror_state.creature_size == 2, "The Sunken Deep horror must preserve its source dragon identity, flying state and large size.")
+	_check(horror_state != null and horror_state.unlocked_base_spells.has("dragon_breath") and not horror_state.prepared_spells.is_empty(), "The Sunken Deep horror must have its source-authored Dragon Breath spell prepared.")
+	_check(runtime.has_floor_actor(-5, "ember_wreathed_horror"), "The Sunken Deep horror must be presented on the sealed lower floor.")
+	_check(horror_state != null and horror_state.inventory.size() == 3, "The Sunken Deep horror must retain its source-authored starmetal and deep-crystal loot.")
+	var vermin_roster: Array = simulation.campaign_journal.world_flag(KRAGMOOR_DEEPHOLDS_CONTENT.VERMIN_ROSTER_FLAG, [])
+	_check(vermin_roster.size() == 3, "The Kragmoor floor stream must register all three vermin in the quest encounter roster.")
 
 	# The live Hollowmere interaction controller delegates location entry to the
 	# WorldRoot-owned host and supplies the whole active party actor set.
@@ -116,24 +136,38 @@ func _run() -> void:
 	_check(not bool(sealed.get("ok", false)) and String(sealed.get("reason", "")) == "transition_locked", "Sunken Deep must remain sealed until the quest is completed")
 	_check(not runtime.has_floor_object(-4, "transition_-4_-5"), "The sealed passage must not be presented before quest completion")
 
-	var quest := {
-		"id": "deepholds_infestation",
-		"title": "What Nests Below",
-		"objectives": [{"id": "clear_the_nest", "target": 1.0, "required": true}]
-	}
-	_check(bool(simulation.campaign_journal.register_quest_definition(quest).get("ok", false)), "Source quest definition must register")
-	_check(bool(simulation.campaign_journal.start_quest("deepholds_infestation").get("ok", false)), "Source quest must start")
-	_check(bool(simulation.campaign_journal.set_objective_progress("deepholds_infestation", "clear_the_nest", 1.0).get("ok", false)), "Source quest objective must complete")
-	_check(bool(simulation.campaign_journal.complete_quest("deepholds_infestation").get("ok", false)), "Source quest must complete")
+	var king_opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	_check(String(king_opening.get("choices", [])[0].get("id", "")) == "deepholds_infestation_accept", "King Balrik must offer the source infestation quest.")
+	var infestation_start := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"deepholds_infestation_accept"})
+	_check(bool(infestation_start.get("quest_started", false)), "The source infestation quest must start through Balrik's dialogue.")
+	var spider_one := simulation.get_character("deepholds_spider_01")
+	var spider_two := simulation.get_character("deepholds_spider_02")
+	var broodmother := simulation.get_character("deepholds_broodmother")
+	spider_one.alive = false
+	spider_two.alive = false
+	LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	_check(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID).get("status", "")) == "active", "The quest must remain active while the Broodmother survives.")
+	broodmother.alive = false
+	LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	_check(String(simulation.campaign_journal.quest_state(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID).get("status", "")) == "completed", "Killing the full source vermin roster must complete the real quest.")
+	_check(player_state.experience == 200, "The infestation quest must award its source 200 experience.")
+	_check(player_state.inventory.size() == 1 and String(player_state.inventory[0].get("id", "")) == "deep_crystal", "Balrik must award one Deep Crystal for clearing the gallery.")
+	_check(bool(simulation.campaign_journal.world_flag(KRAGMOOR_DEEPHOLDS_CONTENT.PASSAGE_REVEALED_FLAG, false)), "Clearing the infestation must reveal the Sunken Deep passage.")
 	_check(runtime.has_floor_object(-4, "transition_-4_-5"), "Quest completion must add the missing stair to the Lower Tunnels presentation")
 	_check(bool(runtime.try_transition_at_stair(-5, Vector2i(890, -605)).get("ok", false)), "Quest completion must unlock the Sunken Deep stair")
+	_check(runtime.has_floor_object(-5, "sunken_warning"), "The source warning plaque must be presented in the Sunken Deep.")
+	_check(simulation.relocate_character("test_player", Vector2i(890, -604)), "The player must be able to approach the source warning plaque.")
+	var warning_read: Dictionary = runtime.interact_with_tile_object("test_player", "sunken_warning")
+	_check(bool(warning_read.get("ok", false)) and String(warning_read.get("dialogue", {}).get("text", "")).contains("WE DUG TOO GREEDILY"), "Interacting with the actual floor plaque must present and record the warning.")
+	var last_hold_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "dwarf_king")
+	_check(String(last_hold_offer.get("choices", [])[0].get("id", "")) == "kragmoor_last_hold_report_warning", "Reading the warning after clearing the nest must unlock Balrik's Last Hold quest.")
 
 	var saved_locations: Dictionary = simulation.multistory_location_states_to_dict()
 	var restored_simulation = SIMULATION.new()
-	restored_simulation.campaign_journal.register_quest_definition(quest)
-	restored_simulation.campaign_journal.start_quest("deepholds_infestation")
-	restored_simulation.campaign_journal.set_objective_progress("deepholds_infestation", "clear_the_nest", 1.0)
-	restored_simulation.campaign_journal.complete_quest("deepholds_infestation")
+	QUEST_REGISTRY.register_definitions(restored_simulation)
+	restored_simulation.campaign_journal.start_quest(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID)
+	restored_simulation.campaign_journal.set_objective_progress(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID, KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_OBJECTIVE, 1.0)
+	restored_simulation.campaign_journal.complete_quest(KRAGMOOR_DEEPHOLDS_CONTENT.INFESTATION_ID)
 	_check(restored_simulation.restore_multistory_location_states(saved_locations), "Campaign save adapter must accept multi-story location snapshots")
 	root.add_child(restored_simulation)
 	var restored_load: Dictionary = LOCATION_LOADER.load_multistory_location(root, "kragmoor", restored_simulation, {"multistory_locations": saved_locations})
@@ -300,6 +334,20 @@ func _run() -> void:
 		return
 	print("Kragmoor floor presentation, quest-gated traversal and campaign persistence validated.")
 	quit(0)
+
+
+func _test_campaign_npc_placements() -> void:
+	var placements: Campaign2CampaignNpcPlacementRegistry = NPC_PLACEMENT_REGISTRY.new()
+	var character_registry: Campaign2CharacterDefinitionRegistry = CHARACTER_REGISTRY.new()
+	var cathedral := placements.actors_for("silverhart_grand_cathedral", 0)
+	var manor := placements.actors_for("reddale_manor", 0)
+	var guildhouse := placements.actors_for("reddale_guildhouse", 0)
+	_check(cathedral.size() == 1 and String(cathedral[0].get("character_id", "")) == "high_cleric_adelram_human_male", "High Cleric Adelram must be placed by campaign data inside the cathedral.")
+	_check(manor.size() == 1 and String(manor[0].get("character_id", "")) == "baron_corwin_aldervale_human_male", "Baron Corwin must be placed by campaign data inside Reddale Manor.")
+	_check(guildhouse.size() == 1 and String(guildhouse[0].get("character_id", "")) == "guildmaster_petra_voss_human_female", "Guildmaster Petra Voss must be placed by campaign data inside the Reddale Guildhouse.")
+	for npc_id in ["high_cleric_adelram_human_male", "baron_corwin_aldervale_human_male", "guildmaster_petra_voss_human_female"]:
+		_check(not character_registry.get_npc_definition(npc_id).is_empty(), "Campaign NPC placement %s must resolve to a named character profile." % npc_id)
+
 
 func _check(condition: bool, message: String) -> void:
 	if condition:

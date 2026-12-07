@@ -11,6 +11,7 @@ const CANOPY_PRESENTATION = preload("res://scripts/world/world_canopy_settlement
 const CHARACTER_ACTOR_FACTORY = preload("res://scripts/presentation/campaign_character_actor_factory.gd")
 const CHARACTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_character_factory.gd")
 const MONSTER_STATE_FACTORY = preload("res://scripts/simulation/campaign_monster_character_factory.gd")
+const CAMPAIGN_NPC_PLACEMENT_REGISTRY = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
 const CHARACTER_REGISTRY_SCRIPT = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 const LOCAL_QUEST_DIALOGUE_SERVICE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const HEX_RADIUS: float = HexGrid.DEFAULT_RADIUS_M
@@ -187,6 +188,12 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 	match read_id:
 		"wizard_corruption_ledger":
 			return LOCAL_QUEST_DIALOGUE_SERVICE.read_wizard_corruption_ledger(simulation)
+		"sunken_deep_warning":
+			return LOCAL_QUEST_DIALOGUE_SERVICE.read_sunken_deep_warning(simulation)
+		"baron_tariffs":
+			return LOCAL_QUEST_DIALOGUE_SERVICE.read_spy_evidence(simulation, "spy_on_baron")
+		"guild_ledgers":
+			return LOCAL_QUEST_DIALOGUE_SERVICE.read_spy_evidence(simulation, "spy_on_guild")
 		_:
 			return {"ok": false, "reason": "unsupported_read_id", "read_id": read_id}
 
@@ -688,7 +695,11 @@ func _build_floor_presentation(floor_definition: Dictionary, anchor: Vector2i) -
 		group.add_child(wall)
 	_present_floor_objects(group, build_result.get("tile_objects", []), anchor)
 	CANOPY_PRESENTATION.present_floor(group, definition, floor_number, anchor, HEX_RADIUS)
-	_present_floor_actors(group, build_result.get("actors", []), anchor, floor_number)
+	var actor_records: Array = build_result.get("actors", []).duplicate(true)
+	if campaign_npc_placement_registry != null:
+		actor_records.append_array(campaign_npc_placement_registry.actors_for(String(definition.get("id", "")), floor_number))
+	_present_floor_actors(group, actor_records, anchor, floor_number)
+	_present_floor_creatures(group, build_result.get("creatures", []), anchor, floor_number)
 
 func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor_number: int) -> void:
 	if character_registry == null:
@@ -716,6 +727,121 @@ func _present_floor_actors(group: Node3D, actors: Array, anchor: Vector2i, floor
 		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
 		actor.set_meta("multistory_floor", floor_number)
 		group.add_child(actor)
+
+
+## Source-authored creatures are simulation combatants, not decorative floor
+## objects. Build their CharacterState and non-human presentation from the
+## monster template registry, preserving stable IDs across floor reloads.
+func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i, floor_number: int) -> void:
+	if character_registry == null or simulation == null:
+		return
+	var vermin_ids: Array[String] = []
+	for creature_variant in creatures:
+		if not creature_variant is Dictionary:
+			continue
+		var creature: Dictionary = creature_variant
+		var character_id := String(creature.get("id", "")).strip_edges()
+		var monster_type := String(creature.get("kind", "")).strip_edges()
+		if character_id.is_empty() or monster_type.is_empty():
+			push_warning("Multi-story location %s has a creature without a stable ID or kind." % String(definition.get("id", "")))
+			continue
+		var monster_template := character_registry.get_monster_template(monster_type)
+		if monster_template.is_empty():
+			push_warning("Multi-story location %s creature %s references missing monster template %s." % [String(definition.get("id", "")), character_id, monster_type])
+			continue
+		var position_data: Dictionary = creature.get("position", {})
+		var hex := Vector2i(int(position_data.get("q", 0)), int(position_data.get("r", 0)))
+		var source_tags: Array[String] = []
+		for tag_value in creature.get("source_tags", []):
+			var tag := String(tag_value)
+			if not tag.is_empty() and not source_tags.has(tag):
+				source_tags.append(tag)
+		if String(definition.get("id", "")) == "kragmoor" and floor_number == -4:
+			if not source_tags.has("deepholds_vermin"):
+				source_tags.append("deepholds_vermin")
+		elif String(definition.get("id", "")) == "kragmoor" and floor_number == -5:
+			if not source_tags.has("deepholds_sunken_horror"):
+				source_tags.append("deepholds_sunken_horror")
+		var creature_skills: Dictionary = monster_template.get("skills", {}).duplicate(true)
+		var authored_skills: Variant = creature.get("custom_skills", {})
+		if authored_skills is Dictionary:
+			for skill_id in authored_skills.keys():
+				creature_skills[String(skill_id)] = authored_skills[skill_id]
+		var profile: Dictionary = {
+			"id":character_id,
+			"name":String(creature.get("name", character_id)),
+			"monster_type":monster_type,
+			"monster_template":monster_template,
+			"profile_kind":"monster_npc",
+			"base_hp":int(creature.get("base_hp", monster_template.get("base_hp", 100))),
+			"exp_value":int(creature.get("exp_value", monster_template.get("exp_value", 0))),
+			"custom_skills":creature_skills,
+			"custom_equipment":creature.get("custom_equipment", []).duplicate(true),
+			"known_spells":creature.get("known_spells", []).duplicate(true),
+			"source_tags":source_tags,
+			"runtime_tags":creature.get("runtime_tags", []).duplicate(true),
+			"side":String(creature.get("side", "enemy")),
+			"creature_size":int(creature.get("creature_size", monster_template.get("creature_size", 1)))
+		}
+		if creature.has("health"):
+			profile["health"] = int(creature.get("health", profile.base_hp))
+		if creature.has("max_health"):
+			profile["max_health"] = int(creature.get("max_health", profile.base_hp))
+		var state := _get_or_create_multistory_creature_state(profile, character_id, hex)
+		if state == null or not state.alive:
+			continue
+		_add_multistory_creature_loot(state, creature.get("inventory", []))
+		var local_position := HexGrid.axial_to_world(hex - anchor, HEX_RADIUS, 0.1)
+		var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(profile, local_position, state)
+		if actor == null:
+			continue
+		actor.set_meta("multistory_location_id", String(definition.get("id", "")))
+		actor.set_meta("multistory_floor", floor_number)
+		group.add_child(actor)
+		if state.tags.has("deepholds_vermin"):
+			vermin_ids.append(character_id)
+	if not vermin_ids.is_empty():
+		var registered := LOCAL_QUEST_DIALOGUE_SERVICE.register_kragmoor_vermin_encounter(simulation, vermin_ids)
+		if not bool(registered.get("ok", false)):
+			push_warning("Kragmoor vermin roster could not be registered: %s" % registered)
+
+
+func _get_or_create_multistory_creature_state(profile: Dictionary, character_id: String, spawn_hex: Vector2i) -> CharacterState:
+	var existing := simulation.get_character(character_id)
+	if existing != null:
+		return existing
+	var state := MONSTER_STATE_FACTORY.create_state(profile, spawn_hex)
+	if state == null:
+		return null
+	simulation.register_character(state)
+	var registered := simulation.get_character(character_id)
+	if registered != state:
+		push_error("Could not register multi-story creature CharacterState for %s at %s." % [character_id, spawn_hex])
+		return null
+	return registered
+
+
+func _add_multistory_creature_loot(state: CharacterState, loot_value: Variant) -> void:
+	if not loot_value is Array:
+		return
+	for index in range(loot_value.size()):
+		var item_id := String(loot_value[index]).strip_edges()
+		if item_id.is_empty():
+			continue
+		var instance_id := "multistory_loot_%s_%d" % [state.id, index]
+		var already_present := false
+		for item_value in state.inventory:
+			if String(item_value.get("instance_id", "")) == instance_id:
+				already_present = true
+				break
+		if already_present:
+			continue
+		var item := ItemCatalog.create_instance(item_id, instance_id)
+		if item.is_empty():
+			push_warning("Multi-story creature %s references unknown loot item %s." % [state.id, item_id])
+			continue
+		if not state.add_inventory_item(item):
+			push_warning("Multi-story creature %s could not retain loot item %s." % [state.id, item_id])
 
 func _present_floor_objects(group: Node3D, tile_objects: Array, anchor: Vector2i) -> void:
 	for object_variant in tile_objects:
