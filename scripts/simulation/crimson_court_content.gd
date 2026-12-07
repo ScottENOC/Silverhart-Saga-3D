@@ -100,7 +100,7 @@ static func _turn_in_evidence(simulation: WorldSimulation) -> Dictionary:
 		return _failure("There is no active Crimson Court investigation to resolve.")
 	if not _has_item(player, FANG_ITEM_ID):
 		return _failure("Adelram still needs the ashen fang.")
-	if not player.remove_inventory_item(FANG_ITEM_ID, 1):
+	if not player.remove_inventory_item("vampire_grave_ashen_fang", 1):
 		return _failure("The ashen fang could not be transferred.")
 	var progress: Dictionary = journal.set_objective_progress(QUEST_ID, OBJECTIVE_ID, 1.0)
 	if not bool(progress.get("ok", false)):
