@@ -15,13 +15,14 @@ func _run() -> void:
 	await process_frame
 	assert(player.configure(PLAYER_BODY), "Player Ara body failed to configure")
 	player.body_variant = "female"
-	assert(
-		player.build_and_attach_runtime_garment("runtime_proof_player_top", {
-			"kind": "bikini_top",
-			"style": {"pattern": "jersey", "color": "#09090B", "color2": "#17171C"}
-		}),
-		"Existing TypeScript bikini-top generator failed on the live player body"
-	)
+	player.apply_equipment_visuals({
+		"underwear": {
+			"id": "bikini_top",
+			"garment_visual": "bikini_top",
+			"garment_appearance": {"pattern": "jersey", "color": "#09090B", "color2": "#17171C"}
+		}
+	})
+	assert(player.garment_attachments.has("bikini_top"), "Equipment did not route the player's bikini top through the TypeScript generator")
 	_assert_live_skinned_parts(player, "runtime_proof_player_top")
 	print("ARA_LIVE_PLAYER_TYPESCRIPT_GARMENT_OK")
 	player.queue_free()
@@ -32,13 +33,14 @@ func _run() -> void:
 	await process_frame
 	assert(wren.configure(WREN_BODY), "Wren Ara body failed to configure")
 	wren.body_variant = "female"
-	assert(
-		wren.build_and_attach_runtime_garment("runtime_proof_wren_skirt", {
-			"kind": "skirt",
-			"style": {"pattern": "jersey", "color": "#202027", "color2": "#101014"}
-		}),
-		"Existing TypeScript skirt generator failed on Wren's live body"
-	)
+	wren.apply_equipment_visuals({
+		"clothing": {
+			"id": "skirt",
+			"garment_visual": "skirt",
+			"garment_appearance": {"pattern": "jersey", "color": "#202027", "color2": "#101014"}
+		}
+	})
+	assert(wren.garment_attachments.has("skirt"), "Equipment did not route Wren's skirt through the TypeScript generator")
 	_assert_live_skinned_parts(wren, "runtime_proof_wren_skirt")
 	print("ARA_LIVE_WREN_TYPESCRIPT_GARMENT_OK")
 	wren.queue_free()
