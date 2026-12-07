@@ -1788,9 +1788,10 @@ func _test_deepholds_infestation_and_last_hold_chain() -> void:
 			if item_value is Dictionary and String(item_value.get("id", "")) == "deep_crystal":
 				has_crystal = true
 		assert(has_crystal, "What Nests Below awards the source Deep Crystal item.")
-		var warning := LOCAL_QUEST_DIALOGUE.dialogue_for_world_object(simulation, "sunken_deep_warning")
-		assert(_has_choice_prefix(warning.get("choices", []), "sunken_deep_warning_read"))
-		var read_warning := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "sunken_deep_warning_read"})
+		kragmoor_state.current_floor = -5
+		player.axial = Vector2i(890, -604)
+		runtime.location_state = kragmoor_state
+		var read_warning := runtime.interact_with_tile_object("player", "sunken_warning")
 		assert(bool(read_warning.get("ok", false)))
 		assert(bool(simulation.campaign_journal.world_flag(DEEPHOLDS_QUEST_CONTENT.WARNING_FLAG, false)))
 		var report := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "balrik_last_hold_report_warning"})
