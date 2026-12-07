@@ -190,6 +190,8 @@ func interact_with_tile_object(character_id: String, object_id: String) -> Dicti
 			return LOCAL_QUEST_DIALOGUE_SERVICE.read_wizard_corruption_ledger(simulation)
 		"sunken_deep_warning":
 			return LOCAL_QUEST_DIALOGUE_SERVICE.read_sunken_deep_warning(simulation)
+		"guild_ledgers", "baron_tariffs":
+			return LOCAL_QUEST_DIALOGUE_SERVICE.read_espionage_evidence(simulation, read_id)
 		_:
 			return {"ok": false, "reason": "unsupported_read_id", "read_id": read_id}
 
