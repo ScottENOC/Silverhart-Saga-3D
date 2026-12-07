@@ -300,6 +300,7 @@ static func build(body_points: Array[Vector3], landmarks: Dictionary, supplied_p
 		"ok": true,
 		"mesh": skirt.mesh,
 		"waistband_mesh": band.mesh,
+		"waistband_skin_reference": band.skin_reference,
 		"skin_reference": skirt.skin_reference,
 		"length_clamped": length_clamped,
 		"info": {
