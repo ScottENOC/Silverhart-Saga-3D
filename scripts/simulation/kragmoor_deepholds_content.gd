@@ -215,7 +215,10 @@ static func _last_hold_decision_dialogue(simulation: WorldSimulation) -> Diction
 		counsel.append("Thrain's caution is part of the discussion.")
 	if decisions.has("mirabel_counsel"):
 		counsel.append("Mirabel's assessment is part of the discussion.")
-	var suffix := "" if counsel.is_empty() else "\n\n" + " ".join(counsel)
+	var suffix := ""
+	for counsel_line in counsel:
+		suffix += "\n\n" if suffix.is_empty() else " "
+		suffix += counsel_line
 	return _dialogue(BALRIK_NAME,
 		"Balrik has the warning rubbing beside the mine plans. Keeping one hold alive is not the same as never opening another door. But he wants a policy he can explain to the grandchildren of the folk he sends below." + suffix,
 		choices)
@@ -338,7 +341,8 @@ static func _resolve_policy(simulation: WorldSimulation, resolution: String) -> 
 		return _failure("The policy decision could not be completed.")
 	journal.adjust_npc_reputation(KING_ID, 7.0, 4.0, "Helped Balrik decide the future of the Sunken Deep")
 	journal.adjust_npc_reputation(THRAIN_ID, 5.0, 3.0, "Helped the Deepholds choose a bounded policy for the Sunken Deep")
-	if state.get("decisions", {}).has("mirabel_counsel"):
+	var recorded_decisions: Dictionary = state.get("decisions", {})
+	if recorded_decisions.has("mirabel_counsel"):
 		journal.adjust_npc_reputation(_mirabel_party_id(simulation), 2.0, 2.0, "Considered Mirabel's counsel on the Sunken Deep")
 	return {
 		"handled":true,"ok":true,"quest_completed":true,"status_message":"Quest complete: The Last Hold.",
