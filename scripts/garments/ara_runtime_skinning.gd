@@ -147,8 +147,8 @@ static func _make_triangles(coords: PackedFloat32Array, face_sizes: PackedByteAr
 			var pa := _point_at(coords, a)
 			var pb := _point_at(coords, b)
 			var pc := _point_at(coords, c)
-			var minimum := Vector3(minf(pa.x, pb.x, pc.x), minf(pa.y, pb.y, pc.y), minf(pa.z, pb.z, pc.z))
-			var maximum := Vector3(maxf(pa.x, pb.x, pc.x), maxf(pa.y, pb.y, pc.y), maxf(pa.z, pb.z, pc.z))
+			var minimum := Vector3(minf(minf(pa.x, pb.x), pc.x), minf(minf(pa.y, pb.y), pc.y), minf(minf(pa.z, pb.z), pc.z))
+			var maximum := Vector3(maxf(maxf(pa.x, pb.x), pc.x), maxf(maxf(pa.y, pb.y), pc.y), maxf(maxf(pa.z, pb.z), pc.z))
 			triangles.append({
 				"a": a, "b": b, "c": c,
 				"min": minimum, "max": maximum,
