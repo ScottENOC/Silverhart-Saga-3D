@@ -228,7 +228,7 @@ static func on_camp_started(simulation: WorldSimulation, _site: Dictionary = {})
 				if not state["seen"].has(seen_key):
 					state["seen"][seen_key] = true
 					queue(simulation, companion_id, "first_shared_tent", {"urgency": 2, "key": seen_key})
-		if String(camp.assignments.get(player_id, "")) == "watch" and String(camp.assignments.get(companion_id, "")) == "watch":
+		if str(camp.assignments.get(player_id, "")) == "watch" and str(camp.assignments.get(companion_id, "")) == "watch":
 			var watch_key := "shared_watch:%s" % companion_id
 			if not state["seen"].has(watch_key):
 				state["seen"][watch_key] = true
@@ -323,7 +323,7 @@ static func choices_for_companion(simulation: WorldSimulation, companion_id: Str
 		var opinion_key := canonical + ">" + other_id
 		var opinion_last_at: Dictionary = state_for(simulation).get("opinion_last_at", {})
 		var opinion_cooldown_elapsed := simulation.clock.world_seconds - float(opinion_last_at.get(opinion_key, -999999.0)) >= 2.0 * 86400.0
-		if familiarity >= 18.0 and opinion_cooldown_elapsed and CONTENT.OPINIONS.get(display_name(canonical), {}).has(other_name):
+		if familiarity >= 18.0 and opinion_cooldown_elapsed and CONTENT.OPINIONS.get(canonical, {}).has(other_id):
 			choices.append({"id": "companion_context:opinion:" + other_id, "label": "What do you make of %s?" % other_name, "companion_id": canonical})
 	return choices
 
@@ -350,7 +350,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			return {"handled": true, "ok": false, "reason": "companion_not_in_party"}
 		if _pair_familiarity(simulation, speaker_id, other_id) < 18.0:
 			return {"handled": true, "ok": false, "reason": "pair_not_familiar_enough"}
-		var line := String(CONTENT.OPINIONS.get(display_name(speaker_id), {}).get(display_name(other_id), ""))
+		var line := String(CONTENT.OPINIONS.get(speaker_id, {}).get(other_id, ""))
 		if line.is_empty():
 			return {"handled": true, "ok": false, "reason": "missing_opinion"}
 		var state := state_for(simulation)
@@ -491,7 +491,7 @@ static func _context_label(event: Dictionary) -> String:
 
 
 static func _context_text(companion_id: String, event: Dictionary) -> String:
-	var companion_context: Dictionary = CONTENT.CONTEXT.get(display_name(companion_id), {})
+	var companion_context: Dictionary = CONTENT.CONTEXT.get(companion_id, {})
 	var rows: Array = companion_context.get(String(event.get("type", "")), [])
 	if rows.is_empty():
 		return ""
