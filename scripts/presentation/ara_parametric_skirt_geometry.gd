@@ -78,7 +78,7 @@ static func _hull_ring(points: Array[Vector3], y: float, slab: float, nearest_fa
 	var distant: Array[Dictionary] = []
 	for point in points:
 		var distance := absf(point.y - y)
-		var p := Vector2(point.x, point.z)
+		var p := Vector2(point.z, point.x)
 		if distance <= slab:
 			projected.append(p)
 		if nearest_fallback:
@@ -112,7 +112,7 @@ static func _hull_ring(points: Array[Vector3], y: float, slab: float, nearest_fa
 			var s := (offset.x * direction.y - offset.y * direction.x) / denominator
 			if t > 0.0 and s >= -0.000001 and s <= 1.000001:
 				radius = maxf(radius, t)
-		ring.append(Vector3(centre.x + direction.x * radius, y, centre.y + direction.y * radius))
+		ring.append(Vector3(centre.y + direction.y * radius, y, centre.x + direction.x * radius))
 	return ring
 
 
