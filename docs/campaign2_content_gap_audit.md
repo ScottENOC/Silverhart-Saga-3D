@@ -383,3 +383,29 @@ Pinned source files: [campaign2Content.js](https://github.com/ScottENOC/Hex-crpg
 ---
 
 **Audit limitation:** this is a source-to-target static inventory at the pinned commits above. It does not claim that every source function, runtime actor, ambient conversation, generated dialogue branch or dynamically created quest has been exhaustively enumerated. As migrations land, update the individual checklist items with target file/test evidence and retain unresolved semantic mappings as unresolved.
+
+## 2026-12-07 — final eight-quest shortlist update (PR #783)
+
+The eight quest IDs identified in the previous shortlist are now implemented on the open PR branch. They are not yet merged into dev; treat them as pending until the latest-head checks pass and the PR is merged.
+
+| Source quest ID | Ported content and runtime boundary |
+|---|---|
+| `crimson_court` | High Cleric Adelram's investigation, clickable vampire-grave journal, unique ashen-fang evidence, turn-in, rewards and kingdom reputation |
+| `deepholds_infestation` | Deep Holds infestation quest and encounter lifecycle |
+| `kragmoor_runesmith_teach` | Runesmith teaching dialogue and authored quest consequences |
+| `kragmoor_runesmith_trust` | Runesmith trust dialogue and authored quest consequences |
+| `millbrook_dragon` | Clickable Ashveil lair, hostile dragon character state, source hoard, Petra Hollis dialogue and completion |
+| `spy_on_baron` | Baron tariff-record evidence, normal and double-agent outcomes, merchant influence and faction consequences |
+| `spy_on_guild` | Guild ledger evidence, normal and double-agent outcomes, merchant influence and faction consequences |
+| `balrik_last_hold` | Balrik's final policy choices, Thrain/Mirabel counsel and persistent relationship consequences |
+
+Runtime wiring added in the same PR:
+
+- Campaign-owned placements for High Cleric Adelram, Baron Corwin Aldervale and Guildmaster Petra Voss are stored separately from map-only interior definitions.
+- Reddale manor tariff records and guild ledgers now route through the shared quest dialogue service.
+- Vampire grave and Ashveil lair have ray-pickable world interaction areas routed through the shared world interaction controller.
+- Regression coverage exercises quest registration, evidence recovery, rewards, faction outcomes, NPC placement records and the two world-site click paths.
+
+**Stealth boundary:** the two Reddale espionage quests deliberately record `auto_success_placeholder`. They do not simulate guard vision, camouflage, movement noise, equipment noise or detection failure. The intended shared visual/auditory stealth design and prerequisites are documented in [stealth_system_vision.md](stealth_system_vision.md).
+
+**Audit scope warning:** this closes the eight-item shortlist only. It does not establish that all 72 source quest IDs, all 69 source dialogue IDs, every branch, or every authored NPC is fully ported. The historical exact-ID gap figures above must be recalculated against the merged dev tree after PR #783 lands; do not subtract the eight mechanically from a stale or internally inconsistent snapshot.
