@@ -35,8 +35,6 @@ static func decorate_resident_dialogue(simulation: WorldSimulation, npc_id: Stri
 		"choices":[]
 	}
 	var current_text := String(dialogue.get("text", ""))
-	if not current_text.contains("house gone quiet") and not current_text.contains("Ashfall Peaks"):
-		dialogue["text"] = current_text + ("\n\n" if not current_text.is_empty() else "") + "Don't get many travelers this far. Word is something's stirred up trouble on the road south of here — a house gone quiet, no smoke from the chimney, that sort of thing. Folks are saying it's a dragon. Probably just frightened talk, but..."
 	var journal = simulation.campaign_journal
 	var state: Dictionary = journal.quest_state(QUEST_ID)
 	var status := String(state.get("status", ""))
@@ -44,12 +42,20 @@ static func decorate_resident_dialogue(simulation: WorldSimulation, npc_id: Stri
 	if status == "active":
 		var dragon := simulation.get_character(DRAGON_ID)
 		if dragon != null and not dragon.alive:
+			if not current_text.contains("You're back! Tell me you found it."):
+				dialogue["text"] = current_text + ("\n\n" if not current_text.is_empty() else "") + "You're back! Tell me you found it."
 			choices.append({"id":"millbrook_dragon_report_kill","label":"It's dead."})
 		else:
-			choices.append({"id":"millbrook_dragon_status","label":"Please tell me where the lair is again."})
+			if not current_text.contains("Please tell me you're not going up there without a plan."):
+				dialogue["text"] = current_text + ("\n\n" if not current_text.is_empty() else "") + "Please tell me you're not going up there without a plan. I marked the direction on your map."
+			choices.append({"id":"millbrook_dragon_status","label":"Where was the lair again?"})
 	elif status == "completed":
+		if not current_text.contains("The valley owes you a debt."):
+			dialogue["text"] = current_text + ("\n\n" if not current_text.is_empty() else "") + "The valley owes you a debt. Take care on the road."
 		choices.append({"id":"millbrook_dragon_completed","label":"How's the valley doing?"})
 	else:
+		if not current_text.contains("house gone quiet"):
+			dialogue["text"] = current_text + ("\n\n" if not current_text.is_empty() else "") + "Don't get many travelers this far. Word is something's stirred up trouble on the road south of here — a house gone quiet, no smoke from the chimney, that sort of thing. Folks are saying it's a dragon. Probably just frightened talk, but..."
 		choices.append({"id":"millbrook_dragon_topic","label":"What was that about a dragon?"})
 	dialogue["choices"] = choices
 	return dialogue
