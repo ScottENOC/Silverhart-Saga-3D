@@ -8,6 +8,8 @@ const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
 const BEHAVIOUR_MEMORY_META_KEY := "player_behaviour_evidence_state"
 const PARTY_REACTION_META_KEY := "companion_party_reaction_state"
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
+const PERSONALITY_DIALOGUE = preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
+const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 
@@ -107,7 +109,9 @@ static func to_dict(simulation: WorldSimulation) -> Dictionary:
 		"player_behaviour_evidence": behaviour_memory.to_dict(),
 		"companion_party_reactions": party_reaction_state_for(simulation).to_dict(),
 		"evergreen_dialogue": evergreen_dialogue.to_dict(simulation),
-		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation)
+		"wren_romance_cutscenes": WREN_ROMANCE_CUTSCENES.to_dict(simulation),
+		"personality_dialogue": PERSONALITY_DIALOGUE.to_dict(simulation),
+		"companion_contextual_banter": CONTEXTUAL_BANTER.to_dict(simulation)
 	}
 
 
@@ -137,6 +141,12 @@ static func restore(simulation: WorldSimulation, saved_state: Dictionary) -> boo
 	var reaction_data: Variant = saved_state.get("companion_party_reactions", {})
 	if reaction_data is Dictionary:
 		party_reactions.from_dict(reaction_data)
+	var personality_data: Variant = saved_state.get("personality_dialogue", {})
+	if personality_data is Dictionary:
+		PERSONALITY_DIALOGUE.restore(simulation, personality_data)
+	var contextual_banter_data: Variant = saved_state.get("companion_contextual_banter", {})
+	if contextual_banter_data is Dictionary:
+		CONTEXTUAL_BANTER.restore(simulation, contextual_banter_data)
 	var romance_data: Variant = saved_state.get("wren_romance_cutscenes", {})
 	if romance_data is Dictionary:
 		WREN_ROMANCE_CUTSCENES.restore(simulation, romance_data)

@@ -9,6 +9,8 @@ const COMPANION_CAMPAIGN_CONTENT := preload("res://scripts/simulation/companion_
 const BEHAVIOUR_OUTCOMES := preload("res://scripts/simulation/companion_behaviour_outcome_content.gd")
 const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const RELATIONSHIP_MOMENTS := preload("res://scripts/simulation/companion_relationship_moment_service.gd")
+const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
+const PERSONALITY_DIALOGUE := preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
 const REYNA_EMPTY_BLIND_DIALOGUE := preload("res://scripts/simulation/reyna_empty_blind_quest_dialogue_service.gd")
 const ALDEN_UNCOUNTED_DIALOGUE := preload("res://scripts/simulation/alden_uncounted_quest_dialogue_service.gd")
 const FENN_LIVING_BOUNDARY_DIALOGUE := preload("res://scripts/simulation/fenn_living_boundary_quest_dialogue_service.gd")
@@ -36,6 +38,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 			arc.sync_story_events(relationships)
 			_record_personal_dialogue(simulation, relationships, "wren_talbot", "What's on your mind?")
 		var wren_choices := arc.dialogue_topics(relationships, simulation.campaign_journal)
+		for personality_choice in PERSONALITY_DIALOGUE.choices_for_companion(simulation, canonical_id):
+			wren_choices.append(personality_choice)
+		for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
+			wren_choices.append(contextual_choice)
 		var parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_companion(simulation, canonical_id)
 		for parents_choice_value in parents_dialogue.get("choices", []):
 			if parents_choice_value is Dictionary:
@@ -96,6 +102,10 @@ static func conversation_for_companion(simulation: WorldSimulation, character_id
 		for mirabel_choice_value in mirabel_dialogue.get("choices", []):
 			if mirabel_choice_value is Dictionary:
 				choices.append(mirabel_choice_value.duplicate(true))
+	for contextual_choice in CONTEXTUAL_BANTER.choices_for_companion(simulation, canonical_id):
+		choices.append(contextual_choice)
+	for personality_choice in PERSONALITY_DIALOGUE.choices_for_companion(simulation, canonical_id):
+		choices.append(personality_choice)
 	var chapter_dialogue := chapter_dialogue_for_companion(simulation, character_id)
 	if not chapter_dialogue.is_empty():
 		var chapter_body := String(chapter_dialogue.get("body", ""))
@@ -306,6 +316,12 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
+	if bool(contextual_result.get("handled", false)):
+		return contextual_result
+	var personality_result := PERSONALITY_DIALOGUE.resolve_choice(simulation, choice)
+	if bool(personality_result.get("handled", false)):
+		return personality_result
 	if choice_id.begins_with("companion_private_reaction:"):
 		return PARTY_REACTIONS.resolve_private_reaction_choice(simulation, choice_id)
 	if choice_id.begins_with("mirabel_concordance_"):

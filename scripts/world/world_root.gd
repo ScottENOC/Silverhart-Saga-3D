@@ -10,6 +10,7 @@ const WORLD_INTERACTION_CONTROLLER_SCRIPT = preload("res://scripts/world/campaig
 const DEV_MODE_ACCESS = preload("res://scripts/autoload/dev_mode_access.gd")
 const SKILL_PROGRESSION_SCRIPT = preload("res://scripts/simulation/skill_progression.gd")
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
+const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 
 var simulation: WorldSimulation
 var campaign_hud: CampaignHUD
@@ -158,6 +159,7 @@ func _on_character_created(profile: Dictionary) -> void:
 	campaign_hud.name = "CampaignHUD"
 	add_child(campaign_hud)
 	campaign_coordinator.narrative_cutscene_requested.connect(_on_narrative_cutscene_requested)
+	campaign_coordinator.contextual_banter_requested.connect(_on_contextual_banter_requested)
 	campaign_hud.narrative_cutscene_choice_selected.connect(_on_narrative_cutscene_choice_selected)
 	campaign_hud.dev_teleport_reyna_requested.connect(_on_dev_teleport_to_reyna)
 	campaign_hud.dev_level_up_requested.connect(_on_dev_level_up_requested)
@@ -298,8 +300,25 @@ func _try_present_pending_narrative_cutscene() -> void:
 	pending_narrative_cutscene.clear()
 
 
+func _on_contextual_banter_requested(cutscene: Dictionary) -> void:
+	if cutscene.is_empty():
+		return
+	pending_narrative_cutscene = cutscene.duplicate(true)
+	_try_present_pending_narrative_cutscene()
+
+
 func _on_narrative_cutscene_choice_selected(choice: Dictionary) -> void:
-	if simulation == null or not String(choice.get("id", "")).begins_with("wren_cutscene:"):
+	if simulation == null:
+		return
+	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("companion_context:"):
+		var contextual_result := CONTEXTUAL_BANTER.resolve_choice(simulation, choice)
+		if bool(contextual_result.get("ok", false)):
+			var contextual_dialogue: Dictionary = contextual_result.get("dialogue", {})
+			if not contextual_dialogue.is_empty() and campaign_hud != null:
+				campaign_hud.present_narrative_cutscene(contextual_dialogue)
+		return
+	if not choice_id.begins_with("wren_cutscene:"):
 		return
 	var result := WREN_ROMANCE_CUTSCENES.resolve_choice(simulation, choice)
 	if not bool(result.get("handled", false)) or not bool(result.get("ok", false)):
