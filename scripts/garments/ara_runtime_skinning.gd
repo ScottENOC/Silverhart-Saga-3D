@@ -287,9 +287,9 @@ static func _closest_point_on_segment(p: Vector3, a: Vector3, b: Vector3, bary_a
 static func _distance_squared_to_bounds(point: Vector3, bounds: Dictionary) -> float:
 	var minimum: Vector3 = bounds.min
 	var maximum: Vector3 = bounds.max
-	var dx := maxf(minimum.x - point.x, 0.0, point.x - maximum.x)
-	var dy := maxf(minimum.y - point.y, 0.0, point.y - maximum.y)
-	var dz := maxf(minimum.z - point.z, 0.0, point.z - maximum.z)
+	var dx := maxf(maxf(minimum.x - point.x, 0.0), point.x - maximum.x)
+	var dy := maxf(maxf(minimum.y - point.y, 0.0), point.y - maximum.y)
+	var dz := maxf(maxf(minimum.z - point.z, 0.0), point.z - maximum.z)
 	return dx * dx + dy * dy + dz * dz
 
 
