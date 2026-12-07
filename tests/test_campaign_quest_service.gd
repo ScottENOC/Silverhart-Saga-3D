@@ -2003,7 +2003,6 @@ func _test_millbrook_dragon_quest_chain() -> void:
 	assert(ashveil != null and ashveil.alive)
 	ashveil.health = 0
 	ashveil.alive = false
-	var petra_after_kill := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "petra_hollis")
 	var dragon_turn_in_topic := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "millbrook_dragon_topic"})
 	assert(_has_choice_prefix(dragon_turn_in_topic.get("dialogue", {}).get("choices", []), "millbrook_dragon_turn_in"))
 	var turned_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id": "millbrook_dragon_turn_in"})
