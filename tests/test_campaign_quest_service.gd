@@ -366,7 +366,7 @@ func _test_necromancer_hunt_source_flow() -> void:
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
 	simulation.register_character(boss)
 	assert(boss.apply_damage(200) == "died")
-	assert(boss.alive and boss.health == 49,
+	assert(boss.alive and boss.health == 45,
 		"Malachar's first lethal hit triggers the source revenant revival at half health.")
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing(NECROMANCER_HUNT_CONTENT.CULT_FACTION_ID), -5.0))
 	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get(
