@@ -6,7 +6,9 @@
       "hunting_bow",
       "reinforced_leather_armor"
     ],
-    "garrick_holt": [],
+    "garrick_holt": [
+      "club"
+    ],
     "mira_ashbrook": [
       "dagger"
     ],
