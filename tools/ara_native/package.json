@@ -11,7 +11,7 @@
     "generate:bikini": "tsx generate-ara-garment.ts --garment bikini",
     "generate:skirt": "tsx generate-ara-garment.ts --garment skirt",
     "test:runtime-api": "tsx runtime-garment-api.test.ts",
-    "build:godot-runtime": "pnpm dlx esbuild@0.25.0 ../../scripts/garments/ara_garment_generator_runtime.ts --bundle --format=esm --platform=neutral --target=es2022 --external:godot --outfile=../../scripts/garments/ara_garment_generator_runtime.js"
+    "build:godot-runtime": "pnpm dlx esbuild@0.25.0 ../../scripts/garments/ara_garment_generator_runtime.ts --bundle --format=cjs --platform=neutral --target=es2022 --external:godot --outfile=../../scripts/garments/ara_garment_generator_runtime.js"
   },
   "dependencies": {
     "fflate": "0.8.3"

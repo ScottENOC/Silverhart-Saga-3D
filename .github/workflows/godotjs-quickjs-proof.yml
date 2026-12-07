@@ -158,6 +158,11 @@ jobs:
         run: |
           pnpm install --no-frozen-lockfile
           pnpm build:godot-runtime
+          if grep -Eq '^[[:space:]]*(import|export)[[:space:]]' ../../scripts/garments/ara_garment_generator_runtime.js; then
+            echo "GodotJS runtime bundle still contains ES module syntax; expected CommonJS for the GodotJS loader."
+            exit 1
+          fi
+          grep -q 'require("godot")' ../../scripts/garments/ara_garment_generator_runtime.js
 
       - name: Generate the GodotJS API store for the main Silverhart project
         shell: bash
@@ -179,7 +184,15 @@ jobs:
       - name: Prove live player and Wren garment generation and skin attachment
         shell: pwsh
         run: |
-          & $env:GODOT --headless --path . --script res://tests/test_runtime_garment_bridge.gd
+          $testOutput = & $env:GODOT --headless --path . --script res://tests/test_runtime_garment_bridge.gd 2>&1
+          $testExitCode = $LASTEXITCODE
+          $testOutput | Tee-Object -FilePath "$env:RUNNER_TEMP/runtime-garment-bridge.log"
+          if ($testExitCode -ne 0) { exit $testExitCode }
+          foreach ($marker in @("ARA_LIVE_PLAYER_TYPESCRIPT_GARMENT_OK", "ARA_LIVE_WREN_TYPESCRIPT_GARMENT_OK", "ARA_LIVE_GARMENT_BRIDGE_TEST_OK")) {
+            if (-not ($testOutput -match [regex]::Escape($marker))) {
+              throw "Runtime garment bridge did not emit required success marker: $marker"
+            }
+          }
 
       - name: Upload QuickJS-NG Windows binaries
         if: always()
