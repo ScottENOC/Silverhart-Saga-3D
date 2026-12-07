@@ -38,14 +38,14 @@ jobs:
       - name: Import the project
         run: godot --headless --editor --path . --quit
       - name: Test native Ara body coordinate model
-        run: godot --headless --path . --script res://tests/test_ara_runtime_body.gd
+        run: timeout 180s tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body.gd
       - name: Test native mesh assembly and angle-weighted normals
-        run: godot --headless --path . --script res://tests/test_ara_runtime_mesh_assembler.gd
+        run: timeout 180s tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_mesh_assembler.gd
       - name: Test native live body-surface assembly
-        run: godot --headless --path . --script res://tests/test_ara_runtime_body_surface.gd
+        run: timeout 180s tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_body_surface.gd
       - name: Test native barycentric skin transfer
-        run: godot --headless --path . --script res://tests/test_ara_runtime_skinning.gd
+        run: timeout 180s tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_skinning.gd
       - name: Test native hull rings and ring loft geometry
-        run: godot --headless --path . --script res://tests/test_ara_runtime_ring_geometry.gd
+        run: timeout 180s tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_ring_geometry.gd
       - name: Test native projected patches and ray casting
-        run: godot --headless --path . --script res://tests/test_ara_runtime_projection.gd
+        run: timeout 180s tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_projection.gd
