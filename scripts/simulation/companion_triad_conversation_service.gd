@@ -309,7 +309,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 			{"scene_id":String(scene.id),"participants":[String(scene.a),String(scene.b)]},
 			PARTY_REACTIONS.verified_witness_ids(simulation)
 		)
-	if pair_delta > 0.0:
+	if not is_zero_approx(pair_delta):
 		var event_key := "triad:%s:%s" % [String(scene.id), outcome_id]
 		simulation.companion_bonds.record_interaction(String(scene.a), String(scene.b), "triad_conversation", {"friendship": pair_delta}, event_key + ":a_to_b")
 		simulation.companion_bonds.record_interaction(String(scene.b), String(scene.a), "triad_conversation", {"friendship": pair_delta}, event_key + ":b_to_a")
