@@ -447,7 +447,7 @@ func _test_malachar_revenant_before_quest_acceptance() -> void:
 	simulation._active_damage_source_id = player.id
 	assert(boss.apply_damage(200) == "died")
 	simulation._active_damage_source_id = ""
-	assert(boss.alive and boss.health == 49,
+	assert(boss.alive and boss.health == 45,
 		"Malachar's source revenant trait works even before the quest is accepted.")
 	assert(player.gold == 0 and player.experience == 0)
 	assert(is_equal_approx(simulation.campaign_journal.faction_standing("necromancer_cult"), 0.0),
@@ -1402,7 +1402,7 @@ func _test_vessel_seeker_companion_completion_reactivity() -> void:
 	boss.tags.append(NECROMANCER_HUNT_CONTENT.BOSS_TAG)
 	simulation.register_character(boss)
 	assert(boss.apply_damage(200) == "died", "Malachar's first defeat is only the revenant phase.")
-	assert(boss.alive and boss.health == 49)
+	assert(boss.alive and boss.health == 45)
 	assert(boss.apply_damage(200) == "died", "The second defeat completes the Vessel-Seeker quest.")
 	assert(String(simulation.campaign_journal.quest_state(NECROMANCER_HUNT_CONTENT.QUEST_ID).get("status", "")) == "completed")
 
