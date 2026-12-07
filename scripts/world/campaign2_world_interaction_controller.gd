@@ -45,7 +45,7 @@ func handle_screen_click(screen_position: Vector2) -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return false
-	var collider: Object = hit.get("collider")
+	var collider := hit.get("collider") as Node
 	if collider == null or not collider.has_meta("campaign2_tile_object_id"):
 		return false
 	var object_id := String(collider.get_meta("campaign2_tile_object_id", ""))
