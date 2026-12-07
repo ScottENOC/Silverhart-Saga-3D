@@ -111,9 +111,13 @@ func _test_opinion_topics_and_contextual_reactions() -> void:
 
 func _test_camp_context_and_save_restore() -> void:
 	var simulation := _simulation_with_companions()
+	# CampSimulation receives the protagonist explicitly; party_member_ids
+	# intentionally contains recruited companions only.
+	var camp_member_ids: Array[String] = [simulation.player_character_id]
+	camp_member_ids.append_array(simulation.get_party_member_ids())
 	var result := simulation.camp_simulation.begin_camp(
 		{"walkable": true, "site_id": "test_rainy_camp", "started_at": 100.0},
-		simulation.get_party_member_ids(),
+		camp_member_ids,
 		{"weather_type": "rain"},
 		{"tents": 1, "tent_capacity": 7, "tent_max_capacity": 7}
 	)
