@@ -1,5 +1,5 @@
 import { deepEqual, ok, throws } from "node:assert/strict";
-import { transferRuntimeSkinWeights } from "./runtime-skinning.ts";
+import { transferRuntimeSkinWeights, type RuntimeSkinnablePart } from "./runtime-skinning.ts";
 import { assembleRuntimeBodySurface } from "./runtime-body-surface.ts";
 import { buildRuntimeGarment, type RuntimeBodySurface } from "./runtime-garment-api.ts";
 
@@ -96,7 +96,7 @@ throws(
 );
 
 
-const skinPart = {
+const skinPart: RuntimeSkinnablePart = {
   mesh: { positions: new Float32Array([0.25, 0.25, 0]) },
   skinAt: new Float32Array([0.25, 0.25, 0]),
 };
@@ -126,7 +126,7 @@ ok(Math.abs(skinPart.mesh.skin.w[0] - 0.5) < 1e-6);
 ok(Math.abs(skinPart.mesh.skin.w[1] - 0.25) < 1e-6);
 ok(Math.abs(skinPart.mesh.skin.w[2] - 0.25) < 1e-6);
 ok(Math.abs(skinPart.mesh.skin.w[0] + skinPart.mesh.skin.w[1] + skinPart.mesh.skin.w[2] - 1) < 1e-6);
-ok(skinDiagnostics.method.includes("barycentric interpolation"));
+ok(String(skinDiagnostics.method).includes("barycentric interpolation"));
 
 console.log("ARA_RUNTIME_SKIN_TRANSFER_OK");
 
