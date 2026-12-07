@@ -171,7 +171,7 @@ func _runtime_skirt_bone_position(skeleton: Skeleton3D, candidates: Array[String
 	for candidate in candidates:
 		var index := skeleton.find_bone(candidate)
 		if index >= 0:
-			var world_position: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(index).origin
+			var world_position: Vector3 = skeleton.global_transform * skeleton.get_bone_global_rest(index).origin
 			return model_root.to_local(world_position) * 10.0
 	return Vector3(INF, INF, INF)
 
@@ -180,6 +180,8 @@ func _runtime_skirt_body_source(skeleton: Skeleton3D) -> Dictionary:
 	var points: Array[Vector3] = []
 	var influences: Array[Dictionary] = []
 	var source_skin: Skin
+	var torso_z := 0.0
+	var torso_count := 0
 	var meshes: Array[MeshInstance3D] = []
 	_collect_skinned_meshes(model_root, meshes)
 	for mesh_instance in meshes:
