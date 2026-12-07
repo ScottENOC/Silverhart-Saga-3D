@@ -329,11 +329,11 @@ static func _visit_kd_tree(coords: PackedFloat32Array, node: Dictionary, query: 
 
 
 static func _estimate_chest_anchor(coords: PackedFloat32Array, regions: PackedByteArray, joints: Dictionary, side: float) -> Dictionary:
-	var left_hip: Vector3 = joints.get("upperleg01.L____head", Vector3.ZERO)
-	var right_hip: Vector3 = joints.get("upperleg01.R____head", Vector3.ZERO)
-	var neck: Vector3 = joints.get("neck01____head", Vector3.ZERO)
-	var left_shoulder: Vector3 = joints.get("upperarm01.L____head", Vector3.ZERO)
-	var right_shoulder: Vector3 = joints.get("upperarm01.R____head", Vector3.ZERO)
+	var left_hip := _as_vector3(joints.get("upperleg01.L____head", Vector3.ZERO))
+	var right_hip := _as_vector3(joints.get("upperleg01.R____head", Vector3.ZERO))
+	var neck := _as_vector3(joints.get("neck01____head", Vector3.ZERO))
+	var left_shoulder := _as_vector3(joints.get("upperarm01.L____head", Vector3.ZERO))
+	var right_shoulder := _as_vector3(joints.get("upperarm01.R____head", Vector3.ZERO))
 	var hip_y := (left_hip.y + right_hip.y) * 0.5
 	var shoulder_x := (absf(left_shoulder.x) + absf(right_shoulder.x)) * 0.5
 	var target_y := hip_y + (neck.y - hip_y) * 0.62
@@ -352,14 +352,25 @@ static func _estimate_chest_anchor(coords: PackedFloat32Array, regions: PackedBy
 	for candidate in candidates:
 		if coords[candidate * 3 + 2] > coords[best * 3 + 2]:
 			best = candidate
-	return {"point": _point_at(coords, best)}
+	var point := _point_at(coords, best)
+	return {"point": [point.x, point.y, point.z]}
 
 
-static func _mean(points: Array[Vector3]) -> Vector3:
+static func _mean(points: Array[Vector3]) -> Array[float]:
 	var total := Vector3.ZERO
 	for point in points:
 		total += point
-	return total / float(points.size())
+	var average := total / float(points.size())
+	return [average.x, average.y, average.z]
+
+
+static func _as_vector3(value: Variant) -> Vector3:
+	if value is Vector3:
+		return value
+	if value is Array or value is PackedFloat32Array or value is PackedFloat64Array:
+		if value.size() >= 3:
+			return Vector3(float(value[0]), float(value[1]), float(value[2]))
+	return Vector3.ZERO
 
 
 static func _point_at(coords: PackedFloat32Array, index: int) -> Vector3:
