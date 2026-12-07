@@ -181,7 +181,9 @@ static func _king_dialogue(simulation: WorldSimulation) -> Dictionary:
 			"The lower gallery is open again. If you found something among the old stone, I would hear it — especially if it explains why our ancestors sealed the way.",
 			[{"id":"kragmoor_last_hold_report_warning","label":"I found an old warning below the reopened gallery."},{"id":"deepholds_king_leave","label":"Not yet."}])
 	if last_hold_status == "active":
-		if not bool(last_hold.get("objectives", {}).get(WARNING_OBJECTIVE, {}).get("completed", false)):
+		var last_hold_objectives: Dictionary = last_hold.get("objectives", {})
+		var warning_state: Dictionary = last_hold_objectives.get(WARNING_OBJECTIVE, {})
+		if not bool(warning_state.get("completed", false)):
 			return _dialogue(BALRIK_NAME,
 				"Show me what you found below. I will not decide the future of the hold on rumour.",
 				[{"id":"kragmoor_last_hold_report_warning","label":"Show him the warning rubbing."}])
@@ -313,7 +315,9 @@ static func _record_counsel(simulation: WorldSimulation, decision_id: String) ->
 	var journal := simulation.campaign_journal
 	if String(journal.quest_state(LAST_HOLD_ID).get("status", "")) != "active":
 		return _failure("Balrik is not waiting on counsel.")
-	if journal.quest_state(LAST_HOLD_ID).get("decisions", {}).has(decision_id):
+	var last_hold_state: Dictionary = journal.quest_state(LAST_HOLD_ID)
+	var existing_decisions: Dictionary = last_hold_state.get("decisions", {})
+	if existing_decisions.has(decision_id):
 		return _failure("That counsel has already been heard.")
 	journal.record_decision(LAST_HOLD_ID, decision_id, "heard")
 	if decision_id == "thrain_counsel":
