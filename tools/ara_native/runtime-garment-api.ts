@@ -52,7 +52,7 @@ export interface RuntimeGarmentPart extends GPart {
 
 export interface RuntimeGarmentResult {
   parts: RuntimeGarmentPart[];
-  /** PNG bytes keyed by the material's runtime:// texture URI. */
+  /** PNG bytes keyed by the stable pattern/material cache key. */
   textures: Record<string, TexOut>;
   diagnostics: Record<string, unknown>;
   body: Body;
@@ -82,7 +82,7 @@ function validateBodySurface(surface: RuntimeBodySurface): void {
     throw new Error("Runtime body surface is missing body-derived chest fitting landmarks");
 }
 
-function createContext(surface: RuntimeBodySurface): {
+function createContext(surface: RuntimeBodySurface, texturePaths?: RuntimeGarmentOptions["texturePaths"]): {
   body: Body;
   context: GCtx;
   textures: Record<string, TexOut>;
@@ -111,7 +111,7 @@ function createContext(surface: RuntimeBodySurface): {
     outfits: {},
     texture(key, make) {
       if (!textures[key]) textures[key] = make();
-      const paths = options.texturePaths?.(key) ?? {
+      const paths = texturePaths?.(key) ?? {
         map: "runtime://" + encodeURIComponent(key) + "#color",
         normalMap: "runtime://" + encodeURIComponent(key) + "#normal",
       };
@@ -133,10 +133,12 @@ export function buildRuntimeGarment(
   surface: RuntimeBodySurface,
   options: RuntimeGarmentOptions,
 ): RuntimeGarmentResult {
-  const { body, context, textures, diagnostics } = createContext(surface);
+  const { body, context, textures, diagnostics } = createContext(surface, options.texturePaths);
   const style: GarmentStyle = { ...DEFAULT_STYLE, ...options.style };
-  if (!PATTERNS.includes(style.pattern))
-    throw new Error("Unsupported runtime garment fabric pattern: " + style.pattern);
+  for (const candidate of [style, { ...style, ...options.topStyle }, { ...style, ...options.bottomStyle }]) {
+    if (!PATTERNS.includes(candidate.pattern))
+      throw new Error("Unsupported runtime garment fabric pattern: " + candidate.pattern);
+  }
 
   let parts: RuntimeGarmentPart[];
   if (options.kind === "skirt") {
