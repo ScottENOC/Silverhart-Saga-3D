@@ -1,0 +1,366 @@
+class_name KragmoorDeepholdsContent
+extends RefCounted
+## Campaign-owned port of "What Nests Below" and "The Last Hold".
+## The world stream registers the vermin roster and reports the Sunken Deep
+## journal interaction; this module owns quest state, rewards and policy.
+
+const INFESTATION_ID := "deepholds_infestation"
+const LAST_HOLD_ID := "balrik_last_hold"
+const INFESTATION_OBJECTIVE := "vermin_cleared"
+const WARNING_OBJECTIVE := "warning_reported"
+const POLICY_OBJECTIVE := "policy_decided"
+const KING_ID := "dwarf_king"
+const FOREMAN_ID := "deepholds_foreman"
+const THRAIN_ID := "deepholds_runesmith"
+const BALRIK_NAME := "King Balrik Deepholm"
+const THRAIN_NAME := "Thrain Emberhand"
+const MIRABEL_NAME := "Mirabel Quill"
+const FACTION_ID := "dwarven_kingdom"
+const VERMIN_ROSTER_FLAG := "deepholds_vermin_roster"
+const WARNING_READ_FLAG := "sunken_deep_warning_read"
+const PASSAGE_REVEALED_FLAG := "sunken_deep_passage_revealed"
+const POLICY_FLAG := "sunken_deep_policy"
+const DEEP_CRYSTAL_ITEM_ID := "deep_crystal"
+const DEEP_CRYSTAL_INSTANCE_ID := "deepholds_infestation_deep_crystal"
+const INFESTATION_REWARD_EXPERIENCE := 200
+
+
+static func infestation_definition() -> Dictionary:
+	return {
+		"id":INFESTATION_ID,
+		"title":"What Nests Below",
+		"giver":BALRIK_NAME,
+		"description":"Clear whatever has nested in Kragmoor's lower tunnels.",
+		"objectives":[
+			{"id":INFESTATION_OBJECTIVE,"description":"Clear the vermin from Kragmoor's sealed lower gallery.","target":1.0,"required":true}
+		]
+	}
+
+
+static func last_hold_definition() -> Dictionary:
+	return {
+		"id":LAST_HOLD_ID,
+		"title":"The Last Hold",
+		"giver":BALRIK_NAME,
+		"description":"Show King Balrik the warning carved below Kragmoor and decide what the Deepholds should do with the reopened Sunken Deep.",
+		"prerequisites":[INFESTATION_ID],
+		"objectives":[
+			{"id":WARNING_OBJECTIVE,"description":"Report the old warning in the Sunken Deep to King Balrik.","target":1.0,"required":true},
+			{"id":POLICY_OBJECTIVE,"description":"Choose a policy for the reopened Sunken Deep.","target":1.0,"required":true}
+		]
+	}
+
+
+static func register_definitions(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
+		return {"ok":false,"reason":"missing_journal"}
+	for definition_value in [infestation_definition(), last_hold_definition()]:
+		var definition: Dictionary = definition_value
+		var quest_id := String(definition.id)
+		if journal.quest_definitions.has(quest_id):
+			continue
+		var registered := journal.register_quest_definition(definition)
+		if not bool(registered.get("ok", false)):
+			return registered
+	return {"ok":true,"quest_ids":[INFESTATION_ID,LAST_HOLD_ID]}
+
+
+## Called by the Kragmoor world adapter when its source-authored vermin actors
+## have been registered in WorldSimulation. Missing actors never count as dead.
+static func register_vermin_encounter(simulation: WorldSimulation, character_ids: Array[String]) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_campaign"}
+	if String(simulation.campaign_journal.quest_state(INFESTATION_ID).get("status", "")) != "active":
+		return {"ok":false,"reason":"infestation_not_active"}
+	if character_ids.is_empty():
+		return {"ok":false,"reason":"empty_vermin_roster"}
+	var validated: Array[String] = []
+	for character_id in character_ids:
+		if character_id.is_empty() or validated.has(character_id):
+			return {"ok":false,"reason":"invalid_or_duplicate_vermin_id","character_id":character_id}
+		var state := simulation.get_character(character_id)
+		if state == null:
+			return {"ok":false,"reason":"vermin_not_registered","character_id":character_id}
+		if not state.tags.has("deepholds_vermin"):
+			state.tags.append("deepholds_vermin")
+		validated.append(character_id)
+	simulation.campaign_journal.set_world_flag(VERMIN_ROSTER_FLAG, validated)
+	return {"ok":true,"character_ids":validated}
+
+
+static func record_sunken_deep_warning_read(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_campaign"}
+	var first_read := not bool(simulation.campaign_journal.world_flag(WARNING_READ_FLAG, false))
+	simulation.campaign_journal.set_world_flag(WARNING_READ_FLAG, true)
+	if first_read:
+		simulation.action_committed.emit(SimulationEvent.new("deepholds_sunken_deep_warning_read", simulation.player_character_id, "", {}))
+	return {"ok":true,"warning_read":true}
+
+
+static func refresh_infestation(simulation: WorldSimulation) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"ok":false,"reason":"missing_campaign"}
+	var journal := simulation.campaign_journal
+	if String(journal.quest_state(INFESTATION_ID).get("status", "")) != "active":
+		return {"ok":true,"completed_now":false}
+	var roster_value: Variant = journal.world_flag(VERMIN_ROSTER_FLAG, [])
+	if not roster_value is Array or roster_value.is_empty():
+		return {"ok":true,"completed_now":false,"reason":"vermin_roster_not_registered"}
+	for character_id_value in roster_value:
+		var character_id := String(character_id_value)
+		var vermin := simulation.get_character(character_id)
+		if vermin == null:
+			return {"ok":false,"completed_now":false,"reason":"vermin_state_missing","character_id":character_id}
+		if vermin.alive:
+			return {"ok":true,"completed_now":false,"reason":"vermin_still_alive"}
+	var progress := journal.set_objective_progress(INFESTATION_ID, INFESTATION_OBJECTIVE, 1.0)
+	if not bool(progress.get("ok", false)):
+		return {"ok":false,"completed_now":false,"reason":"objective_update_failed"}
+	var completed := journal.complete_quest(INFESTATION_ID)
+	if not bool(completed.get("ok", false)):
+		return {"ok":false,"completed_now":false,"reason":"quest_completion_failed"}
+	var player := simulation.get_character(simulation.player_character_id)
+	if player != null:
+		player.experience += INFESTATION_REWARD_EXPERIENCE
+		if not _has_item_instance(player, DEEP_CRYSTAL_INSTANCE_ID):
+			player.add_inventory_item({
+				"instance_id":DEEP_CRYSTAL_INSTANCE_ID,
+				"id":DEEP_CRYSTAL_ITEM_ID,
+				"name":"Deep Crystal",
+				"quantity":1
+			})
+	journal.adjust_faction_reputation(FACTION_ID, 20.0, 20.0, "Cleared the vermin from Kragmoor's lower tunnels")
+	journal.set_world_flag(PASSAGE_REVEALED_FLAG, true)
+	simulation.action_committed.emit(SimulationEvent.new("deepholds_sunken_deep_passage_revealed", simulation.player_character_id, "", {
+		"location_id":"kragmoor",
+		"quest_id":INFESTATION_ID
+	}))
+	return {"ok":true,"completed_now":true,"quest_completed":true,"experience_awarded":INFESTATION_REWARD_EXPERIENCE,"deep_crystal_awarded":player != null}
+
+
+static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {}
+	if npc_id.to_lower() in [KING_ID, "king_balrik_deepholm", "balrik_deepholm", "king_balrik_deepholm_dwarf_male"]:
+		refresh_infestation(simulation)
+		return _king_dialogue(simulation)
+	if npc_id.to_lower() in [FOREMAN_ID, "deepholds_foreman_dwarf_male"]:
+		refresh_infestation(simulation)
+		return _foreman_dialogue(simulation)
+	return {}
+
+
+static func _king_dialogue(simulation: WorldSimulation) -> Dictionary:
+	var journal := simulation.campaign_journal
+	var infestation := journal.quest_state(INFESTATION_ID)
+	var infestation_status := String(infestation.get("status", ""))
+	if infestation_status == "active":
+		return _dialogue(BALRIK_NAME,
+			"Whatever's nesting in the lower tunnels is still down there, near as the foreman can tell. Clear it out and the Deepholds won't forget a debt like that.",
+			[{"id":"deepholds_infestation_status","label":"I'll deal with it."}])
+	if infestation_status != "completed":
+		return _dialogue(BALRIK_NAME,
+			"Few surface-dwellers find their way this deep. State your business. The foreman has sealed the third gallery after losing two crews to something nesting below.",
+			[{"id":"deepholds_infestation_accept","label":"The Foreman mentioned trouble in the lower tunnels."},{"id":"deepholds_king_leave","label":"Just passing through."}])
+
+	var last_hold := journal.quest_state(LAST_HOLD_ID)
+	var last_hold_status := String(last_hold.get("status", ""))
+	if last_hold_status == "completed":
+		var policy: Dictionary = journal.world_flag(POLICY_FLAG, {})
+		var resolution := String(policy.get("resolution", ""))
+		var summary := "The Sunken Deep remains sealed." if resolution == "seal_below" else "The Sunken Deep is under survey, with no extraction." if resolution == "survey_only" else "The safe upper seam is being reclaimed under strict limits."
+		return _dialogue(BALRIK_NAME, summary + " Kragmoor will remember that you helped us choose with our eyes open.", [{"id":"deepholds_king_leave","label":"Then it is decided."}])
+	if bool(journal.world_flag(WARNING_READ_FLAG, false)) and last_hold_status.is_empty():
+		return _dialogue(BALRIK_NAME,
+			"The lower gallery is open again. If you found something among the old stone, I would hear it — especially if it explains why our ancestors sealed the way.",
+			[{"id":"kragmoor_last_hold_report_warning","label":"I found an old warning below the reopened gallery."},{"id":"deepholds_king_leave","label":"Not yet."}])
+	if last_hold_status == "active":
+		if not bool(last_hold.get("objectives", {}).get(WARNING_OBJECTIVE, {}).get("completed", false)):
+			return _dialogue(BALRIK_NAME,
+				"Show me what you found below. I will not decide the future of the hold on rumour.",
+				[{"id":"kragmoor_last_hold_report_warning","label":"Show him the warning rubbing."}])
+		return _last_hold_decision_dialogue(simulation)
+	return _dialogue(BALRIK_NAME,
+		"The lower tunnels are quiet. Kragmoor has not forgotten the debt.",
+		[{"id":"deepholds_king_leave","label":"Glad to help."}])
+
+
+static func _foreman_dialogue(simulation: WorldSimulation) -> Dictionary:
+	var status := String(simulation.campaign_journal.quest_state(INFESTATION_ID).get("status", ""))
+	if status == "active":
+		return _dialogue("Foreman Dornik Coalbeard",
+			"Sealed gallery's due north of the hall, straight tunnel. Whatever's in there, it's still in there. Mind yourself.",
+			[{"id":"deepholds_infestation_status","label":"On my way."}])
+	if status == "completed":
+		return _dialogue("Foreman Dornik Coalbeard",
+			"Crews are already back at the vein. Whatever you did, the lower tunnels have gone quiet.",
+			[{"id":"deepholds_foreman_leave","label":"Good."}])
+	return _dialogue("Foreman Dornik Coalbeard",
+		"Third gallery's sealed off — something moved in a few weeks back, webbing thick as rope. Lost two crews before I called the retreat. Talk to the King if you're looking for real work.",
+		[{"id":"deepholds_foreman_leave","label":"I'll ask him."}])
+
+
+static func _last_hold_decision_dialogue(simulation: WorldSimulation) -> Dictionary:
+	var journal := simulation.campaign_journal
+	var choices: Array[Dictionary] = []
+	var decisions: Dictionary = journal.quest_state(LAST_HOLD_ID).get("decisions", {})
+	if not decisions.has("thrain_counsel"):
+		choices.append({"id":"kragmoor_last_hold_thrain_counsel","label":"Ask Thrain what he would advise."})
+	if _mirabel_is_present(simulation) and not decisions.has("mirabel_counsel"):
+		choices.append({"id":"kragmoor_last_hold_mirabel_counsel","label":"[Mirabel] Ask how she would approach the old warning."})
+	choices.append({"id":"kragmoor_last_hold_seal","label":"Re-seal the Sunken Deep. Kragmoor has survived by knowing what not to risk."})
+	choices.append({"id":"kragmoor_last_hold_survey","label":"Authorise a small survey, with no extraction and written stopping conditions."})
+	choices.append({"id":"kragmoor_last_hold_bounded_reclamation","label":"Survey it, reinforce the safe upper gallery, and reclaim only what lies this side of the old wards."})
+	var counsel: Array[String] = []
+	if decisions.has("thrain_counsel"):
+		counsel.append("Thrain's caution is part of the discussion.")
+	if decisions.has("mirabel_counsel"):
+		counsel.append("Mirabel's assessment is part of the discussion.")
+	var suffix := "" if counsel.is_empty() else "\n\n" + " ".join(counsel)
+	return _dialogue(BALRIK_NAME,
+		"Balrik has the warning rubbing beside the mine plans. Keeping one hold alive is not the same as never opening another door. But he wants a policy he can explain to the grandchildren of the folk he sends below." + suffix,
+		choices)
+
+
+static func decorate_thrain_dialogue(simulation: WorldSimulation, dialogue: Dictionary) -> Dictionary:
+	if simulation == null or dialogue.is_empty():
+		return dialogue
+	var state := simulation.campaign_journal.quest_state(LAST_HOLD_ID)
+	if String(state.get("status", "")) != "active":
+		return dialogue
+	var decisions: Dictionary = state.get("decisions", {})
+	if decisions.has("thrain_counsel"):
+		return dialogue
+	var decorated := dialogue.duplicate(true)
+	var choices: Array = decorated.get("choices", []).duplicate(true)
+	choices.append({"id":"kragmoor_last_hold_thrain_counsel","label":"Balrik is deciding what to do with the Sunken Deep. What would you advise?"})
+	decorated["choices"] = choices
+	return decorated
+
+
+static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Dictionary:
+	if simulation == null or simulation.campaign_journal == null:
+		return {"handled":true,"ok":false,"reason":"missing_campaign"}
+	var journal := simulation.campaign_journal
+	match choice_id:
+		"deepholds_infestation_accept":
+			var registered := register_definitions(journal)
+			if not bool(registered.get("ok", false)):
+				return _failure("The lower-gallery job cannot be recorded just now.")
+			var started := journal.start_quest(INFESTATION_ID)
+			if not bool(started.get("ok", false)):
+				return _failure("That job cannot be started just now.")
+			journal.record_decision(INFESTATION_ID, "accepted", "yes")
+			return {"handled":true,"ok":true,"quest_started":true,"status_message":"Quest added: What Nests Below."}
+		"deepholds_infestation_status", "deepholds_king_leave", "deepholds_foreman_leave":
+			return {"handled":true,"ok":true,"close":true}
+		"kragmoor_last_hold_report_warning":
+			return _start_last_hold(simulation)
+		"kragmoor_last_hold_thrain_counsel":
+			return _record_counsel(simulation, "thrain_counsel")
+		"kragmoor_last_hold_mirabel_counsel":
+			if not _mirabel_is_present(simulation):
+				return _failure("Mirabel is not travelling with the party.")
+			return _record_counsel(simulation, "mirabel_counsel")
+		"kragmoor_last_hold_seal":
+			return _resolve_policy(simulation, "seal_below")
+		"kragmoor_last_hold_survey":
+			return _resolve_policy(simulation, "survey_only")
+		"kragmoor_last_hold_bounded_reclamation":
+			return _resolve_policy(simulation, "bounded_reclamation")
+		_:
+			return {"handled":false,"ok":false,"reason":"unknown_choice"}
+
+
+static func _start_last_hold(simulation: WorldSimulation) -> Dictionary:
+	var journal := simulation.campaign_journal
+	if String(journal.quest_state(INFESTATION_ID).get("status", "")) != "completed" or not bool(journal.world_flag(WARNING_READ_FLAG, false)):
+		return _failure("The lower gallery and its old warning must both be discovered first.")
+	var registered := register_definitions(journal)
+	if not bool(registered.get("ok", false)):
+		return _failure("The old warning cannot be recorded just now.")
+	var started := journal.start_quest(LAST_HOLD_ID)
+	if not bool(started.get("ok", false)):
+		return _failure("The old warning has already been brought to the King.")
+	var progress := journal.set_objective_progress(LAST_HOLD_ID, WARNING_OBJECTIVE, 1.0)
+	if not bool(progress.get("ok", false)):
+		return _failure("The warning report could not be recorded.")
+	journal.record_decision(LAST_HOLD_ID, "warning_reported", "yes")
+	journal.adjust_npc_reputation(KING_ID, 4.0, 3.0, "Reported the Sunken Deep warning to King Balrik")
+	return {
+		"handled":true,"ok":true,"quest_started":true,
+		"status_message":"Quest added: The Last Hold.",
+		"dialogue":_last_hold_decision_dialogue(simulation)
+	}
+
+
+static func _record_counsel(simulation: WorldSimulation, decision_id: String) -> Dictionary:
+	var journal := simulation.campaign_journal
+	if String(journal.quest_state(LAST_HOLD_ID).get("status", "")) != "active":
+		return _failure("Balrik is not waiting on counsel.")
+	if journal.quest_state(LAST_HOLD_ID).get("decisions", {}).has(decision_id):
+		return _failure("That counsel has already been heard.")
+	journal.record_decision(LAST_HOLD_ID, decision_id, "heard")
+	var speaker := THRAIN_NAME if decision_id == "thrain_counsel" else MIRABEL_NAME
+	var text := "Thrain turns the warning over in silence. A smith who never tests a seam becomes a museum keeper; a miner who ignores a warning becomes a memorial. Send three careful folk, measure, ward, and stop the instant the mountain tells you to stop." if decision_id == "thrain_counsel" else "Mirabel studies the copied runes. A warning is evidence, not an argument for permanent ignorance. Survey it properly before deciding whether it deserves another century behind a wall."
+	return {"handled":true,"ok":true,"dialogue":{"speaker":speaker,"text":text,"choices":[{"id":"kragmoor_last_hold_counsel_done","label":"I'll carry that to Balrik."}]}}
+
+
+static func _resolve_policy(simulation: WorldSimulation, resolution: String) -> Dictionary:
+	var journal := simulation.campaign_journal
+	var state := journal.quest_state(LAST_HOLD_ID)
+	if String(state.get("status", "")) != "active" or not bool(state.get("objectives", {}).get(WARNING_OBJECTIVE, {}).get("completed", false)):
+		return _failure("Balrik must hear the warning before he can set a policy.")
+	var policy: Dictionary = {}
+	var text := ""
+	match resolution:
+		"seal_below":
+			policy = {"mode":"sealed","survey":false,"extraction":false,"warded_threshold":true,"resolution":resolution}
+			text = "Balrik nods once. Then we keep the hold we have instead of gambling it against a hole our dead were frightened enough to wall shut. I do not call that cowardice."
+		"survey_only":
+			policy = {"mode":"survey","survey":true,"extraction":false,"warded_threshold":true,"resolution":resolution}
+			text = "Three surveyors. Thrain chooses them. They map, test the wards, and bring nothing back merely because it shines. Sensible kingdoms tend to outlive exciting ones."
+		"bounded_reclamation":
+			policy = {"mode":"bounded_reclamation","survey":true,"extraction":true,"extraction_limit":"upper_safe_seam_only","warded_threshold":true,"resolution":resolution}
+			text = "Survey first. Reinforce the upper gallery. If Thrain marks a seam this side of the old ward as safe, we work that seam and not one pace farther. If it becomes greed, I close the stair myself."
+		_:
+			return _failure("That is not a recognised Deepholds policy.")
+	var decision := journal.record_decision(LAST_HOLD_ID, "policy", resolution)
+	if not bool(decision.get("ok", false)):
+		return _failure("A policy has already been recorded.")
+	journal.set_world_flag(POLICY_FLAG, policy)
+	var progress := journal.set_objective_progress(LAST_HOLD_ID, POLICY_OBJECTIVE, 1.0)
+	if not bool(progress.get("ok", false)):
+		return _failure("The policy decision could not be recorded.")
+	var completed := journal.complete_quest(LAST_HOLD_ID)
+	if not bool(completed.get("ok", false)):
+		return _failure("The policy decision could not be completed.")
+	journal.adjust_npc_reputation(KING_ID, 7.0, 4.0, "Helped Balrik decide the future of the Sunken Deep")
+	journal.adjust_npc_reputation(THRAIN_ID, 5.0, 3.0, "Helped the Deepholds choose a bounded policy for the Sunken Deep")
+	if state.get("decisions", {}).has("mirabel_counsel"):
+		journal.adjust_npc_reputation("mirabel_quill", 2.0, 2.0, "Considered Mirabel's counsel on the Sunken Deep")
+	return {
+		"handled":true,"ok":true,"quest_completed":true,"status_message":"Quest complete: The Last Hold.",
+		"dialogue":{"speaker":BALRIK_NAME,"text":text,"choices":[{"id":"deepholds_king_leave","label":"Then it is decided."}]}
+	}
+
+
+static func _mirabel_is_present(simulation: WorldSimulation) -> bool:
+	var party_ids := simulation.get_party_member_ids()
+	return party_ids.has("mirabel_quill") or party_ids.has("companion_mirabel_quill")
+
+
+static func _has_item_instance(player: CharacterState, instance_id: String) -> bool:
+	for item_value in player.inventory:
+		if String(item_value.get("instance_id", "")) == instance_id:
+			return true
+	return false
+
+
+static func _dialogue(speaker: String, text: String, choices: Array[Dictionary]) -> Dictionary:
+	return {"handled":true,"ok":true,"speaker":speaker,"text":text,"choices":choices.duplicate(true)}
+
+
+static func _failure(message: String) -> Dictionary:
+	return {"handled":true,"ok":false,"reason":"kragmoor_quest_unavailable","dialogue":{"speaker":BALRIK_NAME,"text":message,"choices":[{"id":"deepholds_king_leave","label":"Understood."}]}}
