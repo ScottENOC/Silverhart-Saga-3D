@@ -32,7 +32,6 @@ static func ensure_ashveil(simulation: WorldSimulation, spawn_hex: Vector2i = AS
 		"display_name": "Ashveil",
 		"monster_type": "dragon_young",
 		"base_hp": 70,
-		"level": 8,
 		"side": "enemy",
 		"combat_dormant": true,
 		"custom_skills": {
@@ -65,7 +64,6 @@ static func ensure_ashveil(simulation: WorldSimulation, spawn_hex: Vector2i = AS
 	if dragon == null:
 		return {"ok": false, "reason": "dragon_character_creation_failed"}
 	dragon.display_name = "Ashveil"
-	dragon.level = 8
 	dragon.side = "enemy"
 	dragon.combat_dormant = true
 	for tag in ["ashveil", "millbrook_dragon", "boss"]:
