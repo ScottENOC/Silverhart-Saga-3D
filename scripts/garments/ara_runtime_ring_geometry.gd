@@ -5,7 +5,7 @@ extends RefCounted
 
 static func hull_ring(points: Array[Vector3], plane: Dictionary, options: Dictionary) -> Array[Vector3]:
 	var origin: Vector3 = plane.get("origin", Vector3.ZERO)
-	var normal: Vector3 = (plane.get("normal", Vector3.UP) as Vector3).normalized()
+	var normal: Vector3 = Vector3(plane.get("normal", Vector3.UP)).normalized()
 	var reference: Vector3 = plane.get("ref", Vector3(0, 0, 1))
 	if absf(reference.dot(normal)) > 0.95:
 		reference = Vector3.RIGHT
