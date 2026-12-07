@@ -58,11 +58,11 @@ func _test_parent_gate_and_ordinary_route() -> void:
 	_check(_has_choice(bram, "wren_price_night_watch"), "Bram's ordinary account unlocks after the routing lead")
 	_check(bool(LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_price_night_watch"}).get("ok", false)), "Bram's ordinary account can be recorded")
 
-	var baron := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "baron_corwin_aldervale")
+	var baron := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "baron_corwin_aldervale_human_male")
 	_check(_has_choice(baron, "wren_price_baron_tariff_roll"), "The Baron opens the tariff rolls after two independent clues")
 	_check(bool(LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_price_baron_tariff_roll"}).get("ok", false)), "The tariff exemption clue can be recorded")
 
-	var petra := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "petra_voss")
+	var petra := LOCAL_DIALOGUE.dialogue_for_npc(simulation, "guildmaster_petra_voss_human_female")
 	_check(_has_choice(petra, "wren_price_confront_petra"), "The three ordinary Reddale leads unlock Petra's archive confrontation")
 	var confrontation := LOCAL_DIALOGUE.resolve_choice(simulation, {"id":"wren_price_confront_petra"})
 	_check(_has_choice(confrontation, "wren_price_read_archive"), "Petra offers the private ledger after the evidence confrontation")
