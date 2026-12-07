@@ -190,7 +190,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			return wizard_dialogue
 	if npc_id in ["fenn_oakheart", "brother_alden"]:
 		var npc_state := simulation.get_character(npc_id)
-		var evergreen_choices := EVERGREEN_DIALOGUE.topics_for_character(simulation, npc_id)
+		var evergreen_choices := EVERGREEN_DIALOGUE.suggested_topics_for_character(simulation, npc_id)
 		if npc_state == null or evergreen_choices.is_empty():
 			return {}
 		evergreen_choices.append({"id": "conversation_end", "label": "That's all for now.", "text": ""})
