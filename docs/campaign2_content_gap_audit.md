@@ -144,7 +144,7 @@ I compared each target definition and its stated objective against the source qu
 
 **Net result:** the current target registry contains 59 unique quest definitions. **51 match source IDs exactly**, **21 source IDs remain unmatched**, and **8 target IDs are additions/adaptations**. `northwatch_siege` remains a partial-mapping candidate for `border_war`, not an accepted equivalence. Three target-only quests formalise source events that were not separate quest IDs (`hollowmere_ironbond_shakedown`, `aldric_rescue`, `mirabel_spider_ruin`); the remaining five are new or related-but-distinct content. The source census reconciles: 50 exact matches plus 22 unmatched IDs.
 
-### Source IDs without an exact target ID — 21
+### Historical source IDs without an exact target ID (2026-11-26 snapshot) — 21; superseded by the 2026-12-08 reconciliation
 
 **Campaign 2 dialogue/index IDs — 11**
 
