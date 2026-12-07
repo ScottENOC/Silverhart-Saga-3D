@@ -95,11 +95,41 @@ jobs:
                   raise SystemExit(f"Missing expected QuickJS-NG binary: {binary}")
           PY
 
-      - name: Install GodotJS project dependencies and generate bindings
+      - name: Install GodotJS project dependencies
+        shell: bash
+        working-directory: third_party/GodotJS-Ext/project
+        run: pnpm install --frozen-lockfile
+
+      # The project typings depend on Godot's generated API store. A fresh
+      # checkout has neither the extension registration cache nor the API
+      # store, so generating typings immediately makes the editor skip API
+      # generation and leaves every "godot" module unresolved. Follow the
+      # upstream bootstrap order: register the editor extension, dump the
+      # engine API, then build the GodotJS API store.
+      - name: Build TypeScript bootstrap output
+        shell: bash
+        working-directory: third_party/GodotJS-Ext/project
+        run: pnpm exec tsc --noCheck
+
+      - name: Generate GodotJS API store
+        shell: bash
+        working-directory: third_party/GodotJS-Ext
+        run: |
+          set -euo pipefail
+          rm -rf project/.godot
+          "$GODOT" --headless --editor --path project --quit || true
+          test -f project/.godot/extension_list.cfg
+          "$GODOT" --headless --editor --path project --dump-extension-api-with-docs || true
+          test -f project/extension_api.json
+          "$GODOT" --headless --editor --path project --godotjs-api-generate extension_api.json --quit || true
+          test -f project/.godot/.api_dumping/header.capi
+          test -f project/.godot/.api_dumping/classes/GodotJSScript.capi
+
+      - name: Generate and type-check GodotJS bindings
         shell: bash
         working-directory: third_party/GodotJS-Ext/project
         run: |
-          pnpm install --frozen-lockfile
+          rm -f .godot/.tsbuildinfo
           pnpm build
 
       - name: Run GodotJS runtime tests on Godot 4.7.2
