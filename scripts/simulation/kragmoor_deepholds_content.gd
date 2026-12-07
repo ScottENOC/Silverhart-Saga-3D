@@ -95,7 +95,15 @@ static func record_sunken_deep_warning_read(simulation: WorldSimulation) -> Dict
 	simulation.campaign_journal.set_world_flag(WARNING_READ_FLAG, true)
 	if first_read:
 		simulation.action_committed.emit(SimulationEvent.new("deepholds_sunken_deep_warning_read", simulation.player_character_id, "", {}))
-	return {"ok":true,"warning_read":true}
+	return {
+		"ok":true,
+		"warning_read":true,
+		"dialogue":{
+			"speaker":"Weathered Rune-Plaque",
+			"text":"The runes are old even by dwarven reckoning, chiseled in a hand no living smith would recognise: \"WE DUG TOO GREEDILY, AND TOO DEEP. SEAL WHAT WAITS BELOW, AND SPEAK OF IT TO NO ONE.\" Someone sealed this gallery on purpose. Someone else, more recently, dug it back open.",
+			"choices":[{"id":"deepholds_king_leave","label":"Remember the warning."}]
+		}
+	}
 
 
 static func refresh_infestation(simulation: WorldSimulation) -> Dictionary:
