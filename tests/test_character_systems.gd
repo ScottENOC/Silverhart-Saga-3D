@@ -340,6 +340,31 @@ func _test_campaign_character_factory() -> void:
 		return
 
 	var loadouts := CampaignCharacterFactory.load_starting_loadouts()
+	for profile_value in manifest.get("characters", []):
+		if not profile_value is Dictionary:
+			continue
+		var profile: Dictionary = profile_value
+		var profile_id := String(profile.get("game_id", ""))
+		if profile_id.is_empty() or profile_id == "player":
+			continue
+		var built := CampaignCharacterFactory.create_npc_state(
+			profile_id,
+			String(profile.get("name", profile_id)),
+			Vector2i.ZERO,
+			profile,
+			loadouts
+		)
+		_check(built != null and built.skill_progression_initialized, "Every Hollowmere NPC must initialise a progression build: " + profile_id)
+		if built == null:
+			continue
+		var authored_progression: Dictionary = profile.get("progression", {})
+		var authored_classes: Array = authored_progression.get("class_levels", profile.get("class_levels", []))
+		if not authored_classes.is_empty():
+			_check(built.npc_authored_progression and built.class_level_sequence.size() == authored_classes.size(), "Classed Hollowmere NPCs must use their authored class levels: " + profile_id)
+		else:
+			_check(built.progression_mode == "civilian", "Unclassed Hollowmere NPCs must use the civilian build: " + profile_id)
+		_check(built.max_health == built.base_health + int(built.skills.get("health", 0)) * 10, "Hollowmere NPC HP must be base health plus purchased Health ranks: " + profile_id)
+		_check(built.base_damage == 1, "Hollowmere NPC base damage must use the canonical one-point base: " + profile_id)
 	var wren := CampaignCharacterFactory.create_npc_state(
 		"companion_wren_talbot",
 		"Wren Talbot",
