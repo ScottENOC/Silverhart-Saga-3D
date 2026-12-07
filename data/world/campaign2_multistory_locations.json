@@ -918,7 +918,11 @@
                 "starmetal_ore",
                 "starmetal_ore",
                 "deep_crystal"
-              ]
+              ],
+              "known_spells": [
+                "dragon_breath"
+              ],
+              "creature_size": 2
             }
           ]
         }
