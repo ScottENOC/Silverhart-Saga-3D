@@ -86,6 +86,15 @@ const DECISION_THEMES := {
 	}
 }
 
+const DECISION_COMPANIONS := {
+	"wren_crown_quiet_hand":"wren_talbot",
+	"aldric_measure_of_oath":"ser_aldric_thorne",
+	"mirabel_unquiet_concordance":"mirabel_quill",
+	"fenn_living_boundary":"fenn_oakheart",
+	"reyna_empty_blind":"reyna_fletcher",
+	"alden_uncounted":"brother_alden"
+}
+
 const DECISION_LABELS := {
 	"public_inquiry":"public inquiry",
 	"restore_names":"restore the names",
@@ -188,7 +197,16 @@ const CLUE_TEXT := {
 static func review_text(simulation: WorldSimulation, quest_id: String, outcome: String, themes: Array) -> String:
 	var impressions: Array[String] = []
 	var evergreen_state := EVERGREEN.to_dict(simulation)
-	for member_id_value in simulation.get_party_member_ids():
+	var party_ids: Array = simulation.get_party_member_ids()
+	var ordered_ids: Array = []
+	var primary_id := String(DECISION_COMPANIONS.get(quest_id, ""))
+	for member_id_value in party_ids:
+		if _canonical_id(String(member_id_value)) == primary_id and not primary_id.is_empty():
+			ordered_ids.append(member_id_value)
+	for member_id_value in party_ids:
+		if not ordered_ids.has(member_id_value):
+			ordered_ids.append(member_id_value)
+	for member_id_value in ordered_ids:
 		var companion_id := _canonical_id(String(member_id_value))
 		if not TRAIT_RULES.has(companion_id):
 			continue
