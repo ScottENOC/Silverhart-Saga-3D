@@ -4,6 +4,7 @@ extends RefCounted
 ## post-recruitment quest. Quest state and outcomes remain in CompanionQuestChainState.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 const QUEST_ID := "fenn_living_boundary"
 const COMPANION_ID := "fenn_oakheart"
 const COMPANION_NAME := "Fenn Oakheart"
@@ -67,6 +68,7 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 				"available": bool(option.get("available", true)),
 				"unavailable_reason": String(option.get("unavailable_reason", ""))
 			})
+		choices.append({"id":"fenn_living_boundary_review_menu","label":"Consider what the others may think of each choice."})
 	return {"body": body, "choices": choices}
 
 
@@ -172,6 +174,15 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 				"choices": [{"id": "continue", "label": "Keep that option in mind.", "text": ""}]
 			}
 		}
+	if choice_id == "fenn_living_boundary_review_menu":
+		var outcomes := ["preserve_marsh","drain_marsh","managed_spillway","compensate_preserve"]
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review_menu(simulation, QUEST_ID, outcomes, "fenn_living_boundary_review:", "fenn_living_boundary_review_back")}
+	if choice_id.begins_with("fenn_living_boundary_review:"):
+		var outcome := choice_id.trim_prefix("fenn_living_boundary_review:")
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review(simulation, QUEST_ID, outcome, "fenn_living_boundary_review_back")}
+	if choice_id == "fenn_living_boundary_review_back":
+		var current := dialogue_for_companion(simulation, COMPANION_ID)
+		return {"handled":true,"ok":true,"dialogue":{"speaker":COMPANION_NAME,"text":String(current.get("body","")),"choices":current.get("choices",[])}}
 	if choice_id == "fenn_living_boundary_resolve":
 		var resolution_id := String(choice.get("resolution_id", ""))
 		var player := simulation.get_character(simulation.player_character_id)

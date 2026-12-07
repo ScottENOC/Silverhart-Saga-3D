@@ -4,6 +4,7 @@ extends RefCounted
 ## must be completed first; CampaignJournal owns all durable quest decisions.
 
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const DECISION_ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 const QUEST_ID := "aldric_measure_of_oath"
 const PREVIOUS_ID := "aldric_broken_vigil"
 const COMPANION_ID := "ser_aldric_thorne"
@@ -185,6 +186,7 @@ static func dialogue_for_companion(simulation: WorldSimulation, companion_id: St
 		choices.clear()
 		for resolution_id in RESOLUTIONS:
 			choices.append({"id": "aldric_measure_of_oath_resolve", "resolution_id": resolution_id, "label": String(RESOLUTIONS[resolution_id].label)})
+		choices.append({"id":"aldric_measure_of_oath_review_menu","label":"Consider what the others may think of each choice."})
 	return {"body": body, "choices": choices}
 
 
@@ -252,6 +254,14 @@ static func resolve_dialogue_choice(simulation: WorldSimulation, choice: Diction
 		return {"handled": true, "ok": true, "action": "show_companion_dialogue", "companion_id": COMPANION_ID, "status_message": "Companion quest added: The Measure of an Oath."}
 	if choice_id == "aldric_measure_of_oath_continue":
 		return {"handled": true, "ok": true, "dialogue": {"speaker": COMPANION_NAME, "text": "Aldric folds the summons carefully. “The Order's need is real. So is the promise I made. I need to hear both before I decide what I owe.”", "choices": [{"id": "continue", "label": "We'll hear them out.", "text": ""}]}}
+	if choice_id == "aldric_measure_of_oath_review_menu":
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review_menu(simulation, QUEST_ID, RESOLUTIONS.keys(), "aldric_measure_of_oath_review:", "aldric_measure_of_oath_review_back")}
+	if choice_id.begins_with("aldric_measure_of_oath_review:"):
+		var outcome := choice_id.trim_prefix("aldric_measure_of_oath_review:")
+		return {"handled":true,"ok":true,"dialogue":DECISION_ANTICIPATION.decision_review(simulation, QUEST_ID, outcome, "aldric_measure_of_oath_review_back")}
+	if choice_id == "aldric_measure_of_oath_review_back":
+		var current := dialogue_for_companion(simulation, COMPANION_ID)
+		return {"handled":true,"ok":true,"dialogue":{"speaker":COMPANION_NAME,"text":String(current.get("body","")),"choices":current.get("choices",[])}}
 	if choice_id == "aldric_measure_of_oath_resolve":
 		if not ready_to_resolve(journal):
 			return _failure("We have not yet heard enough to decide what the vow requires.")
