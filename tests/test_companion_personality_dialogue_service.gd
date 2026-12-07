@@ -76,7 +76,8 @@ func _test_topic_cooldown_and_exhaustion() -> void:
 		same_topic_available = same_topic_available or String(next_choice.get("id", "")) == String(choice.get("id", ""))
 	_check(not same_topic_available, "The six/seven-day topic cooldown prevents immediate repetition")
 	simulation.clock.world_seconds += 8.0 * 86400.0
-	for index in range(3):
+	# The initial conversation consumes variant one; only two further uses remain.
+	for index in range(2):
 		var next_choices := SERVICE.choices_for_companion(simulation, "wren_talbot")
 		var target: Dictionary = {}
 		for candidate in next_choices:
