@@ -3,7 +3,6 @@ extends RefCounted
 ## Ports the source partyConversationDynamics model onto Silverhart's campaign
 ## behaviour evidence, character progression and verified party-reaction systems.
 
-const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const PARTY_REACTIONS := preload("res://scripts/simulation/companion_party_reaction_service.gd")
 const MAX_EXTRA_OPTIONS := 2
 const QUEEN_TAGS := {
@@ -46,7 +45,7 @@ const QUEEN_REACTIONS := {
 
 
 static func behaviour_weight(simulation: WorldSimulation, tag: String) -> float:
-	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	var memory := _behaviour_memory_for(simulation)
 	return memory.score_for(tag) if memory != null else 0.0
 
 
@@ -75,8 +74,10 @@ static func record_choice(
 	if weights.is_empty():
 		return {"ok":false,"reason":"empty_choice_tags"}
 	var evidence_key := "%s|%s|%s" % [clean_source, clean_choice, clean_context]
-	return RUNTIME_STORE.record_player_choice(
-		simulation,
+	var memory := _behaviour_memory_for(simulation)
+	if memory == null:
+		return {"ok":false,"reason":"missing_behaviour_memory"}
+	var result := memory.record_evidence(
 		evidence_key,
 		clean_source,
 		clean_choice,
@@ -84,6 +85,34 @@ static func record_choice(
 		{"context_id":clean_context},
 		witness_ids
 	)
+	if bool(result.get("ok", false)):
+		var entry: Dictionary = result.get("entry", {})
+		simulation.action_committed.emit(SimulationEvent.new(
+			"player_behaviour_evidence_recorded",
+			simulation.player_character_id,
+			clean_source,
+			{
+				"evidence_key":evidence_key,
+				"choice_id":clean_choice,
+				"tags":weights.duplicate(true),
+				"context":{"context_id":clean_context},
+				"witness_ids":Array(entry.get("witness_ids", [])).duplicate()
+			}
+		))
+	return result
+
+
+static func _behaviour_memory_for(simulation: WorldSimulation) -> PlayerBehaviourEvidenceState:
+	if simulation == null:
+		return null
+	const META_KEY := "player_behaviour_evidence_state"
+	if simulation.has_meta(META_KEY):
+		var existing: Variant = simulation.get_meta(META_KEY)
+		if existing is PlayerBehaviourEvidenceState:
+			return existing
+	var memory := PlayerBehaviourEvidenceState.new()
+	simulation.set_meta(META_KEY, memory)
+	return memory
 
 
 static func class_level(character: CharacterState, class_filter: String) -> int:
