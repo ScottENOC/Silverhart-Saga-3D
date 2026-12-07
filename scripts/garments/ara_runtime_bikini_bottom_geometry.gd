@@ -91,11 +91,17 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 	var gusset_mesh := AraRuntimeProjection.grid_mesh(gusset_result.grid, 0.12)
 	if not front_mesh.ok or not back_mesh.ok or not gusset_mesh.ok:
 		return _failure("Bikini bottom mesh assembly failed for one or more fitted panels.")
+	var trim_result := _build_trims(front_lifted, back_lifted, gusset_result.grid, origin_z, columns)
+	if not trim_result.ok:
+		return trim_result
 	return {
 		"ok": true,
 		"front": front_mesh.mesh,
 		"back": back_mesh.mesh,
 		"gusset": gusset_mesh.mesh,
+		"front_trims": trim_result.front,
+		"back_trims": trim_result.back,
+		"side_seams": trim_result.seams,
 		"front_grid": front_lifted,
 		"back_grid": back_lifted,
 		"gusset_grid": gusset_result.grid,
@@ -109,6 +115,49 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		}
 	}
 
+
+
+static func _build_trims(front: Array, back: Array, gusset: Array, origin_z: float, columns: int) -> Dictionary:
+	var front_trims: Array[Dictionary] = []
+	var back_trims: Array[Dictionary] = []
+	var seams: Array[Dictionary] = []
+	for path in [front[ROWS - 1], front[0]]:
+		var lifted_path := _offset_path(path, origin_z, 0.06)
+		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
+		if not cord.ok:
+			return _failure(String(cord.get("error", "Could not build front bikini trim.")))
+		front_trims.append(cord.mesh)
+	for path in [back[ROWS - 1], back[0]]:
+		var lifted_path := _offset_path(path, origin_z, 0.06)
+		var cord := AraRuntimeCordGeometry.build(lifted_path, 0.01, false, 5)
+		if not cord.ok:
+			return _failure(String(cord.get("error", "Could not build back bikini trim.")))
+		back_trims.append(cord.mesh)
+	for edge in [0, gusset[0].size() - 1]:
+		var path: Array[Vector3] = []
+		for row in gusset:
+			path.append(row[edge])
+		var cord := AraRuntimeCordGeometry.build(path, 0.01, false, 5)
+		if not cord.ok:
+			return _failure(String(cord.get("error", "Could not build gusset edge trim.")))
+		front_trims.append(cord.mesh)
+	for column in [0, columns - 1]:
+		var path: Array[Vector3] = []
+		for row in front:
+			path.append(row[column])
+		var cord := AraRuntimeCordGeometry.build(path, 0.0055, false, 5)
+		if not cord.ok:
+			return _failure(String(cord.get("error", "Could not build bikini side seam.")))
+		seams.append(cord.mesh)
+	return {"ok": true, "front": front_trims, "back": back_trims, "seams": seams}
+
+
+static func _offset_path(path: Array, origin_z: float, offset: float) -> Array[Vector3]:
+	var output: Array[Vector3] = []
+	for value in path:
+		var point: Vector3 = value
+		output.append(point + _radial_outward(point, origin_z) * offset)
+	return output
 
 static func _panel_grid(radial: AraRuntimeRadialCaster, phi: Array[float], direction: String, low: float, theta_limit: float, exponent: float, centre_y: float, side_y: float, leg_side: float, origin_z: float, columns: int) -> Dictionary:
 	var grid: Array = []
