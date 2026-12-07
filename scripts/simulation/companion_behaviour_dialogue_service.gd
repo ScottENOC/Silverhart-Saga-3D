@@ -111,8 +111,8 @@ static func _variant_score(simulation: WorldSimulation, variant: Dictionary) -> 
 	return strongest
 
 
-static func _class_level(character: CharacterState, class_name: String) -> int:
-	var wanted := _normalise(class_name)
+static func _class_level(character: CharacterState, requested_class: String) -> int:
+	var wanted := _normalise(requested_class)
 	for class_id_value in character.class_levels:
 		if _normalise(String(class_id_value)) != wanted:
 			continue
