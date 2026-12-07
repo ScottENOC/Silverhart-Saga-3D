@@ -8,6 +8,8 @@ const QUEST_CHAIN_META_KEY := "companion_quest_chain_state"
 const BEHAVIOUR_MEMORY_META_KEY := "player_behaviour_evidence_state"
 const PARTY_REACTION_META_KEY := "companion_party_reaction_state"
 const WREN_ROMANCE_CUTSCENES = preload("res://scripts/simulation/wren_romance_cutscene_service.gd")
+const PERSONALITY_DIALOGUE = preload("res://scripts/simulation/companion_personality_dialogue_service.gd")
+const CONTEXTUAL_BANTER = preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const COMPANION_CAMPAIGN_CONTENT = preload("res://scripts/simulation/companion_campaign_content.gd")
 
 
