@@ -35,6 +35,8 @@ jobs:
         with:
           version: 4.7.2
           use-dotnet: false
+      - name: Ensure Godot binary is executable
+        run: chmod +x "$(command -v godot)"
       - name: Import the project
         run: godot --headless --editor --path . --quit
       - name: Test native Ara body coordinate model
