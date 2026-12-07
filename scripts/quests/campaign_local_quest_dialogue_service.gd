@@ -37,6 +37,8 @@ const SERAPHINE_GOVERNANCE_ARC := preload("res://scripts/simulation/seraphine_go
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
 const DEEPHOLDS_QUEST_CONTENT = preload("res://scripts/simulation/deepholds_quest_content.gd")
 const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const CRIMSON_COURT_CONTENT = preload("res://scripts/simulation/crimson_court_quest_content.gd")
+const REDDALE_ESPIONAGE_CONTENT = preload("res://scripts/simulation/reddale_espionage_quest_content.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -81,6 +83,14 @@ static func read_goblin_scout_note(simulation: WorldSimulation) -> Dictionary:
 	return REDDALE_WATCH_CONTENT.read_goblin_scout_note(simulation)
 
 
+static func dialogue_for_exploration_site(simulation: WorldSimulation, site_id: String) -> Dictionary:
+	return CRIMSON_COURT_CONTENT.dialogue_for_world_site(simulation, site_id)
+
+
+static func read_espionage_evidence(simulation: WorldSimulation, read_id: String) -> Dictionary:
+	return REDDALE_ESPIONAGE_CONTENT.read_evidence(simulation, read_id)
+
+
 static func read_sunken_deep_warning(simulation: WorldSimulation) -> Dictionary:
 	return DEEPHOLDS_QUEST_CONTENT.read_warning(simulation)
 
@@ -120,6 +130,12 @@ static func resolve_tavern_brawl(simulation: WorldSimulation, session: Dictionar
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
+	var crimson_dialogue := CRIMSON_COURT_CONTENT.dialogue_for_npc(simulation, npc_id.to_lower())
+	if not crimson_dialogue.is_empty():
+		return crimson_dialogue
+	var espionage_dialogue := REDDALE_ESPIONAGE_CONTENT.dialogue_for_npc(simulation, npc_id.to_lower())
+	if not espionage_dialogue.is_empty():
+		return espionage_dialogue
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_crown_dialogue.is_empty():
 		return wren_crown_dialogue
@@ -383,6 +399,10 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("crimson_court_"):
+		return CRIMSON_COURT_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("spy_on_"):
+		return REDDALE_ESPIONAGE_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("kragmoor_runesmith_"):
 		return KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("balrik_last_hold_") or choice_id == "sunken_deep_warning_read":
