@@ -754,6 +754,11 @@ func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i,
 		elif String(definition.get("id", "")) == "kragmoor" and floor_number == -5:
 			if not source_tags.has("deepholds_sunken_horror"):
 				source_tags.append("deepholds_sunken_horror")
+		var creature_skills: Dictionary = monster_template.get("skills", {}).duplicate(true)
+		var authored_skills: Variant = creature.get("custom_skills", {})
+		if authored_skills is Dictionary:
+			for skill_id in authored_skills.keys():
+				creature_skills[String(skill_id)] = authored_skills[skill_id]
 		var profile: Dictionary = {
 			"id":character_id,
 			"name":String(creature.get("name", character_id)),
@@ -762,7 +767,7 @@ func _present_floor_creatures(group: Node3D, creatures: Array, anchor: Vector2i,
 			"profile_kind":"monster_npc",
 			"base_hp":int(creature.get("base_hp", monster_template.get("base_hp", 100))),
 			"exp_value":int(creature.get("exp_value", monster_template.get("exp_value", 0))),
-			"custom_skills":creature.get("custom_skills", {}).duplicate(true),
+			"custom_skills":creature_skills,
 			"custom_equipment":creature.get("custom_equipment", []).duplicate(true),
 			"known_spells":creature.get("known_spells", []).duplicate(true),
 			"source_tags":source_tags,
