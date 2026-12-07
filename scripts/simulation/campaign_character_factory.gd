@@ -40,6 +40,8 @@ static func create_npc_state(
 	if profile_race == null or String(profile_race).strip_edges().is_empty():
 		profile_race = npc_profile.get("species", profile_progression.get("race", state.race))
 	state.race = String(profile_race).to_lower().strip_edges()
+	if NPCSkillSpending.is_monster_race(state.race) and not state.tags.has("campaign2_monster_npc"):
+		state.tags.append("campaign2_monster_npc")
 	var garment_identity := String(npc_profile.get("game_id", character_id)).to_lower().strip_edges().replace("-", "_")
 	if not garment_identity.is_empty():
 		state.tags.append("garment_identity:" + garment_identity)
