@@ -229,8 +229,6 @@ export function transferRuntimeSkinWeights(
     if (!Number.isFinite(source.weights[i]) || source.weights[i] < 0)
       throw new Error("Runtime source skin contains an invalid weight");
   }
-  if (source.faceVerts.length !== source.faceSizes.reduce((sum, size) => sum + size, 0) || source.faceSizes.some((size) => size < 3))
-    throw new Error("Runtime anatomical skin topology is inconsistent");
   const triangles = makeTriangles(source);
   if (!triangles.length) throw new Error("Runtime skin source contains no triangles");
   const tree = buildBvh(triangles);
