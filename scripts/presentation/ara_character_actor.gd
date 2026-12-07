@@ -208,10 +208,18 @@ func _runtime_skirt_body_source(skeleton: Skeleton3D) -> Dictionary:
 					if weight > strongest_weight and bone_index >= 0 and bone_index < skeleton.get_bone_count():
 						strongest = bone_index
 						strongest_weight = weight
-				if strongest < 0 or not _runtime_skirt_bone_region(String(skeleton.get_bone_name(strongest))):
+				if strongest < 0:
+					continue
+				var strongest_name := String(skeleton.get_bone_name(strongest))
+				if not _runtime_skirt_bone_region(strongest_name):
 					continue
 				var model_point := model_root.to_local(mesh_instance.to_global(vertices[vertex_index]))
-				points.append(model_point * 10.0)
+				var ara_point := model_point * 10.0
+				points.append(ara_point)
+				var region_name := strongest_name.to_lower().replace("_", "").replace("mixamorig:", "")
+				if region_name.contains("spine") or region_name.contains("chest") or region_name.contains("hips") or region_name.contains("pelvis"):
+					torso_z += ara_point.z
+					torso_count += 1
 				var vertex_bones := PackedInt32Array()
 				var vertex_weights := PackedFloat32Array()
 				for slot in range(4):
@@ -227,12 +235,9 @@ func _runtime_skirt_body_source(skeleton: Skeleton3D) -> Dictionary:
 	var neck := _runtime_skirt_bone_position(skeleton, ["Neck", "mixamorig:Neck", "neck01"])
 	if left_hip.x == INF or right_hip.x == INF or left_foot.x == INF or right_foot.x == INF or neck.x == INF:
 		return {"ok": false, "error": "Required Ara skirt landmarks could not be resolved on the wearer's skeleton"}
-	var torso_z := 0.0
-	var torso_count := 0
-	for i in range(points.size()):
-		torso_z += points[i].z
-		torso_count += 1
-	torso_z /= maxf(1.0, float(torso_count))
+	if torso_count == 0:
+		return {"ok": false, "error": "No torso-weighted body vertices were found"}
+	torso_z /= float(torso_count)
 	return {
 		"ok": true,
 		"points": points,
@@ -256,6 +261,10 @@ func _runtime_skirt_skinned_mesh(source_mesh: ArrayMesh, skin_reference: PackedV
 	if vertices.size() != skin_reference.size():
 		push_warning("Procedural skirt %s skin-reference count does not match generated vertices" % label)
 		return null
+	# The reference generator uses decimetres; Godot's imported Ara GLBs use metres.
+	for vertex_index in range(vertices.size()):
+		vertices[vertex_index] *= 0.1
+	source_arrays[Mesh.ARRAY_VERTEX] = vertices
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	bones.resize(vertices.size() * 4)
