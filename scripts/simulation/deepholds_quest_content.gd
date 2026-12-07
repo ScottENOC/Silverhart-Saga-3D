@@ -14,6 +14,11 @@ const WARNING_FLAG := "campaign2_sunken_deep_warning_read"
 const POLICY_FLAG := "campaign2_sunken_deep_policy"
 const DEEP_CRYSTAL_INSTANCE_ID := "deepholds_infestation_deep_crystal"
 const REWARD_EXPERIENCE := 200
+const PERSISTENT_RELATIONSHIP_STORE = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const BALRIK_RELATIONSHIP_ID := "balrik_deepholm"
+const THRAIN_RELATIONSHIP_ID := "thrain_emberhand"
+const MIRABEL_COMPANION_ID := "mirabel_quill"
 const VERMIN_IDS: Array[String] = [
 	"deepholds_spider_01",
 	"deepholds_spider_02",
@@ -218,19 +223,19 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return {"handled": true, "ok": bool(read.get("ok", false)), "close": true,
 				"status_message": "You copy the warning from the old rune-plaque. King Balrik should see it."}
 		"balrik_last_hold_report_warning":
-			return _start_last_hold(journal)
+			return _start_last_hold(simulation)
 		"balrik_last_hold_counsel_thrain":
-			return _record_counsel(journal, "thrain_counsel_heard",
+			return _record_counsel(simulation, "thrain_counsel_heard",
 				"Thrain turns the warning over in silence. “A smith who never tests a seam becomes a museum keeper. A miner who ignores a warning becomes a memorial. Send three careful folk, not thirty hungry ones. Measure. Ward. Stop the instant the mountain tells you to stop.”")
 		"balrik_last_hold_counsel_mirabel":
-			return _record_counsel(journal, "mirabel_counsel_heard",
+			return _record_counsel(simulation, "mirabel_counsel_heard",
 				"Mirabel studies the copied runes. “A warning is evidence, not an argument for permanent ignorance. Survey it properly, write the stopping conditions first, and do not pretend curiosity makes us immune to the people who carved this.”")
 		"balrik_last_hold_resolve_seal_below":
-			return _resolve_last_hold(journal, "seal_below")
+			return _resolve_last_hold(simulation, "seal_below")
 		"balrik_last_hold_resolve_survey_only":
-			return _resolve_last_hold(journal, "survey_only")
+			return _resolve_last_hold(simulation, "survey_only")
 		"balrik_last_hold_resolve_bounded_reclamation":
-			return _resolve_last_hold(journal, "bounded_reclamation")
+			return _resolve_last_hold(simulation, "bounded_reclamation")
 		_:
 			return {"handled": false}
 
@@ -276,7 +281,8 @@ static func _turn_in_infestation(simulation: WorldSimulation) -> Dictionary:
 		"status_message": "Quest complete: What Nests Below. (+200 XP, +1 Deep Crystal)"}
 
 
-static func _start_last_hold(journal: CampaignJournal) -> Dictionary:
+static func _start_last_hold(simulation: WorldSimulation) -> Dictionary:
+	var journal := simulation.campaign_journal
 	if String(journal.quest_state(INFESTATION_ID).get("status", "")) != "completed" or not bool(journal.world_flag(WARNING_FLAG, false)):
 		return {"handled": true, "ok": false, "reason": "warning_not_ready"}
 	if not journal.quest_state(LAST_HOLD_ID).is_empty():
@@ -288,11 +294,15 @@ static func _start_last_hold(journal: CampaignJournal) -> Dictionary:
 	if not bool(started.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(started.get("reason", "quest_start_failed"))}
 	journal.record_decision(LAST_HOLD_ID, "warning_reported", "yes")
+	_record_persistent_event(simulation, BALRIK_RELATIONSHIP_ID, "last_hold:warning_reported", {
+		"familiarity": 3, "trust": 4, "friendship": 2
+	})
 	return {"handled": true, "ok": true, "quest_started": true, "close": true,
 		"status_message": "Quest added: The Last Hold."}
 
 
-static func _record_counsel(journal: CampaignJournal, decision_id: String, counsel_text: String) -> Dictionary:
+static func _record_counsel(simulation: WorldSimulation, decision_id: String, counsel_text: String) -> Dictionary:
+	var journal := simulation.campaign_journal
 	var state := journal.quest_state(LAST_HOLD_ID)
 	if String(state.get("status", "")) != "active":
 		return {"handled": true, "ok": false, "reason": "quest_not_active"}
@@ -302,11 +312,20 @@ static func _record_counsel(journal: CampaignJournal, decision_id: String, couns
 	var recorded := journal.record_decision(LAST_HOLD_ID, decision_id, "yes")
 	if not bool(recorded.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(recorded.get("reason", "counsel_record_failed"))}
+	if decision_id == "thrain_counsel_heard":
+		_record_persistent_event(simulation, THRAIN_RELATIONSHIP_ID, "last_hold:asked_for_counsel", {
+			"familiarity": 2, "trust": 3, "friendship": 2
+		})
+	elif decision_id == "mirabel_counsel_heard":
+		var companion_relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+		if companion_relationships != null:
+			companion_relationships.note_conversation(MIRABEL_COMPANION_ID, "mirabel:balrik_last_hold", 2)
 	return {"handled": true, "ok": true, "close": false,
 		"dialogue": _dialogue("Companion Counsel", counsel_text, [{"id": "conversation_end", "label": "I'll remember that."}])}
 
 
-static func _resolve_last_hold(journal: CampaignJournal, resolution: String) -> Dictionary:
+static func _resolve_last_hold(simulation: WorldSimulation, resolution: String) -> Dictionary:
+	var journal := simulation.campaign_journal
 	if String(journal.quest_state(LAST_HOLD_ID).get("status", "")) != "active":
 		return {"handled": true, "ok": false, "reason": "quest_not_active"}
 	var policy: Dictionary = _policy_spec(resolution)
@@ -321,8 +340,16 @@ static func _resolve_last_hold(journal: CampaignJournal, resolution: String) -> 
 	var completed := journal.complete_quest(LAST_HOLD_ID)
 	if not bool(completed.get("ok", false)):
 		return {"handled": true, "ok": false, "reason": String(completed.get("reason", "quest_completion_failed"))}
+	_record_persistent_event(simulation, BALRIK_RELATIONSHIP_ID, "last_hold:resolution:%s" % resolution, policy.get("balrik_relationship", {}))
+	_record_persistent_event(simulation, THRAIN_RELATIONSHIP_ID, "last_hold:resolution:%s" % resolution, policy.get("thrain_relationship", {}))
 	return {"handled": true, "ok": true, "quest_completed": true, "resolution": resolution,
 		"close": true, "status_message": "Quest complete: The Last Hold. %s" % String(policy.get("summary", ""))}
+
+
+static func _record_persistent_event(simulation: WorldSimulation, character_id: String, event_key: String, delta: Dictionary) -> void:
+	var relationships := PERSISTENT_RELATIONSHIP_STORE.state_for(simulation)
+	if relationships != null:
+		relationships.record_event(character_id, event_key, delta)
 
 
 static func _policy_spec(resolution: String) -> Dictionary:
@@ -330,16 +357,22 @@ static func _policy_spec(resolution: String) -> Dictionary:
 		"seal_below":
 			return {
 				"world": {"mode": "sealed", "survey": false, "extraction": false, "warded_threshold": true, "resolution": resolution},
+				"balrik_relationship": {"familiarity": 3, "trust": 7, "friendship": 4},
+				"thrain_relationship": {"trust": 3, "friendship": 2},
 				"summary": "The Sunken Deep is to remain sealed."
 			}
 		"survey_only":
 			return {
 				"world": {"mode": "survey", "survey": true, "extraction": false, "warded_threshold": true, "resolution": resolution},
+				"balrik_relationship": {"familiarity": 4, "trust": 10, "friendship": 6},
+				"thrain_relationship": {"trust": 6, "friendship": 4},
 				"summary": "A small survey is authorised; extraction remains forbidden."
 			}
 		"bounded_reclamation":
 			return {
 				"world": {"mode": "bounded_reclamation", "survey": true, "extraction": true, "extraction_limit": "upper_safe_seam_only", "warded_threshold": true, "resolution": resolution},
+				"balrik_relationship": {"familiarity": 4, "trust": 7, "friendship": 4},
+				"thrain_relationship": {"trust": 8, "friendship": 5},
 				"summary": "Only the surveyed safe upper seam may be reclaimed."
 			}
 	return {}
