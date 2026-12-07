@@ -138,7 +138,7 @@ jobs:
             --profiles art/characters/hollowmere/profiles.json \
             --asset-root art/characters/ara_runtime/garments/characters \
             --work-dir build/all-npc-garments \
-            --max-builds "${{ inputs.max_builds || '0' }}" \\
+            --max-builds "${{ inputs.max_builds || '0' }}" \
             --characters "${{ inputs.characters || 'player,companion_wren_talbot' }}"
 
       - uses: actions/upload-artifact@v6
