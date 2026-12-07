@@ -127,7 +127,30 @@ func _test_base_health_regeneration_and_legacy_migration() -> void:
 	var bow_target := CharacterState.new("bow_target", "Bow Target")
 	var bow_options := CombatRules.options_with_skill_ranks(bow_user, bow_target, {})
 	_check(bool(bow_options.get("is_ranged", false)) and int(bow_options.get("weapon_skill_hit_rank", 0)) == 1, "Hunting bows should use the shared ranged attack and bow-hit rules")
+	_check(CombatAI.attack_range_for(bow_user) == 16, "A hunting bow should have the source 1 + 15 hex attack range")
 	_check(CombatRules.raw_damage(bow_user, bow_options) == 5, "Hunting bow damage should combine base damage, weapon damage and bow damage skill ranks")
+
+	var ranged_simulation := WorldSimulation.new()
+	for q in range(0, 19):
+		ranged_simulation.map_data.add_cell(Vector2i(q, 0), 0.0, true, "grass")
+	var high_ground_shooter := CharacterState.new("high_ground_bow", "High Ground Bow")
+	high_ground_shooter.axial = Vector2i(0, 0)
+	high_ground_shooter.equipment["weapon"] = "hunting_bow"
+	high_ground_shooter.equipped_item_data["weapon"] = ItemCatalog.get_definition("hunting_bow")
+	ranged_simulation.map_data.add_cell(Vector2i(0, 0), 2.0, true, "grass")
+	var distant_target := CharacterState.new("distant_target", "Distant Target")
+	distant_target.axial = Vector2i(18, 0)
+	var high_ground_validation := CombatAI.validate_attack_target(ranged_simulation, high_ground_shooter, distant_target)
+	_check(bool(high_ground_validation.get("ok", false)) and int(high_ground_validation.get("range", 0)) == 18, "Ranged high ground should add the source two-hex range bonus")
+	distant_target.axial = Vector2i(19, 0)
+	var out_of_range := CombatAI.validate_attack_target(ranged_simulation, high_ground_shooter, distant_target)
+	_check(String(out_of_range.get("reason", "")) == "target_out_of_range", "The central attack validator should reject targets beyond weapon range")
+	distant_target.axial = Vector2i(18, 0)
+	ranged_simulation.map_data.cells[Vector2i(9, 0)]["blocks_vision"] = true
+	ranged_simulation.map_data.cells[Vector2i(9, 0)]["vision_block_height"] = 10.0
+	var blocked_shot := CombatAI.validate_attack_target(ranged_simulation, high_ground_shooter, distant_target)
+	_check(String(blocked_shot.get("reason", "")) == "line_of_sight_blocked", "Ranged attacks should require source-style line of sight")
+	ranged_simulation.free()
 
 	var fragile_target := CharacterState.new("armoured_target", "Armoured Target")
 	fragile_target.armour_reduction = 10
@@ -427,6 +450,7 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.level == 1 and wren.character_class == "rogue" and wren.class_levels.get("rogue", 0) == 1, "Wren must retain her current level-one Rogue build")
 	_check(wren.skill_progression_initialized and wren.max_health == wren.base_health + int(wren.skills.get("health", 0)) * 10, "Wren health must be derived from her Rogue skill-point build")
 	_check(String(wren.equipment.get("weapon", "")) == "hunting_bow", "Wren should start with the source hunting bow equipped and her sword in reserve")
+	_check(bool(CombatAI.attack_options_for(wren).get("is_ranged", false)) and CombatAI.attack_range_for(wren) == 16, "Wren's equipped hunting bow should be a usable 16-hex ranged weapon")
 	_check(String(wren.equipped_item_data.get("underTop", {}).get("id", "")) == "bikini_top" and String(wren.equipped_item_data.get("underBottom", {}).get("id", "")) == "bikini_bottom", "Factory should equip Wren's authored black bikini")
 	_check(not wren.equipped_item_data.has("shirt") and not wren.equipped_item_data.has("pants"), "Wren's unequipped outer clothing should remain in inventory")
 
