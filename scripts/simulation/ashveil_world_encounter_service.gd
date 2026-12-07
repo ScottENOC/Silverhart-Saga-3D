@@ -49,7 +49,22 @@ static func ensure_ashveil(simulation: WorldSimulation, spawn_hex: Vector2i = AS
 			"tags": ["dragon", "flying", "fire"]
 		}
 	}
-	var dragon: CharacterState = MONSTER_CHARACTER_FACTORY.create_state(profile, spawn_hex)
+	var actual_spawn_hex := spawn_hex
+	if simulation.is_hex_occupied(actual_spawn_hex):
+		var nearby_offsets: Array[Vector2i] = [
+			Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
+			Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1)
+		]
+		var found_free_hex := false
+		for offset in nearby_offsets:
+			var candidate := spawn_hex + offset
+			if not simulation.is_hex_occupied(candidate):
+				actual_spawn_hex = candidate
+				found_free_hex = true
+				break
+		if not found_free_hex:
+			return {"ok": false, "reason": "dragon_lair_spawn_hex_occupied"}
+	var dragon: CharacterState = MONSTER_CHARACTER_FACTORY.create_state(profile, actual_spawn_hex)
 	if dragon == null:
 		return {"ok": false, "reason": "dragon_character_creation_failed"}
 	dragon.display_name = "Ashveil"
