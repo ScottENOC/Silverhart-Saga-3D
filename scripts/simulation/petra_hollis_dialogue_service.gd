@@ -13,7 +13,7 @@ const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dra
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
 	if simulation == null or simulation.campaign_journal == null:
 		return {}
-	if npc_id.to_lower() not in ["petra_hollis", "petra_hollis_human_female"]:
+	if npc_id.to_lower() not in ["petra_hollis", "petra_hollis_human_female", "millbrook_petra_hollis"]:
 		return {}
 	var greeting := TOLL_TAKER_CONTENT.greeting(simulation.campaign_journal, TOLL_TAKER_ENCOUNTER.is_alive(simulation))
 	if not bool(greeting.get("ok", false)):
