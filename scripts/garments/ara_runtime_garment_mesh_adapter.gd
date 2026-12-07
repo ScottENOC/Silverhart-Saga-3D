@@ -68,6 +68,9 @@ func _build_array_mesh(part: Dictionary) -> ArrayMesh:
 		return null
 	if indices.is_empty() or indices.size() % 3 != 0:
 		return null
+	for index in indices:
+		if index < 0 or index >= vertex_count:
+			return null
 
 	var vertices := PackedVector3Array()
 	var vertex_normals := PackedVector3Array()
@@ -91,12 +94,59 @@ func _build_array_mesh(part: Dictionary) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = vertex_normals
 	arrays[Mesh.ARRAY_TEX_UV] = texcoords
+	arrays[Mesh.ARRAY_TANGENT] = _build_tangents(vertices, vertex_normals, texcoords, indices)
 	arrays[Mesh.ARRAY_INDEX] = indices
 	arrays[Mesh.ARRAY_BONES] = joints
 	arrays[Mesh.ARRAY_WEIGHTS] = weights
 	var output := ArrayMesh.new()
 	output.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return output if output.get_surface_count() == 1 else null
+
+
+func _build_tangents(
+	vertices: PackedVector3Array,
+	normals: PackedVector3Array,
+	uvs: PackedVector2Array,
+	indices: PackedInt32Array
+) -> PackedFloat32Array:
+	var tangent_sums := PackedVector3Array()
+	var bitangent_sums := PackedVector3Array()
+	tangent_sums.resize(vertices.size())
+	bitangent_sums.resize(vertices.size())
+	for triangle in range(0, indices.size(), 3):
+		var i0 := indices[triangle]
+		var i1 := indices[triangle + 1]
+		var i2 := indices[triangle + 2]
+		var edge1 := vertices[i1] - vertices[i0]
+		var edge2 := vertices[i2] - vertices[i0]
+		var uv1 := uvs[i1] - uvs[i0]
+		var uv2 := uvs[i2] - uvs[i0]
+		var determinant := uv1.x * uv2.y - uv1.y * uv2.x
+		if absf(determinant) < 0.0000001:
+			continue
+		var inverse := 1.0 / determinant
+		var tangent := (edge1 * uv2.y - edge2 * uv1.y) * inverse
+		var bitangent := (edge2 * uv1.x - edge1 * uv2.x) * inverse
+		for vertex_index in [i0, i1, i2]:
+			tangent_sums[vertex_index] += tangent
+			bitangent_sums[vertex_index] += bitangent
+
+	var output := PackedFloat32Array()
+	output.resize(vertices.size() * 4)
+	for vertex_index in range(vertices.size()):
+		var normal := normals[vertex_index].normalized()
+		var tangent := tangent_sums[vertex_index] - normal * normal.dot(tangent_sums[vertex_index])
+		if tangent.length_squared() < 0.0000001:
+			var axis := Vector3.RIGHT if absf(normal.x) < 0.9 else Vector3.UP
+			tangent = normal.cross(axis)
+		tangent = tangent.normalized()
+		var handedness := -1.0 if normal.cross(tangent).dot(bitangent_sums[vertex_index]) < 0.0 else 1.0
+		var offset := vertex_index * 4
+		output[offset] = tangent.x
+		output[offset + 1] = tangent.y
+		output[offset + 2] = tangent.z
+		output[offset + 3] = handedness
+	return output
 
 
 func _build_material(part: Dictionary, textures: Dictionary) -> StandardMaterial3D:
