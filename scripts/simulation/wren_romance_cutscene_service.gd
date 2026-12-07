@@ -5,7 +5,6 @@ extends RefCounted
 
 const META_KEY := "wren_romance_cutscene_state"
 const RELATIONSHIP_META_KEY := "companion_relationship_state"
-const RELATIONSHIP_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 
 const LOVE_FRIENDS := "wren_cutscene:love_friends"
 const LOVE_ACCEPT := "wren_cutscene:love_accept_undefined"
@@ -362,4 +361,12 @@ static func _knows_disguise_self(player: CharacterState) -> bool:
 
 
 static func _relationship_state_for(simulation: WorldSimulation) -> CompanionRelationshipState:
-	return RELATIONSHIP_STORE.relationship_state_for(simulation)
+	if simulation == null:
+		return null
+	if simulation.has_meta(RELATIONSHIP_META_KEY):
+		var existing: Variant = simulation.get_meta(RELATIONSHIP_META_KEY)
+		if existing is CompanionRelationshipState:
+			return existing
+	var state := CompanionRelationshipState.new()
+	simulation.set_meta(RELATIONSHIP_META_KEY, state)
+	return state
