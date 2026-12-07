@@ -1436,6 +1436,11 @@ func _apply_pending_runtime_appearance() -> void:
 	# Body morphs must be committed before the generator samples the live mesh.
 	_apply_pending_body_parameters()
 	if has_meta("ara_pending_equipment_visuals"):
+		# Child cosmetic-detail nodes build their piercings on tree entry too.
+		# Let those deferred attachments complete before fitting cloth around them.
+		await get_tree().process_frame
+		if not has_meta("ara_pending_equipment_visuals"):
+			return
 		var pending_equipment: Dictionary = get_meta("ara_pending_equipment_visuals")
 		remove_meta("ara_pending_equipment_visuals")
 		apply_equipment_visuals(pending_equipment)
