@@ -159,6 +159,11 @@ static func is_monster_race(race: String) -> bool:
 	return MONSTER_RACES.has(race.to_lower().strip_edges())
 
 
+static func _tag_monster_npc(character: CharacterState) -> void:
+	if character != null and is_monster_race(character.race) and not character.tags.has("campaign2_monster_npc"):
+		character.tags.append("campaign2_monster_npc")
+
+
 static func build_authored(character: CharacterState, race: String, class_sequence: Array[String], preferred_skills: Dictionary, seed: String, options: Dictionary = {}) -> Dictionary:
 	if class_sequence.is_empty():
 		return {"ok": false, "reason": "authored_npc_requires_class_levels"}
@@ -187,6 +192,7 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
 			return {"ok": false, "reason": "unknown_class", "class_id": class_id}
 	_reset_build_derived_state(character)
 	character.race = race
+	_tag_monster_npc(character)
 	character.character_class = sequence[0]
 	character.class_level_sequence = sequence.duplicate()
 	character.class_levels = _counts(sequence)
@@ -224,6 +230,7 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
 		return {"ok": false, "reason": "missing_character"}
 	_reset_build_derived_state(character)
 	character.race = race
+	_tag_monster_npc(character)
 	character.character_class = ""
 	character.class_level_sequence.clear()
 	character.class_levels.clear()
