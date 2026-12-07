@@ -145,7 +145,7 @@ static func _baron_dialogue(journal: CampaignJournal, player: CharacterState) ->
 	if guild_status == "failed":
 		return _dialogue(BARON_NAME, "Word reached me you were caught snooping around the guildhouse. That's put us both in a poor position. I won't ask that of you again.", [{"id":"spy_on_guild_leave","label":"..."}])
 	if guild_status == "completed":
-		return _dialogue(BARON_NAME, "The guild's books are no longer a mystery. You have done the kingdom a service.", [{"id":"spy_on_guild_leave","label":"The truth should be on record."}])
+		return {}
 
 	var kingdom_standing := float(journal.faction_standings.get(KINGDOM_ID, 0.0))
 	if guild_status.is_empty() and baron_status.is_empty() and tribute_status.is_empty() and kingdom_standing >= 20.0:
