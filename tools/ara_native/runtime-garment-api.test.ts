@@ -1,4 +1,5 @@
-import { throws } from "node:assert/strict";
+import { deepEqual, ok, throws } from "node:assert/strict";
+import { transferRuntimeSkinWeights } from "./runtime-skinning.ts";
 import { buildRuntimeGarment, type RuntimeBodySurface } from "./runtime-garment-api.ts";
 
 const landmarks: Record<string, [number, number, number]> = {
@@ -86,5 +87,41 @@ throws(
   }), { kind: "skirt" }),
   /missing body-derived chest fitting landmarks/,
 );
+
+
+const skinPart = {
+  mesh: { positions: new Float32Array([0.25, 0.25, 0]) },
+  skinAt: new Float32Array([0.25, 0.25, 0]),
+};
+const skinDiagnostics = transferRuntimeSkinWeights(
+  {
+    coords: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    faceSizes: new Uint8Array([3]),
+    faceVerts: new Uint32Array([0, 1, 2]),
+  },
+  [skinPart],
+  {
+    skeletonBoneIndices: new Uint16Array([
+      0, 0, 0, 0,
+      1, 1, 1, 1,
+      2, 2, 2, 2,
+    ]),
+    weights: new Float32Array([
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+      1, 0, 0, 0,
+    ]),
+    targetBindIndices: new Uint16Array([3, 1, 2]),
+  },
+);
+if (!skinPart.mesh.skin) throw new Error("Runtime skin transfer did not assign mesh skin arrays");
+deepEqual(Array.from(skinPart.mesh.skin.j), [3, 1, 2, 0]);
+ok(Math.abs(skinPart.mesh.skin.w[0] - 0.5) < 1e-6);
+ok(Math.abs(skinPart.mesh.skin.w[1] - 0.25) < 1e-6);
+ok(Math.abs(skinPart.mesh.skin.w[2] - 0.25) < 1e-6);
+ok(Math.abs(skinPart.mesh.skin.w[0] + skinPart.mesh.skin.w[1] + skinPart.mesh.skin.w[2] - 1) < 1e-6);
+ok(skinDiagnostics.method.includes("barycentric interpolation"));
+
+console.log("ARA_RUNTIME_SKIN_TRANSFER_OK");
 
 console.log("ARA_RUNTIME_GARMENT_API_VALIDATION_OK");
