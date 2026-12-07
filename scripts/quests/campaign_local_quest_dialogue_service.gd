@@ -237,9 +237,9 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 						"label": "I have another matter concerning Court Wizard Thessaly."
 					})
 					living_accord_dialogue["choices"] = combined_choices
-				if not seraphine_arc_dialogue.is_empty():
+				if not seraphine_counsel_dialogue.is_empty():
 					var merged_choices: Array = living_accord_dialogue.get("choices", []).duplicate(true)
-					for arc_choice in seraphine_arc_dialogue.get("choices", []):
+					for arc_choice in seraphine_counsel_dialogue.get("choices", []):
 						var arc_choice_id := String(arc_choice.get("id", ""))
 						var already_present := false
 						for existing_choice in merged_choices:
@@ -250,8 +250,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 							merged_choices.append(arc_choice)
 					living_accord_dialogue["choices"] = merged_choices
 				return living_accord_dialogue
-	if not seraphine_arc_dialogue.is_empty():
-		return seraphine_arc_dialogue
+	if not seraphine_counsel_dialogue.is_empty():
+		return seraphine_counsel_dialogue
 	if npc_id in [WIZARD_VENDETTA_CONTENT.CORSTANE_ID, "lady_corstane", WIZARD_VENDETTA_CONTENT.THESSALY_ID, "court_wizard_thessaly", WIZARD_VENDETTA_CONTENT.QUEEN_ID, "elf_queen"]:
 		var wizard_dialogue := WIZARD_VENDETTA_CONTENT.dialogue_for_npc(simulation, npc_id)
 		if not wizard_dialogue.is_empty():
