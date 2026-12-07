@@ -104,7 +104,7 @@ static func create_escort_state(spec: Dictionary, spawn_hex: Vector2i) -> Charac
 		class_sequence,
 		preferred_skills,
 		"northwatch-sally:" + character_id,
-		{"base_health": maxi(1, int(spec.get("base_hp", 10))), "spend_remaining_points": false}
+		{"base_health": 10}
 	)
 	if not bool(build_result.get("ok", false)):
 		push_error("Could not build Northwatch escort %s through SkillProgression: %s" % [character_id, build_result])
@@ -118,7 +118,7 @@ static func create_escort_state(spec: Dictionary, spawn_hex: Vector2i) -> Charac
 static func apply_source_health_rank(state: CharacterState, spec: Dictionary) -> void:
 	if state == null:
 		return
-	state.base_health = maxi(1, int(spec.get("base_hp", 10)))
+	state.base_health = 10
 	state.sync_skill_effects()
 	state.health = state.max_health
 

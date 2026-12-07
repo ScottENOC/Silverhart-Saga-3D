@@ -9,7 +9,7 @@ const COMBAT_ENCOUNTER_SERVICE = preload("res://scripts/simulation/combat_encoun
 
 const OGRE_ID := "toll_taker_ogre"
 const OGRE_HEX: Vector2i = ABANDONED_HOUSE.HOUSE_CENTRE + Vector2i(12, 8)
-const OGRE_HEALTH := 140
+const OGRE_BASE_HEALTH := 10
 
 
 static func is_alive(simulation: WorldSimulation) -> bool:
@@ -39,10 +39,10 @@ static func ensure_ogre(simulation: WorldSimulation, spawn_hex: Vector2i = OGRE_
 	var build_result := NPCSkillSpending.build_authored(
 		ogre,
 		"ogre",
-		["fighter", "fighter", "fighter"],
+		["fighter", "fighter"],
 		{"club_hit": 2, "club_dmg": 2, "health": 3},
 		"toll-taker-ogre",
-		{"base_health": OGRE_HEALTH, "spend_remaining_points": false}
+		{"base_health": OGRE_BASE_HEALTH}
 	)
 	if not bool(build_result.get("ok", false)):
 		return {"ok": false, "reason": "ogre_progression_failed", "detail": build_result}

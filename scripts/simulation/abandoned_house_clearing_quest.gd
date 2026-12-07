@@ -19,7 +19,7 @@ const GUARDIAN_HEXES: Array[Vector2i] = [
 	Vector2i(15, -177),
 	Vector2i(14, -175)
 ]
-const GUARDIAN_HEALTH := 40
+const GUARDIAN_BASE_HEALTH := 10
 const REPUTATION_PENALTY := -5
 const REPUTATION_KNOWLEDGE_GAIN := 5
 const REPUTATION_APPLIED_TAG := "abandoned_house_reputation_applied"
@@ -97,7 +97,7 @@ static func ensure_guardians(simulation: WorldSimulation) -> Dictionary:
 			["fighter"],
 			{"sword_hit": 1, "sword_dmg": 1, "health": 1},
 			"abandoned-house:" + guardian_id,
-			{"base_health": GUARDIAN_HEALTH, "spend_remaining_points": false}
+			{"base_health": GUARDIAN_BASE_HEALTH}
 		)
 		if not bool(build_result.get("ok", false)):
 			push_error("Could not build skeletal guardian %s through SkillProgression: %s" % [guardian_id, build_result])
