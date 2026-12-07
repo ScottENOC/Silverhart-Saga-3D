@@ -1,6 +1,6 @@
 {
   "source": "ScottENOC/Hex-crpg equipment.js, with partyInventory.js runtime weight/container rules",
-  "item_count": 88,
+  "item_count": 89,
   "icon_atlas": {
     "path": "res://art/ui/item_icon_atlas.svg",
     "columns": 8,
@@ -1020,6 +1020,15 @@
       "stackable": true,
       "description": "Gold carried by the fallen.",
       "weight": 0.01
+    },
+    "ashen_fang": {
+      "id": "ashen_fang",
+      "name": "Ashen Fang",
+      "type": "quest_item",
+      "description": "A blackened fang recovered from the shallow grave near the western road. Its edges are unnaturally sharp.",
+      "weight": 0,
+      "icon_key": "ashen_fang",
+      "icon_index": 54
     }
   }
 }
