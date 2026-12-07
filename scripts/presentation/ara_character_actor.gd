@@ -453,9 +453,11 @@ func _set_modular_surface_visible(mesh_instance: MeshInstance3D, surface: int, v
 
 ## Render the actual equipped item instances from CharacterState.
 func apply_equipment_visuals(equipped_item_data: Dictionary) -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or has_meta("ara_pending_body_parameters"):
 		set_meta("ara_pending_equipment_visuals", equipped_item_data.duplicate(true))
-		if not tree_entered.is_connected(_on_body_parameters_tree_entered):
+		if is_inside_tree():
+			call_deferred("_apply_pending_runtime_appearance")
+		elif not tree_entered.is_connected(_on_body_parameters_tree_entered):
 			tree_entered.connect(_on_body_parameters_tree_entered, CONNECT_ONE_SHOT)
 		return
 	var visible_garments: Array[String] = []
