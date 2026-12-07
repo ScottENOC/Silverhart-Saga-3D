@@ -19,6 +19,7 @@ import {
 } from "./vendor/src/core/garments/skirt_param";
 import { PATTERNS, type Pattern, type TexOut } from "./vendor/src/core/garments/textures";
 import type { Material } from "./vendor/src/core/mesh";
+import { transferRuntimeSkinWeights, type RuntimeSkinSource } from "./runtime-skinning";
 
 export type RuntimeGarmentKind = "skirt" | "bikini_top" | "bikini_bottom" | "bikini";
 
@@ -34,6 +35,8 @@ export interface RuntimeBodySurface {
   jointPositions: Record<string, [number, number, number]>;
   piercingFaceIndices?: number[];
   bodyVariant?: "male" | "female";
+  /** Live source-surface weights in skeleton-bone index space, plus the output Skin bind remap. */
+  skin?: RuntimeSkinSource;
 }
 
 export interface RuntimeGarmentOptions {
@@ -76,7 +79,7 @@ function validateBodySurface(surface: RuntimeBodySurface): void {
   for (const value of surface.normals) {
     if (!Number.isFinite(value)) throw new Error("Runtime body-surface normals contain non-finite values");
   }
-  if (surface.faceSizes.length === 0 || surface.faceVerts.length !== surface.faceSizes.reduce((sum, size) => sum + size, 0))
+  if (surface.faceSizes.length === 0 || surface.faceVerts.length !== surface.faceSizes.reduce((sum, size) => sum + size, 0) || surface.faceSizes.some((size) => size < 3))
     throw new Error("Runtime body-surface polygon topology is inconsistent");
   for (const index of surface.faceVerts) {
     if (index >= vertexCount) throw new Error("Runtime body-surface topology references a missing vertex");
@@ -198,6 +201,7 @@ export function buildRuntimeGarment(
   }
 
   if (!parts.length) throw new Error("Runtime garment builder returned no mesh parts");
+  if (surface.skin) diagnostics.skinning = transferRuntimeSkinWeights(surface, parts, surface.skin);
   for (const [index, part] of parts.entries()) {
     const mesh = part.mesh;
     if (!mesh.positions.length || !mesh.faceSizes.length || !mesh.faceVerts.length)
