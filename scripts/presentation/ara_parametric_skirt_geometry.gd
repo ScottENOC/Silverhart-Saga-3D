@@ -219,6 +219,8 @@ static func _make_mesh(rings: Array, centre: Vector3, skin_rings: Array = [], ti
 static func build(body_points: Array[Vector3], landmarks: Dictionary, supplied_params: Dictionary = {}) -> Dictionary:
 	var params := DEFAULTS.duplicate(true)
 	params.merge(supplied_params, true)
+	if not Array(params.get("slits", [])).is_empty():
+		return {"ok": false, "error": "Skirt slit topology is not yet ported; refusing to silently ignore requested slits"}
 	if body_points.size() < 32:
 		return {"ok": false, "error": "Insufficient body surface points for skirt fitting"}
 	for key in ["hip_y", "neck_y", "torso_z", "left_foot_y", "right_foot_y"]:
