@@ -31,7 +31,9 @@ static func restore(simulation: WorldSimulation, data: Dictionary) -> Dictionary
 				var base_record := existing.to_dict()
 				var merged := base_record.duplicate(true)
 				merged.merge(diff, true)
-				if existing.skill_progression_initialized and diff.has("skill_progression_initialized") and not bool(diff.get("skill_progression_initialized", false)):
+				var legacy_uninitialised := diff.has("skill_progression_initialized") and not bool(diff.get("skill_progression_initialized", false))
+				var stale_wren_class := character_id == "companion_wren_talbot" and diff.has("class_level_sequence") and diff.get("class_level_sequence", []) != base_record.get("class_level_sequence", [])
+				if existing.skill_progression_initialized and (legacy_uninitialised or stale_wren_class):
 					_preserve_base_progression(merged, base_record)
 				restored = CharacterState.from_dict(merged)
 			restored.id = character_id
