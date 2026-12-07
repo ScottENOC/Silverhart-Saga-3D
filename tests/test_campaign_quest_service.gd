@@ -48,6 +48,11 @@ const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campa
 
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	await process_frame
 	_test_registry_registration()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
