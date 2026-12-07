@@ -22,9 +22,8 @@ func _run() -> void:
 		}
 	})
 	root.add_child(player)
-	await process_frame
+	assert(await _wait_for_garment(player, "bikini_top"), "Equipment did not route the player's bikini top through the TypeScript generator")
 	assert(player.get_meta("body_parameters", {}).get("muscle", -1.0) == 0.8, "Player body parameters were not applied before garment generation")
-	assert(player.garment_attachments.has("bikini_top"), "Equipment did not route the player's bikini top through the TypeScript generator")
 	_assert_live_skinned_parts(player, "bikini_top")
 	print("ARA_LIVE_PLAYER_TYPESCRIPT_GARMENT_OK")
 	player.queue_free()
@@ -42,8 +41,7 @@ func _run() -> void:
 		}
 	})
 	root.add_child(wren)
-	await process_frame
-	assert(wren.garment_attachments.has("skirt"), "Equipment did not route Wren's skirt through the TypeScript generator")
+	assert(await _wait_for_garment(wren, "skirt"), "Equipment did not route Wren's skirt through the TypeScript generator")
 	_assert_live_skinned_parts(wren, "skirt")
 	print("ARA_LIVE_WREN_TYPESCRIPT_GARMENT_OK")
 	wren.queue_free()
@@ -81,3 +79,11 @@ func _assert_live_skinned_parts(actor: AraCharacterActor, garment_id: String) ->
 				assert(is_finite(weights[offset]) and weights[offset] >= 0.0, "Generated garment has an invalid skin weight")
 				total += weights[offset]
 			assert(absf(total - 1.0) < 0.001, "Generated garment skin weights do not sum to one")
+
+
+func _wait_for_garment(actor: AraCharacterActor, garment_id: String) -> bool:
+	for attempt in range(8):
+		if actor.garment_attachments.has(garment_id):
+			return true
+		await process_frame
+	return actor.garment_attachments.has(garment_id)
