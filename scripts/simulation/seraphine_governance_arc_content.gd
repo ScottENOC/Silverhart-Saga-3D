@@ -13,6 +13,7 @@ const BORDER_QUEST := "seraphine_border_decree"
 const SECRETS_QUEST := "seraphine_what_crown_may_hide"
 const COMPANION_RUNTIME := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const RELATIONSHIPS := preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const DECISION_ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
 
 const CHAPTERS := {
 	COMPANY_QUEST: {
@@ -772,7 +773,8 @@ static func _companion_review_choice(simulation: WorldSimulation, outcome: Strin
 	var label := "You have heard everyone. Make the decision you think the Crown can live with."
 	if OUTCOMES.get(quest_id, {}).has(outcome):
 		label = String(OUTCOMES[quest_id][outcome].get("label", outcome))
-	var body := "You have not learned enough relevant information about your companions to read much into this choice yet."
+	var themes: Array = THEMES[quest_id][outcome]
+	var body := DECISION_ANTICIPATION.review_text(simulation, quest_id, outcome, themes)
 	body += "\n\nThese are inferences from what you have actually learned, not guarantees of how anyone will react."
 	return _dialogue("Your judgement", label + "\n\n" + body, [
 		{"id": "seraphine_arc_companion_review_menu:back", "label": "Consider another choice."},
