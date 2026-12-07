@@ -159,9 +159,11 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	# Do not freeze the first frame of "Sword idle (guard)": that clip opens
 	# in a pronounced backward-leaning guard pose, putting Aldric's shoulders
 	# far behind his planted feet. Start from the ordinary standing idle instead.
-	if not aldric.play_idle():
-		_fail("Aldric has no ordinary standing idle animation for the arm-only strike")
+	var standing_clip := _find_neutral_standing_clip(aldric.animation_player)
+	if standing_clip.is_empty():
+		_fail("Aldric has no neutral standing idle clip (excluding guard/combat idles)")
 		return
+	aldric.animation_player.play(standing_clip, 0.12)
 	for _settle_frame in range(12):
 		await get_tree().process_frame
 	if aldric.animation_player != null:
@@ -1864,6 +1866,32 @@ func _segment_segment_distance(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector
 				s = clampf((b - c) / a, 0.0, 1.0)
 	return (r + d1 * s - d2 * t).length()
 
+
+
+func _find_neutral_standing_clip(player: AnimationPlayer) -> String:
+	if player == null:
+		return ""
+	var names := player.get_animation_list()
+	var excluded := ["guard", "combat", "weapon", "sword", "attack", "fight", "slash", "parry"]
+	# Prefer an exact neutral idle label before considering descriptive variants.
+	for animation_name in names:
+		var normalized := String(animation_name).to_lower().replace("_", "").replace("-", "").replace(" ", "").replace(".", "").replace(":", "")
+		if normalized in ["idle", "standingidle", "idleloop", "standing"]:
+			return String(animation_name)
+	# Some Ara exports use labels such as "Relaxed Standing Idle". Never let
+	# the generic "idle" token select a sword/guard idle by list order.
+	for animation_name in names:
+		var normalized := String(animation_name).to_lower().replace("_", "").replace("-", "").replace(" ", "").replace(".", "").replace(":", "")
+		if not normalized.contains("idle") and not normalized.contains("standing"):
+			continue
+		var rejected := false
+		for token in excluded:
+			if normalized.contains(token):
+				rejected = true
+				break
+		if not rejected:
+			return String(animation_name)
+	return ""
 
 
 func _play_clip(actor: AraCharacterActor, clip: String) -> void:
