@@ -126,6 +126,7 @@ var world_map_panel: CanvasLayer
 var camera_rig: OrbitCameraRig
 var roof_group: Node3D
 var actor_by_id: Dictionary = {}
+var combat_target_highlights: Dictionary = {}
 var starting_loadouts: Dictionary = {}
 var player_profile: Dictionary = {}
 var active_party_index: int = 0
@@ -374,6 +375,7 @@ func _configure_location_simulation() -> void:
 		return
 	simulation.building_registry.door_state_changed.connect(_on_building_door_state_changed)
 	simulation.character_moved.connect(_on_character_moved)
+	simulation.combat_action_resolved.connect(_on_combat_action_resolved)
 	simulation.reaction_requested.connect(_on_reaction_requested)
 	simulation.reaction_resolved.connect(_on_reaction_resolved)
 	simulation.movement_reaction_resolved.connect(_on_movement_reaction_resolved)
@@ -3368,6 +3370,7 @@ func _process(delta: float) -> void:
 	_check_farm_wolf_proximity()
 	_check_abandoned_house_proximity()
 	_update_combat(delta)
+	_refresh_combat_target_highlights()
 	_update_combat_ui()
 	_sync_northwatch_siege_engine_presentation()
 	_update_northwatch_sally_encounter()
@@ -3468,10 +3471,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if key_event.keycode == KEY_F9:
 			_quick_load()
-			get_viewport().set_input_as_handled()
-			return
-		if key_event.keycode == KEY_SPACE:
-			_attack_active_character()
 			get_viewport().set_input_as_handled()
 			return
 		if key_event.keycode == KEY_ENTER or key_event.keycode == KEY_KP_ENTER:
@@ -3709,6 +3708,83 @@ func _on_character_moved(character_id: String, from_hex: Vector2i, to_hex: Vecto
 		_refresh_tavern_floor_presentation()
 	if character_id == "player" and wilderness_creature_spawner != null:
 		wilderness_creature_spawner.player_moved(to_hex)
+
+
+func _on_combat_action_resolved(result: Dictionary) -> void:
+	if combat_hud == null or result.is_empty():
+		return
+	var action_type := String(result.get("action_type", result.get("type", "")))
+	var actor_id := String(result.get("actor_id", ""))
+	var target_id := String(result.get("target_id", ""))
+	var actor := simulation.get_character(actor_id) if simulation != null else null
+	var target := simulation.get_character(target_id) if simulation != null and not target_id.is_empty() else null
+	var actor_name := actor.display_name if actor != null else actor_id
+	var target_name := target.display_name if target != null else target_id
+	var payload: Dictionary = result.get("payload", result.get("result", {}))
+	if action_type == "attack":
+		var damage := int(payload.get("damage", 0))
+		if bool(payload.get("parried", false)):
+			combat_hud.add_combat_log_entry("%s's attack was parried by %s." % [actor_name, target_name])
+		elif bool(payload.get("hit", false)):
+			combat_hud.add_combat_log_entry("%s hits %s for %d damage." % [actor_name, target_name, damage])
+		else:
+			combat_hud.add_combat_log_entry("%s misses %s." % [actor_name, target_name])
+	elif action_type == "cast_spell":
+		var spell_id := String(payload.get("spell_id", "spell"))
+		var damage := int(payload.get("damage", 0))
+		if bool(payload.get("hit", false)):
+			combat_hud.add_combat_log_entry("%s casts %s on %s (%d damage)." % [actor_name, spell_id.capitalize(), target_name, damage])
+		else:
+			combat_hud.add_combat_log_entry("%s casts %s." % [actor_name, spell_id.capitalize()])
+	elif action_type == "move":
+		combat_hud.add_combat_log_entry("%s moves." % actor_name)
+
+
+func _refresh_combat_target_highlights() -> void:
+	var valid_ids: Array[String] = []
+	var current := simulation.get_current_turn_character() if simulation != null else null
+	var player_can_target := (
+		encounter_active
+		and simulation != null
+		and simulation.is_in_combat
+		and not simulation.has_pending_reaction()
+		and current != null
+		and current.side == "player"
+		and current.id == active_character_id
+		and current.can_act()
+		and combat_controller != null
+	)
+	if player_can_target:
+		valid_ids = combat_controller.valid_attack_target_ids(active_character_id)
+	for id_value in combat_target_highlights.keys():
+		var id := String(id_value)
+		var marker := combat_target_highlights[id] as MeshInstance3D
+		if not valid_ids.has(id):
+			if is_instance_valid(marker):
+				marker.visible = false
+	for enemy_id in valid_ids:
+		var marker := combat_target_highlights.get(enemy_id) as MeshInstance3D
+		if not is_instance_valid(marker):
+			marker = MeshInstance3D.new()
+			marker.name = "AttackRange_" + enemy_id
+			var disc := CylinderMesh.new()
+			disc.top_radius = 0.43
+			disc.bottom_radius = 0.43
+			disc.height = 0.018
+			marker.mesh = disc
+			var material := StandardMaterial3D.new()
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			material.albedo_color = Color(1.0, 0.22, 0.08, 0.38)
+			material.emission_enabled = true
+			material.emission = Color(1.0, 0.12, 0.03)
+			marker.material_override = material
+			add_child(marker)
+			combat_target_highlights[enemy_id] = marker
+		var enemy := simulation.get_character(enemy_id)
+		if enemy != null:
+			marker.global_position = _hex_world_position(enemy.axial) + Vector3(0.0, 0.025, 0.0)
+			marker.visible = true
 
 func _on_tavern_stair_traversal_finished() -> void:
 	stair_traversal_running = false
