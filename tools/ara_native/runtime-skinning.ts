@@ -177,11 +177,11 @@ function makeTriangles(surface: RuntimeSkinSurface): Triangle[] {
   return triangles;
 }
 
-function nearestTriangle(point: Vec3, node: BvhNode, triangles: Triangle[], best: { distance: number; triangle: Triangle | null; bary: [number, number, number] }): void {
+function nearestTriangle(point: Vec3, node: BvhNode, coords: Float32Array, best: { distance: number; triangle: Triangle | null; bary: [number, number, number] }): void {
   if (distanceSquaredToBounds(point, node) > best.distance) return;
   if (node.triangles) {
     for (const triangle of node.triangles) {
-      const closest = closestPointOnTriangle(point, pointAtFromTriangle(triangle, 0), pointAtFromTriangle(triangle, 1), pointAtFromTriangle(triangle, 2));
+      const closest = closestPointOnTriangle(point, pointAt(coords, triangle.a), pointAt(coords, triangle.b), pointAt(coords, triangle.c));
       const delta = sub(point, closest.point);
       const distance = dot(delta, delta);
       if (distance < best.distance) {
@@ -196,20 +196,14 @@ function nearestTriangle(point: Vec3, node: BvhNode, triangles: Triangle[], best
     const leftDistance = distanceSquaredToBounds(point, node.left);
     const rightDistance = distanceSquaredToBounds(point, node.right);
     if (leftDistance <= rightDistance) {
-      nearestTriangle(point, node.left, triangles, best);
-      nearestTriangle(point, node.right, triangles, best);
+      nearestTriangle(point, node.left, coords, best);
+      nearestTriangle(point, node.right, coords, best);
     } else {
       nearestTriangle(point, node.right, triangles, best);
       nearestTriangle(point, node.left, triangles, best);
     }
   } else if (node.left) nearestTriangle(point, node.left, triangles, best);
   else if (node.right) nearestTriangle(point, node.right, triangles, best);
-}
-
-let activeCoords: Float32Array | null = null;
-function pointAtFromTriangle(triangle: Triangle, corner: number): Vec3 {
-  if (!activeCoords) throw new Error("Runtime skin BVH is not initialised");
-  return pointAt(activeCoords, corner === 0 ? triangle.a : corner === 1 ? triangle.b : triangle.c);
 }
 
 export function transferRuntimeSkinWeights(
@@ -228,8 +222,6 @@ export function transferRuntimeSkinWeights(
   const triangles = makeTriangles(surface);
   if (!triangles.length) throw new Error("Runtime skin source contains no triangles");
   const tree = buildBvh(triangles);
-  const previousCoords = activeCoords;
-  activeCoords = surface.coords;
   let garmentVertices = 0, maxDistance = 0, totalInfluences = 0, maxInfluences = 0;
   try {
     for (const part of parts) {
@@ -245,7 +237,7 @@ export function transferRuntimeSkinWeights(
         const query: Vec3 = [queries[offset], queries[offset + 1], queries[offset + 2]];
         if (!query.every(Number.isFinite)) throw new Error("Runtime garment skinAt contains non-finite coordinates");
         const best = { distance: INF, triangle: null as Triangle | null, bary: [1, 0, 0] as [number, number, number] };
-        nearestTriangle(query, tree, triangles, best);
+        nearestTriangle(query, tree, surface.coords, best);
         if (!best.triangle) throw new Error("Could not find an anatomical skin triangle for garment vertex " + vertex);
         const triangle = best.triangle;
         const sourceVertices = [triangle.a, triangle.b, triangle.c];
@@ -279,8 +271,6 @@ export function transferRuntimeSkinWeights(
       }
       part.mesh.skin = { j: outputJoints, w: outputWeights };
     }
-  } finally {
-    activeCoords = previousCoords;
   }
   return {
     sourceTriangleCount: triangles.length,
