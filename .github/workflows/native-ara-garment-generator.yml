@@ -11,6 +11,7 @@ on:
       - "tests/test_ara_runtime_mesh_assembler.gd"
       - "tests/test_ara_runtime_ring_geometry.gd"
       - "tests/test_ara_runtime_projection.gd"
+      - "tests/test_ara_runtime_shell_geometry.gd"
       - ".github/workflows/native-ara-garment-generator.yml"
   workflow_dispatch:
 
@@ -51,3 +52,5 @@ jobs:
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_ring_geometry.gd
       - name: Test native projected patches and ray casting
         run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_projection.gd
+      - name: Test native fitted shell construction and hems
+        run: timeout 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_runtime_shell_geometry.gd
