@@ -472,6 +472,15 @@ func _test_hollowmere_encounter() -> void:
 		])
 	_check(dray.class_level_sequence.size() == 3 and dray.character_class == "fighter", "Dray should retain his source level-three Fighter build")
 	_check(wren.class_level_sequence.size() == 1 and wren.character_class == "rogue", "Wren should retain her current level-one Rogue build")
+	var combatant_stats_before := {}
+	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
+		combatant_stats_before[combatant.id] = {
+			"health": combatant.health,
+			"max_health": combatant.max_health,
+			"skills": combatant.skills.duplicate(true),
+			"base_damage": combatant.base_damage,
+			"to_hit_melee": combatant.to_hit_melee
+		}
 	var dray_max_health_before := dray.max_health
 	var dray_skills_before := dray.skills.duplicate(true)
 	var started := HollowmereEncounter.start(simulation)
@@ -483,6 +492,10 @@ func _test_hollowmere_encounter() -> void:
 	_check(dray.health == dray_max_health_before and dray.max_health == dray_max_health_before, "The encounter must not overwrite Dray's progression-derived health")
 	_check(dray.skills == dray_skills_before and dray.base_damage == 1 and dray.to_hit_melee == 0.0, "The encounter must not replace Dray's skill build, base damage or hit modifiers")
 	_check(dray.max_health == dray.base_health + int(dray.skills.get("health", 0)) * 10, "Dray's HP should be base health plus purchased Health ranks")
+	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
+		var before: Dictionary = combatant_stats_before[combatant.id]
+		_check(combatant.health == int(before.health) and combatant.max_health == int(before.max_health), "Hollowmere encounter setup must preserve %s's progression-derived health" % combatant.id)
+		_check(combatant.skills == before.skills and combatant.base_damage == int(before.base_damage) and is_equal_approx(combatant.to_hit_melee, float(before.to_hit_melee)), "Hollowmere encounter setup must preserve %s's skill-derived attack stats" % combatant.id)
 	_check(is_equal_approx(player.time_points, 100.0), "The protagonist should begin at 100 TP despite exploration-time accumulation")
 	_check(is_equal_approx(wren.time_points, 100.0), "Wren should begin at 100 TP")
 	_check(is_equal_approx(dray.time_points, 100.0), "Encounter enemies should begin at 100 TP")
