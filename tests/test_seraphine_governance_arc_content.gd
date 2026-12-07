@@ -118,6 +118,7 @@ func _test_counsel_gate_and_public_audit() -> void:
 
 
 func _test_source_queen_reaction_routing() -> void:
+	_check(CONTENT.QUEEN_REACTION_LINES.size() == 6, "All six source-authored Queen reaction sets are present.")
 	var simulation := _new_simulation()
 	simulation.party_member_ids.append("ser_aldric_thorne")
 	simulation.party_member_ids.append("reyna_fletcher")
@@ -215,6 +216,9 @@ func _test_autonomous_resolution_and_posture() -> void:
 	var state: Dictionary = simulation.campaign_journal.world_flags[CONTENT.STATE_FLAG]
 	_check(int(state.get("confidence", 0)) == 10, "A trusted autonomous decision grants confidence without the player-choice bonus.")
 	_check(CONTENT.posture(simulation.campaign_journal) in ["hard_crown", "ruthless"], "The resulting posture reflects accumulated centralisation and restraint.")
+	var delegated_memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(is_equal_approx(delegated_memory.score_for("delegates_judgement"), 1.0), "Letting Seraphine decide records only the source delegation tag.")
+	_check(is_equal_approx(delegated_memory.score_for("security_first"), 0.0), "The Queen's effective policy is not misattributed to the player.")
 	var presentation: Dictionary = result.get("party_reaction_presentation", {})
 	_check(presentation.get("immediate", []).is_empty() and presentation.get("queued", []).is_empty(), "Letting Seraphine decide does not trigger player-choice companion interjections.")
 
