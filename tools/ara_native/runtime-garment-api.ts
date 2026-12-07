@@ -70,6 +70,12 @@ function validateBodySurface(surface: RuntimeBodySurface): void {
   const vertexCount = surface.regions.length;
   if (surface.coords.length !== vertexCount * 3 || surface.normals.length !== vertexCount * 3)
     throw new Error("Runtime body-surface coordinate, normal, and region arrays have inconsistent lengths");
+  for (const value of surface.coords) {
+    if (!Number.isFinite(value)) throw new Error("Runtime body-surface coordinates contain non-finite values");
+  }
+  for (const value of surface.normals) {
+    if (!Number.isFinite(value)) throw new Error("Runtime body-surface normals contain non-finite values");
+  }
   if (surface.faceSizes.length === 0 || surface.faceVerts.length !== surface.faceSizes.reduce((sum, size) => sum + size, 0))
     throw new Error("Runtime body-surface polygon topology is inconsistent");
   for (const index of surface.faceVerts) {
