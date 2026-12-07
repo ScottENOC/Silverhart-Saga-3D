@@ -606,6 +606,12 @@ func _test_canonical_weapon_skill_runtime() -> void:
 	_check(CombatAI.attack_range_for(bow_attacker) == 25, "Elf Bow Mastery adds four hexes of range per rank")
 	for skill_id in ["health", "health_regen", "meleeDamage", "unarmed_hit", "unarmed_dmg", "sword_hit", "sword_dmg", "axe_hit", "axe_dmg", "bow_hit", "bow_dmg", "spear_hit", "spear_dmg", "dagger_hit", "dagger_dmg", "club_hit", "club_dmg", "elf_bow_range"]:
 		_check(not bool(SkillCatalog.get_skill(skill_id).get("requires_runtime_port", true)), "Implemented combat skill should not be marked as awaiting runtime port: " + skill_id)
+	var regeneration := CharacterState.new("health_regen_test", "Health Regen Test")
+	_check(is_equal_approx(regeneration.health_regeneration_per_time_point(), 0.1), "Every character retains the source baseline 0.1 HP regeneration per TP")
+	regeneration.skills["health_regen"] = 1
+	_check(is_equal_approx(regeneration.health_regeneration_per_time_point(), 0.2), "Health Regeneration rank one adds 0.1 HP per TP")
+	regeneration.skills["health_regen"] = 2
+	_check(is_equal_approx(regeneration.health_regeneration_per_time_point(), 0.3), "Health Regeneration rank two adds 0.2 HP per TP")
 
 	var axe_attacker := CharacterState.new("axe_skill_attacker", "Axe Skill Attacker")
 	axe_attacker.time_points = 20.0
