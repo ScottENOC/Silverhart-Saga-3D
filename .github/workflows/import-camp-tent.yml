@@ -2,6 +2,13 @@ name: Import Canvas Ridge Tent
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - dev
+    paths:
+      - .github/workflows/import-camp-tent.yml
+      - tools/import-camp-tent.py
+      - tests/test_camp_prop_assets.gd
   push:
     branches:
       - dev
@@ -54,6 +61,7 @@ jobs:
       - name: Validate imported camp assets including the tent
         run: godot --headless --path . --script res://tests/test_camp_prop_assets.gd
       - name: Commit imported tent asset
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
