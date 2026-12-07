@@ -458,6 +458,14 @@ func _test_hollowmere_encounter() -> void:
 	var bystander := CampaignCharacterFactory.create_npc_state("wick_hallow", "Wick Hallow", Vector2i(6, 1), profiles_by_game_id.get("wick_hallow", {}), loadouts)
 	for combatant in [dray, tomlin, hask, garrick, mira, oskar, bystander]:
 		simulation.register_character(combatant)
+	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
+		print("[HollowmereBuild] id=%s class=%s level=%d hp=%d/%d base=%d skills=%s equipment=%s" % [
+			combatant.id, combatant.character_class, combatant.level,
+			combatant.health, combatant.max_health, combatant.base_health,
+			combatant.skills, combatant.equipment
+		])
+	_check(dray.class_level_sequence.size() == 3 and dray.character_class == "fighter", "Dray should retain his source level-three Fighter build")
+	_check(wren.class_level_sequence.size() == 1 and wren.character_class == "rogue", "Wren should retain her current level-one Rogue build")
 	var dray_max_health_before := dray.max_health
 	var dray_skills_before := dray.skills.duplicate(true)
 	var started := HollowmereEncounter.start(simulation)
