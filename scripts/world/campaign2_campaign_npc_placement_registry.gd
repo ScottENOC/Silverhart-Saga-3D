@@ -38,7 +38,8 @@ func _init() -> void:
 
 func actors_for(location_id: String, floor_number: int) -> Array:
 	var key := _key(location_id, floor_number)
-	return (_actors_by_location_floor.get(key, []) as Array).duplicate(true)
+	var actors: Array = _actors_by_location_floor.get(key, [])
+	return actors.duplicate(true)
 
 
 func _key(location_id: String, floor_number: int) -> String:
