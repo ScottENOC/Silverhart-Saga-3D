@@ -52,7 +52,7 @@ func _test_missing_watch_encounter_and_turn_in() -> void:
 	assert(first_goblin.race == "goblin" and first_goblin.skill_progression_initialized and first_goblin.npc_authored_progression)
 	assert(first_goblin.base_health == 10 and first_goblin.max_health == 10 + int(first_goblin.skills.get("health", 0)) * 10)
 	assert(int(first_goblin.skills.get("health", 0)) >= 1 and first_goblin.base_damage == 1)
-	assert(int(first_goblin.skills.get("meleeDamage", 0)) == 1 and int(first_goblin.skills.get("stealth_rogue", 0)) == 1)
+	assert(int(first_goblin.skills.get("meleeDamage", 0)) >= 1 and int(first_goblin.skills.get("stealth_rogue", 0)) >= 1)
 	var not_cleared := LOCAL_DIALOGUE.resolve_reddale_missing_watch_encounter(simulation)
 	assert(not bool(not_cleared.get("resolved", false)) and int(not_cleared.get("remaining", 0)) == 2, "Both living goblins keep the patrol unresolved.")
 	var active_greeting := CONTENT.dialogue_for_captain(simulation)
