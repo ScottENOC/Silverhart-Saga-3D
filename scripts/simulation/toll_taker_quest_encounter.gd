@@ -30,6 +30,7 @@ static func ensure_ogre(simulation: WorldSimulation, spawn_hex: Vector2i = OGRE_
 	ogre.side = "enemy"
 	ogre.combat_dormant = true
 	ogre.tags.append("monster")
+	ogre.tags.append("campaign2_monster_npc")
 	ogre.tags.append("ogre")
 	ogre.tags.append("toll_taker_ogre")
 	var club := ItemCatalog.create_instance("club", "start_toll_taker_ogre_club")

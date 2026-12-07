@@ -65,6 +65,7 @@ static func create_engine_state(hex: Vector2i = ENGINE_HEX) -> CharacterState:
 	state.character_class = "construct"
 	state.level = 1
 	state.progression_mode = "npc"
+	state.creature_kind = "siege_engine"
 	state.base_health = 60
 	state.health = state.base_health
 	state.max_health = state.base_health
@@ -90,7 +91,7 @@ static func create_escort_state(spec: Dictionary, spawn_hex: Vector2i) -> Charac
 	if state.is_rider:
 		state.creature_kind = "wolf"
 	state.impassable_to_player = true
-	state.tags = ["monster", "greenskin", "northwatch_sally_escort", kind]
+	state.tags = ["monster", "campaign2_monster_npc", "greenskin", "northwatch_sally_escort", kind]
 	var class_sequence: Array[String] = []
 	for class_id in spec.get("class_levels", []):
 		class_sequence.append(String(class_id))

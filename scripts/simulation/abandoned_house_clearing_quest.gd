@@ -85,6 +85,7 @@ static func ensure_guardians(simulation: WorldSimulation) -> Dictionary:
 		guardian.combat_dormant = true
 		guardian.tags.append("undead")
 		guardian.tags.append("skeleton")
+		guardian.tags.append("campaign2_monster_npc")
 		guardian.tags.append("necromancerMinion")
 		var sword := ItemCatalog.create_instance("sword", "start_%s_sword" % guardian_id)
 		if sword.is_empty() or not guardian.add_inventory_item(sword) or not guardian.equip_inventory_item("start_%s_sword" % guardian_id):
