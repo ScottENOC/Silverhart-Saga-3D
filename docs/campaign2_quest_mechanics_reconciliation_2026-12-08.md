@@ -24,7 +24,7 @@
 
 ### Named character-arc quests (11)
 
-`alden_uncounted`, `aldric_broken_vigil`, `aldric_measure_of_oath`, `fenn_living_boundary`, `mirabel_unquiet_concordance`, `reyna_empty_blind`, `wren_crown_quiet_hand`, `wren_parents`, `wren_price_of_silence`, plus the two additional named character-arc entries in the pinned source roster are retained in the tracker pending source-index reconciliation. **Do not infer completion from the 72-ID count alone.**
+`aelwen_living_accord`, `alden_uncounted`, `aldric_broken_vigil`, `aldric_measure_of_oath`, `balrik_last_hold`, `fenn_living_boundary`, `mirabel_unquiet_concordance`, `reyna_empty_blind`, `wren_crown_quiet_hand`, `wren_parents`, `wren_price_of_silence`. **Do not infer completion from the 72-ID count alone.**
 
 ### Seraphine governance quests (3)
 
@@ -60,7 +60,7 @@
 - The Runesmith source crafting recipes are bounded, fixed-item recipes, not a numeric `+1`/enchanting progression. Preserve the three source recipes and exact material/gold costs.
 - The source Smithing fee discount is party-wide: the highest party-member Smithing rank gives 10% off per rank, capped at three ranks; Thrain's base labour multiplier is 1.5.
 - Existing tracker statuses that say `missing_exact_id` for quests added by PRs #785 and #794 are stale and must be corrected. Do not use the old `28 exact / 44 missing` or `37 target` totals as current figures.
-- The two remaining named character-arc IDs not yet reconciled to the 72-row tracker roster must be resolved against the source extraction index before treating this census as frozen. The current 72-row tracker roster is the authoritative key list for this audit.
+- The named-arc breakdown above is taken from the current 72-row tracker roster and source module IDs. Reconcile it against the source extraction index whenever the pinned source baseline changes.
 
 ## Next implementation order
 
