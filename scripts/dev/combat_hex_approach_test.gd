@@ -68,7 +68,7 @@ func _ready() -> void:
 		"wren_stationary": true
 	}
 	var frame := 0
-	for _ in range(HOLD_FRAMES):
+	for hold_frame_index in range(HOLD_FRAMES):
 		await get_tree().process_frame
 		await _save_frame(output_absolute, frame)
 		frame += 1
@@ -82,7 +82,7 @@ func _ready() -> void:
 		return
 
 	# First swing the foot while the actor root stays in place.
-	for _ in range(APPROACH_FRAMES):
+	for step_frame_index in range(APPROACH_FRAMES):
 		aldric_director.look_at(wren.global_position + Vector3.UP * 1.2)
 		await get_tree().process_frame
 		await _save_frame(output_absolute, frame)
