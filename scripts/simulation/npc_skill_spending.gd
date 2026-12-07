@@ -181,21 +181,6 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
         if CharacterCreationRules.class_definition(class_id).is_empty():
             return {"ok": false, "reason": "unknown_class", "class_id": class_id}
     character.race = race
-    character.base_health = maxi(1, int(options.get("base_health", 10)))
-    character.max_health = character.base_health
-    character.health = character.max_health
-    character.skill_effect_ranks_applied.clear()
-    character.health_regen_remainder = 0.0
-    character.base_damage = 1
-    character.to_hit_melee = 0.0
-    character.to_hit_ranged = 0.0
-    character.to_hit_spell = 0.0
-    character.passive_dodge = 0.0
-    character.base_reduction = 0
-    character.armour_reduction = 0
-    character.shield_reduction = 0
-    character.helmet_reduction = 0
-    character.temp_reduction = 0
     character.character_class = sequence[0]
     character.class_level_sequence = sequence.duplicate()
     character.class_levels = _counts(sequence)
@@ -224,7 +209,6 @@ static func build_npc(character: CharacterState, options: Dictionary) -> Diction
     _apply_innate_skills(character, combined_innate)
     var archetype: Array = options.get("archetype_skills", [])
     var result := _spend_all(character, character.npc_preferred_skills, archetype, character.npc_progression_seed)
-    character.sync_skill_effects()
     _check_equipment_legality(character)
     character.npc_unspent_skill_points = SkillProgression.available_points(character)
     return {"ok": true, "reason": "npc_built", "level": character.level, "budget": character.npc_skill_point_budget, "remaining": character.npc_unspent_skill_points, "spending": result, "warnings": character.npc_progression_warnings.duplicate(true)}
@@ -233,21 +217,6 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
     if character == null:
         return {"ok": false, "reason": "missing_character"}
     character.race = race
-    character.base_health = 10
-    character.max_health = 10
-    character.health = 10
-    character.skill_effect_ranks_applied.clear()
-    character.health_regen_remainder = 0.0
-    character.base_damage = 1
-    character.to_hit_melee = 0.0
-    character.to_hit_ranged = 0.0
-    character.to_hit_spell = 0.0
-    character.passive_dodge = 0.0
-    character.base_reduction = 0
-    character.armour_reduction = 0
-    character.shield_reduction = 0
-    character.helmet_reduction = 0
-    character.temp_reduction = 0
     character.character_class = ""
     character.class_level_sequence.clear()
     character.class_levels.clear()
@@ -261,19 +230,13 @@ static func build_civilian(character: CharacterState, race: String = "human") ->
     character.companion_recruitment_initialized = false
     character.skills.clear()
     character.free_skill_ranks.clear()
-    character.npc_innate_skills.clear()
-    character.skill_effect_ranks_applied.clear()
     character.npc_skill_point_budget = 0
     character.npc_unspent_skill_points = 0
     character.npc_preferred_skills.clear()
     character.npc_progression_warnings.clear()
-    character.npc_equipment_legality_warnings.clear()
-    character.npc_progression_seed = ""
     character.progression_mode = "civilian"
     character.npc_authored_progression = false
-    character.npc_unspent_skill_points = 0
     SkillProgression.initialise(character)
-    character.sync_skill_effects()
     return {"ok": true, "reason": "civilian_built", "budget": 0}
 
 static func recruit_companion(character: CharacterState, preferred_skills: Dictionary = {}, seed: String = "") -> Dictionary:

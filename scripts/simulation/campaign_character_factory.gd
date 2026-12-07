@@ -66,35 +66,24 @@ static func create_npc_state(
 	if state.id.to_lower() in ["wren", "wren_talbot", "companion_wren_talbot", "wren_talbot_companion"]:
 		ensure_wren_skirt_loadout(state)
 
-	var progression: Dictionary = npc_profile.get("progression", {}).duplicate(true)
-	if progression.is_empty() and (npc_profile.has("class_levels") or npc_profile.has("skill_picks")):
-		progression = {
-			"race": state.race,
-			"class_levels": npc_profile.get("class_levels", []),
-			"skill_picks": npc_profile.get("skill_picks", []),
-			"seed": npc_profile.get("seed", "campaign2-npc:" + character_id)
-		}
-	var class_sequence: Array[String] = []
-	for class_id in progression.get("class_levels", []):
-		class_sequence.append(String(class_id))
-	var build_result: Dictionary
-	if class_sequence.is_empty():
-		build_result = NPCSkillSpending.build_civilian(state, state.race)
-	else:
+	var progression: Dictionary = npc_profile.get("progression", {})
+	if not progression.is_empty():
+		var class_sequence: Array[String] = []
+		for class_id in progression.get("class_levels", []):
+			class_sequence.append(String(class_id))
 		var preferred_skills: Dictionary = {}
 		for skill_id in progression.get("skill_picks", []):
 			var key := String(skill_id)
 			preferred_skills[key] = int(preferred_skills.get(key, 0)) + 1
-		build_result = NPCSkillSpending.build_authored(
+		var build_result := NPCSkillSpending.build_authored(
 			state,
-			String(progression.get("race", state.race)),
+			String(progression.get("race", "human")),
 			class_sequence,
 			preferred_skills,
-			String(progression.get("seed", "campaign2-npc:" + character_id))
+			String(progression.get("seed", "canonical-companion:" + character_id))
 		)
-	if not bool(build_result.get("ok", false)):
-		push_error("Could not build NPC %s through SkillProgression: %s" % [character_id, build_result])
-		NPCSkillSpending.build_civilian(state, state.race)
+		if not bool(build_result.get("ok", false)):
+			push_error("Could not build canonical companion %s: %s" % [character_id, build_result])
 
 	for extra_item_id in npc_profile.get("extra_inventory", []):
 		var extra_item := ItemCatalog.create_instance(String(extra_item_id), "start_%s_extra_%s" % [character_id, String(extra_item_id)])
