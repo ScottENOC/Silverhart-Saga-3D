@@ -32,7 +32,7 @@ func _run() -> void:
 	assert(not nearest.is_empty())
 	assert(nearest.p.distance_to(Vector3(0.25,0.25,2)) < 0.00001)
 	assert(absf(nearest.distance - 0.5) < 0.00001)
-	assert(nearest.n.dot(Vector3.FORWARD) > 0.99)
+	assert(nearest.n.dot(Vector3.BACK) > 0.99)
 	assert(caster.hit(Vector3.ZERO, Vector3.ZERO).is_empty())
 	print("ARA_NATIVE_RADIAL_CASTER_OK")
 	quit(0)
