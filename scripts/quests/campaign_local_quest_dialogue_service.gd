@@ -535,7 +535,7 @@ static func resolve_choice(
 		if not bool(result.get("ok", false)):
 			return result
 		status_message = String(result.get("status_message", ""))
-	elif choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("kragmoor_last_hold_"):
+	elif choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("kragmoor_last_hold_") or choice_id in ["deepholds_king_leave", "deepholds_foreman_leave"]:
 		result = KRAGMOOR_DEEPHOLDS_CONTENT.resolve_choice(simulation, choice_id)
 		if not bool(result.get("handled", false)):
 			return {"handled": false}
