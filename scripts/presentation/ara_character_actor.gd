@@ -228,7 +228,7 @@ func build_and_attach_runtime_garment(
 	if target_skin == null:
 		push_error("Ara live-body extraction did not return the character's Skin binding.")
 		return false
-	var generator_script := load("res://scripts/garments/ara_garment_generator_runtime.ts") as Script
+	var generator_script := load("res://scripts/garments/ara_garment_generator_runtime.js") as Script
 	if generator_script == null:
 		push_error("GodotJS garment generator script is unavailable. Check the GodotJS runtime installation.")
 		return false
