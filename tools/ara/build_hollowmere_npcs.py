@@ -31,8 +31,6 @@ KNOWN_EYES_FALLBACK = {
 KNOWN_TATTOOS_FALLBACK = {
     "armband_l", "sleeve_r", "forearm_l", "chest", "back", "face_marks",
 }
-KNOWN_WEAPONS_FALLBACK = {"none", "rifle", "pistol", "sword", "knife"}
-KNOWN_CARRY_FALLBACK = {"none", "straw_tote", "handbag", "briefcase", "backpack"}
 
 
 def source_ids(path: str, pattern: str) -> set[str]:
@@ -52,16 +50,10 @@ def validate_profiles(profiles: dict) -> None:
     garments.add("bra")
     eyes = source_ids("src/app/ui/quick-data.ts", r"\['([^']+)',\s*'[^']+',\s*'#[0-9a-fA-F]{6}'\]")
     tattoos = source_ids("src/core/looks/tattoos.ts", r"'(armband_l|sleeve_r|forearm_l|chest|back|face_marks)'")
-    weapons = source_ids("src/core/props/weapons.ts", r"'(none|rifle|pistol|sword|knife)'")
-    carry = source_ids("src/core/props/carry.ts", r"'(none|straw_tote|handbag|briefcase|backpack)'")
     facial = source_ids("src/core/looks/hair.ts", r"'(none|stubble|mustache|mustache_stubble|goatee|short_beard|full_beard)'")
 
     eyes = eyes or KNOWN_EYES_FALLBACK
     tattoos = tattoos or KNOWN_TATTOOS_FALLBACK
-    weapons = weapons or KNOWN_WEAPONS_FALLBACK
-    carry = carry or KNOWN_CARRY_FALLBACK
-    weapons.add("none")
-    carry.add("none")
     facial = facial or {"none", "stubble", "mustache", "mustache_stubble", "goatee", "short_beard", "full_beard"}
 
     seen = set()
@@ -95,10 +87,6 @@ def validate_profiles(profiles: dict) -> None:
                 raise SystemExit(f"{character_id}: unsupported Ara accessory {item!r}")
         if params.get("shoes", "none") not in KNOWN_SHOES:
             raise SystemExit(f"{character_id}: unsupported/unchecked Ara footwear {params.get('shoes')!r}")
-        if params.get("weapon", "none") not in weapons:
-            raise SystemExit(f"{character_id}: unsupported Ara weapon {params.get('weapon')!r}")
-        if params.get("carry", "none") not in carry:
-            raise SystemExit(f"{character_id}: unsupported Ara carried prop {params.get('carry')!r}")
 
 
 def main() -> None:
@@ -139,8 +127,10 @@ def main() -> None:
         params = dict(profile["params"])
         params["name"] = profile["name"]
         # Stored NPC GLBs are anatomical base bodies, never Ara outfit exports.
-        # All clothing and wearable props are supplied later by CharacterState
-        # and the wearer-specific Silverhart garment-fitting pipeline. Leaving
+        # Gameplay weapon/carry IDs come from Silverhart's item catalog, not
+        # Ara's much smaller prop catalogue; both are stripped below. All
+        # wearable props are supplied later by CharacterState and the
+        # wearer-specific Silverhart garment-fitting pipeline. Leaving
         # Ara's profile clothing here bakes generic sample garments into the
         # body mesh, where runtime surface-name hiding cannot reliably remove
         # every imported part.
