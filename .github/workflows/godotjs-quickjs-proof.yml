@@ -1,0 +1,118 @@
+name: GodotJS QuickJS-NG compatibility proof
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".gitmodules"
+      - "third_party/GodotJS-Ext"
+      - ".github/workflows/godotjs-quickjs-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godotjs-quickjs-proof-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-quickjs-ng:
+    name: Build and run Godot 4.7.2 QuickJS-NG runtime
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Node and pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.19.0
+
+      - name: Build embedded GodotJS runtime bundle
+        shell: bash
+        working-directory: third_party/GodotJS-Ext/scripts
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Set up GodotJS native build toolchain
+        uses: ./third_party/GodotJS-Ext/.github/actions/setup-godotjs-ext
+        with:
+          platform: windows
+          arch: x86_64
+          engine: qjs-ng
+          windows-compiler: mingw
+
+      - name: Build editor extension
+        shell: bash
+        working-directory: third_party/GodotJS-Ext
+        run: scons platform=windows arch=x86_64 target=editor use_quickjs_ng=yes windows-compiler=mingw -j4
+
+      - name: Build debug export extension
+        shell: bash
+        working-directory: third_party/GodotJS-Ext
+        run: scons platform=windows arch=x86_64 target=template_debug use_quickjs_ng=yes windows-compiler=mingw -j4
+
+      - name: Build release export extension
+        shell: bash
+        working-directory: third_party/GodotJS-Ext
+        run: scons platform=windows arch=x86_64 target=template_release use_quickjs_ng=yes windows-compiler=mingw -j4
+
+      - name: Download Godot 4.7.2
+        uses: ./third_party/GodotJS-Ext/.github/actions/fetch-godot
+        with:
+          version: tags/4.7.2-stable
+          asset: Godot_v4.7.2-stable_win64_console.zip
+          target: tests/bin
+
+      - name: Prepare the QuickJS-NG-only extension manifest
+        shell: bash
+        working-directory: third_party/GodotJS-Ext
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          addon = Path("project/addons/godotjs-ext.daylily-zeleen")
+          source = addon / "godotjs-ext.gdextension"
+          head = source.read_text(encoding="utf-8").split("[libraries]", 1)[0].rstrip()
+          manifest = head + "\n\n[libraries]\n"
+          manifest += 'windows.debug.editor.x86_64 = "bin/windows/godotjs-ext.windows.editor.x86_64.dll"\n'
+          manifest += 'windows.debug.x86_64 = "bin/windows/godotjs-ext.windows.template_debug.x86_64.dll"\n'
+          manifest += 'windows.release.x86_64 = "bin/windows/godotjs-ext.windows.template_release.x86_64.dll"\n'
+          source.write_text(manifest, encoding="utf-8")
+          for name in (
+              "godotjs-ext.windows.editor.x86_64.dll",
+              "godotjs-ext.windows.template_debug.x86_64.dll",
+              "godotjs-ext.windows.template_release.x86_64.dll",
+          ):
+              binary = addon / "bin" / "windows" / name
+              if not binary.is_file():
+                  raise SystemExit(f"Missing expected QuickJS-NG binary: {binary}")
+          PY
+
+      - name: Install GodotJS project dependencies and generate bindings
+        shell: bash
+        working-directory: third_party/GodotJS-Ext/project
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Run GodotJS runtime tests on Godot 4.7.2
+        shell: pwsh
+        working-directory: third_party/GodotJS-Ext/project
+        run: |
+          & $env:GODOT --headless --path . --jsb-run-tests
+
+      - name: Upload QuickJS-NG Windows binaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godotjs-ext-quickjs-ng-windows-x86_64
+          path: third_party/GodotJS-Ext/project/addons/godotjs-ext.daylily-zeleen/bin/windows/
+          if-no-files-found: warn
+          retention-days: 14
