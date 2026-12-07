@@ -120,6 +120,31 @@ jobs:
       - name: Run focused Wren GLB piercing test
         run: timeout --signal=TERM --kill-after=5s 60s godot --headless --path . --script res://tests/test_wren_runtime_piercing.gd
 
+  procedural-skirt-regression:
+    if: github.event_name == 'pull_request'
+    name: Procedural skirt geometry and runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Test parametric skirt geometry
+        run: timeout --signal=TERM --kill-after=5s 120s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_procedural_skirt_geometry.gd
+
+      - name: Test player and Wren runtime skinning
+        run: timeout --signal=TERM --kill-after=5s 180s bash tools/ci/run_godot_checked.sh godot --headless --path . --script res://tests/test_ara_procedural_skirt_runtime.gd
+
   campaign-regression:
     name: Focused campaign content and quest tests
     runs-on: ubuntu-latest
