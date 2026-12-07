@@ -1,5 +1,6 @@
 import { deepEqual, ok, throws } from "node:assert/strict";
 import { transferRuntimeSkinWeights } from "./runtime-skinning.ts";
+import { assembleRuntimeBodySurface } from "./runtime-body-surface.ts";
 import { buildRuntimeGarment, type RuntimeBodySurface } from "./runtime-garment-api.ts";
 
 const landmarks: Record<string, [number, number, number]> = {
@@ -122,5 +123,66 @@ ok(Math.abs(skinPart.mesh.skin.w[0] + skinPart.mesh.skin.w[1] + skinPart.mesh.sk
 ok(skinDiagnostics.method.includes("barycentric interpolation"));
 
 console.log("ARA_RUNTIME_SKIN_TRANSFER_OK");
+
+const assembled = assembleRuntimeBodySurface({
+  skeletonBoneNames: ["Spine", "LeftArm", "Head"],
+  targetBindIndices: new Uint16Array([0, 1, 2]),
+  jointPositions: {
+    "upperleg01.L____head": [0, 0, 0],
+    "upperleg01.R____head": [0, 0, 0],
+    "neck01____head": [0, 2, 0],
+    "upperarm01.L____head": [1, 1, 0],
+    "upperarm01.R____head": [-1, 1, 0],
+    "chest.R____tail": [-0.4, 0.6, 0.5],
+  },
+  bodyVariant: "female",
+  surfaces: [
+    {
+      meshName: "Body",
+      surfaceName: "Anatomy",
+      materialName: "Skin_Anatomy",
+      coords: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      faceSizes: new Uint8Array([3]),
+      faceVerts: new Uint32Array([0, 1, 2]),
+      influencesPerVertex: 4,
+      skeletonBoneIndices: new Uint16Array([
+        0, 0, 0, 0,
+        1, 1, 1, 1,
+        2, 2, 2, 2,
+      ]),
+      weights: new Float32Array([
+        1, 0, 0, 0,
+        1, 0, 0, 0,
+        1, 0, 0, 0,
+      ]),
+    },
+    {
+      meshName: "SkinDetails",
+      surfaceName: "Details",
+      materialName: "Skin Details",
+      coords: new Float32Array([0.01, 0, 0, 0.02, 0, 0, 0.03, 0, 0]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      faceSizes: new Uint8Array([3]),
+      faceVerts: new Uint32Array([0, 1, 2]),
+    },
+    {
+      meshName: "Piercing_Nipple_L_Bar",
+      surfaceName: "Piercing",
+      materialName: "ara_piercing_silver",
+      coords: new Float32Array([0.4, 0.5, 0.3, 0.6, 0.5, 0.3, 0.5, 0.6, 0.3]),
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+      faceSizes: new Uint8Array([3]),
+      faceVerts: new Uint32Array([0, 1, 2]),
+    },
+  ],
+});
+deepEqual(Array.from(assembled.surface.regions.slice(0, 3)), [2, 4, 0]);
+deepEqual(Array.from(assembled.surface.regions.slice(3, 6)), [2, 2, 2]);
+deepEqual(Array.from(assembled.surface.regions.slice(6, 9)), [2, 2, 2]);
+deepEqual(Array.from(assembled.surface.piercingFaceIndices ?? []), [2]);
+deepEqual(assembled.surface.jointPositions["chest.L____tail"], [0.5, 0.5333333611488342, 0.30000001192092896]);
+ok(assembled.surface.skinSource);
+
 
 console.log("ARA_RUNTIME_GARMENT_API_VALIDATION_OK");
