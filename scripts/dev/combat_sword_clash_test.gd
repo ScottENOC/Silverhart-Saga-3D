@@ -654,7 +654,11 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	var head_b: Vector3 = strike_envelope["target_capsule_b"]
 	var head_radius := float(strike_envelope["target_capsule_radius_m"])
 	var head_axis := head_b - head_a
-	var shoulder_now := aldric_skeleton.global_transform * ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right").shoulder
+	var approach_arm_rig: RefCounted = ARM_RIG_BUILDER.from_skeleton(aldric_skeleton, &"right")
+	if approach_arm_rig == null:
+		_fail("Aldric's arm rig disappeared before closest-reachable targeting")
+		return
+	var shoulder_now: Vector3 = aldric_skeleton.global_transform * approach_arm_rig.shoulder
 	var head_fraction := clampf((shoulder_now - head_a).dot(head_axis) / maxf(head_axis.length_squared(), 1.0e-8), 0.0, 1.0)
 	var nearest_head_axis_point := head_a.lerp(head_b, head_fraction)
 	var desired_contact_point := nearest_head_axis_point - approach_direction * head_radius
