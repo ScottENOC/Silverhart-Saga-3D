@@ -4,6 +4,7 @@ const SERVICE := preload("res://scripts/simulation/companion_triad_conversation_
 const CONTENT := preload("res://scripts/simulation/companion_triad_conversation_content.gd")
 const CONTEXTUAL_BANTER := preload("res://scripts/simulation/companion_contextual_banter_service.gd")
 const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
+const BEHAVIOUR_DIALOGUE := preload("res://scripts/simulation/companion_behaviour_dialogue_service.gd")
 
 var _failures := 0
 
@@ -13,6 +14,8 @@ func _initialize() -> void:
 	_test_pair_familiarity_gate_and_join_flow()
 	_test_relationship_effect_and_scene_exhaustion()
 	_test_pending_scene_save_restore()
+	_test_behaviour_shaped_answers_and_evidence()
+	_test_party_expertise_perspectives()
 	_test_offer_cooldown_and_pending_expiry()
 	_test_pending_pauses_during_combat_and_movement()
 	if _failures > 0:
@@ -128,6 +131,68 @@ func _test_relationship_effect_and_scene_exhaustion() -> void:
 	_check(not history.is_empty() and Array(history.back().get("tags", [])).has("mediating"), "The selected player response retains its authored behaviour tags")
 	simulation.free()
 
+
+
+func _test_behaviour_shaped_answers_and_evidence() -> void:
+	var simulation := _simulation_with_party()
+	_set_pair_familiarity(simulation, "wren_talbot", "ser_aldric_thorne", 12.0)
+	SERVICE.offer(simulation, true)
+	var initial_join := SERVICE.resolve_choice(simulation, {"id":"companion_triad:join","companion_id":"wren_talbot"})
+	var initial_options: Array = initial_join.get("dialogue", {}).get("choices", [])
+	_check(initial_options.size() == 4, "Behaviour-shaped answers remain hidden until the player has relevant recorded evidence.")
+	var evidence := RUNTIME_STORE.record_player_choice(
+		simulation,
+		"test:hierarchical_voice",
+		"test_dialogue",
+		"hierarchical_voice",
+		{"hierarchical":3.0}
+	)
+	_check(bool(evidence.get("ok", false)), "Authored player-choice evidence is accepted by the shared runtime store.")
+	var reshaped := SERVICE.resolve_choice(simulation, {"id":"companion_triad:join","companion_id":"wren_talbot"})
+	var options: Array = reshaped.get("dialogue", {}).get("choices", [])
+	var take_over: Dictionary = {}
+	for option_value in options:
+		var option: Dictionary = option_value
+		if String(option.get("id", "")).ends_with(":take_over"):
+			take_over = option
+	_check(options.size() == 5 and not take_over.is_empty(), "The source-authored hierarchical answer appears after its behaviour threshold is earned.")
+	var resolved := SERVICE.resolve_choice(simulation, take_over)
+	_check(bool(resolved.get("ok", false)), "The earned hierarchical answer resolves through the normal triad choice path.")
+	_check(String(resolved.get("dialogue", {}).get("text", "")).contains("make the decision yourself"), "Taking over has its own clear outcome text.")
+	var first_bond := simulation.companion_bonds.snapshot("wren_talbot", "ser_aldric_thorne")
+	_check(is_equal_approx(float(first_bond.friendship), 29.0), "Taking over carries the source-authored small negative pair effect.")
+	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	_check(is_equal_approx(memory.score_for("hierarchical"), 4.0), "The triad choice adds its authored behaviour evidence exactly once.")
+	var saved := RUNTIME_STORE.to_dict(simulation)
+	_check(float(saved.get("player_behaviour_evidence", {}).get("tag_weights", {}).get("hierarchical", 0.0)) == 4.0, "Triad choice evidence is included in campaign persistence.")
+	simulation.free()
+
+
+func _test_party_expertise_perspectives() -> void:
+	var simulation := _simulation_with_party()
+	var player := simulation.get_character("player")
+	player.race = "human"
+	player.character_class = "fighter"
+	player.level = 2
+	player.skills["arcane"] = 3
+	var variants: Array[Dictionary] = [{
+		"id":"arcane_expert",
+		"label":"Ask the arcane expert.",
+		"perspective":{"race":"human","class_name":"fighter","min_level":2,"skill":"arcana","min_skill":2}
+	}]
+	var options := BEHAVIOUR_DIALOGUE.shape_player_options(simulation, [{"id":"base","label":"Base answer"}], variants, 1)
+	_check(options.size() == 2 and String(options.back().get("id", "")) == "arcane_expert", "Race, class-level and aliased skill perspectives can expose an authored option.")
+	var contributors := BEHAVIOUR_DIALOGUE.find_contributors(simulation, {"skill":"arcana","min_skill":2})
+	var found_player := false
+	for contributor in contributors:
+		found_player = found_player or contributor.id == "player"
+	_check(found_player, "Party expertise lookup returns qualified characters using the same skill aliases.")
+	var failed_race := BEHAVIOUR_DIALOGUE.shape_player_options(simulation, [{"id":"base"}], [{
+		"id":"wrong_race",
+		"perspective":{"race":"dwarf"}
+	}], 1)
+	_check(failed_race.size() == 1, "An authored racial perspective does not appear for an unqualified character.")
+	simulation.free()
 
 
 func _test_offer_cooldown_and_pending_expiry() -> void:
