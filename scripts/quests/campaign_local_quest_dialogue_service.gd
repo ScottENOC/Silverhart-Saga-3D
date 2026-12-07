@@ -14,6 +14,7 @@ const FARM_WOLVES_CONTENT = preload("res://scripts/simulation/farm_wolves_quest.
 const MISSING_CHILD_CONTENT = preload("res://scripts/simulation/missing_child_quest_content.gd")
 const MISSING_COURIER_CONTENT = preload("res://scripts/simulation/ironbond_missing_courier_content.gd")
 const TOLL_TAKER_CONTENT = preload("res://scripts/simulation/toll_taker_quest_content.gd")
+const PETRA_HOLLIS_DIALOGUE_SERVICE = preload("res://scripts/simulation/petra_hollis_dialogue_service.gd")
 const ORE_ROAD_CONTENT = preload("res://scripts/simulation/ore_road_reopened_content.gd")
 const ELDER_MARTA_CONTENT = preload("res://scripts/simulation/elder_marta_content.gd")
 const STOLEN_DELIVERY_CONTENT = preload("res://scripts/simulation/stolen_delivery_quest_content.gd")
@@ -164,9 +165,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
 	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female"]:
-		var wren_parents_dialogue := WREN_PARENTS_DIALOGUE.dialogue_for_npc(simulation, npc_id)
-		if not wren_parents_dialogue.is_empty():
-			return wren_parents_dialogue
+		return PETRA_HOLLIS_DIALOGUE_SERVICE.dialogue_for_npc(simulation, npc_id)
 	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
 		var living_accord_state := simulation.campaign_journal.quest_state(AELWEN_LIVING_ACCORD_CONTENT.QUEST_ID)
@@ -399,6 +398,14 @@ static func resolve_choice(
 	if simulation == null or simulation.campaign_journal == null:
 		return {"handled": false, "ok": false, "reason": "missing_campaign"}
 	var choice_id := String(choice.get("id", ""))
+	if choice_id.begins_with("toll_ogre_") or choice_id == "millbrook_dragon_topic" or choice_id.begins_with("millbrook_dragon_") or choice_id.begins_with("wren_parents_"):
+		var petra_result := PETRA_HOLLIS_DIALOGUE_SERVICE.resolve_choice(simulation, choice, ogre_alive)
+		if not bool(petra_result.get("ok", false)):
+			return _failure("Petra Hollis", "That cannot be resolved just now: %s." % String(petra_result.get("reason", "unknown error")).replace("_", " "))
+		if choice_id == "toll_ogre_accept":
+			petra_result["spawn_ogre"] = true
+			petra_result["status_message"] = "Quest added: The Toll-Taker. The ogre is beyond the abandoned house."
+		return petra_result
 	if choice_id.begins_with("crimson_court_"):
 		return CRIMSON_COURT_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("spy_on_"):
@@ -425,8 +432,7 @@ static func resolve_choice(
 	if choice_id.begins_with("nella_"):
 		var player: CharacterState = simulation.get_character(simulation.player_character_id)
 		return REDDALE_INNKEEPER_CONTENT.resolve_choice(simulation.campaign_journal, player, choice_id)
-	if choice_id.begins_with("wren_parents_"):
-		return WREN_PARENTS_DIALOGUE.resolve_dialogue_choice(simulation, choice)
+
 	if choice_id.begins_with("aelwen_living_accord_"):
 		return AELWEN_LIVING_ACCORD_CONTENT.resolve_choice(simulation, choice)
 	if choice_id.begins_with("companion_evergreen:"):
@@ -590,18 +596,7 @@ static func resolve_choice(
 			return _failure("Dray Coltayne", "That job cannot be recorded just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
 		if bool(result.get("quest_started", false)):
 			status_message = "Quest added: The Missing Courier  ·  +10 Ironbond reputation"
-	elif choice_id.begins_with("toll_ogre_"):
-		result = TOLL_TAKER_CONTENT.resolve_choice(
-			simulation.campaign_journal,
-			player,
-			choice_id,
-			ogre_alive
-		)
-		if not bool(result.get("ok", false)):
-			return _failure("Petra Hollis", "That cannot be resolved just now: %s." % String(result.get("reason", "unknown error")).replace("_", " "))
-		spawn_ogre = choice_id == "toll_ogre_accept"
-		if spawn_ogre:
-			status_message = "Quest added: The Toll-Taker. The ogre is beyond the abandoned house."
+
 	elif choice_id.begins_with("ore_road_") or choice_id.begins_with("buried_road_"):
 		var spawn_hexes: Array[Vector2i] = []
 		for hex_value in choice.get("spawn_hexes", []):
