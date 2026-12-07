@@ -8,7 +8,7 @@ const CLERIC_ID := "high_cleric_adelram_human_male"
 const CLERIC_NAME := "High Cleric Adelram"
 const FANG_ITEM_ID := "ashen_fang"
 const LEAD_FLAG := "vampire_lead_confirmed"
-const ITEM_CATALOG = preload("res://scripts/items/item_catalog.gd")
+const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
 
 
 static func register_definitions(simulation: WorldSimulation) -> Dictionary:
