@@ -21,7 +21,7 @@ func _ready() -> void:
 	# offset used by the stage's adjacent hex platforms.
 	wren.global_position = Vector3(-HEX_CENTRE_SPACING.x * 0.5, 0.0, -HEX_CENTRE_SPACING.z * 0.5)
 	aldric.global_position = Vector3(HEX_CENTRE_SPACING.x * 0.5, 0.0, HEX_CENTRE_SPACING.z * 0.5)
-	aldric.look_at(wren.global_position + Vector3.UP, Vector3.UP)
+	aldric.look_at(wren.global_position, Vector3.UP)
 
 	# Use the rigs' authored rest poses; no guard, slash, or parry animation.
 	for actor in [wren, aldric]:
