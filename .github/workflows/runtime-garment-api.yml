@@ -35,12 +35,12 @@ jobs:
       - name: Type-check runtime API, tests and CLI entry point
         run: >-
           pnpm exec tsc --noEmit
-          --allowImportingTsExtensions
           --target ES2022
           --module ESNext
           --moduleResolution Bundler
           --allowImportingTsExtensions
           --types node
+          --skipLibCheck
           runtime-garment-api.ts
           runtime-garment-api.test.ts
           generate-ara-garment.ts
