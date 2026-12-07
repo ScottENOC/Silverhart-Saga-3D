@@ -3,14 +3,13 @@ extends RefCounted
 ## Shared, read-only behaviour and party-expertise queries for authored dialogue.
 ## This service shapes only options explicitly supplied by authored content.
 
-const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const SKILL_ALIASES := {"arcana":"arcane","knowledgearcana":"arcane","religion":"divine","theology":"divine"}
 
 
 static func behaviour_weight(simulation: WorldSimulation, tag: String) -> float:
 	if simulation == null:
 		return 0.0
-	var memory := RUNTIME_STORE.behaviour_memory_for(simulation)
+	var memory := load("res://scripts/simulation/companion_campaign_runtime_store.gd").behaviour_memory_for(simulation)
 	return memory.score_for(tag) if memory != null else 0.0
 
 
