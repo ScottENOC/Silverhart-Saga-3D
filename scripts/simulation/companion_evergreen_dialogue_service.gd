@@ -82,6 +82,74 @@ static func topics_for_character(simulation: WorldSimulation, character_id: Stri
 	return _topics_for_character(simulation, character_id, true)
 
 
+## Mirrors Hex-crpg's availableTopics default limit and salience ordering while
+## leaving topics_for_* as the complete eligible inventory for validation/tools.
+static func suggested_topics_for_companion(simulation: WorldSimulation, companion_id: String, limit: int = 4) -> Array[Dictionary]:
+	return _suggested_topics_for_character(simulation, companion_id, false, limit)
+
+
+static func suggested_topics_for_character(simulation: WorldSimulation, character_id: String, limit: int = 4) -> Array[Dictionary]:
+	return _suggested_topics_for_character(simulation, character_id, true, limit)
+
+
+static func _suggested_topics_for_character(simulation: WorldSimulation, character_id: String, allow_world_npc: bool, limit: int) -> Array[Dictionary]:
+	var topics := _topics_for_character(simulation, character_id, allow_world_npc)
+	var id := _canonical_id(character_id)
+	var history := _state_for(simulation)
+	var companion_history: Dictionary = history.get(id, {})
+	for topic in topics:
+		var topic_id := String(topic.get("topic_id", ""))
+		var topic_state: Dictionary = companion_history.get(topic_id, {})
+		var uses := int(topic_state.get("uses", 0))
+		var salience := float(topic.get("priority", 20))
+		if uses == 0:
+			salience += 15.0
+		salience -= minf(18.0, float(uses) * 3.0)
+		if not String(topic.get("reactive", "")).is_empty():
+			salience += 10.0
+		if bool(topic.get("milestone", false)):
+			salience += 18.0
+		topic["uses"] = uses
+		topic["salience"] = salience
+	topics.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_score := float(a.get("salience", 0.0))
+		var b_score := float(b.get("salience", 0.0))
+		if not is_equal_approx(a_score, b_score):
+			return a_score > b_score
+		return String(a.get("topic_id", "")) < String(b.get("topic_id", ""))
+	)
+	return topics.slice(0, mini(maxi(limit, 1), topics.size()))
+
+
+static func memory_for_companion(simulation: WorldSimulation, companion_id: String) -> Dictionary:
+	if simulation == null:
+		return {}
+	var memory_by_companion: Dictionary = _state_for(simulation).get("_memory", {})
+	return memory_by_companion.get(_canonical_id(companion_id), {}).duplicate(true)
+
+
+static func _record_conversation_memory(simulation: WorldSimulation, companion_id: String, topic_id: String, topic: Dictionary, variant_index: int, use_count: int) -> void:
+	var state := _state_for(simulation)
+	var memory_by_companion: Dictionary = state.get("_memory", {})
+	var memory: Dictionary = memory_by_companion.get(companion_id, {"history": [], "last_meaningful": {}})
+	var history: Array = memory.get("history", [])
+	var entry := {
+		"topic_id": topic_id,
+		"subject": String(topic.get("subject", topic.get("label", topic_id))),
+		"at": simulation.clock.world_seconds,
+		"use": use_count,
+		"variant_index": variant_index
+	}
+	history.append(entry)
+	if history.size() > 40:
+		history = history.slice(history.size() - 40)
+	memory["history"] = history
+	memory["last_meaningful"] = entry.duplicate(true)
+	memory_by_companion[companion_id] = memory
+	state["_memory"] = memory_by_companion
+	simulation.set_meta(STATE_META_KEY, state)
+
+
 static func _topics_for_character(simulation: WorldSimulation, character_id: String, allow_world_npc: bool) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if simulation == null or simulation.campaign_journal == null:
@@ -171,7 +239,7 @@ static func _topics_for_character(simulation: WorldSimulation, character_id: Str
 					label = "Has Tamsin changed how you think about relying on people?"
 				"uncounted_aftermath":
 					label = "Has “The Uncounted” changed how you think about attachment?"
-		result.append({"id":"companion_evergreen:%s:%s" % [id, topic_id], "label":label, "priority":int(topic.priority), "topic_id":topic_id, "companion_id":id})
+		result.append({"id":"companion_evergreen:%s:%s" % [id, topic_id], "label":label, "priority":int(topic.priority), "topic_id":topic_id, "companion_id":id, "reactive":String(topic.get("reactive", "")), "milestone":bool(topic.get("milestone", false))})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.priority) > int(b.priority))
 	return result
 
@@ -275,10 +343,12 @@ static func resolve_topic(simulation: WorldSimulation, choice: Dictionary) -> Di
 				text = String(quest_lines[uses % quest_lines.size()])
 	topic_history["uses"] = uses + 1
 	topic_history["last_at"] = simulation.clock.world_seconds
+	topic_history["last_variant"] = line_index
 	companion_history[topic_id] = topic_history
 	state[id] = companion_history
 	simulation.set_meta(STATE_META_KEY, state)
-	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"character_id":id,"companion_id":id,"uses":uses + 1}
+	_record_conversation_memory(simulation, id, topic_id, topic, line_index, uses + 1)
+	return {"ok":true,"speaker":_display_name(id),"text":text,"topic_id":topic_id,"character_id":id,"companion_id":id,"uses":uses + 1,"variant_index":line_index}
 
 
 static func to_dict(simulation: WorldSimulation) -> Dictionary:
