@@ -9,8 +9,8 @@ func _run() -> void:
 	var surface := {
 		"coords": PackedFloat32Array([
 			-1, -1, 0,
-			 1, -1, 0,
-			 1,  1, 0,
+			1, -1, 0,
+			1,  1, 0,
 			-1,  1, 0
 		]),
 		"face_sizes": PackedByteArray([4]),
