@@ -160,9 +160,13 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	var candidates_tested := 0
 	# Search actual root positions. Every candidate is passed through the same
 	# weapon-arm solver and joint/collision constraints used by the live IK layer.
-	for distance_step in range(120):
+	for distance_step in range(140):
 		var root_distance := 2.40 - float(distance_step) * 0.015
-		if root_distance < 0.60:
+		# The first sweep stopped at 0.60 m from the measured head surface,
+		# leaving the grip 9 cm beyond the arm's real reach. Continue the
+		# geometric placement search to 0.40 m; the solver's arm/body collision
+		# checks still decide whether a candidate is physically admissible.
+		if root_distance < 0.40:
 			break
 		aldric.global_position = Vector3(
 			contact_target.x - horizontal_approach_direction.x * root_distance,
