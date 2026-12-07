@@ -21,4 +21,4 @@ Source: `ScottENOC/Hex-crpg/partyConversationDynamics.js`.
 
 ## Validation
 
-`tests/test_party_conversation_dynamics_service.gd` covers idempotent evidence, save/restore, behaviour-gated options, skill/class contributor qualification and Queen policy reaction routing. `tests/test_seraphine_governance_arc_content.gd` checks the authored interjection/deferred pair and confirms that delegating the decision to the Queen does not trigger player-choice reactions. The triad service regression also covers the actual player-facing option flow.
+`tests/test_party_conversation_dynamics_service.gd` covers idempotent evidence, save/restore, behaviour-gated options, skill/class contributor qualification and the Queen tag adapter. `tests/test_seraphine_governance_arc_content.gd` checks all six authored reaction sets, the immediate/deferred pair, exact source lines, and confirms that delegating the decision to the Queen records only the delegation tag and triggers no player-choice interjection. The triad service regression also covers the actual player-facing option flow.
