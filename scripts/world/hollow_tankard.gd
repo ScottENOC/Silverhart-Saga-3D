@@ -1171,8 +1171,10 @@ func _migrate_saved_hollowmere_npc_progression() -> void:
 		var wren_needs_rebuild := character_id == "companion_wren_talbot" and (
 			state.class_level_sequence != ["rogue"]
 			or String(state.equipment.get("weapon", "")) != "bow"
-			or int(state.skills.get("bow_hit", 0)) <= 0
-			or int(state.skills.get("bow_dmg", 0)) <= 0
+			or int(state.skills.get("health", 0)) != 1
+			or int(state.skills.get("health_regen", 0)) != 0
+			or int(state.skills.get("bow_hit", 0)) != 1
+			or int(state.skills.get("bow_dmg", 0)) != 1
 		)
 		if not state.skill_progression_initialized or wren_needs_rebuild:
 			var result := CampaignCharacterFactory.migrate_legacy_state(state, profile, wren_needs_rebuild)
