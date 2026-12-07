@@ -143,6 +143,20 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id)
 		)
+		var price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
+		if not price_dialogue.is_empty():
+			var merged_baron_dialogue: Dictionary = price_dialogue.duplicate(true)
+			var merged_baron_choices: Array = merged_baron_dialogue.get("choices", []).duplicate(true)
+			for tribute_choice in tribute_dialogue.get("choices", []):
+				var duplicate_choice := false
+				for existing_choice in merged_baron_choices:
+					if String(existing_choice.get("id", "")) == String(tribute_choice.get("id", "")):
+						duplicate_choice = true
+						break
+				if not duplicate_choice:
+					merged_baron_choices.append(tribute_choice.duplicate(true))
+			merged_baron_dialogue["choices"] = merged_baron_choices
+			return merged_baron_dialogue
 		if bool(tribute_dialogue.get("ok", false)):
 			return tribute_dialogue
 	var wren_crown_dialogue := WREN_CROWN_DIALOGUE.dialogue_for_npc(simulation, npc_id)
@@ -416,6 +430,12 @@ static func resolve_choice(
 		return ESPIONAGE_QUEST_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("millbrook_dragon_"):
 		return MILLBROOK_DRAGON_CONTENT.resolve_choice(simulation, choice_id)
+	if choice_id.begins_with("baron_tribute_"):
+		return BARON_TRIBUTE_CONTENT.resolve_choice(
+			simulation.campaign_journal,
+			simulation.get_character(simulation.player_character_id),
+			choice_id
+		)
 	if choice_id.begins_with("kragmoor_runesmith_"):
 		return KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("balrik_last_hold_") or choice_id == "sunken_deep_warning_read":
