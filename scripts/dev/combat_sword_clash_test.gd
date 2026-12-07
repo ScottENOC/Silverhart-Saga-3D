@@ -193,6 +193,8 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 	# Select the point on Wren's head capsule nearest Aldric's shoulder height,
 	# not his ground-level root. Root-to-head distance is not sword reach.
 	var initial_shoulder_world: Vector3 = aldric_skeleton.global_transform * arm_rig.shoulder
+	var seed_left_foot_world := _foot_world_position(aldric_skeleton, &"left")
+	var seed_right_foot_world := _foot_world_position(aldric_skeleton, &"right")
 	var capsule_fraction := clampf((initial_shoulder_world - capsule_a).dot(capsule_axis) / maxf(capsule_axis.length_squared(), 1.0e-8), 0.0, 1.0)
 	var capsule_near_point := capsule_a.lerp(capsule_b, capsule_fraction)
 	# The attack ray starts at the actual shoulder, not the actor root. Root
@@ -309,6 +311,9 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		approach_metrics["seed_root_separation_m"] = wren.global_position.distance_to(aldric_seed_root)
 		approach_metrics["captured_root_separation_m"] = wren.global_position.distance_to(aldric.global_position)
 		approach_metrics["whole_actor_root_translation_m"] = stance_correction_total
+		approach_metrics["placement_shoulder_delta_m"] = initial_shoulder_world.distance_to(aldric_skeleton.global_transform * arm_rig.shoulder)
+		approach_metrics["placement_left_foot_delta_m"] = seed_left_foot_world.distance_to(_foot_world_position(aldric_skeleton, &"left"))
+		approach_metrics["placement_right_foot_delta_m"] = seed_right_foot_world.distance_to(_foot_world_position(aldric_skeleton, &"right"))
 		approach_metrics["requested_wrist_extension_fraction"] = ARM_ONLY_WRIST_EXTENSION_FRACTION
 		approach_metrics["arm_only_candidates_tested"] = candidates_tested
 		approach_metrics["arm_only_candidate_rejections"] = candidate_rejections
@@ -412,6 +417,9 @@ func _run_arm_only_strike(capture: bool, output_absolute: String = "", frame_off
 		"seed_root_separation_m": wren.global_position.distance_to(aldric_seed_root),
 		"requested_wrist_extension_fraction": ARM_ONLY_WRIST_EXTENSION_FRACTION,
 		"whole_actor_root_translation_applied": true,
+		"placement_shoulder_delta_m": initial_shoulder_world.distance_to(final_shoulder_world),
+		"placement_left_foot_delta_m": seed_left_foot_world.distance_to(_foot_world_position(aldric_skeleton, &"left")),
+		"placement_right_foot_delta_m": seed_right_foot_world.distance_to(_foot_world_position(aldric_skeleton, &"right")),
 		"elbow_flexion_deg": best_pose.get("elbow_flexion_deg", -1.0),
 		"shoulder_extension_deg": best_pose.get("shoulder_extension_deg", -1.0),
 		"wrist_deviation_deg": best_pose.get("wrist_deviation_deg", -1.0),
