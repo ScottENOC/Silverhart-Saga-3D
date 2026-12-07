@@ -1,38 +1,7 @@
-# Preserve PR validation when a maintainer updates a branch after bot-generated asset commits.
+# Legacy wearer-specific GLB fitting; retained for explicit manual diagnostics only.
 name: Female NPC skirt, bikini-top and brief fitting
 
 on:
-  pull_request:
-    branches: [dev]
-    paths:
-      - "tools/ara_native/**"
-      - "tools/garment_poc/**"
-      - "tools/blender/export_ara_character_body_surface.py"
-      - "tools/blender/attach_ara_character_garment.py"
-      - "tools/blender/render_ara_character_garment_review.py"
-      - "scripts/characters/garment_catalog.gd"
-      - "scripts/simulation/npc_garment_allocator.gd"
-      - "scripts/simulation/campaign_character_factory.gd"
-      - "scripts/presentation/ara_character_actor.gd"
-      - "scripts/presentation/campaign_character_actor_factory.gd"
-      - "data/garments/garment_catalog.json"
-      - "tests/test_npc_garment_inventory.gd"
-      - "tests/test_female_garment_fits.gd"
-      - "tests/test_wren_bikini_runtime.gd"
-      - "art/characters/companions/wren.glb"
-      - "art/characters/companions/dagna.glb"
-      - "art/characters/companions/aldric.glb"
-      - "art/characters/companions/reyna.glb"
-      - "art/characters/companions/mirabel.glb"
-      - "art/characters/hollowmere/*.glb"
-      - "art/characters/hollowmere/profiles.json"
-      - "art/characters/ara_runtime/ara_player_female_body.glb"
-      - "art/characters/ara_runtime/ara_player_male_body.glb"
-      - "character-preview/wren-ara.json"
-      - "character-preview/dagna-ara.json"
-      - "character-preview/aldric-ara.json"
-      - "character-preview/reyna-ara.json"
-      - "character-preview/mirabel-ara.json"
   workflow_dispatch:
     inputs:
       max_builds:
@@ -49,7 +18,7 @@ on:
 permissions:
   contents: write
 
-# Apply cancellation even when the PR-only job guard skips the legacy fit batch.
+# Serialize manual legacy fitting runs.
 concurrency:
   group: female-npc-garment-build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
