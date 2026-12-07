@@ -206,7 +206,7 @@ static func resolve_choice(simulation: WorldSimulation, choice: Dictionary) -> D
 					state["proposition_status"] = "declined_never"
 					relationships.set_agreement("wren_talbot", {"state": "ended"}, simulation.clock.world_seconds)
 					relationships.set_romance_state("wren_talbot", "ended_mismatch", "the player chose friendship rather than intimacy")
-					return _continue_with_response(simulation, state, "wren_love_response", "Wren nods, accepting the boundary. “Of course. Thank you for telling me plainly. I don't want you to feel hurried. We can leave it there.”")
+					return _continue_with_response(simulation, state, "wren_love_response", "Wren nods, accepting the boundary. “All right. I won't ask again. I care about you, not about getting you to agree to something you don't want.”")
 				PROPOSITION_CONSENT:
 					state["proposition_status"] = "consented"
 					state["active_scene"] = "wren_intimacy_aftercare"
