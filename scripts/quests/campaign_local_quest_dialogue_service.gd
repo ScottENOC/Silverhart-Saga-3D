@@ -162,7 +162,7 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 	var wren_price_dialogue := WREN_PRICE_DIALOGUE.dialogue_for_npc(simulation, npc_id)
 	if not wren_price_dialogue.is_empty():
 		return wren_price_dialogue
-	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female"]:
+	if npc_id.to_lower() in ["petra_hollis", "petra_hollis_human_female", "millbrook_petra_hollis"]:
 		return PETRA_HOLLIS_DIALOGUE_SERVICE.dialogue_for_npc(simulation, npc_id)
 	var seraphine_arc_dialogue := SERAPHINE_GOVERNANCE_ARC.dialogue_for_npc(simulation, npc_id)
 	if npc_id in [AELWEN_LIVING_ACCORD_CONTENT.AELWEN_ID, "elf_queen_elf_female", "queen_aelwen", WIZARD_VENDETTA_CONTENT.QUEEN_ID, AELWEN_LIVING_ACCORD_CONTENT.SERAPHINE_ID, SERAPHINE_GOVERNANCE_ARC.QUEEN_ID, "silverhart_queen_human_female", "queen_seraphine"]:
