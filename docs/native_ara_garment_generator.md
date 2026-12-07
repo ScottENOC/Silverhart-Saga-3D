@@ -34,11 +34,12 @@ The shipped game will generate Ara garments in native Godot/GDScript. The existi
 - `ara_runtime_shell_geometry.gd`: fitted body-face selection, UV seam correction, shell offsets, optional Laplacian relaxation, hem smoothing, inner rim construction and source-body vertex references.
 - `ara_runtime_radial_caster.gd`: exact triangle ray hits and closest-point-on-triangle projection for the radial garment builders.
 - `ara_runtime_skirt_geometry.gd`: wearer-fitted skirt surface, solid waistband and per-vertex skin-follow coordinates.
-- `ara_runtime_bikini_bottom_geometry.gd`: native front/back brief panels, shared side-seam sampling, neighbour recovery for radial misses, fabric-tension morphological drape, and a continuous underside-clearance gusset. Returns UV-mapped panel meshes and diagnostics; cords, trims, swimwear materials and skin binding are not yet part of this builder.
+- `ara_runtime_bikini_bottom_geometry.gd`: native front/back brief panels, shared side-seam sampling, source-order neighbour recovery for radial misses, fabric-tension morphological drape, and a continuous underside-clearance gusset. Returns UV-mapped panel meshes and diagnostics; trims, swimwear materials and skin binding are not yet part of this builder.
+- `ara_runtime_cord_geometry.gd`: native swept polygonal cord tubes using the shared ring-loft primitive, with open/closed paths, matching the TypeScript tangent frame and cross-section construction.
 
 ## Validation status
 
-The current focused native regression tests pass through the skirt/waistband milestone on commit `78d144236a10909cb2e13773666d63ad031b3f03`. A new bikini-bottom fixture and CI step have been added on the current PR head, but that run has not yet reported a result. The bottom test checks generated front/back panels, shared gusset joins, mesh topology and non-empty geometry on a synthetic closed body surface.
+The current focused native regression tests pass through the skirt/waistband milestone on commit `78d144236a10909cb2e13773666d63ad031b3f03`. A new bikini-bottom fixture and CI step have been added, checking generated front/back panels, shared gusset joins, mesh topology and non-empty geometry on a synthetic closed body surface. A separate cord regression test now checks open and closed tube paths and invalid input handling. The current head's CI result is pending.
 
 These are algorithm/regression tests, not proof of production-body parity. The shell, radial caster, skirt and first bikini-bottom builder still need comparison against TypeScript on accepted production Ara bodies. The bottom currently returns fitted panel/gusset geometry only; trim cords, material selection, garment-part assembly and live skin binding remain outstanding. The bikini top and full live equipment path are not implemented yet. This PR is deliberately not merge-ready.
 
