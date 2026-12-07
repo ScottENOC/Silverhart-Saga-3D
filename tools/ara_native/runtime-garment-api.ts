@@ -1,0 +1,192 @@
+/**
+ * In-process entry point for the existing Ara garment geometry implementation.
+ *
+ * This module deliberately has no Node, filesystem, Blender, or process dependencies.
+ * Both the CLI preview pipeline and the shipped-game bridge should call this API;
+ * garment geometry remains implemented only in the vendored TypeScript sources.
+ */
+import { makeBody, type Body } from "./vendor/src/core/garments/body";
+import { SWIMWEAR } from "./vendor/src/core/garments/swimwear";
+import {
+  type GCtx,
+  type GPart,
+  type GarmentStyle,
+} from "./vendor/src/core/garments/kit";
+import {
+  buildParametricSkirt,
+  SKIRT_DEFAULTS,
+  type SkirtParams,
+} from "./vendor/src/core/garments/skirt_param";
+import { PATTERNS, type Pattern, type TexOut } from "./vendor/src/core/garments/textures";
+import type { Material } from "./vendor/src/core/mesh";
+
+export type RuntimeGarmentKind = "skirt" | "bikini_top" | "bikini_bottom" | "bikini";
+
+export interface RuntimeBodySurface {
+  schema: 1;
+  coordinate_system: "Ara XYZ, decimetres";
+  coords: Float32Array;
+  normals: Float32Array;
+  regions: Uint8Array;
+  faceSizes: Uint8Array;
+  faceVerts: Uint32Array;
+  joints: Record<string, number[]>;
+  jointPositions: Record<string, [number, number, number]>;
+  piercingFaceIndices?: number[];
+  bodyVariant?: "male" | "female";
+}
+
+export interface RuntimeGarmentOptions {
+  kind: RuntimeGarmentKind;
+  style?: Partial<GarmentStyle>;
+  skirt?: Partial<SkirtParams> & { opacity?: number };
+}
+
+export interface RuntimeGarmentPart extends GPart {
+  sourceGarment: string;
+}
+
+export interface RuntimeGarmentResult {
+  parts: RuntimeGarmentPart[];
+  /** PNG bytes keyed by the material's runtime:// texture URI. */
+  textures: Record<string, TexOut>;
+  diagnostics: Record<string, unknown>;
+  body: Body;
+}
+
+const DEFAULT_STYLE: GarmentStyle = {
+  pattern: "jersey",
+  color: "#09090B",
+  color2: "#17171C",
+};
+
+function validateBodySurface(surface: RuntimeBodySurface): void {
+  if (surface.schema !== 1 || surface.coordinate_system !== "Ara XYZ, decimetres")
+    throw new Error("Unsupported runtime Ara body-surface schema or coordinate system");
+  const vertexCount = surface.regions.length;
+  if (surface.coords.length !== vertexCount * 3 || surface.normals.length !== vertexCount * 3)
+    throw new Error("Runtime body-surface coordinate, normal, and region arrays have inconsistent lengths");
+  if (surface.faceSizes.length === 0 || surface.faceVerts.length !== surface.faceSizes.reduce((sum, size) => sum + size, 0))
+    throw new Error("Runtime body-surface polygon topology is inconsistent");
+  for (const index of surface.faceVerts) {
+    if (index >= vertexCount) throw new Error("Runtime body-surface topology references a missing vertex");
+  }
+  for (const region of surface.regions) {
+    if (region !== 255 && region > 9) throw new Error("Runtime body-surface contains an unknown anatomical region");
+  }
+  if (!surface.jointPositions?.["chest.L____tail"] || !surface.jointPositions?.["chest.R____tail"])
+    throw new Error("Runtime body surface is missing body-derived chest fitting landmarks");
+}
+
+function createContext(surface: RuntimeBodySurface): {
+  body: Body;
+  context: GCtx;
+  textures: Record<string, TexOut>;
+  diagnostics: Record<string, unknown>;
+} {
+  validateBodySurface(surface);
+  const body = makeBody(
+    surface.coords,
+    surface.normals,
+    surface.regions,
+    surface.joints ?? {},
+    surface.faceSizes,
+    surface.faceVerts,
+    surface.jointPositions,
+  );
+  const textures: Record<string, TexOut> = {};
+  const diagnostics: Record<string, unknown> = {};
+  const context: GCtx = {
+    body,
+    bodyVariant: surface.bodyVariant,
+    faceVerts: surface.faceVerts,
+    piercingFaces: new Set(surface.piercingFaceIndices ?? []),
+    diagnostics,
+    layered: { top: false, bottom: false },
+    underwear: false,
+    outfits: {},
+    texture(key, make) {
+      const uri = "runtime://" + encodeURIComponent(key);
+      if (!textures[uri]) textures[uri] = make();
+      return {
+        map: uri,
+        normalMap: textures[uri].normal ? uri + "#normal" : undefined,
+        alpha: textures[uri].alpha,
+      };
+    },
+  };
+  return { body, context, textures, diagnostics };
+}
+
+/**
+ * Execute the approved TypeScript garment builders for a live wearer's body.
+ * The returned PolyMesh vertex order and skinAt references are left untouched.
+ */
+export function buildRuntimeGarment(
+  surface: RuntimeBodySurface,
+  options: RuntimeGarmentOptions,
+): RuntimeGarmentResult {
+  const { body, context, textures, diagnostics } = createContext(surface);
+  const style: GarmentStyle = { ...DEFAULT_STYLE, ...options.style };
+  if (!PATTERNS.includes(style.pattern))
+    throw new Error("Unsupported runtime garment fabric pattern: " + style.pattern);
+
+  let parts: RuntimeGarmentPart[];
+  if (options.kind === "skirt") {
+    const p = { ...SKIRT_DEFAULTS, ...options.skirt };
+    const built = buildParametricSkirt(context, p);
+    const opacity = options.skirt?.opacity ?? 1;
+    if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1)
+      throw new Error("Runtime skirt opacity must be between 0 and 1");
+    const material = (name: string, color: string): Material => ({
+      name,
+      color,
+      roughness: 0.82,
+      metalness: 0,
+      alpha: opacity < 1 ? "blend" : "opaque",
+      opacity,
+      doubleSided: true,
+    });
+    parts = [
+      {
+        mesh: built.mesh,
+        material: material("Silverhart skirt fabric", style.color),
+        sourceGarment: "silverhart_skirt",
+        smooth: true,
+        skinAt: built.skinAt,
+      },
+      {
+        mesh: built.waistband,
+        material: material("Silverhart skirt waistband", style.color2),
+        sourceGarment: "silverhart_skirt_waistband",
+        smooth: true,
+      },
+    ];
+  } else {
+    const ids = options.kind === "bikini_top"
+      ? ["bikini_top"]
+      : options.kind === "bikini_bottom"
+        ? ["bikini_bottom"]
+        : ["bikini_top", "bikini_bottom"];
+    parts = [];
+    for (const id of ids) {
+      const definition = SWIMWEAR.find((item) => item.id === id);
+      if (!definition) throw new Error("Pinned Ara source is missing " + id);
+      for (const part of definition.build(context, style))
+        parts.push({ ...part, sourceGarment: id });
+    }
+  }
+
+  if (!parts.length) throw new Error("Runtime garment builder returned no mesh parts");
+  for (const [index, part] of parts.entries()) {
+    const mesh = part.mesh;
+    if (!mesh.positions.length || !mesh.faceSizes.length || !mesh.faceVerts.length)
+      throw new Error("Runtime garment builder returned an empty mesh at part " + index);
+    if (part.skinAt && part.skinAt.length !== mesh.positions.length)
+      throw new Error("Runtime garment skinAt length does not match its mesh at part " + index);
+    if (mesh.skin && (mesh.skin.j.length !== mesh.positions.length / 3 * 4 || mesh.skin.w.length !== mesh.skin.j.length))
+      throw new Error("Runtime garment skin arrays do not match its vertex count at part " + index);
+  }
+
+  return { parts, textures, diagnostics, body };
+}
