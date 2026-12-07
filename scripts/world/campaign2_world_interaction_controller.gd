@@ -76,8 +76,12 @@ func interact_with_object(
 			var dragon_state := result.get("state") as CharacterState
 			var dragon_profile: Dictionary = result.get("profile", {})
 			if dragon_state != null and dragon_state.alive and site_node != null:
-				var actor_name := "CampaignMonsterActor_%s" % dragon_state.id
-				if site_node.get_node_or_null(actor_name) == null:
+				var actor_already_present := false
+				for child in site_node.get_children():
+					if child.has_meta("campaign2_npc_id") and String(child.get_meta("campaign2_npc_id", "")) == dragon_state.id:
+						actor_already_present = true
+						break
+				if not actor_already_present:
 					var site_radius := float(site_node.get_meta("campaign2_world_site_hex_radius", HexGrid.DEFAULT_RADIUS_M))
 					var local_position := HexGrid.axial_to_world(dragon_state.axial - site_hex, site_radius, 0.1)
 					var actor := CHARACTER_ACTOR_FACTORY.create_settlement_actor(dragon_profile, local_position, dragon_state)
