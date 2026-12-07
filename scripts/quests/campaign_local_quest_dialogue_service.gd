@@ -431,11 +431,13 @@ static func resolve_choice(
 	if choice_id.begins_with("millbrook_dragon_"):
 		return MILLBROOK_DRAGON_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("baron_tribute_"):
-		return BARON_TRIBUTE_CONTENT.resolve_choice(
+		var tribute_result: Dictionary = BARON_TRIBUTE_CONTENT.resolve_choice(
 			simulation.campaign_journal,
 			simulation.get_character(simulation.player_character_id),
 			choice_id
 		)
+		tribute_result["handled"] = true
+		return tribute_result
 	if choice_id.begins_with("kragmoor_runesmith_"):
 		return KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("balrik_last_hold_") or choice_id == "sunken_deep_warning_read":
