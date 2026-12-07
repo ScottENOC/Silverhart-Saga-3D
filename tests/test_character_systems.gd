@@ -364,6 +364,9 @@ func _test_campaign_character_factory() -> void:
 		else:
 			_check(built.progression_mode == "civilian", "Unclassed Hollowmere NPCs must use the civilian build: " + profile_id)
 		_check(built.max_health == built.base_health + int(built.skills.get("health", 0)) * 10, "Hollowmere NPC HP must be base health plus purchased Health ranks: " + profile_id)
+		var profile_race := String(profile.get("race", "human")).to_lower()
+		if profile_race in ["human", "dwarf", "elf", "goblin", "orc"]:
+			_check(built.base_health == 10, "Standard humanoid NPCs must use ten base HP: " + profile_id)
 		_check(built.base_damage == 1, "Hollowmere NPC base damage must use the canonical one-point base: " + profile_id)
 	var wren := CampaignCharacterFactory.create_npc_state(
 		"companion_wren_talbot",
