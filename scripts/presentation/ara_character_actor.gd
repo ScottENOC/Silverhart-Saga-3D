@@ -293,6 +293,8 @@ func _runtime_garment_options(garment_id: String, appearance: Dictionary) -> Dic
 	match garment_id:
 		"skirt":
 			kind = "skirt"
+		"bikini":
+			kind = "bikini"
 		"bikini_top", "bra", "halter_bra_lace", "halter_bra_fishnet":
 			kind = "bikini_top"
 		"bikini_bottom", "briefs", "lace_briefs", "fishnet_briefs":
