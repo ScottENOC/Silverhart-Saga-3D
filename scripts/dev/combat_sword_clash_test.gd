@@ -668,7 +668,7 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 	# stationary; the Sword slash clip supplies Aldric's whole-body performance,
 	# while the attached sword grip is continuously solved toward Wren's measured
 	# head target. This is deliberately not a parry/clash test.
-	var slash_player := aldric.animation_player
+	slash_player = aldric.animation_player
 	var strike_start_grip := final_grip_target - approach_direction * 0.25
 	slash_player.play("Sword slash")
 	slash_player.pause()
