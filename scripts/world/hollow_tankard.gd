@@ -2656,7 +2656,7 @@ func _move_shakedown_soldiers_outside() -> void:
 		for step_index in range(1, path.size()):
 			if not simulation.try_move_character_step(character_id, path[step_index]):
 				break
-			await get_tree().create_timer(0.24).timeout
+			await get_tree().create_timer(0.42).timeout
 			if not is_instance_valid(self):
 				return
 
@@ -3720,7 +3720,7 @@ func _on_combat_action_resolved(result: Dictionary) -> void:
 	var target := simulation.get_character(target_id) if simulation != null and not target_id.is_empty() else null
 	var actor_name := actor.display_name if actor != null else actor_id
 	var target_name := target.display_name if target != null else target_id
-	var payload: Dictionary = result.get("payload", result.get("result", {}))
+	var payload: Dictionary = result
 	if action_type == "attack":
 		var damage := int(payload.get("damage", 0))
 		if bool(payload.get("parried", false)):
