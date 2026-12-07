@@ -11,8 +11,8 @@ const LEAD_FLAG := "vampire_lead_confirmed"
 const ITEM_CATALOG = preload("res://scripts/simulation/item_catalog.gd")
 
 
-static func register_definitions(simulation: WorldSimulation) -> Dictionary:
-	if simulation == null or simulation.campaign_journal == null:
+static func register_definitions(journal: CampaignJournal) -> Dictionary:
+	if journal == null:
 		return {"ok":false,"reason":"missing_campaign_journal"}
 	var definition := {
 		"id":QUEST_ID,
@@ -22,7 +22,7 @@ static func register_definitions(simulation: WorldSimulation) -> Dictionary:
 			{"id":OBJECTIVE_ID,"description":"Deliver the ashen fang to High Cleric Adelram","target":1.0,"required":true}
 		]
 	}
-	return simulation.campaign_journal.register_quest_definition(definition)
+	return journal.register_quest_definition(definition)
 
 
 static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dictionary:
