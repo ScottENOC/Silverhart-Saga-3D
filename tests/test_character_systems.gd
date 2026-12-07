@@ -462,6 +462,19 @@ func _test_campaign_character_factory() -> void:
 	_check(wren.time_points == wren.max_time_points, "Factory should initialise NPC action points")
 	_check(wren.level == 1 and wren.character_class == "rogue" and wren.class_levels.get("rogue", 0) == 1, "Wren must retain her current level-one Rogue build")
 	_check(wren.skill_progression_initialized and wren.max_health == wren.base_health + int(wren.skills.get("health", 0)) * 10, "Wren health must be derived from her Rogue skill-point build")
+	var npc_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	var nix_profile: Dictionary = {}
+	var warlord_profile: Dictionary = {}
+	for profile in npc_manifest.get("characters", []):
+		if String(profile.get("id", "")) == "nix_sharpear":
+			nix_profile = profile
+		elif String(profile.get("id", "")) == "warlord_grukk_ironhide":
+			warlord_profile = profile
+	var nix := CampaignCharacterFactory.create_npc_state("companion_nix_sharpear", "Nix Sharpear", Vector2i.ZERO, nix_profile, loadouts)
+	_check(nix.skill_progression_initialized and nix.tags.has("campaign2_monster_npc"), "Goblin NPC profiles should use the monster skill-rank rules")
+	_check(int(nix.skills.get("dagger_hit", 0)) == 2 and int(nix.skills.get("stealth_rogue", 0)) == 2, "Nix should retain both authored second-rank skills through skill-point purchases")
+	var warlord := CampaignCharacterFactory.create_npc_state("companion_warlord_grukk", "Warlord Grukk Ironhide", Vector2i.ZERO, warlord_profile, loadouts)
+	_check(warlord.skill_progression_initialized and warlord.level == 4 and int(warlord.skills.get("axe_hit", 0)) == 2, "Warlord Grukk's four-level Fighter build should fund his authored axe skills")
 	var old_mac := CampaignCharacterFactory.create_npc_state(
 		"old_mac", "Old Mac", Vector2i.ZERO,
 		{
