@@ -80,6 +80,9 @@ func _run() -> void:
 	assert(result.back.face_sizes.size() == 19 * 20)
 	assert(result.gusset.face_sizes.size() == 14 * 4)
 	assert(result.front.positions.size() > 0 and result.back.positions.size() > 0 and result.gusset.positions.size() > 0)
+	for mesh in [result.front, result.back, result.gusset]:
+		for coordinate in mesh.positions:
+			assert(is_finite(coordinate), "garment mesh must not contain NaN or infinite coordinates")
 	for point in result.gusset_grid[0]:
 		assert(point is Vector3, "gusset front join must reuse the front panel's centre edge")
 	for point in result.gusset_grid[result.gusset_grid.size() - 1]:
