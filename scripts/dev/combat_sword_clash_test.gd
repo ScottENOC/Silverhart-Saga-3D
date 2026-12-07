@@ -837,7 +837,7 @@ func _apply_targeted_weapon_grip(
 		if bool(reach_result.get("clamped", false)):
 			continue
 		grip_world = _weapon_grip_world_position(actor, skeleton, director)
-		endpoint_metrics = _live_arm_endpoint_metrics(skeleton, reach_result)
+		endpoint_metrics = _live_arm_endpoint_metrics(skeleton, director, reach_result)
 		convergence_grip_error = grip_world.distance_to(grip_target_world)
 		if convergence_grip_error <= 0.02:
 			arm_converged = true
@@ -1572,16 +1572,23 @@ func _reach_weapon_grip(
 
 
 
-func _live_arm_endpoint_metrics(skeleton: Skeleton3D, reach_result: Dictionary) -> Dictionary:
+func _live_arm_endpoint_metrics(skeleton: Skeleton3D, director: Variant, reach_result: Dictionary) -> Dictionary:
 	var bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
-	if bones.is_empty():
+	if bones.is_empty() or director == null or director.anchor_recorder == null:
 		return {}
-	var wrist_model: Vector3 = skeleton.get_bone_global_pose(int(bones["hand"])).origin
-	var wrist_world: Vector3 = skeleton.global_transform * wrist_model
+	# Outside a SkeletonModifier3D update, get_bone_global_pose() exposes the
+	# animation pose from before modifiers. Read the recorder's final-pose
+	# snapshot instead; it runs after arm reach and wrist roll.
+	var recorded: Dictionary = director.anchor_recorder.poses
+	var wrist_pose: Transform3D = recorded.get(int(bones["hand"]), skeleton.get_bone_global_pose(int(bones["hand"])))
+	var elbow_pose: Transform3D = recorded.get(int(bones["fore"]), skeleton.get_bone_global_pose(int(bones["fore"])))
+	var wrist_world: Vector3 = skeleton.global_transform * wrist_pose.origin
+	var elbow_world: Vector3 = skeleton.global_transform * elbow_pose.origin
 	var fingertip_world := Vector3.ZERO
 	var fingertip_index := int(bones.get("finger_tip", -1))
 	if fingertip_index >= 0:
-		fingertip_world = skeleton.global_transform * skeleton.get_bone_global_pose(fingertip_index).origin
+		var tip_pose: Transform3D = recorded.get(fingertip_index, skeleton.get_bone_global_pose(fingertip_index))
+		fingertip_world = skeleton.global_transform * tip_pose.origin
 	var solved_tip_world := Vector3.ZERO
 	var solved_wrist_world := Vector3.ZERO
 	var solved_elbow_world := Vector3.ZERO
@@ -1596,6 +1603,7 @@ func _live_arm_endpoint_metrics(skeleton: Skeleton3D, reach_result: Dictionary) 
 		solved_elbow_world = skeleton.global_transform * solved_elbow_model
 	return {
 		"live_wrist_world": wrist_world,
+		"live_elbow_world": elbow_world,
 		"live_fingertip_bone_world": fingertip_world,
 		"planner_solved_tip_world": solved_tip_world,
 		"planner_solved_wrist_world": solved_wrist_world,
@@ -1746,7 +1754,16 @@ func _step_foot_to(actor: Node3D, director: Variant, side: StringName, target_wo
 
 
 func _track_weapon_socket(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> void:
-	if actor == null or not actor.equipment_attachments.has("weapon"):
+	if actor == null or director == null or director.anchor_recorder == null:
+		return
+	# Track the complete driven arm as well as its weapon socket. The recorder
+	# runs after every pose modifier, so external diagnostics see the final pose.
+	var arm_bones := ARM_RIG_BUILDER.arm_bones(skeleton, &"right")
+	for key in ["upper", "fore", "hand", "finger_tip"]:
+		var arm_bone := int(arm_bones.get(key, -1))
+		if arm_bone >= 0:
+			director.anchor_recorder.track(arm_bone)
+	if not actor.equipment_attachments.has("weapon"):
 		return
 	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
 	if attachment == null:
@@ -1763,7 +1780,7 @@ func _weapon_attachment_pose(skeleton: Skeleton3D, director: Variant, attachment
 	return director.anchor_recorder.poses.get(bone, skeleton.get_bone_global_pose(bone))
 
 
-func _weapon_grip_world_position(actor: AraCharacterActor, _skeleton: Skeleton3D, _director: Variant) -> Vector3:
+func _weapon_grip_world_position(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant) -> Vector3:
 	if actor == null or not actor.equipment_attachments.has("weapon"):
 		return Vector3.ZERO
 	var attachment := actor.equipment_attachments["weapon"] as BoneAttachment3D
@@ -1772,9 +1789,10 @@ func _weapon_grip_world_position(actor: AraCharacterActor, _skeleton: Skeleton3D
 	var prop_root := attachment.get_child(0) as Node3D
 	if prop_root == null:
 		return Vector3.ZERO
-	# BoneAttachment3D.global_transform already contains the live bone pose.
-	# The prop root's local origin is the authored grip pivot inside that frame.
-	return attachment.global_transform * prop_root.transform.origin
+	# Use the same final-pose snapshot as the arm diagnostics. Reading the
+	# Skeleton3D pose directly here can return the pre-modifier animation pose.
+	var bone_pose := _weapon_attachment_pose(skeleton, director, attachment)
+	return skeleton.global_transform * (bone_pose * attachment.transform * prop_root.transform.origin)
 
 
 func _verify_sword_contact(actor: AraCharacterActor, skeleton: Skeleton3D, director: Variant, contact_world: Vector3) -> bool:
@@ -1812,7 +1830,9 @@ func _sword_blade_axis(actor: AraCharacterActor, skeleton: Skeleton3D, director:
 	var prop_root := attachment.get_child(0) as Node3D if attachment.get_child_count() > 0 else null
 	if prop_root == null:
 		return Vector3.ZERO
-	return (attachment.global_transform.basis * prop_root.transform.basis * Vector3.UP).normalized()
+	var bone_pose := _weapon_attachment_pose(skeleton, director, attachment)
+	var final_basis := skeleton.global_transform.basis * bone_pose.basis * attachment.transform.basis * prop_root.transform.basis
+	return (final_basis * Vector3.UP).normalized()
 
 
 func _reset_weapon_attachment(actor: AraCharacterActor, rest_transform: Transform3D) -> void:
