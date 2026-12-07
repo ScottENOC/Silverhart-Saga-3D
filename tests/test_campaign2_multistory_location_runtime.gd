@@ -7,6 +7,8 @@ const TAVERN_SCRIPT = preload("res://scripts/world/hollow_tankard.gd")
 const QUEST_REGISTRY = preload("res://scripts/quests/campaign_quest_registry.gd")
 const LOCAL_QUEST_DIALOGUE = preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 const KRAGMOOR_DEEPHOLDS_CONTENT = preload("res://scripts/simulation/kragmoor_deepholds_content.gd")
+const NPC_PLACEMENT_REGISTRY = preload("res://scripts/world/campaign2_campaign_npc_placement_registry.gd")
+const CHARACTER_REGISTRY = preload("res://scripts/world/campaign2_character_definition_registry.gd")
 
 var failures: int = 0
 
@@ -14,6 +16,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	_test_campaign_npc_placements()
 	# Sil'thandriel's great-tree stair must be usable by the same externally
 	# controlled player actor as the regional surface movement simulation.
 	var tree_simulation = SIMULATION.new()
@@ -331,6 +334,20 @@ func _run() -> void:
 		return
 	print("Kragmoor floor presentation, quest-gated traversal and campaign persistence validated.")
 	quit(0)
+
+
+func _test_campaign_npc_placements() -> void:
+	var placements := NPC_PLACEMENT_REGISTRY.new()
+	var character_registry := CHARACTER_REGISTRY.new()
+	var cathedral := placements.actors_for("silverhart_grand_cathedral", 0)
+	var manor := placements.actors_for("reddale_manor", 0)
+	var guildhouse := placements.actors_for("reddale_guildhouse", 0)
+	_check(cathedral.size() == 1 and String(cathedral[0].get("character_id", "")) == "high_cleric_adelram_human_male", "High Cleric Adelram must be placed by campaign data inside the cathedral.")
+	_check(manor.size() == 1 and String(manor[0].get("character_id", "")) == "baron_corwin_aldervale_human_male", "Baron Corwin must be placed by campaign data inside Reddale Manor.")
+	_check(guildhouse.size() == 1 and String(guildhouse[0].get("character_id", "")) == "guildmaster_petra_voss_human_female", "Guildmaster Petra Voss must be placed by campaign data inside the Reddale Guildhouse.")
+	for npc_id in ["high_cleric_adelram_human_male", "baron_corwin_aldervale_human_male", "guildmaster_petra_voss_human_female"]:
+		_check(not character_registry.get_npc_definition(npc_id).is_empty(), "Campaign NPC placement %s must resolve to a named character profile." % npc_id)
+
 
 func _check(condition: bool, message: String) -> void:
 	if condition:
