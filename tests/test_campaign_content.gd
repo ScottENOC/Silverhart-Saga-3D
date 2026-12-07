@@ -458,10 +458,16 @@ func _test_hollowmere_encounter() -> void:
 	var bystander := CampaignCharacterFactory.create_npc_state("wick_hallow", "Wick Hallow", Vector2i(5, 1), profiles_by_game_id.get("wick_hallow", {}), loadouts)
 	for combatant in [dray, tomlin, hask, garrick, mira, oskar, bystander]:
 		simulation.register_character(combatant)
+	var balance_probe := CharacterState.new("balance_probe", "Balance Probe")
 	for combatant in [player, wren, dray, tomlin, hask, garrick, mira, oskar]:
-		print("[HollowmereBuild] id=%s class=%s level=%d hp=%d/%d base=%d skills=%s equipment=%s" % [
+		var balance_options := CombatRules.options_with_skill_ranks(combatant, balance_probe, {})
+		var sample_damage := CombatRules.raw_damage(combatant, balance_options)
+		var sample_hit_chance := CombatRules.hit_chance(combatant, balance_probe, balance_options)
+		var damage_reduction := CombatRules.damage_reduction(combatant)
+		print("[HollowmereBuild] id=%s class=%s level=%d hp=%d/%d base=%d hit=%d raw_damage=%d reduction=%d skills=%s equipment=%s" % [
 			combatant.id, combatant.character_class, combatant.level,
 			combatant.health, combatant.max_health, combatant.base_health,
+			sample_hit_chance, sample_damage, damage_reduction,
 			combatant.skills, combatant.equipment
 		])
 	_check(dray.class_level_sequence.size() == 3 and dray.character_class == "fighter", "Dray should retain his source level-three Fighter build")
