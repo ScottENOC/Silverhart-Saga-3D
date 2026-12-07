@@ -41,6 +41,7 @@ const ESPIONAGE_QUEST_CONTENT = preload("res://scripts/simulation/espionage_ques
 const MILLBROOK_DRAGON_CONTENT = preload("res://scripts/simulation/millbrook_dragon_content.gd")
 const BARON_TRIBUTE_CONTENT = preload("res://scripts/simulation/baron_tribute_content.gd")
 const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
+const CAMPAIGN_CRAFTING_SERVICE = preload("res://scripts/simulation/campaign_crafting_service.gd")
 const ELF_ARCHIVIST_CONTENT = preload("res://scripts/simulation/elf_archivist_dialogue_content.gd")
 const SKILL_PROGRESSION = preload("res://scripts/simulation/skill_progression.gd")
 const MILLBROOK_RESIDENT_DIALOGUE = preload("res://scripts/simulation/millbrook_resident_dialogue_content.gd")
@@ -414,6 +415,8 @@ static func dialogue_for_npc(simulation: WorldSimulation, npc_id: String) -> Dic
 
 
 static func dialogue_for_world_object(simulation: WorldSimulation, object_id: String) -> Dictionary:
+	if object_id == "rune_forge":
+		return CAMPAIGN_CRAFTING_SERVICE.dialogue_for_rune_forge(simulation)
 	if object_id in ["goblin_scout_note", "skarn_tooth_goblin_scout_note"]:
 		return REDDALE_WATCH_CONTENT.dialogue_for_goblin_scout_note(simulation)
 	if object_id == "lich_phylactery_core":
@@ -493,6 +496,8 @@ static func resolve_choice(
 		)
 		tribute_result["handled"] = true
 		return tribute_result
+	if choice_id.begins_with("rune_forge_craft_") or choice_id.begins_with("thrain_smith_craft_"):
+		return CAMPAIGN_CRAFTING_SERVICE.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("kragmoor_runesmith_"):
 		return KRAGMOOR_RUNESMITH_CONTENT.resolve_choice(simulation, choice_id)
 	if choice_id.begins_with("deepholds_infestation_") or choice_id.begins_with("balrik_last_hold_") or choice_id == "sunken_deep_warning_read":
