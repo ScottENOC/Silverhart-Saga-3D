@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_test_npc_skill_spending_and_companion_boundary()
 	_test_party_roster_ownership_and_wren_policy()
 	_test_campaign_character_factory()
+	_test_legacy_snapshot_progression_migration()
 	_test_race_class_character_creation()
 	_test_canonical_weapon_skill_runtime()
 	_test_core_character_skill_runtime()
@@ -535,6 +536,41 @@ func _test_campaign_character_factory() -> void:
 	_check(wolf_round_trip.creature_kind == "wolf" and wolf_round_trip.base_health == 100 and wolf_round_trip.max_health == 100, "Creature-template base HP must survive character save/load")
 	if goblin != null:
 		_check(goblin.base_health == 10 and goblin.max_health == goblin.base_health + int(goblin.skills.get("health", 0)) * 10, "Monster NPC health should use the same 10 HP base and Health skill formula")
+
+
+func _test_legacy_snapshot_progression_migration() -> void:
+	var loadouts := CampaignCharacterFactory.load_starting_loadouts()
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters/hollowmere_npcs.json"))
+	var wren_profile: Dictionary = {}
+	for profile in manifest.get("characters", []):
+		if String(profile.get("id", "")) == "wren_talbot":
+			wren_profile = profile
+			break
+	var base_wren := CampaignCharacterFactory.create_npc_state("companion_wren_talbot", "Wren Talbot", Vector2i.ZERO, wren_profile, loadouts)
+	var simulation := WorldSimulation.new()
+	simulation.register_character(base_wren)
+	var legacy_diff := {
+		"skill_progression_initialized": false,
+		"class_level_sequence": ["fighter"],
+		"class_levels": {"fighter": 1},
+		"character_class": "fighter",
+		"level": 1,
+		"skills": {},
+		"health": 50,
+		"max_health": 100,
+		"base_damage": 3,
+		"to_hit_melee": 5
+	}
+	var restore_result := CampaignSimulationSnapshotRestorer.restore(simulation, {
+		"character_diffs": {"companion_wren_talbot": legacy_diff},
+		"party_member_ids": ["player", "companion_wren_talbot"]
+	})
+	var restored := simulation.get_character("companion_wren_talbot")
+	_check(bool(restore_result.get("ok", false)) and restored != null, "Legacy campaign snapshots should restore successfully")
+	_check(restored.skill_progression_initialized and restored.character_class == "rogue", "Legacy Wren saves should adopt her current Rogue progression")
+	_check(int(restored.skills.get("bow_hit", 0)) == 1 and int(restored.skills.get("bow_dmg", 0)) == 1, "Legacy Wren saves should restore her authored bow skills")
+	_check(restored.max_health == 20 and restored.health == 10, "Legacy Wren health should preserve its 50 percent ratio against her corrected 20 HP maximum")
+	_check(restored.base_damage == 1 and is_zero_approx(restored.to_hit_melee), "Legacy Wren saves should discard encounter-era hard-coded attack bonuses")
 
 
 func _test_race_class_character_creation() -> void:
