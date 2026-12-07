@@ -13,11 +13,9 @@ import {
   PackedInt32Array,
 } from "godot";
 import { buildRuntimeGarment } from "../../tools/ara_native/runtime-garment-api";
+import { assembleRuntimeBodySurface, type RuntimeCharacterSurfaceInput } from "../../tools/ara_native/runtime-body-surface";
 import { MeshAssembler } from "../../tools/ara_native/vendor/src/core/mesh";
-import type {
-  RuntimeBodySurface,
-  RuntimeGarmentOptions,
-} from "../../tools/ara_native/runtime-garment-api";
+import type { RuntimeGarmentOptions } from "../../tools/ara_native/runtime-garment-api";
 
 function asPackedFloat(values: Float32Array): PackedFloat32Array {
   return new PackedFloat32Array(values);
@@ -39,8 +37,24 @@ function textureKey(uri: string | undefined): string {
 
 export default class AraGarmentGeneratorRuntime extends RefCounted {
   /** Build one garment using the live wearer's extracted Ara surface. */
-  build_garment(surface: RuntimeBodySurface, options: RuntimeGarmentOptions): GDictionary {
-    const built = buildRuntimeGarment(surface, options);
+  build_garment(surfaceInput: RuntimeCharacterSurfaceInput, options: RuntimeGarmentOptions): GDictionary {
+    // Godot's Packed*Array values arrive as signed typed arrays. Normalize
+    // their element widths at the boundary before calling the shared API.
+    const normalizedInput: RuntimeCharacterSurfaceInput = {
+      ...surfaceInput,
+      targetBindIndices: Uint16Array.from(surfaceInput.targetBindIndices),
+      surfaces: surfaceInput.surfaces.map((surface) => ({
+        ...surface,
+        coords: Float32Array.from(surface.coords),
+        normals: Float32Array.from(surface.normals),
+        faceSizes: Uint8Array.from(surface.faceSizes),
+        faceVerts: Uint32Array.from(surface.faceVerts),
+        ...(surface.skeletonBoneIndices ? { skeletonBoneIndices: Uint16Array.from(surface.skeletonBoneIndices) } : {}),
+        ...(surface.weights ? { weights: Float32Array.from(surface.weights) } : {}),
+      })),
+    };
+    const assembly = assembleRuntimeBodySurface(normalizedInput);
+    const built = buildRuntimeGarment(assembly.surface, options);
     const outputParts: GDictionary[] = [];
 
     for (const part of built.parts) {
@@ -90,7 +104,13 @@ export default class AraGarmentGeneratorRuntime extends RefCounted {
     return GDictionary.create({
       parts: GArray.create(outputParts),
       textures: outputTextures,
-      diagnostics: GDictionary.create(built.diagnostics),
+      diagnostics: GDictionary.create({
+        ...built.diagnostics,
+        anatomyVertexCount: assembly.anatomyVertexCount,
+        fittingVertexCount: assembly.fittingVertexCount,
+        piercingFaceCount: assembly.piercingFaceCount,
+        landmarkSource: assembly.landmarkSource,
+      }),
     });
   }
 }
