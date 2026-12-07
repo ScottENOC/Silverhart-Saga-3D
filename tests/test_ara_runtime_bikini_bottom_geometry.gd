@@ -79,8 +79,11 @@ func _run() -> void:
 	assert(result.front.face_sizes.size() == 19 * 20)
 	assert(result.back.face_sizes.size() == 19 * 20)
 	assert(result.gusset.face_sizes.size() == 14 * 4)
+	assert(result.front_trims.size() == 4, "front waist, leg and gusset-edge cords should be generated")
+	assert(result.back_trims.size() == 2, "back waist and leg cords should be generated")
+	assert(result.side_seams.size() == 2, "both side seams should be generated")
 	assert(result.front.positions.size() > 0 and result.back.positions.size() > 0 and result.gusset.positions.size() > 0)
-	for mesh in [result.front, result.back, result.gusset]:
+	for mesh in [result.front, result.back, result.gusset, result.front_trims[0], result.front_trims[1], result.front_trims[2], result.front_trims[3], result.back_trims[0], result.back_trims[1], result.side_seams[0], result.side_seams[1]]:
 		for coordinate in mesh.positions:
 			assert(is_finite(coordinate), "garment mesh must not contain NaN or infinite coordinates")
 	for point in result.gusset_grid[0]:
