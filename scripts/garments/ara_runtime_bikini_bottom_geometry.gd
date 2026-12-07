@@ -52,17 +52,18 @@ static func build(body: AraRuntimeBody, options: Dictionary = {}) -> Dictionary:
 		centre_columns.append(N_SIDE + i)
 
 	var keep_faces := PackedInt32Array()
+	var face_cursor := 0
 	for face in range(body.face_sizes.size()):
-		var start := _face_offset(body.face_sizes, face)
 		var size := int(body.face_sizes[face])
 		var accepted := 0
 		for corner in range(size):
-			var vertex := int(body.face_verts[start + corner])
+			var vertex := int(body.face_verts[face_cursor + corner])
 			var info: Dictionary = body.info[vertex]
 			if _is_trunk(info) or (int(info.get("region", -1)) == AraRuntimeBody.REGION_UPPERLEG and float(info.get("t", 1.0)) < 0.5):
 				accepted += 1
 		if accepted >= int(ceil(float(size) * 0.5)):
 			keep_faces.append(face)
+		face_cursor += size
 	if keep_faces.is_empty():
 		return _failure("Bikini bottom anatomical filter selected no torso or upper-leg faces.")
 
@@ -132,13 +133,10 @@ static func _panel_grid(radial: AraRuntimeRadialCaster, phi: Array[float], direc
 	# The source builder performs twelve neighbour-fill passes. Use a snapshot per pass so
 	# propagation distance is deterministic and independent of iteration order.
 	for _pass in range(12):
-		var next: Array = []
 		var missing := 0
 		for i in range(ROWS):
-			var row: Array = []
 			for j in range(columns):
 				if grid[i][j] != null:
-					row.append(grid[i][j])
 					continue
 				var total := Vector3.ZERO
 				var count := 0
@@ -149,12 +147,9 @@ static func _panel_grid(radial: AraRuntimeRadialCaster, phi: Array[float], direc
 						total += grid[r][c]
 						count += 1
 				if count > 0:
-					row.append(total / float(count))
+					grid[i][j] = total / float(count)
 				else:
-					row.append(null)
 					missing += 1
-			next.append(row)
-		grid = next
 		if missing == 0:
 			break
 	var misses := 0
@@ -364,7 +359,7 @@ static func _radial_outward(point: Vector3, origin_z: float) -> Vector3:
 
 static func _is_trunk(info: Dictionary) -> bool:
 	var region := int(info.get("region", 255))
-	return region in [AraRuntimeBody.REGION_TORSO, AraRuntimeBody.REGION_HIPS, AraRuntimeBody.REGION_NECK]
+	return region == AraRuntimeBody.REGION_TORSO or region == AraRuntimeBody.REGION_HIPS
 
 
 static func _slider(value: Variant, fallback: float) -> float:
@@ -373,13 +368,6 @@ static func _slider(value: Variant, fallback: float) -> float:
 
 static func _smoothstep(value: float) -> float:
 	return value * value * (3.0 - 2.0 * value)
-
-
-static func _face_offset(sizes: PackedByteArray, face: int) -> int:
-	var cursor := 0
-	for i in range(face):
-		cursor += int(sizes[i])
-	return cursor
 
 
 static func _sum(values: PackedByteArray) -> int:
