@@ -17,6 +17,7 @@ static func register_definitions(journal: CampaignJournal) -> Dictionary:
 	var definition := {
 		"id":QUEST_ID,
 		"title":"Whispers of the Crimson Court",
+		"giver":CLERIC_NAME,
 		"description":"Investigate reports of exsanguinated livestock in the western wilds and bring any evidence to High Cleric Adelram.",
 		"objectives":[
 			{"id":OBJECTIVE_ID,"description":"Deliver the ashen fang to High Cleric Adelram","target":1.0,"required":true}
