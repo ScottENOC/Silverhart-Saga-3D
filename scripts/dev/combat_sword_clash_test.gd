@@ -738,7 +738,10 @@ func _run_approach_only(capture: bool, output_absolute: String = "", frame_offse
 		"planned_travel_m": travelled,
 		"steps": stride_values.size(),
 		"root_travel_error_m": root_travel_error,
-		"root_lateral_error_m": root_lateral_error
+		"root_lateral_error_m": root_lateral_error,
+		"moving_strike_minimum_clearance_m": strike_minimum_clearance,
+		"maximum_strike_torso_pitch_deg": maximum_strike_torso_pitch,
+		"maximum_strike_com_offset_m": maximum_strike_com_offset
 	}
 	print("COMBAT_APPROACH_ONLY initial_root_target_m=%.3f final_root_target_m=%.3f measured_attack_reach_m=%.3f strike_time_s=%.3f elbow_flexion_deg=%.1f contact_clearance_m=%.3f retreat_1cm_clearance_m=%.3f planned_travel_m=%.3f steps=%d" % [
 		initial_root_distance, final_root_distance, float(strike_envelope.get("root_reach_m", -1.0)),
