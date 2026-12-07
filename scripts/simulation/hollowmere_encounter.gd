@@ -17,7 +17,12 @@ static func start(simulation: WorldSimulation, additional_party_ids: Array[Strin
 		if simulation.get_character(character_id) == null:
 			return {"ok": false, "reason": "missing_combatant", "character_id": character_id}
 
-	for character_id in COMBAT_ALLY_IDS + ENEMY_IDS:
+	var participant_ids: Array[String] = COMBAT_ALLY_IDS.duplicate()
+	participant_ids.append_array(ENEMY_IDS)
+	for party_id in additional_party_ids:
+		if not participant_ids.has(party_id):
+			participant_ids.append(party_id)
+	for character_id in participant_ids:
 		var combatant := simulation.get_character(character_id)
 		if combatant == null:
 			return {"ok": false, "reason": "missing_combatant", "character_id": character_id}
