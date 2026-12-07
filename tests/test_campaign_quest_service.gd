@@ -21,6 +21,7 @@ const DISCIPLE_EXPOSED_CONTENT = preload("res://scripts/simulation/disciple_expo
 const NECROMANCER_HUNT_CONTENT = preload("res://scripts/simulation/necromancer_hunt_quest_content.gd")
 const SILVERLEAF_TONIC_CONTENT = preload("res://scripts/simulation/silverleaf_tonic_content.gd")
 const DEEPHOLDS_LETTER_CONTENT = preload("res://scripts/simulation/deepholds_letter_content.gd")
+const KRAGMOOR_RUNESMITH_CONTENT = preload("res://scripts/simulation/kragmoor_runesmith_content.gd")
 const ELVEN_GIFT_CONTENT = preload("res://scripts/simulation/elven_gift_content.gd")
 const SYLVAN_BOWMASTER_CONTENT = preload("res://scripts/simulation/sylvan_bowmaster_teach_content.gd")
 const SILVER_ACCORD_CONTENT = preload("res://scripts/simulation/silver_accord_content.gd")
@@ -38,6 +39,7 @@ const CONVERSATION_CONTROLLER_SCRIPT = preload("res://scripts/presentation/campa
 
 func _initialize() -> void:
 	_test_registry_registration()
+	_test_kragmoor_runesmith_quests()
 	_test_campaign_coordinator_initialization()
 	_test_service_journal_facade()
 	_test_unconfigured_service_fails_safely()
@@ -92,13 +94,88 @@ func _test_registry_registration() -> void:
 	assert(simulation.campaign_journal.quest_definitions.has("reyna_dire_wolf_hunt"), "The central registry must include companion recruitment quest definitions.")
 	assert(simulation.campaign_journal.quest_definitions.has("buried_road"), "Corran Vale's prerequisite quest must be centrally registered.")
 	assert(simulation.campaign_journal.quest_definitions.has("goblin_spy_for_humans"), "Elder Marta's greenskin trust quest must be centrally registered.")
-	assert(result.get("registered_quest_ids", []).size() == 41, "The central registry should register every campaign quest module.")
+	assert(result.get("registered_quest_ids", []).size() == 43, "The central registry should register every campaign quest module.")
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.OLD_FAITH_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(DRUID_GROVE_CONTENT.SILVER_TRAIL_ID))
 	assert(simulation.campaign_journal.quest_definitions.has(WIZARD_VENDETTA_CONTENT.QUEST_ID))
 	assert(result.get("failed_quests", []).is_empty())
 	var repeated := QUEST_REGISTRY.register_definitions(simulation)
 	assert(bool(repeated.get("ok", false)), "Registry should tolerate repeated registration.")
+
+
+
+func _test_kragmoor_runesmith_quests() -> void:
+	var simulation := WorldSimulation.new()
+	var player := CharacterState.new("player", "Player")
+	player.race = "human"
+	simulation.register_character(player)
+	simulation.campaign_journal.seed_faction_reputation("dwarven_kingdom", 10.0, 0.0)
+	var registration := QUEST_REGISTRY.register_definitions(simulation)
+	assert(bool(registration.get("ok", false)))
+	assert(simulation.campaign_journal.quest_definitions.has(KRAGMOOR_RUNESMITH_CONTENT.TRUST_QUEST_ID))
+	assert(simulation.campaign_journal.quest_definitions.has(KRAGMOOR_RUNESMITH_CONTENT.TEACH_QUEST_ID))
+
+	var opening := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+	assert(String(opening.get("speaker", "")) == "Thrain Emberhand")
+	assert(String(opening.get("choices", [])[0].get("id", "")) == "kragmoor_runesmith_trust_accept")
+	var accepted := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_runesmith_trust_accept"})
+	assert(bool(accepted.get("handled", false)) and bool(accepted.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TRUST_QUEST_ID).get("status", "")) == "active")
+
+	assert(player.add_inventory_item({"id":"starmetal_ore","instance_id":"thrain-trust-ore","quantity":1}))
+	var trust_turn_in := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_runesmith_trust_turn_in"})
+	assert(bool(trust_turn_in.get("quest_completed", false)), "Thrain accepts one real starmetal shard.")
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TRUST_QUEST_ID).get("status", "")) == "completed")
+	assert(player.inventory.is_empty(), "The trust quest consumes its starmetal shard.")
+	assert(is_equal_approx(float(simulation.campaign_journal.faction_knowledge.get("dwarven_kingdom", 0.0)), 15.0))
+
+	var below_outsider_gate := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+	assert(not String(below_outsider_gate.get("text", "")).contains("Bring me 2 shards"), "An outsider needs 30 standing before teaching is offered.")
+	simulation.campaign_journal.faction_standings["dwarven_kingdom"] = 30.0
+	var teach_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(simulation, "deepholds_runesmith")
+	assert(String(teach_offer.get("choices", [])[0].get("id", "")) == "kragmoor_runesmith_teach_accept")
+	var teach_accept := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_runesmith_teach_accept"})
+	assert(bool(teach_accept.get("quest_started", false)))
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TEACH_QUEST_ID).get("status", "")) == "active")
+	assert(player.add_inventory_item({"id":"starmetal_ore","instance_id":"thrain-teach-ore-a","quantity":1}))
+	var insufficient := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_runesmith_teach_turn_in"})
+	assert(not bool(insufficient.get("ok", false)), "An outsider must deliver two shards, not one.")
+	assert(_inventory_count(player, "starmetal_ore") == 1, "A rejected partial delivery must not consume ore.")
+	assert(player.add_inventory_item({"id":"starmetal_ore","instance_id":"thrain-teach-ore-b","quantity":1}))
+	var taught := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_runesmith_teach_turn_in"})
+	assert(bool(taught.get("quest_completed", false)) and bool(taught.get("skill_granted", false)))
+	assert(int(player.skills.get("runesmithing", 0)) == 1)
+	assert(player.inventory.is_empty(), "Teaching consumes both starmetal shards.")
+	assert(String(simulation.campaign_journal.quest_state(KRAGMOOR_RUNESMITH_CONTENT.TEACH_QUEST_ID).get("status", "")) == "completed")
+	var repeated := LOCAL_QUEST_DIALOGUE.resolve_choice(simulation, {"id":"kragmoor_runesmith_teach_turn_in"})
+	assert(not bool(repeated.get("ok", false)), "Completed runesmithing quests cannot pay twice.")
+	simulation.free()
+
+	var dwarf_simulation := WorldSimulation.new()
+	var dwarf := CharacterState.new("player", "Dwarf")
+	dwarf.race = "dwarf"
+	dwarf_simulation.register_character(dwarf)
+	dwarf_simulation.campaign_journal.seed_faction_reputation("dwarven_kingdom", 10.0, 0.0)
+	QUEST_REGISTRY.register_definitions(dwarf_simulation)
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(dwarf_simulation, {"id":"kragmoor_runesmith_trust_accept"}).get("quest_started", false)))
+	assert(dwarf.add_inventory_item({"id":"starmetal_ore","instance_id":"dwarf-trust-ore","quantity":1}))
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(dwarf_simulation, {"id":"kragmoor_runesmith_trust_turn_in"}).get("quest_completed", false)))
+	var dwarf_offer := LOCAL_QUEST_DIALOGUE.dialogue_for_npc(dwarf_simulation, "deepholds_runesmith")
+	assert(String(dwarf_offer.get("choices", [])[0].get("id", "")) == "kragmoor_runesmith_teach_accept", "A dwarf can be offered teaching after the first trust quest.")
+	assert(bool(LOCAL_QUEST_DIALOGUE.resolve_choice(dwarf_simulation, {"id":"kragmoor_runesmith_teach_accept"}).get("quest_started", false)))
+	assert(dwarf.add_inventory_item({"id":"starmetal_ore","instance_id":"dwarf-teach-ore","quantity":1}))
+	var dwarf_taught := LOCAL_QUEST_DIALOGUE.resolve_choice(dwarf_simulation, {"id":"kragmoor_runesmith_teach_turn_in"})
+	assert(bool(dwarf_taught.get("quest_completed", false)) and int(dwarf.skills.get("runesmithing", 0)) == 1)
+	dwarf_simulation.free()
+
+
+func _inventory_count(character: CharacterState, item_id: String) -> int:
+	var total := 0
+	for item_value in character.inventory:
+		var item: Dictionary = item_value
+		if String(item.get("id", "")) == item_id:
+			total += int(item.get("quantity", 1))
+	return total
 
 
 func _test_campaign_coordinator_initialization() -> void:
@@ -130,7 +207,7 @@ func _test_service_journal_facade() -> void:
 	var registration := service.register_definitions()
 	assert(bool(registration.get("ok", false)))
 	var registered_ids: Array = registration.get("registered_quest_ids", [])
-	assert(registered_ids.size() == 41, "The service facade should expose every registered quest-content module.")
+	assert(registered_ids.size() == 43, "The service facade should expose every registered quest-content module.")
 	assert(registered_ids.has("druid_grove"), "The service facade should include the Old Faith / Silver Trail module.")
 	assert(registration.get("failed_quests", []).is_empty())
 	var started := service.start(ABANDONED_HOUSE.QUEST_ID)
