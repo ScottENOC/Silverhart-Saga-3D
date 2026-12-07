@@ -3,6 +3,7 @@ extends SceneTree
 const SIMULATION := preload("res://scripts/simulation/world_simulation.gd")
 const CONTENT := preload("res://scripts/simulation/seraphine_governance_arc_content.gd")
 const ANTICIPATION := preload("res://scripts/simulation/companion_decision_anticipation_service.gd")
+const RUNTIME_STORE := preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const LOCAL_DIALOGUE := preload("res://scripts/quests/campaign_local_quest_dialogue_service.gd")
 
 var failures := 0
@@ -126,13 +127,14 @@ func _test_learned_personality_review_is_knowledge_gated() -> void:
 		}
 	})
 	var world_flags_before: Dictionary = simulation.campaign_journal.world_flags.duplicate(true)
+	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
+	var relationship_before := relationships.snapshot("wren_talbot")
 	var with_clue := ANTICIPATION.review_text(simulation, CONTENT.COMPANY_QUEST, "public_audit", themes)
 	_check(with_clue.contains("Wren Talbot"), "A companion with a revealed clue appears in the review.")
 	_check(with_clue.contains("wary of people who expect obedience"), "The review uses the actual learned personality clue.")
 	_check(not with_clue.contains("approval") and not with_clue.contains("trust score"), "The review does not expose relationship scores.")
 	_check(simulation.campaign_journal.world_flags == world_flags_before, "Anticipating a choice does not mutate campaign state.")
-	var relationships := RUNTIME_STORE.relationship_state_for(simulation)
-	_check(relationships.snapshot("wren_talbot").is_empty(), "Anticipation does not create or alter relationship state.")
+	_check(relationships.snapshot("wren_talbot") == relationship_before, "Anticipation does not create or alter relationship state.")
 
 
 func _test_border_and_secrets_chapters() -> void:
