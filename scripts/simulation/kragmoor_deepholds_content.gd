@@ -20,6 +20,8 @@ const VERMIN_ROSTER_FLAG := "deepholds_vermin_roster"
 const WARNING_READ_FLAG := "sunken_deep_warning_read"
 const PASSAGE_REVEALED_FLAG := "sunken_deep_passage_revealed"
 const POLICY_FLAG := "sunken_deep_policy"
+const PERSISTENT_RELATIONSHIPS = preload("res://scripts/simulation/persistent_character_relationship_store.gd")
+const COMPANION_RUNTIME_STORE = preload("res://scripts/simulation/companion_campaign_runtime_store.gd")
 const DEEP_CRYSTAL_ITEM_ID := "deep_crystal"
 const DEEP_CRYSTAL_INSTANCE_ID := "deepholds_infestation_deep_crystal"
 const INFESTATION_REWARD_EXPERIENCE := 200
@@ -168,7 +170,12 @@ static func _king_dialogue(simulation: WorldSimulation) -> Dictionary:
 		var policy: Dictionary = journal.world_flag(POLICY_FLAG, {})
 		var resolution := String(policy.get("resolution", ""))
 		var summary := "The Sunken Deep remains sealed." if resolution == "seal_below" else "The Sunken Deep is under survey, with no extraction." if resolution == "survey_only" else "The safe upper seam is being reclaimed under strict limits."
-		return _dialogue(BALRIK_NAME, summary + " Kragmoor will remember that you helped us choose with our eyes open.", [{"id":"deepholds_king_leave","label":"Then it is decided."}])
+		var choices: Array[Dictionary] = [{"id":"deepholds_king_leave","label":"Then it is decided."}]
+		var relationship_state := PERSISTENT_RELATIONSHIPS.state_for(simulation)
+		var balrik_relationship := relationship_state.snapshot("balrik_deepholm") if relationship_state != null else {}
+		if int(balrik_relationship.get("familiarity", 0)) >= 8:
+			choices.insert(0, {"id":"kragmoor_last_hold_memory","label":"When you say Kragmoor is the last hold, what do you remember?"})
+		return _dialogue(BALRIK_NAME, summary + " Kragmoor will remember that you helped us choose with our eyes open.", choices)
 	if bool(journal.world_flag(WARNING_READ_FLAG, false)) and last_hold_status.is_empty():
 		return _dialogue(BALRIK_NAME,
 			"The lower gallery is open again. If you found something among the old stone, I would hear it — especially if it explains why our ancestors sealed the way.",
@@ -272,6 +279,8 @@ static func resolve_choice(simulation: WorldSimulation, choice_id: String) -> Di
 			return _resolve_policy(simulation, "bounded_reclamation")
 		"kragmoor_last_hold_counsel_done":
 			return {"handled":true,"ok":true,"close":true}
+		"kragmoor_last_hold_memory":
+			return _balrik_memory_dialogue(simulation)
 		_:
 			return {"handled":false,"ok":false,"reason":"unknown_choice"}
 
@@ -290,7 +299,9 @@ static func _start_last_hold(simulation: WorldSimulation) -> Dictionary:
 	if not bool(progress.get("ok", false)):
 		return _failure("The warning report could not be recorded.")
 	journal.record_decision(LAST_HOLD_ID, "warning_reported", "yes")
-	journal.adjust_npc_reputation(KING_ID, 4.0, 3.0, "Reported the Sunken Deep warning to King Balrik")
+	var relationships := PERSISTENT_RELATIONSHIPS.state_for(simulation)
+	if relationships != null:
+		relationships.record_event("balrik_deepholm", "last_hold:warning_reported", {"familiarity":3,"trust":4,"friendship":2}, "Reported the Sunken Deep warning to King Balrik")
 	return {
 		"handled":true,"ok":true,"quest_started":true,
 		"status_message":"Quest added: The Last Hold.",
@@ -305,6 +316,14 @@ static func _record_counsel(simulation: WorldSimulation, decision_id: String) ->
 	if journal.quest_state(LAST_HOLD_ID).get("decisions", {}).has(decision_id):
 		return _failure("That counsel has already been heard.")
 	journal.record_decision(LAST_HOLD_ID, decision_id, "heard")
+	if decision_id == "thrain_counsel":
+		var relationships := PERSISTENT_RELATIONSHIPS.state_for(simulation)
+		if relationships != null:
+			relationships.record_event("thrain_emberhand", "last_hold:asked_for_counsel", {"familiarity":2,"trust":3,"friendship":2}, "Asked Thrain for counsel on the Sunken Deep")
+	else:
+		var companion_relationships := COMPANION_RUNTIME_STORE.relationship_state_for(simulation)
+		if companion_relationships != null:
+			companion_relationships.note_conversation("mirabel_quill", "mirabel:balrik_last_hold", 2.0)
 	var speaker := THRAIN_NAME if decision_id == "thrain_counsel" else MIRABEL_NAME
 	var text := "Thrain turns the warning over in silence. A smith who never tests a seam becomes a museum keeper; a miner who ignores a warning becomes a memorial. Send three careful folk, measure, ward, and stop the instant the mountain tells you to stop." if decision_id == "thrain_counsel" else "Mirabel studies the copied runes. A warning is evidence, not an argument for permanent ignorance. Survey it properly before deciding whether it deserves another century behind a wall."
 	return {"handled":true,"ok":true,"dialogue":{"speaker":speaker,"text":text,"choices":[{"id":"kragmoor_last_hold_counsel_done","label":"I'll carry that to Balrik."}]}}
@@ -339,15 +358,33 @@ static func _resolve_policy(simulation: WorldSimulation, resolution: String) -> 
 	var completed := journal.complete_quest(LAST_HOLD_ID)
 	if not bool(completed.get("ok", false)):
 		return _failure("The policy decision could not be completed.")
-	journal.adjust_npc_reputation(KING_ID, 7.0, 4.0, "Helped Balrik decide the future of the Sunken Deep")
-	journal.adjust_npc_reputation(THRAIN_ID, 5.0, 3.0, "Helped the Deepholds choose a bounded policy for the Sunken Deep")
-	var recorded_decisions: Dictionary = state.get("decisions", {})
-	if recorded_decisions.has("mirabel_counsel"):
-		journal.adjust_npc_reputation(_mirabel_party_id(simulation), 2.0, 2.0, "Considered Mirabel's counsel on the Sunken Deep")
+	var relationship_state := PERSISTENT_RELATIONSHIPS.state_for(simulation)
+	if relationship_state != null:
+		var relationship_deltas: Dictionary = policy.get("relationship_deltas", {})
+		relationship_state.record_event("balrik_deepholm", "last_hold:resolution:" + resolution, relationship_deltas.get("balrik", {}), "Resolved the future of the Sunken Deep")
+		relationship_state.record_event("thrain_emberhand", "last_hold:resolution:" + resolution, relationship_deltas.get("thrain", {}), "Resolved the future of the Sunken Deep")
 	return {
 		"handled":true,"ok":true,"quest_completed":true,"status_message":"Quest complete: The Last Hold.",
 		"dialogue":{"speaker":BALRIK_NAME,"text":text,"choices":[{"id":"deepholds_king_leave","label":"Then it is decided."}]}
 	}
+
+
+
+
+static func _balrik_memory_dialogue(simulation: WorldSimulation) -> Dictionary:
+	var relationships := PERSISTENT_RELATIONSHIPS.state_for(simulation)
+	if relationships == null:
+		return _failure("Balrik is not ready to speak of the old halls.")
+	var relationship := relationships.snapshot("balrik_deepholm")
+	var line := ""
+	if int(relationship.get("trust", 0)) < 16:
+		line = "Balrik's expression closes. A king can explain a policy without opening every old wound that made it necessary. For now, the policy is enough."
+	elif int(relationship.get("friendship", 0)) < 12:
+		line = "When I say Kragmoor is the last hold, that is not a boast. The northern halls did not all fall in glorious battles. Some emptied. Some starved. Some made one clever gamble too many. We took their survivors in and learned to count survival as an achievement."
+	else:
+		line = "There are old maps in the vault with three dwarven crowns stamped across them. Children look at them and think they are history. I look at them and remember people arriving at Kragmoor with everything they owned tied to their backs. So yes, I am suspicious of grand recoveries. I am also tired of teaching our young that survival is the only future they are allowed to imagine."
+	relationships.record_event("balrik_deepholm", "balrik:last_hold_memory", {"familiarity":3,"trust":1,"friendship":4}, "Shared a memory of the northern holds")
+	return {"handled":true,"ok":true,"dialogue":{"speaker":BALRIK_NAME,"text":line,"choices":[{"id":"deepholds_king_leave","label":"That makes the choice clearer."}]}}
 
 
 static func _mirabel_is_present(simulation: WorldSimulation) -> bool:
