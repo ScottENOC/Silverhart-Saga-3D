@@ -46,6 +46,73 @@ const THEME_LABELS := {
 	"detachment": "stepping back from particular attachments in favour of a more universal view"
 }
 
+const DECISION_THEMES := {
+	"wren_crown_quiet_hand": {
+		"public_inquiry":["accountable_authority"],
+		"restore_names":["repair","proportionality","accountable_authority"],
+		"wren_decides":["agency"],
+		"bury_for_stability":["practical_protection","institutional_coverup","expendable_people"]
+	},
+	"aldric_measure_of_oath": {
+		"literal_return":["honour_duty","martyrdom"],
+		"bounded_service":["honour_duty","honest_renegotiation","shared_burden"],
+		"formal_release":["honest_renegotiation","agency"],
+		"aldric_decides":["agency","honour_duty"],
+		"walk_away":["abandon_promise"]
+	},
+	"mirabel_unquiet_concordance": {
+		"preserve_open":["preserve_knowledge","scrutiny","knowledge_risk"],
+		"preserve_sealed":["preserve_knowledge","contextual_limits","scrutiny"],
+		"destroy_appendix":["destroy_knowledge","risk_reduction"],
+		"experiment":["knowledge_risk","scrutiny"]
+	},
+	"fenn_living_boundary": {
+		"preserve_marsh":["preserve_ecosystem","externalised_cost"],
+		"drain_marsh":["human_need","ecosystem_loss"],
+		"managed_spillway":["adaptive_stewardship","shared_cost","human_need","preserve_ecosystem"],
+		"compensate_preserve":["preserve_ecosystem","shared_cost"]
+	},
+	"reyna_empty_blind": {
+		"turn_in":["institutional_process","accountable_authority"],
+		"witness_deal":["correctable_institution","repair_after_failure","protect_vulnerable"],
+		"double_agent":["trust_gamble","people_as_tools","practical_protection"],
+		"let_disappear":["private_solution","protect_vulnerable"]
+	},
+	"alden_uncounted": {
+		"restore_names":["individual_dignity","active_compassion","accountable_authority"],
+		"quiet_memorial":["individual_dignity","repair"],
+		"hunt_missing":["active_compassion","urgent_harm","names_secondary"],
+		"rites_over_names":["accept_mortality","names_secondary","detachment"]
+	}
+}
+
+const DECISION_LABELS := {
+	"public_inquiry":"public inquiry",
+	"restore_names":"restore the names",
+	"wren_decides":"let Wren decide",
+	"bury_for_stability":"bury the matter for stability",
+	"literal_return":"keep the vow literally",
+	"bounded_service":"share the service through a rotation",
+	"formal_release":"seek formal release",
+	"aldric_decides":"let Aldric decide",
+	"walk_away":"walk away from the vow",
+	"preserve_open":"preserve the knowledge openly",
+	"preserve_sealed":"preserve it with restrictions",
+	"destroy_appendix":"destroy the dangerous appendix",
+	"experiment":"test a constrained method",
+	"preserve_marsh":"preserve the marsh",
+	"drain_marsh":"drain the marsh",
+	"managed_spillway":"build a managed spillway",
+	"compensate_preserve":"compensate and preserve",
+	"turn_in":"turn Tamsin in",
+	"witness_deal":"make a witness deal",
+	"double_agent":"use a double-agent plan",
+	"let_disappear":"let Tamsin disappear",
+	"quiet_memorial":"hold a quiet memorial",
+	"hunt_missing":"search for the missing dead",
+	"rites_over_names":"prioritise the rites"
+}
+
 const TRAIT_RULES := {
 	"wren_talbot": {
 		"authority": {"resonate":["accountable_authority","agency"],"tension":["institutional_coverup"]},
@@ -291,3 +358,31 @@ static func _display_name(companion_id: String) -> String:
 		"reyna_fletcher": return "Reyna Fletcher"
 		"brother_alden": return "Brother Alden"
 	return "Companion"
+
+
+
+static func decision_review_menu(simulation: WorldSimulation, quest_id: String, outcomes: Array, review_prefix: String, back_choice_id: String, back_label: String = "Back to the decision.") -> Dictionary:
+	var choices: Array[Dictionary] = []
+	for outcome_value in outcomes:
+		var outcome := String(outcome_value)
+		if not DECISION_THEMES.get(quest_id, {}).has(outcome):
+			continue
+		var label := String(DECISION_LABELS.get(outcome, outcome.replace("_", " ")))
+		choices.append({"id":review_prefix + outcome,"outcome_id":outcome,"label":"Consider: " + label})
+	choices.append({"id":back_choice_id,"label":back_label})
+	return {
+		"speaker":"Your judgement",
+		"text":"Before choosing, consider what you have learned about the people travelling with you. These are informed impressions, not promises about how anyone will react.",
+		"choices":choices
+	}
+
+
+static func decision_review(simulation: WorldSimulation, quest_id: String, outcome: String, back_choice_id: String, back_label: String = "Back to the decision.") -> Dictionary:
+	var themes: Array = DECISION_THEMES.get(quest_id, {}).get(outcome, [])
+	if themes.is_empty():
+		return {"speaker":"Your judgement","text":"There is no recognised decision to review.","choices":[{"id":back_choice_id,"label":back_label}]}
+	var label := String(DECISION_LABELS.get(outcome, outcome.replace("_", " ")))
+	var body := "Considering: " + label + "\n\n"
+	body += review_text(simulation, quest_id, outcome, themes)
+	body += "\n\nThese are inferences from what you have actually learned, not guarantees of how anyone will react."
+	return {"speaker":"Your judgement","text":body,"choices":[{"id":back_choice_id,"label":back_label}]}
